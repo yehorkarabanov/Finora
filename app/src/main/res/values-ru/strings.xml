@@ -48,6 +48,8 @@
     <!-- Common -->
     <string name="action_save">Сохранить</string>
     <string name="action_cancel">Отмена</string>
+    <string name="action_undo">Отменить</string>
+    <string name="tab_reset_filters">Фильтры сброшены</string>
     <string name="action_delete">Удалить</string>
     <string name="action_edit">Изменить</string>
     <string name="action_archive">В архив</string>

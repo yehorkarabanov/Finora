@@ -40,7 +40,7 @@ internal fun newReselectChannel(): Channel<Unit> = Channel(Channel.CONFLATED)
 
 /**
  * A re-tap of [tab] while it is current: resets [resettable], hands a non-null snapshot to
- * [onSnapshot] and scrolls the list to the top. Accounts passes `resettable = null` (nothing to reset).
+ * [onSnapshot] (with the owner, for "Undo") and scrolls the list to the top. Accounts passes `resettable = null` (nothing to reset).
  *
  * Events are taken only while the root is STARTED. The navigator pops the history before it sends, so
  * the root may not be on screen yet; the CONFLATED channel holds the event until it is, and a hidden
@@ -53,7 +53,7 @@ fun TabReselectEffect(
     navigator: FinoraNavigator,
     listState: LazyListState,
     resettable: ResettableTab?,
-    onSnapshot: (TabSnapshot) -> Unit,
+    onSnapshot: (ResettableTab, TabSnapshot) -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestResettable by rememberUpdatedState(resettable)
@@ -81,11 +81,11 @@ fun TabReselectEffect(
  */
 internal suspend fun handleReselect(
     resettable: ResettableTab?,
-    onSnapshot: (TabSnapshot) -> Unit,
+    onSnapshot: (ResettableTab, TabSnapshot) -> Unit,
     canScrollBackward: () -> Boolean,
     scrollToTop: suspend () -> Unit,
 ) {
-    resettable?.resetToDefault()?.let(onSnapshot)
+    resettable?.let { owner -> owner.resetToDefault()?.let { onSnapshot(owner, it) } }
     if (!canScrollBackward()) return
     try {
         scrollToTop()

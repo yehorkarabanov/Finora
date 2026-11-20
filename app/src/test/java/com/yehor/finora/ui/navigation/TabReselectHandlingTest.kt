@@ -3,6 +3,7 @@ package com.yehor.finora.ui.navigation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Test
 
 class TabReselectHandlingTest {
@@ -21,7 +22,7 @@ class TabReselectHandlingTest {
         repeat(2) {
             handleReselect(
                 resettable = fake,
-                onSnapshot = { snapshots += it },
+                onSnapshot = { owner, s -> assertSame(fake, owner); snapshots += s },
                 canScrollBackward = { true },
                 scrollToTop = { throw CancellationException("interrupted by a drag") },
             )

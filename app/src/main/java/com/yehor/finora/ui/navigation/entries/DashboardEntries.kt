@@ -14,6 +14,7 @@ import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.Recurring
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
+import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.RecurringDetail
 import com.yehor.finora.ui.navigation.TransactionsPreset
@@ -21,7 +22,7 @@ import com.yehor.finora.ui.navigation.editRoute
 import com.yehor.finora.ui.navigation.of
 import com.yehor.finora.ui.navigation.rememberNavigate
 
-fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator, onTabReset: (TabSnapshot) -> Unit) {
+fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator, onTabReset: (ResettableTab, TabSnapshot) -> Unit) {
     entry<DashboardRoute> {
         val navigate = rememberNavigate(navigator)
         val viewModel = hiltViewModel<DashboardViewModel>()

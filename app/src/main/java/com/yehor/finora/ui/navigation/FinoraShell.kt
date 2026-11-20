@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -48,9 +50,9 @@ import com.yehor.finora.ui.navigation.entries.transactionsEntries
 @Composable
 fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val navigator = rememberNavigationState().navigator
-    // Task 7 shows the reset snackbar with Undo from this; until then a reset needs no feedback.
-    val onTabReset: (TabSnapshot) -> Unit = remember { { _ -> } }
-    val entries = remember(navigator) { finoraEntries(navigator, onTabReset) }
+    // One stable holder: the entry provider below captures `tabResetUndo::offer` once.
+    val tabResetUndo = remember { TabResetUndo() }
+    val entries = remember(navigator) { finoraEntries(navigator, tabResetUndo::offer) }
     val snackbarHostState = remember { SnackbarHostState() }
     // Full-screen forms with their own bottom CTA hide the bar (FinoraRoute.showsBottomBar).
     val showBottomBar = navigator.currentRoute.showsBottomBar
@@ -71,6 +73,25 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     }
     LaunchedEffect(outcomeMessage) {
         if (outcomeMessage != null) snackbarHostState.showSnackbar(outcomeMessage)
+    }
+
+    // Leaving the tab drops the pending undo; that also closes its snackbar (see below).
+    LaunchedEffect(navigator.currentTab) { tabResetUndo.dismiss() }
+    val pendingReset = tabResetUndo.pending
+    val resetMessage = stringResource(R.string.tab_reset_filters)
+    val undoLabel = stringResource(R.string.action_undo)
+    // Keyed by the pending reset: dismiss() or a newer reset cancels this, which closes the snackbar.
+    LaunchedEffect(pendingReset) {
+        if (pendingReset == null) return@LaunchedEffect
+        val result = snackbarHostState.showSnackbar(
+            message = resetMessage,
+            actionLabel = undoLabel,
+            duration = SnackbarDuration.Short,
+        )
+        when (result) {
+            SnackbarResult.ActionPerformed -> tabResetUndo.undo()
+            SnackbarResult.Dismissed -> tabResetUndo.dismiss()
+        }
     }
 
     CompositionLocalProvider(
@@ -129,7 +150,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
 /** Every screen of the app, by section. */
 private fun finoraEntries(
     navigator: FinoraNavigator,
-    onTabReset: (TabSnapshot) -> Unit,
+    onTabReset: (ResettableTab, TabSnapshot) -> Unit,
 ): (FinoraRoute) -> NavEntry<FinoraRoute> =
     entryProvider {
         dashboardEntries(navigator, onTabReset)

@@ -16,6 +16,7 @@ import com.yehor.finora.ui.navigation.StatisticsPreset
 import com.yehor.finora.ui.navigation.StatisticsRoute
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
+import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.TransactionsPreset
 import com.yehor.finora.ui.navigation.editRoute
@@ -23,7 +24,7 @@ import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.of
 import com.yehor.finora.ui.navigation.rememberNavigate
 
-fun EntryProviderScope<FinoraRoute>.statisticsEntries(navigator: FinoraNavigator, onTabReset: (TabSnapshot) -> Unit) {
+fun EntryProviderScope<FinoraRoute>.statisticsEntries(navigator: FinoraNavigator, onTabReset: (ResettableTab, TabSnapshot) -> Unit) {
     entry<StatisticsRoute> {
         StatisticsEntry(navigator, StatisticsPreset(StatsTab.EXPENSES), onBack = null, onTabReset = onTabReset)
     }
@@ -45,7 +46,7 @@ private fun StatisticsEntry(
     navigator: FinoraNavigator,
     start: StatisticsPreset,
     onBack: (() -> Unit)?,
-    onTabReset: ((TabSnapshot) -> Unit)? = null,
+    onTabReset: ((ResettableTab, TabSnapshot) -> Unit)? = null,
 ) {
     val navigate = rememberNavigate(navigator)
     val viewModel = keyedViewModel<StatisticsViewModel.Factory, _, _>(start)

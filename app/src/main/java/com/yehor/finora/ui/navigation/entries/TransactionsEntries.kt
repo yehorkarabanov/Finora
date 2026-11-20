@@ -15,6 +15,7 @@ import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.RecurringDetail
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
+import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.TransactionEdit
 import com.yehor.finora.ui.navigation.TransactionNew
@@ -32,7 +33,7 @@ import com.yehor.finora.ui.operations.TransactionsScreen
 import com.yehor.finora.ui.operations.TransactionsViewModel
 import com.yehor.finora.ui.operations.TransferEditViewModel
 
-fun EntryProviderScope<FinoraRoute>.transactionsEntries(navigator: FinoraNavigator, onTabReset: (TabSnapshot) -> Unit) {
+fun EntryProviderScope<FinoraRoute>.transactionsEntries(navigator: FinoraNavigator, onTabReset: (ResettableTab, TabSnapshot) -> Unit) {
     entry<TransactionsRoute> { TransactionsEntry(navigator, TransactionFilter(), onBack = null, onTabReset = onTabReset) }
     entry<TransactionsPreset> { key -> TransactionsEntry(navigator, key.initialFilter(), onBack = navigator::goBack) }
     entry<TransactionNew> { key -> TransactionFormEntry(navigator, key.toEditorArgs(), isEdit = false) }
@@ -45,7 +46,7 @@ private fun TransactionsEntry(
     navigator: FinoraNavigator,
     initialFilter: TransactionFilter,
     onBack: (() -> Unit)?,
-    onTabReset: ((TabSnapshot) -> Unit)? = null,
+    onTabReset: ((ResettableTab, TabSnapshot) -> Unit)? = null,
 ) {
     val navigate = rememberNavigate(navigator)
     val add = AddOperationActions.of(navigate)

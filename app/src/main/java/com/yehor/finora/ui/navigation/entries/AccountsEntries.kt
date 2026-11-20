@@ -17,6 +17,7 @@ import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
+import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.TransactionNew
 import com.yehor.finora.ui.navigation.TransactionsPreset
@@ -26,7 +27,7 @@ import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.rememberNavigate
 import com.yehor.finora.ui.operations.EditorMode
 
-fun EntryProviderScope<FinoraRoute>.accountsEntries(navigator: FinoraNavigator, onTabReset: (TabSnapshot) -> Unit) {
+fun EntryProviderScope<FinoraRoute>.accountsEntries(navigator: FinoraNavigator, onTabReset: (ResettableTab, TabSnapshot) -> Unit) {
     entry<AccountsRoute> {
         val navigate = rememberNavigate(navigator)
         val listState = rememberLazyListState()
