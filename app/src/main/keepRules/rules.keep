@@ -13,3 +13,9 @@
 # CategoryType is an argument of the CategoryNew navigation key. The domain layer stays free of
 # Android annotations, so it is kept here instead of with @Keep.
 -keep enum com.yehor.finora.domain.model.CategoryType { *; }
+
+# Navigation 3 saves a history key as its class name (Class.getName) and restores it with
+# Class.forName plus the key's serializer (NavKeySerializer). Keep every key class from being merged
+# or removed; renaming is fine, the name is read back by the same build. The serializer lookup
+# (Companion / INSTANCE + serializer()) is kept by kotlinx.serialization's own rules.
+-keep,allowobfuscation class * implements androidx.navigation3.runtime.NavKey

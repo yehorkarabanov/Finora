@@ -4,9 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
@@ -63,6 +65,8 @@ fun TransactionsScreen(
     onAddTransfer: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: (TransactionFilter) -> Unit = {},
+    // Set when the list is a preset sub-screen: a back button before the title.
+    onBack: (() -> Unit)? = null,
     viewModel: TransactionsViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -131,6 +135,7 @@ fun TransactionsScreen(
             onAdd = onAddExpense,
             onOpenTransaction = onOpenTransaction,
             onExportCsv = { onExportCsv(state.filter) },
+            onBack = onBack,
         )
         // Above the shell FAB (drawn over this screen), so the message never hides under it.
         SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = ShellFabClearance))
@@ -200,9 +205,10 @@ internal fun TransactionsContent(
     onAdd: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
-        TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv)
+        TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv, onBack = onBack)
         SearchField(
             value = searchInput,
             onValueChange = onSearchInput,
@@ -227,12 +233,17 @@ internal fun TransactionsContent(
 }
 
 @Composable
-private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit) {
+private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: (() -> Unit)?) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
-        Modifier.padding(start = 18.dp, end = 12.dp, top = 8.dp),
+        // With a back button the row starts like OrganizeTopBar: 12dp, then the button's own hit area.
+        Modifier.padding(start = if (onBack != null) 12.dp else 18.dp, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (onBack != null) {
+            RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             stringResource(R.string.transactions_title),
             style = MaterialTheme.typography.headlineMedium,

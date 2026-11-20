@@ -1,0 +1,189 @@
+package com.yehor.finora.ui.navigation
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.entryProvider
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.navigation.AddFab
+import com.yehor.finora.designsystem.component.navigation.FabMode
+import com.yehor.finora.designsystem.component.navigation.FabScroll
+import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
+import com.yehor.finora.designsystem.component.navigation.NavBarItem
+import com.yehor.finora.designsystem.theme.grainyBackground
+import com.yehor.finora.ui.navigation.entries.accountsEntries
+import com.yehor.finora.ui.navigation.entries.dashboardEntries
+import com.yehor.finora.ui.navigation.entries.moreEntries
+import com.yehor.finora.ui.navigation.entries.statisticsEntries
+import com.yehor.finora.ui.navigation.entries.transactionsEntries
+
+@Composable
+fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
+    val navigator = rememberNavigationState().navigator
+    val entries = remember(navigator) { finoraEntries(navigator) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    // Full-screen forms with their own bottom CTA hide the bar (FinoraRoute.showsBottomBar).
+    val showBottomBar = navigator.currentRoute.showsBottomBar
+    val fabController = remember { ShellFabController() }
+    var showMore by remember { mutableStateOf(false) }
+
+    val outcome = shellViewModel.restoreOutcome
+    val accounts = outcome?.summary?.accounts ?: 0
+    val transactions = outcome?.summary?.transactions ?: 0
+    val outcomeMessage = when {
+        outcome == null -> null
+        outcome.success -> stringResource(
+            R.string.data_restore_outcome_success,
+            pluralStringResource(R.plurals.data_restore_outcome_accounts, accounts, accounts),
+            pluralStringResource(R.plurals.data_restore_outcome_transactions, transactions, transactions),
+        )
+        else -> stringResource(R.string.data_restore_outcome_failed)
+    }
+    LaunchedEffect(outcomeMessage) {
+        if (outcomeMessage != null) snackbarHostState.showSnackbar(outcomeMessage)
+    }
+
+    CompositionLocalProvider(
+        LocalShellFab provides fabController,
+        LocalOpenMore provides { showMore = true },
+    ) {
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            // Content clears the floating bar (and the system nav inset) while it is visible.
+            val contentModifier = if (showBottomBar) {
+                Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = ShellContentBottomPaddingDp.dp)
+            } else {
+                Modifier
+            }
+            FinoraNavDisplay(navigator, entries, contentModifier)
+
+            if (showBottomBar) {
+                BottomFade(Modifier.align(Alignment.BottomCenter))
+                val items = Tab.entries.map {
+                    NavBarItem(stringResource(it.label), it.icon, it.selectedIcon)
+                }
+                FinoraNavBar(
+                    items = items,
+                    selectedIndex = navigator.currentTab.ordinal,
+                    // Another tab shows its history as it was left; the current tab resets to its root.
+                    onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                )
+                ShellFabHost(fabController)
+            }
+
+            // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
+            SnackbarHost(
+                snackbarHostState,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(
+                        bottom = if (showBottomBar) shellSnackbarBottom(fabBound = fabController.registration != null) else 0.dp,
+                    ),
+            )
+        }
+
+        if (showMore) {
+            MoreSheet(
+                onDismiss = { showMore = false },
+                onNavigate = { target ->
+                    showMore = false
+                    // A sub-screen of the current tab, like any other.
+                    navigator.navigate(target)
+                },
+            )
+        }
+    }
+}
+
+/** Every screen of the app, by section. */
+private fun finoraEntries(navigator: FinoraNavigator): (FinoraRoute) -> NavEntry<FinoraRoute> =
+    entryProvider {
+        dashboardEntries(navigator)
+        transactionsEntries(navigator)
+        accountsEntries(navigator)
+        statisticsEntries(navigator)
+        moreEntries(navigator)
+    }
+
+/** Fade from the page background so scrolling content dissolves behind the floating bar. */
+@Composable
+private fun BottomFade(modifier: Modifier = Modifier) {
+    val background = MaterialTheme.colorScheme.background
+    val inset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(110.dp + inset)
+            .grainyBackground(Brush.verticalGradient(listOf(Color.Transparent, background))),
+    )
+}
+
+/** Renders the FAB registered by the current screen; owns the speed-dial expanded state and scroll-driven mode. */
+@Composable
+private fun ShellFabHost(controller: ShellFabController) {
+    val registration = controller.registration ?: return
+    var mode by remember { mutableStateOf(FabMode.EXTENDED) }
+    var expanded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(registration.listState) {
+        val list = registration.listState
+        mode = FabMode.EXTENDED
+        expanded = false
+        var prevIndex = list.firstVisibleItemIndex
+        var prevOffset = list.firstVisibleItemScrollOffset
+        snapshotFlow { list.firstVisibleItemIndex to list.firstVisibleItemScrollOffset }.collect { (index, offset) ->
+            val delta = when {
+                index == prevIndex -> (offset - prevOffset).toFloat()
+                index > prevIndex -> FabScroll.FLING_PX + 1f
+                else -> -FabScroll.FLING_PX - 1f
+            }
+            prevIndex = index
+            prevOffset = offset
+            mode = FabScroll.next(mode, index == 0, offset, delta)
+            if (mode == FabMode.HIDDEN) expanded = false
+        }
+    }
+
+    val dial = registration.items?.map { item ->
+        item.copy(onClick = {
+            expanded = false
+            item.onClick()
+        })
+    }
+    AddFab(
+        mode = mode,
+        expanded = expanded,
+        onToggle = { if (dial == null) registration.onClick() else expanded = !expanded },
+        label = registration.label,
+        speedDial = dial,
+    )
+}

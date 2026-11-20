@@ -27,7 +27,7 @@ class FinoraNavigator(
             currentTabState.value = value
         }
 
-    val currentRoute: FinoraRoute get() = stackOf(currentTab).last()
+    val currentRoute: FinoraRoute get() = stacks.getValue(currentTab).last() as FinoraRoute
 
     /** Pushes onto the current tab: sub-screens, presets and "More" screens alike. */
     fun navigate(route: FinoraRoute) {
@@ -63,9 +63,10 @@ class FinoraNavigator(
 
     /** Home history plus the current tab's, when it is not Home. The rest is kept but not shown. */
     fun visibleEntries(): List<Pair<Tab, List<FinoraRoute>>> =
-        listOf(HOME, currentTab).distinct().map { it to stackOf(it) }
+        listOf(HOME, currentTab).distinct().map { it to history(it) }
 
-    private fun stackOf(tab: Tab): List<FinoraRoute> = stacks.getValue(tab).map { it as FinoraRoute }
+    /** The keys of [tab]'s history, root first. */
+    fun history(tab: Tab): List<FinoraRoute> = stacks.getValue(tab).map { it as FinoraRoute }
 
     private companion object {
         val HOME = Tab.DASHBOARD

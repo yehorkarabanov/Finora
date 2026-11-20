@@ -1,8 +1,11 @@
 package com.yehor.finora.ui.navigation
 
+import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.operations.EditorMode
 
 /** History preset for [filter]. An empty filter opens the plain list. */
 fun TransactionsPreset.Companion.of(filter: TransactionFilter): TransactionsPreset =
@@ -22,3 +25,7 @@ fun TransactionsPreset.initialFilter(): TransactionFilter = FilterCodec.decode(f
 
 /** CSV export prefilled with [filter]. */
 fun DataCsv.Companion.of(filter: TransactionFilter = TransactionFilter()): DataCsv = DataCsv(FilterCodec.encode(filter))
+
+/** The form of a transaction opened from a list; a transfer opens on the Transfer tab. */
+fun TransactionItem.editRoute(): FinoraRoute =
+    TransactionEdit(id, kind = if (type == OperationType.TRANSFER) EditorMode.TRANSFER else null)

@@ -34,10 +34,15 @@ data class StatisticsActions(
 )
 
 @Composable
-fun StatisticsScreen(actions: StatisticsActions, viewModel: StatisticsViewModel) {
+fun StatisticsScreen(
+    actions: StatisticsActions,
+    viewModel: StatisticsViewModel,
+    // Set when Statistics is a preset sub-screen: a back button before the title.
+    onBack: (() -> Unit)? = null,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
-    StatisticsBody(state, trend, viewModel, actions)
+    StatisticsBody(state, trend, viewModel, actions, onBack)
 }
 
 private val TagSheetSections = setOf(FilterSection.TYPE, FilterSection.ACCOUNT, FilterSection.CATEGORY, FilterSection.DATE)
@@ -45,7 +50,13 @@ private val TagSheetSections = setOf(FilterSection.TYPE, FilterSection.ACCOUNT, 
 private val ScreenMargin = 18.dp
 
 @Composable
-private fun StatisticsBody(state: StatisticsUiState, trend: StatsTrend?, vm: StatisticsViewModel, actions: StatisticsActions) {
+private fun StatisticsBody(
+    state: StatisticsUiState,
+    trend: StatsTrend?,
+    vm: StatisticsViewModel,
+    actions: StatisticsActions,
+    onBack: (() -> Unit)?,
+) {
     val env = state.env
     val scope = state.scope
     val controls = state.controls
@@ -60,7 +71,7 @@ private fun StatisticsBody(state: StatisticsUiState, trend: StatsTrend?, vm: Sta
             contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null) }
+            item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null, onBack = onBack) }
             item(key = "tabs") { StatsTabs(controls.tab, vm::selectTab) }
             item(key = "period") {
                 StatsPeriodBlock(

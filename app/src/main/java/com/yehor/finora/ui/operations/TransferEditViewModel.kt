@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -16,7 +15,6 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.ui.navigation.CREATED_CATEGORY_ID_KEY
 import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
@@ -96,8 +94,6 @@ data class TransferEditUiState(
 @HiltViewModel(assistedFactory = TransferEditViewModel.Factory::class)
 class TransferEditViewModel @AssistedInject constructor(
     @Assisted args: EditorArgs,
-    // Only for the id of a category created from the picker (CREATED_CATEGORY_ID_KEY).
-    savedStateHandle: SavedStateHandle,
     private val transferRepository: TransferRepository,
     private val accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
@@ -156,19 +152,27 @@ class TransferEditViewModel @AssistedInject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), _state.value)
 
+    // A category created from the picker, until it shows up in the categories flow and is selected.
+    private val createdCategoryId = MutableStateFlow<Long?>(null)
+
+    /** The category form opened from this editor created [id]; it is selected once it loads. */
+    fun onCategoryCreated(id: Long) {
+        createdCategoryId.value = id
+    }
+
     init {
         viewModelScope.launch { loadInitialData() }
         // Category created from the picker: select it once it shows up in the categories flow.
         viewModelScope.launch {
             combine(
-                savedStateHandle.getStateFlow<Long?>(CREATED_CATEGORY_ID_KEY, null),
+                createdCategoryId,
                 categoryRepository.observeAll(),
             ) { id, categories -> categories.firstOrNull { it.id == id } }
                 .filterNotNull()
                 .collect { created ->
                     if (created.type != CategoryType.TRANSFER) return@collect // the transaction VM handles it
                     onCategoryChange(created.id)
-                    savedStateHandle.remove<Long>(CREATED_CATEGORY_ID_KEY)
+                    createdCategoryId.value = null
                 }
         }
     }

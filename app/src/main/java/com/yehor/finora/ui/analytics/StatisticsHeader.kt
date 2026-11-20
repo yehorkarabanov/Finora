@@ -9,11 +9,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
@@ -76,10 +78,17 @@ import com.yehor.finora.ui.common.IconBadge
 import java.time.LocalDate
 import java.time.YearMonth
 
-/** "Statistics" and the ☰ button that opens the account filter and Compare switch. */
+/**
+ * "Statistics" and the ☰ button that opens the account filter and Compare switch. [onBack] adds the
+ * back button of a preset sub-screen before the title.
+ */
 @Composable
-internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier) {
+internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
+            Spacer(Modifier.width(8.dp))
+        }
         Text(
             stringResource(R.string.nav_statistics),
             style = MaterialTheme.typography.headlineSmall,
