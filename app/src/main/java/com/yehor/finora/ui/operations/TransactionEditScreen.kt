@@ -30,8 +30,8 @@ import java.time.LocalTime
  * back-stack entry: [TransactionEditViewModel] (Expense/Income) and [TransferEditViewModel] (Transfer); the
  * screen-level state lives in [EditorController]. New operations use [TransactionCreateScreen].
  *
- * Layout: a keypad screen ([EditorStage.AMOUNT]) and a details shelf raised over the keypad ([EditorStage.DETAILS]).
- * Existing operations open with the shelf up.
+ * Shown as [EditOverlay] over the source screen: a details sheet ([EditorStage.DETAILS], the start) and an opaque
+ * keypad screen ([EditorStage.AMOUNT]). [onBack] runs once, after the sheet has slid away, on a close or a save.
  */
 @Composable
 fun TransactionEditScreen(
@@ -42,16 +42,16 @@ fun TransactionEditScreen(
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
 ) {
+    val dismiss = rememberAnimatedDismiss(onDismissed = onBack)
     val controller = rememberEditorController(
         isEdit = true,
         viewModel = viewModel,
         transferViewModel = transferViewModel,
-        onSaved = onBack,
+        onSaved = dismiss::dismiss,
     )
-    ScaffoldedEditor(
+    EditOverlay(
         controller = controller,
-        isEdit = true,
-        onBack = onBack,
+        dismiss = dismiss,
         onDuplicate = onDuplicate,
         onNavigateCreateCategory = onNavigateCreateCategory,
         onOpenSchedule = onOpenSchedule,
@@ -62,7 +62,7 @@ fun TransactionEditScreen(
 
 /**
  * The keypad screen + details shelf ([EditorScaffold]) for the controller's current mode, with its dialogs.
- * Shared by [TransactionCreateScreen] and [TransactionEditScreen].
+ * Used by [TransactionCreateScreen].
  */
 @Composable
 internal fun ScaffoldedEditor(
@@ -171,55 +171,15 @@ internal fun ExpenseIncomeEditor(
     overlay: @Composable () -> Unit = {},
 ) {
     val pickers = rememberExpenseIncomePickerState()
-
-    val isIncome = state.kind == TransactionKind.INCOME
-    val selectedAccount = state.selectedAccount
-    val currency = state.currency
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
-    val balance = selectedAccount?.let { state.balances[it.id] }
-
-    val amountError = when {
-        state.isOverflow || TransactionDraftError.AMOUNT_OUT_OF_RANGE in state.errors ->
-            stringResource(R.string.transaction_form_error_amount_range)
-        TransactionDraftError.AMOUNT_INVALID in state.errors ->
-            stringResource(R.string.transaction_form_error_amount_invalid)
-        TransactionDraftError.AMOUNT_TOO_PRECISE in state.errors ->
-            stringResource(R.string.transaction_form_error_amount_precise)
-        TransactionDraftError.AMOUNT_NOT_POSITIVE in state.errors ->
-            stringResource(R.string.transaction_form_error_amount_positive)
-        else -> null
-    }
     val ctaLabel = expenseIncomeCtaLabel(state)
 
     EditorScaffold(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
-        amount = { layout ->
-            EditorAmount(
-                sign = if (isIncome) "+" else FORM_MINUS,
-                amountText = state.amountText,
-                currencySymbol = currency.symbol,
-                symbols = symbols,
-                isError = amountError != null,
-                maxFontSize = layout.amountMaxFontSize,
-            )
-            if (amountError != null) {
-                Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            AccountPill(selectedAccount, balance, symbols, onClick = { pickers.account = true })
-        },
-        keypad = { layout ->
-            if (layout.showQuickAmounts) QuickAmountRow(state.amountText, currency.symbol, actions.onAmountChange)
-            NumberPad(
-                decimalLabel = symbols.decimalSeparator.toString(),
-                decimalEnabled = currency.scale > 0,
-                onKey = { actions.onAmountChange(AmountKeypad.applyKey(state.amountText, it, currency.scale)) },
-                onClear = { actions.onAmountChange("") },
-                keyHeight = layout.keyHeight,
-            )
-        },
-        shelfKindLabel = stringResource(if (isIncome) R.string.transaction_kind_income else R.string.transaction_kind_expense),
+        amount = { layout -> ExpenseIncomeAmount(state, layout, onAccountClick = { pickers.account = true }) },
+        keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout) },
+        shelfKindLabel = expenseIncomeKindLabel(state),
         shelfScroll = shelfScroll,
         shelfContent = {
             ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule)
@@ -233,8 +193,63 @@ internal fun ExpenseIncomeEditor(
     ExpenseIncomePickers(state, actions, pickers, onNavigateCreateCategory)
 }
 
+/** "Expense" or "Income", the kind shown next to "Details". */
 @Composable
-private fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: TransactionEditViewModel) {
+internal fun expenseIncomeKindLabel(state: TransactionEditUiState): String =
+    stringResource(if (state.kind == TransactionKind.INCOME) R.string.transaction_kind_income else R.string.transaction_kind_expense)
+
+/** The amount's validation message, or null. */
+@Composable
+internal fun expenseIncomeAmountError(state: TransactionEditUiState): String? = when {
+    state.isOverflow || TransactionDraftError.AMOUNT_OUT_OF_RANGE in state.errors ->
+        stringResource(R.string.transaction_form_error_amount_range)
+    TransactionDraftError.AMOUNT_INVALID in state.errors ->
+        stringResource(R.string.transaction_form_error_amount_invalid)
+    TransactionDraftError.AMOUNT_TOO_PRECISE in state.errors ->
+        stringResource(R.string.transaction_form_error_amount_precise)
+    TransactionDraftError.AMOUNT_NOT_POSITIVE in state.errors ->
+        stringResource(R.string.transaction_form_error_amount_positive)
+    else -> null
+}
+
+/** The keypad screen's amount block of an Expense / Income: the big amount, its error and the account pill. */
+@Composable
+internal fun ExpenseIncomeAmount(state: TransactionEditUiState, layout: EditorLayout, onAccountClick: () -> Unit) {
+    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val selectedAccount = state.selectedAccount
+    val amountError = expenseIncomeAmountError(state)
+    EditorAmount(
+        sign = if (state.kind == TransactionKind.INCOME) "+" else FORM_MINUS,
+        amountText = state.amountText,
+        currencySymbol = state.currency.symbol,
+        symbols = symbols,
+        isError = amountError != null,
+        maxFontSize = layout.amountMaxFontSize,
+    )
+    if (amountError != null) {
+        Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    }
+    AccountPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick)
+}
+
+/** Quick amounts (when they fit) and the number pad of an Expense / Income. */
+@Composable
+internal fun ExpenseIncomeKeypad(state: TransactionEditUiState, onAmountChange: (String) -> Unit, layout: EditorLayout) {
+    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val currency = state.currency
+    if (layout.showQuickAmounts) QuickAmountRow(state.amountText, currency.symbol, onAmountChange)
+    NumberPad(
+        decimalLabel = symbols.decimalSeparator.toString(),
+        decimalEnabled = currency.scale > 0,
+        onKey = { onAmountChange(AmountKeypad.applyKey(state.amountText, it, currency.scale)) },
+        onClear = { onAmountChange("") },
+        keyHeight = layout.keyHeight,
+    )
+}
+
+/** The currency-change, opening-balance-order and delete dialogs of an Expense / Income. */
+@Composable
+internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: TransactionEditViewModel) {
     state.reassignmentInfo?.let { info ->
         AlertDialog(
             onDismissRequest = viewModel::onDismissReassignment,

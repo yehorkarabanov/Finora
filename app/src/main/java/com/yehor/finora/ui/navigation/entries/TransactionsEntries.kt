@@ -12,6 +12,7 @@ import com.yehor.finora.ui.navigation.DataCsv
 import com.yehor.finora.ui.navigation.EditorArgs
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
+import com.yehor.finora.ui.navigation.OverlayEntryMetadata
 import com.yehor.finora.ui.navigation.RecurringDetail
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
@@ -38,7 +39,10 @@ fun EntryProviderScope<FinoraRoute>.transactionsEntries(navigator: FinoraNavigat
     entry<TransactionsRoute> { TransactionsEntry(navigator, TransactionFilter(), onBack = null, onTabReset = onTabReset) }
     entry<TransactionsPreset> { key -> TransactionsEntry(navigator, key.initialFilter(), onBack = navigator::goBack) }
     entry<TransactionNew> { key -> TransactionFormEntry(navigator, key.toEditorArgs(), isEdit = false) }
-    entry<TransactionEdit> { key -> TransactionFormEntry(navigator, key.toEditorArgs(), isEdit = true) }
+    // An existing operation opens as a details overlay over the screen it was tapped on.
+    entry<TransactionEdit>(metadata = OverlayEntryMetadata) { key ->
+        TransactionFormEntry(navigator, key.toEditorArgs(), isEdit = true)
+    }
 }
 
 /** The Transactions screen: the tab root (empty filter, no back) or a preset sub-screen. */

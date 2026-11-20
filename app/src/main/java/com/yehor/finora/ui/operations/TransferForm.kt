@@ -124,72 +124,15 @@ internal fun TransferEditor(
     overlay: @Composable () -> Unit = {},
 ) {
     val pickers = rememberTransferPickerState()
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
-
-    val source = state.sourceAccount
-    val dest = state.destAccount
-    val sentCurrency = state.sentCurrency()
-    val receivedCurrency = state.receivedCurrency()
-    val editingSent = target == TransferTarget.SENT
-    val activeCurrency = if (editingSent) sentCurrency else receivedCurrency
-    val activeText = if (editingSent) state.sentText else state.receivedText
-    val onActiveChange = if (editingSent) actions.onSentChange else actions.onReceivedChange
-
-    val sentError = transferAmountError(state, sent = true, editingSent = editingSent)
-    val receivedError = transferAmountError(state, sent = false, editingSent = editingSent)
-    val activeError = if (editingSent) sentError else receivedError
-
-    val sourceBalance = source?.let { state.balances[it.id] }
-    val destBalance = dest?.let { state.balances[it.id] }
-    val showReceiveRow = TransferFormLogic.showReceivedRow(source?.currency, dest?.currency, state.receivedLinked)
-    val theyReceive = stringResource(R.string.editor_they_receive)
 
     EditorScaffold(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
         amount = { layout ->
-            EditorAmount(
-                sign = if (editingSent) FORM_MINUS else "+",
-                amountText = activeText,
-                currencySymbol = activeCurrency.symbol,
-                symbols = symbols,
-                isError = activeError != null,
-                label = if (editingSent) null else theyReceive,
-                maxFontSize = layout.amountMaxFontSize,
-            )
-            if (activeError != null) {
-                Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-            AccountPill(
-                account = if (editingSent) source else dest,
-                balance = if (editingSent) sourceBalance else destBalance,
-                symbols = symbols,
-                onClick = { pickers.side = if (editingSent) AccountSide.SOURCE else AccountSide.DEST },
-            )
-            // Switches the keypad between the two amounts (also the way back after choosing "Different amount").
-            if (showReceiveRow || !editingSent) {
-                SmallPill(
-                    text = if (editingSent) {
-                        "$theyReceive  +" + transferAmountDisplay(state.receivedText, receivedCurrency, symbols)
-                    } else {
-                        stringResource(R.string.transfer_form_from) + "  " + FORM_MINUS +
-                            transferAmountDisplay(state.sentText, sentCurrency, symbols)
-                    },
-                    onClick = { onTargetChange(if (editingSent) TransferTarget.RECEIVED else TransferTarget.SENT) },
-                )
-            }
+            TransferAmount(state, target, onTargetChange, layout, onAccountClick = { pickers.side = it })
         },
-        keypad = { layout ->
-            if (layout.showQuickAmounts) QuickAmountRow(activeText, activeCurrency.symbol, onActiveChange)
-            NumberPad(
-                decimalLabel = symbols.decimalSeparator.toString(),
-                decimalEnabled = activeCurrency.scale > 0,
-                onKey = { onActiveChange(AmountKeypad.applyKey(activeText, it, activeCurrency.scale)) },
-                onClear = { onActiveChange("") },
-                keyHeight = layout.keyHeight,
-            )
-        },
+        keypad = { layout -> TransferKeypad(state, target, actions, layout) },
         shelfKindLabel = stringResource(R.string.transaction_kind_transfer),
         shelfScroll = shelfScroll,
         shelfContent = {
@@ -208,6 +151,80 @@ internal fun TransferEditor(
     )
 
     TransferPickers(state, actions, pickers, onNavigateCreateCategory)
+}
+
+/**
+ * The keypad screen's amount block of a Transfer: the amount [target] edits, its error, that side's account pill
+ * ([onAccountClick] gets the side) and the pill that switches between the two amounts.
+ */
+@Composable
+internal fun TransferAmount(
+    state: TransferEditUiState,
+    target: TransferTarget,
+    onTargetChange: (TransferTarget) -> Unit,
+    layout: EditorLayout,
+    onAccountClick: (AccountSide) -> Unit,
+) {
+    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val source = state.sourceAccount
+    val dest = state.destAccount
+    val sentCurrency = state.sentCurrency()
+    val receivedCurrency = state.receivedCurrency()
+    val editingSent = target == TransferTarget.SENT
+    val activeCurrency = if (editingSent) sentCurrency else receivedCurrency
+    val activeText = if (editingSent) state.sentText else state.receivedText
+    val activeError = transferAmountError(state, sent = editingSent, editingSent = editingSent)
+    val showReceiveRow = TransferFormLogic.showReceivedRow(source?.currency, dest?.currency, state.receivedLinked)
+    val theyReceive = stringResource(R.string.editor_they_receive)
+
+    EditorAmount(
+        sign = if (editingSent) FORM_MINUS else "+",
+        amountText = activeText,
+        currencySymbol = activeCurrency.symbol,
+        symbols = symbols,
+        isError = activeError != null,
+        label = if (editingSent) null else theyReceive,
+        maxFontSize = layout.amountMaxFontSize,
+    )
+    if (activeError != null) {
+        Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+    }
+    AccountPill(
+        account = if (editingSent) source else dest,
+        balance = (if (editingSent) source else dest)?.let { state.balances[it.id] },
+        symbols = symbols,
+        onClick = { onAccountClick(if (editingSent) AccountSide.SOURCE else AccountSide.DEST) },
+    )
+    // Switches the keypad between the two amounts (also the way back after choosing "Different amount").
+    if (showReceiveRow || !editingSent) {
+        SmallPill(
+            text = if (editingSent) {
+                "$theyReceive  +" + transferAmountDisplay(state.receivedText, receivedCurrency, symbols)
+            } else {
+                stringResource(R.string.transfer_form_from) + "  " + FORM_MINUS +
+                    transferAmountDisplay(state.sentText, sentCurrency, symbols)
+            },
+            onClick = { onTargetChange(if (editingSent) TransferTarget.RECEIVED else TransferTarget.SENT) },
+        )
+    }
+}
+
+/** Quick amounts (when they fit) and the number pad for the amount [target] edits. */
+@Composable
+internal fun TransferKeypad(state: TransferEditUiState, target: TransferTarget, actions: TransferFormActions, layout: EditorLayout) {
+    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val editingSent = target == TransferTarget.SENT
+    val activeCurrency = if (editingSent) state.sentCurrency() else state.receivedCurrency()
+    val activeText = if (editingSent) state.sentText else state.receivedText
+    val onActiveChange = if (editingSent) actions.onSentChange else actions.onReceivedChange
+    if (layout.showQuickAmounts) QuickAmountRow(activeText, activeCurrency.symbol, onActiveChange)
+    NumberPad(
+        decimalLabel = symbols.decimalSeparator.toString(),
+        decimalEnabled = activeCurrency.scale > 0,
+        onKey = { onActiveChange(AmountKeypad.applyKey(activeText, it, activeCurrency.scale)) },
+        onClear = { onActiveChange("") },
+        keyHeight = layout.keyHeight,
+    )
 }
 
 /** "1 USD = 41.2500 UAH" shown as "1 USD = 41.25 UAH": trailing zeros trimmed, at least two decimals kept. */
