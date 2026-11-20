@@ -31,8 +31,11 @@ android {
     buildTypes {
         release {
             optimization {
+                // Optimize the whole app. Do not add packageScope back: with
+                // packageScope = androidx/kotlin/kotlinx, R8 (AGP 9.5.1) repackaged a Kotlin
+                // multifile-facade part (CollectionsKt__MutableCollectionsJVMKt) away from its
+                // package-private superclass, and release crashed on launch with IllegalAccessError.
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
         }
     }

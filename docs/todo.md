@@ -23,10 +23,6 @@ performance issue, especially when switching screens (dashboard -> transactions)
   (`flowOn(Dispatchers.Default)` in
   ViewModels/repositories); helps smaller spikes, not the main tab-switch freeze
 
-release build crashes on launch (debug is fine):
-`IllegalAccessError: Class kotlin.collections.i extended by class so is inaccessible` from
-androidx.startup InitializationProvider / ProcessLifecycleInitializer. Suspect R8
-`optimization { packageScope = androidx/kotlin/kotlinx }` in app/build.gradle.kts (unconfirmed).
-Also: release has no signingConfig.\
+release has no signingConfig\
 
 try https://github.com/emilkowalski/skills
