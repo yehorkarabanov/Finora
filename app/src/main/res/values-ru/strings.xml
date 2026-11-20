@@ -961,6 +961,7 @@
     <string name="editor_next">Далее</string>
     <string name="editor_details">Детали</string>
     <string name="editor_add_another">Добавить ещё после сохранения</string>
+    <string name="editor_edit_amount">Изменить сумму</string>
     <string name="editor_save_expense">Сохранить расход</string>
     <string name="editor_save_income">Сохранить доход</string>
     <string name="editor_save_transfer">Сохранить перевод</string>

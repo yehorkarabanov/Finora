@@ -942,6 +942,7 @@
     <string name="editor_next">Next</string>
     <string name="editor_details">Details</string>
     <string name="editor_add_another">Add another after saving</string>
+    <string name="editor_edit_amount">Edit amount</string>
     <string name="editor_save_expense">Save expense</string>
     <string name="editor_save_income">Save income</string>
     <string name="editor_save_transfer">Save transfer</string>

@@ -119,7 +119,6 @@ internal fun EditorTopBar(
     onDuplicate: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         RoundIconButton(AppIcons.Close, stringResource(R.string.navigate_back), onClose)
         SegmentedPill(
@@ -134,29 +133,36 @@ internal fun EditorTopBar(
             modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
         )
         if (isEdit) {
-            Box {
-                RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    if (onDuplicate != null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.transaction_form_duplicate)) },
-                            onClick = {
-                                menuOpen = false
-                                onDuplicate()
-                            },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete)) },
-                        onClick = {
-                            menuOpen = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
+            EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete)
         } else {
             Spacer(Modifier.size(48.dp))
+        }
+    }
+}
+
+/** The ⋯ button with its Duplicate / Delete menu. */
+@Composable
+internal fun EditorMoreMenu(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            if (onDuplicate != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.transaction_form_duplicate)) },
+                    onClick = {
+                        menuOpen = false
+                        onDuplicate()
+                    },
+                )
+            }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.action_delete)) },
+                onClick = {
+                    menuOpen = false
+                    onDelete()
+                },
+            )
         }
     }
 }
