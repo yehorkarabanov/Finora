@@ -128,7 +128,8 @@ internal fun EditorScaffold(
     val focusManager = LocalFocusManager.current
     // Leaving the shelf hides the keyboard of the note field.
     LaunchedEffect(open) { if (!open) focusManager.clearFocus() }
-    BackHandler(enabled = open) { onStageChange(EditorStage.AMOUNT) }
+    val backTarget = stageOnBack(stage, false)
+    BackHandler(enabled = backTarget != null) { backTarget?.let(onStageChange) }
 
     val progress by animateFloatAsState(
         targetValue = if (open) 1f else 0f,
