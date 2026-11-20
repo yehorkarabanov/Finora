@@ -35,8 +35,8 @@ Room, Paging 3, Hilt, Perfetto/gfxinfo.
    it in Stage 4.
 2. **Data written on another tab** (add a transaction from Dashboard, then open Transactions). The
    kept tab must show the new row without a manual refresh.
-3. **Backup restore replaces the whole DB** while shared app-scope flows are live. Every screen
-   must show the restored data, and nothing may crash on a closed DB.
+3. ~~**Backup restore replaces the whole DB** while shared app-scope flows are live.~~ Closed
+   2026-11-20: restore restarts the process, so shared flows die with it and need no restart.
 4. **Presets into a tab that has saved state** (`Routes.transactions(filter)` and friends, with
    `restoreState = false` at `FinoraNavHost.kt:285/360/392/398/460`). The new filter must win over
    the saved one.
@@ -104,28 +104,27 @@ Answer these with the user and write the answers into `tab-state.md` and `cachin
    a one-line `flowOn` at the share point, and it absorbs most of the optional off-main-thread
    todo.
 
-## Stage 3: Per-tab history, variant A (Navigation 2)
+## Stage 3: Nav 3 per this spec (done 2026-11-20, device checks pending)
 
-**Why here:** this is the main freeze cause (tabs are rebuilt on every switch). The change is
-small and low-risk, and it gives working behavior that variant C is later compared against.
+Replaces the former Stage 3 (variant A, Navigation 2) and Stage 6 (variant C). Variant A was
+rejected. Stage 5 (undo snackbar) is included. Spec:
+`docs/superpowers/specs/2026-11-20-nav3-migration-design.md`; plan:
+`docs/superpowers/plans/2026-11-20-nav3-migration.md`.
 
-Follow `nav-a-nav2.md` steps 1-4: `saveState`/`restoreState` in `onSelect`
-(`FinoraNavHost.kt:134`), explicit reselect detection with a reselect event, a reset-to-default
-handler in the 4 tab roots, highlight by owning history, and presets per decision 2.
+Built: per-tab back stacks in `FinoraNavigator` feeding one `NavDisplay`, type-safe `FinoraRoute`
+keys, assisted-injection ViewModels, a `PeriodHolder` per statistics screen, re-tap reset
+(`ResettableTab`) and the "Filters reset · Undo" snackbar. Predictive back uses the same 700 ms
+cross-fade as forward navigation.
 
-Leave out the undo snackbar (Stage 5).
-
-**Tests:** a Compose UI test with `TestNavHostController` covering `tab-state.md` rows 5-8, plus
-Review Focus items 4 and 5.
-
-**Done when:** all 9 checklist rows pass by hand. `measurements.md` has the warm and cold numbers,
-and records Review Focus item 1 (expected to still re-query after more than 5 s).
+**Outstanding:** a full `connectedDebugAndroidTest` run, an R8 release process-death check, the
+manual checklist (spec 10.1) and the release numbers in `measurements.md`. Without Stage 4 a revisit
+after more than 5 s still re-queries (Review Focus 1).
 
 ## Stage 4: Shared repository flows (`caching.md`)
 
 **Why after Stage 3:** once ViewModels survive, the remaining cost is the cold restart of their
 flows after 5 s and duplicate queries across ViewModels. Both caching docs say to put the cache in
-both variants, so it must land before Stage 6.
+both variants, so it lands right after the Nav 3 migration (Stage 3), which gives it a seam to plug into.
 
 - Add `@ApplicationScope CoroutineScope` (a Hilt module with `SupervisorJob() + Dispatchers.Default`).
 - Share these in the `@Singleton` repositories with the Stage 2 lifetime:
@@ -147,22 +146,7 @@ collector on another (Review Focus 2).
 
 ## Stage 5: Reselect undo snackbar
 
-"Filters reset · Undo" through the existing shell `SnackbarHost`. It shows only when a reselect
-actually cleared filters, and Undo restores them. This completes variant A.
-
-## Stage 6: Variant C (Navigation 3) on a separate branch, then compare
-
-Follow `nav-c-nav3.md`:
-- first, type-safe Nav2 routes (they can land on master even if C loses);
-- then the `multiplestacks` recipe, `NavKey` args instead of `SavedStateHandle` strings, the Hilt
-  Nav3 ViewModel factory, and results-as-events for `CREATED_CATEGORY_ID_KEY`;
-- reuse the reselect and reset code from Stage 3.
-
-Compare against A using the `tab-state.md` "How we compare A and C" checklist, on release, with the
-same DB. Pick one and delete the other.
-
-**Note:** the docs expect no speed difference. This stage is an architecture decision (adaptive
-layouts, explicit stacks), so it can be postponed without hurting performance.
+Done as part of Stage 3 (Nav 3 spec, step 5).
 
 ## Stage 7: Index audit (`indexes.md`, deferred)
 
@@ -191,9 +175,9 @@ after Stage 4.
 | 0 | Release fix + baseline       | –         | trustworthy numbers                           | low    |
 | 1 | List / VM dedupe / pulse     | 0         | smaller first-layout spikes, idle 0 work      | low    |
 | 2 | Decisions                    | –         | unblocks 3-4                                  | –      |
-| 3 | Variant A tab history        | 2         | **main freeze: no rebuild on switch**         | low    |
+| 3 | Nav 3 per-tab history + undo | 2         | **main freeze: no rebuild on switch**         | medium |
 | 4 | Shared repo flows            | 2, 3      | 0 SQL per switch, no cold restart after 5 s   | medium |
-| 5 | Undo snackbar                | 3         | UX completeness                               | low    |
-| 6 | Variant C + compare          | 4, 5      | architecture, not speed                       | medium |
+| 5 | Undo snackbar                | 3         | included in Stage 3                           | low    |
+| 6 | (merged into Stage 3)        | -         | -                                             | -      |
 | 7 | Indexes                      | –         | faster filtered Statistics                    | low    |
 | 8 | Baseline profile + flowOn    | 0         | cold start, first-visit JIT                   | low    |
