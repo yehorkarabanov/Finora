@@ -344,6 +344,7 @@ internal fun OverTimeCard(
                     selectedIndex = selected?.takeIf { it in values.indices },
                     onSelect = { selected = it },
                     label = { i -> "${dateBucketName(points[i].bucket, unit, today, locale)} · ${amounts[i]}" },
+                    live = rememberScreenLive(),
                 )
             }
             val picks = listOf(0, points.lastIndex / 2, points.lastIndex).distinct()

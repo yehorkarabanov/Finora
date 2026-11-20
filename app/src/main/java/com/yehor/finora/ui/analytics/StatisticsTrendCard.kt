@@ -25,6 +25,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -182,6 +185,7 @@ internal fun StatsTrendCard(
                 if (t != null && t.values.isNotEmpty()) {
                     val locale = LocalConfiguration.current.locales[0]
                     val none = stringResource(R.string.analytics_none)
+                    val live = rememberScreenLive()
                     WaveChart(
                         values = t.values,
                         modifier = Modifier.fillMaxSize(),
@@ -191,6 +195,7 @@ internal fun StatsTrendCard(
                         label = { i -> bucketBubble(t, i, locale, today, none) },
                         gestures = gestures,
                         slide = { -slideDays() / (window.days - 1).coerceAtLeast(1) },
+                        live = live,
                     )
                 }
             }
@@ -216,6 +221,17 @@ internal fun StatsTrendCard(
             }
         }
     }
+}
+
+/**
+ * True only while this screen's back stack entry is RESUMED: not while it is still entering (the
+ * transition has not settled) or already leaving. Gates the WaveChart "today" pulse so an idle or
+ * off-screen Statistics requests no frames.
+ */
+@Composable
+internal fun rememberScreenLive(): Boolean {
+    val state by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    return state.isAtLeast(Lifecycle.State.RESUMED)
 }
 
 /** "Daily spending" and "Avg 47.00 zł / day". */

@@ -16,6 +16,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -121,30 +128,93 @@ internal fun TransactionsList(
     onOpenTransaction: (TransactionItem) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Not remembered: loaded rows can change without the count changing (an in-place edit), and a stale day net is wrong.
-    val sections = buildSections(source)
+    // Keyed on the source's identity: TransactionsScreen builds a new RowSource on every recomposition (an in-place edit
+    // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
+    val sections = remember(source) { buildSections(source) }
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp + ShellFabClearance)) {
         if (state.filter.isActive && state.summary.isNotEmpty()) {
-            item(key = "summary") {
+            item(key = "summary", contentType = "summary") {
                 SummaryCard(state, Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
             }
         }
         sections.forEach { section ->
             if (section.group != null) {
-                stickyHeader(key = section.key) { DayHeader(section.group, section.net) }
+                stickyHeader(key = section.key, contentType = "dayHeader") { DayHeader(section.group, section.net) }
             }
-            item(key = "card_${section.key}") {
-                GroupedCard(Modifier.fillMaxWidth().padding(horizontal = 18.dp).padding(top = if (section.group == null) 8.dp else 0.dp)) {
-                    var first = true
-                    for (index in section.start until section.endExclusive) {
-                        val entry = source.get(index) as? TransactionListRow.Entry ?: continue
-                        if (!first) RowDivider()
-                        first = false
-                        TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
-                    }
+            val start = section.start
+            val rowCount = section.endExclusive - start
+            items(
+                count = rowCount,
+                key = { source.peek(start + it)?.key ?: "row_${start + it}" },
+                contentType = { "txRow" },
+            ) { i ->
+                // get() (not peek) so Paging prefetches around the rows that are actually composed.
+                val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
+                SegmentedRow(
+                    first = i == 0,
+                    last = i == rowCount - 1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp)
+                        .padding(top = if (section.group == null && i == 0) 8.dp else 0.dp),
+                ) {
+                    TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
                 }
             }
         }
+    }
+}
+
+private val SegmentBorderExtension = 30.dp
+
+/**
+ * One row of a day's card. Stacked, the segments look like a single [GroupedCard]: only the first has rounded top
+ * corners, only the last rounded bottom corners, and the hairline is stroked past the open sides (and clipped away)
+ * so no line shows at the joints.
+ */
+@Composable
+private fun SegmentedRow(first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val corner = 22.dp
+    val shape = RoundedCornerShape(
+        topStart = if (first) corner else 0.dp,
+        topEnd = if (first) corner else 0.dp,
+        bottomEnd = if (last) corner else 0.dp,
+        bottomStart = if (last) corner else 0.dp,
+    )
+    val border = hairline(MaterialTheme.finance.isDark)
+    Column(
+        modifier
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
+            .drawWithContent {
+                drawContent()
+                val stroke = border.width.toPx()
+                val half = stroke / 2f
+                val ext = SegmentBorderExtension.toPx()
+                val radius = (corner.toPx() - half).coerceAtLeast(0f)
+                val top = if (first) half else -ext
+                val bottom = if (last) size.height - half else size.height + ext
+                val topRadius = if (first) CornerRadius(radius) else CornerRadius.Zero
+                val bottomRadius = if (last) CornerRadius(radius) else CornerRadius.Zero
+                val path = Path().apply {
+                    addRoundRect(
+                        RoundRect(
+                            left = half,
+                            top = top,
+                            right = size.width - half,
+                            bottom = bottom,
+                            topLeftCornerRadius = topRadius,
+                            topRightCornerRadius = topRadius,
+                            bottomRightCornerRadius = bottomRadius,
+                            bottomLeftCornerRadius = bottomRadius,
+                        ),
+                    )
+                }
+                drawPath(path, border.brush, style = Stroke(stroke))
+            },
+    ) {
+        if (!first) RowDivider()
+        content()
     }
 }
 
