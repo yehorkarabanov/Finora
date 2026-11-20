@@ -1,39 +1,98 @@
 package com.yehor.finora.ui.analytics
 
 import androidx.lifecycle.SavedStateHandle
+import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.AnalyticsClock
+import com.yehor.finora.data.repo.AnalyticsRepository
+import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.RateRepository
+import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.repo.TagRepository
+import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.ui.navigation.StatisticsPreset
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Test
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.ZoneId
 
-/**
- * StatisticsViewModel needs concrete repositories and no fakes exist, so this proves isolation at the
- * level the ViewModel uses: one PeriodHolder per instance over its own SavedStateHandle, whose
- * period feeds AnalyticsEnvironment.observe.
- */
+/** Two real StatisticsViewModels over stubbed repositories: each keeps its own period. */
+@OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsViewModelPeriodTest {
-    private fun holder(initial: PeriodState? = null) =
-        PeriodHolder(SavedStateHandle(), initial) { LocalDate.of(2026, 11, 20) }
+    private val today = LocalDate.of(2026, 11, 20)
+    private val zone = ZoneId.of("UTC")
+
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun newViewModel(route: StatisticsPreset): StatisticsViewModel {
+        val clock = mockk<AnalyticsClock> {
+            every { days() } returns flowOf(today)
+            every { now() } returns 0L
+            every { zone() } returns zone
+            every { firstDayOfWeek() } returns DayOfWeek.MONDAY
+        }
+        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
+        val settings = mockk<SettingsRepository> {
+            every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(CurrencyRegistry.get("USD"), true))
+        }
+        val analytics = mockk<AnalyticsRepository> {
+            every { observeByCategory(any(), any()) } returns flowOf(emptyList())
+            every { observeByAccount(any(), any()) } returns flowOf(emptyList())
+            every { observeByTag(any(), any()) } returns flowOf(emptyList())
+            every { observeByBucket(any(), any(), any()) } returns flowOf(emptyList())
+        }
+        val environment = AnalyticsEnvironment(clock, accounts, categories, tags, rates, settings)
+        return StatisticsViewModel(route, SavedStateHandle(), environment, analytics, mockk<TransactionRepository>(relaxed = true))
+    }
+
+    private suspend fun StatisticsViewModel.periodState(): PeriodState? =
+        state.first { it.env != null }.env?.periodState
 
     @Test
-    fun changingOnePeriodLeavesTheOtherUntouched() {
-        val first = holder()
-        val second = holder()
-        first.select(PeriodKind.YEAR)
-        first.shift(-1)
-        assertEquals(PeriodState(), second.period.value)
-        second.setCustom(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 2))
-        assertEquals(PeriodState(PeriodKind.YEAR, offset = -1), first.period.value)
+    fun changingOneViewModelsPeriodLeavesTheOtherUntouched() = runTest {
+        val first = newViewModel(StatisticsPreset(StatsTab.EXPENSES))
+        val second = newViewModel(StatisticsPreset(StatsTab.EXPENSES))
+        listOf(first, second).forEach { it.state.onEach { }.launchIn(backgroundScope) }
+        assertEquals(PeriodState(), first.periodState())
+        assertEquals(PeriodState(), second.periodState())
+
+        first.selectPeriod(PeriodKind.YEAR)
+        first.shiftPeriod(-1)
+
+        assertEquals(PeriodState(PeriodKind.YEAR, offset = -1), first.state.value.env?.periodState)
+        assertEquals(PeriodState(), second.state.value.env?.periodState)
+        assertEquals(PeriodState(), second.periodKey().let(PeriodStateCodec::decode))
     }
 
     @Test
-    fun startPeriodFromKeyIsInheritedThenIndependent() {
-        val parent = holder()
-        parent.select(PeriodKind.WEEK)
-        val child = holder(PeriodStateCodec.decode(PeriodStateCodec.encode(parent.period.value)))
-        assertEquals(parent.period.value, child.period.value)
-        child.select(PeriodKind.YEAR)
-        assertEquals(PeriodState.preset(PeriodKind.WEEK), parent.period.value)
+    fun startPeriodFromTheKeyIsUsed() = runTest {
+        val key = PeriodStateCodec.encode(PeriodState(PeriodKind.WEEK))
+        val vm = newViewModel(StatisticsPreset(StatsTab.EXPENSES, period = key))
+        vm.state.onEach { }.launchIn(backgroundScope)
+        assertEquals(PeriodState(PeriodKind.WEEK), vm.periodState())
     }
 }
