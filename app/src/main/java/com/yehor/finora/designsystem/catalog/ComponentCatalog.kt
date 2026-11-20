@@ -5,6 +5,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.Alignment
+import com.yehor.finora.designsystem.component.sheet.DetailsSheet
+import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
@@ -66,6 +70,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         GrainSection()
         ListSection()
         NavigationSection()
+        SheetsSection()
     }
 }
 
@@ -282,6 +287,62 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
             quickOptions = listOf("This month" to {}, "Last 3 months" to {}),
             onConfirm = { _, _ -> },
         )
+    }
+}
+
+@Composable
+private fun SheetsSection(modifier: Modifier = Modifier) {
+    val finance = MaterialTheme.finance
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Details sheet", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        DetailsSheet(
+            onDismiss = {},
+            handleLabel = "Details",
+            maxHeight = 420.dp,
+            scroll = rememberScrollState(),
+            header = {
+                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Details",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text("Expense", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            footer = { PrimaryButton("Save", onClick = {}) },
+        ) {
+            GroupedCard {
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Receipt, finance.expense) },
+                    title = "Groceries",
+                    subtitle = "Cash",
+                    trailing = {},
+                    onClick = {},
+                )
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Income, finance.income) },
+                    title = "Salary",
+                    subtitle = null,
+                    trailing = {},
+                    onClick = {},
+                )
+            }
+        }
+        Text("Sheet scrim", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Box(Modifier.fillMaxWidth().height(120.dp)) {
+            GroupedCard(Modifier.align(Alignment.Center)) {
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Receipt, finance.expense) },
+                    title = "Groceries",
+                    subtitle = "Cash",
+                    trailing = {},
+                    onClick = {},
+                )
+            }
+            SheetScrim(onClick = {})
+        }
     }
 }
 
