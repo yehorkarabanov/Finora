@@ -5,22 +5,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
@@ -36,12 +26,12 @@ import java.time.LocalDate
 import java.time.LocalTime
 
 /**
- * The unified editor for Expense, Income and Transfer. Two view models back it, both created from the same
- * back-stack entry: [TransactionEditViewModel] (Expense/Income) and [TransferEditViewModel] (Transfer).
- * The screen shows the one that matches the current tab and carries typed values over when the tab changes.
+ * The editor for an existing Expense, Income or Transfer. Two view models back it, both created from the same
+ * back-stack entry: [TransactionEditViewModel] (Expense/Income) and [TransferEditViewModel] (Transfer); the
+ * screen-level state lives in [EditorController]. New operations use [TransactionCreateScreen].
  *
  * Layout: a keypad screen ([EditorStage.AMOUNT]) and a details shelf raised over the keypad ([EditorStage.DETAILS]).
- * New operations start on the keypad, existing ones with the shelf up.
+ * Existing operations open with the shelf up.
  */
 @Composable
 fun TransactionEditScreen(
@@ -52,122 +42,82 @@ fun TransactionEditScreen(
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val transferState by transferViewModel.state.collectAsStateWithLifecycle()
-    val haptics = LocalHapticFeedback.current
-    // Both view models also set `saved` after a delete; remember that the delete dialog was up so only real saves buzz.
-    var deleteRequested by remember { mutableStateOf(false) }
-    val confirmingDelete = state.showDeleteConfirm || transferState.showDeleteConfirm
-    LaunchedEffect(confirmingDelete, state.saved, transferState.saved) {
-        val saved = state.saved || transferState.saved
-        when {
-            confirmingDelete -> deleteRequested = true
-            saved -> {
-                if (!deleteRequested) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                onBack()
-            }
-            else -> deleteRequested = false
-        }
-    }
+    val controller = rememberEditorController(
+        isEdit = true,
+        viewModel = viewModel,
+        transferViewModel = transferViewModel,
+        onSaved = onBack,
+    )
+    ScaffoldedEditor(
+        controller = controller,
+        isEdit = true,
+        onBack = onBack,
+        onDuplicate = onDuplicate,
+        onNavigateCreateCategory = onNavigateCreateCategory,
+        onOpenSchedule = onOpenSchedule,
+        viewModel = viewModel,
+        transferViewModel = transferViewModel,
+    )
+}
 
-    // Expense/Income is derived from the loaded kind (an edited income opens with an unspecific route argument).
-    var transferSelected by rememberSaveable { mutableStateOf(viewModel.initialMode == EditorMode.TRANSFER) }
-    var transferTarget by rememberSaveable { mutableStateOf(TransferTarget.SENT) }
-    val mode = when {
-        transferSelected -> EditorMode.TRANSFER
-        state.kind == TransactionKind.INCOME -> EditorMode.INCOME
-        else -> EditorMode.EXPENSE
-    }
-    val isTransfer = mode == EditorMode.TRANSFER
-    val isEdit = if (isTransfer) transferState.isEdit else state.isEdit
-    val operationId = if (isTransfer) transferState.operationId else state.operationId
-
-    var stage by rememberSaveable { mutableStateOf(initialStage(isEdit)) }
-    // The view models do not persist the "save and another" choice, so it lives for this editor session.
-    var addAnother by rememberSaveable { mutableStateOf(false) }
-    val shelfScroll = rememberScrollState()
-    val snackbarHostState = remember { SnackbarHostState() }
-    val savedAnotherMessage = stringResource(R.string.transaction_form_saved_another)
-    // Remembered so a configuration change does not replay the confirmation or drop the shelf again.
-    var handledSavedAnother by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(state.savedAnotherCount) {
-        if (state.savedAnotherCount > 0 && state.savedAnotherCount != handledSavedAnother) {
-            handledSavedAnother = state.savedAnotherCount
-            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            // Ready for the next entry: back to the keypad.
-            stage = EditorStage.AMOUNT
-            shelfScroll.scrollTo(0)
-            snackbarHostState.showSnackbar(savedAnotherMessage)
-        }
-    }
-
-    fun changeMode(new: EditorMode) {
-        if (isEdit || new == mode) return
-        when {
-            new == EditorMode.TRANSFER -> {
-                transferViewModel.prefill(
-                    amountText = state.amountText,
-                    accountId = state.selectedAccountId,
-                    date = state.date.takeIf { state.dateTouched },
-                    time = state.time.takeIf { state.dateTouched },
-                    description = state.description,
-                )
-                transferTarget = TransferTarget.SENT
-                transferSelected = true
-            }
-            isTransfer -> {
-                viewModel.onKindChange(if (new == EditorMode.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE)
-                viewModel.prefill(
-                    amountText = transferState.sentText,
-                    accountId = transferState.sourceAccountId,
-                    date = transferState.date.takeIf { transferState.dateTouched },
-                    time = transferState.time.takeIf { transferState.dateTouched },
-                    description = transferState.description,
-                )
-                transferSelected = false
-            }
-            else -> viewModel.onKindChange(if (new == EditorMode.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE)
-        }
-    }
-
+/**
+ * The keypad screen + details shelf ([EditorScaffold]) for the controller's current mode, with its dialogs.
+ * Shared by [TransactionCreateScreen] and [TransactionEditScreen].
+ */
+@Composable
+internal fun ScaffoldedEditor(
+    controller: EditorController,
+    isEdit: Boolean,
+    onBack: () -> Unit,
+    onDuplicate: ((Long, EditorMode) -> Unit)?,
+    onNavigateCreateCategory: ((String) -> Unit)?,
+    onOpenSchedule: ((Long) -> Unit)?,
+    viewModel: TransactionEditViewModel,
+    transferViewModel: TransferEditViewModel,
+) {
+    val mode = controller.mode
     val topBar: @Composable () -> Unit = {
         EditorTopBar(
             mode = mode,
             isEdit = isEdit,
             onClose = onBack,
-            onModeChange = ::changeMode,
-            onDuplicate = onDuplicate?.let { duplicate -> { duplicate(operationId, mode) } },
-            onDelete = { if (isTransfer) transferViewModel.onDeleteRequest() else viewModel.onDeleteRequest() },
+            onModeChange = controller::changeMode,
+            onDuplicate = onDuplicate?.let { duplicate ->
+                { controller.operationId?.let { duplicate(it, controller.mode) } }
+            },
+            onDelete = controller::requestDelete,
         )
     }
-    val overlay: @Composable () -> Unit = { SnackbarHost(snackbarHostState) }
+    val overlay: @Composable () -> Unit = { SnackbarHost(controller.snackbarHostState) }
 
-    if (isTransfer) {
+    if (controller.isTransfer) {
+        val transferState = controller.transferState
         TransferEditor(
             state = transferState,
-            target = transferTarget,
-            onTargetChange = { transferTarget = it },
+            target = controller.transferTarget,
+            onTargetChange = { controller.transferTarget = it },
             actions = transferViewModel.formActions(),
-            stage = stage,
-            onStageChange = { stage = it },
+            stage = controller.stage,
+            onStageChange = { controller.stage = it },
             topBar = topBar,
-            onSave = { transferViewModel.save() },
-            shelfScroll = shelfScroll,
+            onSave = controller::save,
+            shelfScroll = controller.shelfScroll,
             onNavigateCreateCategory = onNavigateCreateCategory,
             overlay = overlay,
         )
         TransferDialogs(transferState, transferViewModel)
     } else {
+        val state = controller.state
         ExpenseIncomeEditor(
             state = state,
             actions = viewModel.formActions(),
-            stage = stage,
-            onStageChange = { stage = it },
+            stage = controller.stage,
+            onStageChange = { controller.stage = it },
             topBar = topBar,
-            addAnother = addAnother,
-            onAddAnotherChange = { addAnother = it },
-            onSave = { viewModel.save(createAnother = addAnother && !state.isEdit) },
-            shelfScroll = shelfScroll,
+            addAnother = controller.addAnother,
+            onAddAnotherChange = { controller.addAnother = it },
+            onSave = controller::save,
+            shelfScroll = controller.shelfScroll,
             onNavigateCreateCategory = onNavigateCreateCategory,
             onOpenSchedule = onOpenSchedule,
             overlay = overlay,

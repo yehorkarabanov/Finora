@@ -27,6 +27,7 @@ import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.of
 import com.yehor.finora.ui.navigation.rememberNavigate
 import com.yehor.finora.ui.navigation.toEditorArgs
+import com.yehor.finora.ui.operations.TransactionCreateScreen
 import com.yehor.finora.ui.operations.TransactionEditScreen
 import com.yehor.finora.ui.operations.TransactionEditViewModel
 import com.yehor.finora.ui.operations.TransactionsScreen
@@ -76,16 +77,23 @@ private fun TransactionFormEntry(navigator: FinoraNavigator, args: EditorArgs, i
         viewModel.onCategoryCreated(created.id)
         transferViewModel.onCategoryCreated(created.id)
     }
-    TransactionEditScreen(
-        onBack = navigator::goBack,
-        onDuplicate = if (isEdit) {
-            { id, mode -> navigator.replaceTop(TransactionNew(kind = mode, duplicateOf = id)) }
-        } else {
-            null
-        },
-        onNavigateCreateCategory = { type -> navigate(CategoryNew(CategoryType.valueOf(type), returnResult = true)) },
-        onOpenSchedule = if (isEdit) ({ id -> navigate(RecurringDetail(id)) }) else null,
-        viewModel = viewModel,
-        transferViewModel = transferViewModel,
-    )
+    val onNavigateCreateCategory: (String) -> Unit =
+        { type -> navigate(CategoryNew(CategoryType.valueOf(type), returnResult = true)) }
+    if (isEdit) {
+        TransactionEditScreen(
+            onBack = navigator::goBack,
+            onDuplicate = { id, mode -> navigator.replaceTop(TransactionNew(kind = mode, duplicateOf = id)) },
+            onNavigateCreateCategory = onNavigateCreateCategory,
+            onOpenSchedule = { id -> navigate(RecurringDetail(id)) },
+            viewModel = viewModel,
+            transferViewModel = transferViewModel,
+        )
+    } else {
+        TransactionCreateScreen(
+            onBack = navigator::goBack,
+            onNavigateCreateCategory = onNavigateCreateCategory,
+            viewModel = viewModel,
+            transferViewModel = transferViewModel,
+        )
+    }
 }
