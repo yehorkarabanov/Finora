@@ -1,0 +1,152 @@
+package com.yehor.finora.ui.operations
+
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.money.AmountParseResult
+import com.yehor.finora.domain.money.AmountParser
+import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.TransactionDraftError
+import com.yehor.finora.domain.operation.TransactionKind
+import java.text.DecimalFormatSymbols
+
+/** The CTA says what is missing while it is disabled, otherwise "Save expense" / "Save income". */
+@Composable
+internal fun expenseIncomeCtaLabel(state: TransactionEditUiState): String {
+    val isIncome = state.kind == TransactionKind.INCOME
+    val blocker = when {
+        state.canSave -> null
+        TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
+        state.selectedAccountId == null -> R.string.transaction_form_error_account_missing
+        TransactionDraftError.CATEGORY_MISSING in state.errors -> R.string.transaction_form_error_category_missing
+        else -> null
+    }
+    return stringResource(blocker ?: if (isIncome) R.string.editor_save_income else R.string.editor_save_expense)
+}
+
+/** The details rows of an Expense / Income: schedule link, grouped card with the fields, recent categories. */
+@Composable
+internal fun ColumnScope.ExpenseIncomeDetailsBody(
+    state: TransactionEditUiState,
+    actions: ExpenseIncomeActions,
+    pickers: ExpenseIncomePickerState,
+    onNavigateCreateCategory: ((String) -> Unit)?,
+    onOpenSchedule: ((Long) -> Unit)?,
+) {
+    val isIncome = state.kind == TransactionKind.INCOME
+    val categoryType = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
+    val tree = remember(state.categories) { CategoryTree(state.categories) }
+    val selectedAccount = state.selectedAccount
+    val symbols = remember { DecimalFormatSymbols.getInstance() }
+
+    val parsedMinor = (AmountParser.parse(state.amountText, state.currency) as? AmountParseResult.Value)?.minor
+    val balance = selectedAccount?.let { state.balances[it.id] }
+    val balanceAfter = if (!state.isEdit && balance != null && parsedMinor != null && parsedMinor > 0) {
+        runCatching {
+            val delta = Money(parsedMinor, balance.currency)
+            if (isIncome) balance + delta else balance - delta
+        }.getOrNull()
+    } else {
+        null
+    }
+
+    val scheduleId = state.recurringScheduleId
+    val scheduleName = state.recurringScheduleName
+    if (scheduleId != null && scheduleName != null && onOpenSchedule != null) {
+        TextButton(onClick = { onOpenSchedule(scheduleId) }) {
+            Icon(AppIcons.Recurring, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+            Text(stringResource(R.string.transaction_form_created_by_schedule, scheduleName))
+        }
+    }
+    GroupedCard(Modifier.fillMaxWidth()) {
+        val (accountNote, accountNoteIsError) = accountSupporting(
+            archived = selectedAccount?.status == AccountStatus.ARCHIVED,
+            balance = balance,
+            balanceAfter = balanceAfter,
+            symbols = symbols,
+        )
+        AccountShelfRow(
+            label = stringResource(R.string.transaction_form_account),
+            account = selectedAccount,
+            balance = balance,
+            symbols = symbols,
+            supporting = accountNote,
+            supportingIsError = accountNoteIsError,
+            onClick = { pickers.account = true },
+        )
+        ShelfDivider()
+        CategoryShelfRow(
+            tree = tree,
+            categoryType = categoryType,
+            selectedCategoryId = state.selectedCategoryId,
+            showUncategorized = state.isEdit && !state.hadCategoryBefore,
+            showError = TransactionDraftError.CATEGORY_MISSING in state.errors && state.amountText.isNotBlank(),
+            onClick = { pickers.category = true },
+        )
+        ShelfDivider()
+        DateShelfRow(
+            date = state.date,
+            time = state.time,
+            isFuture = TransactionDraftError.DATE_IN_FUTURE in state.errors,
+            onOpenPicker = { pickers.dateTime = true },
+            onDateChange = actions.onDateChange,
+            onTimeChange = actions.onTimeChange,
+        )
+        ShelfDivider()
+        NoteShelfRow(
+            label = stringResource(R.string.transaction_form_merchant_description),
+            hint = stringResource(R.string.transaction_form_description_hint),
+            description = state.description,
+            isTooLong = TransactionDraftError.DESCRIPTION_TOO_LONG in state.errors,
+            onChange = actions.onDescriptionChange,
+        )
+        ShelfDivider()
+        TagsShelfRow(
+            allTags = state.allTags,
+            selectedTagIds = state.selectedTagIds,
+            pendingTagNames = state.pendingTagNames,
+            onToggleTag = actions.onToggleTag,
+            onAddPendingTag = actions.onAddPendingTag,
+            onRemovePendingTag = actions.onRemovePendingTag,
+        )
+    }
+    RecentCategoriesRow(
+        tree = tree,
+        categoryType = categoryType,
+        selectedCategoryId = state.selectedCategoryId,
+        recentCategoryIds = state.recentCategoryIds,
+        onSelectRecent = actions.onCategoryChange,
+        onCreateCategory = onNavigateCreateCategory?.let { create -> { create(categoryType.name) } },
+    )
+}
+
+/** "Save and add another" (new operations only) and the save CTA. */
+@Composable
+internal fun ColumnScope.ExpenseIncomeDetailsFooter(
+    state: TransactionEditUiState,
+    ctaLabel: String,
+    onSave: () -> Unit,
+    addAnother: Boolean,
+    onAddAnotherChange: (Boolean) -> Unit,
+) {
+    if (!state.isEdit) AddAnotherRow(addAnother, onAddAnotherChange)
+    Spacer(Modifier.height(8.dp))
+    PrimaryButton(ctaLabel, onClick = onSave, enabled = state.canSave)
+}

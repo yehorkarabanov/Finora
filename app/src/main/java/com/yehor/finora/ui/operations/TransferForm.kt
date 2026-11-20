@@ -1,46 +1,25 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.PickableAccount
-import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
-import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
-import com.yehor.finora.domain.operation.TransferAmountParser
 import com.yehor.finora.domain.operation.TransferDraftError
-import com.yehor.finora.ui.common.AccountPickerContent
-import com.yehor.finora.ui.common.CategoryTreePickerContent
-import com.yehor.finora.ui.common.DateTimePickerFlow
-import com.yehor.finora.ui.common.PickerMode
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
@@ -82,8 +61,6 @@ internal fun TransferEditViewModel.formActions() = TransferFormActions(
     onRemovePendingTag = ::onRemovePendingTag,
 )
 
-private enum class AccountSide { SOURCE, DEST }
-
 private val SENT_ERRORS = setOf(
     TransferDraftError.SENT_AMOUNT_INVALID,
     TransferDraftError.SENT_AMOUNT_TOO_PRECISE,
@@ -110,7 +87,7 @@ internal fun transferAmountDisplay(text: String, currency: Currency, symbols: De
 
 /** The amount error of one side, or null; the overflow flag belongs to the side being edited. */
 @Composable
-private fun transferAmountError(state: TransferEditUiState, sent: Boolean, editingSent: Boolean): String? {
+internal fun transferAmountError(state: TransferEditUiState, sent: Boolean, editingSent: Boolean): String? {
     val e = state.errors
     val overflow = state.isOverflow && editingSent == sent
     val failed = e.any { it in (if (sent) SENT_ERRORS else RECEIVED_ERRORS) } || overflow
@@ -132,7 +109,6 @@ private fun transferAmountError(state: TransferEditUiState, sent: Boolean, editi
  * Keypad screen + details shelf for Transfer. The keypad edits the sent amount, or the received one while
  * [target] is [TransferTarget.RECEIVED] (chosen from the "They receive" row or the pill under the amount).
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun TransferEditor(
     state: TransferEditUiState,
@@ -147,10 +123,7 @@ internal fun TransferEditor(
     onNavigateCreateCategory: ((String) -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
 ) {
-    var pickSide by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickCategory by rememberSaveable { mutableStateOf(false) }
-    var pickDateTime by rememberSaveable { mutableStateOf(false) }
-    val tree = remember(state.categories) { CategoryTree(state.categories) }
+    val pickers = rememberTransferPickerState()
     val symbols = remember { DecimalFormatSymbols.getInstance() }
 
     val source = state.sourceAccount
@@ -162,46 +135,14 @@ internal fun TransferEditor(
     val activeText = if (editingSent) state.sentText else state.receivedText
     val onActiveChange = if (editingSent) actions.onSentChange else actions.onReceivedChange
 
-    val sameAccounts = TransferDraftError.SAME_ACCOUNTS in state.errors
     val sentError = transferAmountError(state, sent = true, editingSent = editingSent)
     val receivedError = transferAmountError(state, sent = false, editingSent = editingSent)
     val activeError = if (editingSent) sentError else receivedError
 
-    val sameCurrency = source != null && dest != null && source.currency.code == dest.currency.code
-    val currenciesKnownEqual = source == null || dest == null || sameCurrency
-    // "They receive" is its own row across currencies, and also while a same-currency amount was unlinked by hand;
-    // a linked same-currency transfer offers "Different amount" (e.g. a fee) on the To row instead.
-    val showReceiveRow = TransferFormLogic.showReceivedRow(source?.currency, dest?.currency, state.receivedLinked)
-    val showDifferentAmount = TransferFormLogic.showDifferentAmountAction(source?.currency, dest?.currency, state.receivedLinked)
-
-    val sentMinor = (TransferAmountParser.parse(state.sentText, sentCurrency) as? TransferAmountParser.Result.Value)?.minor
-    val receivedMinor = (TransferAmountParser.parse(state.receivedText, receivedCurrency) as? TransferAmountParser.Result.Value)?.minor
     val sourceBalance = source?.let { state.balances[it.id] }
     val destBalance = dest?.let { state.balances[it.id] }
-    val sourceAfter = if (!state.isEdit && sourceBalance != null && sentMinor != null) {
-        runCatching { Money(Math.subtractExact(sourceBalance.amountMinor, sentMinor), sourceBalance.currency) }.getOrNull()
-    } else {
-        null
-    }
-    val destAfter = if (!state.isEdit && destBalance != null && receivedMinor != null) {
-        runCatching { Money(Math.addExact(destBalance.amountMinor, receivedMinor), destBalance.currency) }.getOrNull()
-    } else {
-        null
-    }
-
-    val receivedHint: String? = when {
-        receivedError != null -> null
-        !currenciesKnownEqual && state.receivedText.isEmpty() ->
-            stringResource(R.string.transfer_form_enter_received, receivedCurrency.code)
-        else -> null
-    }
-    // The rate is only meaningful across currencies and follows both typed amounts live.
-    val rateText = state.effectiveRate?.takeIf { !currenciesKnownEqual }?.let {
-        trimRate(it.forward, symbols) + " · " + trimRate(it.inverse, symbols)
-    }
-    val showRelink = !state.receivedLinked && currenciesKnownEqual && state.sentText.isNotEmpty()
+    val showReceiveRow = TransferFormLogic.showReceivedRow(source?.currency, dest?.currency, state.receivedLinked)
     val theyReceive = stringResource(R.string.editor_they_receive)
-    val blocker = TransferFormLogic.blocker(state.errors)
 
     EditorScaffold(
         stage = stage,
@@ -224,7 +165,7 @@ internal fun TransferEditor(
                 account = if (editingSent) source else dest,
                 balance = if (editingSent) sourceBalance else destBalance,
                 symbols = symbols,
-                onClick = { pickSide = (if (editingSent) AccountSide.SOURCE else AccountSide.DEST).name },
+                onClick = { pickers.side = if (editingSent) AccountSide.SOURCE else AccountSide.DEST },
             )
             // Switches the keypad between the two amounts (also the way back after choosing "Different amount").
             if (showReceiveRow || !editingSent) {
@@ -252,181 +193,21 @@ internal fun TransferEditor(
         shelfKindLabel = stringResource(R.string.transaction_kind_transfer),
         shelfScroll = shelfScroll,
         shelfContent = {
-            GroupedCard(Modifier.fillMaxWidth()) {
-                val (sourceNote, sourceNoteIsError) = accountSupporting(
-                    archived = source?.status == AccountStatus.ARCHIVED,
-                    balance = sourceBalance,
-                    balanceAfter = sourceAfter,
-                    symbols = symbols,
-                )
-                val sameAccountsText = stringResource(R.string.transfer_form_error_same_accounts)
-                AccountShelfRow(
-                    label = stringResource(R.string.transfer_form_from),
-                    account = source,
-                    balance = sourceBalance,
-                    symbols = symbols,
-                    supporting = if (sameAccounts) sameAccountsText else sourceNote,
-                    supportingIsError = sameAccounts || sourceNoteIsError,
-                    onClick = { pickSide = AccountSide.SOURCE.name },
-                )
-                ShelfDivider()
-                val (destNote, destNoteIsError) = accountSupporting(
-                    archived = dest?.status == AccountStatus.ARCHIVED,
-                    balance = destBalance,
-                    balanceAfter = destAfter,
-                    symbols = symbols,
-                )
-                AccountShelfRow(
-                    label = stringResource(R.string.transfer_form_to),
-                    account = dest,
-                    balance = destBalance,
-                    symbols = symbols,
-                    supporting = destNote,
-                    supportingIsError = destNoteIsError,
-                    onClick = { pickSide = AccountSide.DEST.name },
-                    extraTrailing = {
-                        RoundIconButton(AppIcons.SwapVertical, stringResource(R.string.transfer_form_swap), actions.onSwap)
-                    },
-                    below = if (showDifferentAmount) {
-                        {
-                            // Typing the received amount on the keypad unlinks it from the sent one.
-                            SmallPill(
-                                text = stringResource(R.string.editor_different_amount),
-                                onClick = {
-                                    onTargetChange(TransferTarget.RECEIVED)
-                                    onStageChange(EditorStage.AMOUNT)
-                                },
-                                modifier = Modifier.padding(start = 48.dp),
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                )
-                if (showReceiveRow) {
-                    ShelfDivider()
-                    ShelfRow(
-                        icon = { ShelfIcon(AppIcons.Currency) },
-                        label = theyReceive,
-                        onClick = {
-                            onTargetChange(TransferTarget.RECEIVED)
-                            onStageChange(EditorStage.AMOUNT)
-                        },
-                        supporting = receivedError ?: receivedHint ?: rateText,
-                        supportingIsError = receivedError != null,
-                        trailing = {
-                            if (showRelink) {
-                                SmallPill(
-                                    text = stringResource(R.string.txn_transfer_same_amount),
-                                    onClick = {
-                                        actions.onRelinkReceived()
-                                        onTargetChange(TransferTarget.SENT)
-                                    },
-                                )
-                            }
-                            ShelfValue(
-                                "+" + transferAmountDisplay(state.receivedText, receivedCurrency, symbols),
-                                muted = state.receivedText.isEmpty(),
-                                color = if (receivedError != null) MaterialTheme.colorScheme.error else null,
-                            )
-                        },
-                    )
-                }
-                ShelfDivider()
-                CategoryShelfRow(
-                    tree = tree,
-                    categoryType = CategoryType.TRANSFER,
-                    selectedCategoryId = state.selectedCategoryId,
-                    showUncategorized = state.isEdit && !state.hadCategoryBefore,
-                    showError = TransferDraftError.CATEGORY_MISSING in state.errors && state.sentText.isNotBlank(),
-                    onClick = { pickCategory = true },
-                )
-                ShelfDivider()
-                DateShelfRow(
-                    date = state.date,
-                    time = state.time,
-                    isFuture = TransferDraftError.DATE_IN_FUTURE in state.errors,
-                    onOpenPicker = { pickDateTime = true },
-                    onDateChange = actions.onDateChange,
-                    onTimeChange = actions.onTimeChange,
-                )
-                ShelfDivider()
-                NoteShelfRow(
-                    label = stringResource(R.string.transaction_form_description),
-                    hint = stringResource(R.string.txn_transfer_note_hint),
-                    description = state.description,
-                    isTooLong = TransferDraftError.DESCRIPTION_TOO_LONG in state.errors,
-                    onChange = actions.onDescriptionChange,
-                )
-                ShelfDivider()
-                TagsShelfRow(
-                    allTags = state.allTags,
-                    selectedTagIds = state.selectedTagIds,
-                    pendingTagNames = state.pendingTagNames,
-                    onToggleTag = actions.onToggleTag,
-                    onAddPendingTag = actions.onAddPendingTag,
-                    onRemovePendingTag = actions.onRemovePendingTag,
-                )
-            }
-            RecentCategoriesRow(
-                tree = tree,
-                categoryType = CategoryType.TRANSFER,
-                selectedCategoryId = state.selectedCategoryId,
-                recentCategoryIds = state.recentCategoryIds,
-                onSelectRecent = actions.onCategoryChange,
-                onCreateCategory = onNavigateCreateCategory?.let { create -> { create(CategoryType.TRANSFER.name) } },
+            TransferDetailsBody(
+                state = state,
+                target = target,
+                onTargetChange = onTargetChange,
+                onStageChange = onStageChange,
+                actions = actions,
+                pickers = pickers,
+                onNavigateCreateCategory = onNavigateCreateCategory,
             )
         },
-        shelfFooter = {
-            PrimaryButton(transferCtaLabel(blocker), onClick = onSave, enabled = state.canSave)
-        },
+        shelfFooter = { TransferDetailsFooter(state, onSave) },
         overlay = overlay,
     )
 
-    DateTimePickerFlow(
-        open = pickDateTime,
-        date = state.date,
-        time = state.time,
-        maxDate = LocalDate.now(),
-        onDismiss = { pickDateTime = false },
-        onPicked = { date, time ->
-            actions.onDateChange(date)
-            actions.onTimeChange(time)
-            pickDateTime = false
-        },
-    )
-
-    pickSide?.let { sideName ->
-        val side = AccountSide.valueOf(sideName)
-        FinoraSheet(onDismiss = { pickSide = null }) {
-            AccountPickerContent(
-                accounts = if (side == AccountSide.SOURCE) state.sourceChoices else state.destChoices,
-                selectedAccountId = if (side == AccountSide.SOURCE) state.sourceAccountId else state.destAccountId,
-                onSelect = {
-                    if (side == AccountSide.SOURCE) actions.onSourceChange(it) else actions.onDestChange(it)
-                    pickSide = null
-                },
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
-        }
-    }
-
-    if (pickCategory) {
-        FinoraSheet(onDismiss = { pickCategory = false }) {
-            CategoryTreePickerContent(
-                tree = tree,
-                type = CategoryType.TRANSFER,
-                mode = PickerMode.Assign(),
-                selectedId = state.selectedCategoryId,
-                onCreate = onNavigateCreateCategory?.let { nav -> { pickCategory = false; nav(CategoryType.TRANSFER.name) } },
-                onSelect = {
-                    actions.onCategoryChange(it)
-                    pickCategory = false
-                },
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
-        }
-    }
+    TransferPickers(state, actions, pickers, onNavigateCreateCategory)
 }
 
 /** "1 USD = 41.2500 UAH" shown as "1 USD = 41.25 UAH": trailing zeros trimmed, at least two decimals kept. */

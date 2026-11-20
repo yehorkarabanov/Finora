@@ -1,56 +1,36 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.PickableAccount
-import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
-import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.domain.money.AmountParseResult
-import com.yehor.finora.domain.money.AmountParser
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
-import com.yehor.finora.ui.common.AccountPickerContent
-import com.yehor.finora.ui.common.CategoryTreePickerContent
-import com.yehor.finora.ui.common.DateTimePickerFlow
-import com.yehor.finora.ui.common.PickerMode
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
@@ -225,7 +205,6 @@ internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
 )
 
 /** Keypad screen + details shelf for Expense and Income, with the pickers that belong to them. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExpenseIncomeEditor(
     state: TransactionEditUiState,
@@ -241,27 +220,13 @@ internal fun ExpenseIncomeEditor(
     onOpenSchedule: ((Long) -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
 ) {
-    var pickAccount by rememberSaveable { mutableStateOf(false) }
-    var pickCategory by rememberSaveable { mutableStateOf(false) }
-    var pickDateTime by rememberSaveable { mutableStateOf(false) }
+    val pickers = rememberExpenseIncomePickerState()
 
     val isIncome = state.kind == TransactionKind.INCOME
-    val categoryType = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
-    val tree = remember(state.categories) { CategoryTree(state.categories) }
     val selectedAccount = state.selectedAccount
     val currency = state.currency
     val symbols = remember { DecimalFormatSymbols.getInstance() }
-
-    val parsedMinor = (AmountParser.parse(state.amountText, currency) as? AmountParseResult.Value)?.minor
     val balance = selectedAccount?.let { state.balances[it.id] }
-    val balanceAfter = if (!state.isEdit && balance != null && parsedMinor != null && parsedMinor > 0) {
-        runCatching {
-            val delta = Money(parsedMinor, balance.currency)
-            if (isIncome) balance + delta else balance - delta
-        }.getOrNull()
-    } else {
-        null
-    }
 
     val amountError = when {
         state.isOverflow || TransactionDraftError.AMOUNT_OUT_OF_RANGE in state.errors ->
@@ -274,15 +239,7 @@ internal fun ExpenseIncomeEditor(
             stringResource(R.string.transaction_form_error_amount_positive)
         else -> null
     }
-    // A disabled button says what is missing instead of just greying out.
-    val blocker = when {
-        state.canSave -> null
-        TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
-        state.selectedAccountId == null -> R.string.transaction_form_error_account_missing
-        TransactionDraftError.CATEGORY_MISSING in state.errors -> R.string.transaction_form_error_category_missing
-        else -> null
-    }
-    val ctaLabel = stringResource(blocker ?: if (isIncome) R.string.editor_save_income else R.string.editor_save_expense)
+    val ctaLabel = expenseIncomeCtaLabel(state)
 
     EditorScaffold(
         stage = stage,
@@ -300,7 +257,7 @@ internal fun ExpenseIncomeEditor(
             if (amountError != null) {
                 Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
-            AccountPill(selectedAccount, balance, symbols, onClick = { pickAccount = true })
+            AccountPill(selectedAccount, balance, symbols, onClick = { pickers.account = true })
         },
         keypad = { layout ->
             if (layout.showQuickAmounts) QuickAmountRow(state.amountText, currency.symbol, actions.onAmountChange)
@@ -315,126 +272,15 @@ internal fun ExpenseIncomeEditor(
         shelfKindLabel = stringResource(if (isIncome) R.string.transaction_kind_income else R.string.transaction_kind_expense),
         shelfScroll = shelfScroll,
         shelfContent = {
-            val scheduleId = state.recurringScheduleId
-            val scheduleName = state.recurringScheduleName
-            if (scheduleId != null && scheduleName != null && onOpenSchedule != null) {
-                TextButton(onClick = { onOpenSchedule(scheduleId) }) {
-                    Icon(AppIcons.Recurring, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                    Text(stringResource(R.string.transaction_form_created_by_schedule, scheduleName))
-                }
-            }
-            GroupedCard(Modifier.fillMaxWidth()) {
-                val (accountNote, accountNoteIsError) = accountSupporting(
-                    archived = selectedAccount?.status == AccountStatus.ARCHIVED,
-                    balance = balance,
-                    balanceAfter = balanceAfter,
-                    symbols = symbols,
-                )
-                AccountShelfRow(
-                    label = stringResource(R.string.transaction_form_account),
-                    account = selectedAccount,
-                    balance = balance,
-                    symbols = symbols,
-                    supporting = accountNote,
-                    supportingIsError = accountNoteIsError,
-                    onClick = { pickAccount = true },
-                )
-                ShelfDivider()
-                CategoryShelfRow(
-                    tree = tree,
-                    categoryType = categoryType,
-                    selectedCategoryId = state.selectedCategoryId,
-                    showUncategorized = state.isEdit && !state.hadCategoryBefore,
-                    showError = TransactionDraftError.CATEGORY_MISSING in state.errors && state.amountText.isNotBlank(),
-                    onClick = { pickCategory = true },
-                )
-                ShelfDivider()
-                DateShelfRow(
-                    date = state.date,
-                    time = state.time,
-                    isFuture = TransactionDraftError.DATE_IN_FUTURE in state.errors,
-                    onOpenPicker = { pickDateTime = true },
-                    onDateChange = actions.onDateChange,
-                    onTimeChange = actions.onTimeChange,
-                )
-                ShelfDivider()
-                NoteShelfRow(
-                    label = stringResource(R.string.transaction_form_merchant_description),
-                    hint = stringResource(R.string.transaction_form_description_hint),
-                    description = state.description,
-                    isTooLong = TransactionDraftError.DESCRIPTION_TOO_LONG in state.errors,
-                    onChange = actions.onDescriptionChange,
-                )
-                ShelfDivider()
-                TagsShelfRow(
-                    allTags = state.allTags,
-                    selectedTagIds = state.selectedTagIds,
-                    pendingTagNames = state.pendingTagNames,
-                    onToggleTag = actions.onToggleTag,
-                    onAddPendingTag = actions.onAddPendingTag,
-                    onRemovePendingTag = actions.onRemovePendingTag,
-                )
-            }
-            RecentCategoriesRow(
-                tree = tree,
-                categoryType = categoryType,
-                selectedCategoryId = state.selectedCategoryId,
-                recentCategoryIds = state.recentCategoryIds,
-                onSelectRecent = actions.onCategoryChange,
-                onCreateCategory = onNavigateCreateCategory?.let { create -> { create(categoryType.name) } },
-            )
+            ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule)
         },
         shelfFooter = {
-            if (!state.isEdit) AddAnotherRow(addAnother, onAddAnotherChange)
-            Spacer(Modifier.height(8.dp))
-            PrimaryButton(ctaLabel, onClick = onSave, enabled = state.canSave)
+            ExpenseIncomeDetailsFooter(state, ctaLabel, onSave, addAnother, onAddAnotherChange)
         },
         overlay = overlay,
     )
 
-    DateTimePickerFlow(
-        open = pickDateTime,
-        date = state.date,
-        time = state.time,
-        maxDate = LocalDate.now(),
-        onDismiss = { pickDateTime = false },
-        onPicked = { date, time ->
-            actions.onDateChange(date)
-            actions.onTimeChange(time)
-            pickDateTime = false
-        },
-    )
-
-    if (pickAccount) {
-        FinoraSheet(onDismiss = { pickAccount = false }) {
-            AccountPickerContent(
-                accounts = state.accounts,
-                selectedAccountId = state.selectedAccountId,
-                onSelect = {
-                    actions.onAccountChange(it)
-                    pickAccount = false
-                },
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
-        }
-    }
-
-    if (pickCategory) {
-        FinoraSheet(onDismiss = { pickCategory = false }) {
-            CategoryTreePickerContent(
-                tree = tree,
-                type = categoryType,
-                mode = PickerMode.Assign(),
-                selectedId = state.selectedCategoryId,
-                onCreate = onNavigateCreateCategory?.let { nav -> { pickCategory = false; nav(categoryType.name) } },
-                onSelect = {
-                    actions.onCategoryChange(it)
-                    pickCategory = false
-                },
-                modifier = Modifier.padding(bottom = 16.dp),
-            )
-        }
-    }
+    ExpenseIncomePickers(state, actions, pickers, onNavigateCreateCategory)
 }
 
 @Composable

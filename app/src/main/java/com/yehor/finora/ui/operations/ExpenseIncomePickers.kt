@@ -1,0 +1,100 @@
+package com.yehor.finora.ui.operations
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.ui.common.AccountPickerContent
+import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.DateTimePickerFlow
+import com.yehor.finora.ui.common.PickerMode
+import java.time.LocalDate
+
+/** Which Expense / Income picker is open; each flag survives rotation and process death. */
+internal class ExpenseIncomePickerState(
+    private val accountState: MutableState<Boolean>,
+    private val categoryState: MutableState<Boolean>,
+    private val dateTimeState: MutableState<Boolean>,
+) {
+    var account: Boolean
+        get() = accountState.value
+        set(value) { accountState.value = value }
+    var category: Boolean
+        get() = categoryState.value
+        set(value) { categoryState.value = value }
+    var dateTime: Boolean
+        get() = dateTimeState.value
+        set(value) { dateTimeState.value = value }
+}
+
+@Composable
+internal fun rememberExpenseIncomePickerState(): ExpenseIncomePickerState {
+    val account = rememberSaveable { mutableStateOf(false) }
+    val category = rememberSaveable { mutableStateOf(false) }
+    val dateTime = rememberSaveable { mutableStateOf(false) }
+    return remember(account, category, dateTime) { ExpenseIncomePickerState(account, category, dateTime) }
+}
+
+/** The account sheet, category sheet and date/time flow of an Expense / Income. */
+@Composable
+internal fun ExpenseIncomePickers(
+    state: TransactionEditUiState,
+    actions: ExpenseIncomeActions,
+    pickers: ExpenseIncomePickerState,
+    onNavigateCreateCategory: ((String) -> Unit)?,
+) {
+    val categoryType = if (state.kind == TransactionKind.INCOME) CategoryType.INCOME else CategoryType.EXPENSE
+    val tree = remember(state.categories) { CategoryTree(state.categories) }
+
+    DateTimePickerFlow(
+        open = pickers.dateTime,
+        date = state.date,
+        time = state.time,
+        maxDate = LocalDate.now(),
+        onDismiss = { pickers.dateTime = false },
+        onPicked = { date, time ->
+            actions.onDateChange(date)
+            actions.onTimeChange(time)
+            pickers.dateTime = false
+        },
+    )
+
+    if (pickers.account) {
+        FinoraSheet(onDismiss = { pickers.account = false }) {
+            AccountPickerContent(
+                accounts = state.accounts,
+                selectedAccountId = state.selectedAccountId,
+                onSelect = {
+                    actions.onAccountChange(it)
+                    pickers.account = false
+                },
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        }
+    }
+
+    if (pickers.category) {
+        FinoraSheet(onDismiss = { pickers.category = false }) {
+            CategoryTreePickerContent(
+                tree = tree,
+                type = categoryType,
+                mode = PickerMode.Assign(),
+                selectedId = state.selectedCategoryId,
+                onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(categoryType.name) } },
+                onSelect = {
+                    actions.onCategoryChange(it)
+                    pickers.category = false
+                },
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+        }
+    }
+}
