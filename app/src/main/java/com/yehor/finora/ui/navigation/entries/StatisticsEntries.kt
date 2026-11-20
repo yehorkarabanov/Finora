@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.navigation.entries
 
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.navigation3.runtime.EntryProviderScope
 import com.yehor.finora.ui.analytics.AccountAnalyticsScreen
 import com.yehor.finora.ui.analytics.AccountAnalyticsViewModel
@@ -13,14 +14,19 @@ import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.StatisticsPreset
 import com.yehor.finora.ui.navigation.StatisticsRoute
+import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.navigation.TabReselectEffect
+import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.TransactionsPreset
 import com.yehor.finora.ui.navigation.editRoute
 import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.of
 import com.yehor.finora.ui.navigation.rememberNavigate
 
-fun EntryProviderScope<FinoraRoute>.statisticsEntries(navigator: FinoraNavigator) {
-    entry<StatisticsRoute> { StatisticsEntry(navigator, StatisticsPreset(StatsTab.EXPENSES), onBack = null) }
+fun EntryProviderScope<FinoraRoute>.statisticsEntries(navigator: FinoraNavigator, onTabReset: (TabSnapshot) -> Unit) {
+    entry<StatisticsRoute> {
+        StatisticsEntry(navigator, StatisticsPreset(StatsTab.EXPENSES), onBack = null, onTabReset = onTabReset)
+    }
     entry<StatisticsPreset> { key -> StatisticsEntry(navigator, key, onBack = navigator::goBack) }
     entry<AccountAnalytics> { key ->
         val navigate = rememberNavigate(navigator)
@@ -35,9 +41,17 @@ fun EntryProviderScope<FinoraRoute>.statisticsEntries(navigator: FinoraNavigator
 
 /** The Statistics screen: the tab root (no back) or a preset sub-screen; [start] gives its start values. */
 @Composable
-private fun StatisticsEntry(navigator: FinoraNavigator, start: StatisticsPreset, onBack: (() -> Unit)?) {
+private fun StatisticsEntry(
+    navigator: FinoraNavigator,
+    start: StatisticsPreset,
+    onBack: (() -> Unit)?,
+    onTabReset: ((TabSnapshot) -> Unit)? = null,
+) {
     val navigate = rememberNavigate(navigator)
     val viewModel = keyedViewModel<StatisticsViewModel.Factory, _, _>(start)
+    val listState = rememberLazyListState()
+    // Only the tab root resets on a re-tap; presets keep their own start values.
+    if (onTabReset != null) TabReselectEffect(Tab.STATISTICS, navigator, listState, viewModel, onTabReset)
     StatisticsScreen(
         StatisticsActions(
             onOpenTransactions = { navigate(TransactionsPreset.of(it)) },
@@ -46,5 +60,6 @@ private fun StatisticsEntry(navigator: FinoraNavigator, start: StatisticsPreset,
         ),
         viewModel = viewModel,
         onBack = onBack,
+        listState = listState,
     )
 }

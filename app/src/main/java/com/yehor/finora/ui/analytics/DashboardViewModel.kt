@@ -24,6 +24,8 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.recurring.ScheduleStatus
+import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.TabSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -77,6 +79,9 @@ data class DashboardUiState(
     val canTransfer: Boolean get() = accounts.size >= 2
 }
 
+/** Home as it was before a re-tap reset: period and account selection. */
+data class DashboardSnapshot(val period: HomePeriod, val selectedAccountIds: Set<Long>) : TabSnapshot
+
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class DashboardViewModel @Inject constructor(
@@ -85,12 +90,12 @@ class DashboardViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     transactions: TransactionRepository,
     recurring: RecurringRepository,
-) : ViewModel() {
+) : ViewModel(), ResettableTab {
 
     private val _selectedAccountIds = MutableStateFlow<Set<Long>>(emptySet())
 
     private val _homePeriod = MutableStateFlow(
-        (parseHomePeriod(savedState.get<String>(KEY_HOME_PERIOD)) ?: HomePeriod.current(HomeMode.DAYS, environment.today()))
+        (parseHomePeriod(savedState.get<String>(KEY_HOME_PERIOD)) ?: defaultPeriod())
             .clampedTo(environment.today()),
     )
 
@@ -252,5 +257,23 @@ class DashboardViewModel @Inject constructor(
 
     fun clearAccountSelection() {
         _selectedAccountIds.value = emptySet()
+    }
+
+    /** What a fresh launch shows: the current days window. The initial period is built from this too. */
+    private fun defaultPeriod(): HomePeriod = HomePeriod.current(HomeMode.DAYS, environment.today())
+
+    override fun resetToDefault(): TabSnapshot? {
+        val default = defaultPeriod().clampedTo(environment.today())
+        val snapshot = DashboardSnapshot(_homePeriod.value, _selectedAccountIds.value)
+        if (snapshot.period == default && snapshot.selectedAccountIds.isEmpty()) return null
+        setHome(default)
+        _selectedAccountIds.value = emptySet()
+        return snapshot
+    }
+
+    override fun restore(snapshot: TabSnapshot) {
+        if (snapshot !is DashboardSnapshot) return
+        setHome(snapshot.period)
+        _selectedAccountIds.value = snapshot.selectedAccountIds
     }
 }

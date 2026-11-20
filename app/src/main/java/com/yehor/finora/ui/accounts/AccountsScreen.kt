@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -118,9 +119,10 @@ fun AccountsScreen(
     onAdd: () -> Unit,
     onAddTransfer: () -> Unit,
     viewModel: AccountsViewModel = hiltViewModel(),
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AccountsContent(state, onOpen, onAdd, onAddTransfer, onRestore = viewModel::restore)
+    AccountsContent(state, onOpen, onAdd, onAddTransfer, onRestore = viewModel::restore, listState = listState)
 }
 
 @Composable
@@ -131,9 +133,9 @@ fun AccountsContent(
     onAddTransfer: () -> Unit,
     onRestore: (Long) -> Unit,
     initiallyExpanded: Boolean = false,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     var archivedExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
-    val listState = rememberLazyListState()
     val isEmpty = !state.loading && state.active.isEmpty() && state.archived.isEmpty()
     if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.fab_account), onAdd)
 

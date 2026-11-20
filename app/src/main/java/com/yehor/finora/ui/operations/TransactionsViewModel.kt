@@ -26,6 +26,8 @@ import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagWithUsage
 import com.yehor.finora.ui.navigation.KeyedFactory
+import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.TabSnapshot
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -38,6 +40,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -77,23 +80,33 @@ data class TransactionsUiState(
     val tagUsage: Map<Long, Int> = emptyMap(),
 )
 
+/** The list controls before a re-tap reset. [searchText] is the field as typed, which may be ahead of [filter]. */
+data class TransactionsSnapshot(
+    val filter: TransactionFilter,
+    val sort: TransactionSort,
+    val searchText: String,
+) : TabSnapshot
+
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
 @HiltViewModel(assistedFactory = TransactionsViewModel.Factory::class)
 class TransactionsViewModel @AssistedInject constructor(
     /** Empty for the tab root; the preset's filter for a `TransactionsPreset`. */
-    @Assisted initialFilter: TransactionFilter,
+    @Assisted private val initialFilter: TransactionFilter,
     private val transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
     rateRepository: RateRepository,
     settingsRepository: SettingsRepository,
-) : ViewModel() {
+) : ViewModel(), ResettableTab {
     @AssistedFactory interface Factory : KeyedFactory<TransactionFilter, TransactionsViewModel>
 
     private val _filter = MutableStateFlow(initialFilter)
-    private val _sort = MutableStateFlow(TransactionSort.DATE_DESC)
-    private val _searchText = MutableStateFlow("")
+    private val _sort = MutableStateFlow(DEFAULT_SORT)
+    private val _searchText = MutableStateFlow(DEFAULT_SEARCH)
+
+    /** The search field as typed; the filter follows it after a pause. The screen clears its field when this empties. */
+    val searchText: StateFlow<String> = _searchText.asStateFlow()
     private val _amountRangeDropped = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
     /** Emits when an amount range was removed because more than one currency is now in scope. */
@@ -190,6 +203,23 @@ class TransactionsViewModel @AssistedInject constructor(
         _filter.value = TransactionFilter()
     }
 
+    /** The start state: the filter the screen was opened with (empty for the tab root), no search, newest first. */
+    override fun resetToDefault(): TabSnapshot? {
+        val snapshot = TransactionsSnapshot(_filter.value, _sort.value, _searchText.value)
+        if (snapshot == TransactionsSnapshot(initialFilter, DEFAULT_SORT, DEFAULT_SEARCH)) return null
+        _searchText.value = DEFAULT_SEARCH
+        _filter.value = initialFilter
+        _sort.value = DEFAULT_SORT
+        return snapshot
+    }
+
+    override fun restore(snapshot: TabSnapshot) {
+        if (snapshot !is TransactionsSnapshot) return
+        _searchText.value = snapshot.searchText
+        _filter.value = snapshot.filter
+        _sort.value = snapshot.sort
+    }
+
     /** Day headers only make sense when the list is ordered by date. */
     private fun withDayHeaders(data: PagingData<TransactionItem>, sort: TransactionSort): PagingData<TransactionListRow> {
         val rows = data.map<TransactionItem, TransactionListRow> { TransactionListRow.Entry(it) }
@@ -206,5 +236,10 @@ class TransactionsViewModel @AssistedInject constructor(
                 null
             }
         }
+    }
+
+    private companion object {
+        val DEFAULT_SORT = TransactionSort.DATE_DESC
+        const val DEFAULT_SEARCH = ""
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -39,10 +41,11 @@ fun StatisticsScreen(
     viewModel: StatisticsViewModel,
     // Set when Statistics is a preset sub-screen: a back button before the title.
     onBack: (() -> Unit)? = null,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
-    StatisticsBody(state, trend, viewModel, actions, onBack)
+    StatisticsBody(state, trend, viewModel, actions, onBack, listState)
 }
 
 private val TagSheetSections = setOf(FilterSection.TYPE, FilterSection.ACCOUNT, FilterSection.CATEGORY, FilterSection.DATE)
@@ -56,6 +59,7 @@ private fun StatisticsBody(
     vm: StatisticsViewModel,
     actions: StatisticsActions,
     onBack: (() -> Unit)?,
+    listState: LazyListState,
 ) {
     val env = state.env
     val scope = state.scope
@@ -68,6 +72,7 @@ private fun StatisticsBody(
         val hasOptions = controls.tab != StatsTab.ACCOUNTS
         LazyColumn(
             Modifier.fillMaxSize(),
+            state = listState,
             contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

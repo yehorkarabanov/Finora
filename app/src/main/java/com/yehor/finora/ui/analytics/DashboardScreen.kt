@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -74,7 +76,11 @@ data class DashboardActions(
 )
 
 @Composable
-fun DashboardScreen(actions: DashboardActions, viewModel: DashboardViewModel = hiltViewModel()) {
+fun DashboardScreen(
+    actions: DashboardActions,
+    viewModel: DashboardViewModel = hiltViewModel(),
+    listState: LazyListState = rememberLazyListState(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DashboardContent(
         state = state,
@@ -85,6 +91,7 @@ fun DashboardScreen(actions: DashboardActions, viewModel: DashboardViewModel = h
         onRange = viewModel::setHomeRange,
         onToggleAccount = viewModel::toggleAccount,
         onClearAccountSelection = viewModel::clearAccountSelection,
+        listState = listState,
     )
 }
 
@@ -98,6 +105,7 @@ fun DashboardContent(
     onRange: (YearMonth, YearMonth) -> Unit,
     onToggleAccount: (Long) -> Unit,
     onClearAccountSelection: () -> Unit,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     // No FAB on Home (quick actions instead); the shell already keeps content clear of the floating bar.
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -114,6 +122,7 @@ fun DashboardContent(
             }
             else -> LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
+                state = listState,
                 contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

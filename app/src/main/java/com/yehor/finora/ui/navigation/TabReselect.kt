@@ -1,9 +1,21 @@
 package com.yehor.finora.ui.navigation
 
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.channels.Channel
 
-/** What a tab root held before a reset, enough for `restore` ("Undo"). Each root defines its own. */
-sealed interface TabSnapshot
+/**
+ * What a tab root held before a reset, enough for `restore` ("Undo"). Each root's view model defines
+ * its own next to its state. A plain marker, not sealed: the implementations live with their view
+ * models, in other packages than this one.
+ */
+interface TabSnapshot
 
 /** Implemented by the view models of tab roots that have state a re-tap resets. */
 interface ResettableTab {
@@ -22,3 +34,35 @@ interface ResettableTab {
  * taps before it arrives mean one reset.
  */
 internal fun newReselectChannel(): Channel<Unit> = Channel(Channel.CONFLATED)
+
+/**
+ * A re-tap of [tab] while it is current: resets [resettable], hands a non-null snapshot to
+ * [onSnapshot] and scrolls the list to the top. Accounts passes `resettable = null` (nothing to reset).
+ *
+ * Events are taken only while the root is STARTED. The navigator pops the history before it sends, so
+ * the root may not be on screen yet; the CONFLATED channel holds the event until it is, and a hidden
+ * root does not consume one. The effect's keys are stable, so re-entering composition neither
+ * double-consumes nor drops an event.
+ */
+@Composable
+fun TabReselectEffect(
+    tab: Tab,
+    navigator: FinoraNavigator,
+    listState: LazyListState,
+    resettable: ResettableTab?,
+    onSnapshot: (TabSnapshot) -> Unit,
+) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val latestResettable by rememberUpdatedState(resettable)
+    val latestOnSnapshot by rememberUpdatedState(onSnapshot)
+    LaunchedEffect(tab, navigator, listState, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val events = navigator.reselectEvents(tab)
+            while (true) {
+                events.receive()
+                latestResettable?.resetToDefault()?.let(latestOnSnapshot)
+                if (listState.canScrollBackward) listState.animateScrollToItem(0)
+            }
+        }
+    }
+}

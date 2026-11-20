@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.navigation.entries
 
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.navigation3.runtime.EntryProviderScope
 import com.yehor.finora.ui.accounts.AccountDetailScreen
 import com.yehor.finora.ui.accounts.AccountDetailViewModel
@@ -14,6 +15,9 @@ import com.yehor.finora.ui.navigation.AccountNew
 import com.yehor.finora.ui.navigation.AccountsRoute
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
+import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.navigation.TabReselectEffect
+import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.TransactionNew
 import com.yehor.finora.ui.navigation.TransactionsPreset
 import com.yehor.finora.ui.navigation.editRoute
@@ -22,13 +26,17 @@ import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.rememberNavigate
 import com.yehor.finora.ui.operations.EditorMode
 
-fun EntryProviderScope<FinoraRoute>.accountsEntries(navigator: FinoraNavigator) {
+fun EntryProviderScope<FinoraRoute>.accountsEntries(navigator: FinoraNavigator, onTabReset: (TabSnapshot) -> Unit) {
     entry<AccountsRoute> {
         val navigate = rememberNavigate(navigator)
+        val listState = rememberLazyListState()
+        // Nothing to reset here (no filters): a re-tap only scrolls to the top.
+        TabReselectEffect(Tab.ACCOUNTS, navigator, listState, resettable = null, onSnapshot = onTabReset)
         AccountsScreen(
             onOpen = { navigate(AccountDetail(it)) },
             onAdd = { navigate(AccountNew) },
             onAddTransfer = { navigate(TransactionNew(EditorMode.TRANSFER)) },
+            listState = listState,
         )
     }
     entry<AccountNew> { key ->

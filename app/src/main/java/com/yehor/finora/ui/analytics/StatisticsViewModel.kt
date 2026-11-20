@@ -16,6 +16,7 @@ import com.yehor.finora.domain.analytics.CurrencyScope
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodKind
+import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ScopeConverter
@@ -24,6 +25,8 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.TagMatchMode
 import com.yehor.finora.ui.navigation.KeyedFactory
+import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.StatisticsPreset
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -62,6 +65,9 @@ data class StatsControls(
     val tagFilter: TransactionFilter = TransactionFilter(),
     val tagMeasure: Measure = Measure.EXPENSE,
 )
+
+/** Statistics controls and its own period before a re-tap reset. */
+data class StatisticsSnapshot(val controls: StatsControls, val period: PeriodState) : TabSnapshot
 
 data class FlowTab(
     val report: FlowReport,
@@ -107,7 +113,7 @@ class StatisticsViewModel @AssistedInject constructor(
     private val environment: AnalyticsEnvironment,
     private val analytics: AnalyticsRepository,
     private val transactions: TransactionRepository,
-) : ViewModel() {
+) : ViewModel(), ResettableTab {
 
     /** The root passes `StatisticsPreset(EXPENSES)`; a preset passes its own start values. */
     @AssistedFactory interface Factory : KeyedFactory<StatisticsPreset, StatisticsViewModel>
@@ -121,40 +127,63 @@ class StatisticsViewModel @AssistedInject constructor(
     /** The current period as a key string, for a screen opened from this one. */
     fun periodKey(): String = PeriodStateCodec.encode(periodHolder.period.value)
 
-    /** Back to This month (tab re-tap). */
+    /** Back to This month, and the trend preview dropped. */
     fun resetPeriod() {
         preview.value = null
         periodHolder.resetToDefault()
     }
 
-    private val _controls = MutableStateFlow(restore())
+    /** Re-tap: every control and the own period back to a fresh start; open presets and analytics stay. */
+    override fun resetToDefault(): TabSnapshot? {
+        val snapshot = StatisticsSnapshot(_controls.value, periodHolder.period.value)
+        if (snapshot.controls == defaultControls() && snapshot.period == PeriodState()) return null
+        change { defaultControls() }
+        resetPeriod()
+        return snapshot
+    }
+
+    override fun restore(snapshot: TabSnapshot) {
+        if (snapshot !is StatisticsSnapshot) return
+        change { snapshot.controls }
+        periodHolder.set(snapshot.period)
+    }
+
+    private val _controls = MutableStateFlow(restoreControls())
+
+    /** What a fresh start shows: the key's start values (the root key is all defaults). */
+    private fun defaultControls(): StatsControls {
+        val argTag = route.tagId?.takeIf { it > 0 }
+        return StatsControls(
+            tab = route.tab,
+            tagFilter = if (argTag != null) TransactionFilter(tagIds = setOf(argTag)) else TransactionFilter(),
+        )
+    }
 
     /** The key gives the start values; [savedState] keeps what the user changed since. */
-    private fun restore(): StatsControls {
+    private fun restoreControls(): StatsControls {
+        val default = defaultControls()
         val tab = savedState.get<String>(KEY_TAB)?.let { name -> StatsTab.entries.firstOrNull { it.name == name } }
-            ?: route.tab
+            ?: default.tab
         val savedFilter = savedState.get<String>(KEY_TAG_FILTER)
-        val argTag = route.tagId?.takeIf { it > 0 }
-        val tagFilter = when {
-            savedFilter != null -> FilterCodec.decode(savedFilter)
-            argTag != null -> TransactionFilter(tagIds = setOf(argTag))
-            else -> TransactionFilter()
-        }
+        val tagFilter = if (savedFilter != null) FilterCodec.decode(savedFilter) else default.tagFilter
         val accounts = savedState.get<String>(KEY_ACCOUNTS).orEmpty().split(',').mapNotNull { it.toLongOrNull() }.toSet()
         return StatsControls(
             tab = tab,
             selectedAccountIds = accounts,
-            compare = savedState.get<Boolean>(KEY_COMPARE) ?: false,
+            compare = savedState.get<Boolean>(KEY_COMPARE) ?: default.compare,
             path = savedState.get<String>(KEY_PATH).orEmpty().split(',').mapNotNull { it.toLongOrNull() },
             tagFilter = tagFilter,
             tagMeasure = savedState.get<String>(KEY_TAG_MEASURE)
-                ?.let { name -> Measure.entries.firstOrNull { it.name == name } } ?: Measure.EXPENSE,
+                ?.let { name -> Measure.entries.firstOrNull { it.name == name } } ?: default.tagMeasure,
         )
     }
 
     private fun change(block: (StatsControls) -> StatsControls) {
         _controls.update(block)
-        val c = _controls.value
+        persist(_controls.value)
+    }
+
+    private fun persist(c: StatsControls) {
         savedState[KEY_TAB] = c.tab.name
         savedState[KEY_ACCOUNTS] = c.selectedAccountIds.joinToString(",")
         savedState[KEY_COMPARE] = c.compare

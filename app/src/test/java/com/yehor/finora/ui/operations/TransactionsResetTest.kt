@@ -1,0 +1,120 @@
+package com.yehor.finora.ui.operations
+
+import app.cash.turbine.test
+import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.RateRepository
+import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.repo.TagRepository
+import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class TransactionsResetTest {
+    @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun tearDown() = Dispatchers.resetMain()
+
+    private fun newViewModel(): TransactionsViewModel {
+        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val tags = mockk<TagRepository> { every { observeAllWithUsage() } returns flowOf(emptyList()) }
+        val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
+        val settings = mockk<SettingsRepository> {
+            every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(CurrencyRegistry.get("USD"), true))
+        }
+        val transactions = mockk<TransactionRepository>(relaxed = true) {
+            every { observeSummary(any()) } returns flowOf(emptyList())
+        }
+        return TransactionsViewModel(TransactionFilter(), transactions, accounts, categories, tags, rates, settings)
+    }
+
+    private val income = TransactionFilter(types = setOf(OperationType.INCOME))
+
+    private fun TransactionsViewModel.change() {
+        onFilterChange(income)
+        onSortChange(TransactionSort.AMOUNT_ASC)
+        onSearchText("rent")
+    }
+
+    @Test
+    fun resetToDefaultFromChangedStateReturnsSnapshotAndStateEqualsFreshStart() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.change()
+        advanceUntilIdle()
+        assertEquals(income.copy(text = "rent"), vm.state.value.filter)
+
+        assertNotNull(vm.resetToDefault())
+        advanceUntilIdle()
+
+        assertEquals(TransactionFilter(), vm.state.value.filter)
+        assertEquals(TransactionSort.DATE_DESC, vm.state.value.sort)
+        assertEquals("", vm.searchText.value)
+    }
+
+    @Test
+    fun restoreReturnsThePreviousState() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.change()
+        advanceUntilIdle()
+        val snapshot = vm.resetToDefault()!!
+        advanceUntilIdle()
+
+        vm.restore(snapshot)
+        advanceUntilIdle()
+
+        assertEquals(income.copy(text = "rent"), vm.state.value.filter)
+        assertEquals(TransactionSort.AMOUNT_ASC, vm.state.value.sort)
+        assertEquals("rent", vm.searchText.value)
+    }
+
+    @Test
+    fun typedSearchNotYetInTheFilterStillResetsTheTextField() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.onSearchText("re") // the 300 ms debounce has not put it in the filter yet
+
+        assertNotNull(vm.resetToDefault())
+        advanceUntilIdle()
+
+        assertEquals("", vm.searchText.value)
+        assertEquals("", vm.state.value.filter.text)
+    }
+
+    @Test
+    fun resetToDefaultFromDefaultReturnsNullAndEmitsNothing() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.state.test {
+            awaitItem()
+            assertNull(vm.resetToDefault())
+            expectNoEvents()
+        }
+    }
+}

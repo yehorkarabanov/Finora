@@ -68,6 +68,7 @@ fun TransactionsScreen(
     // Set when the list is a preset sub-screen: a back button before the title.
     onBack: (() -> Unit)? = null,
     viewModel: TransactionsViewModel,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pagedItems = viewModel.pagedTransactions.collectAsLazyPagingItems()
@@ -78,11 +79,14 @@ fun TransactionsScreen(
     var dateSheetOpen by rememberSaveable { mutableStateOf(false) }
     var searchInput by rememberSaveable { mutableStateOf(state.filter.text) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val listState = rememberLazyListState()
     val amountDroppedMessage = stringResource(R.string.filter_amount_dropped)
 
     LaunchedEffect(Unit) {
         viewModel.amountRangeDropped.collect { snackbarHostState.showSnackbar(amountDroppedMessage) }
+    }
+    LaunchedEffect(Unit) {
+        // A reset empties the typed text and the filter text together, even when the debounce had not run yet.
+        viewModel.searchText.collect { if (it.isEmpty()) searchInput = "" }
     }
     LaunchedEffect(state.filter.text) {
         if (state.filter.text.isEmpty()) searchInput = ""

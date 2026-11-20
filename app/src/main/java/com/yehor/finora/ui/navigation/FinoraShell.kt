@@ -48,7 +48,9 @@ import com.yehor.finora.ui.navigation.entries.transactionsEntries
 @Composable
 fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val navigator = rememberNavigationState().navigator
-    val entries = remember(navigator) { finoraEntries(navigator) }
+    // Task 7 shows the reset snackbar with Undo from this; until then a reset needs no feedback.
+    val onTabReset: (TabSnapshot) -> Unit = remember { { _ -> } }
+    val entries = remember(navigator) { finoraEntries(navigator, onTabReset) }
     val snackbarHostState = remember { SnackbarHostState() }
     // Full-screen forms with their own bottom CTA hide the bar (FinoraRoute.showsBottomBar).
     val showBottomBar = navigator.currentRoute.showsBottomBar
@@ -125,12 +127,15 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
 }
 
 /** Every screen of the app, by section. */
-private fun finoraEntries(navigator: FinoraNavigator): (FinoraRoute) -> NavEntry<FinoraRoute> =
+private fun finoraEntries(
+    navigator: FinoraNavigator,
+    onTabReset: (TabSnapshot) -> Unit,
+): (FinoraRoute) -> NavEntry<FinoraRoute> =
     entryProvider {
-        dashboardEntries(navigator)
-        transactionsEntries(navigator)
-        accountsEntries(navigator)
-        statisticsEntries(navigator)
+        dashboardEntries(navigator, onTabReset)
+        transactionsEntries(navigator, onTabReset)
+        accountsEntries(navigator, onTabReset)
+        statisticsEntries(navigator, onTabReset)
         moreEntries(navigator)
     }
 
