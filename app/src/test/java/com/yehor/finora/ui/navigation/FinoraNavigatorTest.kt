@@ -1,0 +1,168 @@
+package com.yehor.finora.ui.navigation
+
+import androidx.navigation3.runtime.NavBackStack
+import androidx.navigation3.runtime.NavKey
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class FinoraNavigatorTest {
+
+    private val stacks: Map<Tab, NavBackStack<NavKey>> =
+        Tab.entries.associateWith { NavBackStack<NavKey>(it.root) }
+
+    private val navigator = FinoraNavigator(stacks)
+
+    private fun stack(tab: Tab): List<NavKey> = stacks.getValue(tab).toList()
+
+    @Test
+    fun `navigate pushes onto current tab and preset keeps the tab`() {
+        navigator.selectTab(Tab.TRANSACTIONS)
+        val preset = TransactionsPreset.forAccount(1)
+
+        navigator.navigate(preset)
+
+        assertEquals(Tab.TRANSACTIONS, navigator.currentTab)
+        assertEquals(listOf(TransactionsRoute, preset), stack(Tab.TRANSACTIONS))
+        assertEquals(listOf<NavKey>(DashboardRoute), stack(Tab.DASHBOARD))
+        assertEquals(listOf<NavKey>(AccountsRoute), stack(Tab.ACCOUNTS))
+        assertEquals(preset, navigator.currentRoute)
+    }
+
+    @Test
+    fun `more screen opened from home lives in home stack`() {
+        navigator.navigate(Categories)
+
+        assertEquals(listOf(DashboardRoute, Categories), stack(Tab.DASHBOARD))
+    }
+
+    @Test
+    fun `goBack pops sub-screen`() {
+        navigator.navigate(Categories)
+
+        navigator.goBack()
+
+        assertEquals(listOf<NavKey>(DashboardRoute), stack(Tab.DASHBOARD))
+        assertEquals(Tab.DASHBOARD, navigator.currentTab)
+    }
+
+    @Test
+    fun `goBack from non-home root selects Home and keeps that tab's stack`() {
+        navigator.selectTab(Tab.ACCOUNTS)
+        navigator.navigate(AccountDetail(5))
+        navigator.goBack()
+        navigator.goBack()
+
+        assertEquals(Tab.DASHBOARD, navigator.currentTab)
+        assertEquals(listOf<NavKey>(AccountsRoute), stack(Tab.ACCOUNTS))
+
+        navigator.selectTab(Tab.ACCOUNTS)
+        navigator.navigate(AccountDetail(5))
+        navigator.selectTab(Tab.DASHBOARD)
+        assertEquals(listOf(AccountsRoute, AccountDetail(5)), stack(Tab.ACCOUNTS))
+    }
+
+    @Test
+    fun `goBack at Home root changes nothing`() {
+        navigator.goBack()
+
+        assertEquals(Tab.DASHBOARD, navigator.currentTab)
+        assertEquals(listOf<NavKey>(DashboardRoute), stack(Tab.DASHBOARD))
+    }
+
+    @Test
+    fun `accounts to account to home to accounts shows account`() {
+        navigator.selectTab(Tab.ACCOUNTS)
+        navigator.navigate(AccountDetail(5))
+        navigator.selectTab(Tab.DASHBOARD)
+        navigator.selectTab(Tab.ACCOUNTS)
+
+        assertEquals(AccountDetail(5), navigator.currentRoute)
+    }
+
+    @Test
+    fun `accounts to account to home then back exits`() {
+        navigator.selectTab(Tab.ACCOUNTS)
+        navigator.navigate(AccountDetail(5))
+        navigator.selectTab(Tab.DASHBOARD)
+
+        navigator.goBack()
+
+        assertEquals(Tab.DASHBOARD, navigator.currentTab)
+        assertEquals(DashboardRoute, navigator.currentRoute)
+        assertEquals(listOf(AccountsRoute, AccountDetail(5)), stack(Tab.ACCOUNTS))
+    }
+
+    @Test
+    fun `selectTab on current tab calls reselect`() {
+        navigator.selectTab(Tab.TRANSACTIONS)
+        navigator.navigate(TransactionsPreset.forTag(2))
+        navigator.navigate(TransactionEdit(9))
+
+        navigator.selectTab(Tab.TRANSACTIONS)
+
+        assertEquals(listOf<NavKey>(TransactionsRoute), stack(Tab.TRANSACTIONS))
+        val events = navigator.reselectEvents(Tab.TRANSACTIONS)
+        assertEquals(Unit, events.tryReceive().getOrNull())
+        assertNull(events.tryReceive().getOrNull())
+    }
+
+    @Test
+    fun `reselect event survives until collected`() {
+        navigator.reselect(Tab.STATISTICS)
+
+        // The channel is asked for only now, after the event was sent.
+        assertEquals(Unit, navigator.reselectEvents(Tab.STATISTICS).tryReceive().getOrNull())
+    }
+
+    @Test
+    fun `two reselects before collection yield one event`() {
+        navigator.reselect(Tab.DASHBOARD)
+        navigator.reselect(Tab.DASHBOARD)
+
+        val events = navigator.reselectEvents(Tab.DASHBOARD)
+        assertEquals(Unit, events.tryReceive().getOrNull())
+        assertNull(events.tryReceive().getOrNull())
+    }
+
+    @Test
+    fun `reselect events are per tab`() {
+        navigator.reselect(Tab.STATISTICS)
+
+        assertNull(navigator.reselectEvents(Tab.DASHBOARD).tryReceive().getOrNull())
+    }
+
+    @Test
+    fun `replaceTop swaps the last key`() {
+        navigator.selectTab(Tab.TRANSACTIONS)
+        navigator.navigate(TransactionEdit(9))
+
+        navigator.replaceTop(TransactionNew(duplicateOf = 9))
+
+        assertEquals(listOf(TransactionsRoute, TransactionNew(duplicateOf = 9)), stack(Tab.TRANSACTIONS))
+    }
+
+    @Test
+    fun `visibleEntries is home plus current tab`() {
+        navigator.selectTab(Tab.ACCOUNTS)
+        navigator.navigate(AccountDetail(5))
+
+        assertEquals(
+            listOf(
+                Tab.DASHBOARD to listOf<FinoraRoute>(DashboardRoute),
+                Tab.ACCOUNTS to listOf(AccountsRoute, AccountDetail(5)),
+            ),
+            navigator.visibleEntries(),
+        )
+    }
+
+    @Test
+    fun `visibleEntries is only home when current is home`() {
+        navigator.navigate(Settings)
+
+        assertEquals(
+            listOf(Tab.DASHBOARD to listOf(DashboardRoute, Settings)),
+            navigator.visibleEntries(),
+        )
+    }
+}
