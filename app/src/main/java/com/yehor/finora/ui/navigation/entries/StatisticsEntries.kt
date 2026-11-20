@@ -37,13 +37,14 @@ fun EntryProviderScope<FinoraRoute>.statisticsEntries(navigator: FinoraNavigator
 @Composable
 private fun StatisticsEntry(navigator: FinoraNavigator, start: StatisticsPreset, onBack: (() -> Unit)?) {
     val navigate = rememberNavigate(navigator)
+    val viewModel = keyedViewModel<StatisticsViewModel.Factory, _, _>(start)
     StatisticsScreen(
         StatisticsActions(
             onOpenTransactions = { navigate(TransactionsPreset.of(it)) },
-            onOpenAccountAnalytics = { navigate(AccountAnalytics(it)) },
+            onOpenAccountAnalytics = { navigate(AccountAnalytics(it, viewModel.periodKey())) },
             onOpenTransaction = { navigate(it.editRoute()) },
         ),
-        viewModel = keyedViewModel<StatisticsViewModel.Factory, _, _>(start),
+        viewModel = viewModel,
         onBack = onBack,
     )
 }

@@ -1,5 +1,7 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.domain.analytics.PeriodState
+import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -95,7 +97,7 @@ class DashboardViewModel @Inject constructor(
     /** Home's own period (not shared with Statistics). */
     val homePeriod: StateFlow<HomePeriod> = _homePeriod.asStateFlow()
 
-    private val env: Flow<AnalyticsEnv> = environment.observe()
+    private val env: Flow<AnalyticsEnv> = environment.observe(flowOf(PeriodState()))
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     private val upcoming: Flow<UpcomingState> = combine(

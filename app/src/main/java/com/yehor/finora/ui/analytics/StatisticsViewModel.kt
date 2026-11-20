@@ -112,6 +112,21 @@ class StatisticsViewModel @AssistedInject constructor(
     /** The root passes `StatisticsPreset(EXPENSES)`; a preset passes its own start values. */
     @AssistedFactory interface Factory : KeyedFactory<StatisticsPreset, StatisticsViewModel>
 
+    private val periodHolder = PeriodHolder(
+        savedState,
+        route.period?.let(PeriodStateCodec::decode),
+        environment::today,
+    )
+
+    /** The current period as a key string, for a screen opened from this one. */
+    fun periodKey(): String = PeriodStateCodec.encode(periodHolder.period.value)
+
+    /** Back to This month (tab re-tap). */
+    fun resetPeriod() {
+        preview.value = null
+        periodHolder.resetToDefault()
+    }
+
     private val _controls = MutableStateFlow(restore())
 
     /** The key gives the start values; [savedState] keeps what the user changed since. */
@@ -151,7 +166,7 @@ class StatisticsViewModel @AssistedInject constructor(
     /** The newest environment, for turning a chart window into a period. */
     @Volatile private var latestEnv: AnalyticsEnv? = null
 
-    private val env: Flow<AnalyticsEnv> = environment.observe()
+    private val env: Flow<AnalyticsEnv> = environment.observe(periodHolder.period)
         .onEach { latestEnv = it }
         .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
@@ -207,7 +222,7 @@ class StatisticsViewModel @AssistedInject constructor(
         val env = latestEnv ?: return
         val state = commitTarget(window, env.period, env.today, env.firstDayOfWeek) ?: return
         preview.value = TrendPreview(window, state)
-        environment.setPeriod(state)
+        periodHolder.set(state)
         change { it.copy(path = emptyList()) }
     }
 
@@ -219,13 +234,13 @@ class StatisticsViewModel @AssistedInject constructor(
 
     fun selectPeriod(kind: PeriodKind) {
         preview.value = null
-        environment.selectPeriod(kind)
+        periodHolder.select(kind)
         change { it.copy(path = emptyList()) }
     }
 
     fun setCustomPeriod(start: LocalDate, end: LocalDate) {
         preview.value = null
-        environment.setCustomPeriod(start, end)
+        periodHolder.setCustom(start, end)
         change { it.copy(path = emptyList()) }
     }
 
@@ -243,13 +258,13 @@ class StatisticsViewModel @AssistedInject constructor(
             else -> minOf(to.atEndOfMonth(), env.today)
         }
         preview.value = null
-        environment.setPeriod(ChartWindow(from.atDay(1), end).toPeriodState(env.firstDayOfWeek, env.today))
+        periodHolder.set(ChartWindow(from.atDay(1), end).toPeriodState(env.firstDayOfWeek, env.today))
         change { it.copy(path = emptyList()) }
     }
 
     fun shiftPeriod(steps: Int) {
         preview.value = null
-        environment.shiftPeriod(steps)
+        periodHolder.shift(steps)
         change { it.copy(path = emptyList()) }
     }
 
@@ -274,7 +289,7 @@ class StatisticsViewModel @AssistedInject constructor(
         if (from != null || to != null) {
             val start = from ?: period.fromDate
             val end = to ?: period.toDateInclusive
-            environment.setCustomPeriod(start, if (end.isBefore(start)) start else end)
+            periodHolder.setCustom(start, end)
         }
         changeTags {
             it.copy(

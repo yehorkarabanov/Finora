@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -56,6 +57,7 @@ sealed interface AccountAnalyticsUiState {
 @HiltViewModel(assistedFactory = AccountAnalyticsViewModel.Factory::class)
 class AccountAnalyticsViewModel @AssistedInject constructor(
     @Assisted route: AccountAnalytics,
+    savedState: SavedStateHandle,
     private val environment: AnalyticsEnvironment,
     private val analytics: AnalyticsRepository,
     accounts: AccountRepository,
@@ -66,8 +68,14 @@ class AccountAnalyticsViewModel @AssistedInject constructor(
 
     private val accountId: Long = route.accountId
 
+    private val periodHolder = PeriodHolder(
+        savedState,
+        route.period?.let(PeriodStateCodec::decode),
+        environment::today,
+    )
+
     val state: StateFlow<AccountAnalyticsUiState> =
-        combine(environment.observe(), accounts.observe(accountId)) { env, detail -> env to detail }
+        combine(environment.observe(periodHolder.period), accounts.observe(accountId)) { env, detail -> env to detail }
             .flatMapLatest { (env, detail) ->
                 if (detail == null) flowOf(AccountAnalyticsUiState.Missing) else loaded(env, detail)
             }
@@ -89,9 +97,9 @@ class AccountAnalyticsViewModel @AssistedInject constructor(
         }
     }
 
-    fun selectPeriod(kind: PeriodKind) = environment.selectPeriod(kind)
+    fun selectPeriod(kind: PeriodKind) = periodHolder.select(kind)
 
-    fun setCustomPeriod(start: LocalDate, end: LocalDate) = environment.setCustomPeriod(start, end)
+    fun setCustomPeriod(start: LocalDate, end: LocalDate) = periodHolder.setCustom(start, end)
 
-    fun shiftPeriod(steps: Int) = environment.shiftPeriod(steps)
+    fun shiftPeriod(steps: Int) = periodHolder.shift(steps)
 }

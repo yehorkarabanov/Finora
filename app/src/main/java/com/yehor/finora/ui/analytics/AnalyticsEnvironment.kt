@@ -3,13 +3,11 @@ package com.yehor.finora.ui.analytics
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.AnalyticsClock
 import com.yehor.finora.data.repo.CategoryRepository
-import com.yehor.finora.data.repo.PeriodSelection
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountWithBalance
-import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.category.Category
@@ -45,12 +43,11 @@ data class AnalyticsEnv(
 }
 
 /**
- * Combines the shared period, the day ticker, accounts, categories, tags, rates and the Display
- * Currency into one stream. Read-only (R1): the only state it changes is the in-memory period.
+ * Combines the period it is given, the day ticker, accounts, categories, tags, rates and the Display
+ * Currency into one stream. Read-only (R1): it changes no state; each screen owns its period (PeriodHolder).
  */
 class AnalyticsEnvironment @Inject constructor(
     private val clock: AnalyticsClock,
-    private val selection: PeriodSelection,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
     private val tagRepository: TagRepository,
@@ -65,8 +62,8 @@ class AnalyticsEnvironment @Inject constructor(
         val display: Currency,
     )
 
-    fun observe(): Flow<AnalyticsEnv> {
-        val time = combine(clock.days(), selection.state) { today, state -> today to state }
+    fun observe(period: Flow<PeriodState>): Flow<AnalyticsEnv> {
+        val time = combine(clock.days(), period) { today, state -> today to state }
         val data = combine(
             accountRepository.observeAll(),
             categoryRepository.observeAll(),
@@ -98,12 +95,4 @@ class AnalyticsEnvironment @Inject constructor(
     fun zone(): ZoneId = clock.zone()
 
     fun today(): LocalDate = Instant.ofEpochMilli(clock.now()).atZone(clock.zone()).toLocalDate()
-
-    fun selectPeriod(kind: PeriodKind) = selection.select(kind)
-
-    fun setCustomPeriod(start: LocalDate, end: LocalDate) = selection.setCustom(start, end)
-
-    fun setPeriod(state: PeriodState) = selection.set(state)
-
-    fun shiftPeriod(steps: Int) = selection.shift(steps, today())
 }
