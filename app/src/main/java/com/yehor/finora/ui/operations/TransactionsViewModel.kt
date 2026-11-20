@@ -43,6 +43,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
@@ -110,11 +111,16 @@ class TransactionsViewModel @Inject constructor(
     /** Emits when an amount range was removed because more than one currency is now in scope. */
     val amountRangeDropped: SharedFlow<Unit> = _amountRangeDropped
 
+    // Each upstream is subscribed once and shared by normalized, summary, state and paging.
     private val accounts: Flow<List<Account>> = accountRepository.observeAll()
         .map { list -> list.map { it.account } }
         .distinctUntilChanged()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
     private val categories: Flow<List<Category>> = categoryRepository.observeAll()
-    private val tagsWithUsage: Flow<List<TagWithUsage>> = tagRepository.observeAllWithUsage().distinctUntilChanged()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+    private val tagsWithUsage: Flow<List<TagWithUsage>> = tagRepository.observeAllWithUsage()
+        .distinctUntilChanged()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
     private val tags: Flow<List<Tag>> = tagsWithUsage
         .map { list -> list.map { it.tag } }
         .distinctUntilChanged()
@@ -122,6 +128,7 @@ class TransactionsViewModel @Inject constructor(
     private val normalized: Flow<NormalizedFilter> = combine(_filter, _sort, accounts, categories, tags) { f, s, a, c, t ->
         FilterScope.normalize(f, s, a, c.map { it.id }.toSet(), t.map { it.id }.toSet())
     }.distinctUntilChanged()
+        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
 
     private val summary: Flow<List<CurrencySummary>> = normalized
         .map { it.filter }
