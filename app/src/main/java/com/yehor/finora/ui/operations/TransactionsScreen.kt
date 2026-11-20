@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -56,7 +57,11 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun TransactionsScreen(
@@ -91,6 +96,18 @@ fun TransactionsScreen(
     LaunchedEffect(state.filter.text) {
         if (state.filter.text.isEmpty()) searchInput = ""
     }
+    LaunchedEffect(Unit) {
+        viewModel.scrollToTopRequests.collect {
+            // Wait for the reset filter's rows: until they are shown the list still holds the old ones. Same rows
+            // after the reset: no change comes, hence the timeout.
+            withTimeoutOrNull(RESET_RELOAD_TIMEOUT) {
+                snapshotFlow { pagedItems.itemSnapshotList }.drop(1).first()
+            }
+            // requestScrollToItem, not scrollToItem: the list has not recomposed with the new rows yet, and on that
+            // pass it would keep its old first row by key (seen on device: index 0 -> 127). The request wins over that.
+            listState.requestScrollToItem(0)
+        }
+    }
 
     // The shell draws the floating add button; this screen only says what it opens.
     val latestAddExpense by rememberUpdatedState(onAddExpense)
@@ -111,10 +128,15 @@ fun TransactionsScreen(
     }
     BindShellFab(listState, speedDial, stringResource(R.string.transactions_add)) { latestAddExpense() }
 
+    // Rows come from the snapshot the sections are built from. The list asks for item keys outside composition, after
+    // Paging has already shrunk its data (a new search) but before the sections are rebuilt; reading live data there
+    // went past its end.
+    val rows = pagedItems.itemSnapshotList
     val source = RowSource(
-        count = pagedItems.itemCount,
-        peek = { pagedItems.peek(it) },
-        get = { pagedItems[it] },
+        count = rows.size,
+        peek = { rows.getOrNull(it) },
+        // get() lets Paging prefetch; for an index the live data no longer has, the snapshot's row is shown.
+        get = { if (it < pagedItems.itemCount) pagedItems[it] else rows.getOrNull(it) },
         endReached = pagedItems.loadState.append.endOfPaginationReached,
     )
 
@@ -142,7 +164,9 @@ fun TransactionsScreen(
             onBack = onBack,
         )
         // Above the shell FAB (drawn over this screen), so the message never hides under it.
-        SnackbarHost(snackbarHostState, Modifier.align(Alignment.BottomCenter).padding(bottom = ShellFabClearance))
+        SnackbarHost(snackbarHostState, Modifier
+            .align(Alignment.BottomCenter)
+            .padding(bottom = ShellFabClearance))
     }
 
     if (categorySheetOpen) {
@@ -211,7 +235,9 @@ internal fun TransactionsContent(
     onExportCsv: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    Column(Modifier
+        .fillMaxSize()
+        .statusBarsPadding()) {
         TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv, onBack = onBack)
         SearchField(
             value = searchInput,
@@ -252,7 +278,9 @@ private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: ((
             stringResource(R.string.transactions_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         RoundIconButton(AppIcons.Sort, stringResource(R.string.sort_title), onOpenSort)
         Box {
@@ -269,6 +297,9 @@ private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: ((
         }
     }
 }
+
+/** How long a re-tap reset waits for its rows before it scrolls to the top anyway. */
+private val RESET_RELOAD_TIMEOUT = 1.seconds
 
 // ---- Previews ----
 
@@ -345,7 +376,9 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
         state
     }
     PreviewTheme(dark) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)) {
             TransactionsContent(
                 state = withSummary,
                 source = RowSource(rows.size, { rows.getOrNull(it) }, { rows.getOrNull(it) }, endReached = true),

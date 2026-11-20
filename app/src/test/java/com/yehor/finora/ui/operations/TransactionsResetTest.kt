@@ -107,6 +107,29 @@ class TransactionsResetTest {
     }
 
     @Test
+    fun resetAsksTheListToScrollToTop() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.change()
+        advanceUntilIdle()
+        vm.scrollToTopRequests.test {
+            assertNotNull(vm.resetToDefault())
+            awaitItem()
+        }
+    }
+
+    @Test
+    fun noOpResetDoesNotAskForAScroll() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.scrollToTopRequests.test {
+            assertNull(vm.resetToDefault())
+            expectNoEvents()
+        }
+    }
+
+    @Test
     fun resetToDefaultFromDefaultReturnsNullAndEmitsNothing() = runTest {
         val vm = newViewModel()
         vm.state.onEach { }.launchIn(backgroundScope)

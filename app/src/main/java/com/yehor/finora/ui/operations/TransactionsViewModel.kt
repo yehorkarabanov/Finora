@@ -34,6 +34,7 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -111,6 +113,15 @@ class TransactionsViewModel @AssistedInject constructor(
 
     /** Emits when an amount range was removed because more than one currency is now in scope. */
     val amountRangeDropped: SharedFlow<Unit> = _amountRangeDropped
+
+    private val _scrollToTopRequests = Channel<Unit>(Channel.CONFLATED)
+
+    /**
+     * Emits after a re-tap reset. The rows of the reset filter load later than the reset, and the list
+     * keeps its first visible row by key across that load, so the screen scrolls to the top once they
+     * are shown, not right away.
+     */
+    val scrollToTopRequests: Flow<Unit> = _scrollToTopRequests.receiveAsFlow()
 
     // Each upstream is subscribed once and shared by normalized, summary, state and paging.
     private val accounts: Flow<List<Account>> = accountRepository.observeAll()
@@ -210,6 +221,7 @@ class TransactionsViewModel @AssistedInject constructor(
         _searchText.value = DEFAULT_SEARCH
         _filter.value = initialFilter
         _sort.value = DEFAULT_SORT
+        _scrollToTopRequests.trySend(Unit)
         return snapshot
     }
 

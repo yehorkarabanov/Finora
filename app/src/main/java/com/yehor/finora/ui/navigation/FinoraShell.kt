@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -98,10 +98,14 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
         LocalShellFab provides fabController,
         LocalOpenMore provides { showMore = true },
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)) {
             // Content clears the floating bar (and the system nav inset) while it is visible.
             val contentModifier = if (showBottomBar) {
-                Modifier.windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = ShellContentBottomPaddingDp.dp)
+                Modifier
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = ShellContentBottomPaddingDp.dp)
             } else {
                 Modifier
             }
@@ -156,7 +160,7 @@ private fun finoraEntries(
         dashboardEntries(navigator, onTabReset)
         transactionsEntries(navigator, onTabReset)
         accountsEntries(navigator, onTabReset)
-        statisticsEntries(navigator, onTabReset)
+        statisticsEntries(navigator)
         moreEntries(navigator)
     }
 
