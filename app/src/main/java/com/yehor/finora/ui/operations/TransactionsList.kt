@@ -58,7 +58,6 @@ import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 
 private const val MINUS = "−"
 
@@ -222,7 +221,7 @@ private fun SegmentedRow(first: Boolean, last: Boolean, modifier: Modifier = Mod
 
 @Composable
 private fun DayHeader(group: DayGroup, net: Money?) {
-    val locale = Locale.getDefault()
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     // Locale-aware field order ("Nov 10" / "10 нояб.").
     val format = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale) }
     val yearFormat = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "yMMMd"), locale) }

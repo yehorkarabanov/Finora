@@ -58,7 +58,6 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
-import java.util.Locale
 import kotlinx.coroutines.launch
 
 private val ItemHeight = 44.dp
@@ -97,7 +96,7 @@ internal fun RangeWheelsContent(
         val last = maxOf(base.last(), minOf(maxOf(initialFrom.year, initialTo.year), today.year))
         (first..last).toList()
     }
-    val locale = Locale.getDefault()
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val monthNames = remember(locale) { Month.entries.map { it.getDisplayName(TextStyle.SHORT, locale) } }
     val current = YearMonth.from(today)
 

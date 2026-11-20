@@ -127,6 +127,7 @@ internal fun splitWeight(cell: Cell): Float =
  * [SplitBar] whose segments grow and shrink to new weights: a new segment grows from nothing, a
  * segment that is gone shrinks away. Instant under reduced motion.
  */
+@Suppress("RememberInComposition") // Animatables are stored in remembered state maps, not recreated per recomposition.
 @Composable
 fun AnimatedSplitBar(parts: List<SplitPart>, modifier: Modifier = Modifier) {
     val instant = rememberReduceMotion() || LocalInspectionMode.current
