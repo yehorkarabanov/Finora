@@ -24,7 +24,3 @@ performance issue, especially when switching screens (dashboard -> transactions)
   ViewModels/repositories); helps smaller spikes, not the main tab-switch freeze
 
 try https://github.com/emilkowalski/skills
-
-errors in nav3: 1) transactions when click on nav bar to clear filters transaction list is not on
-top
-2 in statistic shouldn't be button to undo reset filters even if it's using transaction screen
