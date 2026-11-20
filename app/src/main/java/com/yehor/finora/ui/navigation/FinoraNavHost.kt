@@ -5,7 +5,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.pluralStringResource
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
@@ -42,9 +42,22 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
+import androidx.navigation.toRoute
 import com.yehor.finora.R
+import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.ui.accounts.AccountDetailViewModel
+import com.yehor.finora.ui.accounts.AccountEditViewModel
+import com.yehor.finora.ui.analytics.AccountAnalyticsViewModel
+import com.yehor.finora.ui.analytics.StatisticsViewModel
+import com.yehor.finora.ui.analytics.StatsTab
+import com.yehor.finora.ui.categories.CategoryEditViewModel
+import com.yehor.finora.ui.data.CsvExportViewModel
+import com.yehor.finora.ui.operations.EditorMode
+import com.yehor.finora.ui.operations.TransactionEditViewModel
+import com.yehor.finora.ui.operations.TransactionsViewModel
+import com.yehor.finora.ui.operations.TransferEditViewModel
+import com.yehor.finora.ui.recurring.RecurringDetailViewModel
+import com.yehor.finora.ui.recurring.RecurringEditViewModel
 import com.yehor.finora.ui.accounts.AccountDetailScreen
 import com.yehor.finora.ui.accounts.AccountEditScreen
 import com.yehor.finora.ui.accounts.AccountsScreen
@@ -68,25 +81,13 @@ import com.yehor.finora.ui.settings.SettingsScreen
 import com.yehor.finora.ui.data.CsvExportScreen
 import com.yehor.finora.ui.data.DataScreen
 
-// Full-screen forms with their own bottom CTA.
-private val ROUTES_WITHOUT_BOTTOM_BAR = setOf(
-    Routes.TRANSACTION_NEW,
-    Routes.TRANSACTION_EDIT,
-    Routes.ACCOUNT_NEW,
-    Routes.ACCOUNT_EDIT,
-    Routes.CATEGORY_NEW,
-    Routes.CATEGORY_EDIT,
-    Routes.RECURRING_NEW,
-    Routes.RECURRING_EDIT,
-)
-
 @Composable
 fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
-    val route = backStackEntry?.destination?.route
     val snackbarHostState = remember { SnackbarHostState() }
-    val showBottomBar = route !in ROUTES_WITHOUT_BOTTOM_BAR
+    // Full-screen forms with their own bottom CTA hide the bar (FinoraRoute.showsBottomBar).
+    val showBottomBar = remember(backStackEntry) { backStackEntry?.finoraRoute()?.showsBottomBar ?: true }
     val fabController = remember { ShellFabController() }
     var showMore by remember { mutableStateOf(false) }
 
@@ -121,16 +122,16 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
 
             if (showBottomBar) {
                 BottomFade(Modifier.align(Alignment.BottomCenter))
-                val items = TopLevelDestination.entries.map {
+                val items = Tab.entries.map {
                     NavBarItem(stringResource(it.label), it.icon, it.selectedIcon)
                 }
                 FinoraNavBar(
                     items = items,
-                    selectedIndex = tabFor(route)?.ordinal ?: -1,
+                    selectedIndex = tabFor(backStackEntry?.destination)?.ordinal ?: -1,
                     onSelect = { index ->
                         // Always open the tab's root screen. Sub-screens opened earlier in the tab
                         // are discarded, not saved and restored.
-                        navController.navigate(TopLevelDestination.entries[index].route) {
+                        navController.navigate(Tab.entries[index].root) {
                             popUpTo(navController.graph.findStartDestination().id)
                             launchSingleTop = true
                         }
@@ -222,244 +223,239 @@ private fun ShellFabHost(controller: ShellFabController) {
 private fun FinoraNavHost(navController: NavHostController, modifier: Modifier) {
     NavHost(
         navController = navController,
-        startDestination = Routes.DASHBOARD,
+        startDestination = DashboardRoute,
         modifier = modifier,
     ) {
-        composable(Routes.DASHBOARD) {
+        composable<DashboardRoute> {
             DashboardScreen(
                 DashboardActions(
-                    onAddTransaction = { navController.navigate(Routes.transactionNew()) },
-                    onAddIncome = { navController.navigate(Routes.transactionNew(kind = "INCOME")) },
-                    onAddTransfer = { navController.navigate(Routes.transferNew()) },
-                    onAddAccount = { navController.navigate(Routes.ACCOUNT_NEW) },
+                    onAddTransaction = { navController.navigate(TransactionNew()) },
+                    onAddIncome = { navController.navigate(TransactionNew(EditorMode.INCOME)) },
+                    onAddTransfer = { navController.navigate(TransactionNew(EditorMode.TRANSFER)) },
+                    onAddAccount = { navController.navigate(AccountNew) },
                     onOpenTransactions = { navController.openTransactions(it) },
                     onOpenTransaction = { navController.navigate(openRoute(it)) },
-                    onOpenSchedule = { navController.navigate(Routes.recurringDetail(it)) },
-                    onOpenRecurring = { navController.navigate(Routes.RECURRING) },
+                    onOpenSchedule = { navController.navigate(RecurringDetail(it)) },
+                    onOpenRecurring = { navController.navigate(Recurring) },
                 ),
             )
         }
-        composable(
-            Routes.TRANSACTIONS_PRESET,
-            arguments = listOf(
-                navArgument("accountId") { type = NavType.LongType; defaultValue = -1L },
-                navArgument("tagId") { type = NavType.LongType; defaultValue = -1L },
-                navArgument("categoryId") { type = NavType.LongType; defaultValue = -1L },
-                navArgument("types") { type = NavType.StringType; defaultValue = "" },
-                navArgument("filter") { type = NavType.StringType; defaultValue = "" },
-            ),
-        ) {
-            TransactionsScreen(
-                onAddExpense = { navController.navigate(Routes.transactionNew()) },
-                onAddIncome = { navController.navigate(Routes.transactionNew(kind = "INCOME")) },
-                onAddTransfer = { navController.navigate(Routes.transferNew()) },
-                onOpenTransaction = { navController.navigate(openRoute(it)) },
-                onExportCsv = { navController.navigate(Routes.dataCsv(it)) },
-            )
+        composable<TransactionsRoute> {
+            TransactionsEntry(navController, TransactionFilter())
         }
-        composable(Routes.ACCOUNTS) {
+        composable<TransactionsPreset> { entry ->
+            TransactionsEntry(navController, entry.toRoute<TransactionsPreset>().initialFilter())
+        }
+        composable<AccountsRoute> {
             AccountsScreen(
-                onOpen = { navController.navigate(Routes.accountDetail(it)) },
-                onAdd = { navController.navigate(Routes.ACCOUNT_NEW) },
-                onAddTransfer = { navController.navigate(Routes.transferNew()) },
+                onOpen = { navController.navigate(AccountDetail(it)) },
+                onAdd = { navController.navigate(AccountNew) },
+                onAddTransfer = { navController.navigate(TransactionNew(EditorMode.TRANSFER)) },
             )
         }
-        composable(Routes.ACCOUNT_NEW) {
-            AccountEditScreen(onBack = { navController.popBackStack() })
+        composable<AccountNew> {
+            AccountEditScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = keyedViewModel<AccountEditViewModel.Factory, _, _>(AccountNew),
+            )
         }
-        composable(
-            Routes.ACCOUNT_DETAIL,
-            arguments = listOf(navArgument("accountId") { type = NavType.LongType }),
-        ) {
+        composable<AccountDetail> { entry ->
             AccountDetailScreen(
                 onBack = { navController.popBackStack() },
-                onEdit = { navController.navigate(Routes.accountEdit(it)) },
-                onTransfer = { navController.navigate(Routes.transferNew(sourceAccountId = it)) },
-                onAddExpense = { navController.navigate(Routes.transactionNew(sourceAccountId = it)) },
-                onAddIncome = { navController.navigate(Routes.transactionNew(kind = "INCOME", sourceAccountId = it)) },
+                onEdit = { navController.navigate(AccountEdit(it)) },
+                onTransfer = { navController.navigate(TransactionNew(EditorMode.TRANSFER, sourceAccountId = it)) },
+                onAddExpense = { navController.navigate(TransactionNew(sourceAccountId = it)) },
+                onAddIncome = { navController.navigate(TransactionNew(EditorMode.INCOME, sourceAccountId = it)) },
                 onOpenTransaction = { navController.navigate(openRoute(it)) },
-                onOpenStatistics = { navController.navigate(Routes.accountAnalytics(it)) },
+                onOpenStatistics = { navController.navigate(AccountAnalytics(it)) },
                 onShowAllTransactions = { accountId ->
-                    navController.navigate(Routes.transactionsForAccount(accountId)) {
+                    navController.navigate(TransactionsPreset.forAccount(accountId)) {
                         launchSingleTop = true
                         restoreState = false
                     }
                 },
+                viewModel = keyedViewModel<AccountDetailViewModel.Factory, _, _>(entry.toRoute<AccountDetail>()),
             )
         }
-        composable(
-            Routes.ACCOUNT_EDIT,
-            arguments = listOf(navArgument("accountId") { type = NavType.LongType }),
-        ) {
-            AccountEditScreen(onBack = { navController.popBackStack() })
+        composable<AccountEdit> { entry ->
+            AccountEditScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = keyedViewModel<AccountEditViewModel.Factory, _, _>(entry.toRoute<AccountEdit>()),
+            )
         }
-        composable(
-            Routes.TRANSACTION_NEW,
-            arguments = listOf(
-                navArgument("kind") { type = NavType.StringType; defaultValue = "EXPENSE" },
-                navArgument("duplicateOf") { type = NavType.LongType; defaultValue = -1L },
-                navArgument("sourceAccountId") { type = NavType.LongType; defaultValue = -1L },
-            ),
-        ) {
+        composable<TransactionNew> { entry ->
+            val args = entry.toRoute<TransactionNew>().toEditorArgs()
             TransactionEditScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateCreateCategory = { type -> navController.navigate(Routes.categoryNew(type)) },
+                onNavigateCreateCategory = { type -> navController.navigate(categoryForForm(type)) },
+                viewModel = keyedViewModel<TransactionEditViewModel.Factory, _, _>(args),
+                transferViewModel = keyedViewModel<TransferEditViewModel.Factory, _, _>(args),
             )
         }
-        composable(
-            Routes.TRANSACTION_EDIT,
-            arguments = listOf(
-                navArgument("operationId") { type = NavType.LongType },
-                navArgument("kind") { type = NavType.StringType; defaultValue = "" },
-            ),
-        ) {
+        composable<TransactionEdit> { entry ->
+            val args = entry.toRoute<TransactionEdit>().toEditorArgs()
             TransactionEditScreen(
                 onBack = { navController.popBackStack() },
                 onDuplicate = { id, mode ->
-                    navController.navigate(Routes.transactionNew(kind = mode.arg, duplicateOf = id)) {
-                        popUpTo(Routes.TRANSACTION_EDIT) { inclusive = true }
+                    navController.navigate(TransactionNew(kind = mode, duplicateOf = id)) {
+                        popUpTo<TransactionEdit> { inclusive = true }
                     }
                 },
-                onNavigateCreateCategory = { type -> navController.navigate(Routes.categoryNew(type)) },
-                onOpenSchedule = { navController.navigate(Routes.recurringDetail(it)) },
+                onNavigateCreateCategory = { type -> navController.navigate(categoryForForm(type)) },
+                onOpenSchedule = { navController.navigate(RecurringDetail(it)) },
+                viewModel = keyedViewModel<TransactionEditViewModel.Factory, _, _>(args),
+                transferViewModel = keyedViewModel<TransferEditViewModel.Factory, _, _>(args),
             )
         }
-        composable(
-            Routes.STATISTICS_PRESET,
-            arguments = listOf(
-                navArgument("tab") { type = NavType.StringType; defaultValue = "EXPENSES" },
-                navArgument("tagId") { type = NavType.LongType; defaultValue = -1L },
-            ),
-        ) {
-            StatisticsScreen(
-                StatisticsActions(
-                    onOpenTransactions = { navController.openTransactions(it) },
-                    onOpenAccountAnalytics = { navController.navigate(Routes.accountAnalytics(it)) },
-                    onOpenTransaction = { navController.navigate(openRoute(it)) },
-                ),
-            )
+        composable<StatisticsRoute> {
+            StatisticsEntry(navController, StatisticsPreset(StatsTab.EXPENSES))
         }
-        composable(
-            Routes.ACCOUNT_ANALYTICS,
-            arguments = listOf(navArgument("accountId") { type = NavType.LongType }),
-        ) {
+        composable<StatisticsPreset> { entry ->
+            StatisticsEntry(navController, entry.toRoute<StatisticsPreset>())
+        }
+        composable<AccountAnalytics> { entry ->
             AccountAnalyticsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenTransaction = { navController.navigate(openRoute(it)) },
                 onShowAll = { navController.openTransactions(it) },
+                viewModel = keyedViewModel<AccountAnalyticsViewModel.Factory, _, _>(entry.toRoute<AccountAnalytics>()),
             )
         }
-        composable(Routes.CATEGORIES) {
+        composable<Categories> {
             CategoriesScreen(
                 onBack = { navController.popBackStack() },
-                onAdd = { type, parentId -> navController.navigate(Routes.categoryNew(type.name, parentId)) },
-                onEdit = { navController.navigate(Routes.categoryEdit(it)) },
+                onAdd = { type, parentId -> navController.navigate(CategoryNew(type, parentId)) },
+                onEdit = { navController.navigate(CategoryEdit(it)) },
                 onReviewTransactions = { categoryId ->
-                    navController.navigate(Routes.transactionsForCategory(categoryId)) {
+                    navController.navigate(TransactionsPreset.forCategory(categoryId)) {
                         launchSingleTop = true
                         restoreState = false
                     }
                 },
             )
         }
-        composable(
-            Routes.CATEGORY_NEW,
-            arguments = listOf(
-                navArgument("type") { type = NavType.StringType; defaultValue = "EXPENSE" },
-                navArgument("parentId") { type = NavType.LongType; defaultValue = -1L },
-            ),
-        ) {
+        composable<CategoryNew> { entry ->
+            val route = entry.toRoute<CategoryNew>()
             CategoryEditScreen(
                 onBack = { navController.popBackStack() },
                 onCreated = { id ->
-                    navController.previousBackStackEntry?.savedStateHandle?.set(CREATED_CATEGORY_ID_KEY, id)
+                    if (route.returnResult) {
+                        navController.previousBackStackEntry?.savedStateHandle?.set(CREATED_CATEGORY_ID_KEY, id)
+                    }
                     navController.popBackStack()
                 },
+                viewModel = keyedViewModel<CategoryEditViewModel.Factory, _, _>(route),
             )
         }
-        composable(
-            Routes.CATEGORY_EDIT,
-            arguments = listOf(navArgument("categoryId") { type = NavType.LongType }),
-        ) {
-            CategoryEditScreen(onBack = { navController.popBackStack() })
+        composable<CategoryEdit> { entry ->
+            CategoryEditScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = keyedViewModel<CategoryEditViewModel.Factory, _, _>(entry.toRoute<CategoryEdit>()),
+            )
         }
-        composable(Routes.TAGS) {
+        composable<Tags> {
             TagsScreen(
                 onBack = { navController.popBackStack() },
                 onShowTransactions = { tagId ->
-                    navController.navigate(Routes.transactionsForTag(tagId)) {
+                    navController.navigate(TransactionsPreset.forTag(tagId)) {
                         launchSingleTop = true
                         restoreState = false
                     }
                 },
                 onAnalyze = { tagId ->
-                    navController.navigate(Routes.statisticsTab("TAGS", tagId)) {
+                    navController.navigate(StatisticsPreset(StatsTab.TAGS, tagId)) {
                         launchSingleTop = true
                         restoreState = false
                     }
                 },
             )
         }
-        composable(Routes.RECURRING) {
+        composable<Recurring> {
             RecurringScreen(
                 onBack = { navController.popBackStack() },
-                onAdd = { navController.navigate(Routes.RECURRING_NEW) },
-                onOpen = { navController.navigate(Routes.recurringDetail(it)) },
+                onAdd = { navController.navigate(RecurringNew) },
+                onOpen = { navController.navigate(RecurringDetail(it)) },
             )
         }
-        // `new` is a literal segment and wins over {scheduleId}.
-        composable(Routes.RECURRING_NEW) {
+        composable<RecurringNew> {
             RecurringEditScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateCreateCategory = { type -> navController.navigate(Routes.categoryNew(type)) },
+                onNavigateCreateCategory = { type -> navController.navigate(CategoryNew(CategoryType.valueOf(type))) },
+                viewModel = keyedViewModel<RecurringEditViewModel.Factory, _, _>(RecurringNew),
             )
         }
-        composable(
-            Routes.RECURRING_DETAIL,
-            arguments = listOf(navArgument("scheduleId") { type = NavType.LongType }),
-        ) {
+        composable<RecurringDetail> { entry ->
             RecurringDetailScreen(
                 onBack = { navController.popBackStack() },
-                onEdit = { navController.navigate(Routes.recurringEdit(it)) },
-                onOpenTransaction = { navController.navigate(Routes.transactionEdit(it)) },
+                onEdit = { navController.navigate(RecurringEdit(it)) },
+                onOpenTransaction = { navController.navigate(TransactionEdit(it)) },
+                viewModel = keyedViewModel<RecurringDetailViewModel.Factory, _, _>(entry.toRoute<RecurringDetail>()),
             )
         }
-        composable(
-            Routes.RECURRING_EDIT,
-            arguments = listOf(navArgument("scheduleId") { type = NavType.LongType }),
-        ) {
+        composable<RecurringEdit> { entry ->
             RecurringEditScreen(
                 onBack = { navController.popBackStack() },
-                onNavigateCreateCategory = { type -> navController.navigate(Routes.categoryNew(type)) },
+                onNavigateCreateCategory = { type -> navController.navigate(CategoryNew(CategoryType.valueOf(type))) },
+                viewModel = keyedViewModel<RecurringEditViewModel.Factory, _, _>(entry.toRoute<RecurringEdit>()),
             )
         }
-        composable(Routes.SETTINGS) {
+        composable<Settings> {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenData = { navController.navigate(Routes.DATA) },
+                onOpenData = { navController.navigate(Data) },
             )
         }
-        composable(Routes.DATA) {
+        composable<Data> {
             DataScreen(
                 onBack = { navController.popBackStack() },
-                onOpenCsvExport = { navController.navigate(Routes.dataCsv()) },
+                onOpenCsvExport = { navController.navigate(DataCsv.of()) },
             )
         }
-        composable(
-            Routes.DATA_CSV,
-            arguments = listOf(navArgument("filter") { type = NavType.StringType; defaultValue = "" }),
-        ) {
-            CsvExportScreen(onBack = { navController.popBackStack() })
+        composable<DataCsv> { entry ->
+            CsvExportScreen(
+                onBack = { navController.popBackStack() },
+                viewModel = keyedViewModel<CsvExportViewModel.Factory, _, _>(entry.toRoute<DataCsv>()),
+            )
         }
     }
 }
 
+/** The Transactions screen, as the tab root (empty filter) or as a preset. */
+@Composable
+private fun TransactionsEntry(navController: NavHostController, initialFilter: TransactionFilter) {
+    TransactionsScreen(
+        onAddExpense = { navController.navigate(TransactionNew()) },
+        onAddIncome = { navController.navigate(TransactionNew(EditorMode.INCOME)) },
+        onAddTransfer = { navController.navigate(TransactionNew(EditorMode.TRANSFER)) },
+        onOpenTransaction = { navController.navigate(openRoute(it)) },
+        onExportCsv = { navController.navigate(DataCsv.of(it)) },
+        viewModel = keyedViewModel<TransactionsViewModel.Factory, _, _>(initialFilter),
+    )
+}
+
+/** The Statistics screen, as the tab root or as a preset; [start] gives its start values. */
+@Composable
+private fun StatisticsEntry(navController: NavHostController, start: StatisticsPreset) {
+    StatisticsScreen(
+        StatisticsActions(
+            onOpenTransactions = { navController.openTransactions(it) },
+            onOpenAccountAnalytics = { navController.navigate(AccountAnalytics(it)) },
+            onOpenTransaction = { navController.navigate(openRoute(it)) },
+        ),
+        viewModel = keyedViewModel<StatisticsViewModel.Factory, _, _>(start),
+    )
+}
+
+/** Category form opened from the transaction form, which wants the created category back. */
+private fun categoryForForm(type: String): CategoryNew =
+    CategoryNew(CategoryType.valueOf(type), returnResult = true)
+
 private fun NavHostController.openTransactions(filter: TransactionFilter) {
-    navigate(Routes.transactions(filter)) {
+    navigate(TransactionsPreset.of(filter)) {
         launchSingleTop = true
         restoreState = false
     }
 }
 
-private fun openRoute(item: TransactionItem): String =
-    if (item.type == OperationType.TRANSFER) Routes.transactionEdit(item.id, kind = "TRANSFER") else Routes.transactionEdit(item.id)
+private fun openRoute(item: TransactionItem): TransactionEdit =
+    TransactionEdit(item.id, kind = if (item.type == OperationType.TRANSFER) EditorMode.TRANSFER else null)

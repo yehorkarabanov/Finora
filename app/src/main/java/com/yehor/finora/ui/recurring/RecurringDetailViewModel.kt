@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -12,6 +11,11 @@ import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
 import com.yehor.finora.domain.recurring.displayState
+import com.yehor.finora.ui.navigation.KeyedFactory
+import com.yehor.finora.ui.navigation.RecurringDetail
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +27,6 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 
 enum class DetailError { ACCOUNT_ARCHIVED, BALANCE_OVERFLOW }
 
@@ -52,14 +55,16 @@ data class RecurringDetailUiState(
     val isMissing: Boolean get() = !loading && schedule == null
 }
 
-@HiltViewModel
-class RecurringDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = RecurringDetailViewModel.Factory::class)
+class RecurringDetailViewModel @AssistedInject constructor(
+    @Assisted route: RecurringDetail,
     private val repository: RecurringRepository,
     private val accountRepository: AccountRepository,
 ) : ViewModel() {
 
-    private val scheduleId: Long = savedStateHandle.get<Long>("scheduleId") ?: 0L
+    @AssistedFactory interface Factory : KeyedFactory<RecurringDetail, RecurringDetailViewModel>
+
+    private val scheduleId: Long = route.id
     private val dialog = MutableStateFlow<DetailDialog?>(null)
 
     val state: StateFlow<RecurringDetailUiState> = combine(

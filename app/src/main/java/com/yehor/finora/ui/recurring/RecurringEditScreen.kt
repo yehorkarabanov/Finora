@@ -36,7 +36,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
@@ -100,7 +99,7 @@ class RecurringEditCallbacks(
 fun RecurringEditScreen(
     onBack: () -> Unit,
     onNavigateCreateCategory: ((String) -> Unit)? = null,
-    viewModel: RecurringEditViewModel = hiltViewModel(),
+    viewModel: RecurringEditViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state.saved) {

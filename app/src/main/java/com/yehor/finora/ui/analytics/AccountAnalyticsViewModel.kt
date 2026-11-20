@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -15,6 +14,11 @@ import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.navigation.AccountAnalytics
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -26,7 +30,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
-import javax.inject.Inject
 
 private const val ACCOUNT_RECENT = 10
 
@@ -50,16 +53,18 @@ sealed interface AccountAnalyticsUiState {
 
 /** Account statistics. Always native: nothing here is converted (PRD 12.6). Read-only (R1). */
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-class AccountAnalyticsViewModel @Inject constructor(
-    savedState: SavedStateHandle,
+@HiltViewModel(assistedFactory = AccountAnalyticsViewModel.Factory::class)
+class AccountAnalyticsViewModel @AssistedInject constructor(
+    @Assisted route: AccountAnalytics,
     private val environment: AnalyticsEnvironment,
     private val analytics: AnalyticsRepository,
     accounts: AccountRepository,
     private val transactions: TransactionRepository,
 ) : ViewModel() {
 
-    private val accountId: Long = checkNotNull(savedState["accountId"])
+    @AssistedFactory interface Factory : KeyedFactory<AccountAnalytics, AccountAnalyticsViewModel>
+
+    private val accountId: Long = route.accountId
 
     val state: StateFlow<AccountAnalyticsUiState> =
         combine(environment.observe(), accounts.observe(accountId)) { env, detail -> env to detail }

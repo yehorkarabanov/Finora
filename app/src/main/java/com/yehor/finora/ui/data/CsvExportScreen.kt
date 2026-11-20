@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
@@ -60,7 +59,7 @@ import java.time.format.FormatStyle
 @Composable
 fun CsvExportScreen(
     onBack: () -> Unit,
-    viewModel: CsvExportViewModel = hiltViewModel(),
+    viewModel: CsvExportViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }

@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.accounts
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -19,7 +18,14 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.navigation.AccountEdit
+import com.yehor.finora.ui.navigation.AccountForm
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import com.yehor.finora.ui.navigation.AccountDetail as AccountDetailRoute
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -127,14 +133,16 @@ sealed interface AccountDetailUiState {
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-class AccountDetailViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = AccountDetailViewModel.Factory::class)
+class AccountDetailViewModel @AssistedInject constructor(
+    @Assisted route: AccountDetailRoute,
     private val repository: AccountRepository,
     transactionRepository: TransactionRepository,
     analytics: AnalyticsRepository,
 ) : ViewModel() {
-    private val accountId: Long = checkNotNull(savedStateHandle["accountId"])
+    @AssistedFactory interface Factory : KeyedFactory<AccountDetailRoute, AccountDetailViewModel>
+
+    private val accountId: Long = route.id
 
     private val trend: Flow<AccountTrend> = run {
         val zone = ZoneId.systemDefault()
@@ -179,12 +187,14 @@ class AccountDetailViewModel @Inject constructor(
 
 // ---- Account form ----
 
-@HiltViewModel
-class AccountEditViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = AccountEditViewModel.Factory::class)
+class AccountEditViewModel @AssistedInject constructor(
+    @Assisted route: AccountForm,
     private val repository: AccountRepository,
 ) : ViewModel() {
-    private val accountId: Long? = savedStateHandle.get<Long>("accountId")
+    @AssistedFactory interface Factory : KeyedFactory<AccountForm, AccountEditViewModel>
+
+    private val accountId: Long? = (route as? AccountEdit)?.id
     private val policy = OpeningDatePolicy(ZoneId.systemDefault())
 
     private val _state = MutableStateFlow(AccountFormState(isEdit = accountId != null))

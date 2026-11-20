@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -15,12 +14,10 @@ import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
-import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
 import com.yehor.finora.domain.operation.DayGrouping
-import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.NormalizedFilter
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -28,6 +25,10 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagWithUsage
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -47,7 +48,6 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
-import javax.inject.Inject
 
 /** A row of the history list: a day header or a transaction. */
 sealed interface TransactionListRow {
@@ -78,9 +78,10 @@ data class TransactionsUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
-@HiltViewModel
-class TransactionsViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = TransactionsViewModel.Factory::class)
+class TransactionsViewModel @AssistedInject constructor(
+    /** Empty for the tab root; the preset's filter for a `TransactionsPreset`. */
+    @Assisted initialFilter: TransactionFilter,
     private val transactionRepository: TransactionRepository,
     accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
@@ -88,20 +89,7 @@ class TransactionsViewModel @Inject constructor(
     rateRepository: RateRepository,
     settingsRepository: SettingsRepository,
 ) : ViewModel() {
-
-    private val initialFilter = savedStateHandle.get<String>("filter")
-        ?.takeIf { it.isNotBlank() }
-        ?.let { FilterCodec.decode(it) }
-        ?: FilterScope.preset(
-            accountId = savedStateHandle.get<Long>("accountId")?.takeIf { it > 0 },
-            tagId = savedStateHandle.get<Long>("tagId")?.takeIf { it > 0 },
-            categoryId = savedStateHandle.get<Long>("categoryId")?.takeIf { it > 0 },
-            types = if (savedStateHandle.get<String>("types") == OperationType.TRANSFER.name) {
-                setOf(OperationType.TRANSFER)
-            } else {
-                emptySet()
-            },
-        )
+    @AssistedFactory interface Factory : KeyedFactory<TransactionFilter, TransactionsViewModel>
 
     private val _filter = MutableStateFlow(initialFilter)
     private val _sort = MutableStateFlow(TransactionSort.DATE_DESC)

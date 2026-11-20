@@ -35,6 +35,11 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
+import com.yehor.finora.ui.navigation.EditorArgs
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -46,7 +51,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import javax.inject.Inject
 
 data class TransactionEditUiState(
     val isEdit: Boolean = false,
@@ -98,8 +102,10 @@ data class TransactionEditUiState(
         get() = errors.isEmpty() && selectedAccountId != null
 }
 
-@HiltViewModel
-class TransactionEditViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = TransactionEditViewModel.Factory::class)
+class TransactionEditViewModel @AssistedInject constructor(
+    @Assisted args: EditorArgs,
+    // Only for the id of a category created from the picker (CREATED_CATEGORY_ID_KEY).
     savedStateHandle: SavedStateHandle,
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
@@ -107,18 +113,19 @@ class TransactionEditViewModel @Inject constructor(
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
 ) : ViewModel() {
+    @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransactionEditViewModel>
 
     // This VM is created for every mode of the unified editor; in Transfer mode it is a fresh Expense draft.
-    private val mode = EditorMode.fromArg(savedStateHandle.get<String>("kind"))
+    private val mode = args.mode
 
     /** The tab the route asked for; Expense/Income of an existing operation is only known once it loads. */
     val initialMode: EditorMode get() = mode
     private val operationId: Long? =
-        savedStateHandle.get<Long>("operationId")?.takeIf { it > 0 && mode != EditorMode.TRANSFER }
+        args.operationId?.takeIf { it > 0 && mode != EditorMode.TRANSFER }
     private val duplicateOf: Long? =
-        savedStateHandle.get<Long>("duplicateOf")?.takeIf { it > 0 && mode != EditorMode.TRANSFER }
+        args.duplicateOf?.takeIf { it > 0 && mode != EditorMode.TRANSFER }
     /** Account the editor was opened for (account detail actions); only used for a new transaction. */
-    private val presetArg: Long = savedStateHandle.get<Long>("sourceAccountId") ?: -1L
+    private val presetArg: Long = args.sourceAccountId ?: -1L
     private val initialKind: TransactionKind =
         if (mode == EditorMode.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE
 

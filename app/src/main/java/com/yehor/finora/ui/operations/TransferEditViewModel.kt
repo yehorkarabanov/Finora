@@ -30,6 +30,11 @@ import com.yehor.finora.domain.operation.TransferDraftValidator
 import com.yehor.finora.domain.operation.TransferItem
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
+import com.yehor.finora.ui.navigation.EditorArgs
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -41,7 +46,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import javax.inject.Inject
 
 data class TransferEditUiState(
     val isEdit: Boolean = false,
@@ -89,22 +93,25 @@ data class TransferEditUiState(
     val canSave: Boolean get() = errors.isEmpty()
 }
 
-@HiltViewModel
-class TransferEditViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = TransferEditViewModel.Factory::class)
+class TransferEditViewModel @AssistedInject constructor(
+    @Assisted args: EditorArgs,
+    // Only for the id of a category created from the picker (CREATED_CATEGORY_ID_KEY).
     savedStateHandle: SavedStateHandle,
     private val transferRepository: TransferRepository,
     private val accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
 ) : ViewModel() {
+    @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransferEditViewModel>
 
     // The transfer VM is created for every mode of the unified editor; it only edits or duplicates in Transfer mode.
-    private val isTransferMode = EditorMode.fromArg(savedStateHandle.get<String>("kind")) == EditorMode.TRANSFER
+    private val isTransferMode = args.mode == EditorMode.TRANSFER
     private val operationId: Long? =
-        savedStateHandle.get<Long>("operationId")?.takeIf { it > 0 && isTransferMode }
+        args.operationId?.takeIf { it > 0 && isTransferMode }
     private val duplicateOf: Long? =
-        savedStateHandle.get<Long>("duplicateOf")?.takeIf { it > 0 && isTransferMode }
-    private val presetSourceId: Long? = savedStateHandle.get<Long>("sourceAccountId")?.takeIf { it > 0 }
+        args.duplicateOf?.takeIf { it > 0 && isTransferMode }
+    private val presetSourceId: Long? = args.sourceAccountId?.takeIf { it > 0 }
 
     private val _state = MutableStateFlow(
         TransferEditUiState(isEdit = operationId != null, operationId = operationId ?: 0),

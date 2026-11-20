@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import androidx.annotation.Keep
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -22,6 +23,11 @@ import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.TagMatchMode
+import com.yehor.finora.ui.navigation.KeyedFactory
+import com.yehor.finora.ui.navigation.StatisticsPreset
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -40,8 +46,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
-import javax.inject.Inject
 
+/** Kept: an argument of the `StatisticsPreset` navigation key. */
+@Keep
 enum class StatsTab { EXPENSES, INCOME, TAGS, ACCOUNTS }
 
 /** What the user chose on the Statistics shell. Survives rotation and process death. */
@@ -93,21 +100,26 @@ data class StatisticsUiState(
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-class StatisticsViewModel @Inject constructor(
+@HiltViewModel(assistedFactory = StatisticsViewModel.Factory::class)
+class StatisticsViewModel @AssistedInject constructor(
+    @Assisted private val route: StatisticsPreset,
     private val savedState: SavedStateHandle,
     private val environment: AnalyticsEnvironment,
     private val analytics: AnalyticsRepository,
     private val transactions: TransactionRepository,
 ) : ViewModel() {
 
+    /** The root passes `StatisticsPreset(EXPENSES)`; a preset passes its own start values. */
+    @AssistedFactory interface Factory : KeyedFactory<StatisticsPreset, StatisticsViewModel>
+
     private val _controls = MutableStateFlow(restore())
 
+    /** The key gives the start values; [savedState] keeps what the user changed since. */
     private fun restore(): StatsControls {
         val tab = savedState.get<String>(KEY_TAB)?.let { name -> StatsTab.entries.firstOrNull { it.name == name } }
-            ?: StatsTab.EXPENSES
+            ?: route.tab
         val savedFilter = savedState.get<String>(KEY_TAG_FILTER)
-        val argTag = savedState.get<Long>("tagId")?.takeIf { it > 0 }
+        val argTag = route.tagId?.takeIf { it > 0 }
         val tagFilter = when {
             savedFilter != null -> FilterCodec.decode(savedFilter)
             argTag != null -> TransactionFilter(tagIds = setOf(argTag))
@@ -494,7 +506,7 @@ class StatisticsViewModel @Inject constructor(
             report.byTag.map { it.cell }
 
     companion object {
-        private const val KEY_TAB = "tab"
+        private const val KEY_TAB = "stats_tab"
         private const val KEY_ACCOUNTS = "stats_accounts"
         private const val KEY_COMPARE = "stats_compare"
         private const val KEY_PATH = "stats_path"

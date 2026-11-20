@@ -32,13 +32,6 @@ class CategoryLogicTest {
     }
 
     @Test
-    fun typeArgumentFallsBackToExpense() {
-        assertEquals(CategoryType.INCOME, CategoryFormLogic.typeFromArg("INCOME"))
-        assertEquals(CategoryType.EXPENSE, CategoryFormLogic.typeFromArg(null))
-        assertEquals(CategoryType.EXPENSE, CategoryFormLogic.typeFromArg("nonsense"))
-    }
-
-    @Test
     fun suggestedTargetIsParentOrUncategorized() {
         assertEquals(ReassignTarget.To(7), DeleteDialogLogic.initialTarget(DeletionImpact(3, 1, 7)))
         assertEquals(ReassignTarget.Uncategorized, DeleteDialogLogic.initialTarget(DeletionImpact(3, 1, null)))

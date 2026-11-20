@@ -1,17 +1,14 @@
 package com.yehor.finora.ui.operations
 
-/** The three tabs of the unified transaction editor. [arg] is the `kind` route argument. */
-enum class EditorMode(val arg: String) {
-    EXPENSE("EXPENSE"),
-    INCOME("INCOME"),
-    TRANSFER("TRANSFER"),
-    ;
+import androidx.annotation.Keep
 
-    companion object {
-        fun fromArg(kind: String?): EditorMode = when (kind) {
-            "INCOME" -> INCOME
-            "TRANSFER" -> TRANSFER
-            else -> EXPENSE
-        }
-    }
+/**
+ * The three tabs of the unified transaction editor; the `kind` of the editor's navigation keys.
+ * Kept so its serializer survives minification.
+ */
+@Keep
+enum class EditorMode {
+    EXPENSE,
+    INCOME,
+    TRANSFER,
 }

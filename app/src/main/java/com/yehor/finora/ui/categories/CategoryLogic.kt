@@ -22,10 +22,6 @@ object CategoryFormLogic {
     /** [level] is 0 for a top-level row. "Add subcategory" is not offered on level 3 rows (C11). */
     fun canAddSubcategory(level: Int): Boolean = level + 1 < CategoryRules.MAX_DEPTH
 
-    /** Category type from a navigation argument; unknown or missing means EXPENSE. */
-    fun typeFromArg(arg: String?): CategoryType =
-        CategoryType.entries.firstOrNull { it.name == arg } ?: CategoryType.EXPENSE
-
     /** What the bottom button of the form says; the blockers explain why it is disabled. */
     enum class CtaState { CREATE, SAVE, NAME_MISSING, NAME_TOO_LONG, PARENT_INVALID }
 

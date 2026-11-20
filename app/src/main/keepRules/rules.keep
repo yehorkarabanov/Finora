@@ -10,3 +10,6 @@
 #-keepclassmembers class fqcn.of.javascript.interface.for.webview {
 #   public *;
 #}
+# CategoryType is an argument of the CategoryNew navigation key. The domain layer stays free of
+# Android annotations, so it is kept here instead of with @Keep.
+-keep enum com.yehor.finora.domain.model.CategoryType { *; }

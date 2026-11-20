@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -64,7 +63,7 @@ fun TransactionsScreen(
     onAddTransfer: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: (TransactionFilter) -> Unit = {},
-    viewModel: TransactionsViewModel = hiltViewModel(),
+    viewModel: TransactionsViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val pagedItems = viewModel.pagedTransactions.collectAsLazyPagingItems()

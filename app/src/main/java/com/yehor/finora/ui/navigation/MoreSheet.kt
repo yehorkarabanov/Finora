@@ -33,27 +33,27 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 
-private data class MoreEntry(val icon: ImageVector, val title: Int, val subtitle: Int, val route: String)
+private data class MoreEntry(val icon: ImageVector, val title: Int, val subtitle: Int, val route: FinoraRoute)
 
 private val OrganizeEntries = listOf(
-    MoreEntry(AppIcons.Category, R.string.more_categories, R.string.more_categories_subtitle, Routes.CATEGORIES),
-    MoreEntry(AppIcons.Tag, R.string.more_tags, R.string.more_tags_subtitle, Routes.TAGS),
-    MoreEntry(AppIcons.Recurring, R.string.more_recurring, R.string.more_recurring_subtitle, Routes.RECURRING),
+    MoreEntry(AppIcons.Category, R.string.more_categories, R.string.more_categories_subtitle, Categories),
+    MoreEntry(AppIcons.Tag, R.string.more_tags, R.string.more_tags_subtitle, Tags),
+    MoreEntry(AppIcons.Recurring, R.string.more_recurring, R.string.more_recurring_subtitle, Recurring),
 )
 
 private val AppEntries = listOf(
-    MoreEntry(AppIcons.Data, R.string.more_data, R.string.more_data_subtitle, Routes.DATA),
-    MoreEntry(AppIcons.Settings, R.string.more_settings, R.string.more_settings_subtitle, Routes.SETTINGS),
+    MoreEntry(AppIcons.Data, R.string.more_data, R.string.more_data_subtitle, Data),
+    MoreEntry(AppIcons.Settings, R.string.more_settings, R.string.more_settings_subtitle, Settings),
 )
 
-/** Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen route. */
+/** Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen key. */
 @Composable
-fun MoreSheet(onDismiss: () -> Unit, onNavigate: (String) -> Unit) {
+fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
     FinoraSheet(onDismiss = onDismiss) { MoreSheetContent(onNavigate) }
 }
 
 @Composable
-private fun MoreSheetContent(onNavigate: (String) -> Unit) {
+private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OrganizeEntries.forEach { entry ->

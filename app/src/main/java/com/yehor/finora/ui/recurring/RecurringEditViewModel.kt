@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -23,6 +22,12 @@ import com.yehor.finora.domain.recurring.ScheduleDraftError
 import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
+import com.yehor.finora.ui.navigation.KeyedFactory
+import com.yehor.finora.ui.navigation.RecurringEdit
+import com.yehor.finora.ui.navigation.RecurringForm
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,7 +38,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
-import javax.inject.Inject
 
 data class RecurringEditUiState(
     val form: RecurringFormState = RecurringFormState(),
@@ -64,9 +68,9 @@ data class RecurringEditUiState(
         get() = !loading && form.accountId != null && errors.isEmpty() && handledConflict == null
 }
 
-@HiltViewModel
-class RecurringEditViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = RecurringEditViewModel.Factory::class)
+class RecurringEditViewModel @AssistedInject constructor(
+    @Assisted route: RecurringForm,
     private val repository: RecurringRepository,
     private val transactionRepository: TransactionRepository,
     private val accountRepository: AccountRepository,
@@ -74,7 +78,9 @@ class RecurringEditViewModel @Inject constructor(
     tagRepository: TagRepository,
 ) : ViewModel() {
 
-    private val scheduleId: Long? = savedStateHandle.get<Long>("scheduleId")?.takeIf { it > 0 }
+    @AssistedFactory interface Factory : KeyedFactory<RecurringForm, RecurringEditViewModel>
+
+    private val scheduleId: Long? = (route as? RecurringEdit)?.id?.takeIf { it > 0 }
 
     private val form = MutableStateFlow(RecurringFormState(scheduleId = scheduleId ?: 0))
     private val loading = MutableStateFlow(true)

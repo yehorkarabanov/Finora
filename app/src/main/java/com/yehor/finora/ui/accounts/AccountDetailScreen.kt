@@ -47,7 +47,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.domain.account.Account
@@ -87,7 +86,7 @@ fun AccountDetailScreen(
     onOpenTransaction: (TransactionItem) -> Unit,
     onShowAllTransactions: (Long) -> Unit,
     onOpenStatistics: (Long) -> Unit,
-    viewModel: AccountDetailViewModel = hiltViewModel(),
+    viewModel: AccountDetailViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
 

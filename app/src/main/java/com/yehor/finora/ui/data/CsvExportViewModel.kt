@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.data
 
 import android.net.Uri
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.dataio.CsvExportResult
@@ -15,6 +14,11 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.ui.navigation.DataCsv
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,7 +29,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.ZoneId
-import javax.inject.Inject
 
 data class CsvExportUiState(
     val filter: TransactionFilter = TransactionFilter(),
@@ -38,24 +41,18 @@ data class CsvExportUiState(
     val tags: List<Tag> = emptyList(),
 )
 
-@HiltViewModel
-class CsvExportViewModel @Inject constructor(
-    savedStateHandle: SavedStateHandle,
+@HiltViewModel(assistedFactory = CsvExportViewModel.Factory::class)
+class CsvExportViewModel @AssistedInject constructor(
+    @Assisted route: DataCsv,
     private val transactionRepository: TransactionRepository,
     private val backupRepository: BackupRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
     private val tagRepository: TagRepository,
 ) : ViewModel() {
+    @AssistedFactory interface Factory : KeyedFactory<DataCsv, CsvExportViewModel>
 
-    private val initialFilter: TransactionFilter = run {
-        val encoded = savedStateHandle.get<String>("filter")
-        if (!encoded.isNullOrBlank()) {
-            FilterCodec.decode(encoded)
-        } else {
-            TransactionFilter()
-        }
-    }
+    private val initialFilter: TransactionFilter = FilterCodec.decode(route.filter)
 
     private val _state = MutableStateFlow(CsvExportUiState(filter = initialFilter))
     val state: StateFlow<CsvExportUiState> = _state.asStateFlow()

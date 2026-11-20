@@ -18,7 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.domain.money.Money
@@ -35,7 +34,7 @@ data class StatisticsActions(
 )
 
 @Composable
-fun StatisticsScreen(actions: StatisticsActions, viewModel: StatisticsViewModel = hiltViewModel()) {
+fun StatisticsScreen(actions: StatisticsActions, viewModel: StatisticsViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
     StatisticsBody(state, trend, viewModel, actions)

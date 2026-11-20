@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.domain.analytics.BucketUnit
@@ -48,7 +47,7 @@ fun AccountAnalyticsScreen(
     onBack: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
     onShowAll: (TransactionFilter) -> Unit,
-    viewModel: AccountAnalyticsViewModel = hiltViewModel(),
+    viewModel: AccountAnalyticsViewModel,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state) {
