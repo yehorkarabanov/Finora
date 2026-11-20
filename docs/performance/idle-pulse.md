@@ -75,8 +75,8 @@ On an idle Statistics screen, measure:
    a switch to another tab? That links to the cross-fade point in [overview.md](overview.md): the
    screen that is leaving should stop working.
 
-Ideally, measure on a release build too. It is currently blocked by the release crash; see
-`docs/todo.md`.
+Ideally, measure on a release build too. The release crash was fixed on 2026-11-20, so this is no
+longer blocked.
 
 ## Possible fixes (pick by the measurement, not up front)
 

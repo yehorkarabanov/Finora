@@ -22,14 +22,21 @@ Task files in this folder:
   queries.
 - Optional: move mapping and aggregation off the main thread. This is tracked in `docs/todo.md`.
 
+Fix order across all of these:
+[2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-performance-roadmap.md).
+
 ## Measurements
 
 Device: the `Medium_Phone_API_37.0` emulator (Android 17, x86_64, 1080x2400, 60 Hz). **Debug build
 only.**
 
-The release build crashes on launch (see `docs/todo.md`), so it could not be measured. Debug Compose
-is much slower than release, so the absolute numbers are inflated. The shape of the problem should
-still hold.
+At the time of these measurements the release build crashed on launch, so it could not be measured.
+Debug Compose is much slower than release, so the absolute numbers are inflated. The shape of the
+problem should still hold.
+
+**Update 2026-11-20:** the release crash is fixed. The cause was the R8 `packageScope` setting,
+which was removed, so R8 now optimizes the whole app. Release launches (cold start about 1.9 s on
+the emulator), so the next measurements should be taken on release (roadmap Stage 0).
 
 | Switch                     | Worst frame, first visit               | Worst frame, later visits |
 |----------------------------|----------------------------------------|---------------------------|

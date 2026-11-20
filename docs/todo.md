@@ -23,7 +23,6 @@ performance issue, especially when switching screens (dashboard -> transactions)
   (`flowOn(Dispatchers.Default)` in
   ViewModels/repositories); helps smaller spikes, not the main tab-switch freeze
 
-release has no signingConfig (the launch crash from R8 packageScope is fixed: packageScope removed,
-whole app optimized).\
+release has no signingConfig\
 
 try https://github.com/emilkowalski/skills
