@@ -8,7 +8,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /**
  * What a tab root held before a reset, enough for `restore` ("Undo"). Each root's view model defines
@@ -60,9 +63,33 @@ fun TabReselectEffect(
             val events = navigator.reselectEvents(tab)
             while (true) {
                 events.receive()
-                latestResettable?.resetToDefault()?.let(latestOnSnapshot)
-                if (listState.canScrollBackward) listState.animateScrollToItem(0)
+                handleReselect(
+                    resettable = latestResettable,
+                    onSnapshot = latestOnSnapshot,
+                    canScrollBackward = { listState.canScrollBackward },
+                    scrollToTop = { listState.animateScrollToItem(0) },
+                )
             }
         }
+    }
+}
+
+/**
+ * One re-tap: the reset first (so it happens whatever the scroll does), then the scroll to the top.
+ * A user touch during the scroll animation cancels it with a CancellationException; that must not end
+ * the collector, so it is swallowed unless the collecting coroutine itself was cancelled.
+ */
+internal suspend fun handleReselect(
+    resettable: ResettableTab?,
+    onSnapshot: (TabSnapshot) -> Unit,
+    canScrollBackward: () -> Boolean,
+    scrollToTop: suspend () -> Unit,
+) {
+    resettable?.resetToDefault()?.let(onSnapshot)
+    if (!canScrollBackward()) return
+    try {
+        scrollToTop()
+    } catch (e: CancellationException) {
+        currentCoroutineContext().ensureActive()
     }
 }

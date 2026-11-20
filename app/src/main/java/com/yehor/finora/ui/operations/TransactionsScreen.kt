@@ -85,8 +85,8 @@ fun TransactionsScreen(
         viewModel.amountRangeDropped.collect { snackbarHostState.showSnackbar(amountDroppedMessage) }
     }
     LaunchedEffect(Unit) {
-        // A reset empties the typed text and the filter text together, even when the debounce had not run yet.
-        viewModel.searchText.collect { if (it.isEmpty()) searchInput = "" }
+        // Follows the view model both ways: a reset empties the field, a restore refills it (before the debounce too).
+        viewModel.searchText.collect { if (it != searchInput) searchInput = it }
     }
     LaunchedEffect(state.filter.text) {
         if (state.filter.text.isEmpty()) searchInput = ""
