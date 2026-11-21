@@ -1,5 +1,10 @@
 # Performance measurements
 
+**2026-11-21: measured.** Release and debug numbers for every checkpoint (baseline, Stage 1,
+deps bump, Nav 3, HEAD) are in [benchmark-2026-11-21.md](benchmark-2026-11-21.md). The repeatable
+scripts are described in [benchmark.md](benchmark.md). The "pending" table below is kept for
+history.
+
 Method: `gfxinfo reset` -> tap tab -> 1.5 s -> `gfxinfo framestats`, cold first visit and warm
 repeat visits separately (see [tab-state.md](tab-state.md), "How we compare"). Device: the
 `Medium_Phone_API_37.0` emulator.

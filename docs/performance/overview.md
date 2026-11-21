@@ -10,20 +10,55 @@ The investigation ran on 2026-11-19 in two parts, measured in parallel:
 
 Task files in this folder:
 
-- [caching.md](caching.md): share frequently used data so a tab switch runs no SQL. The idea is
-  agreed; the implementation is still to be designed.
-- [idle-pulse.md](idle-pulse.md): Statistics renders 60 fps while idle. Measure first, then fix.
 - [tab-state.md](tab-state.md): the agreed tab behavior (each tab keeps its own history; tapping the
-  active tab again resets it). It will be built two ways and compared:
-    - [nav-a-nav2.md](nav-a-nav2.md): variant A, Navigation 2 with saveState/restoreState.
-    - [nav-c-nav3.md](nav-c-nav3.md): variant C, a migration to Navigation 3.
+  active tab again resets it). **Done 2026-11-20** with Navigation 3, including the "Filters reset ·
+  Undo" snackbar.
+    - [nav-c-nav3.md](nav-c-nav3.md): variant C, the migration to Navigation 3. Chosen and built.
+    - [nav-a-nav2.md](nav-a-nav2.md): variant A, Navigation 2 with saveState/restoreState. Rejected
+      2026-11-20, so the A-vs-C comparison was dropped.
     - Variant B (keep every tab composed) was rejected.
+- [caching.md](caching.md): share frequently used data so a tab switch runs no SQL. **Not started.**
+  The design is settled in section 9 of the
+  [Nav 3 spec](../superpowers/specs/2026-11-20-nav3-migration-design.md).
+- [idle-pulse.md](idle-pulse.md): Statistics renders 60 fps while idle. The pulse is now gated on a
+  live screen (`f29520c`), but the per-frame trace (checks 1-4) has not been taken.
 - [indexes.md](indexes.md): check the DB indexes for the filtered Statistics queries and other hot
-  queries.
-- Optional: move mapping and aggregation off the main thread. This is tracked in `docs/todo.md`.
+  queries. **Not started.**
+- [measurements.md](measurements.md): before/after numbers. The release "after" columns are still
+  pending.
+- Optional: move mapping and aggregation off the main thread. **Not started**; no `flowOn` exists
+  yet.
 
 Fix order across all of these:
 [2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-performance-roadmap.md).
+
+## Status (2026-11-21)
+
+Done:
+
+- **Release crash** fixed (`79cb2a2`). Release launches.
+- **Stage 1 local fixes:**
+    - Transactions list: remembered sections, `contentType`, each day split into a header plus rows
+      (`4d386d4`).
+    - `TransactionsViewModel` collects `normalized` and the lookup flows once each (`827fb49`).
+    - The WaveChart pulse runs only while the Statistics screen is live, in the trend card and the
+      tags chart (`f29520c`).
+- **Stage 3, Navigation 3:** per-tab histories, re-tap reset, undo snackbar, type-safe keys and
+  assisted ViewModels (`a256637` to `54619fa`).
+
+Left:
+
+1. **Shared repository flows (Stage 4).** Nothing in `data/` is shared, and there is no
+   `@ApplicationScope`. All ViewModel flows still use `WhileSubscribed(5_000)`, so returning to a
+   kept tab after more than 5 s re-runs every query, including the ledger SUM. The Dashboard items
+   from root cause 6 are part of this.
+2. **Measurements.** There is no release `signingConfig` and no release baseline. Every "after"
+   cell in [measurements.md](measurements.md) is pending. Still missing: the SQL count per switch,
+   the idle-pulse trace and an atrace of a warm Dashboard <-> Transactions switch.
+3. **Nav 3 verification:** a full `connectedDebugAndroidTest` run, a process-death check on an R8
+   release build, and the manual checklist in spec section 10.1.
+4. **Index audit (Stage 7):** no `EXPLAIN QUERY PLAN` has been run yet.
+5. **Startup and leftovers (Stage 8):** no baseline profile module, no `flowOn`.
 
 ## Measurements
 
@@ -76,7 +111,11 @@ the emulator), so the next measurements should be taken on release (roadmap Stag
 
 ## Root causes (from the code)
 
-1. **Tabs are rebuilt on every switch.**
+These describe the code as it was on 2026-11-19. Each one has a status line.
+
+1. **Tabs are rebuilt on every switch.** *Fixed by the Nav 3 migration: a tab's ViewModel and
+   saved state survive while its key is in the history. The UI is still recomposed on return, by
+   design.*
     - `ui/navigation/FinoraNavHost.kt` (the `onSelect` handler) uses `popUpTo(startDestination)` and
       `launchSingleTop`, without `saveState`/`restoreState`.
     - So Transactions, Accounts and Statistics get a new ViewModel, Pager and composition on every
@@ -85,30 +124,36 @@ the emulator), so the next measurements should be taken on release (roadmap Stag
       pop-in.
     - Dashboard keeps its ViewModel, because it is the start destination, but its composition is
       rebuilt too.
-2. **Data is queried repeatedly.** See [caching.md](caching.md).
-3. **Mapping and aggregation run on the main thread.**
+2. **Data is queried repeatedly.** See [caching.md](caching.md). *Partly fixed: duplicate
+   collection inside `TransactionsViewModel` is gone. Cross-ViewModel sharing and the 5 s restart
+   are still open (Stage 4).*
+3. **Mapping and aggregation run on the main thread.** *Open.*
     - There is no `flowOn` in any ViewModel or repository. This covers row-to-domain mapping,
       `FilterScope.normalize`, `SummaryConversion`, Paging `insertSeparators`, `mapToItem` (which
       sorts tags and entries for every item), `buildChart`, `ReportBuilder` and
       `ValuationCardLogic`.
     - This work lands in the same frames as the new screen's first composition. It is the optional
       item in `docs/todo.md`.
-4. **The first composition is expensive.**
+4. **The first composition is expensive.** *Fixed for `TransactionsList.kt` (`4d386d4`); not yet
+   measured on release.*
     - `TransactionsList.kt`: `buildSections(source)` is not remembered and runs on every
       recomposition.
     - Each day is one `LazyColumn` item, so all of that day's rows compose at once.
     - The lazy items have no `contentType`.
 5. **The cross-fade.** We keep the animation, by the user's choice. Possible improvement: stop the
    screen that is leaving from doing any work (pause its animations, such as the chart pulse).
-6. **Returning to Dashboard after 5 s or more.**
+   *Partly fixed: the Statistics pulse is gated on a live screen. Not verified with a trace.*
+6. **Returning to Dashboard after 5 s or more.** *Open (Stage 4). `HomeChartPager.kt:133` still
+   starts from `initialValue = null`.*
     - `WhileSubscribed(5_000)` restarts its six environment flows.
     - `HomeChartPager` first renders with `initialValue = null`.
     - The WaveChart draw-in animation replays.
-7. **There is no app baseline profile.** Only the libraries' own profiles ship.
+7. **There is no app baseline profile.** Only the libraries' own profiles ship. *Open (Stage 8).*
 
 Ruled out:
 
 - `allowMainThreadQueries` and `runBlocking`: neither is used.
-- Indices: they cover the main query shapes.
+- Indices: the code review found they cover the main query shapes. This has not been checked with
+  `EXPLAIN QUERY PLAN` yet ([indexes.md](indexes.md)).
 - Lifecycle-aware collection: all screens use `collectAsStateWithLifecycle`.
 - `Money.format()`: it does not create a `NumberFormat`.
