@@ -31,6 +31,12 @@ object CoroutinesModule {
     @DefaultDispatcher
     fun dispatcher(): CoroutineDispatcher = Dispatchers.Default
 
+    /**
+     * Process-wide scope for shared flows. An upstream failure in a shared flow on this scope is
+     * fatal by design: there is no CoroutineExceptionHandler, so the process crashes as it did before
+     * with viewModelScope. Do not add a handler without adding retry to the shared flows, or the
+     * SharedFlow would stay dead for the process with a frozen replay.
+     */
     @Provides
     @Singleton
     @ApplicationScope

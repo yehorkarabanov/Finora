@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -59,6 +60,10 @@ class AccountRepository @Inject constructor(
         .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
 
     fun observeAll(): Flow<List<AccountWithBalance>> = all
+
+    /** One-shot read straight from the DAO (no shared replay, so never stale). Ordered by id. */
+    suspend fun getAccounts(): List<Account> =
+        db.accountDao().observeAll().first().map { it.toDomain() }
 
     private fun buildAll(): Flow<List<AccountWithBalance>> {
         return db.accountDao().observeWithBalance()

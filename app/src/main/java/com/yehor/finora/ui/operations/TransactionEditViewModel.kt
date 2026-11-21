@@ -204,7 +204,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 }
             }
         } else {
-            val accounts = if (presetArg > 0) accountRepository.observeAll().first().map { it.account } else emptyList()
+            val accounts = if (presetArg > 0) accountRepository.getAccounts() else emptyList()
             presetAccountId(presetArg, accounts, transactionRepository.defaultAccountId())?.let { accountId ->
                 _state.value = _state.value.copy(selectedAccountId = accountId)
             }

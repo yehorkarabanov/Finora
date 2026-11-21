@@ -185,7 +185,7 @@ class TransferEditViewModel @AssistedInject constructor(
         } else {
             // From and To start empty. Only an account page can preselect From.
             val presetSource = presetSourceId?.let { id ->
-                accountRepository.observeAll().first().map { it.account }
+                accountRepository.getAccounts()
                     .firstOrNull { it.id == id && it.status == AccountStatus.ACTIVE }
             }
             _state.value = _state.value.copy(

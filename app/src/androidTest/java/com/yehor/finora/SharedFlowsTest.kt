@@ -142,7 +142,7 @@ class SharedFlowsTest {
     }
 
     @Test
-    fun resubscribeAfterExpiryRequeriesOnce() = runBlocking {
+    fun resubscribeAfterExpiryRequeries() = runBlocking {
         val id = account()
         val cached = accounts.observeAll().first()
         assertEquals(listOf(id), cached.map { it.account.id })
