@@ -82,13 +82,8 @@ class AccountsViewModel @Inject constructor(
                 val today = LocalDate.now(zone)
                 val buckets = trendBuckets(today, zone)
                 val monthStart = today.withDayOfMonth(1)
-                combine(
-                    ids.map { id ->
-                        analytics.observeBalanceSeries(id, buckets)
-                            .catch { e -> if (e is MoneyOverflowException) emit(emptyList<BalancePoint>()) else throw e }
-                            .map { id to accountTrend(it, monthStart) }
-                    },
-                ) { it.toMap() }
+                analytics.observeBalanceSeries(ids, buckets)
+                    .map { series -> series.mapValues { accountTrend(it.value, monthStart) } }
             }
         }
         .onStart { emit(emptyMap()) }

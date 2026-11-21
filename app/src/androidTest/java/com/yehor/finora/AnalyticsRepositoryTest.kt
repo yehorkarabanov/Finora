@@ -25,13 +25,15 @@ class AnalyticsRepositoryTest {
     private lateinit var transactions: TransactionRepository
     private lateinit var transfers: TransferRepository
     private lateinit var analyticsRepo: AnalyticsRepository
+    private val counter = QueryCounter()
 
     @Before
     fun setUp() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java)
-            .addCallback(FinoraDatabaseCallback)
-            .build()
+        db = counter.install(
+            Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java)
+                .addCallback(FinoraDatabaseCallback)
+        ).build()
         opRepo = OperationRepository(db)
         val accountsRepo = AccountRepository(db, opRepo)
         categoryRepo = CategoryRepository(db)
@@ -329,6 +331,53 @@ class AnalyticsRepositoryTest {
         assertEquals(1000_00L, figures.balanceAtStart.amountMinor)
         assertEquals(1300_00L, figures.balanceAtEnd.amountMinor)
         assertTrue(figures.reconciles())
+    }
+
+    private fun monthBuckets(): List<Bucket> = (0 until 6).map { i ->
+        val from = LocalDate.of(2026, 1 + i, 1)
+        Bucket(i, from, from.plusMonths(1).minusDays(1), (i + 1) * 1000L, (i + 2) * 1000L)
+    }
+
+    @Test
+    fun groupedBalanceSeriesMatchesPerAccount() = runBlocking {
+        val pln = account("PLN")
+        val usd = account("USD")
+        val eur = account("EUR")
+        val cat = category("c", CategoryType.EXPENSE)
+        val buckets = monthBuckets()
+
+        opRepo.setOpeningBalance(pln, 10_000_00L, 100L)
+        transaction(TransactionKind.EXPENSE, pln, 150_00L, cat, 2_500L)
+        transaction(TransactionKind.EXPENSE, pln, 50_00L, cat, 4_500L)
+        transaction(TransactionKind.EXPENSE, usd, 20_00L, cat, 6_500L)
+
+        val grouped = analyticsRepo.observeBalanceSeries(listOf(pln, usd, eur), buckets).first()
+        suspend fun single(id: Long) = analyticsRepo.observeBalanceSeries(id, buckets).first()
+        assertEquals(mapOf(pln to single(pln), usd to single(usd), eur to single(eur)), grouped)
+    }
+
+    @Test
+    fun groupedBalanceSeriesRunsConstantQueries() = runBlocking {
+        val buckets = monthBuckets()
+        val ids = (0 until 6).map { account("PLN") }
+
+        counter.reset()
+        analyticsRepo.observeBalanceSeries(ids.take(3), buckets).first()
+        val three = counter.selects()
+
+        counter.reset()
+        analyticsRepo.observeBalanceSeries(ids, buckets).first()
+        val six = counter.selects()
+
+        assertEquals(three, six)
+        assertTrue("selects=$three", three in 1..3)
+    }
+
+    @Test
+    fun groupedBalanceSeriesSkipsMissingAccount() = runBlocking {
+        val a = account("PLN")
+        val result = analyticsRepo.observeBalanceSeries(listOf(a, 999L), monthBuckets()).first()
+        assertEquals(setOf(a), result.keys)
     }
 
     @Test

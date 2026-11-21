@@ -60,6 +60,10 @@ class AnalyticsRepository @Inject constructor(
     fun observeBalanceSeries(accountId: Long, buckets: List<Bucket>): Flow<List<BalancePoint>> =
         invalidations().map { balanceSeries(accountId, buckets) }.distinctUntilChanged()
 
+    /** [observeBalanceSeries] for several accounts in a constant number of queries. A missing account is absent from the map. */
+    fun observeBalanceSeries(accountIds: List<Long>, buckets: List<Bucket>): Flow<Map<Long, List<BalancePoint>>> =
+        invalidations().map { balanceSeries(accountIds, buckets) }.distinctUntilChanged()
+
     /** One row per account, archived included. */
     fun observeAccountsOverview(period: ResolvedPeriod): Flow<List<AccountPeriodRow>> =
         combine(invalidations(), db.accountDao().observeAll()) { _, accounts ->
@@ -134,6 +138,46 @@ class AnalyticsRepository @Inject constructor(
         val deltas = guarded { db.operationDao().deltas(AnalyticsQuery.balanceDeltas(accountId, buckets)) }
             .associate { it.bucketIndex to it.totalMinor }
         return BalanceSeries.build(start.amountMinor, currency, buckets, deltas)
+    }
+
+    /**
+     * [balanceSeries] for several accounts with grouped queries. A missing account is absent from the map; an
+     * account whose series overflows maps to an empty list.
+     */
+    private suspend fun balanceSeries(accountIds: List<Long>, buckets: List<Bucket>): Map<Long, List<BalancePoint>> {
+        val ids = accountIds.distinct()
+        if (ids.isEmpty()) return emptyMap()
+        val accounts = db.accountDao().getByIds(ids)
+        if (accounts.isEmpty()) return emptyMap()
+        if (buckets.isEmpty()) return accounts.associate { it.id to emptyList() }
+        val existing = accounts.map { it.id }
+        val starts: Map<Long, Long>
+        val deltas: Map<Long, Map<Int, Long>>
+        try {
+            starts = guarded { db.operationDao().accountLongValues(AnalyticsQuery.balancesBefore(existing, buckets.first().from)) }
+                .associate { it.accountId to it.value }
+            deltas = guarded { db.operationDao().accountDeltas(AnalyticsQuery.balanceDeltasByAccount(existing, buckets)) }
+                .groupBy({ it.accountId }, { it.bucketIndex to it.totalMinor })
+                .mapValues { it.value.toMap() }
+        } catch (e: MoneyOverflowException) {
+            // A grouped sum overflowed: isolate the offending account by running each one on its own.
+            return existing.associateWith { id ->
+                try {
+                    balanceSeries(id, buckets)
+                } catch (e: MoneyOverflowException) {
+                    emptyList()
+                }
+            }
+        }
+        return accounts.associate { account ->
+            account.id to try {
+                BalanceSeries.build(
+                    starts[account.id] ?: 0L, currency(account.currencyCode), buckets, deltas[account.id].orEmpty(),
+                )
+            } catch (e: MoneyOverflowException) {
+                emptyList()
+            }
+        }
     }
 
     private suspend fun balanceBefore(accountId: Long, currency: Currency, beforeExclusive: Long): Money {

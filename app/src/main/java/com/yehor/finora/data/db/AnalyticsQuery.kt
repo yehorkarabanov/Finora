@@ -101,6 +101,36 @@ object AnalyticsQuery {
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
+    /** [balanceBefore] for several accounts at once; an account with no earlier entry has no row. */
+    fun balancesBefore(accountIds: List<Long>, beforeExclusive: Long): SimpleSQLiteQuery {
+        require(accountIds.isNotEmpty()) { "at least one account required" }
+        val placeholders = accountIds.joinToString(",") { "?" }
+        val args = mutableListOf<Any>().apply { addAll(accountIds); add(beforeExclusive) }
+        return SimpleSQLiteQuery(
+            "SELECT account_id, COALESCE(SUM(amount_minor), 0) AS value FROM ledger_entry " +
+                "WHERE account_id IN ($placeholders) AND occurred_at < ? GROUP BY account_id",
+            args.toTypedArray(),
+        )
+    }
+
+    /** [balanceDeltas] for several accounts at once. */
+    fun balanceDeltasByAccount(accountIds: List<Long>, buckets: List<Bucket>): SimpleSQLiteQuery {
+        require(accountIds.isNotEmpty()) { "at least one account required" }
+        require(buckets.isNotEmpty() && buckets.size <= MAX_BUCKETS) { "1..$MAX_BUCKETS buckets required" }
+        val args = mutableListOf<Any>()
+        val cte = bucketCte(buckets, args)
+        args.addAll(accountIds)
+        val placeholders = accountIds.joinToString(",") { "?" }
+        val sql = """
+            $cte
+            SELECT e.account_id AS account_id, b.idx AS bucket_index, SUM(e.amount_minor) AS total_minor
+            FROM b
+            JOIN ledger_entry e ON e.account_id IN ($placeholders) AND e.occurred_at >= b.lo AND e.occurred_at < b.hi
+            GROUP BY e.account_id, b.idx
+        """.trimIndent()
+        return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
     private fun grouped(
         filter: TransactionFilter,
         measure: Measure,

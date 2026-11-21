@@ -31,6 +31,19 @@ data class DeltaRow(
     @ColumnInfo(name = "total_minor") val totalMinor: Long,
 )
 
+/** Row of [AnalyticsQuery.balanceDeltasByAccount]. */
+data class AccountDeltaRow(
+    @ColumnInfo(name = "account_id") val accountId: Long,
+    @ColumnInfo(name = "bucket_index") val bucketIndex: Int,
+    @ColumnInfo(name = "total_minor") val totalMinor: Long,
+)
+
+/** Row of [AnalyticsQuery.balancesBefore]. */
+data class AccountLongRow(
+    @ColumnInfo(name = "account_id") val accountId: Long,
+    @ColumnInfo(name = "value") val value: Long,
+)
+
 /** Row of [AnalyticsQuery.balanceBefore]. */
 data class LongRow(
     @ColumnInfo(name = "value") val value: Long,

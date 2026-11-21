@@ -50,6 +50,9 @@ interface AccountDao {
     @Query("SELECT * FROM account WHERE id = :id")
     suspend fun getById(id: Long): AccountEntity?
 
+    @Query("SELECT * FROM account WHERE id IN (:ids)")
+    suspend fun getByIds(ids: List<Long>): List<AccountEntity>
+
     @Query("SELECT * FROM account ORDER BY id")
     fun observeAll(): Flow<List<AccountEntity>>
 
@@ -228,6 +231,12 @@ interface OperationDao {
 
     @RawQuery
     suspend fun longValue(query: SupportSQLiteQuery): List<LongRow>
+
+    @RawQuery
+    suspend fun accountLongValues(query: SupportSQLiteQuery): List<AccountLongRow>
+
+    @RawQuery
+    suspend fun accountDeltas(query: SupportSQLiteQuery): List<AccountDeltaRow>
 
     @Transaction
     @Query("SELECT * FROM operation WHERE id = :id")
