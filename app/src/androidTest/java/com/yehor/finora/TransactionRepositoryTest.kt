@@ -18,6 +18,10 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionKind
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -27,6 +31,7 @@ import org.junit.Test
 class TransactionRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var transRepo: TransactionRepository
 
     @Before
@@ -36,11 +41,14 @@ class TransactionRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         val opRepo = OperationRepository(db)
-        transRepo = TransactionRepository(db, opRepo, AccountRepository(db, opRepo), CategoryRepository(db))
+        transRepo = TransactionRepository(db, opRepo, AccountRepository(db, opRepo, appScope), CategoryRepository(db, appScope))
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     @Test
     fun createAndObserveRecentAndSummarize() = runBlocking {

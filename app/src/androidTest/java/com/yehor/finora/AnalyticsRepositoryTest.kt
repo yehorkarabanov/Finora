@@ -11,6 +11,10 @@ import com.yehor.finora.domain.operation.*
 import com.yehor.finora.domain.tag.TagMatchMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -20,6 +24,7 @@ import java.time.LocalDate
 class AnalyticsRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var opRepo: OperationRepository
     private lateinit var categoryRepo: CategoryRepository
     private lateinit var transactions: TransactionRepository
@@ -35,15 +40,18 @@ class AnalyticsRepositoryTest {
                 .addCallback(FinoraDatabaseCallback)
         ).build()
         opRepo = OperationRepository(db)
-        val accountsRepo = AccountRepository(db, opRepo)
-        categoryRepo = CategoryRepository(db)
+        val accountsRepo = AccountRepository(db, opRepo, appScope)
+        categoryRepo = CategoryRepository(db, appScope)
         transactions = TransactionRepository(db, opRepo, accountsRepo, categoryRepo)
         transfers = TransferRepository(db, opRepo, accountsRepo, categoryRepo)
         analyticsRepo = AnalyticsRepository(db, categoryRepo)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     private suspend fun account(code: String, status: AccountStatus = AccountStatus.ACTIVE): Long =
         db.accountDao().insert(

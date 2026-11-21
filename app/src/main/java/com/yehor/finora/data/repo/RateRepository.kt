@@ -13,11 +13,15 @@ import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.rate.RateTable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -36,6 +40,7 @@ class RateRepository(
     private val db: FinoraDatabase,
     private val settings: SettingsRepository,
     private val client: FrankfurterClient,
+    appScope: CoroutineScope,
     private val clock: () -> Long,
 ) {
     @Inject
@@ -43,7 +48,8 @@ class RateRepository(
         db: FinoraDatabase,
         settings: SettingsRepository,
         client: FrankfurterClient,
-    ) : this(db, settings, client, System::currentTimeMillis)
+        @ApplicationScope appScope: CoroutineScope,
+    ) : this(db, settings, client, appScope, System::currentTimeMillis)
 
     private val mutex = Mutex()
     private var scope: CoroutineScope? = null
@@ -55,7 +61,11 @@ class RateRepository(
     private var retryNotBefore = 0L
 
     /** Rows with an unknown currency, a bad rate or a bad date are dropped, never turned into zero. */
-    fun observeTable(): Flow<RateTable> = db.rateDao().observeAll().map { rows -> rows.toTable() }
+    private val table: Flow<RateTable> = db.rateDao().observeAll().map { rows -> rows.toTable() }
+        .distinctUntilChanged()
+        .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
+
+    fun observeTable(): Flow<RateTable> = table
 
     /** Refreshes whenever the required currency set changes, which includes the first launch. */
     fun start(scope: CoroutineScope) {

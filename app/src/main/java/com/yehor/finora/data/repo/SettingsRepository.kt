@@ -8,10 +8,15 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.settings.AccountCurrencyInfo
 import com.yehor.finora.domain.settings.DisplayCurrencyResolver
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,6 +26,7 @@ import javax.inject.Singleton
 class SettingsRepository @Inject constructor(
     private val settings: AppSettingDao,
     accounts: AccountDao,
+    @ApplicationScope appScope: CoroutineScope,
 ) {
     val themeMode: Flow<ThemeMode> =
         settings.observe(KEY_THEME_MODE).map { ThemeMode.fromStorage(it) }.distinctUntilChanged()
@@ -40,6 +46,7 @@ class SettingsRepository @Inject constructor(
             localeCurrencyCode = localeCurrencyCode(),
         )
     }.distinctUntilChanged()
+        .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
 
     suspend fun setThemeMode(mode: ThemeMode) {
         put(KEY_THEME_MODE, mode.storageValue)

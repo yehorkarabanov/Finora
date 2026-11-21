@@ -15,6 +15,10 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,6 +29,7 @@ import org.junit.Test
 class TagRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var tagRepo: TagRepository
     private lateinit var opRepo: OperationRepository
 
@@ -34,12 +39,15 @@ class TagRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java)
             .addCallback(FinoraDatabaseCallback)
             .build()
-        tagRepo = TagRepository(db)
+        tagRepo = TagRepository(db, appScope)
         opRepo = OperationRepository(db)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     private inline fun <reified T : Throwable> assertFails(block: () -> Unit) {
         try {

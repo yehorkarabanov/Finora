@@ -6,22 +6,35 @@ import com.yehor.finora.data.db.TagEntity
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.domain.tag.TagWithUsage
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import java.text.Collator
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class TagRepository @Inject constructor(private val db: FinoraDatabase) {
+class TagRepository @Inject constructor(
+    private val db: FinoraDatabase,
+    @ApplicationScope appScope: CoroutineScope,
+) {
 
-    fun observeAll(): Flow<List<Tag>> =
+    private val all: Flow<List<Tag>> =
         db.tagDao().observeAll().map { list ->
             list.map { Tag(it.id, it.name, it.color, it.createdAt) }
         }
+            .distinctUntilChanged()
+            .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
 
-    fun observeAllWithUsage(): Flow<List<TagWithUsage>> =
+    fun observeAll(): Flow<List<Tag>> = all
+
+    private val allWithUsage: Flow<List<TagWithUsage>> =
         db.tagDao().observeAllWithUsage().map { rows ->
             val collator = Collator.getInstance(Locale.getDefault())
             rows.map { row ->
@@ -36,6 +49,10 @@ class TagRepository @Inject constructor(private val db: FinoraDatabase) {
                 )
             }.sortedWith { a, b -> collator.compare(a.tag.name, b.tag.name) }
         }
+            .distinctUntilChanged()
+            .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
+
+    fun observeAllWithUsage(): Flow<List<TagWithUsage>> = allWithUsage
 
     suspend fun create(name: String, color: Long?, now: Long = System.currentTimeMillis()): Long =
         db.withTransaction {

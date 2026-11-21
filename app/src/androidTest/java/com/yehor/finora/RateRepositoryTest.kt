@@ -18,6 +18,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -44,6 +48,7 @@ class RateRepositoryTest {
     }
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var client: FakeClient
     private lateinit var repo: RateRepository
     private var now = 1_000_000_000_000L
@@ -55,11 +60,14 @@ class RateRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         client = FakeClient()
-        repo = RateRepository(db, SettingsRepository(db.appSettingDao(), db.accountDao()), client) { now }
+        repo = RateRepository(db, SettingsRepository(db.appSettingDao(), db.accountDao(), appScope), client, appScope) { now }
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     private suspend fun account(code: String, status: AccountStatus = AccountStatus.ACTIVE) {
         db.accountDao().insert(

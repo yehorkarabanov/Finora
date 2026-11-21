@@ -20,6 +20,10 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -31,6 +35,7 @@ import org.junit.Test
 class CategoryRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var ops: OperationRepository
     private lateinit var repo: CategoryRepository
 
@@ -41,11 +46,14 @@ class CategoryRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         ops = OperationRepository(db)
-        repo = CategoryRepository(db)
+        repo = CategoryRepository(db, appScope)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     private suspend fun cat(
         name: String,

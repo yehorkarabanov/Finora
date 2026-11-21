@@ -10,6 +10,11 @@ import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.data.db.AccountEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -21,6 +26,7 @@ import org.junit.Test
 class SettingsRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var repo: SettingsRepository
 
     @Before
@@ -29,11 +35,14 @@ class SettingsRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java)
             .addCallback(FinoraDatabaseCallback)
             .build()
-        repo = SettingsRepository(db.appSettingDao(), db.accountDao())
+        repo = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     @Test
     fun themeDefaultsToSystemAndRoundTrips() = runBlocking {
@@ -57,7 +66,8 @@ class SettingsRepositoryTest {
                 description = null, status = AccountStatus.ACTIVE, createdAt = 0,
             ),
         )
-        val fromAccount = repo.displayCurrency.first()
+        // The shared flow follows the insert asynchronously.
+        val fromAccount = withTimeout(5_000) { repo.displayCurrency.first { it.currency.code == "PLN" } }
         assertEquals("PLN", fromAccount.currency.code)
         assertTrue(fromAccount.isAutomatic)
         assertNull(db.appSettingDao().get("display_currency"))

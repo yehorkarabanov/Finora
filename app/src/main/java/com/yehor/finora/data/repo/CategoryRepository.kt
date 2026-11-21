@@ -10,8 +10,14 @@ import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,14 +36,21 @@ sealed interface ReassignTarget {
 }
 
 @Singleton
-class CategoryRepository @Inject constructor(private val db: FinoraDatabase) {
+class CategoryRepository @Inject constructor(
+    private val db: FinoraDatabase,
+    @ApplicationScope appScope: CoroutineScope,
+) {
 
     private fun CategoryEntity.toDomain() = Category(
         id = id, name = name, icon = icon, color = color, type = type, parentId = parentId, createdAt = createdAt,
     )
 
-    fun observeAll(): Flow<List<Category>> =
+    private val all: Flow<List<Category>> =
         db.categoryDao().observeAll().map { list -> list.map { it.toDomain() } }
+            .distinctUntilChanged()
+            .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
+
+    fun observeAll(): Flow<List<Category>> = all
 
     private suspend fun loadTree(): CategoryTree =
         CategoryTree(db.categoryDao().getAll().map { it.toDomain() })

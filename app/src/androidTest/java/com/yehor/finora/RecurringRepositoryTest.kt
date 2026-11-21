@@ -37,6 +37,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -51,6 +54,7 @@ import java.time.ZoneId
 class RecurringRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var opRepo: OperationRepository
     private lateinit var accountRepo: AccountRepository
     private lateinit var categoryRepo: CategoryRepository
@@ -71,9 +75,9 @@ class RecurringRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         opRepo = OperationRepository(db)
-        accountRepo = AccountRepository(db, opRepo)
-        categoryRepo = CategoryRepository(db)
-        tagRepo = TagRepository(db)
+        accountRepo = AccountRepository(db, opRepo, appScope)
+        categoryRepo = CategoryRepository(db, appScope)
+        tagRepo = TagRepository(db, appScope)
         recurringRepo = RecurringRepository(
             db = db,
             operationRepo = opRepo,
@@ -140,7 +144,10 @@ class RecurringRepositoryTest {
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     @Test
     fun dailyScheduleStartingTodayGeneratesOneTransaction() = runBlocking {

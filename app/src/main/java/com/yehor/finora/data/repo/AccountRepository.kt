@@ -15,14 +15,20 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.shareIn
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -32,6 +38,7 @@ import javax.inject.Singleton
 class AccountRepository @Inject constructor(
     private val db: FinoraDatabase,
     private val operationRepo: OperationRepository,
+    @ApplicationScope appScope: CoroutineScope,
 ) {
 
     private fun AccountEntity.toDomain(): Account = Account(
@@ -46,7 +53,14 @@ class AccountRepository @Inject constructor(
         createdAt = createdAt,
     )
 
-    fun observeAll(): Flow<List<AccountWithBalance>> {
+    /** One upstream per process: later subscribers replay the latest list without running SQL. */
+    private val all: Flow<List<AccountWithBalance>> = buildAll()
+        .distinctUntilChanged()
+        .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
+
+    fun observeAll(): Flow<List<AccountWithBalance>> = all
+
+    private fun buildAll(): Flow<List<AccountWithBalance>> {
         return db.accountDao().observeWithBalance()
             .map { rows ->
                 rows.map { row ->

@@ -6,9 +6,8 @@ import com.yehor.finora.data.dataio.PendingImportApplier
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.repo.RateRepository
 import dagger.hilt.android.HiltAndroidApp
+import com.yehor.finora.di.ApplicationScope
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import java.io.File
 import javax.inject.Inject
 
@@ -21,7 +20,9 @@ class FinoraApp : Application() {
     @Inject
     lateinit var recurring: com.yehor.finora.data.repo.RecurringRepository
 
-    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Inject
+    @ApplicationScope
+    lateinit var appScope: CoroutineScope
 
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)

@@ -26,6 +26,10 @@ import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.account.OpeningDatePolicy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -39,6 +43,7 @@ import java.time.ZoneId
 class TransferRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var opRepo: OperationRepository
     private lateinit var transfers: TransferRepository
     private lateinit var transactions: TransactionRepository
@@ -50,14 +55,17 @@ class TransferRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         opRepo = OperationRepository(db)
-        val accounts = AccountRepository(db, opRepo)
-        val categories = CategoryRepository(db)
+        val accounts = AccountRepository(db, opRepo, appScope)
+        val categories = CategoryRepository(db, appScope)
         transfers = TransferRepository(db, opRepo, accounts, categories)
         transactions = TransactionRepository(db, opRepo, accounts, categories)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     private suspend fun account(code: String, status: AccountStatus = AccountStatus.ACTIVE): Long =
         db.accountDao().insert(

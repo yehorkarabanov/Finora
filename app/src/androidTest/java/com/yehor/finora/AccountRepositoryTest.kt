@@ -14,6 +14,11 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,6 +31,7 @@ import org.junit.Test
 class AccountRepositoryTest {
 
     private lateinit var db: FinoraDatabase
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var ops: OperationRepository
     private lateinit var repo: AccountRepository
 
@@ -39,11 +45,14 @@ class AccountRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         ops = OperationRepository(db)
-        repo = AccountRepository(db, ops)
+        repo = AccountRepository(db, ops, appScope)
     }
 
     @After
-    fun tearDown() = db.close()
+    fun tearDown() {
+        appScope.cancel()
+        db.close()
+    }
 
     private suspend fun create(
         currency: String = "USD",
@@ -61,13 +70,23 @@ class AccountRepositoryTest {
 
     private suspend fun minorOf(id: Long): Long = (balanceOf(id) as Balance.Value).money.amountMinor
 
+    /** The shared list follows writes asynchronously, so wait for the expected balance before asserting. */
+    private suspend fun assertMinor(expected: Long, id: Long) {
+        withTimeoutOrNull(5_000) {
+            repo.observeAll().first { list ->
+                (list.first { it.account.id == id }.balance as? Balance.Value)?.money?.amountMinor == expected
+            }
+        }
+        assertEquals(expected, minorOf(id))
+    }
+
     // ---- create ----
 
     @Test
     fun createWithoutOpeningBalanceCreatesNoOperation() = runBlocking {
         val id = create()
         assertNull(db.operationDao().openingBalanceOf(id))
-        assertEquals(0L, minorOf(id))
+        assertMinor(0L, id)
         assertEquals(now, repo.observeAll().first().single().account.createdAt)
     }
 
@@ -75,8 +94,8 @@ class AccountRepositoryTest {
     fun createWithPositiveAndNegativeOpeningBalance() = runBlocking {
         val a = create(opening = 12_345)
         val b = create(opening = -500, name = "Debt")
-        assertEquals(12_345L, minorOf(a))
-        assertEquals(-500L, minorOf(b))
+        assertMinor(12_345L, a)
+        assertMinor(-500L, b)
         assertTrue(violations().toString(), violations().isEmpty())
     }
 
@@ -101,10 +120,10 @@ class AccountRepositoryTest {
     fun setOpeningBalanceInsertChangeMoveAndRemove() = runBlocking {
         val id = create()
         ops.setOpeningBalance(id, 1_000, now - 3 * day, now)
-        assertEquals(1_000L, minorOf(id))
+        assertMinor(1_000L, id)
 
         ops.setOpeningBalance(id, 2_500, now - 3 * day, now)
-        assertEquals(2_500L, minorOf(id))
+        assertMinor(2_500L, id)
 
         ops.setOpeningBalance(id, 2_500, now - 5 * day, now)
         val op = db.operationDao().openingBalanceOf(id)!!
@@ -118,7 +137,7 @@ class AccountRepositoryTest {
 
         ops.setOpeningBalance(id, 0, now, now)
         assertNull(db.operationDao().openingBalanceOf(id))
-        assertEquals(0L, minorOf(id))
+        assertMinor(0L, id)
         assertTrue(violations().isEmpty())
     }
 
@@ -141,10 +160,10 @@ class AccountRepositoryTest {
         val id = create(opening = 700)
         repo.setArchived(id, true)
         assertEquals(AccountStatus.ARCHIVED, db.accountDao().getById(id)!!.status)
-        assertEquals(700L, minorOf(id))
+        assertMinor(700L, id)
         repo.setArchived(id, false)
         assertEquals(AccountStatus.ACTIVE, db.accountDao().getById(id)!!.status)
-        assertEquals(700L, minorOf(id))
+        assertMinor(700L, id)
     }
 
     // ---- pickable ----
@@ -191,8 +210,8 @@ class AccountRepositoryTest {
             listOf(EntryDraft(a, -300), EntryDraft(b, 300)), now = now,
         )
         ops.insertOperation(OperationType.EXPENSE, now, listOf(EntryDraft(a, -50)), now = now)
-        assertEquals(650L, minorOf(a))
-        assertEquals(300L, minorOf(b))
+        assertMinor(650L, a)
+        assertMinor(300L, b)
     }
 
     @Test
@@ -268,7 +287,7 @@ class AccountRepositoryTest {
         assertNull(db.accountDao().getById(a))
         assertNotNull(db.accountDao().getById(b))
         // The transfer is gone as a whole, so b is back to its opening balance.
-        assertEquals(500L, minorOf(b))
+        assertMinor(500L, b)
         val opRows = db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM operation")
             .use { it.moveToFirst(); it.getInt(0) }
         assertEquals(1, opRows)
@@ -279,7 +298,7 @@ class AccountRepositoryTest {
 
     @Test
     fun firstAccountSwitchesAutomaticDisplayCurrency() = runBlocking {
-        val settings = SettingsRepository(db.appSettingDao(), db.accountDao())
+        val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope)
         create(currency = "JPY")
         val resolved = settings.displayCurrency.first()
         assertEquals("JPY", resolved.currency.code)
