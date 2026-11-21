@@ -29,8 +29,18 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
 
 1. **Accounts N+1 queries.** `AccountsViewModel.trends` runs 3 queries per account on every visit
    (24 of the 29).
-2. **Hidden tabs may still be collecting.** Dashboard and Transactions return with 0 SQL even after
-   7 s hidden. This is not verified; check it before Stage 4.
+2. **Hidden tabs and collecting (checked on device 2026-11-21, seed DB, SQLiteStatements log).**
+   Visited D, T, A, S, back to D, waited 10 s, then saved one expense through the Dashboard form.
+   Only Transactions keeps collecting while hidden: the insert re-ran the accounts-with-balance
+   query 2 more times (7 vs 5 in a Dashboard-only run), `category` 3 more times and `tag` once more.
+   That is `TransactionsViewModel` (`accounts`, `categories`, tags feeding `normalized` and the
+   write-back collector; `pagedTransactions` is `cachedIn(viewModelScope)`). No `WITH b` grouped
+   analytics query ran before the Dashboard came back (the same 4 ran in both runs, from the
+   Dashboard resuming). Accounts and Statistics ran no statements at all while hidden: no per-account
+   trends N+1, no grouped analytics, no balance series. `NavDisplay` composes only the top scene,
+   so a hidden tab stops collecting unless its ViewModel starts its own collector. Raw logs:
+   `.superpowers/sdd/2026-11-21-stage4-shared-flows/task-1-sql*.log`. Stage 4 should still treat
+   Transactions as a permanent subscriber of accounts, categories and tags.
 3. **Shared repository flows (Stage 4).** Nothing in `data/` is shared, and there is no
    `@ApplicationScope`.
 4. **Measurements not taken yet:** the re-tap time on a tab already in its default state (expected
