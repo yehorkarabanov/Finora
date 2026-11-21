@@ -11,14 +11,15 @@ scripts are in [benchmark.md](benchmark.md). In short:
   main-thread time and about 1 janky frame.
 - The freeze from the report is mostly a debug-build and first-visit effect.
 - Already done, and no longer tracked here: the release crash fix, the Stage 1 local fixes, the
-  Navigation 3 migration ([tab-state.md](tab-state.md)) and the idle-pulse gating.
+  Navigation 3 migration ([tab-state.md](tab-state.md)), the idle-pulse gating and Stage 4 (shared
+  flows, grouped Accounts query, Dashboard chart seeded from cache). Stage 4 result:
+  [benchmark-2026-11-21-stage4.md](benchmark-2026-11-21-stage4.md), 0 SQL per warm or stale switch
+  on every tab, frame times unchanged.
 
 Open task files:
 
-- [caching.md](caching.md): share frequently used data so a tab switch runs no SQL. **Not
-  started.** The design is settled in section 9 of the
-  [Nav 3 spec](../superpowers/specs/2026-11-20-nav3-migration-design.md). Measured payoff is now
-  mostly Accounts (29 statements per visit) and Statistics (8-21).
+- [caching.md](caching.md): share frequently used data so a tab switch runs no SQL. **Done**
+  (Stage 4, 2026-11-21): 0 SQL on warm and stale revisits of all four tabs.
 - [indexes.md](indexes.md): check the DB indexes for the filtered Statistics queries and other hot
   queries. **Not started.**
 
@@ -27,8 +28,7 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
 
 ## Left
 
-1. **Accounts N+1 queries.** `AccountsViewModel.trends` runs 3 queries per account on every visit
-   (24 of the 29).
+1. **Accounts N+1 queries:** done (Stage 4, one grouped balance-series query).
 2. **Hidden tabs and collecting (checked on device 2026-11-21, seed DB, SQLiteStatements log).**
    Visited D, T, A, S, back to D, waited 10 s, then saved one expense through the Dashboard form.
    Only Transactions keeps collecting while hidden: the insert re-ran the accounts-with-balance
@@ -38,11 +38,13 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
    analytics query ran before the Dashboard came back (the same 4 ran in both runs, from the
    Dashboard resuming). Accounts and Statistics ran no statements at all while hidden: no per-account
    trends N+1, no grouped analytics, no balance series. `NavDisplay` composes only the top scene,
-   so a hidden tab stops collecting unless its ViewModel starts its own collector. Raw logs:
-   `.superpowers/sdd/2026-11-21-stage4-shared-flows/task-1-sql*.log`. Stage 4 should still treat
-   Transactions as a permanent subscriber of accounts, categories and tags.
-3. **Shared repository flows (Stage 4).** Nothing in `data/` is shared, and there is no
-   `@ApplicationScope`.
+   so a hidden tab stops collecting unless its ViewModel starts its own collector. Stage 4 should
+   still treat Transactions as a permanent subscriber of accounts, categories and tags. (Numbers: the
+   accounts-with-balance query ran 7 times after the save with Transactions visited, against 5 in
+   a Dashboard-only run, plus 3 more `category` and 1 more `tag` statements; Accounts and
+   Statistics ran 0.)
+3. **Shared repository flows (Stage 4):** done, through `@ApplicationScope` and
+   `shareIn(WhileSubscribed(60_000))`.
 4. **Measurements not taken yet:** the re-tap time on a tab already in its default state (expected
    ~0), and an atrace of a warm Dashboard <-> Transactions switch. Release is signed with the debug
    key
@@ -59,9 +61,8 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
 The numbering is kept from the original review; benchmark.md refers to it. Root causes 1, 4 and 5
 are fixed and have been removed from this list.
 
-- **Root cause 2: data is queried repeatedly.** See [caching.md](caching.md). Partly fixed:
-  duplicate collection inside `TransactionsViewModel` is gone. Cross-ViewModel sharing is still
-  open (Stage 4), as are Accounts and Statistics re-querying on revisits.
+- **Root cause 2: data is queried repeatedly.** Fixed in Stage 4, see [caching.md](caching.md):
+  0 SQL per warm or stale switch on every tab.
 - **Root cause 3: mapping and aggregation run on the main thread.** Open, with low measured payoff:
   warm switches on release take 5 ms of main-thread time at worst.
     - There is no `flowOn` in any ViewModel or repository. This covers row-to-domain mapping,

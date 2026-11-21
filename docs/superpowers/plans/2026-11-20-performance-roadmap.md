@@ -14,8 +14,12 @@ measurable and nothing blocks on an undecided question.
 - Stage 3: Navigation 3, built 2026-11-20, which also covered Stage 5 (the undo snackbar) and the
   old Stage 6.
 - Stage 2 decisions 1-4, answered in the Nav 3 spec, section 3.
+- Stage 4: shared repository flows, grouped Accounts query, tab-root VMs keep flows 60 s, Dashboard
+  chart seeded from cache. Done 2026-11-21: 0 SQL per warm or stale switch on every tab, frame
+  times unchanged on release.
 
-Measured results: `docs/performance/benchmark-2026-11-21.md`.
+Measured results: `docs/performance/benchmark-2026-11-21.md` and
+`docs/performance/benchmark-2026-11-21-stage4.md`.
 
 **Tech Stack:** Kotlin, Jetpack Compose, Navigation 3, Room, Paging 3, Hilt, Perfetto/gfxinfo.
 
@@ -33,8 +37,8 @@ Measured results: `docs/performance/benchmark-2026-11-21.md`.
 ## Review Focus
 
 1. **Returning to a kept tab after more than 5 s.** Every `stateIn(..., WhileSubscribed(5_000))`
-   stops while the tab is hidden. Measured: Accounts and Statistics re-query on return; Dashboard
-   and Transactions do not (unexplained, see overview "Left" 2). Fix in Stage 4.
+   stops while the tab is hidden. Fixed in Stage 4: 0 SQL on return, within and after 5 s
+   (`benchmark-2026-11-21-stage4.md`).
 2. **Data written on another tab** (add a transaction from Dashboard, then open Transactions). The
    kept tab must show the new row without a manual refresh.
 3. **Presets into a tab that has saved state.** The new filter must win over the saved one.
@@ -61,28 +65,6 @@ Done 2026-11-21. The answers are in `caching.md`, section "Decided":
 
 Done 2026-11-21: a full `connectedDebugAndroidTest` run (152 green), an R8 release process-death
 check and the manual checklist (spec 10.1).
-
-## Stage 4: Shared repository flows (`caching.md`)
-
-- First fix the Accounts N+1: `AccountsViewModel.trends` runs 3 queries per account on every visit.
-  One grouped query removes 24 of its 29 statements.
-- Check whether hidden Nav 3 tabs keep collecting (overview "Left" 2) before choosing the lifetime.
-- Add `@ApplicationScope CoroutineScope` (a Hilt module with `SupervisorJob() + Dispatchers.Default`).
-- Share these in the `@Singleton` repositories with the Stage 2 lifetime:
-    - `AccountRepository.observeAll()` (the ledger SUM, the one that matters most);
-    - `CategoryRepository.observeAll()`;
-    - `TagRepository.observeAll()` and `observeAllWithUsage()`;
-    - `SettingsRepository.displayCurrency`;
-    - `RateRepository.observeTable()`.
-- Dashboard (overview root cause 6): seed `HomeChartPager` from the cached value instead of `null`,
-  and don't replay the WaveChart draw-in when the data hasn't changed.
-
-**Tests:** an instrumented test showing a second subscriber triggers no new query (a query counter
-through `RoomDatabase.Builder.setQueryCallback`). A test that a write on one tab reaches a
-collector on another (Review Focus 2).
-
-**Done when:** a tab switch with unchanged data runs 0 SQL queries on every tab (today:
-Accounts 29, Statistics 8-21), both within 5 s and after 5 s.
 
 ## Stage 7: Index audit (`indexes.md`, deferred)
 
@@ -111,6 +93,8 @@ Revised 2026-11-21 from `benchmark-2026-11-21.md`. Two changes against the origi
 - **The baseline profile moves ahead of shared flows.** On release, Room runs queries off the main
   thread, so cutting SQL barely moves frame times (Stage 1 halved SQL with no frame change). First
   visits and cold start are the only metrics that regressed, and the profile targets them.
+
+Rows 1, 2 and 4 are done (Stage 4, 2026-11-21).
 
 | Order | Step                                            | From stage | Blocks on | Expected win                                        | Risk   |
 |-------|-------------------------------------------------|------------|-----------|-----------------------------------------------------|--------|

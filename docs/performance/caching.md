@@ -1,7 +1,9 @@
 # Task: cache shared data so tab switches run no SQL
 
-**Status:** the idea is agreed (2026-11-19). Lifetime, scope and dispatcher are decided (2026-11-21,
-see "Decided"). Coordination and tests are still open.
+**Status:** done (2026-11-21, Stage 4). The repositories share their reference flows through
+`@ApplicationScope`, and the tab-root ViewModels keep their flows for 60 s. Measured result: see
+"Result" at the end and [benchmark-2026-11-21-stage4.md](benchmark-2026-11-21-stage4.md). The text
+between is the original analysis, kept for the reasoning.
 Overview: [overview.md](overview.md).
 
 ## What we want
@@ -113,9 +115,30 @@ has changed. Frequently used data should already be in memory and handed to the 
 - **Data restore:** no action needed. `BackupImporter.commit()` ends with
   `ProcessRestarter.restart()`, so the shared flows are rebuilt in a fresh process.
 
-## Still to decide (the implementation discussion)
+## Still to decide: answered
 
-- **Coordination:** whether the "tab state" work (keeping ViewModels alive) makes some of this less
-  urgent. The two help different things, so both are likely still wanted.
-- **Tests:** how to check that a second subscriber triggers no new query. One option is a Room
-  `InvalidationTracker` or query counter in an instrumented test.
+- **Coordination:** both done. Stage 4 Task 3 shares the repository flows, and Task 4 keeps the
+  tab-root ViewModels' flows for 60 s (`TabSharing`). They help different things, and both were
+  needed to reach 0 SQL on every revisit.
+- **Tests:** a `QueryCounter` built on Room's `setQueryCallback`, used in `SharedFlowsTest` and
+  `AnalyticsRepositoryTest`.
+
+## Result
+
+Measured on the seed DB (emulator, 3 runs per APK, see
+[benchmark-2026-11-21-stage4.md](benchmark-2026-11-21-stage4.md)): SQL per switch went
+from 5 (warm) and 9 (stale) at the Stage 3 head to **0 on every tab**, in both classes. First visits
+went from 20 to 5 (Transactions 7, Accounts 3, Statistics 4). Frame times did not change measurably
+on release.
+
+### Staleness semantics
+
+The shared flows use the default `replayExpirationMillis`. After the shared upstream stops (60 s
+with no subscriber), the replay cache keeps its last value until the next subscriber restarts the
+upstream. Two consequences:
+
+- A new subscriber gets that last value at once, then Room's fresh value right after. It can only
+  differ if something was written while the app was in the background.
+- A one-shot `.first()` taken while the upstream is stopped returns the cached value without
+  querying. The edit forms' account preselection may therefore use a stale archive status. Saving
+  re-validates against the DB, so a stale value can't be stored.
