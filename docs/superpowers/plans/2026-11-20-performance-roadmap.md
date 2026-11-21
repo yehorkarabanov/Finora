@@ -61,8 +61,8 @@ Answer these with the user and write the answers into `caching.md`:
 
 ## Stage 3 leftover: Nav 3 verification
 
-A full `connectedDebugAndroidTest` run, an R8 release process-death check and the manual checklist
-(spec 10.1).
+Done 2026-11-21: a full `connectedDebugAndroidTest` run (152 green), an R8 release process-death
+check and the manual checklist (spec 10.1).
 
 ## Stage 4: Shared repository flows (`caching.md`)
 
@@ -106,11 +106,20 @@ independent of the other stages.
 
 ## Order at a glance
 
-| # | Stage                        | Blocks on | Expected win                                 | Risk   |
-|---|------------------------------|-----------|----------------------------------------------|--------|
-| 0 | Release signingConfig        | –         | release builds without the script workaround | low    |
-| 2 | Decisions (lifetime, flowOn) | –         | unblocks 4                                   | –      |
-| 3 | Nav 3 verification           | –         | confidence in the migration                  | low    |
-| 4 | Accounts N+1 + shared flows  | 2         | 0 SQL per switch on every tab                | medium |
-| 7 | Indexes                      | –         | faster filtered Statistics                   | low    |
-| 8 | Baseline profile + flowOn    | –         | cold start, first visits                     | low    |
+Revised 2026-11-21 from `benchmark-2026-11-21.md`. Two changes against the original stage order:
+
+- **The hidden-tab check goes first.** It is cheap, it may be a real bug (hidden tabs re-querying on
+  every write), and its answer feeds the Stage 2 lifetime decision.
+- **The baseline profile moves ahead of shared flows.** On release, Room runs queries off the main
+  thread, so cutting SQL barely moves frame times (Stage 1 halved SQL with no frame change). First
+  visits and cold start are the only metrics that regressed, and the profile targets them.
+
+| Order | Step                                            | From stage | Blocks on | Expected win                                        | Risk   |
+|-------|-------------------------------------------------|------------|-----------|-----------------------------------------------------|--------|
+| 1     | Verify hidden Nav 3 tabs keep collecting        | 4          | –         | possible bug fix; input for the lifetime decision   | low    |
+| 2     | Accounts N+1 (one grouped balance-series query) | 4          | –         | Accounts 29 -> ~5 SQL per visit; worst debug switch | low    |
+| 3     | Release signingConfig + baseline profile        | 0, 8       | –         | cold start, first visits                            | low    |
+| 4     | Decisions (lifetime, flowOn), then shared flows | 2, 4       | 1         | 0 SQL per switch on every tab                       | medium |
+| 5     | Index audit                                     | 7          | –         | faster filtered Statistics                          | low    |
+| 6     | Remaining flowOn, only where a trace shows it   | 8          | 4         | small main-thread spikes                            | low    |
+| –     | Nav 3 verification (run early, in parallel)     | 3          | –         | confidence in the migration before 3-4 build on it  | low    |

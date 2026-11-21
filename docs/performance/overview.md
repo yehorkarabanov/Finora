@@ -22,8 +22,8 @@ Open task files:
 - [indexes.md](indexes.md): check the DB indexes for the filtered Statistics queries and other hot
   queries. **Not started.**
 
-Fix
-order: [2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-performance-roadmap.md).
+Fix order (revised 2026-11-21, see "Order at a glance"):
+[2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-performance-roadmap.md).
 
 ## Left
 
@@ -36,8 +36,9 @@ order: [2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-perfo
 4. **Measurements not taken yet:** the re-tap time on a tab already in its default state (expected
    ~0), and an atrace of a warm Dashboard <-> Transactions switch. There is no release
    `signingConfig`; the benchmark scripts sign with the debug key.
-5. **Nav 3 verification:** a full `connectedDebugAndroidTest` run, a process-death check on an R8
-   release build, and the manual checklist in spec section 10.1.
+5. **Nav 3 verification:** done 2026-11-21. Full `connectedDebugAndroidTest` green (152 tests),
+   process death on an R8 release build restores screen, tab and history, manual checklist in spec
+   section 10.1 passed.
 6. **Index audit (Stage 7):** no `EXPLAIN QUERY PLAN` has been run yet.
 7. **Startup and first visits (Stage 8):** there is no baseline profile module. First visits and
    cold start got slightly slower with the Compose bump and Nav 3.
