@@ -26,6 +26,7 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.TagMatchMode
 import com.yehor.finora.ui.navigation.KeyedFactory
 import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.StatisticsPreset
 import dagger.assisted.Assisted
@@ -39,7 +40,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
@@ -197,11 +197,11 @@ class StatisticsViewModel @AssistedInject constructor(
 
     private val env: Flow<AnalyticsEnv> = environment.observe(periodHolder.period)
         .onEach { latestEnv = it }
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        .shareIn(viewModelScope, TabSharing, replay = 1)
 
     val state: StateFlow<StatisticsUiState> = combine(env, _controls) { env, controls -> env to controls }
         .flatMapLatest { (env, controls) -> content(env, controls) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StatisticsUiState())
+        .stateIn(viewModelScope, TabSharing, StatisticsUiState())
 
     private val preview = MutableStateFlow<TrendPreview?>(null)
 
@@ -221,7 +221,7 @@ class StatisticsViewModel @AssistedInject constructor(
         preview.transform { emit(it); delay(PREVIEW_THROTTLE_MS) },
     ) { env, controls, preview -> Triple(env, controls, preview) }
         .flatMapLatest { (env, controls, preview) -> trend(env, controls, preview) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        .stateIn(viewModelScope, TabSharing, null)
 
     // ---- Controls ----
 

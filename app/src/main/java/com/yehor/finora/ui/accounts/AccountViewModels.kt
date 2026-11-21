@@ -21,6 +21,7 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.navigation.AccountEdit
 import com.yehor.finora.ui.navigation.AccountForm
 import com.yehor.finora.ui.navigation.KeyedFactory
+import com.yehor.finora.ui.navigation.TabSharing
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -106,7 +107,7 @@ class AccountsViewModel @Inject constructor(
             trends = trendMap,
         )
     }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountsUiState())
+        .stateIn(viewModelScope, TabSharing, AccountsUiState())
 
     fun restore(accountId: Long) {
         viewModelScope.launch { repository.setArchived(accountId, false) }

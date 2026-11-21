@@ -27,6 +27,7 @@ import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagWithUsage
 import com.yehor.finora.ui.navigation.KeyedFactory
 import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -39,7 +40,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -127,12 +127,12 @@ class TransactionsViewModel @AssistedInject constructor(
     private val accounts: Flow<List<Account>> = accountRepository.observeAll()
         .map { list -> list.map { it.account } }
         .distinctUntilChanged()
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        .shareIn(viewModelScope, TabSharing, replay = 1)
     private val categories: Flow<List<Category>> = categoryRepository.observeAll()
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        .shareIn(viewModelScope, TabSharing, replay = 1)
     private val tagsWithUsage: Flow<List<TagWithUsage>> = tagRepository.observeAllWithUsage()
         .distinctUntilChanged()
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        .shareIn(viewModelScope, TabSharing, replay = 1)
     private val tags: Flow<List<Tag>> = tagsWithUsage
         .map { list -> list.map { it.tag } }
         .distinctUntilChanged()
@@ -140,7 +140,7 @@ class TransactionsViewModel @AssistedInject constructor(
     private val normalized: Flow<NormalizedFilter> = combine(_filter, _sort, accounts, categories, tags) { f, s, a, c, t ->
         FilterScope.normalize(f, s, a, c.map { it.id }.toSet(), t.map { it.id }.toSet())
     }.distinctUntilChanged()
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        .shareIn(viewModelScope, TabSharing, replay = 1)
 
     private val summary: Flow<List<CurrencySummary>> = normalized
         .map { it.filter }
@@ -171,7 +171,7 @@ class TransactionsViewModel @AssistedInject constructor(
             tags = tu.map { it.tag },
             tagUsage = tu.associate { it.tag.id to it.usageCount },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsUiState(filter = initialFilter))
+    }.stateIn(viewModelScope, TabSharing, TransactionsUiState(filter = initialFilter))
 
     val pagedTransactions: Flow<PagingData<TransactionListRow>> = normalized
         .map { it.filter to it.sort }

@@ -25,6 +25,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -33,7 +34,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -103,7 +103,7 @@ class DashboardViewModel @Inject constructor(
     val homePeriod: StateFlow<HomePeriod> = _homePeriod.asStateFlow()
 
     private val env: Flow<AnalyticsEnv> = environment.observe(flowOf(PeriodState()))
-        .shareIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), replay = 1)
+        .shareIn(viewModelScope, TabSharing, replay = 1)
 
     private val upcoming: Flow<UpcomingState> = combine(
         recurring.observeSchedules(),
@@ -152,7 +152,7 @@ class DashboardViewModel @Inject constructor(
             recent = recent,
             upcoming = upcoming,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DashboardUiState())
+    }.stateIn(viewModelScope, TabSharing, DashboardUiState())
 
     /** The net wave of [period] for the selected accounts; each chart page observes its own. */
     fun chart(period: HomePeriod): Flow<HomeChart> = synchronized(chartCache) {
@@ -179,7 +179,7 @@ class DashboardViewModel @Inject constructor(
                     }
                 }
                 .distinctUntilChanged()
-                .shareIn(CoroutineScope(viewModelScope.coroutineContext + job), SharingStarted.WhileSubscribed(5_000), replay = 1)
+                .shareIn(CoroutineScope(viewModelScope.coroutineContext + job), TabSharing, replay = 1)
             CachedChart(job, flow)
         }.flow
     }
