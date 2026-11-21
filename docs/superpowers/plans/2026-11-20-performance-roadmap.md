@@ -50,14 +50,12 @@ Measured results: `docs/performance/benchmark-2026-11-21.md`.
 
 ## Stage 2 leftover: decisions (blocking Stage 4, no code)
 
-Answer these with the user and write the answers into `caching.md`:
+Done 2026-11-21. The answers are in `caching.md`, section "Decided":
 
-1. Caching lifetime: `WhileSubscribed(n)` with a large n, or `Lazily` on an app scope.
-   Recommendation: `WhileSubscribed(60_000)` on a new `@ApplicationScope CoroutineScope`. That
-   covers tab hopping without re-running the ledger SUM forever after writes.
-2. Should the shared upstream run its mapping on `Dispatchers.Default`? Recommendation: yes. It is
-   a one-line `flowOn` at the share point, and it absorbs most of the optional off-main-thread
-   todo.
+1. Lifetime: `shareIn(appScope, WhileSubscribed(60_000), replay = 1)` after
+   `distinctUntilChanged()`.
+2. Off the main thread: yes, through the `Dispatchers.Default` of the injected `@ApplicationScope`.
+   No separate `flowOn`, because `shareIn` already collects upstream in the scope's context.
 
 ## Stage 3 leftover: Nav 3 verification (done)
 

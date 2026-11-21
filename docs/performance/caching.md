@@ -1,6 +1,7 @@
 # Task: cache shared data so tab switches run no SQL
 
-**Status:** the idea is agreed (2026-11-19). The implementation is still to be designed.
+**Status:** the idea is agreed (2026-11-19). Lifetime, scope and dispatcher are decided (2026-11-21,
+see "Decided"). Coordination and tests are still open.
 Overview: [overview.md](overview.md).
 
 ## What we want
@@ -19,8 +20,9 @@ has changed. Frequently used data should already be in memory and handed to the 
   `AccountDao.observeWithBalance()` (`data/db/Daos.kt`, around line 66), which is a
   `LEFT JOIN ledger_entry` with `SUM ... GROUP BY` over the whole ledger. Many flows are built on
   top of it:
-    - `SettingsRepository.displayCurrency` (`SettingsRepository.kt:33`) combines it with the
-      setting;
+    - `SettingsRepository.displayCurrency` (`SettingsRepository.kt:33`) is **not** built on it. It
+      combines the setting with the cheap `AccountDao.observeAll()` (`SELECT * FROM account`, no
+      SUM);
     - `TransactionRepository.observePage`, `observeRecent` and `observeTransaction` pull in accounts
       and categories again (`TransactionRepository.kt:47-60, 81, 103`);
     - `RateRepository` (line 64) combines `accountDao().observeAll()` with `displayCurrency`;
@@ -73,19 +75,47 @@ has changed. Frequently used data should already be in memory and handed to the 
 - **Inside a ViewModel:** collect each repeated flow once. For example, share `normalized` in
   `viewModelScope` instead of collecting it 4 times.
 
+## Decided (2026-11-21)
+
+- **Lifetime: `SharingStarted.WhileSubscribed(60_000)`.** The shared copy is dropped one minute
+  after the last screen stops reading it.
+    - Almost every screen reads accounts, so in the foreground the shared flow always has a
+      subscriber and the timeout changes nothing there. It only matters when the app is in the
+      background: ViewModels let go after 5 s, then the repository stops 60 s later, and background
+      writes (for example, recurring generation at midnight) no longer re-run the ledger SUM.
+    - `Eagerly` was rejected because it runs the SUM at process start even when nothing shows it.
+      `Lazily` was rejected because it keeps the query and its Room observer alive in the
+      background forever. The cost difference is small either way.
+    - Keep the default `replayExpirationMillis`. On return, a screen gets the last value at once and
+      Room sends a fresh one right after. The value can only be stale if something was written while
+      the app was in the background.
+- **Operator: `shareIn(appScope, WhileSubscribed(60_000), replay = 1)`, preceded by
+  `distinctUntilChanged()`.**
+    - Not `stateIn`: it needs a fake initial value (`emptyList()`), and then callers such as
+      `RateRepository.refreshIfNeeded()` that use `.first()` would get the empty list instead of
+      real data.
+    - `distinctUntilChanged()` is needed because Room re-emits on every table invalidation, even
+      when the result is the same, and `shareIn` (unlike `StateFlow`) does not filter duplicates.
+- **Scope:** turn the existing `appScope` in `FinoraApp.kt:24`
+  (`CoroutineScope(SupervisorJob() + Dispatchers.Default)`) into a Hilt-provided
+  `@ApplicationScope CoroutineScope`, the way Now in Android does it. Inject the dispatcher too, so
+  tests can pass `runTest`'s `backgroundScope`. `RateRepository.start()` and
+  `RecurringRepository.start()` should receive the same injected scope.
+- **Off the main thread: yes, through the scope, with no `flowOn`.** `shareIn` collects upstream in
+  the scope's context. Because the app scope runs on `Dispatchers.Default`, the row mapping in the
+  repositories already runs off the main thread. A hard-coded `flowOn(Dispatchers.Default)` would
+  add nothing and would break virtual time in tests. This does not cover the `combine`s inside
+  ViewModels, which still run on Main in `viewModelScope`, so that part of the optional `flowOn`
+  todo stays open.
+- **Pitfall:** do not move `RateRepository.start()` onto the shared balance flow. Its collector
+  lives as long as the app, so it would keep a subscriber forever and turn `WhileSubscribed` into
+  `Lazily` in practice. It should stay on the cheap `AccountDao.observeAll()`.
+- **Data restore:** no action needed. `BackupImporter.commit()` ends with
+  `ProcessRestarter.restart()`, so the shared flows are rebuilt in a fresh process.
+
 ## Still to decide (the implementation discussion)
 
-- **Lifetime:** should the shared flows live forever (`SharingStarted.Eagerly` or `Lazily` on an
-  app-wide scope), or stop after a timeout (`WhileSubscribed(n)`)?
-    - Forever means the data is always ready, but the ledger SUM keeps re-running after every write
-      even when no screen shows it.
-    - A timeout saves that work, but brings back a cold start after long idle periods.
-- **Scope:** a new Hilt-provided `@ApplicationScope CoroutineScope`. Nothing like it exists yet.
 - **Coordination:** whether the "tab state" work (keeping ViewModels alive) makes some of this less
   urgent. The two help different things, so both are likely still wanted.
-- **Bonus:** whether the shared upstream should also map rows on `Dispatchers.Default` (it overlaps
-  the optional `flowOn` todo).
 - **Tests:** how to check that a second subscriber triggers no new query. One option is a Room
   `InvalidationTracker` or query counter in an instrumented test.
-- **Data restore:** whether the restore flow (`BackupRepository`), which replaces the whole
-  database, keeps the shared flows valid or needs them restarted.
