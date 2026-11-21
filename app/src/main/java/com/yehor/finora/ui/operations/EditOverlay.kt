@@ -228,7 +228,7 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
         },
         body = { ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule) },
         keypadScreen = {
-            val caret = rememberAmountCaret()
+            val caret = rememberAmountCaret(state.amountText)
             KeypadScreen(
                 topBar = overlay.topBar,
                 amount = { layout -> ExpenseIncomeAmount(state, layout, caret, onAccountClick = { pickers.account = true }) },
@@ -288,7 +288,7 @@ private fun AnimatedVisibilityScope.TransferOverlay(
         },
         keypadScreen = {
             // One caret per side: switching sides starts at the end of the other amount.
-            val caret = rememberAmountCaret(target)
+            val caret = rememberAmountCaret(state.textFor(target), target)
             KeypadScreen(
                 topBar = overlay.topBar,
                 amount = { layout ->

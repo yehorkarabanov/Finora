@@ -208,9 +208,9 @@ internal fun EditorAmount(
     maxFontSize: TextUnit = 56.sp,
     caret: AmountCaret? = null,
 ) {
-    val number = AmountKeypad.format(amountText, symbols.groupingSeparator, symbols.decimalSeparator)
-    val formatted = "$number $currencySymbol"
-    val size = amountFontSize(sign.length + number.length + currencySymbol.length, maxFontSize)
+    val formatted = editorAmountDisplay(amountText, currencySymbol, symbols)
+    // The space before the symbol does not count towards the size steps.
+    val size = amountFontSize(sign.length + formatted.length - 1, maxFontSize)
     val style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = size * 1.1f)
     val color = when {
         isError -> MaterialTheme.colorScheme.error
@@ -236,7 +236,7 @@ internal fun EditorAmount(
                     color = color,
                     animate = false,
                     onTextLayout = { layout = it },
-                    modifier = Modifier.amountCaret(caret, amountText, number.length) { layout },
+                    modifier = Modifier.amountCaret(caret, amountText) { layout },
                 )
             }
         }
@@ -246,18 +246,16 @@ internal fun EditorAmount(
 /**
  * Tap-to-place and drawing of the keypad [caret] on the amount's text. Offsets of the laid-out text are
  * display offsets; [AmountKeypad.displayToRaw] / [AmountKeypad.rawToDisplay] convert them, and a tap on the
- * symbol (past [numberLength]) lands at the end of the number. The caret is a 2dp primary bar that blinks
+ * space or symbol after the number lands at its end. The caret is a 2dp primary bar that blinks
  * (static with reduce motion) and stays solid for a moment after each move.
  */
 @Composable
 private fun Modifier.amountCaret(
     caret: AmountCaret,
     amountText: String,
-    numberLength: Int,
     layout: () -> TextLayoutResult?,
 ): Modifier {
     val text by rememberUpdatedState(amountText)
-    val length by rememberUpdatedState(numberLength)
     val displayOffset = AmountKeypad.rawToDisplay(amountText, caret.indexIn(amountText))
     val reduceMotion = rememberReduceMotion()
     var visible by remember { mutableStateOf(true) }
@@ -274,7 +272,7 @@ private fun Modifier.amountCaret(
         .pointerInput(caret) {
             detectTapGestures { position ->
                 val result = layout() ?: return@detectTapGestures
-                val offset = result.getOffsetForPosition(position).coerceAtMost(length)
+                val offset = result.getOffsetForPosition(position)
                 caret.place(text, AmountKeypad.displayToRaw(text, offset))
             }
         }
@@ -328,7 +326,7 @@ internal fun AccountPill(account: Account?, balance: Money?, symbols: DecimalFor
 internal fun QuickAmountRow(amountText: String, currencySymbol: String, onAmountChange: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(10, 25, 50).forEach { inc ->
-            SmallPill(text = "+$inc $currencySymbol", onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
+            SmallPill(text = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
         }
         if (amountText.isNotEmpty()) {
             val clear = stringResource(R.string.transaction_form_clear_amount)
@@ -794,3 +792,13 @@ internal fun formatMoney(money: Money, symbols: DecimalFormatSymbols): String {
     val body = AmountKeypad.format(plain.removePrefix("-"), symbols.groupingSeparator, symbols.decimalSeparator)
     return (if (negative) FORM_MINUS else "") + body + " " + money.currency.symbol
 }
+
+/**
+ * The big amount's text without its sign: the typed number with locale grouping, a space and the symbol
+ * ("1 234.50 $"). The number is a prefix, so [AmountKeypad.rawToDisplay] offsets index it directly.
+ */
+internal fun editorAmountDisplay(amountText: String, currencySymbol: String, symbols: DecimalFormatSymbols): String =
+    AmountKeypad.format(amountText, symbols.groupingSeparator, symbols.decimalSeparator) + " " + currencySymbol
+
+/** A quick-add pill's label: the increment, then the symbol ("+10 $"). */
+internal fun quickAmountLabel(increment: Int, currencySymbol: String): String = "+$increment $currencySymbol"

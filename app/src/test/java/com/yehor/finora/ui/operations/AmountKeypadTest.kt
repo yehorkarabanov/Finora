@@ -108,7 +108,7 @@ class AmountKeypadTest {
     fun `backspace never leaves leading zeros or a bare separator`() {
         assertEquals(ed("5", 0), edit("105", 1, BACKSPACE))
         assertEquals(ed("0", 0), edit("10", 1, BACKSPACE))
-        // Deleting the zero of "0.5" would leave ".5": ignored.
+        // Deleting the zero of "0.5" would leave ".5": the zero comes back, so nothing changes.
         assertEquals(ed("0.5", 1), edit("0.5", 1, BACKSPACE))
     }
 
@@ -209,5 +209,120 @@ class AmountKeypadTest {
                 assertEquals("$raw@$i", i, AmountKeypad.displayToRaw(raw, AmountKeypad.rawToDisplay(raw, i)))
             }
         }
+    }
+
+    // ---- Fix round 1: M2 and the remaining edge cases ----
+
+    @Test
+    fun `backspace on the only integer digit before the separator leaves a zero`() {
+        assertEquals(ed("0.5", 1), edit("1.5", 1, BACKSPACE))
+        assertEquals(ed("0.25", 1), edit("7.25", 1, BACKSPACE))
+        assertEquals(ed("0.", 1), edit("4.", 1, BACKSPACE))
+        // A remaining integer digit stays as it is.
+        assertEquals(ed("1.5", 0), edit("21.5", 1, BACKSPACE))
+        // Deleting the 1 of "10.5" exposes a single "0", which is a valid integer part.
+        assertEquals(ed("0.5", 0), edit("10.5", 1, BACKSPACE))
+        // Exposed zeros collapse to one in front of the separator.
+        assertEquals(ed("0.5", 0), edit("100.5", 1, BACKSPACE))
+    }
+
+    @Test
+    fun `backspace in the fraction and at the end`() {
+        assertEquals(ed("1.5", 2), edit("1.25", 3, BACKSPACE))
+        assertEquals(ed("1.2", 3), edit("1.25", 4, BACKSPACE))
+        assertEquals(ed("12", 2), edit("12.", 3, BACKSPACE))
+        assertEquals(ed("", 0), edit("7", 1, BACKSPACE))
+    }
+
+    @Test
+    fun `decimal in front of a lone zero goes after it`() {
+        assertEquals(ed("0.", 2), edit("0", 0, DECIMAL))
+        assertEquals(ed("0.", 2), edit("0", 1, DECIMAL))
+        assertEquals(ed("0", 0), edit("0", 0, DECIMAL, scale = 0))
+    }
+
+    @Test
+    fun `decimal that would leave too many fraction digits is ignored`() {
+        assertEquals(ed("1234", 1), edit("1234", 1, DECIMAL, scale = 2))
+        assertEquals(ed("1.234", 2), edit("1234", 1, DECIMAL, scale = 3))
+        assertEquals(ed("12", 0), edit("12", 0, DECIMAL, scale = 1))
+        assertEquals(ed("0.1", 2), edit("1", 0, DECIMAL, scale = 1))
+    }
+
+    @Test
+    fun `deleting the separator of a full integer part is ignored`() {
+        val max = "9".repeat(AmountKeypad.MAX_INTEGER_DIGITS)
+        assertEquals(ed("$max.5", max.length + 1), edit("$max.5", max.length + 1, BACKSPACE))
+        // One digit fewer joins fine.
+        val shorter = "9".repeat(AmountKeypad.MAX_INTEGER_DIGITS - 1)
+        assertEquals(ed(shorter + "5", shorter.length), edit("$shorter.5", shorter.length + 1, BACKSPACE))
+    }
+
+    @Test
+    fun `digits at caret start, middle and end`() {
+        assertEquals(ed("91.25", 1), edit("1.25", 0, "9"))
+        assertEquals(ed("1.95", 3), edit("1.5", 2, "9"))
+        assertEquals(ed("1.59", 4), edit("1.5", 3, "9"))
+        assertEquals(ed("1.5", 3), edit("1.5", 3, "9", scale = 1))
+        // Scale 0 never has a separator; digits still go in at the caret.
+        assertEquals(ed("195", 2), edit("15", 1, "9", scale = 0))
+    }
+
+    @Test
+    fun `leading zero before the separator`() {
+        assertEquals(ed("0.5", 0), edit("0.5", 0, "0"))
+        assertEquals(ed("0.05", 3), edit("0.5", 2, "0"))
+        assertEquals(ed("5.", 1), edit("0.", 1, "5"))
+        assertEquals(ed("0.", 1), edit("0.", 1, "0"))
+    }
+
+    // ---- Mapping with other separators and the shown symbol ----
+
+    /** Every raw caret must land right after the same raw character in the formatted text. */
+    private fun assertMapsDigits(raw: String, grouping: Char, decimal: Char) {
+        val shown = AmountKeypad.format(raw, grouping, decimal)
+        for (i in 1..raw.length) {
+            val offset = AmountKeypad.rawToDisplay(raw, i)
+            val expected = if (raw[i - 1] == '.') decimal else raw[i - 1]
+            assertEquals("$raw@$i in \"$shown\"", expected, shown[offset - 1])
+            assertEquals(i, AmountKeypad.displayToRaw(raw, offset))
+        }
+    }
+
+    @Test
+    fun `mapping works with non-breaking-space and dot grouping`() {
+        for (raw in listOf("1234567.89", "12345", "123.4", "1000000")) {
+            assertMapsDigits(raw, 160.toChar(), ',')
+            assertMapsDigits(raw, '.', ',')
+            assertMapsDigits(raw, ',', '.')
+        }
+        assertEquals("1.234.567,89", AmountKeypad.format("1234567.89", '.', ','))
+        // The separator itself: a caret after "1" of "1.234" sits before the grouping dot.
+        assertEquals(1, AmountKeypad.rawToDisplay("1234", 1))
+    }
+
+    @Test
+    fun `three integer digits have no separator`() {
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, 6), (0..6).map { AmountKeypad.rawToDisplay("123.45", it) })
+    }
+
+    @Test
+    fun `tap offsets on the shown amount map to raw carets`() {
+        // The shown amount is "1,234.5 $"; the sign is a separate text, so offsets start at the number.
+        val raw = "1234.5"
+        val shown = AmountKeypad.format(raw, ',', '.') + " $"
+        assertEquals("1,234.5 $", shown)
+        val expected = listOf(0, 1, 1, 2, 3, 4, 5, 6, 6, 6)
+        assertEquals(expected, (0..shown.length).map { AmountKeypad.displayToRaw(raw, it) })
+        // Empty amount shows "0 $": every tap lands at 0.
+        assertEquals(listOf(0, 0, 0, 0), (0..3).map { AmountKeypad.displayToRaw("", it) })
+    }
+
+    @Test
+    fun `negative and huge offsets are clamped`() {
+        assertEquals(0, AmountKeypad.displayToRaw("123", -5))
+        assertEquals(3, AmountKeypad.displayToRaw("123", 999))
+        assertEquals(0, AmountKeypad.rawToDisplay("123", -5))
+        assertEquals(3, AmountKeypad.rawToDisplay("123", 999))
     }
 }

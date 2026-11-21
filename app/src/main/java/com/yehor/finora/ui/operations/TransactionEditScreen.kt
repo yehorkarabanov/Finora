@@ -171,7 +171,7 @@ internal fun ExpenseIncomeEditor(
     overlay: @Composable () -> Unit = {},
 ) {
     val pickers = rememberExpenseIncomePickerState()
-    val caret = rememberAmountCaret()
+    val caret = rememberAmountCaret(state.amountText)
     val ctaLabel = expenseIncomeCtaLabel(state)
 
     EditorScaffold(

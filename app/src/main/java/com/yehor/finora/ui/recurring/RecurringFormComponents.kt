@@ -69,7 +69,7 @@ internal fun FormAmountSection(
     onAccountClick: () -> Unit,
     onAmountChange: (String) -> Unit,
 ) {
-    val caret = rememberAmountCaret()
+    val caret = rememberAmountCaret(amountText)
     Column(
         Modifier.padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

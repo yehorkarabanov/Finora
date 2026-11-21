@@ -82,8 +82,12 @@ internal fun TransferEditUiState.sentCurrency(): Currency = sourceAccount?.curre
 
 internal fun TransferEditUiState.receivedCurrency(): Currency = destAccount?.currency ?: fallbackCurrency(this)
 
+/** The amount text the keypad edits for [target]. */
+internal fun TransferEditUiState.textFor(target: TransferTarget): String =
+    if (target == TransferTarget.SENT) sentText else receivedText
+
 internal fun transferAmountDisplay(text: String, currency: Currency, symbols: DecimalFormatSymbols): String =
-    AmountKeypad.format(text, symbols.groupingSeparator, symbols.decimalSeparator) + " " + currency.symbol
+    editorAmountDisplay(text, currency.symbol, symbols)
 
 /** The amount error of one side, or null; the overflow flag belongs to the side being edited. */
 @Composable
@@ -125,7 +129,7 @@ internal fun TransferEditor(
 ) {
     val pickers = rememberTransferPickerState()
     // One caret per side: switching sides starts at the end of the other amount.
-    val caret = rememberAmountCaret(target)
+    val caret = rememberAmountCaret(state.textFor(target), target)
 
     EditorScaffold(
         stage = stage,

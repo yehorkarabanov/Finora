@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -88,17 +89,20 @@ object AmountKeypad {
         val integerEnd = joined.indexOf('.').let { if (it >= 0) it else joined.length }
         var zeros = 0
         while (zeros < integerEnd - 1 && joined[zeros] == '0') zeros++
-        val text = joined.substring(zeros)
-        // Deleting the only integer digit in front of the separator would leave ".5".
-        if (text.startsWith('.')) return null
-        return Edit(text, (at - 1 - zeros).coerceAtLeast(0)).takeIf { isValid(it.text, Int.MAX_VALUE) }
+        val stripped = joined.substring(zeros)
+        val caret = (at - 1 - zeros).coerceAtLeast(0)
+        // Deleting the only integer digit in front of the separator ("1.5" → ".5") leaves "0.5", caret after the 0.
+        val edit = if (stripped.startsWith('.')) Edit("0$stripped", caret + 1) else Edit(stripped, caret)
+        return edit.takeIf { isValid(it.text, Int.MAX_VALUE) }
     }
 
     private fun decimal(current: String, at: Int, scale: Int): Edit? {
         if (scale <= 0 || '.' in current) return null
-        if (current.length - at > scale) return null
+        // In front of a lone "0" the separator goes after it ("0" → "0."), not "0.0".
+        val pos = if (at == 0 && current.startsWith('0')) 1 else at
+        if (current.length - pos > scale) return null
         // In front of every digit the integer part becomes "0".
-        return if (at == 0) Edit("0.$current", 2) else Edit(current.substring(0, at) + "." + current.substring(at), at + 1)
+        return if (pos == 0) Edit("0.$current", 2) else Edit(current.substring(0, pos) + "." + current.substring(pos), pos + 1)
     }
 
     private fun digit(current: String, at: Int, key: Char, scale: Int): Edit? {
@@ -166,13 +170,18 @@ object AmountKeypad {
 
 /**
  * Where the keypad edits the amount: a raw index into the amount text. The caret belongs to the text it was
- * last placed or edited for; when the amount changes from outside the keypad (quick amounts, clear, prefill,
- * currency change) it falls back to the end. Shared by the big amount (tap to place) and the [NumberPad].
+ * last placed or edited for. [observe] sees every shown amount; once the amount changes from outside the
+ * keypad (quick amounts, clear, prefill, currency change) the caret is forgotten and sits at the end, even if
+ * a later change brings the same text back. Shared by the big amount (tap to place) and the [NumberPad].
  */
 @Stable
 internal class AmountCaret private constructor(text: String?, index: Int, shown: Boolean) {
     private var text by mutableStateOf(text)
     private var index by mutableIntStateOf(index)
+
+    // The text a keypad edit started from, until the edited text is observed: a frame that still shows it
+    // is the edit catching up, not an outside change.
+    private var editedFrom: String? = null
 
     /** True once the user has placed the caret by tapping the amount; only then is it drawn. */
     var shown by mutableStateOf(shown)
@@ -184,6 +193,7 @@ internal class AmountCaret private constructor(text: String?, index: Int, shown:
     /** Applies [key] at the caret and returns the new text; the caret moves with the edit. */
     fun applyKey(current: String, key: String, scale: Int): String {
         val edit = AmountKeypad.applyKey(current, indexIn(current), key, scale)
+        editedFrom = current
         text = edit.text
         index = edit.caret
         return edit.text
@@ -191,9 +201,25 @@ internal class AmountCaret private constructor(text: String?, index: Int, shown:
 
     /** Puts the caret at raw index [raw] of [current] (a tap on the amount) and shows it. */
     fun place(current: String, raw: Int) {
+        editedFrom = null
         text = current
         index = raw.coerceIn(0, current.length)
         shown = true
+    }
+
+    /**
+     * Reports the amount now shown. Any text other than the caret's own (or the text a keypad edit is still
+     * replacing) is an outside change: the caret is forgotten and falls back to the end.
+     */
+    fun observe(current: String) {
+        when {
+            current == text -> editedFrom = null
+            current == editedFrom -> Unit
+            text != null -> {
+                text = null
+                editedFrom = null
+            }
+        }
     }
 
     companion object {
@@ -206,10 +232,16 @@ internal class AmountCaret private constructor(text: String?, index: Int, shown:
     }
 }
 
-/** A saved [AmountCaret]; a change of [inputs] (e.g. the transfer side being edited) starts a fresh one at the end. */
+/**
+ * A saved [AmountCaret] for the shown [amountText], which it [observes][AmountCaret.observe] on every
+ * composition. A change of [inputs] (e.g. the transfer side being edited) starts a fresh one at the end.
+ */
 @Composable
-internal fun rememberAmountCaret(vararg inputs: Any?): AmountCaret =
-    rememberSaveable(*inputs, saver = AmountCaret.Saver) { AmountCaret.initial() }
+internal fun rememberAmountCaret(amountText: String, vararg inputs: Any?): AmountCaret {
+    val caret = rememberSaveable(*inputs, saver = AmountCaret.Saver) { AmountCaret.initial() }
+    SideEffect { caret.observe(amountText) }
+    return caret
+}
 
 private val DefaultKeyHeight = 58.dp
 
