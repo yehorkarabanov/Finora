@@ -35,6 +35,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.DayOfWeek
@@ -105,6 +106,18 @@ class DashboardResetTest {
 
         assertEquals(changed, vm.homePeriod.value)
         assertEquals(setOf(7L), vm.state.first { it.selectedAccountIds.isNotEmpty() }.selectedAccountIds)
+    }
+
+    @Test
+    fun chartReplayCacheIsPerPeriod() = runTest {
+        val vm = newViewModel()
+        val p1 = default
+        val p2 = default.shifted(-1)
+
+        vm.chart(p1).first()
+
+        assertTrue(vm.chart(p1).replayCache.isNotEmpty())
+        assertTrue(vm.chart(p2).replayCache.isEmpty())
     }
 
     @Test

@@ -10,7 +10,7 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 import java.time.ZoneOffset
 
@@ -85,7 +85,7 @@ private fun HomePreview(dark: Boolean, sample: HomeSample) {
                 accounts = if (sample == HomeSample.NO_ACCOUNTS) emptyList() else listOf(account(1, "Santander"), account(2, "Cash")),
             ),
             actions = DashboardActions({}, {}, {}, {}, {}, {}, {}, {}),
-            chartFor = { flowOf(chart) },
+            chartFor = { MutableStateFlow(chart) },
             onMode = {},
             onShow = {},
             onRange = { _, _ -> },

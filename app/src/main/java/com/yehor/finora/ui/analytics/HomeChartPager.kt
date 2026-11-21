@@ -47,7 +47,7 @@ import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -70,7 +70,7 @@ internal fun HomeChartPager(
     period: HomePeriod,
     today: LocalDate,
     display: Currency?,
-    chartFor: (HomePeriod) -> Flow<HomeChart>,
+    chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     onShow: (HomePeriod) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -126,11 +126,12 @@ private fun HomeChartPage(
     period: HomePeriod,
     today: LocalDate,
     display: Currency?,
-    chartFor: (HomePeriod) -> Flow<HomeChart>,
+    chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     live: Boolean,
 ) {
     val flow = remember(period) { chartFor(period) }
-    val chart by flow.collectAsStateWithLifecycle(initialValue = null)
+    // A page returning within the sharing window shows its cached chart at once instead of a blank frame.
+    val chart by flow.collectAsStateWithLifecycle(initialValue = remember(flow) { flow.replayCache.lastOrNull() })
     var selected by remember(period) { mutableStateOf<Int?>(null) }
     val locale = LocalConfiguration.current.locales[0]
     val none = stringResource(R.string.analytics_none)

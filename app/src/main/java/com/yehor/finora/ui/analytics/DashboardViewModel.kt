@@ -34,6 +34,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -120,7 +121,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     /** A cached chart flow with its own sharing scope, cancelled when the entry is evicted. */
-    private class CachedChart(val job: Job, val flow: Flow<HomeChart>)
+    private class CachedChart(val job: Job, val flow: SharedFlow<HomeChart>)
 
     private val chartCache = object : LinkedHashMap<HomePeriod, CachedChart>(CHART_CACHE_SIZE, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<HomePeriod, CachedChart>?): Boolean {
@@ -155,7 +156,7 @@ class DashboardViewModel @Inject constructor(
     }.stateIn(viewModelScope, TabSharing, DashboardUiState())
 
     /** The net wave of [period] for the selected accounts; each chart page observes its own. */
-    fun chart(period: HomePeriod): Flow<HomeChart> = synchronized(chartCache) {
+    fun chart(period: HomePeriod): SharedFlow<HomeChart> = synchronized(chartCache) {
         chartCache.getOrPut(period) {
             val job = SupervisorJob(viewModelScope.coroutineContext[Job])
             val flow = combine(

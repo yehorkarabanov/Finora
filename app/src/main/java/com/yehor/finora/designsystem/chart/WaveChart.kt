@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -83,6 +84,10 @@ data class WaveGestures(
     val onGestureEnd: () -> Unit,
 )
 
+/** Draw-in progress to start from: 1f (fully drawn) when it is skipped or these values were already drawn. */
+internal fun drawInStart(instant: Boolean, following: Boolean, lastDrawnKey: Int?, valuesKey: Int): Float =
+    if (instant || following || lastDrawnKey == valuesKey) 1f else 0f
+
 /** Extra drawing room around the chart so the glow, halos and round caps are never clipped at its edges. */
 private val Bleed = 16.dp
 
@@ -123,17 +128,18 @@ fun WaveChart(
     val reduceMotion = rememberReduceMotion()
     val instant = reduceMotion || LocalInspectionMode.current
 
-    val progress = remember { Animatable(if (instant) 1f else 0f) }
+    // Key of the values already drawn in: the same values coming back (tab return) do not draw in again.
+    val lastDrawn = rememberSaveable { mutableStateOf<Int?>(null) }
+    val valuesKey = values.hashCode()
+    val progress = remember { Animatable(drawInStart(instant, false, lastDrawn.value, valuesKey)) }
     // Uptime of the last pan/pinch step: data arriving for a moving window must not replay the draw-in.
     val lastGestureAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
     LaunchedEffect(values) {
         val following = SystemClock.uptimeMillis() - lastGestureAt[0] < GESTURE_SETTLE_MS
-        if (instant || following) {
-            progress.snapTo(1f)
-        } else {
-            progress.snapTo(0f)
-            progress.animateTo(1f, tween(FinoraMotion.CHART_DRAW_MS))
-        }
+        val start = drawInStart(instant, following, lastDrawn.value, valuesKey)
+        progress.snapTo(start)
+        if (start == 0f) progress.animateTo(1f, tween(FinoraMotion.CHART_DRAW_MS))
+        lastDrawn.value = valuesKey
     }
     // Runs only while live: a paused chart settles back to the resting dot and requests no frames.
     val pulse = remember { Animatable(0f) }

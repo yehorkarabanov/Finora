@@ -59,7 +59,7 @@ import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.recurring.formatScheduleDate
 import java.time.YearMonth
-import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharedFlow
 
 private val ScreenMargin = 18.dp
 
@@ -99,7 +99,7 @@ fun DashboardScreen(
 fun DashboardContent(
     state: DashboardUiState,
     actions: DashboardActions,
-    chartFor: (HomePeriod) -> Flow<HomeChart>,
+    chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     onMode: (HomeMode) -> Unit,
     onShow: (HomePeriod) -> Unit,
     onRange: (YearMonth, YearMonth) -> Unit,
