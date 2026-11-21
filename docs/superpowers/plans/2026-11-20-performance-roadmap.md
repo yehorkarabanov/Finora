@@ -43,10 +43,10 @@ Measured results: `docs/performance/benchmark-2026-11-21.md`.
 
 ---
 
-## Stage 0 leftover
+## Stage 0 leftover (done)
 
-- Add a local release `signingConfig` (the debug keystore is fine for measuring). Until then
-  `perf-build.ps1` signs release APKs itself.
+- Done 2026-11-21: release uses `signingConfigs.debug` (local only). `perf-build.ps1` still signs
+  the unsigned release APKs of older checkpoints itself.
 
 ## Stage 2 leftover: decisions (blocking Stage 4, no code)
 
@@ -59,7 +59,7 @@ Answer these with the user and write the answers into `caching.md`:
    a one-line `flowOn` at the share point, and it absorbs most of the optional off-main-thread
    todo.
 
-## Stage 3 leftover: Nav 3 verification
+## Stage 3 leftover: Nav 3 verification (done)
 
 Done 2026-11-21: a full `connectedDebugAndroidTest` run (152 green), an R8 release process-death
 check and the manual checklist (spec 10.1).

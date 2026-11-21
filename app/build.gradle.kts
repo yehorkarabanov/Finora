@@ -32,6 +32,10 @@ android {
 
     buildTypes {
         release {
+            // Local builds only: sign release with the debug keystore so a release APK installs
+            // over a debug one without losing app data (scripts/perf relies on this). Replace
+            // with a real upload key before any store release.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
                 // Optimize the whole app. Do not add packageScope back: with
                 // packageScope = androidx/kotlin/kotlinx, R8 (AGP 9.5.1) repackaged a Kotlin

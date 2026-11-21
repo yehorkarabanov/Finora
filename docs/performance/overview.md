@@ -34,8 +34,9 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
 3. **Shared repository flows (Stage 4).** Nothing in `data/` is shared, and there is no
    `@ApplicationScope`.
 4. **Measurements not taken yet:** the re-tap time on a tab already in its default state (expected
-   ~0), and an atrace of a warm Dashboard <-> Transactions switch. There is no release
-   `signingConfig`; the benchmark scripts sign with the debug key.
+   ~0), and an atrace of a warm Dashboard <-> Transactions switch. Release is signed with the debug
+   key
+   through `signingConfigs.debug` (local builds only).
 5. **Nav 3 verification:** done 2026-11-21. Full `connectedDebugAndroidTest` green (152 tests),
    process death on an R8 release build restores screen, tab and history, manual checklist in spec
    section 10.1 passed.

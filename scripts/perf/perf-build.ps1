@@ -6,7 +6,7 @@
   Each checkpoint is checked out into its own git worktree under <WorkDir>\wt\<label>, so the
   main working copy (and its unsaved IDE buffers) is never touched. In every worktree it runs
   :app:assembleDebug and :app:assembleRelease. The release APK is signed with the local debug
-  keystore, so a release install can replace a debug install without losing app data
+  keystore (by Gradle's release signingConfig, or by apksigner here for older checkpoints), so a release install can replace a debug install without losing app data
   (perf-bench.ps1 relies on this to seed the database). APKs land in <WorkDir>\apks:
 
     <label>-debug.apk
@@ -77,7 +77,9 @@ foreach ($cp in $Checkpoints) {
         $outDir = Join-Path $wt "app\build\outputs\apk\$v"
         $src = Get-ChildItem $outDir -Filter '*.apk' | Sort-Object { $_.Name -notlike '*unsigned*' } | Select-Object -First 1
         $dst = Join-Path $apkDir "$label-$v.apk"
-        if ($v -eq 'release') {
+        # Checkpoints from before the release signingConfig produce app-release-unsigned.apk;
+        # sign those here. Newer ones are already signed with the debug key by Gradle.
+        if ($src.Name -like '*unsigned*') {
             & $apksigner sign --ks $keystore --ks-pass pass:android --ks-key-alias androiddebugkey `
                 --key-pass pass:android --out $dst $src.FullName
             if ($LASTEXITCODE) { throw "[$label] apksigner failed" }
