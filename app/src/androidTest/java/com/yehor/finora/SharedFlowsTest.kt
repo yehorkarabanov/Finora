@@ -28,6 +28,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -142,17 +143,20 @@ class SharedFlowsTest {
 
     @Test
     fun resubscribeAfterExpiryRequeriesOnce() = runBlocking {
-        val first = account()
-        accounts.observeAll().first()
+        val id = account()
+        val cached = accounts.observeAll().first()
+        assertEquals(listOf(id), cached.map { it.account.id })
         delay(61_000)
-        // Written while the shared upstream is stopped: the replay cache is stale until the restart re-queries.
-        val second = account()
+        // No write while expired: a query can only come from the upstream restarting.
         counter.reset()
-        val fresh = withTimeout(10_000) {
-            accounts.observeAll().first { list -> list.size == 2 }
-        }
+        val received = java.util.Collections.synchronizedList(mutableListOf<List<AccountWithBalance>>())
+        val sub = scope.launch { accounts.observeAll().collect { received.add(it) } }
+        withTimeout(10_000) { while (received.isEmpty()) delay(10) }
+        // The resubscriber gets the cached value at once.
+        assertEquals(cached, received.first())
+        withTimeout(10_000) { while (counter.selects() == 0) delay(10) }
+        sub.cancel()
         assertTrue(counter.selects() > 0)
-        assertEquals(setOf(first, second), fresh.map { it.account.id }.toSet())
     }
 
     @Test
@@ -163,11 +167,11 @@ class SharedFlowsTest {
                 name = "c", icon = null, color = null, type = CategoryType.EXPENSE, parentId = null, createdAt = 0L,
             )
         )
-        var latest: List<AccountWithBalance> = emptyList()
-        val b = scope.launch { accounts.observeAll().collect { latest = it } }
-        withTimeout(10_000) { while (latest.isEmpty()) delay(20) }
+        val latestFlow = MutableStateFlow<List<AccountWithBalance>>(emptyList())
+        val b = scope.launch { accounts.observeAll().collect { latestFlow.value = it } }
+        withTimeout(10_000) { latestFlow.first { it.isNotEmpty() } }
         fun balance(): Long =
-            ((latest.first { it.account.id == id }.balance) as Balance.Value).money.amountMinor
+            ((latestFlow.value.first { it.account.id == id }.balance) as Balance.Value).money.amountMinor
         assertEquals(0L, balance())
 
         transactions.create(
@@ -176,7 +180,11 @@ class SharedFlowsTest {
                 occurredAt = 1_000L, description = "tx", tagIds = emptySet(), newTagNames = emptyList(),
             )
         )
-        withTimeout(5_000) { while (balance() != -500L) delay(20) }
+        withTimeout(5_000) {
+            latestFlow.first { list ->
+                (list.firstOrNull { it.account.id == id }?.balance as? Balance.Value)?.money?.amountMinor == -500L
+            }
+        }
         b.cancel()
     }
 
@@ -198,9 +206,16 @@ class SharedFlowsTest {
             "INSERT INTO ledger_entry (operation_id, account_id, currency_code, amount_minor, occurred_at) " +
                 "VALUES ($op, $id, 'PLN', ${Long.MAX_VALUE}, 2000)"
         )
-        val list = accounts.observeAll().first()
+        val latestFlow = MutableStateFlow<List<AccountWithBalance>>(emptyList())
+        val sub = scope.launch { accounts.observeAll().collect { latestFlow.value = it } }
+        val list = withTimeout(10_000) { latestFlow.first { it.isNotEmpty() } }
         assertEquals(Balance.Overflow, list.single { it.account.id == id }.balance)
+        // The shared flow survived the fallback: a later write still reaches the collector.
+        val second = account("USD")
+        val after = withTimeout(10_000) { latestFlow.first { l -> l.any { it.account.id == second } } }
+        assertEquals(Balance.Overflow, after.single { it.account.id == id }.balance)
         assertTrue(scope.isActive)
+        sub.cancel()
     }
 
     @Test
