@@ -4,7 +4,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * v4 changes `ledger_entry` indexes only (`docs/performance/indexes.md`). Written by hand because
+ * v4 changes `ledger_entry` indexes only (index audit, 2026-11-21). Written by hand because
  * Room's auto-migration copies the whole table for an index change; this touches no rows.
  */
 val MIGRATION_3_4: Migration = object : Migration(3, 4) {

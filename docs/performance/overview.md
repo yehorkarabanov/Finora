@@ -1,87 +1,91 @@
-# Performance: tab-switch freeze, overview
+# Performance: what is left
 
-The user's report: every bottom-nav tab switch (Dashboard -> Transactions, or any other) feels like
-a micro-freeze or a slow load. The investigation ran on 2026-11-19 (emulator measurements plus a
-code review).
+The tab-switch freeze work is done. Release warm switches run 0 SQL on every tab and are close to
+smooth. The completed task docs were removed; their history is in git (last state at `cf5defb`).
+Measurement method and scripts: [benchmark.md](benchmark.md); compare new checkpoints against
+`c5-cache` (`a98ab75`). The sections below are in priority order.
 
-**Measured state, 2026-11-21:** [benchmark-2026-11-21.md](benchmark-2026-11-21.md). The method and
-scripts are in [benchmark.md](benchmark.md). In short:
+## Open
 
-- A release build is close to smooth on warm switches: about a 19 ms worst frame, 5 ms of
-  main-thread time and about 1 janky frame.
-- The freeze from the report is mostly a debug-build and first-visit effect.
-- Already done, and no longer tracked here: the release crash fix, the Stage 1 local fixes, the
-  Navigation 3 migration ([tab-state.md](tab-state.md)), the idle-pulse gating and Stage 4 (shared
-  flows, grouped Accounts query, Dashboard chart seeded from cache). Stage 4 result:
-  [benchmark-2026-11-21-stage4.md](benchmark-2026-11-21-stage4.md), 0 SQL per warm or stale switch
-  on every tab, frame times unchanged.
+### 1. Baseline profile (Stage 8)
 
-Open task files:
+Only the libraries' own profiles ship. Cold start and first tab visits got slightly slower with the
+Compose bump and Nav 3, and they are the only metrics that regressed. Add a `:baselineprofile`
+module with a Macrobenchmark journey (launch, then visit all 4 tabs).
 
-- [caching.md](caching.md): share frequently used data so a tab switch runs no SQL. **Done**
-  (Stage 4, 2026-11-21): 0 SQL on warm and stale revisits of all four tabs.
-- [indexes.md](indexes.md): check the DB indexes for the filtered Statistics queries and other hot
-  queries. **Done** (Stage 7, 2026-11-21): schema v4, results in
-  [indexes-2026-11-21.md](indexes-2026-11-21.md).
+Baseline to beat (`c5-cache` = `a98ab75`, release, seed DB hash `80EA0FC6F1`, medians of 3 runs):
 
-Fix order (revised 2026-11-21, see "Order at a glance"):
-[2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-performance-roadmap.md).
+| Metric                              | Value         |
+|-------------------------------------|---------------|
+| Cold start (`am start -W` TotalTime) | 508 ms        |
+| First visit: worst / UI / total     | 51 / 20 / 465 |
+| Warm switch: worst / UI / total     | 39 / 15 / 128 |
+| Janky per switch, first / warm      | 3.6 / 2.6     |
 
-## Left
+Run the old and new APK in both orders: on this emulator, whichever APK runs second gets slower.
 
-1. **Accounts N+1 queries:** done (Stage 4, one grouped balance-series query).
-2. **Hidden tabs and collecting (checked on device 2026-11-21, seed DB, SQLiteStatements log).**
-   Visited D, T, A, S, back to D, waited 10 s, then saved one expense through the Dashboard form.
-   Only Transactions keeps collecting while hidden: the insert re-ran the accounts-with-balance
-   query 2 more times (7 vs 5 in a Dashboard-only run), `category` 3 more times and `tag` once more.
-   That is `TransactionsViewModel` (`accounts`, `categories`, tags feeding `normalized` and the
-   write-back collector; `pagedTransactions` is `cachedIn(viewModelScope)`). No `WITH b` grouped
-   analytics query ran before the Dashboard came back (the same 4 ran in both runs, from the
-   Dashboard resuming). Accounts and Statistics ran no statements at all while hidden: no per-account
-   trends N+1, no grouped analytics, no balance series. `NavDisplay` composes only the top scene,
-   so a hidden tab stops collecting unless its ViewModel starts its own collector. Stage 4 should
-   still treat Transactions as a permanent subscriber of accounts, categories and tags. (Numbers: the
-   accounts-with-balance query ran 7 times after the save with Transactions visited, against 5 in
-   a Dashboard-only run, plus 3 more `category` and 1 more `tag` statements; Accounts and
-   Statistics ran 0.)
-3. **Shared repository flows (Stage 4):** done, through `@ApplicationScope` and
-   `shareIn(WhileSubscribed(60_000))`.
-4. **Measurements:** the Stage 4 benchmark is taken, see
-   [benchmark-2026-11-21-stage4.md](benchmark-2026-11-21-stage4.md). Not measured: the re-tap time
-   on a tab already in its default state (expected ~0), and an atrace of a warm
-   Dashboard <-> Transactions switch. Release is signed with the debug key through
-   `signingConfigs.debug` (local builds only).
-5. **Nav 3 verification:** done 2026-11-21. Full `connectedDebugAndroidTest` green (152 tests),
-   process death on an R8 release build restores screen, tab and history, manual checklist in spec
-   section 10.1 passed.
-6. **Index audit (Stage 7):** done 2026-11-21. No query scanned the `ledger_entry` table itself; two
-   index changes (covering `operation_id` index, `occurred_at` index) in schema v4. The remaining
-   slow cases are query-shape follow-ups, see [indexes-2026-11-21.md](indexes-2026-11-21.md).
-7. **Startup and first visits (Stage 8):** there is no baseline profile module. First visits and
-   cold start got slightly slower with the Compose bump and Nav 3.
+### 2. Query shape: account and tag filters
 
-## Open root causes (from the 2026-11-19 code review)
+`TransactionQuery.buildWhereClauses` writes the account and tag filters as correlated subqueries,
+so SQLite walks every operation by date and probes per row. On a 10-year seed (v4): page count
+with an account filter 5.9 ms, summary 8.3 ms, 2-tag ALL 7.2 ms. Rewrite as:
 
-The numbering is kept from the original review; benchmark.md refers to it. Root causes 1, 4 and 5
-are fixed and have been removed from this list.
+```sql
+o.id IN (SELECT operation_id FROM ledger_entry WHERE account_id IN (...))
+o.id IN (SELECT operation_id FROM operation_tag WHERE tag_id IN (...))
+o.id IN (SELECT operation_id FROM operation_tag WHERE tag_id IN (...)
+         GROUP BY operation_id HAVING COUNT(DISTINCT tag_id) = ?)   -- ALL
+```
 
-- **Root cause 2: data is queried repeatedly.** Fixed in Stage 4, see [caching.md](caching.md):
-  0 SQL per warm or stale switch on every tab.
-- **Root cause 3: mapping and aggregation run on the main thread.** Open, with low measured payoff:
-  warm switches on release take 5 ms of main-thread time at worst.
-    - There is no `flowOn` in any ViewModel or repository. This covers row-to-domain mapping,
-      `FilterScope.normalize`, `SummaryConversion`, Paging `insertSeparators`, `mapToItem`,
-      `buildChart`, `ReportBuilder` and `ValuationCardLogic`.
-    - Revisit this only if a trace of a first visit points at mapping.
-- **Root cause 6: returning to Dashboard after 5 s or more.** Done (a98ab75): the chart is seeded
-  from cache and skips a repeat draw-in. Dashboard returns with 0 SQL statements on release.
-- **Root cause 7: there is no app baseline profile.** Only the libraries' own profiles ship. Open
-  (Stage 8).
+Risk: a broad filter with the default date sort may get an extra sort and a slower page 1 (the app
+has no `ANALYZE` stats). Measure before and after with `perf/IndexAuditTest` on both seeds:
 
-Ruled out:
+```powershell
+.\gradlew.bat :app:installDebug :app:installDebugAndroidTest
+adb push scripts/seed-db/out/Finora-backup-large.db /data/local/tmp/a-3y.db
+adb shell "run-as com.yehor.finora sh -c 'mkdir -p files/audit && cp /data/local/tmp/a-3y.db files/audit/'"
+adb shell am instrument -w -e indexAudit 1 -e label now -e class com.yehor.finora.perf.IndexAuditTest com.yehor.finora.test/androidx.test.runner.AndroidJUnitRunner
+adb exec-out run-as com.yehor.finora cat files/audit/report-now.txt
+```
 
-- `allowMainThreadQueries` and `runBlocking`: neither is used.
-- Lifecycle-aware collection: all screens use `collectAsStateWithLifecycle`.
-- `Money.format()`: it does not create a `NumberFormat`.
-- Idle rendering cost: an idle Statistics frame (the wanted pulse) costs about 1.5 ms with 0 janky
-  frames, and the other tabs render 0 idle frames.
+10-year seed: `node scripts/seed-db/generate-seed-db.mjs scripts/seed-db/out/Finora-backup-10y.db 10`.
+
+### 3. Not measured or not checked yet
+
+- Re-tap time on a tab already in its default state (expected ~0).
+- An atrace of a warm Dashboard <-> Transactions switch.
+- By hand: does an older Dashboard pager page draw in? Pinch zoom on Statistics charts (no
+  multi-touch through `adb shell input`).
+
+## Not planned (revisit only if it starts to hurt)
+
+Measured on the 10-year seed. All of these run off the main thread on Room's executor.
+
+- **Amount sort (6-10 ms):** a correlated `MAX(ABS(amount_minor))` per row. The fix is a stored,
+  indexed max-amount column on `operation` (migration plus write-path upkeep, per-currency
+  variant). Do it together with the "multi currency sorting" todo.
+- **Text search (4 ms):** `LIKE '%x%'` can't use an index. FTS would change matching from
+  substring to word/prefix.
+- **Paging `COUNT(*)` (2.5 ms, no filter):** Room's `LimitOffsetPagingSource` counts on every load.
+  Removing it means a custom keyset `PagingSource` without placeholders.
+- **All-time `byTag` / `byCategory` (15 / 11 ms):** temp B-trees for `GROUP BY` and
+  `COUNT(DISTINCT)`. All time isn't the default period.
+- **ViewModel mapping on Main** (`buildChart`, `ReportBuilder`, `ValuationCardLogic`, `mapToItem`):
+  traced at 0.7 ms or less per call. Revisit if a trace on a bigger DB shows one above ~4 ms.
+
+## Keep (rules from the finished work)
+
+- Keep the tab cross-fade, the WaveChart "today" pulse and all chart gestures.
+- Do not keep every tab composed (rejected "variant B"). `NavDisplay` composes only the top scene.
+- Repository reference flows use `distinctUntilChanged().shareIn(@ApplicationScope,
+  WhileSubscribed(60_000), replay = 1)`. The scope runs on `Dispatchers.Default`; don't add `flowOn`
+  (it breaks virtual time in tests).
+- Do not move `RateRepository.start()` onto the shared balance flow: its collector lives as long as
+  the app and would pin the ledger SUM forever. It stays on the cheap `AccountDao.observeAll()`.
+- One-shot reads that must be fresh (edit-form account preselection) use a direct DAO read such as
+  `AccountRepository.getAccounts()`, not `.first()` on a shared flow, which may return the replay
+  cache.
+- `TransactionsViewModel`'s write-back collector keeps accounts, categories and tags subscribed for
+  the ViewModel's life once Transactions has been visited.
+- `ledger_entry` indexes (v4) are written by hand in `MIGRATION_3_4`: Room's auto-migration would
+  copy the whole table for an index change.

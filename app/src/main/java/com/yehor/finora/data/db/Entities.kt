@@ -120,7 +120,7 @@ data class OperationEntity(
  * `occurred_at` is a denormalized copy of the parent operation's `occurred_at`, kept so the
  * covering index can answer balance-over-time queries without a join. It must always match.
  *
- * Indexes (v4, `docs/performance/indexes.md`):
+ * Indexes (v4, index audit 2026-11-21):
  * - `(account_id, occurred_at, amount_minor)` covers balances and per-account series.
  * - `(operation_id, account_id, currency_code, amount_minor)` is the FK index and also covers
  *   every join and `EXISTS` from `operation`, so aggregates never read the table row.

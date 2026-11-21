@@ -24,7 +24,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * Manual index audit (`docs/performance/indexes.md`). Skipped unless run with `-e indexAudit 1`.
+ * Manual index audit (rerun recipe: `docs/performance/overview.md`). Skipped unless run with
+ * `-e indexAudit 1`.
  *
  * For every seed file in `files/audit/` (pushed there with `run-as`), copies it to a scratch
  * database, opens it through Room (so pending migrations run on it), then prints

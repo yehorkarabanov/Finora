@@ -14,14 +14,13 @@ Everything is written outside the repo, to `..\Finora-bench\` (`wt\`, `apks\`, `
 
 ## What each metric checks
 
-| Overview item                                   | Metric in the report                             | Expected after the fix              |
-|-------------------------------------------------|--------------------------------------------------|-------------------------------------|
-| Root cause 1 (fixed): tabs rebuilt on switch    | `warm` worst frame, worst UI, UI total           | warm << first                       |
-| Root cause 2 / Stage 4: repeated queries        | SQL per switch, `warm` and `stale`               | 0 warm (Nav 3), 0 stale (Stage 4)   |
-| Root cause 6 / Review Focus 1: return after 5 s | `stale` switches (StaleMs dwell, default 7 s)    | stale ≈ warm after Stage 4          |
-| Root cause 4 (fixed): Transactions composition  | `Dashboard -> Transactions` first / warm rows    | lower worst frame                   |
-| Root cause 5 (fixed): idle pulse                | idle frames in 3 s per tab; Statistics -> X rows | pulse only while Statistics is live |
-| Root cause 7 / Stage 8: startup                 | cold start (`am start -W` TotalTime)             | lower with a baseline profile       |
+| What                          | Metric in the report                          | Expected now                         |
+|-------------------------------|-----------------------------------------------|--------------------------------------|
+| Tabs kept across switches     | `warm` worst frame, worst UI, UI total        | warm << first                        |
+| Shared flows                  | SQL per switch, `warm` and `stale`            | 0 on every warm and stale switch     |
+| Return after 5 s              | `stale` switches (StaleMs dwell, default 7 s) | stale ≈ warm                         |
+| Idle pulse                    | idle frames in 3 s per tab                    | ~180 on Statistics only, 0 elsewhere |
+| Startup (baseline profile)    | cold start (`am start -W` TotalTime)          | lower than `c5-cache` (508 ms)       |
 
 Switch classes:
 
@@ -137,4 +136,6 @@ Use the Android Studio MCP tools. **Do not** run benchmarks while a Gradle build
   A future checkpoint with a migration still works, because Room migrates the seeded v3 file on
   the warm-up launch.
 - Measured: whole switch windows. Not measured: per-function traces. For a "where does the time
-  go" question, take a Perfetto trace as described in [overview.md](overview.md).
+  go" question, wrap the call in `android.os.Trace.beginSection`, record with
+  `adb shell atrace -a com.yehor.finora -t 72 -o /data/local/tmp/atrace.txt view gfx sched` while
+  driving the switches, and pair the `tracing_mark_write` B/E lines per tid (main tid = pid).
