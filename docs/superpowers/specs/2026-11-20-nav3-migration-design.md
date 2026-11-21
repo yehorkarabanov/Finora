@@ -4,7 +4,8 @@
 `Medium_Phone_API_37.0`: полный `connectedDebugAndroidTest` зелёный (152 теста, включая
 `FinoraNavDisplayTest`; заодно починены два устаревших `AnalyticsRepositoryTest`); смерть процесса
 на R8-release (`am kill` на «Аккаунты → аккаунт»: экран, подсветка и история «Назад → Аккаунты →
-Главная» восстановились, падений нет). Не сделано: ручной чек-лист из раздела 10.1. Замеры: [benchmark-2026-11-21.md](../../performance/benchmark-2026-11-21.md). Заменяет
+Главная» восстановились, падений нет); ручной чек-лист из раздела 10.1 пройден.
+Замеры: [benchmark-2026-11-21.md](../../performance/benchmark-2026-11-21.md). Заменяет
 вариант A (Navigation 2, отклонён).
 Поведение вкладок: [tab-state.md](../../performance/tab-state.md). Дорожная карта:
 [2026-11-20-performance-roadmap.md](../plans/2026-11-20-performance-roadmap.md).
