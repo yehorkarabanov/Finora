@@ -66,12 +66,17 @@ Done 2026-11-21. The answers are in `caching.md`, section "Decided":
 Done 2026-11-21: a full `connectedDebugAndroidTest` run (152 green), an R8 release process-death
 check and the manual checklist (spec 10.1).
 
-## Stage 7: Index audit (`indexes.md`, deferred)
+## Stage 7: Index audit (`indexes.md`, done 2026-11-21)
 
 Run `EXPLAIN QUERY PLAN` on the emulator DB for every `AnalyticsRepository` grouped query, plus
 `observeWithBalance`, `observeAllWithUsage`, the Paging page query and `observeSummary`. Add the
 missing indexes through a Room migration and record query times before and after. This is
 independent of the other stages.
+
+Done: schema v4 (`MIGRATION_3_4`, index changes only), harness `perf/IndexAuditTest`, results in
+`docs/performance/indexes-2026-11-21.md`. Query-shape follow-ups (correlated `EXISTS` for account
+and
+tag filters) are listed there.
 
 ## Stage 8: Startup and leftovers
 

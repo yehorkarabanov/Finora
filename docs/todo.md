@@ -14,7 +14,8 @@ Fix order (details: @docs/superpowers/plans/2026-11-20-performance-roadmap.md):
 2. Accounts N+1: one grouped balance-series query in `AccountsViewModel.trends` (29 -> ~5 SQL)
 3. baseline profile (cold start, first visits); release `signingConfig` done
 4. decide cache lifetime + `flowOn`, then shared repository flows: @docs/performance/caching.md
-5. index audit (EXPLAIN QUERY PLAN): @docs/performance/indexes.md
+5. index audit (EXPLAIN QUERY PLAN): @docs/performance/indexes.md — done 2026-11-21 (schema v4),
+   follow-ups in @docs/performance/indexes-2026-11-21.md
 6. (optional) remaining `flowOn(Dispatchers.Default)`, only where a trace shows main-thread mapping
 
 try https://github.com/emilkowalski/skills

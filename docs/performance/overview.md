@@ -21,7 +21,8 @@ Open task files:
 - [caching.md](caching.md): share frequently used data so a tab switch runs no SQL. **Done**
   (Stage 4, 2026-11-21): 0 SQL on warm and stale revisits of all four tabs.
 - [indexes.md](indexes.md): check the DB indexes for the filtered Statistics queries and other hot
-  queries. **Not started.**
+  queries. **Done** (Stage 7, 2026-11-21): schema v4, results in
+  [indexes-2026-11-21.md](indexes-2026-11-21.md).
 
 Fix order (revised 2026-11-21, see "Order at a glance"):
 [2026-11-20-performance-roadmap.md](../superpowers/plans/2026-11-20-performance-roadmap.md).
@@ -53,7 +54,9 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
 5. **Nav 3 verification:** done 2026-11-21. Full `connectedDebugAndroidTest` green (152 tests),
    process death on an R8 release build restores screen, tab and history, manual checklist in spec
    section 10.1 passed.
-6. **Index audit (Stage 7):** no `EXPLAIN QUERY PLAN` has been run yet.
+6. **Index audit (Stage 7):** done 2026-11-21. No query scanned the `ledger_entry` table itself; two
+   index changes (covering `operation_id` index, `occurred_at` index) in schema v4. The remaining
+   slow cases are query-shape follow-ups, see [indexes-2026-11-21.md](indexes-2026-11-21.md).
 7. **Startup and first visits (Stage 8):** there is no baseline profile module. First visits and
    cold start got slightly slower with the Compose bump and Nav 3.
 

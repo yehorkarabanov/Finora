@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "50630fade69b8b7937c0fedc3efa1e37",
+    "identityHash": "284cc9851d8783ad3ecca228fe07450c",
     "entities": [
       {
         "tableName": "currency",
@@ -440,13 +440,25 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_ledger_entry_account_id_occurred_at_amount_minor` ON `${TABLE_NAME}` (`account_id`, `occurred_at`, `amount_minor`)"
           },
           {
-            "name": "index_ledger_entry_operation_id",
+            "name": "index_ledger_entry_operation_id_account_id_currency_code_amount_minor",
             "unique": false,
             "columnNames": [
-              "operation_id"
+              "operation_id",
+              "account_id",
+              "currency_code",
+              "amount_minor"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_ledger_entry_operation_id` ON `${TABLE_NAME}` (`operation_id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ledger_entry_operation_id_account_id_currency_code_amount_minor` ON `${TABLE_NAME}` (`operation_id`, `account_id`, `currency_code`, `amount_minor`)"
+          },
+          {
+            "name": "index_ledger_entry_occurred_at",
+            "unique": false,
+            "columnNames": [
+              "occurred_at"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ledger_entry_occurred_at` ON `${TABLE_NAME}` (`occurred_at`)"
           }
         ],
         "foreignKeys": [
@@ -575,7 +587,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '50630fade69b8b7937c0fedc3efa1e37')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '284cc9851d8783ad3ecca228fe07450c')"
     ]
   }
 }

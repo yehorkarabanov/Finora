@@ -79,5 +79,6 @@ object KnownSchemas {
         1 to "47c8a7411cf5ec364d7f1653929306bc",
         2 to "bc27b988dc1b760155ba97c9020680b8",
         3 to "04921f168acbcd459670725d7c26a468",
+        4 to "ac53589c37c83623dc57104706da2af7",
     )
 }

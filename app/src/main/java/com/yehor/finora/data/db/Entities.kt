@@ -119,6 +119,12 @@ data class OperationEntity(
 /**
  * `occurred_at` is a denormalized copy of the parent operation's `occurred_at`, kept so the
  * covering index can answer balance-over-time queries without a join. It must always match.
+ *
+ * Indexes (v4, `docs/performance/indexes.md`):
+ * - `(account_id, occurred_at, amount_minor)` covers balances and per-account series.
+ * - `(operation_id, account_id, currency_code, amount_minor)` is the FK index and also covers
+ *   every join and `EXISTS` from `operation`, so aggregates never read the table row.
+ * - `(occurred_at)` serves period filters that have no account, such as the accounts overview.
  */
 @Entity(
     tableName = "ledger_entry",
@@ -137,7 +143,8 @@ data class OperationEntity(
     ],
     indices = [
         Index(value = ["account_id", "occurred_at", "amount_minor"]),
-        Index(value = ["operation_id"]),
+        Index(value = ["operation_id", "account_id", "currency_code", "amount_minor"]),
+        Index(value = ["occurred_at"]),
     ],
 )
 data class LedgerEntryEntity(

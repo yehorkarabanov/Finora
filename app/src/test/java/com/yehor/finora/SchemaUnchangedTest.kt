@@ -7,7 +7,8 @@ import java.io.File
 
 /**
  * Ensures each committed Room schema file stays byte-identical to its pinned copy.
- * `1.json` is the frozen baseline and never changes again; `2.json` adds `exchange_rate`.
+ * `1.json` is the frozen baseline and never changes again; `2.json` adds `exchange_rate`;
+ * `4.json` changes `ledger_entry` indexes only.
  */
 class SchemaUnchangedTest {
 
@@ -45,6 +46,9 @@ class SchemaUnchangedTest {
 
     @Test
     fun schemaV3IsByteIdentical() = assertIdentical(3)
+
+    @Test
+    fun schemaV4IsByteIdentical() = assertIdentical(4)
 
     @Test
     fun exchangeRateIsTheOnlyRateTable() {

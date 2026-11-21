@@ -11,6 +11,7 @@ import com.yehor.finora.data.db.AccountEntity
 import com.yehor.finora.data.db.CategoryEntity
 import com.yehor.finora.data.db.CurrencyEntity
 import com.yehor.finora.data.db.LedgerEntryEntity
+import com.yehor.finora.data.db.MIGRATION_3_4
 import com.yehor.finora.data.db.OperationEntity
 import com.yehor.finora.data.db.OperationTagEntity
 import com.yehor.finora.data.db.TagEntity
@@ -44,9 +45,13 @@ data class ScratchAppSettingEntity(
 )
 abstract class ScratchDatabase : RoomDatabase()
 
-/** Applied only by the scratch migration test through `MigrationTestHelper`. */
+/**
+ * Applied only by the scratch migration test through `MigrationTestHelper`. The scratch entities are
+ * the live production ones, so the production `ledger_entry` index change (v4) is replayed here too.
+ */
 object ScratchMigration_1_2 : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE app_setting ADD COLUMN note TEXT")
+        MIGRATION_3_4.migrate(db)
     }
 }
