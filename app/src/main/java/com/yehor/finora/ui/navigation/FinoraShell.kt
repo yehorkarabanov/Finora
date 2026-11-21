@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -35,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FabScroll
@@ -127,7 +127,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
             }
 
             // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
-            SnackbarHost(
+            FinoraSnackbarHost(
                 snackbarHostState,
                 Modifier
                     .align(Alignment.BottomCenter)

@@ -25,7 +25,5 @@ performance issue, especially when switching screens (dashboard -> transactions)
 
 try https://github.com/emilkowalski/skills
 
-undo for categories is theme swaped, should be fixed
-
 in transaction amount input I cannot change number in the middle, maybe lets use the default android
 number only keyboard

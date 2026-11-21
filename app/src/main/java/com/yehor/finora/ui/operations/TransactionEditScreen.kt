@@ -4,7 +4,6 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -12,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -88,7 +88,7 @@ internal fun ScaffoldedEditor(
             onDelete = controller::requestDelete,
         )
     }
-    val overlay: @Composable () -> Unit = { SnackbarHost(controller.snackbarHostState) }
+    val overlay: @Composable () -> Unit = { FinoraSnackbarHost(controller.snackbarHostState) }
 
     if (controller.isTransfer) {
         val transferState = controller.transferState

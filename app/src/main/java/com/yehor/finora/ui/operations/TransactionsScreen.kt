@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,6 +37,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -164,9 +164,10 @@ fun TransactionsScreen(
             onBack = onBack,
         )
         // Above the shell FAB (drawn over this screen), so the message never hides under it.
-        SnackbarHost(snackbarHostState, Modifier
-            .align(Alignment.BottomCenter)
-            .padding(bottom = ShellFabClearance))
+        FinoraSnackbarHost(
+            snackbarHostState, Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = ShellFabClearance))
     }
 
     if (categorySheetOpen) {

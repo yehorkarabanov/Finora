@@ -19,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -60,7 +60,7 @@ internal fun DataContent(
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = { FinoraSnackbarHost(snackbarHostState) },
         topBar = { OrganizeTopBar(stringResource(R.string.data_title), onBack) },
     ) { padding ->
         Column(
@@ -157,7 +157,9 @@ private fun DataActionRow(icon: ImageVector, title: String, enabled: Boolean, on
         title = title,
         subtitle = null,
         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = Modifier.heightIn(min = 64.dp).alpha(if (enabled) 1f else 0.38f),
+        modifier = Modifier
+            .heightIn(min = 64.dp)
+            .alpha(if (enabled) 1f else 0.38f),
         onClick = if (enabled) onClick else null,
     )
 }
@@ -166,7 +168,9 @@ private fun DataActionRow(icon: ImageVector, title: String, enabled: Boolean, on
 private fun DataStatus(content: @Composable RowScope.() -> Unit) {
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

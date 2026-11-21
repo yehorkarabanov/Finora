@@ -5,14 +5,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.ui.Alignment
-import com.yehor.finora.designsystem.component.sheet.DetailsSheet
-import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -21,16 +18,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -42,14 +41,15 @@ import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
+import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsContent
+import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import com.yehor.finora.designsystem.icon.AppIcons
-import java.time.LocalDate
-import java.time.YearMonth
-import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
+import java.time.LocalDate
+import java.time.YearMonth
 
 /**
  * Gallery of every design-system component, light and dark. Later tasks append their
@@ -71,6 +71,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         ListSection()
         NavigationSection()
         SheetsSection()
+        SnackbarSection()
     }
 }
 
@@ -150,18 +151,26 @@ private fun ChartsSection(modifier: Modifier = Modifier) {
             selectedIndex = selected,
             onSelect = { selected = it },
             label = { "Day ${it + 1} · ${runningNet[it]}" },
-            modifier = Modifier.fillMaxWidth().height(160.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(160.dp),
         )
         ChartCaption("Monthly net")
-        WaveChart(monthlyNet, label = { "" }, modifier = Modifier.fillMaxWidth().height(140.dp))
+        WaveChart(monthlyNet, label = { "" }, modifier = Modifier
+            .fillMaxWidth()
+            .height(140.dp))
         ChartCaption("Flat")
-        WaveChart(listOf(5L, 5L, 5L, 5L), label = { "" }, modifier = Modifier.fillMaxWidth().height(80.dp))
+        WaveChart(listOf(5L, 5L, 5L, 5L), label = { "" }, modifier = Modifier
+            .fillMaxWidth()
+            .height(80.dp))
         ChartCaption("Compare")
         WaveChart(
             values = runningNet.map { it + 400L },
             compare = compare,
             label = { "" },
-            modifier = Modifier.fillMaxWidth().height(120.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(120.dp),
         )
         ChartCaption("Sparkline")
         WaveChart(
@@ -169,7 +178,9 @@ private fun ChartsSection(modifier: Modifier = Modifier) {
             sparkline = true,
             color = finance.expense,
             label = { "" },
-            modifier = Modifier.fillMaxWidth().height(36.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp),
         )
         Text("Split bar", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SplitBar(listOf(5f to finance.income, 3f to finance.expense, 2f to scheme.primary))
@@ -217,11 +228,17 @@ private fun GrainSection(modifier: Modifier = Modifier) {
         Text("Grain", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.fillMaxWidth().height(96.dp).background(gradient, shape))
+                Box(Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .background(gradient, shape))
                 Text("Plain", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Box(Modifier.fillMaxWidth().height(96.dp).grainyBackground(gradient, shape))
+                Box(Modifier
+                    .fillMaxWidth()
+                    .height(96.dp)
+                    .grainyBackground(gradient, shape))
                 Text("Grain", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             }
         }
@@ -269,13 +286,19 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Navigation", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         FinoraNavBar(items, selected, { selected = it }, Modifier.padding(horizontal = 0.dp))
-        Box(Modifier.fillMaxWidth().height(80.dp)) {
+        Box(Modifier
+            .fillMaxWidth()
+            .height(80.dp)) {
             AddFab(FabMode.EXTENDED, expanded = false, onToggle = {}, label = "Add", speedDial = dial)
         }
-        Box(Modifier.fillMaxWidth().height(80.dp)) {
+        Box(Modifier
+            .fillMaxWidth()
+            .height(80.dp)) {
             AddFab(FabMode.COLLAPSED, expanded = false, onToggle = {}, label = "Add", speedDial = dial)
         }
-        Box(Modifier.fillMaxWidth().height(320.dp)) {
+        Box(Modifier
+            .fillMaxWidth()
+            .height(320.dp)) {
             AddFab(FabMode.COLLAPSED, expanded = true, onToggle = {}, label = "Add", speedDial = dial)
         }
         Text("Range wheels", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -301,7 +324,9 @@ private fun SheetsSection(modifier: Modifier = Modifier) {
             maxHeight = 420.dp,
             scroll = rememberScrollState(),
             header = {
-                Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Details",
                         style = MaterialTheme.typography.titleLarge,
@@ -331,7 +356,9 @@ private fun SheetsSection(modifier: Modifier = Modifier) {
             }
         }
         Text("Sheet scrim", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Box(Modifier.fillMaxWidth().height(120.dp)) {
+        Box(Modifier
+            .fillMaxWidth()
+            .height(120.dp)) {
             GroupedCard(Modifier.align(Alignment.Center)) {
                 ListRow(
                     icon = { RoundIcon(AppIcons.Receipt, finance.expense) },
@@ -346,10 +373,23 @@ private fun SheetsSection(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 2700)
+@Composable
+private fun SnackbarSection(modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            "Snackbar",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        FinoraSnackbar(message = "Filters reset", actionLabel = "Undo", onAction = {})
+        FinoraSnackbar(message = "Transaction saved", actionLabel = null, onAction = {})
+    }
+}
+
+@Preview(name = "Catalog light", showBackground = true, heightDp = 2900)
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 2700)
+@Preview(name = "Catalog dark", showBackground = true, heightDp = 2900)
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }

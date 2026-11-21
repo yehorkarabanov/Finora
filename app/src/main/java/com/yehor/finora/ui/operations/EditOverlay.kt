@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -41,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -180,7 +180,12 @@ internal fun EditOverlay(
             } else {
                 ExpenseIncomeOverlay(controller, expenseActions, actions, onNavigateCreateCategory, onOpenSchedule)
             }
-            SnackbarHost(controller.snackbarHostState, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+            FinoraSnackbarHost(
+                controller.snackbarHostState,
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+            )
         }
     }
 
@@ -331,8 +336,16 @@ private fun AnimatedVisibilityScope.OverlayStages(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .animateEnterExit(
-                        enter = if (reduceMotion) fadeIn(tween(150)) else slideInVertically(tween(380)) { it },
-                        exit = if (reduceMotion) ExitTransition.None else slideOutVertically(tween(300)) { it },
+                        enter = if (reduceMotion) fadeIn(tween(150)) else slideInVertically(
+                            tween(
+                                380
+                            )
+                        ) { it },
+                        exit = if (reduceMotion) ExitTransition.None else slideOutVertically(
+                            tween(
+                                300
+                            )
+                        ) { it },
                     ),
                 content = body,
             )
