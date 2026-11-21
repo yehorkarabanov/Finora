@@ -228,10 +228,11 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
         },
         body = { ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule) },
         keypadScreen = {
+            val caret = rememberAmountCaret()
             KeypadScreen(
                 topBar = overlay.topBar,
-                amount = { layout -> ExpenseIncomeAmount(state, layout, onAccountClick = { pickers.account = true }) },
-                keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout) },
+                amount = { layout -> ExpenseIncomeAmount(state, layout, caret, onAccountClick = { pickers.account = true }) },
+                keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret) },
                 ctaLabel = ctaLabel,
                 ctaEnabled = state.canSave,
                 onCta = controller::save,
@@ -286,10 +287,14 @@ private fun AnimatedVisibilityScope.TransferOverlay(
             )
         },
         keypadScreen = {
+            // One caret per side: switching sides starts at the end of the other amount.
+            val caret = rememberAmountCaret(target)
             KeypadScreen(
                 topBar = overlay.topBar,
-                amount = { layout -> TransferAmount(state, target, onTargetChange, layout, onAccountClick = { pickers.side = it }) },
-                keypad = { layout -> TransferKeypad(state, target, actions, layout) },
+                amount = { layout ->
+                    TransferAmount(state, target, onTargetChange, layout, caret, onAccountClick = { pickers.side = it })
+                },
+                keypad = { layout -> TransferKeypad(state, target, actions, layout, caret) },
                 ctaLabel = transferCtaLabel(TransferFormLogic.blocker(state.errors)),
                 ctaEnabled = state.canSave,
                 onCta = controller::save,

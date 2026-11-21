@@ -168,7 +168,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             FormCtaBar(
                 label = recurringCtaLabel(
                     cta = cta,
-                    amountSuffix = form.amountText.takeIf { it.isNotEmpty() }?.let { currency.symbol + formattedAmount },
+                    amountSuffix = form.amountText.takeIf { it.isNotEmpty() }?.let { "$formattedAmount ${currency.symbol}" },
                 ),
                 enabled = cta is RecurringCta.Ready,
                 onClick = callbacks.onSave,

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -31,12 +32,14 @@ fun AmountText(
     color: Color,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
+    /** The text layout, e.g. to place a caret; only reliable with `animate = false` (a roll lays out two values). */
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     // Text resolves an unspecified colour from the style, then LocalContentColor; the fraction tint needs the real one.
     val tint = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
     val reduce = rememberReduceMotion()
     if (!animate || reduce) {
-        Text(styledAmount(text, style, tint), style = style, color = color, maxLines = 1, modifier = modifier)
+        Text(styledAmount(text, style, tint), style = style, color = color, maxLines = 1, modifier = modifier, onTextLayout = onTextLayout)
         return
     }
     AnimatedContent(
@@ -51,7 +54,7 @@ fun AmountText(
         },
         label = "amount",
     ) { value ->
-        Text(styledAmount(value, style, tint), style = style, color = color, maxLines = 1)
+        Text(styledAmount(value, style, tint), style = style, color = color, maxLines = 1, onTextLayout = onTextLayout)
     }
 }
 

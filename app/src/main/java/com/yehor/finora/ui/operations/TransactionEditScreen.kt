@@ -171,14 +171,15 @@ internal fun ExpenseIncomeEditor(
     overlay: @Composable () -> Unit = {},
 ) {
     val pickers = rememberExpenseIncomePickerState()
+    val caret = rememberAmountCaret()
     val ctaLabel = expenseIncomeCtaLabel(state)
 
     EditorScaffold(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
-        amount = { layout -> ExpenseIncomeAmount(state, layout, onAccountClick = { pickers.account = true }) },
-        keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout) },
+        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, onAccountClick = { pickers.account = true }) },
+        keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret) },
         shelfKindLabel = expenseIncomeKindLabel(state),
         shelfScroll = shelfScroll,
         shelfContent = {
@@ -214,7 +215,12 @@ internal fun expenseIncomeAmountError(state: TransactionEditUiState): String? = 
 
 /** The keypad screen's amount block of an Expense / Income: the big amount, its error and the account pill. */
 @Composable
-internal fun ExpenseIncomeAmount(state: TransactionEditUiState, layout: EditorLayout, onAccountClick: () -> Unit) {
+internal fun ExpenseIncomeAmount(
+    state: TransactionEditUiState,
+    layout: EditorLayout,
+    caret: AmountCaret,
+    onAccountClick: () -> Unit,
+) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val selectedAccount = state.selectedAccount
     val amountError = expenseIncomeAmountError(state)
@@ -225,6 +231,7 @@ internal fun ExpenseIncomeAmount(state: TransactionEditUiState, layout: EditorLa
         symbols = symbols,
         isError = amountError != null,
         maxFontSize = layout.amountMaxFontSize,
+        caret = caret,
     )
     if (amountError != null) {
         Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -234,14 +241,19 @@ internal fun ExpenseIncomeAmount(state: TransactionEditUiState, layout: EditorLa
 
 /** Quick amounts (when they fit) and the number pad of an Expense / Income. */
 @Composable
-internal fun ExpenseIncomeKeypad(state: TransactionEditUiState, onAmountChange: (String) -> Unit, layout: EditorLayout) {
+internal fun ExpenseIncomeKeypad(
+    state: TransactionEditUiState,
+    onAmountChange: (String) -> Unit,
+    layout: EditorLayout,
+    caret: AmountCaret,
+) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val currency = state.currency
     if (layout.showQuickAmounts) QuickAmountRow(state.amountText, currency.symbol, onAmountChange)
     NumberPad(
         decimalLabel = symbols.decimalSeparator.toString(),
         decimalEnabled = currency.scale > 0,
-        onKey = { onAmountChange(AmountKeypad.applyKey(state.amountText, it, currency.scale)) },
+        onKey = { onAmountChange(caret.applyKey(state.amountText, it, currency.scale)) },
         onClear = { onAmountChange("") },
         keyHeight = layout.keyHeight,
     )

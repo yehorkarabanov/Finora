@@ -21,10 +21,10 @@ import com.yehor.finora.domain.operation.TransactionDateTime
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.SingleDateDialog
 import com.yehor.finora.ui.operations.AccountPill
-import com.yehor.finora.ui.operations.AmountKeypad
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.NumberPad
 import com.yehor.finora.ui.operations.QuickAmountRow
+import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
 import java.time.Instant
 import java.time.LocalDate
@@ -69,6 +69,7 @@ internal fun FormAmountSection(
     onAccountClick: () -> Unit,
     onAmountChange: (String) -> Unit,
 ) {
+    val caret = rememberAmountCaret()
     Column(
         Modifier.padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -80,6 +81,7 @@ internal fun FormAmountSection(
             currencySymbol = currencySymbol,
             symbols = symbols,
             isError = errorText != null,
+            caret = caret,
         )
         if (errorText != null) {
             Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -96,7 +98,7 @@ internal fun FormAmountSection(
         NumberPad(
             decimalLabel = symbols.decimalSeparator.toString(),
             decimalEnabled = currencyScale > 0,
-            onKey = { onAmountChange(AmountKeypad.applyKey(amountText, it, currencyScale)) },
+            onKey = { onAmountChange(caret.applyKey(amountText, it, currencyScale)) },
             onClear = { onAmountChange("") },
         )
     }

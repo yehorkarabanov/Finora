@@ -18,8 +18,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -51,30 +58,86 @@ object AmountKeypad {
     /** Integer digits accepted from the keypad; larger amounts are out of range anyway. */
     const val MAX_INTEGER_DIGITS = 12
 
+    /** The text after a key press and the caret (a raw index into [text]) after it. */
+    data class Edit(val text: String, val caret: Int)
+
+    /** Applies one key press at the end of [current]; see the caret overload. */
+    fun applyKey(current: String, key: String, scale: Int): String =
+        applyKey(current, current.length, key, scale).text
+
     /**
-     * Applies one key press. Keys that would make the text invalid for a currency with [scale]
-     * fraction digits are ignored instead of producing an error state.
+     * Applies one key press at [caret] (a raw index into [current], clamped). Digits and the decimal
+     * key insert at the caret, backspace deletes the character before it. A key that would make the
+     * text invalid for a currency with [scale] fraction digits is ignored (text and caret unchanged)
+     * instead of producing an error state.
      */
-    fun applyKey(current: String, key: String, scale: Int): String {
-        val dot = current.indexOf('.')
+    fun applyKey(current: String, caret: Int, key: String, scale: Int): Edit {
+        val at = caret.coerceIn(0, current.length)
+        val unchanged = Edit(current, at)
         return when (key) {
-            BACKSPACE -> current.dropLast(1)
-            DECIMAL -> when {
-                scale <= 0 || dot >= 0 -> current
-                current.isEmpty() -> "0."
-                else -> "$current."
-            }
-            else -> {
-                if (key.length != 1 || !key[0].isDigit()) return current
-                when {
-                    dot >= 0 && current.length - dot - 1 >= scale -> current
-                    current == "0" -> key
-                    dot < 0 && current.length >= MAX_INTEGER_DIGITS -> current
-                    else -> current + key
-                }
-            }
+            BACKSPACE -> backspace(current, at) ?: unchanged
+            DECIMAL -> decimal(current, at, scale) ?: unchanged
+            else -> if (key.length == 1 && key[0].isDigit()) digit(current, at, key[0], scale) ?: unchanged else unchanged
         }
     }
+
+    private fun backspace(current: String, at: Int): Edit? {
+        if (at == 0) return null
+        val joined = current.removeRange(at - 1, at)
+        // A deleted separator or leading digit can expose zeros in front ("105" → "05"): drop them.
+        val integerEnd = joined.indexOf('.').let { if (it >= 0) it else joined.length }
+        var zeros = 0
+        while (zeros < integerEnd - 1 && joined[zeros] == '0') zeros++
+        val text = joined.substring(zeros)
+        // Deleting the only integer digit in front of the separator would leave ".5".
+        if (text.startsWith('.')) return null
+        return Edit(text, (at - 1 - zeros).coerceAtLeast(0)).takeIf { isValid(it.text, Int.MAX_VALUE) }
+    }
+
+    private fun decimal(current: String, at: Int, scale: Int): Edit? {
+        if (scale <= 0 || '.' in current) return null
+        if (current.length - at > scale) return null
+        // In front of every digit the integer part becomes "0".
+        return if (at == 0) Edit("0.$current", 2) else Edit(current.substring(0, at) + "." + current.substring(at), at + 1)
+    }
+
+    private fun digit(current: String, at: Int, key: Char, scale: Int): Edit? {
+        val dot = current.indexOf('.')
+        val integer = if (dot >= 0) current.substring(0, dot) else current
+        // A lone leading "0" is replaced by the digit typed right after it.
+        if (integer == "0" && at == 1) return Edit(key + current.substring(1), 1)
+        val text = current.substring(0, at) + key + current.substring(at)
+        return Edit(text, at + 1).takeIf { isValid(text, scale) }
+    }
+
+    /** Separator count, fraction length, integer length and no leading zero ("05"). */
+    private fun isValid(text: String, scale: Int): Boolean {
+        val dot = text.indexOf('.')
+        if (dot >= 0 && text.indexOf('.', dot + 1) >= 0) return false
+        val integer = if (dot >= 0) text.substring(0, dot) else text
+        if (dot >= 0 && text.length - dot - 1 > scale) return false
+        if (integer.length > MAX_INTEGER_DIGITS) return false
+        return !(integer.length > 1 && integer[0] == '0')
+    }
+
+    /**
+     * Maps a raw caret index in [text] to an offset in [format]'s output. A caret on a group boundary
+     * sits right after the digit before it (before the grouping separator); an empty integer part is
+     * shown as "0", so its caret sits after that zero. The formatted number is a prefix of the shown
+     * amount (the currency symbol follows it), so the offset is valid in the full amount too.
+     */
+    fun rawToDisplay(text: String, caret: Int): Int {
+        val at = caret.coerceIn(0, text.length)
+        val dot = text.indexOf('.')
+        val n = if (dot >= 0) dot else text.length
+        // Grouping separators before integer position i sit at boundaries p in 1 until i with (n - p) % 3 == 0.
+        fun integerOffset(i: Int): Int = if (n == 0) 1 else i + (1 until i).count { (n - it) % 3 == 0 }
+        return if (at <= n) integerOffset(at) else integerOffset(n) + (at - n)
+    }
+
+    /** Maps an offset in [format]'s output (or past it, e.g. on the currency symbol) to the raw caret before it. */
+    fun displayToRaw(text: String, offset: Int): Int =
+        (text.length downTo 0).firstOrNull { rawToDisplay(text, it) <= offset } ?: 0
 
     /** Adds a whole [increment] to the current amount, keeping whatever fraction was typed. */
     fun add(current: String, increment: Int): String {
@@ -100,6 +163,53 @@ object AmountKeypad {
         return if (fraction == null) grouped else "$grouped$decimalSeparator$fraction"
     }
 }
+
+/**
+ * Where the keypad edits the amount: a raw index into the amount text. The caret belongs to the text it was
+ * last placed or edited for; when the amount changes from outside the keypad (quick amounts, clear, prefill,
+ * currency change) it falls back to the end. Shared by the big amount (tap to place) and the [NumberPad].
+ */
+@Stable
+internal class AmountCaret private constructor(text: String?, index: Int, shown: Boolean) {
+    private var text by mutableStateOf(text)
+    private var index by mutableIntStateOf(index)
+
+    /** True once the user has placed the caret by tapping the amount; only then is it drawn. */
+    var shown by mutableStateOf(shown)
+        private set
+
+    /** The caret in [current]: where it was left if [current] is the text it belongs to, otherwise the end. */
+    fun indexIn(current: String): Int = if (current == text) index.coerceIn(0, current.length) else current.length
+
+    /** Applies [key] at the caret and returns the new text; the caret moves with the edit. */
+    fun applyKey(current: String, key: String, scale: Int): String {
+        val edit = AmountKeypad.applyKey(current, indexIn(current), key, scale)
+        text = edit.text
+        index = edit.caret
+        return edit.text
+    }
+
+    /** Puts the caret at raw index [raw] of [current] (a tap on the amount) and shows it. */
+    fun place(current: String, raw: Int) {
+        text = current
+        index = raw.coerceIn(0, current.length)
+        shown = true
+    }
+
+    companion object {
+        fun initial() = AmountCaret(null, 0, false)
+
+        val Saver: Saver<AmountCaret, Any> = listSaver(
+            save = { listOf(it.text ?: "", it.text != null, it.index, it.shown) },
+            restore = { AmountCaret((it[0] as String).takeIf { _ -> it[1] as Boolean }, it[2] as Int, it[3] as Boolean) },
+        )
+    }
+}
+
+/** A saved [AmountCaret]; a change of [inputs] (e.g. the transfer side being edited) starts a fresh one at the end. */
+@Composable
+internal fun rememberAmountCaret(vararg inputs: Any?): AmountCaret =
+    rememberSaveable(*inputs, saver = AmountCaret.Saver) { AmountCaret.initial() }
 
 private val DefaultKeyHeight = 58.dp
 

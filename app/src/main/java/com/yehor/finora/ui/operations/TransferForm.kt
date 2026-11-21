@@ -83,7 +83,7 @@ internal fun TransferEditUiState.sentCurrency(): Currency = sourceAccount?.curre
 internal fun TransferEditUiState.receivedCurrency(): Currency = destAccount?.currency ?: fallbackCurrency(this)
 
 internal fun transferAmountDisplay(text: String, currency: Currency, symbols: DecimalFormatSymbols): String =
-    currency.symbol + AmountKeypad.format(text, symbols.groupingSeparator, symbols.decimalSeparator)
+    AmountKeypad.format(text, symbols.groupingSeparator, symbols.decimalSeparator) + " " + currency.symbol
 
 /** The amount error of one side, or null; the overflow flag belongs to the side being edited. */
 @Composable
@@ -124,15 +124,17 @@ internal fun TransferEditor(
     overlay: @Composable () -> Unit = {},
 ) {
     val pickers = rememberTransferPickerState()
+    // One caret per side: switching sides starts at the end of the other amount.
+    val caret = rememberAmountCaret(target)
 
     EditorScaffold(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
         amount = { layout ->
-            TransferAmount(state, target, onTargetChange, layout, onAccountClick = { pickers.side = it })
+            TransferAmount(state, target, onTargetChange, layout, caret, onAccountClick = { pickers.side = it })
         },
-        keypad = { layout -> TransferKeypad(state, target, actions, layout) },
+        keypad = { layout -> TransferKeypad(state, target, actions, layout, caret) },
         shelfKindLabel = stringResource(R.string.transaction_kind_transfer),
         shelfScroll = shelfScroll,
         shelfContent = {
@@ -163,6 +165,7 @@ internal fun TransferAmount(
     target: TransferTarget,
     onTargetChange: (TransferTarget) -> Unit,
     layout: EditorLayout,
+    caret: AmountCaret,
     onAccountClick: (AccountSide) -> Unit,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
@@ -185,6 +188,7 @@ internal fun TransferAmount(
         isError = activeError != null,
         label = if (editingSent) null else theyReceive,
         maxFontSize = layout.amountMaxFontSize,
+        caret = caret,
     )
     if (activeError != null) {
         Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -211,7 +215,13 @@ internal fun TransferAmount(
 
 /** Quick amounts (when they fit) and the number pad for the amount [target] edits. */
 @Composable
-internal fun TransferKeypad(state: TransferEditUiState, target: TransferTarget, actions: TransferFormActions, layout: EditorLayout) {
+internal fun TransferKeypad(
+    state: TransferEditUiState,
+    target: TransferTarget,
+    actions: TransferFormActions,
+    layout: EditorLayout,
+    caret: AmountCaret,
+) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val editingSent = target == TransferTarget.SENT
     val activeCurrency = if (editingSent) state.sentCurrency() else state.receivedCurrency()
@@ -221,7 +231,7 @@ internal fun TransferKeypad(state: TransferEditUiState, target: TransferTarget, 
     NumberPad(
         decimalLabel = symbols.decimalSeparator.toString(),
         decimalEnabled = activeCurrency.scale > 0,
-        onKey = { onActiveChange(AmountKeypad.applyKey(activeText, it, activeCurrency.scale)) },
+        onKey = { onActiveChange(caret.applyKey(activeText, it, activeCurrency.scale)) },
         onClear = { onActiveChange("") },
         keyHeight = layout.keyHeight,
     )

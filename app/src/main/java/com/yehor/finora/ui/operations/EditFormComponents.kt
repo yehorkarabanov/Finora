@@ -3,6 +3,7 @@ package com.yehor.finora.ui.operations
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,17 +34,23 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -51,6 +58,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -66,6 +74,7 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -82,6 +91,7 @@ import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.ui.common.PendingTagChip
 import com.yehor.finora.ui.common.TagPicker
 import com.yehor.finora.ui.common.rememberTimeFormatter
+import kotlinx.coroutines.delay
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
@@ -183,8 +193,9 @@ private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
 }
 
 /**
- * The huge amount: a muted sign, the symbol and the typed number with its decimals dimmed.
- * [label] is an optional caption above it (the transfer's "They receive").
+ * The huge amount: a muted sign, the typed number with its decimals dimmed, then the symbol ("−1 234.50 $").
+ * [label] is an optional caption above it (the transfer's "They receive"). With a [caret] (the keypad screen),
+ * tapping the number places the keypad's caret at the nearest character boundary and draws it there.
  */
 @Composable
 internal fun EditorAmount(
@@ -195,9 +206,11 @@ internal fun EditorAmount(
     isError: Boolean,
     label: String? = null,
     maxFontSize: TextUnit = 56.sp,
+    caret: AmountCaret? = null,
 ) {
-    val formatted = currencySymbol + AmountKeypad.format(amountText, symbols.groupingSeparator, symbols.decimalSeparator)
-    val size = amountFontSize(sign.length + formatted.length, maxFontSize)
+    val number = AmountKeypad.format(amountText, symbols.groupingSeparator, symbols.decimalSeparator)
+    val formatted = "$number $currencySymbol"
+    val size = amountFontSize(sign.length + number.length + currencySymbol.length, maxFontSize)
     val style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = size * 1.1f)
     val color = when {
         isError -> MaterialTheme.colorScheme.error
@@ -213,10 +226,70 @@ internal fun EditorAmount(
             modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
             if (sign.isNotEmpty()) Text(sign, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            AmountText(formatted, style = style, color = color, animate = false)
+            if (caret == null) {
+                AmountText(formatted, style = style, color = color, animate = false)
+            } else {
+                var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+                AmountText(
+                    formatted,
+                    style = style,
+                    color = color,
+                    animate = false,
+                    onTextLayout = { layout = it },
+                    modifier = Modifier.amountCaret(caret, amountText, number.length) { layout },
+                )
+            }
         }
     }
 }
+
+/**
+ * Tap-to-place and drawing of the keypad [caret] on the amount's text. Offsets of the laid-out text are
+ * display offsets; [AmountKeypad.displayToRaw] / [AmountKeypad.rawToDisplay] convert them, and a tap on the
+ * symbol (past [numberLength]) lands at the end of the number. The caret is a 2dp primary bar that blinks
+ * (static with reduce motion) and stays solid for a moment after each move.
+ */
+@Composable
+private fun Modifier.amountCaret(
+    caret: AmountCaret,
+    amountText: String,
+    numberLength: Int,
+    layout: () -> TextLayoutResult?,
+): Modifier {
+    val text by rememberUpdatedState(amountText)
+    val length by rememberUpdatedState(numberLength)
+    val displayOffset = AmountKeypad.rawToDisplay(amountText, caret.indexIn(amountText))
+    val reduceMotion = rememberReduceMotion()
+    var visible by remember { mutableStateOf(true) }
+    LaunchedEffect(caret.shown, reduceMotion, displayOffset, amountText) {
+        visible = true
+        if (!caret.shown || reduceMotion) return@LaunchedEffect
+        while (true) {
+            delay(CaretBlinkMillis)
+            visible = !visible
+        }
+    }
+    val color = MaterialTheme.colorScheme.primary
+    return this
+        .pointerInput(caret) {
+            detectTapGestures { position ->
+                val result = layout() ?: return@detectTapGestures
+                val offset = result.getOffsetForPosition(position).coerceAtMost(length)
+                caret.place(text, AmountKeypad.displayToRaw(text, offset))
+            }
+        }
+        .drawWithContent {
+            drawContent()
+            val result = layout()
+            if (!caret.shown || !visible || result == null) return@drawWithContent
+            val rect = result.getCursorRect(displayOffset.coerceIn(0, result.layoutInput.text.length))
+            val width = CaretWidth.toPx()
+            drawRect(color, topLeft = Offset(rect.left - width / 2, rect.top), size = Size(width, rect.height))
+        }
+}
+
+private const val CaretBlinkMillis = 530L
+private val CaretWidth = 2.dp
 
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker. */
 @Composable
@@ -255,7 +328,7 @@ internal fun AccountPill(account: Account?, balance: Money?, symbols: DecimalFor
 internal fun QuickAmountRow(amountText: String, currencySymbol: String, onAmountChange: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(10, 25, 50).forEach { inc ->
-            SmallPill(text = "+$currencySymbol$inc", onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
+            SmallPill(text = "+$inc $currencySymbol", onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
         }
         if (amountText.isNotEmpty()) {
             val clear = stringResource(R.string.transaction_form_clear_amount)
@@ -714,10 +787,10 @@ internal fun shortDateLabel(date: LocalDate, today: LocalDate): String = when (d
     else -> date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
 }
 
-/** Money with the symbol in front and locale digit grouping, matching the amount hero. */
+/** Money with locale digit grouping and the symbol after it ("−1 234.50 $"), matching the amount hero. */
 internal fun formatMoney(money: Money, symbols: DecimalFormatSymbols): String {
     val plain = money.toPlainString()
     val negative = plain.startsWith("-")
     val body = AmountKeypad.format(plain.removePrefix("-"), symbols.groupingSeparator, symbols.decimalSeparator)
-    return (if (negative) FORM_MINUS else "") + money.currency.symbol + body
+    return (if (negative) FORM_MINUS else "") + body + " " + money.currency.symbol
 }
