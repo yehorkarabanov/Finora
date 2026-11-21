@@ -73,7 +73,8 @@ Worst frame for each warm switch in debug (ms):
 5. **Statistics revisits still query (8 warm, 21 stale; before Nav 3 it was 14),** and its debug
    revisits are not faster. Nav 3 made the stale return more expensive (14 -> 21).
 6. **Dashboard and Transactions return with 0 SQL even after 7 s hidden.** That contradicts the
-   expectation in measurements.md ("a revisit after more than 5 s still re-queries"). Possibly
+   expectation in the Nav 3 spec, section 9 ("a revisit after more than 5 s still re-queries").
+   Possibly
    their flows are not really stopped while hidden, for example because the entries stay
    `STARTED` under Nav 3. If so, the hidden tabs would keep re-running queries on every DB write.
    **Not verified.** Worth a check before Stage 4.
@@ -84,7 +85,7 @@ Worst frame for each warm switch in debug (ms):
    targets exactly this.
 8. **Cold start is about 30-50 ms slower since Nav 3** on release (335 -> 362-384 ms). On debug
    the change is noise (1.7-1.9 s).
-9. **Idle pulse (idle-pulse.md, check 1): cheap, no action needed.** Statistics renders 183
+9. **Idle pulse: cheap, no action needed.** Statistics renders 183
    frames in 3 s idle at every checkpoint, which is the pulse and is wanted. Each frame costs
    about 1.5 ms of main thread on release (worst 4-6 ms) with 0 janky frames, so there is no
    recompose or layout per frame. The other tabs render 0 idle frames.

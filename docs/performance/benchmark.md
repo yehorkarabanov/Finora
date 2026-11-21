@@ -16,11 +16,11 @@ Everything is written outside the repo, to `..\Finora-bench\` (`wt\`, `apks\`, `
 
 | Overview item                                   | Metric in the report                             | Expected after the fix              |
 |-------------------------------------------------|--------------------------------------------------|-------------------------------------|
-| Root cause 1: tabs rebuilt on every switch      | `warm` worst frame, worst UI, UI total           | warm << first                       |
+| Root cause 1 (fixed): tabs rebuilt on switch    | `warm` worst frame, worst UI, UI total           | warm << first                       |
 | Root cause 2 / Stage 4: repeated queries        | SQL per switch, `warm` and `stale`               | 0 warm (Nav 3), 0 stale (Stage 4)   |
 | Root cause 6 / Review Focus 1: return after 5 s | `stale` switches (StaleMs dwell, default 7 s)    | stale ≈ warm after Stage 4          |
-| Root cause 4: Transactions first composition    | `Dashboard -> Transactions` first / warm rows    | lower worst frame                   |
-| Root cause 5 / idle-pulse.md                    | idle frames in 3 s per tab; Statistics -> X rows | pulse only while Statistics is live |
+| Root cause 4 (fixed): Transactions composition  | `Dashboard -> Transactions` first / warm rows    | lower worst frame                   |
+| Root cause 5 (fixed): idle pulse                | idle frames in 3 s per tab; Statistics -> X rows | pulse only while Statistics is live |
 | Root cause 7 / Stage 8: startup                 | cold start (`am start -W` TotalTime)             | lower with a baseline profile       |
 
 Switch classes:

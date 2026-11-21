@@ -1,13 +1,16 @@
-# Finora: Roadmap and Foundation Design
+# Finora: Foundation Design
 
 Date: 2026-11-03
-Status: Draft for user review
+Status: implemented. Kept as the architecture reference (decisions, schema invariants, backup
+policy, SQLCipher constraints). The 8-sub-project roadmap from the first version is done and was
+removed; section numbers are unchanged because code comments cite them.
 Source of requirements: Personal Finance Tracker Product Specification v1.0 (PRD). Section numbers like "PRD 26.7" refer to it.
 
 ## 1. Scope of this document
 
-1. A roadmap that splits the PRD into 8 sub-projects, each with its own spec → plan → implementation cycle.
-2. A full design for sub-project 1, **Foundation**. Later sub-projects are described only to the depth needed to keep Foundation's decisions compatible with them.
+A full design for the **Foundation**. Later features (accounts, operations, transfers, currency,
+recurring, analytics, import/export) are described only to the depth needed to keep Foundation's
+decisions compatible with them.
 
 Out of scope for v1 (unchanged from PRD 3): accounts/auth, cloud, backend, sync, bank integration, investments, shared accounts, AI advice. Also deferred: budgets, templates, attachments, CSV/JSON import and export, SQLCipher, app lock.
 
@@ -45,19 +48,6 @@ Single Gradle module (`:app`), package `com.yehor.finora`, dependencies pointing
 Rules:
 - Every multi-row write (transfer, category deletion with reassignment, recurring generation, import) runs in one Room transaction.
 - Entity-level invariants that Room cannot express as constraints are enforced in one write path (repositories) and verified by tests (section 6.4).
-
-## 4. Roadmap
-
-1. **Foundation** (this document): build setup, schema, `Money`/`Currency`, migrations, settings, theme, navigation shell, backup exclusion.
-2. **Accounts and categories**: account CRUD and archiving, category tree with direct assignment, aggregation, cycle prevention, opening balance UI.
-3. **Operations and tags**: income and expense entry, history, search and filters, tags with ANY/ALL.
-4. **Transfers**: same- and cross-currency transfers with two independent amounts (sent and received), transfer categories. No schema change or separate fee operation in v1.
-5. **Currency**: NBP provider, rate cache, manual overrides, Display Currency, estimate and outdated markers.
-6. **Recurring**: schedules, pause/skip, missed occurrences, idempotent generation.
-7. **Dashboard and analytics**: period filters, category drill-down, account and tag analytics.
-8. **Data Import / Export**: WAL-safe `.db` export, validated import, confirmation before replace.
-
-Each sub-project below Foundation gets its own spec and plan when it starts.
 
 ## 5. Money and Currency (domain)
 

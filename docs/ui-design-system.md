@@ -1,6 +1,8 @@
 # Finora UI design system: "Obsidian"
 
-The reference for every screen. Dark tokens are the `DESIGN.md` set verbatim (obsidian surfaces, electric-mint accent); light is the tonal counterpart. Both themes ship and are equal. Spec: `docs/superpowers/specs/2026-11-11-obsidian-redesign-design.md`.
+The reference for every screen. Dark tokens (obsidian surfaces, electric-mint accent) live in
+`designsystem/theme/Color.kt`; light is the tonal counterpart. Both themes ship and are equal. The
+original redesign spec and mockups are implemented and removed; this document replaces them.
 
 All reusable visual building blocks live in `app/src/main/java/com/yehor/finora/designsystem/`. Screens (`ui/<feature>/`) compose them and own only feature logic.
 

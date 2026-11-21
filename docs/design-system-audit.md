@@ -74,8 +74,6 @@ Correct today:
   reword the doc or extend the test.
 - **§3 Theme:** "uses the fixed Obsidian schemes". `theme/Theme.kt:25-27` switches to dynamic color
   when `dynamicColor = true`.
-- **§3 intro:** "the `DESIGN.md` set verbatim". There is no `DESIGN.md` at the repo root; the file
-  is `docs/stitch_finora_personal_finance_app/finora/DESIGN.md`. Give the path.
 
 ### A.3 Wrong or incomplete rows in the §4 table
 
