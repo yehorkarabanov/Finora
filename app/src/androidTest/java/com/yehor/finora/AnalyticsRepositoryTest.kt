@@ -374,6 +374,27 @@ class AnalyticsRepositoryTest {
     }
 
     @Test
+    fun groupedBalanceSeriesOverflowBlanksOnlyThatAccount() = runBlocking {
+        val a = account("PLN")
+        val b = account("USD")
+        val cat = category("c", CategoryType.INCOME)
+        val buckets = monthBuckets()
+
+        val opA = transaction(TransactionKind.INCOME, a, 100L, cat, 2_500L)
+        transaction(TransactionKind.INCOME, b, 20_00L, cat, 4_500L)
+        // A second entry that pushes A's SUM past Long.MAX_VALUE; the DAO would refuse it, so insert it raw.
+        db.openHelper.writableDatabase.execSQL(
+            "INSERT INTO ledger_entry (operation_id, account_id, currency_code, amount_minor, occurred_at) " +
+                "VALUES ($opA, $a, 'PLN', ${Long.MAX_VALUE}, 2600)"
+        )
+
+        val grouped = analyticsRepo.observeBalanceSeries(listOf(a, b), buckets).first()
+        assertEquals(emptyList<BalancePoint>(), grouped[a])
+        assertEquals(analyticsRepo.observeBalanceSeries(b, buckets).first(), grouped[b])
+        assertTrue(grouped.getValue(b).isNotEmpty())
+    }
+
+    @Test
     fun groupedBalanceSeriesSkipsMissingAccount() = runBlocking {
         val a = account("PLN")
         val result = analyticsRepo.observeBalanceSeries(listOf(a, 999L), monthBuckets()).first()
