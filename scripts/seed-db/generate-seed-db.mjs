@@ -1,8 +1,8 @@
 // Generates a large, realistic Finora backup database for UI testing.
 //
-//   node scripts/generate-seed-db.mjs [outPath] [years]
+//   node scripts/seed-db/generate-seed-db.mjs [outPath] [years]
 //
-// Defaults: scripts/out/Finora-backup-large.db, 3 years of history. The file matches Room schema
+// Defaults: scripts/seed-db/out/Finora-backup-large.db, 3 years of history. The file matches Room schema
 // version 3 (tables from app/schemas/.../3.json, user_version, room_master_table identity hash), so
 // it can be restored through Settings > Data > Import. Deterministic: same output every run.
 import { DatabaseSync } from 'node:sqlite';
@@ -10,8 +10,8 @@ import { readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const outPath = resolve(process.argv[2] ?? `${root}/scripts/out/Finora-backup-large.db`);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const outPath = resolve(process.argv[2] ?? `${root}/scripts/seed-db/out/Finora-backup-large.db`);
 const YEARS = Number(process.argv[3] ?? 3);
 const SCHEMA = JSON.parse(readFileSync(`${root}/app/schemas/com.yehor.finora.data.db.FinoraDatabase/3.json`, 'utf8')).database;
 

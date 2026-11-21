@@ -67,8 +67,8 @@ dump: the bottom-most node whose text or content-desc is the tab label.
 ## Running it (human)
 
 ```powershell
-# Once. The seed DB lives in scripts/out (git-ignored).
-node scripts/generate-seed-db.mjs
+# Once. The seed DB lives in scripts/seed-db/out (git-ignored).
+node scripts/seed-db/generate-seed-db.mjs
 
 # Start the emulator: Medium_Phone_API_37.0, 1080x2400, 60 Hz. Close Gradle, other emulators and
 # heavy apps. Builds running in parallel distort the numbers.
@@ -106,8 +106,8 @@ Use the Android Studio MCP tools. **Do not** run benchmarks while a Gradle build
    `runInBackground = true`:
    `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-save -no-boot-anim`.
    Then wait for `adb wait-for-device; adb shell getprop sys.boot_completed` to print `1`.
-2. Seed DB: if `scripts/out/Finora-backup-large.db` is missing, run
-   `node scripts/generate-seed-db.mjs`.
+2. Seed DB: if `scripts/seed-db/out/Finora-backup-large.db` is missing, run
+   `node scripts/seed-db/generate-seed-db.mjs`.
 3. Build: `run_shell_command` with
    `powershell -ExecutionPolicy Bypass -File scripts\perf\perf-build.ps1` and
    `runInBackground = true`. Poll with `interact_shell` (`action = "status"`,

@@ -39,7 +39,7 @@ param(
     [int]$ColdStarts = 3,
     [switch]$NoSql,
     [string]$WorkDir = (Join-Path (Split-Path (Split-Path (Split-Path $PSScriptRoot))) 'Finora-bench'),
-    [string]$SeedDb = (Join-Path (Split-Path $PSScriptRoot) 'out\Finora-backup-large.db'),
+    [string]$SeedDb = (Join-Path (Split-Path $PSScriptRoot) 'seed-db\out\Finora-backup-large.db'),
     [string]$Serial
 )
 $ErrorActionPreference = 'Continue'
@@ -59,7 +59,7 @@ $cycle = @('T', 'D', 'A', 'D', 'S', 'D', 'T', 'A', 'S', 'T', 'D')
 # Stale: each switch waits StaleMs on the current tab first, so the destination was hidden > 5 s.
 $stale = @('T', 'D', 'S', 'D', 'A', 'D')
 
-if (-not (Test-Path $SeedDb)) { throw "Seed DB not found: $SeedDb (node scripts/generate-seed-db.mjs)" }
+if (-not (Test-Path $SeedDb)) { throw "Seed DB not found: $SeedDb (node scripts/seed-db/generate-seed-db.mjs)" }
 $seedHash = (Get-FileHash $SeedDb -Algorithm SHA1).Hash.Substring(0, 10)
 
 # ---------------------------------------------------------------- device helpers

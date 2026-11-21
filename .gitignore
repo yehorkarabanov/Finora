@@ -15,5 +15,6 @@
 local.properties
 .superpowers
 
-# Generated test databases (scripts/generate-seed-db.mjs)
+# Generated test databases (scripts/seed-db/generate-seed-db.mjs)
+scripts/seed-db/out/
 scripts/out/

@@ -4,7 +4,7 @@ Method and scripts: [benchmark.md](benchmark.md). The full generated tables are 
 `..\Finora-bench\report.md`, and the raw per-switch data is in `..\Finora-bench\raw\*.jsonl`.
 
 - **Setup:** `Medium_Phone_API_37.0` emulator (x86_64, 1080x2400, 60 Hz) with seed DB `06EE35DA4F`
-  (`scripts/out/Finora-backup-large.db`, 8 accounts, 3 years).
+  (`scripts/seed-db/out/Finora-backup-large.db`, 8 accounts, 3 years).
 - **Runs:** 3 runs per APK. Each run has 3 cold starts, 2 × 11 switches, 6 stale switches (7 s
   dwell) and an idle check, plus one SQL pass. That gives 10 APKs and about 78 min of measuring.
 - **Numbers:** medians unless noted. Launches were checked to be `LaunchState: COLD`.
