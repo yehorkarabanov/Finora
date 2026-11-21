@@ -94,13 +94,15 @@ class AnalyticsRepositoryTest {
         categoryId: Long? = null,
         tagIds: Set<Long> = emptySet()
     ): Long {
+        // TransferRepository.create requires a category, so a test that does not care gets one.
+        val category = categoryId ?: category("Transfer", CategoryType.TRANSFER)
         return transfers.create(
             TransferDraft(
                 sourceAccountId = sourceAccountId,
                 destAccountId = destAccountId,
                 sentAmountMinor = sentAmountMinor,
                 receivedAmountMinor = receivedAmountMinor,
-                categoryId = categoryId,
+                categoryId = category,
                 occurredAt = occurredAt,
                 description = "transfer",
                 tagIds = tagIds,
@@ -113,7 +115,8 @@ class AnalyticsRepositoryTest {
     fun testCoreCorrectness() = runBlocking {
         val pln = account("PLN")
         val usd = account("USD")
-        val eur = account("EUR", AccountStatus.ARCHIVED)
+        // Archived after its expense below: an archived account no longer accepts new operations.
+        val eur = account("EUR")
 
         val food = category("Food", CategoryType.EXPENSE)
         val groceries = category("Groceries", CategoryType.EXPENSE, parentId = food)
@@ -137,6 +140,7 @@ class AnalyticsRepositoryTest {
 
         // 6. Archived account (EUR) expense: -30 EUR at t = 4000
         transaction(TransactionKind.EXPENSE, eur, 30_00L, food, 4000L)
+        db.accountDao().setStatus(eur, AccountStatus.ARCHIVED)
 
         // Let's verify Expense and Income rows never include transfers or opening balances
         val categoryExpenses = analyticsRepo.observeByCategory(TransactionFilter(), Measure.EXPENSE).first()
