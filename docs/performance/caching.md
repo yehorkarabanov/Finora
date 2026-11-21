@@ -138,7 +138,14 @@ with no subscriber), the replay cache keeps its last value until the next subscr
 upstream. Two consequences:
 
 - A new subscriber gets that last value at once, then Room's fresh value right after. It can only
-  differ if something was written while the app was in the background.
-- A one-shot `.first()` taken while the upstream is stopped returns the cached value without
-  querying. The edit forms' account preselection may therefore use a stale archive status. Saving
-  re-validates against the DB, so a stale value can't be stored.
+  differ if something was written while no screen had subscribed for 60 s. That includes the
+  foreground: the upstream also stops after 60 s on a sub-screen with no subscriber (account
+  detail, Settings), and a write there leaves the replay value stale until the next subscriber.
+- In practice some flows never stop. Once Transactions has been visited, its `init` write-back
+  collector on `normalized` (`TransactionsViewModel.kt` ~191) is a permanent subscriber of
+  accounts-with-balance, categories and tags-with-usage for the ViewModel's life.
+  `RateRepository.start` permanently subscribes `displayCurrency` (cheap, allowed).
+- A one-shot `.first()` on a shared flow taken while the upstream is stopped returns the cached
+  value without querying. The edit forms therefore do not use it: their account preselection reads
+  through `AccountRepository.getAccounts()`, a direct DAO read. Saving re-validates against the DB
+  anyway.

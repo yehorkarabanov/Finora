@@ -20,7 +20,7 @@ reversed order); raw lines in `..\Finora-bench\raw-run1\` and `raw\`.
   release-only pass ran `c5-cache` first and `c4-head` last. The frame metrics differ between the
   two passes by more than between the two checkpoints, so frame times are within noise (below).
 
-## SQL statements per switch (SQL pass; identical for debug and release)
+## SQL statements per switch (SQL pass; identical for debug and release except c4-head Dashboard -> Statistics stale, 20 or 21 depending on the run)
 
 Goal reached: **0 statements on every warm and stale revisit of all four tabs.**
 
@@ -73,8 +73,29 @@ regression (warm UI 7 -> 14, stale 6 -> 19); the reversed pass did not reproduce
 
 Debug (pass 1 only, `c4-head` ran first): warm worst / UI / total 52 / 24 / 189 -> 62 / 27 / 260,
 stale 98 / 43 / 288 -> 100 / 73 / 290, first 101 / 38 / 325 -> 224 / 180 / 590, janky w 1.4 -> 4.5.
-Debug was not repeated in reverse order. The release repeat showed order drift of the same size, but
-a small real debug regression on first visits and stale revisits is **not ruled out**.
+Debug, reverse order (pass 2, `c5-cache` first, `c4-head` second; 3 runs, same device):
+
+| Class (worst / UI / total) | Pass | c4-head | c5-cache |
+|---|---|--:|--:|
+| First | 1 (c4 first)  | 101 / 38 / 325 | 224 / 180 / 590 |
+| First | 2 (c5 first)  | 269 / 188 / 755 | 236 / 189 / 580 |
+| Warm  | 1 | 52 / 24 / 189 | 62 / 27 / 260 |
+| Warm  | 2 | 151 / 103 / 468 | 52 / 27 / 282 |
+| Stale | 1 | 98 / 43 / 288 | 100 / 73 / 290 |
+| Stale | 2 | 120 / 71 / 443 | 68 / 46 / 444 |
+| Janky f / w / s | 1 | - / 1.4 / - | - / 4.5 / - |
+| Janky f / w / s | 2 | 30 / 26.8 / 27.4 | 8.2 / 3.3 / 4.6 |
+| Cold start ms | 2 | 2281 | 1979 |
+
+The `c5-cache` numbers are stable across both orders (first-visit UI 180-189, warm UI 27, janky
+warm 3.3-4.5). `c4-head` is not: it was fast when it ran first (first UI 38, warm janky 1.4) and
+slow when it ran second (first UI 188, warm UI 103, janky 26.8, cold start 2281 ms). Whichever APK
+runs second on the emulator gets slower, so the pass-1 "regression" came from run order and
+emulator drift. The reverse pass does not reproduce `c4-head` being faster than `c5-cache` on first
+visits: both land at about 185 ms UI. It also does not show `c5-cache` as slower on warm or stale
+visits (it is faster in that pass). Caveat: the second-slot slowdown of `c4-head` is large (janky
+27 vs 3), so this pass cannot separate a small real difference from drift either. Debug frame
+values are not a reliable comparison on this emulator; the release passes are the ones to trust.
 
 ## Manual check (seeded DB, `c5-cache` debug, emulator)
 
@@ -98,5 +119,7 @@ Screenshots: `.superpowers/sdd/2026-11-21-stage4-shared-flows/t6-*.png` (git-ign
 - Stage 4's done criterion is met: 0 SQL on every tab switch within and after 5 s.
 - Frame times did not change measurably on release; the release freeze was already small
   (see Finding 1 of the earlier report). The win is query load and battery, not frames.
-- Open from this run: whether debug first and stale visits regressed (repeat debug in reverse
-  order if it matters), and pager draw-in and pinch zoom still need a human check.
+- Debug was run in both orders. The first-pass debug slowdown on first and stale visits did not
+  reproduce in reverse order; it follows run order (drift), not the code. A small real debug
+  difference cannot be excluded, but nothing points to one.
+- Open from this run: pager draw-in and pinch zoom still need a human check.

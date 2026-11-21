@@ -45,10 +45,11 @@ Fix order (revised 2026-11-21, see "Order at a glance"):
    Statistics ran 0.)
 3. **Shared repository flows (Stage 4):** done, through `@ApplicationScope` and
    `shareIn(WhileSubscribed(60_000))`.
-4. **Measurements not taken yet:** the re-tap time on a tab already in its default state (expected
-   ~0), and an atrace of a warm Dashboard <-> Transactions switch. Release is signed with the debug
-   key
-   through `signingConfigs.debug` (local builds only).
+4. **Measurements:** the Stage 4 benchmark is taken, see
+   [benchmark-2026-11-21-stage4.md](benchmark-2026-11-21-stage4.md). Not measured: the re-tap time
+   on a tab already in its default state (expected ~0), and an atrace of a warm
+   Dashboard <-> Transactions switch. Release is signed with the debug key through
+   `signingConfigs.debug` (local builds only).
 5. **Nav 3 verification:** done 2026-11-21. Full `connectedDebugAndroidTest` green (152 tests),
    process death on an R8 release build restores screen, tab and history, manual checklist in spec
    section 10.1 passed.
@@ -69,10 +70,8 @@ are fixed and have been removed from this list.
       `FilterScope.normalize`, `SummaryConversion`, Paging `insertSeparators`, `mapToItem`,
       `buildChart`, `ReportBuilder` and `ValuationCardLogic`.
     - Revisit this only if a trace of a first visit points at mapping.
-- **Root cause 6: returning to Dashboard after 5 s or more.** Open, with low measured payoff:
-  Dashboard returns with 0-3 SQL statements and a 19 ms worst frame on release.
-    - `HomeChartPager.kt:133` still starts from `initialValue = null`.
-    - The WaveChart draw-in animation may replay.
+- **Root cause 6: returning to Dashboard after 5 s or more.** Done (a98ab75): the chart is seeded
+  from cache and skips a repeat draw-in. Dashboard returns with 0 SQL statements on release.
 - **Root cause 7: there is no app baseline profile.** Only the libraries' own profiles ship. Open
   (Stage 8).
 
