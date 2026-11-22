@@ -175,3 +175,11 @@ def test_same_day_order():
     base = int(datetime(2024, 9, 6, 12, tzinfo=ZoneInfo("Europe/Warsaw")).timestamp() * 1000)
     assert by["early"].occurred_at == base
     assert [o.source_uid for o in r.operations] == ["early", "late"]
+
+
+def test_removed_tag_linked_by_live_transaction_is_kept():
+    mm = MmData((acc("a"),), CATS, (MmTag("t-rm", "Бедронка", True), MmTag("t-fd", "Фастфуд", True)),
+                (tx("1", cat="c-cafe", tags=["t-rm", "t-fd"]),), (), {})
+    r = transform(mm, FakeRates())
+    assert r.operations[0].category_key == "EXPENSE:Food/Fast Food"
+    assert r.operations[0].tags == ("Biedronka", "Fast Food")

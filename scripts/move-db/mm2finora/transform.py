@@ -180,7 +180,7 @@ def transform(mm: MmData, rates) -> TransformResult:
         names: list[str] = []
         for tu in t.tag_uids:
             tg = tag_by_uid.get(tu)
-            if tg is None or tg.removed:
+            if tg is None:
                 continue
             if tg.name not in m.TAG_RENAMES:
                 if tg.name not in unknown_tags:
