@@ -154,6 +154,19 @@ ACCOUNT_KIND: dict[str, tuple[str, str]] = {
 MERGED_UIDS = frozenset({"60f7c555-c91c-4bb8-acb7-155c2fe72185", "e0ceab9f-96ff-49de-8aae-e82768a3f3a2"})
 MERGED_ACCOUNT = ("Cash in pockets", "PLN", "CASH", "wallet")
 
+# MoneyManager-deleted, empty leftovers: Cash(PLN), Cash(USD), the second My Erste(EUR).
+# The transform fails if any of them has a live row.
+DROPPED_UIDS = frozenset({
+    "2393d9a2-7fc5-499c-ade2-75f6666d2a78",
+    "6f8ab723-5247-4e7e-ac66-40f71ab595b4",
+    "f375dd25-6dec-4e63-935e-71b94daa8a66",
+})
+
+# Same-currency duplicates folded into another account: Privat My(UAH) -> My Privat(UAH).
+ACCOUNT_ALIASES: dict[str, str] = {
+    "8a1c74b2-fa0f-4270-baf0-5b8d5a64dc43": "ad9defee-f01b-4196-866a-9c66cfe6bef2",
+}
+
 # Copy of ui/common/ColorPalette.kt, file order.
 PALETTE: tuple[int, ...] = (
     0xFFDC2626, 0xFFE5533D, 0xFFEA6A0C, 0xFFD97706, 0xFFB7860B, 0xFF779A0B, 0xFF4D9A12,

@@ -46,8 +46,13 @@ def render_report(mm: MmData, result: TransformResult, out_db: Path, removed_cou
     L += ["## Accounts", "", "| MoneyManager | Finora | Currency | Type | Color |", "|---|---|---|---|---|"]
     mm_names = {a.uid: a.title for a in mm.accounts}
     merged_names = ", ".join(sorted(mm_names[u] for u in m.MERGED_UIDS if u in mm_names))
+    folded: dict[str, list[str]] = {}
+    for src_uid, dst_uid in m.ACCOUNT_ALIASES.items():
+        if src_uid in mm_names:
+            folded.setdefault(dst_uid, []).append(mm_names[src_uid])
     for fa in result.accounts:
-        src = merged_names if fa.key == MERGED_KEY else mm_names.get(fa.key, fa.key)
+        src = merged_names if fa.key == MERGED_KEY else ", ".join(
+            [mm_names.get(fa.key, fa.key), *sorted(folded.get(fa.key, []))])
         L.append(f"| {src} | {fa.name} | {fa.currency} | {fa.type} | #{fa.color & 0xFFFFFF:06X} |")
     L.append("")
 
@@ -65,13 +70,22 @@ def render_report(mm: MmData, result: TransformResult, out_db: Path, removed_cou
     L += [f"- {c}" for c in result.conflicts] or ["None."]
     L.append("")
 
-    removed_accts = [a.title for a in mm.accounts if a.removed]
+    dropped = [a.title for a in mm.accounts if a.uid in m.DROPPED_UIDS]
+    L += ["## Dropped accounts (empty)", ""]
+    L += [f"- {t}" for t in dropped] or ["None."]
+    L.append("")
+
+    removed_accts = [a.title for a in mm.accounts if a.removed and a.uid not in m.DROPPED_UIDS]
     L += ["## MoneyManager removed accounts imported as active", ""]
     L += [f"- {t}" for t in removed_accts] or ["None."]
     L.append("")
 
     L += ["## Skipped rows", "",
-          "None skipped other than MoneyManager-deleted (isRemoved=1) rows:", "",
+          "MoneyManager-deleted (isRemoved=1) rows:", "",
           f"- Transactions: {removed_count}",
-          f"- Transfers: {removed_transfers}", ""]
+          f"- Transfers: {removed_transfers}", "",
+          "Uncategorized expenses on investment accounts (money stays in the account):", ""]
+    L += [f"- {t.date.isoformat()} {mm_names.get(t.account_uid, t.account_uid)}: "
+          f"{_money(abs(t.amount_minor))} {t.currency}" for t in result.skipped] or ["None."]
+    L.append("")
     return "\n".join(L)

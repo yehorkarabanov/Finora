@@ -1,6 +1,7 @@
 """Transforms MoneyManager data into the Finora model (accounts, categories, operations)."""
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
@@ -80,6 +81,7 @@ class TransformResult:
     conversions: tuple[Conversion, ...]
     conflicts: list[str]
     category_counts: dict[str, int]
+    skipped: tuple[MmTransaction, ...] = ()
 
 
 def _ms(iso: str) -> int:
@@ -125,7 +127,22 @@ def _is_merged(uid: str) -> bool:
 
 
 def _fkey(uid: str) -> str:
-    return MERGED_KEY if _is_merged(uid) else uid
+    return MERGED_KEY if _is_merged(uid) else m.ACCOUNT_ALIASES.get(uid, uid)
+
+
+_CURRENCY_SUFFIX = re.compile(r"\s*\([A-Z]{3}\)$")
+
+
+def account_name(title: str) -> str:
+    """'My Erste(PLN)' -> 'My Erste'; currency lives in its own field."""
+    return _CURRENCY_SUFFIX.sub("", title).strip() or title
+
+
+def is_skipped(t: MmTransaction, accounts: dict[str, MmAccount]) -> bool:
+    """Uncategorized expenses on investment accounts: they only zeroed the balance in MM."""
+    acc = accounts.get(t.account_uid)
+    return (acc is not None and acc.icon == "investments" and t.type == "Expense"
+            and t.category_uid is None)
 
 
 def conversion_dates(mm: MmData) -> set[date]:
@@ -144,14 +161,19 @@ def conversion_dates(mm: MmData) -> set[date]:
 def _build_accounts(mm: MmData) -> tuple[FAccount, ...]:
     keyed: list[tuple[tuple[int, str], FAccount]] = []
     merged = [a for a in mm.accounts if _is_merged(a.uid)]
+    by_uid = {a.uid: a for a in mm.accounts}
+    for src, dst in m.ACCOUNT_ALIASES.items():
+        if src in by_uid and (dst not in by_uid or by_uid[src].currency != by_uid[dst].currency):
+            raise MappingError(f"Account alias {src} -> {dst}: target missing or currency differs")
     for a in mm.accounts:
-        if _is_merged(a.uid):
+        if _is_merged(a.uid) or a.uid in m.DROPPED_UIDS or a.uid in m.ACCOUNT_ALIASES:
             continue
         if a.icon not in m.ACCOUNT_KIND:
             raise MappingError(f"Account {a.uid} ({a.title}): unknown icon {a.icon!r}")
         type_, icon = m.ACCOUNT_KIND[a.icon]
         keyed.append(((a.position, a.uid), FAccount(
-            a.uid, a.title, a.currency, type_, icon, m.nearest_palette_color(a.color), _ms(a.created))))
+            a.uid, account_name(a.title), a.currency, type_, icon,
+            m.nearest_palette_color(a.color), _ms(a.created))))
     if merged:
         earliest = min(merged, key=lambda a: (a.created, a.uid))
         name, currency, type_, icon = m.MERGED_ACCOUNT
@@ -226,9 +248,19 @@ def transform(mm: MmData, rates) -> TransformResult:
             parts.append("unknown tags: " + ", ".join(unknown_tags))
         raise MappingError("; ".join(parts))
 
+    # --- dropped accounts must be empty ---
+    used = [t.account_uid for t in mm.transactions]
+    used += [u for tr in mm.transfers for u in (tr.from_uid, tr.to_uid)]
+    busy = sorted({mm_acc[u].title if u in mm_acc else u for u in used if u in m.DROPPED_UIDS})
+    if busy:
+        raise MappingError("dropped accounts have live rows: " + ", ".join(busy))
+
     # --- build items ---
+    skipped = tuple(t for t in mm.transactions if is_skipped(t, mm_acc))
     items: list[tuple[date, str, str, object]] = []
     for t in mm.transactions:
+        if is_skipped(t, mm_acc):
+            continue
         items.append((t.date, t.created, t.uid, t))
     for tr in mm.transfers:
         items.append((tr.date, tr.created, tr.uid, tr))
@@ -324,4 +356,4 @@ def transform(mm: MmData, rates) -> TransformResult:
     return TransformResult(
         accounts=accounts, categories=build_categories(), tags=tuple(sorted(tags_used)),
         operations=tuple(ops), conversions=tuple(conversions), conflicts=conflicts,
-        category_counts=counts)
+        category_counts=counts, skipped=skipped)

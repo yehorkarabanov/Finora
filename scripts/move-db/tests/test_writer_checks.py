@@ -87,3 +87,18 @@ def test_write_is_atomic(tmp_path, monkeypatch):
         write_finora_db(result, REPO, out, now_ms=NOW)
     assert out.read_bytes() == before
     assert not out.with_suffix(".tmp").exists()
+
+
+def test_verify_accounts_for_alias_and_skipped(tmp_path):
+    from test_transform import MY_PRIVAT, PRIVAT_MY
+    accounts = (acc(MY_PRIVAT), acc(PRIVAT_MY, pos=1), acc("inv", "PLN", icon="investments", pos=2),
+                acc("pl", "PLN", pos=3))
+    txs = (tx("t1", 300, "UAH", "Income", PRIVAT_MY), tx("t2", 100, "UAH", "Income", MY_PRIVAT),
+           tx("t3", 4000, "PLN", "Expense", "inv"))
+    trs = (tr("x1", "pl", "inv", 4000, "PLN", 4000, "PLN", created="2024-09-06T09:00:00Z"),)
+    mm = MmData(accounts, CATS, TAGS, txs, trs,
+                {MY_PRIVAT: 100, PRIVAT_MY: 300, "inv": 0, "pl": -4000})
+    result = transform(mm, FakeRates())
+    out = tmp_path / "Finora.db"
+    write_finora_db(result, REPO, out, now_ms=NOW)
+    assert verify(out, mm, result) == []

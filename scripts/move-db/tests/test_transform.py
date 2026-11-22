@@ -199,3 +199,49 @@ def test_ms_is_exact_for_microseconds():
 def test_unknown_transaction_type_raises():
     with pytest.raises(MappingError, match=r"1.*Refund"):
         run(txs=[tx("1", type_="Refund")])
+
+
+CASH_PLN = "2393d9a2-7fc5-499c-ade2-75f6666d2a78"
+PRIVAT_MY = "8a1c74b2-fa0f-4270-baf0-5b8d5a64dc43"
+MY_PRIVAT = "ad9defee-f01b-4196-866a-9c66cfe6bef2"
+
+
+def test_account_name_strips_currency_suffix():
+    from mm2finora.transform import account_name
+    assert account_name("My Erste(PLN)") == "My Erste"
+    assert account_name("Parents Cash (USD)") == "Parents Cash"
+    assert account_name("Others(Cash in pockets)") == "Others(Cash in pockets)"
+    assert run([MmAccount("a", "Bank(EUR)", "bank", 0, "EUR", False, 0, "2020-01-01T00:00:00Z")]
+               ).accounts[0].name == "Bank"
+
+
+def test_dropped_account_is_not_imported():
+    r = run([acc("a"), acc(CASH_PLN, removed=True)])
+    assert [a.key for a in r.accounts] == ["a"]
+
+
+def test_dropped_account_with_rows_fails():
+    with pytest.raises(MappingError, match="dropped"):
+        run([acc("a"), acc(CASH_PLN, removed=True)], txs=[tx("1", account=CASH_PLN)])
+
+
+def test_alias_folds_rows_into_target():
+    r = run([acc(MY_PRIVAT), acc(PRIVAT_MY, pos=1), acc("a", pos=2)],
+            txs=[tx("1", account=PRIVAT_MY)],
+            trs=[tr("x", "a", PRIVAT_MY, 500, "UAH", 500, "UAH", created="2024-09-06T11:00:00Z")])
+    assert [a.key for a in r.accounts] == [MY_PRIVAT, "a"]
+    assert {e.account_key for op in r.operations for e in op.entries} == {MY_PRIVAT, "a"}
+
+
+def test_alias_currency_mismatch_fails():
+    with pytest.raises(MappingError, match="alias"):
+        run([acc(MY_PRIVAT), acc(PRIVAT_MY, cur="PLN", pos=1)])
+
+
+def test_uncategorized_investment_expense_skipped():
+    accs = [acc("a", "PLN"), acc("inv", "PLN", icon="investments", pos=1)]
+    r = run(accs, txs=[tx("e", 4000, "PLN", account="inv"),
+                       tx("c", 100, "PLN", account="inv", cat="c-prod", created="2024-09-06T10:05:00Z")],
+            trs=[tr("x", "a", "inv", 4000, "PLN", 4000, "PLN", created="2024-09-06T09:00:00Z")])
+    assert [t.uid for t in r.skipped] == ["e"]
+    assert sorted(op.source_uid for op in r.operations) == ["c", "x"]

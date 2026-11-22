@@ -5,7 +5,7 @@ import sqlite3
 from pathlib import Path
 
 from .source import MmData
-from .mapping import MERGED_UIDS
+from .mapping import ACCOUNT_ALIASES, DROPPED_UIDS, MERGED_UIDS
 from .transform import TransformResult
 
 # Ported verbatim from InvariantChecker.kt. Each query returns one row per violation.
@@ -321,24 +321,39 @@ def verify(out_path: Path, mm: MmData, result: TransformResult) -> list[str]:
     problems: list[str] = []
     con = sqlite3.connect(f"file:{out_path.as_posix()}?mode=ro", uri=True)
     try:
-        expected_ops = len(mm.transactions) + len(mm.transfers)
+        expected_ops = len(mm.transactions) + len(mm.transfers) - len(result.skipped)
         (ops,) = con.execute("SELECT COUNT(*) FROM operation").fetchone()
         if ops != expected_ops:
             problems.append(f"operation count: expected {expected_ops}, found {ops}")
 
-        account_ids = {a.key: i for i, a in enumerate(result.accounts, start=1)}
+        # Expected Finora balance per account key: MM balances of every source folded into it,
+        # with the skipped expenses added back.
+        expected: dict[str, int] = {}
+        titles: dict[str, str] = {}
         for acc in mm.accounts:
             if acc.uid in MERGED_UIDS:
                 continue
-            expected = mm.balances.get(acc.uid, 0)
-            if acc.uid not in account_ids:
-                problems.append(f"balance of {acc.title}: account missing from output")
+            if acc.uid in DROPPED_UIDS:
+                if mm.balances.get(acc.uid, 0):
+                    problems.append(f"balance of {acc.title}: dropped account is not empty")
+                continue
+            key = ACCOUNT_ALIASES.get(acc.uid, acc.uid)
+            expected[key] = expected.get(key, 0) + mm.balances.get(acc.uid, 0)
+            titles.setdefault(key, acc.title)
+        for t in result.skipped:
+            key = ACCOUNT_ALIASES.get(t.account_uid, t.account_uid)
+            expected[key] = expected.get(key, 0) + abs(t.amount_minor)
+
+        account_ids = {a.key: i for i, a in enumerate(result.accounts, start=1)}
+        for key, want in expected.items():
+            if key not in account_ids:
+                problems.append(f"balance of {titles[key]}: account missing from output")
                 continue
             (actual,) = con.execute(
                 "SELECT COALESCE(SUM(amount_minor), 0) FROM ledger_entry WHERE account_id = ?",
-                (account_ids[acc.uid],)).fetchone()
-            if actual != expected:
-                problems.append(f"balance of {acc.title}: expected {expected} minor, got {actual}")
+                (account_ids[key],)).fetchone()
+            if actual != want:
+                problems.append(f"balance of {titles[key]}: expected {want} minor, got {actual}")
 
         for row in con.execute("PRAGMA foreign_key_check").fetchall():
             problems.append(f"foreign key violation: {row}")
