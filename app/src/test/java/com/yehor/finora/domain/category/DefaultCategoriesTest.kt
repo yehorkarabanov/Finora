@@ -23,23 +23,37 @@ class DefaultCategoriesTest {
     fun matchesTheSpecTable() {
         assertEquals(
             listOf(
-                "Food", "Housing", "Transport", "Shopping", "Entertainment",
-                "Health", "Subscriptions", "Fees & Charges", "Other",
+                "Food", "Housing", "Transport", "Phone & Internet", "Shopping", "Health", "Personal Care",
+                "Entertainment", "Education", "Travel", "Gifts & Donations", "Subscriptions", "Fees & Charges", "Other",
             ),
             DefaultCategories.expense.map { it.name },
         )
+        val kids = DefaultCategories.expense.associate { it.name to it.children.map { c -> c.name } }
+        assertEquals(listOf("Groceries", "Restaurants & Cafes", "Fast Food", "Delivery"), kids["Food"])
+        assertEquals(listOf("Rent", "Utilities", "Maintenance"), kids["Housing"])
+        assertEquals(listOf("Public Transport", "Taxi", "Fuel", "Parking"), kids["Transport"])
+        assertEquals(listOf("Mobile", "Internet"), kids["Phone & Internet"])
+        assertEquals(listOf("Clothing", "Electronics", "Household"), kids["Shopping"])
+        assertEquals(listOf("Pharmacy", "Doctor", "Insurance"), kids["Health"])
+        assertEquals(listOf("Haircut", "Hygiene"), kids["Personal Care"])
+        assertEquals(listOf("Games", "Events", "Sports & Fitness"), kids["Entertainment"])
+        assertEquals(listOf("Courses", "Books"), kids["Education"])
+        assertEquals(listOf("Flights", "Accommodation"), kids["Travel"])
+        assertEquals(listOf("Gifts", "Charity"), kids["Gifts & Donations"])
+        assertEquals(listOf("Bank Fees", "Taxes"), kids["Fees & Charges"])
         assertEquals(
-            listOf("Groceries", "Restaurants & Cafes"),
-            DefaultCategories.expense.first().children.map { it.name },
-        )
-        assertEquals(
-            listOf("Salary", "Freelance", "Investment Income", "Gifts", "Refunds", "Other"),
+            listOf("Salary", "Bonus", "Freelance", "Investment Income", "Gifts", "Refunds", "Other"),
             DefaultCategories.income.map { it.name },
         )
         assertEquals(
             listOf("Own Account Transfer", "Currency Exchange", "Savings Transfer", "Investment Deposit", "Other"),
             DefaultCategories.transfer.map { it.name },
         )
+    }
+
+    @Test
+    fun childrenUseParentColor() {
+        DefaultCategories.all.forEach { (_, p) -> p.children.forEach { assertEquals(it.name, p.color, it.color) } }
     }
 
     @Test

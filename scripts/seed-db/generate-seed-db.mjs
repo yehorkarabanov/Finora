@@ -50,8 +50,8 @@ const scaleOf = Object.fromEntries(currencies.map((c) => [c.code, c.scale]));
 // ---- categories (mirror of DefaultCategories.kt) -------------------------------------------
 const C = { RED: 0xFFDC2626, ORANGE: 0xFFEA6A0C, AMBER: 0xFFD97706, GREEN: 0xFF16A34A, TEAL: 0xFF0D9488, BLUE: 0xFF2563EB, INDIGO: 0xFF4F46E5, PURPLE: 0xFF9C3FE0, PINK: 0xFFDB2777, BROWN: 0xFF8D5B3A, GREY: 0xFF71717A };
 const defaults = {
-  EXPENSE: [['Food', 'restaurant', C.ORANGE, [['Groceries', 'groceries', C.ORANGE], ['Restaurants & Cafes', 'coffee', C.ORANGE]]], ['Housing', 'home', C.BROWN], ['Transport', 'car', C.BLUE], ['Shopping', 'shopping', C.PINK], ['Entertainment', 'entertainment', C.PURPLE], ['Health', 'health', C.RED], ['Subscriptions', 'subscriptions', C.INDIGO], ['Fees & Charges', 'fees', C.GREY], ['Other', 'other', C.GREY]],
-  INCOME: [['Salary', 'salary', C.GREEN], ['Freelance', 'freelance', C.TEAL], ['Investment Income', 'dividends', C.GREEN], ['Gifts', 'gift', C.PINK], ['Refunds', 'refund', C.AMBER], ['Other', 'other', C.GREY]],
+  EXPENSE: [['Food', 'restaurant', C.ORANGE, [['Groceries', 'groceries', C.ORANGE], ['Restaurants & Cafes', 'coffee', C.ORANGE], ['Fast Food', 'fast_food', C.ORANGE], ['Delivery', 'delivery', C.ORANGE]]], ['Housing', 'home', C.BROWN, [['Rent', 'rent', C.BROWN], ['Utilities', 'utilities', C.BROWN], ['Maintenance', 'repairs', C.BROWN]]], ['Transport', 'car', C.BLUE, [['Public Transport', 'bus', C.BLUE], ['Taxi', 'taxi', C.BLUE], ['Fuel', 'fuel', C.BLUE], ['Parking', 'parking', C.BLUE]]], ['Phone & Internet', 'phone', C.INDIGO, [['Mobile', 'phone', C.INDIGO], ['Internet', 'internet', C.INDIGO]]], ['Shopping', 'shopping', C.PINK, [['Clothing', 'clothing', C.PINK], ['Electronics', 'electronics', C.PINK], ['Household', 'furniture', C.PINK]]], ['Health', 'health', C.RED, [['Pharmacy', 'pharmacy', C.RED], ['Doctor', 'doctor', C.RED], ['Insurance', 'insurance', C.RED]]], ['Personal Care', 'beauty', C.PINK, [['Haircut', 'haircut', C.PINK], ['Hygiene', 'hygiene', C.PINK]]], ['Entertainment', 'entertainment', C.PURPLE, [['Games', 'games', C.PURPLE], ['Events', 'tickets', C.PURPLE], ['Sports & Fitness', 'fitness', C.PURPLE]]], ['Education', 'school', C.BLUE, [['Courses', 'courses', C.BLUE], ['Books', 'books', C.BLUE]]], ['Travel', 'travel', C.TEAL, [['Flights', 'flight', C.TEAL], ['Accommodation', 'hotel', C.TEAL]]], ['Gifts & Donations', 'gift', C.PINK, [['Gifts', 'gift', C.PINK], ['Charity', 'charity', C.PINK]]], ['Subscriptions', 'subscriptions', C.INDIGO], ['Fees & Charges', 'fees', C.GREY, [['Bank Fees', 'fees', C.GREY], ['Taxes', 'taxes', C.GREY]]], ['Other', 'other', C.GREY]],
+  INCOME: [['Salary', 'salary', C.GREEN], ['Bonus', 'bonus', C.GREEN], ['Freelance', 'freelance', C.TEAL], ['Investment Income', 'dividends', C.GREEN], ['Gifts', 'gift', C.PINK], ['Refunds', 'refund', C.AMBER], ['Other', 'other', C.GREY]],
   TRANSFER: [['Own Account Transfer', 'transfer', C.BLUE], ['Currency Exchange', 'exchange', C.TEAL], ['Savings Transfer', 'savings', C.GREEN], ['Investment Deposit', 'investments', C.INDIGO], ['Other', 'other', C.GREY]],
 };
 const cat = {}; // "TYPE:Name" -> id
@@ -64,13 +64,7 @@ for (const [type, list] of Object.entries(defaults)) {
 }
 // a few extra user categories, incl. a 3-level chain (max depth allowed)
 const extra = (name, icon, color, type, parent) => (cat[`${type}:${name}`] = Number(run('INSERT INTO category (name,icon,color,type,parent_id,created_at) VALUES (?,?,?,?,?,?)', name, icon, color, type, parent ?? null, NOW)));
-extra('Fuel', 'car', C.BLUE, 'EXPENSE', cat['EXPENSE:Transport']);
-extra('Public transport', 'car', C.BLUE, 'EXPENSE', cat['EXPENSE:Transport']);
 extra('Clothes', 'shopping', C.PINK, 'EXPENSE', cat['EXPENSE:Shopping']);
-extra('Electronics', 'shopping', C.PINK, 'EXPENSE', cat['EXPENSE:Shopping']);
-extra('Pharmacy', 'health', C.RED, 'EXPENSE', cat['EXPENSE:Health']);
-extra('Rent', 'home', C.BROWN, 'EXPENSE', cat['EXPENSE:Housing']);
-extra('Utilities', 'home', C.BROWN, 'EXPENSE', cat['EXPENSE:Housing']);
 extra('Coffee beans', 'coffee', C.ORANGE, 'EXPENSE', cat['EXPENSE:Restaurants & Cafes']);
 extra('Pets', 'other', C.AMBER, 'EXPENSE', null);
 
@@ -122,7 +116,7 @@ const expenseSpec = [
   ['Restaurants & Cafes', 14, 24, ['Lunch', 'Dinner out', 'Pizza', 'Sushi', 'Brunch', 'Burger place', 'Takeaway']],
   ['Coffee beans', 4, 16, ['Beans', 'Roastery']],
   ['Fuel', 6, 55, ['Gas station', 'Fuel']],
-  ['Public transport', 8, 6, ['Metro', 'Bus ticket', 'Monthly pass top-up', 'Tram']],
+  ['Public Transport', 8, 6, ['Metro', 'Bus ticket', 'Monthly pass top-up', 'Tram']],
   ['Transport', 4, 22, ['Taxi', 'Ride share', 'Parking']],
   ['Clothes', 4, 70, ['Sneakers', 'Jacket', 'T-shirts', 'Jeans']],
   ['Electronics', 1.5, 160, ['Headphones', 'Cable & charger', 'Keyboard', 'Phone case']],

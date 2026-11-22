@@ -29,7 +29,7 @@ object IconKeys {
     val categoryGroups: List<IconGroup> = listOf(
         IconGroup(
             "food",
-            listOf("groceries", "restaurant", "coffee", "bakery", "bar", "delivery", "pizza", "dessert"),
+            listOf("groceries", "restaurant", "coffee", "bakery", "bar", "delivery", "fast_food", "pizza", "dessert"),
         ),
         IconGroup(
             "transport",
@@ -50,7 +50,7 @@ object IconKeys {
             listOf("shopping", "clothing", "electronics", "beauty", "jewelry", "books"),
         ),
         IconGroup("health", listOf("health", "pharmacy", "doctor", "fitness", "mental_health", "vaccine")),
-        IconGroup("education", listOf("school", "courses", "kids", "toys", "baby")),
+        IconGroup("education", listOf("school", "courses", "language", "kids", "toys", "baby")),
         IconGroup(
             "leisure",
             listOf(
@@ -58,7 +58,7 @@ object IconKeys {
                 "events", "tickets", "hiking",
             ),
         ),
-        IconGroup("personal", listOf("gift", "pets", "charity", "haircut", "laundry", "family")),
+        IconGroup("personal", listOf("gift", "pets", "charity", "haircut", "hygiene", "laundry", "family")),
         IconGroup(
             "finance",
             listOf(

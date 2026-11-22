@@ -36,20 +36,100 @@ object DefaultCategories {
             listOf(
                 DefaultCategory("Groceries", "groceries", ORANGE),
                 DefaultCategory("Restaurants & Cafes", "coffee", ORANGE),
+                DefaultCategory("Fast Food", "fast_food", ORANGE),
+                DefaultCategory("Delivery", "delivery", ORANGE),
             ),
         ),
-        DefaultCategory("Housing", "home", BROWN),
-        DefaultCategory("Transport", "car", BLUE),
-        DefaultCategory("Shopping", "shopping", PINK),
-        DefaultCategory("Entertainment", "entertainment", PURPLE),
-        DefaultCategory("Health", "health", RED),
+        DefaultCategory(
+            "Housing", "home", BROWN,
+            listOf(
+                DefaultCategory("Rent", "rent", BROWN),
+                DefaultCategory("Utilities", "utilities", BROWN),
+                DefaultCategory("Maintenance", "repairs", BROWN),
+            ),
+        ),
+        DefaultCategory(
+            "Transport", "car", BLUE,
+            listOf(
+                DefaultCategory("Public Transport", "bus", BLUE),
+                DefaultCategory("Taxi", "taxi", BLUE),
+                DefaultCategory("Fuel", "fuel", BLUE),
+                DefaultCategory("Parking", "parking", BLUE),
+            ),
+        ),
+        DefaultCategory(
+            "Phone & Internet", "phone", INDIGO,
+            listOf(
+                DefaultCategory("Mobile", "phone", INDIGO),
+                DefaultCategory("Internet", "internet", INDIGO),
+            ),
+        ),
+        DefaultCategory(
+            "Shopping", "shopping", PINK,
+            listOf(
+                DefaultCategory("Clothing", "clothing", PINK),
+                DefaultCategory("Electronics", "electronics", PINK),
+                DefaultCategory("Household", "furniture", PINK),
+            ),
+        ),
+        DefaultCategory(
+            "Health", "health", RED,
+            listOf(
+                DefaultCategory("Pharmacy", "pharmacy", RED),
+                DefaultCategory("Doctor", "doctor", RED),
+                DefaultCategory("Insurance", "insurance", RED),
+            ),
+        ),
+        DefaultCategory(
+            "Personal Care", "beauty", PINK,
+            listOf(
+                DefaultCategory("Haircut", "haircut", PINK),
+                DefaultCategory("Hygiene", "hygiene", PINK),
+            ),
+        ),
+        DefaultCategory(
+            "Entertainment", "entertainment", PURPLE,
+            listOf(
+                DefaultCategory("Games", "games", PURPLE),
+                DefaultCategory("Events", "tickets", PURPLE),
+                DefaultCategory("Sports & Fitness", "fitness", PURPLE),
+            ),
+        ),
+        DefaultCategory(
+            "Education", "school", BLUE,
+            listOf(
+                DefaultCategory("Courses", "courses", BLUE),
+                DefaultCategory("Books", "books", BLUE),
+            ),
+        ),
+        DefaultCategory(
+            "Travel", "travel", TEAL,
+            listOf(
+                DefaultCategory("Flights", "flight", TEAL),
+                DefaultCategory("Accommodation", "hotel", TEAL),
+            ),
+        ),
+        DefaultCategory(
+            "Gifts & Donations", "gift", PINK,
+            listOf(
+                DefaultCategory("Gifts", "gift", PINK),
+                DefaultCategory("Charity", "charity", PINK),
+            ),
+        ),
         DefaultCategory("Subscriptions", "subscriptions", INDIGO),
-        DefaultCategory("Fees & Charges", "fees", GREY),
+        DefaultCategory(
+            "Fees & Charges", "fees", GREY,
+            listOf(
+                DefaultCategory("Bank Fees", "fees", GREY),
+                DefaultCategory("Taxes", "taxes", GREY),
+            ),
+        ),
         DefaultCategory("Other", "other", GREY),
     )
 
     val income: List<DefaultCategory> = listOf(
         DefaultCategory("Salary", "salary", GREEN),
+        DefaultCategory("Bonus", "bonus", GREEN),
         DefaultCategory("Freelance", "freelance", TEAL),
         DefaultCategory("Investment Income", "dividends", GREEN),
         DefaultCategory("Gifts", "gift", PINK),

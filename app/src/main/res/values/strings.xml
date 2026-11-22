@@ -114,6 +114,9 @@
     <string name="icon_bakery">Bakery</string>
     <string name="icon_bar">Bar</string>
     <string name="icon_delivery">Delivery</string>
+    <string name="icon_fast_food">Fast food</string>
+    <string name="icon_hygiene">Hygiene</string>
+    <string name="icon_language">Language</string>
     <string name="icon_pizza">Pizza</string>
     <string name="icon_dessert">Dessert</string>
     <string name="icon_fuel">Fuel</string>

@@ -113,6 +113,9 @@
     <string name="icon_bakery">Выпечка</string>
     <string name="icon_bar">Бар</string>
     <string name="icon_delivery">Доставка</string>
+    <string name="icon_fast_food">Фастфуд</string>
+    <string name="icon_hygiene">Гигиена</string>
+    <string name="icon_language">Язык</string>
     <string name="icon_pizza">Пицца</string>
     <string name="icon_dessert">Десерт</string>
     <string name="icon_fuel">Топливо</string>
