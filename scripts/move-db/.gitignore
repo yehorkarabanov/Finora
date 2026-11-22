@@ -1,0 +1,3 @@
+# Personal MoneyManager backup and generated import output
+*.mmbackup
+out/
