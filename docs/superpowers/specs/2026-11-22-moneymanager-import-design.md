@@ -53,10 +53,16 @@ Live data: 1625 transactions, 39 transfers, 17 live accounts, 31 categories, 40 
 
 Import all non-removed accounts with their names (already English), Finora `type` and icon key from
 the MM icon: `bank`→BANK/`bank`, `cash`→CASH/`cash`, `purse`→CASH/`wallet`,
-`piggy_bank`→SAVINGS/`savings`, `investments`→INVESTMENT/`investments`. Keep the MM color (ARGB
-int, same encoding), `status` ACTIVE (none are archived). Removed accounts that still
-carry live operations (Investment(USD), Investment(PLN), Santander(USD)) are imported as
-**archived** so history and balances stay whole; if a removed account has no live operation, skip it.
+`piggy_bank`→SAVINGS/`savings`, `investments`→INVESTMENT/`investments`.
+
+- **Color:** never copy the MM value. Map it to the perceptually nearest entry of
+  `ui/common/ColorPalette.kt` (CIELAB ΔE2000 or ΔE76 on the sRGB values; the script keeps its
+  own copy of the palette list).
+- **Status:** every account is ACTIVE; nothing is archived.
+- **All 20 MM accounts are imported** (19 after the Cash in pockets merge), including the ones MM
+  marked removed (Investment(USD), Investment(PLN), Santander(USD), Cash(PLN), Cash(USD), the UAH
+  "My Erste(EUR)"), as ordinary ACTIVE accounts with their currency and every live transaction and
+  transfer, exactly as they are. All cross-account transfers are kept.
 
 **Merge into one PLN account "Cash in pockets":** MM `Cash in pockets(PLN)` (UAH) and
 `Others(Cash in pockets)` (UAH). Every one of their transactions and transfer legs is converted
