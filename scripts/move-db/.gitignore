@@ -1,3 +1,5 @@
 # Personal MoneyManager backup and generated import output
 *.mmbackup
 out/
+__pycache__/
+.pytest_cache/
