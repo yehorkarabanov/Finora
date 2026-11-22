@@ -15,10 +15,10 @@ try https://github.com/emilkowalski/skills
 in transaction amount input I cannot change number in the middle, maybe lets use the default android
 number only keyboard
 
-in transaction creation input amount currency sing should be after the amount, as in all other parts
+in transaction details preview if something changed add confirmation to clear when swipe down
 
-in nav bar when click appear black background rectangular, remove, make green shade animation or
-something.
+in recuring all money display should follow the app design and components (aka, cents should be a
+bit smaller)
 
 design-system cleanup (doc sync, M3 leftovers, shared dialog/divider/empty state):
 @docs/design-system-audit.md
