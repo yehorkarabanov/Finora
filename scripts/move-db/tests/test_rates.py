@@ -162,3 +162,32 @@ def test_corrupt_cache_value_is_ignored(tmp_path):
                              "rates": {"2024-09-02": "xx"}}), encoding="utf-8")
     r = NbpRates(p, make_fetch([]))
     assert r.covered is None
+
+
+def test_empty_long_span_is_split_until_data_found(tmp_path):
+    inner = make_fetch([])
+
+    def fetch(url):
+        parts = url.split("/uah/")[1].split("/")
+        if (date.fromisoformat(parts[1]) - date.fromisoformat(parts[0])).days + 1 > 60:
+            return {"rates": []}
+        return inner(url)
+
+    p = tmp_path / "c.json"
+    r = NbpRates(p, fetch, today=date(2030, 1, 1))
+    r.prepare([date(2024, 6, 3), date(2024, 8, 30)])
+    d = date(2024, 5, 20)
+    while d <= date(2024, 8, 30):
+        if d.weekday() < 5:
+            assert r.rate_on(d)[1] == d
+        d += timedelta(days=1)
+
+
+def test_rate_on_refuses_stale_fallback(tmp_path):
+    p = tmp_path / "c.json"
+    r = NbpRates(p, lambda u: {"rates": [{"effectiveDate": "2024-09-10", "mid": Decimal("0.1")}]},
+                 today=date(2030, 1, 1))
+    r.prepare([date(2024, 9, 20)])
+    with pytest.raises(RateError, match="2024-09-20.*2024-09-10"):
+        r.rate_on(date(2024, 9, 20))
+    assert r.rate_on(date(2024, 9, 14))[1] == date(2024, 9, 10)

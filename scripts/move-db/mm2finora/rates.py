@@ -14,6 +14,8 @@ from typing import Callable, Iterable
 URL = "https://api.nbp.pl/api/exchangerates/rates/a/uah/{start}/{end}/?format=json"
 LOOKBACK_DAYS = 14
 CHUNK_DAYS = 93
+MAX_EMPTY_DAYS = 7
+MAX_STALE_DAYS = 7
 
 
 class RateError(Exception):
@@ -80,19 +82,27 @@ class NbpRates:
         cur = start
         while cur <= end:
             chunk_end = min(cur + timedelta(days=CHUNK_DAYS - 1), end)
-            url = URL.format(start=cur.isoformat(), end=chunk_end.isoformat())
-            try:
-                payload = self.fetch(url)
-                for item in payload["rates"]:
-                    out[date.fromisoformat(item["effectiveDate"])] = Decimal(
-                        str(item["mid"])
-                    )
-            except RateError:
-                raise
-            except (OSError, ValueError, KeyError, TypeError, ArithmeticError,
-                    http.client.HTTPException) as e:
-                raise RateError(f"NBP request failed for {url}: {e}") from e
+            out.update(self._fetch_chunk(cur, chunk_end))
             cur = chunk_end + timedelta(days=1)
+        return out
+
+    def _fetch_chunk(self, start: date, end: date) -> dict[date, Decimal]:
+        url = URL.format(start=start.isoformat(), end=end.isoformat())
+        out: dict[date, Decimal] = {}
+        try:
+            payload = self.fetch(url)
+            for item in payload["rates"]:
+                out[date.fromisoformat(item["effectiveDate"])] = Decimal(str(item["mid"]))
+        except RateError:
+            raise
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError,
+                http.client.HTTPException) as e:
+            raise RateError(f"NBP request failed for {url}: {e}") from e
+        # NBP answers 404 for some valid long spans: only a short span may be truly empty.
+        if not out and (end - start).days + 1 > MAX_EMPTY_DAYS:
+            mid = start + (end - start) // 2
+            out.update(self._fetch_chunk(start, mid))
+            out.update(self._fetch_chunk(mid + timedelta(days=1), end))
         return out
 
     def prepare(self, dates: Iterable[date]) -> None:
@@ -141,6 +151,9 @@ class NbpRates:
         cur = d
         while cur >= self.covered[0]:
             if cur in self.rates:
+                if (d - cur).days > MAX_STALE_DAYS:
+                    raise RateError(
+                        f"stale NBP rate for {d.isoformat()}: latest is {cur.isoformat()}")
                 return self.rates[cur], cur
             cur -= timedelta(days=1)
         raise RateError(f"no NBP rate on or before {d.isoformat()}")
