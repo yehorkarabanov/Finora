@@ -115,3 +115,50 @@ def test_cache_file_is_json_with_string_rates(tmp_path):
 def test_uah_to_pln_half_even():
     assert uah_to_pln(142344, Decimal("0.0995")) == 14163
     assert uah_to_pln(5, Decimal("0.5")) == 2
+
+
+def test_recent_span_is_not_cached_past_last_published_day(tmp_path):
+    today = date(2024, 9, 10)  # Tuesday; NBP has published through Monday 09-09 only
+    p = tmp_path / "c.json"
+
+    def fetch(url):
+        return {"rates": [{"effectiveDate": "2024-09-09", "mid": Decimal("0.1")}]}
+
+    r = NbpRates(p, fetch, today=today)
+    r.prepare([date(2024, 9, 10)])
+    assert r.rate_on(date(2024, 9, 10)) == (Decimal("0.1"), date(2024, 9, 9))
+    assert json.loads(p.read_text(encoding="utf-8"))["covered"][1] == "2024-09-09"
+    log = []
+    r2 = NbpRates(p, make_fetch(log), today=date(2024, 9, 11))
+    r2.prepare([date(2024, 9, 10)])
+    assert spans(log) == [(date(2024, 9, 10), date(2024, 9, 10))]
+
+
+def test_recent_span_with_nothing_published_stays_uncached(tmp_path):
+    p = tmp_path / "c.json"
+    r = NbpRates(p, lambda url: {"rates": []}, today=date(2024, 9, 10))
+    r.prepare([date(2024, 9, 10)])
+    r2 = NbpRates(p, make_fetch([]), today=date(2024, 9, 10))
+    assert r2.covered is None or r2.covered[1] < date(2024, 9, 10)
+
+
+def test_bad_mid_and_http_errors_become_rate_error(tmp_path):
+    import http.client
+
+    with pytest.raises(RateError):
+        NbpRates(tmp_path / "a.json", lambda u: {"rates": [
+            {"effectiveDate": "2024-09-06", "mid": "abc"}]}).prepare([date(2024, 9, 6)])
+
+    def boom(url):
+        raise http.client.IncompleteRead(b"")
+
+    with pytest.raises(RateError):
+        NbpRates(tmp_path / "b.json", boom).prepare([date(2024, 9, 6)])
+
+
+def test_corrupt_cache_value_is_ignored(tmp_path):
+    p = tmp_path / "c.json"
+    p.write_text(json.dumps({"covered": ["2024-09-01", "2024-09-30"],
+                             "rates": {"2024-09-02": "xx"}}), encoding="utf-8")
+    r = NbpRates(p, make_fetch([]))
+    assert r.covered is None

@@ -14,7 +14,8 @@ def _money(minor: int) -> str:
     return f"{sign}{abs(minor) // 100}.{abs(minor) % 100:02d}"
 
 
-def render_report(mm: MmData, result: TransformResult, out_db: Path, removed_count: int = 0) -> str:
+def render_report(mm: MmData, result: TransformResult, out_db: Path, removed_count: int = 0,
+                  removed_transfers: int = 0) -> str:
     L: list[str] = ["# MoneyManager to Finora import report", ""]
     L += [f"Output: `{out_db.name}`", ""]
 
@@ -70,5 +71,7 @@ def render_report(mm: MmData, result: TransformResult, out_db: Path, removed_cou
     L.append("")
 
     L += ["## Skipped rows", "",
-          f"None skipped other than MoneyManager-deleted (isRemoved=1) transactions: {removed_count}.", ""]
+          "None skipped other than MoneyManager-deleted (isRemoved=1) rows:", "",
+          f"- Transactions: {removed_count}",
+          f"- Transfers: {removed_transfers}", ""]
     return "\n".join(L)

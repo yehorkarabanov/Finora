@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from decimal import Decimal
 from zoneinfo import ZoneInfo
 
@@ -12,6 +12,7 @@ from .source import MmAccount, MmData, MmTransaction, MmTransfer
 
 MERGED_KEY = "cash-in-pockets"
 WARSAW = ZoneInfo("Europe/Warsaw")
+EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 class MappingError(Exception):
@@ -85,7 +86,7 @@ def _ms(iso: str) -> int:
     dt = datetime.fromisoformat(iso.replace("Z", "+00:00"))
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
-    return int(dt.timestamp() * 1000)
+    return (dt - EPOCH) // timedelta(milliseconds=1)
 
 
 def _fmt_minor(n: int) -> str:
@@ -181,6 +182,9 @@ def transform(mm: MmData, rates) -> TransformResult:
         for tu in t.tag_uids:
             tg = tag_by_uid.get(tu)
             if tg is None:
+                label = f"{tu} (missing)"
+                if label not in unknown_tags:
+                    unknown_tags.append(label)
                 continue
             if tg.name not in m.TAG_RENAMES:
                 if tg.name not in unknown_tags:
@@ -264,6 +268,8 @@ def transform(mm: MmData, rates) -> TransformResult:
                 else:
                     amount, note = nbp(uid, d, t.amount_minor)
                     currency = "PLN"
+            if t.type not in ("Income", "Expense"):
+                raise MappingError(f"Transaction {uid}: unknown type {t.type!r}")
             income = t.type == "Income"
             cat_key, tags = resolved[uid]
             tags_used.update(tags)

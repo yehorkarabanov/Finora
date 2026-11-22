@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import argparse
+import decimal
 import sqlite3
 import sys
 import tempfile
@@ -31,10 +32,13 @@ def _find_backup() -> Path:
     return found[0]
 
 
-def _removed_count(db_path: Path) -> int:
+def _removed_counts(db_path: Path) -> tuple[int, int]:
     con = sqlite3.connect(db_path)
     try:
-        return con.execute('SELECT COUNT(*) FROM "transaction" WHERE isRemoved = 1').fetchone()[0]
+        return (
+            con.execute('SELECT COUNT(*) FROM "transaction" WHERE isRemoved = 1').fetchone()[0],
+            con.execute("SELECT COUNT(*) FROM transfer WHERE isRemoved = 1").fetchone()[0],
+        )
     finally:
         con.close()
 
@@ -56,18 +60,22 @@ def main(argv: list[str] | None = None) -> int:
         with tempfile.TemporaryDirectory() as work:
             db_path = open_backup(backup, Path(work))
             mm = load(db_path)
-            removed = _removed_count(db_path)
+            removed = _removed_counts(db_path)
         out_dir.mkdir(parents=True, exist_ok=True)
         rates = NbpRates(out_dir / "nbp-uah.json")
         rates.prepare(conversion_dates(mm))
         result = transform(mm, rates)
-        write_finora_db(result, REPO_ROOT, out_db)
-    except (RateError, MappingError, SourceError) as e:
+    except (RateError, MappingError, SourceError, sqlite3.Error, decimal.InvalidOperation) as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
 
     try:
+        write_finora_db(result, REPO_ROOT, out_db)
         problems = verify(out_db, mm, result)
+    except (sqlite3.Error, decimal.InvalidOperation) as e:
+        out_db.unlink(missing_ok=True)
+        print(f"error: {e}", file=sys.stderr)
+        return 1
     except BaseException:
         out_db.unlink(missing_ok=True)
         raise
@@ -79,7 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {p}", file=sys.stderr)
         return 1
 
-    report_path.write_text(render_report(mm, result, out_db, removed), encoding="utf-8")
+    report_path.write_text(render_report(mm, result, out_db, *removed), encoding="utf-8")
     pockets = sum(e.amount_minor for op in result.operations for e in op.entries
                   if e.account_key == MERGED_KEY)
     print(f"transactions: {len(mm.transactions)}, transfers: {len(mm.transfers)}, "

@@ -118,3 +118,37 @@ def test_find_backup_zero_or_many(tmp_path, monkeypatch):
     with pytest.raises(SourceError):
         convert._find_backup()
     assert convert.main(["--out", str(tmp_path / "o")]) == 1
+
+
+def test_cli_report_counts_removed_transactions_and_transfers(tmp_path):
+    db = tmp_path / "src.db"
+    txs = [{"uid": "t1", "amountInAccountCurrency": -1500, "accountCurrencyCode": "PLN",
+            "account_uid": "a1", "category_uid": "c1"},
+           {"uid": "t2", "amountInAccountCurrency": -100, "accountCurrencyCode": "PLN",
+            "account_uid": "a1", "category_uid": "c1", "isRemoved": 1}]
+    trs = [{"uid": "x1", "fromAmount": 5, "fromCurrencyCode": "PLN", "from_uid": "a1",
+            "to_uid": "a2", "isRemoved": 1},
+           {"uid": "x2", "fromAmount": 5, "fromCurrencyCode": "PLN", "from_uid": "a1",
+            "to_uid": "a2", "isRemoved": 1}]
+    accs = [ACCS[0], {"uid": "a2", "title": "B", "currencyCode": "PLN", "isActive": 1}]
+    make_mm_db(db, accounts=accs, categories=CATS, transactions=txs, transfers=trs,
+               balances={"a1": -1500})
+    backup = tmp_path / "b.mmbackup"
+    make_mmbackup(db, backup)
+    out = tmp_path / "out"
+    assert convert.main([str(backup), "--out", str(out)]) == 0
+    rep = (out / "report.md").read_text(encoding="utf-8")
+    assert "- Transactions: 1" in rep.split("## Skipped rows")[1]
+    assert "- Transfers: 2" in rep.split("## Skipped rows")[1]
+
+
+def test_cli_sqlite_error_in_write_is_clean(tmp_path, monkeypatch, capsys):
+    backup, out = build(tmp_path)
+
+    def boom(*a, **k):
+        raise sqlite3.OperationalError("disk full")
+
+    monkeypatch.setattr(convert, "write_finora_db", boom)
+    assert convert.main([str(backup), "--out", str(out)]) == 1
+    assert "error: disk full" in capsys.readouterr().err
+    assert not (out / "Finora-import.db").exists()

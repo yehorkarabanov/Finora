@@ -1,6 +1,7 @@
 """NBP UAH->PLN mid rates (table A) with an on-disk cache."""
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.error
@@ -38,8 +39,13 @@ def uah_to_pln(uah_minor: int, mid: Decimal) -> int:
 
 class NbpRates:
     def __init__(
-        self, cache_path: Path, fetch: Callable[[str], dict] = http_get_json
+        self,
+        cache_path: Path,
+        fetch: Callable[[str], dict] = http_get_json,
+        today: date | None = None,
     ) -> None:
+        self.today = today or date.today()
+        self._requested_end: date | None = None
         self.cache_path = Path(cache_path)
         self.fetch = fetch
         self.covered: tuple[date, date] | None = None
@@ -54,7 +60,7 @@ class NbpRates:
             self.rates = {
                 date.fromisoformat(k): Decimal(v) for k, v in data["rates"].items()
             }
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, ArithmeticError):
             self.covered = None
             self.rates = {}
 
@@ -83,7 +89,8 @@ class NbpRates:
                     )
             except RateError:
                 raise
-            except (OSError, ValueError, KeyError, TypeError) as e:
+            except (OSError, ValueError, KeyError, TypeError, ArithmeticError,
+                    http.client.HTTPException) as e:
                 raise RateError(f"NBP request failed for {url}: {e}") from e
             cur = chunk_end + timedelta(days=1)
         return out
@@ -94,28 +101,42 @@ class NbpRates:
             return
         want_s = min(ds) - timedelta(days=LOOKBACK_DAYS)
         want_e = max(ds)
+        self._requested_end = max(self._requested_end or want_e, want_e)
         if self.covered is None:
             gaps = [(want_s, want_e)]
-            new_cov = (want_s, want_e)
+            tail_start = want_s
         else:
             cs, ce = self.covered
             gaps = []
             if want_s < cs:
                 gaps.append((want_s, cs - timedelta(days=1)))
+            tail_start = ce + timedelta(days=1)
             if want_e > ce:
-                gaps.append((ce + timedelta(days=1), want_e))
-            new_cov = (min(cs, want_s), max(ce, want_e))
+                gaps.append((tail_start, want_e))
         if not gaps:
             return
         fetched: dict[date, Decimal] = {}
         for s, e in gaps:
             fetched.update(self._fetch_span(s, e))
         self.rates.update(fetched)
-        self.covered = new_cov
+        # NBP may not have published the most recent days yet: never mark them covered.
+        new_end = want_e
+        if want_e >= self.today - timedelta(days=1):
+            new_end = max(fetched, default=tail_start - timedelta(days=1))
+            new_end = min(new_end, want_e)
+        if self.covered is None:
+            if new_end < want_s:
+                return
+            self.covered = (want_s, new_end)
+        else:
+            self.covered = (min(cs, want_s), max(ce, new_end))
         self._save()
 
     def rate_on(self, d: date) -> tuple[Decimal, date]:
-        if self.covered is None or not (self.covered[0] <= d <= self.covered[1]):
+        end = self.covered[1] if self.covered else None
+        if end is not None and self._requested_end is not None:
+            end = max(end, self._requested_end)
+        if self.covered is None or not (self.covered[0] <= d <= end):
             raise RateError(f"NBP rates not prepared for {d.isoformat()}")
         cur = d
         while cur >= self.covered[0]:

@@ -183,3 +183,19 @@ def test_removed_tag_linked_by_live_transaction_is_kept():
     r = transform(mm, FakeRates())
     assert r.operations[0].category_key == "EXPENSE:Food/Fast Food"
     assert r.operations[0].tags == ("Biedronka", "Fast Food")
+
+
+def test_missing_tag_uid_is_reported_unknown():
+    with pytest.raises(MappingError, match=r"ghost \(missing\)"):
+        run(txs=[tx("1", cat="c-prod", tags=["ghost"])])
+
+
+def test_ms_is_exact_for_microseconds():
+    from mm2finora.transform import _ms
+    assert _ms("2024-09-06T10:00:00.123456Z") == 1725616800123
+    assert _ms("2024-09-06T10:00:00.999999Z") == 1725616800999
+
+
+def test_unknown_transaction_type_raises():
+    with pytest.raises(MappingError, match=r"1.*Refund"):
+        run(txs=[tx("1", type_="Refund")])

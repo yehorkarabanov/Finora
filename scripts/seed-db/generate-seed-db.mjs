@@ -64,7 +64,6 @@ for (const [type, list] of Object.entries(defaults)) {
 }
 // a few extra user categories, incl. a 3-level chain (max depth allowed)
 const extra = (name, icon, color, type, parent) => (cat[`${type}:${name}`] = Number(run('INSERT INTO category (name,icon,color,type,parent_id,created_at) VALUES (?,?,?,?,?,?)', name, icon, color, type, parent ?? null, NOW)));
-extra('Clothes', 'shopping', C.PINK, 'EXPENSE', cat['EXPENSE:Shopping']);
 extra('Coffee beans', 'coffee', C.ORANGE, 'EXPENSE', cat['EXPENSE:Restaurants & Cafes']);
 extra('Pets', 'other', C.AMBER, 'EXPENSE', null);
 
@@ -118,7 +117,7 @@ const expenseSpec = [
   ['Fuel', 6, 55, ['Gas station', 'Fuel']],
   ['Public Transport', 8, 6, ['Metro', 'Bus ticket', 'Monthly pass top-up', 'Tram']],
   ['Transport', 4, 22, ['Taxi', 'Ride share', 'Parking']],
-  ['Clothes', 4, 70, ['Sneakers', 'Jacket', 'T-shirts', 'Jeans']],
+  ['Clothing', 4, 70, ['Sneakers', 'Jacket', 'T-shirts', 'Jeans']],
   ['Electronics', 1.5, 160, ['Headphones', 'Cable & charger', 'Keyboard', 'Phone case']],
   ['Shopping', 5, 30, ['Amazon order', 'Home goods', 'Gift shop', 'Bookstore']],
   ['Entertainment', 6, 20, ['Cinema', 'Concert', 'Board games', 'Bowling', 'Museum']],
