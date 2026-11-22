@@ -18,3 +18,4 @@ local.properties
 # Generated test databases (scripts/seed-db/generate-seed-db.mjs)
 scripts/seed-db/out/
 scripts/out/
+finora-release.jks

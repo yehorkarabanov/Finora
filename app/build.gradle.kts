@@ -19,8 +19,9 @@ android {
         applicationId = "com.yehor.finora"
         minSdk = 33
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
+        // CI passes -PversionCode=<run number> -PversionName=<tag without v> (release.yml).
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = (findProperty("versionName") as String?) ?: "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -30,12 +31,26 @@ android {
             if (project.hasProperty("backupVerification")) "true" else "false"
     }
 
+    // The release key comes from env vars, set only in CI (.github/workflows/release.yml).
+    val releaseKeystore = System.getenv("RELEASE_KEYSTORE_PATH")
+    signingConfigs {
+        create("release") {
+            if (releaseKeystore != null) {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Local builds only: sign release with the debug keystore so a release APK installs
-            // over a debug one without losing app data (scripts/perf relies on this). Replace
-            // with a real upload key before any store release.
-            signingConfig = signingConfigs.getByName("debug")
+            // CI signs with the release key. Local builds without RELEASE_KEYSTORE_PATH use the
+            // debug keystore, so a release APK installs over a debug one without losing app data
+            // (scripts/perf relies on this).
+            signingConfig =
+                signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
             optimization {
                 // Optimize the whole app. Do not add packageScope back: with
                 // packageScope = androidx/kotlin/kotlinx, R8 (AGP 9.5.1) repackaged a Kotlin
