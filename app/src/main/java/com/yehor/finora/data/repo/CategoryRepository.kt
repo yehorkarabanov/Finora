@@ -46,7 +46,7 @@ class CategoryRepository @Inject constructor(
 
     private fun CategoryEntity.toDomain(lang: AppLanguage? = null) = Category(
         id = id,
-        name = if (lang != null) defaultNames.display(name, lang) else defaultNames.display(name),
+        name = if (lang != null) defaultNames.display(name, seedKey, lang) else defaultNames.display(name, seedKey),
         icon = icon,
         color = color,
         type = type,
@@ -86,9 +86,13 @@ class CategoryRepository @Inject constructor(
 
     suspend fun update(id: Long, name: String, icon: String?, color: Long?) {
         // An untouched localized default name must not be frozen into the database in the current language.
-        val stored = db.categoryDao().getById(id)?.name
-        val keep = if (stored != null && defaultNames.display(stored) == name) stored else name
-        db.categoryDao().updateDetails(id, keep, icon, color)
+        // A changed name is the user's own text: it drops the seed key and is never translated again.
+        val entity = db.categoryDao().getById(id)
+        if (entity != null && defaultNames.display(entity.name, entity.seedKey) == name) {
+            db.categoryDao().updateDetails(id, entity.name, entity.seedKey, icon, color)
+        } else {
+            db.categoryDao().updateDetails(id, name, null, icon, color)
+        }
     }
 
     suspend fun move(id: Long, newParentId: Long?) = db.withTransaction {

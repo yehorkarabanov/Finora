@@ -16,10 +16,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Display-time translation of the seeded default categories (issues #32/#38). The seed stores
- * English names (user data); a category whose stored name still equals a seeded English name is shown
- * in the app language, while any renamed category keeps the user's own text. Works for existing
- * installs without a schema change. Stored names, backups and the database are never touched.
+ * Display-time translation of the seeded default categories (issues #32/#38, design 2026-11-24).
+ * A category with a known seedKey is translated to the current app language, while any
+ * user category or renamed category (seedKey is null) keeps the user's own stored name.
+ * Stored names, backups and the database keep the user's or seed's text.
  */
 @Singleton
 class DefaultCategoryNames @Inject constructor(
@@ -51,13 +51,14 @@ class DefaultCategoryNames @Inject constructor(
     private fun currentLanguage(): AppLanguage =
         localeController.language.value.let { if (it == AppLanguage.SYSTEM) LocaleResolution.resolvedSystemLanguage() else it }
 
-    /** Localized name for a seeded English [stored] name in the current language, or [stored] itself. */
-    fun display(stored: String): String = display(stored, currentLanguage())
+    /** Localized name for a seeded category with [seedKey] in the current language, or [name] itself if not seeded. */
+    fun display(name: String, seedKey: String?): String = display(name, seedKey, currentLanguage())
 
-    /** Localized name for a seeded English [stored] name in [lang] (a resolved, non-SYSTEM language), or [stored] itself. */
-    fun display(stored: String, lang: AppLanguage): String {
-        val res = BY_ENGLISH_NAME[stored] ?: return stored
-        val tag = lang.tag ?: return stored
+    /** Localized name for a seeded category with [seedKey] in [lang] (a resolved, non-SYSTEM language), or [name] itself if not seeded. */
+    fun display(name: String, seedKey: String?, lang: AppLanguage): String {
+        if (seedKey == null) return name
+        val res = BY_KEY[seedKey] ?: return name
+        val tag = lang.tag ?: return name
         val localized = localizedContexts.getOrPut(tag) {
             val config = Configuration(context.resources.configuration)
             config.setLocales(android.os.LocaleList(Locale.forLanguageTag(tag)))
@@ -66,63 +67,69 @@ class DefaultCategoryNames @Inject constructor(
         return localized.getString(res)
     }
 
-    private companion object {
-        val BY_ENGLISH_NAME: Map<String, Int> = mapOf(
-            "Food" to R.string.default_category_food,
-            "Groceries" to R.string.default_category_groceries,
-            "Restaurants & Cafes" to R.string.default_category_restaurants_cafes,
-            "Fast Food" to R.string.default_category_fast_food,
-            "Delivery" to R.string.default_category_delivery,
-            "Housing" to R.string.default_category_housing,
-            "Rent" to R.string.default_category_rent,
-            "Utilities" to R.string.default_category_utilities,
-            "Maintenance" to R.string.default_category_maintenance,
-            "Transport" to R.string.default_category_transport,
-            "Public Transport" to R.string.default_category_public_transport,
-            "Taxi" to R.string.default_category_taxi,
-            "Fuel" to R.string.default_category_fuel,
-            "Parking" to R.string.default_category_parking,
-            "Phone & Internet" to R.string.default_category_phone_internet,
-            "Mobile" to R.string.default_category_mobile,
-            "Internet" to R.string.default_category_internet,
-            "Shopping" to R.string.default_category_shopping,
-            "Clothing" to R.string.default_category_clothing,
-            "Electronics" to R.string.default_category_electronics,
-            "Household" to R.string.default_category_household,
-            "Health" to R.string.default_category_health,
-            "Pharmacy" to R.string.default_category_pharmacy,
-            "Doctor" to R.string.default_category_doctor,
-            "Insurance" to R.string.default_category_insurance,
-            "Personal Care" to R.string.default_category_personal_care,
-            "Haircut" to R.string.default_category_haircut,
-            "Hygiene" to R.string.default_category_hygiene,
-            "Entertainment" to R.string.default_category_entertainment,
-            "Games" to R.string.default_category_games,
-            "Events" to R.string.default_category_events,
-            "Sports & Fitness" to R.string.default_category_sports_fitness,
-            "Education" to R.string.default_category_education,
-            "Courses" to R.string.default_category_courses,
-            "Books" to R.string.default_category_books,
-            "Travel" to R.string.default_category_travel,
-            "Flights" to R.string.default_category_flights,
-            "Accommodation" to R.string.default_category_accommodation,
-            "Gifts & Donations" to R.string.default_category_gifts_donations,
-            "Gifts" to R.string.default_category_gifts,
-            "Charity" to R.string.default_category_charity,
-            "Subscriptions" to R.string.default_category_subscriptions,
-            "Fees & Charges" to R.string.default_category_fees_charges,
-            "Bank Fees" to R.string.default_category_bank_fees,
-            "Taxes" to R.string.default_category_taxes,
-            "Other" to R.string.default_category_other,
-            "Salary" to R.string.default_category_salary,
-            "Bonus" to R.string.default_category_bonus,
-            "Freelance" to R.string.default_category_freelance,
-            "Investment Income" to R.string.default_category_investment_income,
-            "Refunds" to R.string.default_category_refunds,
-            "Own Account Transfer" to R.string.default_category_own_account_transfer,
-            "Currency Exchange" to R.string.default_category_currency_exchange,
-            "Savings Transfer" to R.string.default_category_savings_transfer,
-            "Investment Deposit" to R.string.default_category_investment_deposit,
+    internal companion object {
+        val BY_KEY: Map<String, Int> = mapOf(
+            // Expense
+            "food" to R.string.default_category_food,
+            "groceries" to R.string.default_category_groceries,
+            "restaurants_cafes" to R.string.default_category_restaurants_cafes,
+            "fast_food" to R.string.default_category_fast_food,
+            "delivery" to R.string.default_category_delivery,
+            "housing" to R.string.default_category_housing,
+            "rent" to R.string.default_category_rent,
+            "utilities" to R.string.default_category_utilities,
+            "maintenance" to R.string.default_category_maintenance,
+            "transport" to R.string.default_category_transport,
+            "public_transport" to R.string.default_category_public_transport,
+            "taxi" to R.string.default_category_taxi,
+            "fuel" to R.string.default_category_fuel,
+            "parking" to R.string.default_category_parking,
+            "phone_internet" to R.string.default_category_phone_internet,
+            "mobile" to R.string.default_category_mobile,
+            "internet" to R.string.default_category_internet,
+            "shopping" to R.string.default_category_shopping,
+            "clothing" to R.string.default_category_clothing,
+            "electronics" to R.string.default_category_electronics,
+            "household" to R.string.default_category_household,
+            "health" to R.string.default_category_health,
+            "pharmacy" to R.string.default_category_pharmacy,
+            "doctor" to R.string.default_category_doctor,
+            "insurance" to R.string.default_category_insurance,
+            "personal_care" to R.string.default_category_personal_care,
+            "haircut" to R.string.default_category_haircut,
+            "hygiene" to R.string.default_category_hygiene,
+            "entertainment" to R.string.default_category_entertainment,
+            "games" to R.string.default_category_games,
+            "events" to R.string.default_category_events,
+            "sports_fitness" to R.string.default_category_sports_fitness,
+            "education" to R.string.default_category_education,
+            "courses" to R.string.default_category_courses,
+            "books" to R.string.default_category_books,
+            "travel" to R.string.default_category_travel,
+            "flights" to R.string.default_category_flights,
+            "accommodation" to R.string.default_category_accommodation,
+            "gifts_donations" to R.string.default_category_gifts_donations,
+            "gifts" to R.string.default_category_gifts,
+            "charity" to R.string.default_category_charity,
+            "subscriptions" to R.string.default_category_subscriptions,
+            "fees_charges" to R.string.default_category_fees_charges,
+            "bank_fees" to R.string.default_category_bank_fees,
+            "taxes" to R.string.default_category_taxes,
+            "other" to R.string.default_category_other,
+            // Income
+            "salary" to R.string.default_category_salary,
+            "bonus" to R.string.default_category_bonus,
+            "freelance" to R.string.default_category_freelance,
+            "investment_income" to R.string.default_category_investment_income,
+            "income_gifts" to R.string.default_category_income_gifts,
+            "refunds" to R.string.default_category_refunds,
+            "income_other" to R.string.default_category_income_other,
+            // Transfer
+            "own_account_transfer" to R.string.default_category_own_account_transfer,
+            "currency_exchange" to R.string.default_category_currency_exchange,
+            "savings_transfer" to R.string.default_category_savings_transfer,
+            "investment_deposit" to R.string.default_category_investment_deposit,
+            "transfer_other" to R.string.default_category_transfer_other,
         )
     }
 }

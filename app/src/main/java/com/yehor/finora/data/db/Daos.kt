@@ -105,8 +105,8 @@ interface CategoryDao {
     @Query("SELECT * FROM category ORDER BY id")
     suspend fun getAll(): List<CategoryEntity>
 
-    @Query("UPDATE category SET name = :name, icon = :icon, color = :color WHERE id = :id")
-    suspend fun updateDetails(id: Long, name: String, icon: String?, color: Long?)
+    @Query("UPDATE category SET name = :name, seed_key = :seedKey, icon = :icon, color = :color WHERE id = :id")
+    suspend fun updateDetails(id: Long, name: String, seedKey: String?, icon: String?, color: Long?)
 
     @Query("UPDATE category SET parent_id = :parentId WHERE id = :id")
     suspend fun setParent(id: Long, parentId: Long?)

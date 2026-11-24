@@ -31,7 +31,7 @@ import java.nio.file.StandardCopyOption
 class BackupImporter(
     private val context: Context,
     private val liveDb: FinoraDatabase,
-    private val categoryDisplayName: (String) -> String = { it },
+    private val categoryDisplayName: (String, String?) -> String = { name, _ -> name },
 ) {
 
     private companion object {
@@ -410,9 +410,9 @@ class BackupImporter(
             db.query("SELECT id, name FROM account").use { c ->
                 while (c.moveToNext()) accounts[c.getLong(0)] = c.getString(1)
             }
-            db.query("SELECT id, name FROM category").use { c ->
+            db.query("SELECT id, name, seed_key FROM category").use { c ->
                 while (c.moveToNext()) categories[c.getLong(0)] =
-                    categoryDisplayName(c.getString(1))
+                    categoryDisplayName(c.getString(1), if (c.isNull(2)) null else c.getString(2))
             }
             db.query("SELECT id, name FROM tag").use { c ->
                 while (c.moveToNext()) tags[c.getLong(0)] = c.getString(1)
