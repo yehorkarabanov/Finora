@@ -16,12 +16,12 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionKind
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -41,7 +41,12 @@ class TransactionRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         val opRepo = OperationRepository(db)
-        transRepo = TransactionRepository(db, opRepo, AccountRepository(db, opRepo, appScope), CategoryRepository(db, appScope))
+        transRepo = TransactionRepository(
+            db,
+            opRepo,
+            AccountRepository(db, opRepo, appScope),
+            CategoryRepository(db, appScope, testDefaultCategoryNames())
+        )
     }
 
     @After

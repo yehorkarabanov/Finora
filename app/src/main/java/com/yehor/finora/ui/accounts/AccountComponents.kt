@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -26,9 +27,16 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
@@ -36,13 +44,6 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.analytics.signedMoney
 import com.yehor.finora.ui.common.ColorPalette
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.theme.PreviewTheme
 
 @Composable
 internal fun AccountPill(text: String) {
@@ -72,12 +73,16 @@ internal fun AccountsEmptyState(
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Column(
-            Modifier.fillMaxWidth().padding(24.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
-                Modifier.size(64.dp).clip(CircleShape)
+                Modifier
+                    .size(64.dp)
+                    .clip(CircleShape)
                     .background(MaterialTheme.finance.onMint.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -100,7 +105,14 @@ internal fun AccountsEmptyState(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.finance.onMint.copy(alpha = 0.8f),
             )
-            Button(onClick = onAction) {
+            Button(
+                onClick = onAction,
+                // On the mint card itself a mint fill vanishes, so invert the pair: dark green fill, mint content.
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.finance.onMint,
+                    contentColor = MaterialTheme.colorScheme.primaryContainer,
+                ),
+            ) {
                 Icon(AppIcons.Add, contentDescription = null, modifier = Modifier.size(IconSize.Small))
                 Spacer(Modifier.width(8.dp))
                 Text(actionLabel)

@@ -61,6 +61,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
 import com.yehor.finora.domain.analytics.Measure
@@ -190,18 +191,25 @@ internal fun StatsSectionTitle(
     onLink: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
             fontFamily = SpaceGrotesk,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         if (link != null && onLink != null) {
             Box(
-                Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onLink).padding(horizontal = 4.dp),
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .clickable(role = Role.Button, onClick = onLink)
+                    .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -224,8 +232,10 @@ internal fun PercentBadge(share: Share, tint: Color, modifier: Modifier = Modifi
         text,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
-        color = tint,
-        modifier = modifier.background(tint.copy(alpha = 0.15f), PillShape).padding(horizontal = 8.dp, vertical = 2.dp),
+        color = MaterialTheme.textAccent(tint, MaterialTheme.colorScheme.surfaceContainer, 0.15f),
+        modifier = modifier
+            .background(tint.copy(alpha = 0.15f), PillShape)
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     )
 }
 
@@ -370,10 +380,14 @@ internal fun CategoryCard(
                     stringResource(R.string.stats_no_data),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp),
                 )
             } else {
-                GroupedCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+                GroupedCard(Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp)) {
                     level.lines.forEachIndexed { index, line ->
                         CategoryRow(
                             line = line,
@@ -434,7 +448,9 @@ private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare:
 @Composable
 private fun Breadcrumb(trail: List<Category>, onBack: (Int) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -450,7 +466,9 @@ private fun Breadcrumb(trail: List<Category>, onBack: (Int) -> Unit) {
 private fun CrumbChip(text: String, current: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Box(
-        Modifier.heightIn(min = 48.dp).clickable(enabled = !current, role = Role.Button, onClick = onClick),
+        Modifier
+            .heightIn(min = 48.dp)
+            .clickable(enabled = !current, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -460,7 +478,10 @@ private fun CrumbChip(text: String, current: Boolean, onClick: () -> Unit) {
             color = if (current) scheme.primary else scheme.onSurfaceVariant,
             maxLines = 1,
             modifier = Modifier
-                .background(if (current) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainer, PillShape)
+                .background(
+                    if (current) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainer,
+                    PillShape
+                )
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         )
     }
@@ -488,7 +509,9 @@ internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: 
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, Modifier.padding(top = 12.dp))
-        GroupedCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        GroupedCard(Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)) {
             items.forEach { item ->
                 StatRow(
                     icon = { RoundIcon(item.icon, item.tint) },

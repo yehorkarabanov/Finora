@@ -68,7 +68,7 @@ class SharedFlowsTest {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         val ops = OperationRepository(db)
         accounts = AccountRepository(db, ops, scope)
-        categories = CategoryRepository(db, scope)
+        categories = CategoryRepository(db, scope, testDefaultCategoryNames())
         tags = TagRepository(db, scope)
         settings = SettingsRepository(db.appSettingDao(), db.accountDao(), scope)
         rates = RateRepository(db, settings, NoClient(), scope) { System.currentTimeMillis() }

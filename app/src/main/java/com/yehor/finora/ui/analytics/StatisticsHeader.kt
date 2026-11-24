@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -65,6 +66,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Delta
@@ -84,7 +86,9 @@ import java.time.YearMonth
  */
 @Composable
 internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
             Spacer(Modifier.width(8.dp))
@@ -94,7 +98,9 @@ internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
         if (onOptions != null) RoundIconButton(AppIcons.Filter, stringResource(R.string.stats_options), onOptions)
     }
@@ -121,10 +127,14 @@ internal fun StatsTabs(selected: StatsTab, onSelect: (StatsTab) -> Unit, modifie
                 Box(
                     Modifier
                         .heightIn(min = 48.dp)
-                        .selectable(selected = isSelected, role = Role.Tab, onClick = { onSelect(tab) })
+                        .selectable(
+                            selected = isSelected,
+                            role = Role.Tab,
+                            onClick = { onSelect(tab) })
                         .onPlaced { coordinates ->
                             with(density) {
-                                bounds[tab] = coordinates.positionInParent().x.toDp() to coordinates.size.width.toDp()
+                                bounds[tab] =
+                                    coordinates.positionInParent().x.toDp() to coordinates.size.width.toDp()
                             }
                         },
                     contentAlignment = Alignment.Center,
@@ -149,7 +159,12 @@ internal fun StatsTabs(selected: StatsTab, onSelect: (StatsTab) -> Unit, modifie
                 Modifier
                     .align(Alignment.BottomStart)
                     .layout { measurable, _ ->
-                        val p = measurable.measure(Constraints.fixed(w.value.roundToPx(), 3.dp.roundToPx()))
+                        val p = measurable.measure(
+                            Constraints.fixed(
+                                w.value.roundToPx(),
+                                3.dp.roundToPx()
+                            )
+                        )
                         layout(p.width, p.height) { p.place(x.value.roundToPx(), 0) }
                     }
                     .background(scheme.primary, RoundedCornerShape(3.dp)),
@@ -201,8 +216,12 @@ internal fun StatsPeriodBlock(
                 Row(
                     Modifier
                         .heightIn(min = 48.dp)
-                        .clip(PillShape)
-                        .clickable(role = Role.Button, onClickLabel = stringResource(R.string.range_title)) { showRange = true }
+                        // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.range_title)
+                        ) { showRange = true }
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -211,7 +230,8 @@ internal fun StatsPeriodBlock(
                         style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -285,7 +305,9 @@ internal fun StatsOptionsSheet(
     onFilter: (() -> Unit)? = null,
 ) {
     FinoraSheet(onDismiss = onDismiss) {
-        Column(Modifier.padding(horizontal = 18.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier
+            .padding(horizontal = 18.dp)
+            .padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onFilter != null) {
                 GroupedCard {
                     ListRow(
@@ -361,7 +383,9 @@ internal fun StatsHero(
     val scheme = MaterialTheme.colorScheme
     val finance = MaterialTheme.finance
     val locale = LocalConfiguration.current.locales[0]
-    Column(modifier.fillMaxWidth().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier
+        .fillMaxWidth()
+        .padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             heroLabel(measure, state, period, today).uppercase(locale),
             style = MaterialTheme.typography.labelSmall,
@@ -382,7 +406,9 @@ internal fun StatsHero(
                     AppIcons.Warning,
                     contentDescription = stringResource(R.string.analytics_partial_warning),
                     tint = scheme.error,
-                    modifier = Modifier.padding(start = 6.dp).size(20.dp),
+                    modifier = Modifier
+                        .padding(start = 6.dp)
+                        .size(20.dp),
                 )
             }
         }
@@ -392,7 +418,7 @@ internal fun StatsHero(
                 text,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = tint,
+                color = MaterialTheme.textAccent(tint, scheme.surface, 0.10f),
                 modifier = Modifier
                     .padding(top = 8.dp)
                     .background(tint.copy(alpha = 0.10f), PillShape)

@@ -3,6 +3,9 @@ package com.yehor.finora.data.repo
 import androidx.room.withTransaction
 import com.yehor.finora.data.db.CategoryEntity
 import com.yehor.finora.data.db.FinoraDatabase
+import com.yehor.finora.data.settings.DefaultCategoryNames
+import com.yehor.finora.di.ApplicationScope
+import com.yehor.finora.di.SHARED_FLOW_STOP_MS
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryDirectTotal
 import com.yehor.finora.domain.category.CategoryRules
@@ -10,13 +13,12 @@ import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
-import com.yehor.finora.di.ApplicationScope
-import com.yehor.finora.di.SHARED_FLOW_STOP_MS
+import com.yehor.finora.domain.settings.AppLanguage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,14 +41,24 @@ sealed interface ReassignTarget {
 class CategoryRepository @Inject constructor(
     private val db: FinoraDatabase,
     @ApplicationScope appScope: CoroutineScope,
+    private val defaultNames: DefaultCategoryNames,
 ) {
 
-    private fun CategoryEntity.toDomain() = Category(
-        id = id, name = name, icon = icon, color = color, type = type, parentId = parentId, createdAt = createdAt,
+    private fun CategoryEntity.toDomain(lang: AppLanguage? = null) = Category(
+        id = id,
+        name = if (lang != null) defaultNames.display(name, lang) else defaultNames.display(name),
+        icon = icon,
+        color = color,
+        type = type,
+        parentId = parentId,
+        createdAt = createdAt,
     )
 
     private val all: Flow<List<Category>> =
-        db.categoryDao().observeAll().map { list -> list.map { it.toDomain() } }
+        combine(
+            db.categoryDao().observeAll(),
+            defaultNames.language
+        ) { list, lang -> list.map { it.toDomain(lang) } }
             .distinctUntilChanged()
             .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
 
@@ -73,7 +85,10 @@ class CategoryRepository @Inject constructor(
     }
 
     suspend fun update(id: Long, name: String, icon: String?, color: Long?) {
-        db.categoryDao().updateDetails(id, name, icon, color)
+        // An untouched localized default name must not be frozen into the database in the current language.
+        val stored = db.categoryDao().getById(id)?.name
+        val keep = if (stored != null && defaultNames.display(stored) == name) stored else name
+        db.categoryDao().updateDetails(id, keep, icon, color)
     }
 
     suspend fun move(id: Long, newParentId: Long?) = db.withTransaction {

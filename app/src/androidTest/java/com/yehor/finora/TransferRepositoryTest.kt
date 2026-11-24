@@ -18,18 +18,18 @@ import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.data.repo.TransferRepository
+import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransferDraft
-import com.yehor.finora.domain.account.OpeningDatePolicy
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -56,7 +56,7 @@ class TransferRepositoryTest {
             .build()
         opRepo = OperationRepository(db)
         val accounts = AccountRepository(db, opRepo, appScope)
-        val categories = CategoryRepository(db, appScope)
+        val categories = CategoryRepository(db, appScope, testDefaultCategoryNames())
         transfers = TransferRepository(db, opRepo, accounts, categories)
         transactions = TransactionRepository(db, opRepo, accounts, categories)
     }

@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -27,7 +28,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.FilterPill
@@ -128,7 +128,10 @@ fun TransactionFilterSheet(
             )
 
             if (FilterSection.TYPE in sections) {
-                Text(stringResource(R.string.filter_type), style = MaterialTheme.typography.labelLarge)
+                if (single == null) Text(
+                    stringResource(R.string.filter_type),
+                    style = MaterialTheme.typography.labelLarge
+                )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(OperationType.EXPENSE, OperationType.INCOME, OperationType.TRANSFER).forEach { type ->
                         val selected = type in current.types
@@ -280,7 +283,9 @@ fun TransactionFilterSheet(
 
         }
         Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 16.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(top = 8.dp, bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

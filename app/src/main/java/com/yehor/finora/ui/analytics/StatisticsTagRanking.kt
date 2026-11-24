@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,6 +56,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.tag.Tag
 
@@ -74,6 +78,10 @@ internal fun LazyListScope.tagRankingItems(
             measure = content.measure,
             measureEnabled = state.controls.tagFilter.types.size != 1,
             title = stringResource(R.string.stats_tags_ranking_title, periodShortName(env.period, env.today)),
+            wrappedTitle = stringResource(
+                R.string.stats_tags_ranking_title,
+                "\n" + periodShortName(env.period, env.today)
+            ),
             onMeasure = vm::setTagMeasure,
             onOpen = vm::toggleTag,
             onCombine = vm::combineTags,
@@ -92,6 +100,8 @@ internal fun TagRankingSection(
     measureEnabled: Boolean,
     title: String,
     onMeasure: (Measure) -> Unit,
+    /** [title] with the period on its own line, shown when [title] does not fit on one line. */
+    wrappedTitle: String = title,
     onOpen: (Long) -> Unit,
     onCombine: (Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
@@ -106,15 +116,35 @@ internal fun TagRankingSection(
     BackHandler(enabled = picking) { picked = longArrayOf() }
 
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                fontFamily = SpaceGrotesk,
-                fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
-            )
+        Row(Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BoxWithConstraints(Modifier
+                .weight(1f)
+                .padding(end = 8.dp)) {
+                val style = MaterialTheme.typography.titleMedium.copy(
+                    fontFamily = SpaceGrotesk,
+                    fontWeight = FontWeight.Bold
+                )
+                val measurer = rememberTextMeasurer()
+                // "Метки за 17 янв. – 9 февр." either fits on one line or moves the whole period to the next
+                // line, instead of breaking inside it.
+                val fits = remember(title, style, constraints.maxWidth) {
+                    measurer.measure(
+                        title,
+                        style,
+                        maxLines = 1,
+                        softWrap = false
+                    ).size.width <= constraints.maxWidth
+                }
+                Text(
+                    if (fits) title else wrappedTitle,
+                    style = style,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             val flows = listOf(Measure.EXPENSE, Measure.INCOME)
             SegmentedPill(
                 options = listOf(stringResource(R.string.stats_measure_spent), stringResource(R.string.stats_measure_earned)),
@@ -130,11 +160,15 @@ internal fun TagRankingSection(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
             )
             return@Column
         }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+        GroupedCard(Modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp)) {
             rows.forEach { row ->
                 val id = row.tag.id
                 TagRankItem(
@@ -147,12 +181,17 @@ internal fun TagRankingSection(
         }
         if (picking) {
             Row(
-                Modifier.fillMaxWidth().padding(top = 12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Box(
-                    Modifier.heightIn(min = 48.dp).clip(PillShape).clickable(role = Role.Button) { picked = longArrayOf() }
+                    Modifier
+                        .heightIn(min = 48.dp)
+                        .clip(PillShape)
+                        .clickable(role = Role.Button) { picked = longArrayOf() }
                         .padding(horizontal = 16.dp),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -177,7 +216,9 @@ internal fun TagRankingSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 12.dp),
             )
         }
     }
@@ -213,13 +254,21 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
         Box(
             Modifier
                 .size(38.dp)
-                .background(if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceContainerHighest, RoundedCornerShape(12.dp)),
+                .background(
+                    if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceContainerHighest,
+                    RoundedCornerShape(12.dp)
+                ),
             contentAlignment = Alignment.Center,
         ) {
             if (selected) {
                 Icon(AppIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
             } else {
-                Text("#", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = tint)
+                Text(
+                    "#",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.textAccent(tint, scheme.surfaceContainerHighest)
+                )
             }
         }
         Column(Modifier.weight(1f)) {
@@ -230,7 +279,9 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
                 )
                 AmountText(row.cell, color = scheme.onSurface)
             }
@@ -244,7 +295,11 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                     .drawBehind {
                         val f = fraction.value.coerceIn(0f, 1f)
                         if (f > 0f) {
-                            drawRoundRect(tint, size = Size(size.width * f, size.height), cornerRadius = CornerRadius(size.height / 2f))
+                            drawRoundRect(
+                                tint,
+                                size = Size(size.width * f, size.height),
+                                cornerRadius = CornerRadius(size.height / 2f)
+                            )
                         }
                     },
             )

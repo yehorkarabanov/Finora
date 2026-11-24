@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.common
 
 
-import com.yehor.finora.designsystem.icon.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +35,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.time.Instant
@@ -57,8 +57,8 @@ internal fun utcDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZ
 internal fun compactRangeLabel(from: LocalDate, to: LocalDate, locale: Locale = Locale.getDefault()): String {
     val dayMonth = DateTimeFormatter.ofPattern("d MMM", locale)
     val full = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-    return if (from == to) from.format(full)
-    else "${from.format(if (from.year == to.year) dayMonth else full)} – ${to.format(full)}"
+    return if (from == to) from.format(full).unbreakable()
+    else dateRange(from.format(if (from.year == to.year) dayMonth else full), to.format(full))
 }
 
 /** Inclusive number of days between two dates. */
@@ -122,18 +122,27 @@ private fun DateRangePickerContent(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shape = RoundedCornerShape(28.dp),
-        modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(12.dp),
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(12.dp),
     ) {
         Column(Modifier.fillMaxSize()) {
             Row(
-                Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 8.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 8.dp, end = 12.dp, top = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoundIconButton(AppIcons.Close, stringResource(R.string.date_range_close), onDismiss)
                 Text(
                     stringResource(R.string.date_range_title),
                     style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { heading() },
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(start = 8.dp)
+                        .semantics { heading() },
                 )
                 TextButton(
                     enabled = start != null,
@@ -152,7 +161,9 @@ private fun DateRangePickerContent(
             )
 
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(

@@ -29,9 +29,12 @@ fun FinoraSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = Color.Black.copy(alpha = 0.55f),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
-        Column(Modifier.navigationBarsPadding().padding(horizontal = 20.dp), content = content)
+        Column(Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = 20.dp), content = content)
     }
 }

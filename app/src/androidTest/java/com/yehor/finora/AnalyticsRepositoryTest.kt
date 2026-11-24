@@ -2,21 +2,40 @@ package com.yehor.finora
 
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
-import com.yehor.finora.data.db.*
-import com.yehor.finora.data.repo.*
-import com.yehor.finora.domain.analytics.*
-import com.yehor.finora.domain.model.*
-import com.yehor.finora.domain.money.*
-import com.yehor.finora.domain.operation.*
+import com.yehor.finora.data.db.AccountEntity
+import com.yehor.finora.data.db.CategoryEntity
+import com.yehor.finora.data.db.FinoraDatabase
+import com.yehor.finora.data.db.FinoraDatabaseCallback
+import com.yehor.finora.data.db.TagEntity
+import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.AnalyticsRepository
+import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.OperationRepository
+import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.data.repo.TransferRepository
+import com.yehor.finora.domain.analytics.BalancePoint
+import com.yehor.finora.domain.analytics.Bucket
+import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.Period
+import com.yehor.finora.domain.analytics.PeriodKind
+import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.operation.TransactionDraft
+import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.tag.TagMatchMode
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
@@ -41,7 +60,7 @@ class AnalyticsRepositoryTest {
         ).build()
         opRepo = OperationRepository(db)
         val accountsRepo = AccountRepository(db, opRepo, appScope)
-        categoryRepo = CategoryRepository(db, appScope)
+        categoryRepo = CategoryRepository(db, appScope, testDefaultCategoryNames())
         transactions = TransactionRepository(db, opRepo, accountsRepo, categoryRepo)
         transfers = TransferRepository(db, opRepo, accountsRepo, categoryRepo)
         analyticsRepo = AnalyticsRepository(db, categoryRepo)

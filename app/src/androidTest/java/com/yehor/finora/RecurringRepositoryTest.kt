@@ -23,7 +23,6 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.MoneyOverflowException
-import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.OccurrenceStatus
@@ -32,14 +31,14 @@ import com.yehor.finora.domain.recurring.RecurrenceRule
 import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.ScheduleDraft
 import com.yehor.finora.domain.recurring.ScheduleStatus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -76,7 +75,7 @@ class RecurringRepositoryTest {
             .build()
         opRepo = OperationRepository(db)
         accountRepo = AccountRepository(db, opRepo, appScope)
-        categoryRepo = CategoryRepository(db, appScope)
+        categoryRepo = CategoryRepository(db, appScope, testDefaultCategoryNames())
         tagRepo = TagRepository(db, appScope)
         recurringRepo = RecurringRepository(
             db = db,

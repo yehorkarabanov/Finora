@@ -6,7 +6,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 /**
  * Money colors that follow the light/dark theme. Income shares the emerald primary (the design uses
@@ -37,6 +39,43 @@ data class FinanceColors(
         val color = Color(argb)
         return if (isDark) lerp(color, Color.White, 0.25f) else color
     }
+
+    /**
+     * [color] (usually an [accent]) as TEXT: moved toward [onSurface] (darker in light theme, lighter in dark)
+     * until it reaches 4.5:1 against the [base] surface it sits on. When the text sits on a chip filled with
+     * [color] at [tintAlpha], that tint is composited over [base] first. Keep the raw color for dots, icons, fills.
+     */
+    fun textAccent(color: Color, base: Color, onSurface: Color, tintAlpha: Float = 0f): Color {
+        val background =
+            if (tintAlpha > 0f) color.copy(alpha = tintAlpha).compositeOver(base) else base
+        var fraction = 0f
+        var result = color
+        while (contrastRatio(result, background) < MinTextContrast && fraction < 1f) {
+            fraction = (fraction + 0.05f).coerceAtMost(1f)
+            result = lerp(color, onSurface, fraction)
+        }
+        return result
+    }
+
+    /** Ink (a defined light or dark token) for an icon drawn on a [background] swatch, whichever contrasts more. */
+    fun inkOn(background: Color): Color =
+        if (contrastRatio(SwatchInkDark, background) >= contrastRatio(
+                SwatchInkLight,
+                background
+            )
+        ) SwatchInkDark else SwatchInkLight
+}
+
+private const val MinTextContrast = 4.5f
+
+private val SwatchInkLight = Color(0xFFFFFFFF)
+private val SwatchInkDark = Color(0xFF121314)
+
+/** WCAG contrast ratio. */
+private fun contrastRatio(foreground: Color, background: Color): Float {
+    val a = foreground.compositeOver(background).luminance() + 0.05f
+    val b = background.luminance() + 0.05f
+    return maxOf(a, b) / minOf(a, b)
 }
 
 /** Dark green content on the mint fill (same value as dark `onPrimary`). */
@@ -74,3 +113,12 @@ val MaterialTheme.finance: FinanceColors
     @Composable
     @ReadOnlyComposable
     get() = LocalFinanceColors.current
+
+/** User-chosen [color] as readable text on [base] (default `surface`); see [FinanceColors.textAccent]. */
+@Composable
+@ReadOnlyComposable
+fun MaterialTheme.textAccent(
+    color: Color,
+    base: Color = MaterialTheme.colorScheme.surface,
+    tintAlpha: Float = 0f,
+): Color = finance.textAccent(color, base, MaterialTheme.colorScheme.onSurface, tintAlpha)

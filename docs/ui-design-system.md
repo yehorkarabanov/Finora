@@ -78,8 +78,21 @@ Mint `#00E599` is the accent for primary CTAs, selected states, positive numbers
 | `isDark` | false | true | pick hairline / grain alpha |
 
 - Never use `colorScheme.error` to mean expense or negative; `error` is for validation and failures.
-- `finance.accent(argb)` draws a stored category/account color (lifted 25% toward white in dark). Stored values never change.
-- Contrast (checked): `negative` 5.13:1 / 7.31:1 on `surface` (light/dark), 4.87 / 6.70 on `surfaceContainerLow`; `onSurfaceVariant` 8.8 / 11.0 on `surface`; `finance.onMint` on `primaryContainer` 10.24 / 7.97 (the mint fill); `onPrimaryContainer` is not used on fills (only 4.6:1 in dark). Text must stay >= 4.5:1 in both themes.
+- `finance.accent(argb)` draws a stored category/account color (lifted 25% toward white in dark).
+  Stored values never change. Use it for dots, icons, circles, bars and tints, not for text.
+- `MaterialTheme.textAccent(color, base, tintAlpha)` is the text version of a palette or money
+  color: it moves `color` toward `onSurface` until it reaches 4.5:1 on `base` (with the color's own
+  tint at `tintAlpha` composited on top, for text inside a tinted chip). Pass the surface the text
+  actually sits on.
+- `finance.inkOn(color)` picks a light or dark ink for an icon drawn on a raw user color (the swatch
+  check mark).
+- The status and navigation bar icons follow the app theme (`FinoraTheme` sets them), not the system
+  night mode.
+- Contrast (checked): `negative` 5.13:1 / 7.31:1 on `surface` (light/dark), 4.87 / 6.70 on
+  `surfaceContainerLow` (on its own 10% tint chip it drops to 4.43 in light, so chips use
+  `textAccent`); `onSurfaceVariant` 8.8 / 11.0 on `surface`; `finance.onMint` on `primaryContainer`
+  10.24 / 7.97 (the mint fill); `onPrimaryContainer` is not used on fills (only 4.6:1 in dark). Text
+  must stay >= 4.5:1 in both themes.
 - Hairlines: `hairline(isDark)` is 1px white @ 8% (dark) / black @ 6% (light). Cards and pills use it instead of shadows.
 - User colors come from `ColorPalette.colors` (`ui/common/ColorPalette.kt`, 28 entries). Tinted circles are the color at ~14-18% alpha behind an icon in the color.
 

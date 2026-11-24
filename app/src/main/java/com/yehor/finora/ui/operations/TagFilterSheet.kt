@@ -36,10 +36,11 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagMatchMode
-import com.yehor.finora.designsystem.theme.finance
 
 /** Most used first, then by name. The order is fixed while the sheet is open, so rows never jump on tap. */
 internal fun orderTags(tags: List<Tag>, usage: Map<Long, Int>): List<Tag> =
@@ -143,12 +144,25 @@ private fun TagRow(tag: Tag, usage: Int, checked: Boolean, shape: Shape, onToggl
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
-                Modifier.size(36.dp).background(tint.copy(alpha = 0.18f), CircleShape),
+                Modifier
+                    .size(36.dp)
+                    .background(tint.copy(alpha = 0.18f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("#", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = tint)
+                Text(
+                    "#",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.textAccent(
+                        tint,
+                        MaterialTheme.colorScheme.surfaceContainerHigh,
+                        0.18f
+                    )
+                )
             }
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Column(Modifier
+                .weight(1f)
+                .padding(start = 12.dp)) {
                 Text(
                     tag.name,
                     style = MaterialTheme.typography.bodyLarge,

@@ -1,7 +1,5 @@
 package com.yehor.finora.ui.analytics
 
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,9 +46,16 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.CurrencyScope
@@ -66,15 +71,12 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.DateRangePickerDialog
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.compactRangeLabel
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.ui.common.dateRange
+import com.yehor.finora.ui.common.unbreakable
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import java.util.Locale
-import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.hairline
 
 // ---- Text helpers ----
 
@@ -121,9 +123,9 @@ fun rangeLabel(period: ResolvedPeriod): String {
     val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
     val from = period.fromDate.format(formatter)
     return if (period.fromDate == period.toDateInclusive) {
-        from
+        from.unbreakable()
     } else {
-        stringResource(R.string.analytics_range, from, period.toDateInclusive.format(formatter))
+        dateRange(from, period.toDateInclusive.format(formatter))
     }
 }
 
@@ -138,7 +140,12 @@ fun periodTitle(state: PeriodState, period: ResolvedPeriod): String {
     return when (state.kind) {
         PeriodKind.TODAY ->
             if (state.offset == 0) stringResource(R.string.period_today) else from.format(full)
-        PeriodKind.WEEK -> "${from.format(dayMonth)} – ${to.format(if (to.year == LocalDate.now().year) dayMonth else full)}"
+                .unbreakable()
+
+        PeriodKind.WEEK -> dateRange(
+            from.format(dayMonth),
+            to.format(if (to.year == LocalDate.now().year) dayMonth else full)
+        )
         PeriodKind.MONTH -> monthYearName(from, locale)
         PeriodKind.YEAR -> from.year.toString()
         PeriodKind.CUSTOM -> compactRangeLabel(from, to, locale)
@@ -164,7 +171,9 @@ fun AmountText(
                 AppIcons.Warning,
                 contentDescription = stringResource(R.string.analytics_partial_warning),
                 tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(start = 4.dp).size(16.dp),
+                modifier = Modifier
+                    .padding(start = 4.dp)
+                    .size(16.dp),
             )
         }
     }
@@ -219,7 +228,10 @@ fun PeriodSelector(
                 Modifier
                     .weight(1f, fill = arrows)
                     .heightIn(min = 44.dp)
-                    .clickable(role = Role.Button, onClickLabel = stringResource(R.string.period_sheet_title)) { showSheet = true }
+                    .clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(R.string.period_sheet_title)
+                    ) { showSheet = true }
                     .padding(start = if (arrows) 0.dp else 16.dp, end = if (arrows) 0.dp else 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
@@ -227,7 +239,8 @@ fun PeriodSelector(
                 Text(
                     periodTitle(state, period),
                     style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
+                    maxLines = 2,
+                    textAlign = TextAlign.Center,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )
@@ -244,7 +257,9 @@ fun PeriodSelector(
     if (showSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(onDismissRequest = { showSheet = false }, sheetState = sheetState) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier
+                .navigationBarsPadding()
+                .padding(bottom = 8.dp)) {
                 Text(
                     stringResource(R.string.period_sheet_title),
                     style = MaterialTheme.typography.titleMedium,
@@ -328,9 +343,14 @@ fun AccountSelector(
     ) {
         Row(
             Modifier
-                .background(if (active) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainerHigh, PillShape)
+                .background(
+                    if (active) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainerHigh,
+                    PillShape
+                )
                 .border(
-                    if (active) BorderStroke(1.dp, scheme.primary.copy(alpha = 0.4f)) else hairline(MaterialTheme.finance.isDark),
+                    if (active) BorderStroke(1.dp, scheme.primary.copy(alpha = 0.4f)) else hairline(
+                        MaterialTheme.finance.isDark
+                    ),
                     PillShape,
                 )
                 .heightIn(min = 36.dp)
@@ -349,7 +369,9 @@ fun AccountSelector(
                 color = content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(start = 8.dp).widthIn(max = 104.dp),
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .widthIn(max = 104.dp),
             )
             Icon(AppIcons.Dropdown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(IconSize.Medium))
         }
@@ -357,9 +379,13 @@ fun AccountSelector(
 
     if (showSheet) {
         ModalBottomSheet(onDismissRequest = { showSheet = false }) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier
+                .navigationBarsPadding()
+                .padding(bottom = 8.dp)) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp),
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 24.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(

@@ -25,9 +25,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.compose.currentStateAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -43,6 +40,9 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.WaveGestures
@@ -56,6 +56,7 @@ import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.ui.common.dateRange
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.util.Locale
@@ -174,7 +175,12 @@ internal fun StatsTrendCard(
                     // Clip only sideways (the slide), keeping the chart's vertical glow; the 16dp padding
                     // leaves room for its sideways bleed at rest.
                     .drawWithContent {
-                        clipRect(0f, -size.height, size.width, size.height * 2) { this@drawWithContent.drawContent() }
+                        clipRect(
+                            0f,
+                            -size.height,
+                            size.width,
+                            size.height * 2
+                        ) { this@drawWithContent.drawContent() }
                     }
                     .padding(horizontal = 16.dp)
                     .padding(top = 6.dp)
@@ -203,7 +209,9 @@ internal fun StatsTrendCard(
                 TrendAxis(
                     data,
                     today,
-                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp).graphicsLayer { alpha = unitAlpha.value },
+                    Modifier
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .graphicsLayer { alpha = unitAlpha.value },
                 )
             }
             val pick = selected?.let { i -> data?.buckets?.getOrNull(i) }
@@ -217,7 +225,9 @@ internal fun StatsTrendCard(
                 )
             }
             if (data?.compare != null && previousName != null) {
-                TrendLegend(currentName, previousName, Modifier.padding(horizontal = 16.dp).padding(top = 6.dp))
+                TrendLegend(currentName, previousName, Modifier
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 6.dp))
             }
         }
     }
@@ -249,7 +259,13 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
         },
     )
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
         val average = trend?.average
         if (average != null) {
             val amount = (if (average.basis.usesConversion) "≈ " else "") + average.format()
@@ -327,7 +343,10 @@ private fun bucketName(bucket: Bucket, unit: BucketUnit, today: LocalDate, local
         if (wholeMonth) {
             monthYearName(bucket.fromDate, locale)
         } else {
-            "${shortDate(bucket.fromDate, today, locale)} – ${shortDate(bucket.toDateInclusive, today, locale)}"
+            dateRange(
+                shortDate(bucket.fromDate, today, locale),
+                shortDate(bucket.toDateInclusive, today, locale)
+            )
         }
     }
 }

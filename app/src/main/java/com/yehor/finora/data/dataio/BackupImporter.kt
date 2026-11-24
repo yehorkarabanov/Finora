@@ -9,7 +9,6 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.FinoraDatabaseFactory
 import com.yehor.finora.data.db.InvariantChecker
-import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.dataio.ImportFailure
 import com.yehor.finora.domain.dataio.ImportProblem
 import com.yehor.finora.domain.dataio.ImportReportFormatter
@@ -32,6 +31,7 @@ import java.nio.file.StandardCopyOption
 class BackupImporter(
     private val context: Context,
     private val liveDb: FinoraDatabase,
+    private val categoryDisplayName: (String) -> String = { it },
 ) {
 
     private companion object {
@@ -411,7 +411,8 @@ class BackupImporter(
                 while (c.moveToNext()) accounts[c.getLong(0)] = c.getString(1)
             }
             db.query("SELECT id, name FROM category").use { c ->
-                while (c.moveToNext()) categories[c.getLong(0)] = c.getString(1)
+                while (c.moveToNext()) categories[c.getLong(0)] =
+                    categoryDisplayName(c.getString(1))
             }
             db.query("SELECT id, name FROM tag").use { c ->
                 while (c.moveToNext()) tags[c.getLong(0)] = c.getString(1)

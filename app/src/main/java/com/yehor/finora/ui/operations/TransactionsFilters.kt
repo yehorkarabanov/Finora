@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -135,13 +134,19 @@ internal fun SheetTitle(text: String) {
         text,
         style = MaterialTheme.typography.titleLarge,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 12.dp).semantics { heading() },
+        modifier = Modifier
+            .padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
+            .semantics { heading() },
     )
 }
 
 @Composable
 internal fun RowDivider() {
-    Box(Modifier.fillMaxWidth().padding(start = 14.dp).height(1.dp).background(hairline(MaterialTheme.finance.isDark).brush))
+    Box(Modifier
+        .fillMaxWidth()
+        .padding(start = 14.dp)
+        .height(1.dp)
+        .background(hairline(MaterialTheme.finance.isDark).brush))
 }
 
 // ---- Search ----
@@ -152,7 +157,9 @@ internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifie
     TextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.fillMaxWidth().border(hairline(MaterialTheme.finance.isDark), CircleShape),
+        modifier = modifier
+            .fillMaxWidth()
+            .border(hairline(MaterialTheme.finance.isDark), CircleShape),
         placeholder = { Text(stringResource(R.string.transactions_search_hint)) },
         leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
         trailingIcon = if (value.isNotEmpty()) {
@@ -217,7 +224,7 @@ internal fun FilterBar(
         }
         item(key = "date") {
             FilterPill(
-                label = dateLabel(filter) ?: stringResource(R.string.filter_date_any),
+                label = dateLabel(filter) ?: stringResource(R.string.filter_date),
                 active = filter.from != null || filter.toExclusive != null,
                 onClick = onOpenDate,
                 onClear = { onFilterChange(filter.copy(from = null, toExclusive = null)) },

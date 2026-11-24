@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -58,8 +57,8 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.recurring.formatScheduleDate
-import java.time.YearMonth
 import kotlinx.coroutines.flow.SharedFlow
+import java.time.YearMonth
 
 private val ScreenMargin = 18.dp
 
@@ -114,14 +113,18 @@ fun DashboardContent(
         when {
             state.loading || period == null || today == null -> Unit
             !state.hasAccounts -> Column(
-                Modifier.padding(padding).padding(horizontal = ScreenMargin),
+                Modifier
+                    .padding(padding)
+                    .padding(horizontal = ScreenMargin),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 HomeTopBar()
                 FirstAccountCard(actions.onAddAccount)
             }
             else -> LazyColumn(
-                Modifier.fillMaxSize().padding(padding),
+                Modifier
+                    .fillMaxSize()
+                    .padding(padding),
                 state = listState,
                 contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -185,7 +188,9 @@ private fun periodFilter(state: DashboardUiState): TransactionFilter? {
 private fun FirstAccountCard(onAdd: () -> Unit) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(24.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -211,11 +216,38 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
 
 @Composable
 private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-        QuickAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense, primary = true, onClick = actions.onAddTransaction)
-        QuickAction(stringResource(R.string.transaction_kind_income), AppIcons.Income, onClick = actions.onAddIncome)
-        QuickAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, enabled = canTransfer, onClick = actions.onAddTransfer)
-        QuickAction(stringResource(R.string.quick_recurring), AppIcons.Recurring, onClick = actions.onOpenRecurring)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        QuickAction(
+            stringResource(R.string.transaction_kind_expense),
+            AppIcons.Expense,
+            modifier = Modifier.weight(1f),
+            primary = true,
+            onClick = actions.onAddTransaction
+        )
+        QuickAction(
+            stringResource(R.string.transaction_kind_income),
+            AppIcons.Income,
+            modifier = Modifier.weight(1f),
+            onClick = actions.onAddIncome
+        )
+        QuickAction(
+            stringResource(R.string.transaction_kind_transfer),
+            AppIcons.Transfer,
+            modifier = Modifier.weight(1f),
+            enabled = canTransfer,
+            onClick = actions.onAddTransfer
+        )
+        QuickAction(
+            stringResource(R.string.quick_recurring),
+            AppIcons.Recurring,
+            modifier = Modifier.weight(1f),
+            onClick = actions.onOpenRecurring
+        )
     }
 }
 
@@ -223,6 +255,7 @@ private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
 private fun QuickAction(
     label: String,
     icon: ImageVector,
+    modifier: Modifier = Modifier,
     primary: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -230,11 +263,16 @@ private fun QuickAction(
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     Column(
-        Modifier
-            .widthIn(min = 72.dp)
+        modifier
             .pressScale(interaction)
             .clip(MaterialTheme.shapes.medium)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            )
             .alpha(if (enabled) 1f else 0.38f)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -243,8 +281,16 @@ private fun QuickAction(
         Box(
             Modifier
                 .size(56.dp)
-                .background(if (primary) scheme.primaryContainer else scheme.surfaceContainer, CircleShape)
-                .then(if (primary) Modifier else Modifier.border(hairline(MaterialTheme.finance.isDark), CircleShape)),
+                .background(
+                    if (primary) scheme.primaryContainer else scheme.surfaceContainer,
+                    CircleShape
+                )
+                .then(
+                    if (primary) Modifier else Modifier.border(
+                        hairline(MaterialTheme.finance.isDark),
+                        CircleShape
+                    )
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = if (primary) MaterialTheme.finance.onMint else scheme.onSurface)
@@ -253,7 +299,8 @@ private fun QuickAction(
             label,
             style = MaterialTheme.typography.labelMedium,
             color = scheme.onSurface,
-            maxLines = 1,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
     }

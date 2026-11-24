@@ -10,6 +10,7 @@ import com.yehor.finora.data.dataio.CsvExporter
 import com.yehor.finora.data.dataio.DataSummaryReader
 import com.yehor.finora.data.dataio.ImportOutcomeStore
 import com.yehor.finora.data.db.FinoraDatabase
+import com.yehor.finora.data.settings.DefaultCategoryNames
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.domain.dataio.StagingResult
@@ -29,6 +30,7 @@ class BackupRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val db: FinoraDatabase,
     private val categoryRepository: CategoryRepository,
+    private val defaultCategoryNames: DefaultCategoryNames,
 ) {
 
     val operationLock = Mutex()
@@ -48,7 +50,7 @@ class BackupRepository @Inject constructor(
 
     suspend fun stageBackup(source: Uri, onProgress: (String) -> Unit = {}): StagingResult =
         operationLock.withLock {
-            BackupImporter(context, db).stage(source, onProgress)
+            BackupImporter(context, db, defaultCategoryNames::display).stage(source, onProgress)
         }
 
     suspend fun commitBackup(ready: StagingResult.Ready): Result<Unit> =

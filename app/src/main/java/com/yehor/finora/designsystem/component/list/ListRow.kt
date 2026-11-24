@@ -33,12 +33,14 @@ fun ListRow(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
-        Modifier.pressScale(interaction).combinedClickable(
-            interactionSource = interaction,
-            indication = LocalIndication.current,
-            onClick = { onClick?.invoke() },
-            onLongClick = onLongClick,
-        )
+        Modifier
+            .pressScale(interaction)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClick = { onClick?.invoke() },
+                onLongClick = onLongClick,
+            )
     } else {
         Modifier
     }
@@ -56,7 +58,7 @@ fun ListRow(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (subtitle != null) {

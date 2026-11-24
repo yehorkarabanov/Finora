@@ -8,6 +8,8 @@ import com.yehor.finora.R
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.ui.common.dateRange
+import com.yehor.finora.ui.common.unbreakable
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -24,11 +26,11 @@ internal fun String.capitalized(locale: Locale): String =
 
 /** "November 2026", capitalised. */
 internal fun monthYearName(date: LocalDate, locale: Locale): String =
-    date.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).capitalized(locale)
+    date.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).capitalized(locale).unbreakable()
 
-/** "Nov 9", or "Nov 9, 2025" outside the current year. */
+/** "Nov 9", or "Nov 9, 2025" outside the current year; never split across lines. */
 internal fun shortDate(date: LocalDate, today: LocalDate, locale: Locale): String =
-    date.format(bestPattern(locale, if (date.year == today.year) "MMMd" else "yMMMd"))
+    date.format(bestPattern(locale, if (date.year == today.year) "MMMd" else "yMMMd")).unbreakable()
 
 /** "Today", "Week of Nov 9", "November 2026", "2026" or "Oct 3 – Nov 18". */
 @Composable
@@ -51,7 +53,10 @@ internal fun rangeName(period: ResolvedPeriod, today: LocalDate, locale: Locale)
     if (from == to) return shortDate(from, today, locale)
     val sameYear = from.year == to.year && to.year == today.year
     val skeleton = if (sameYear) "MMMd" else "yMMMd"
-    return "${from.format(bestPattern(locale, skeleton))} – ${to.format(bestPattern(locale, skeleton))}"
+    return dateRange(
+        from.format(bestPattern(locale, skeleton)),
+        to.format(bestPattern(locale, skeleton))
+    )
 }
 
 /** "October", "October 2025", "2025", or the stepper name for other periods: the "than …" of the comparison. */
@@ -60,7 +65,12 @@ internal fun periodShortName(period: ResolvedPeriod, today: LocalDate): String {
     val locale = LocalConfiguration.current.locales[0]
     val from = period.fromDate
     return when (period.period.kind) {
-        PeriodKind.MONTH -> from.format(DateTimeFormatter.ofPattern(if (from.year == today.year) "LLLL" else "LLLL yyyy", locale))
+        PeriodKind.MONTH -> from.format(
+            DateTimeFormatter.ofPattern(
+                if (from.year == today.year) "LLLL" else "LLLL yyyy",
+                locale
+            )
+        ).unbreakable()
         PeriodKind.YEAR -> from.year.toString()
         PeriodKind.TODAY -> shortDate(from, today, locale)
         PeriodKind.WEEK -> stringResource(R.string.stats_week_of, shortDate(from, today, locale))

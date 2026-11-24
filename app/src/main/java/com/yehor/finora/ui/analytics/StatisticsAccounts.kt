@@ -81,11 +81,6 @@ internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) ->
                                 },
                                 animate = false,
                             )
-                            Text(
-                                stringResource(R.string.stats_account_net),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = scheme.onSurfaceVariant,
-                            )
                         }
                         Icon(
                             AppIcons.Next,

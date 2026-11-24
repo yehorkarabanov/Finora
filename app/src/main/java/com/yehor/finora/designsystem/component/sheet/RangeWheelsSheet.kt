@@ -54,11 +54,11 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
-import kotlinx.coroutines.launch
 
 private val ItemHeight = 44.dp
 private val WheelHeight = ItemHeight * 5
@@ -117,23 +117,33 @@ internal fun RangeWheelsContent(
         }
         if (quickOptions.isNotEmpty()) {
             Row(
-                Modifier.padding(top = 12.dp).horizontalScroll(rememberScrollState()),
+                Modifier
+                    .padding(top = 12.dp)
+                    .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 quickOptions.forEach { (text, action) -> FilterPill(label = text, active = false, onClick = action) }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 18.dp)) {
+        Row(Modifier
+            .fillMaxWidth()
+            .padding(top = 18.dp)) {
             WheelHeading(stringResource(R.string.range_from), Modifier.weight(1f))
             Box(Modifier.width(24.dp))
             WheelHeading(stringResource(R.string.range_to), Modifier.weight(1f))
         }
-        Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(WheelHeight), contentAlignment = Alignment.Center) {
+        Box(Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .height(WheelHeight), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(ItemHeight)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(16.dp))
+                    .background(
+                        MaterialTheme.colorScheme.surfaceContainerHighest,
+                        RoundedCornerShape(16.dp)
+                    )
                     .border(hairline(MaterialTheme.finance.isDark), RoundedCornerShape(16.dp)),
             )
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -212,7 +222,9 @@ private fun CountChip(validity: RangeValidity) {
         text,
         style = MaterialTheme.typography.labelMedium,
         color = color,
-        modifier = Modifier.background(color.copy(alpha = 0.12f), PillShape).padding(horizontal = 10.dp, vertical = 5.dp),
+        modifier = Modifier
+            .background(color.copy(alpha = 0.12f), PillShape)
+            .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
 
@@ -256,7 +268,12 @@ private fun Wheel(
             .drawWithContent {
                 drawContent()
                 drawRect(
-                    Brush.verticalGradient(0f to Color.Transparent, 0.35f to Color.Black, 0.65f to Color.Black, 1f to Color.Transparent),
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.35f to Color.Black,
+                        0.65f to Color.Black,
+                        1f to Color.Transparent
+                    ),
                     blendMode = BlendMode.DstIn,
                 )
             },
@@ -267,9 +284,16 @@ private fun Wheel(
                 Modifier
                     .fillMaxWidth()
                     .height(ItemHeight)
-                    .alpha(if (isFuture(index)) 0.25f else 1f)
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                        scope.launch { if (reduceMotion) state.scrollToItem(index) else state.animateScrollToItem(index) }
+                    .alpha(if (isFuture(index)) 0.38f else 1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        scope.launch {
+                            if (reduceMotion) state.scrollToItem(index) else state.animateScrollToItem(
+                                index
+                            )
+                        }
                     },
                 contentAlignment = Alignment.Center,
             ) {
