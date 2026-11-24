@@ -80,5 +80,6 @@ object KnownSchemas {
         2 to "bc27b988dc1b760155ba97c9020680b8",
         3 to "04921f168acbcd459670725d7c26a468",
         4 to "ac53589c37c83623dc57104706da2af7",
+        5 to "8a8010485a5632ac1427ab0f9149c1ff",
     )
 }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "284cc9851d8783ad3ecca228fe07450c",
+    "identityHash": "4b83aa09b56cce9ad6e2f30d88d5262c",
     "entities": [
       {
         "tableName": "currency",
@@ -139,7 +139,7 @@
       },
       {
         "tableName": "category",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT, `color` INTEGER, `type` TEXT NOT NULL, `parent_id` INTEGER, `created_at` INTEGER NOT NULL, FOREIGN KEY(`parent_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `icon` TEXT, `color` INTEGER, `type` TEXT NOT NULL, `parent_id` INTEGER, `created_at` INTEGER NOT NULL, `seed_key` TEXT, FOREIGN KEY(`parent_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
@@ -179,6 +179,11 @@
             "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "seedKey",
+            "columnName": "seed_key",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -587,7 +592,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '284cc9851d8783ad3ecca228fe07450c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4b83aa09b56cce9ad6e2f30d88d5262c')"
     ]
   }
 }

@@ -37,6 +37,7 @@ object DefaultCategorySeedCallback : RoomDatabase.Callback() {
             put("type", type.name)
             if (parentId != null) put("parent_id", parentId) else putNull("parent_id")
             put("created_at", now)
+            put("seed_key", category.key)
         }
         val id = db.insert("category", OnConflictStrategy.ABORT, values)
         check(id != -1L) { "Failed to seed category ${category.name}" }

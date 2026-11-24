@@ -61,6 +61,6 @@ class MigrationInfrastructureTest {
     @Test
     fun productionChainContainsNoMigrationBeyondProductionVersion() {
         assertTrue(ALL_MIGRATIONS.none { it.endVersion > FinoraDatabase.VERSION })
-        assertEquals(4, FinoraDatabase.VERSION)
+        assertEquals(5, FinoraDatabase.VERSION)
     }
 }

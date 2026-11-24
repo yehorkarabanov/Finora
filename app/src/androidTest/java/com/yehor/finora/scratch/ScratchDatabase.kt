@@ -12,6 +12,7 @@ import com.yehor.finora.data.db.CategoryEntity
 import com.yehor.finora.data.db.CurrencyEntity
 import com.yehor.finora.data.db.LedgerEntryEntity
 import com.yehor.finora.data.db.MIGRATION_3_4
+import com.yehor.finora.data.db.MIGRATION_4_5
 import com.yehor.finora.data.db.OperationEntity
 import com.yehor.finora.data.db.OperationTagEntity
 import com.yehor.finora.data.db.TagEntity
@@ -53,5 +54,6 @@ object ScratchMigration_1_2 : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE app_setting ADD COLUMN note TEXT")
         MIGRATION_3_4.migrate(db)
+        MIGRATION_4_5.migrate(db)
     }
 }
