@@ -951,7 +951,7 @@
     <string name="editor_save_transfer">Save transfer</string>
     <string name="editor_they_receive">They receive</string>
     <string name="editor_different_amount">Different amount</string>
-    <!-- Default category names: display-time translation of the seeded English names (see DefaultCategoryNames). -->
+    <!-- Default category names, keyed by DefaultCategory.key (default_category_<key>). -->
     <string name="default_category_food">Food</string>
     <string name="default_category_groceries">Groceries</string>
     <string name="default_category_restaurants_cafes">Restaurants &amp; Cafes</string>
@@ -1007,4 +1007,7 @@
     <string name="default_category_currency_exchange">Currency Exchange</string>
     <string name="default_category_savings_transfer">Savings Transfer</string>
     <string name="default_category_investment_deposit">Investment Deposit</string>
+    <string name="default_category_income_gifts">Gifts</string>
+    <string name="default_category_income_other">Other</string>
+    <string name="default_category_transfer_other">Other</string>
 </resources>

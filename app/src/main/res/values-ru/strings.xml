@@ -970,7 +970,7 @@
     <string name="editor_save_transfer">Сохранить перевод</string>
     <string name="editor_they_receive">Будет зачислено</string>
     <string name="editor_different_amount">Другая сумма</string>
-    <!-- Default category names: display-time translation of the seeded English names (see DefaultCategoryNames). -->
+    <!-- Default category names, keyed by DefaultCategory.key (default_category_<key>). -->
     <string name="default_category_food">Еда</string>
     <string name="default_category_groceries">Продукты</string>
     <string name="default_category_restaurants_cafes">Рестораны и кафе</string>
@@ -1026,4 +1026,7 @@
     <string name="default_category_currency_exchange">Обмен валюты</string>
     <string name="default_category_savings_transfer">Перевод на накопления</string>
     <string name="default_category_investment_deposit">Взнос в инвестиции</string>
+    <string name="default_category_income_gifts">Подарки</string>
+    <string name="default_category_income_other">Прочее</string>
+    <string name="default_category_transfer_other">Прочее</string>
 </resources>

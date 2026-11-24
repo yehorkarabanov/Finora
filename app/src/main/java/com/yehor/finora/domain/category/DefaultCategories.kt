@@ -2,8 +2,13 @@ package com.yehor.finora.domain.category
 
 import com.yehor.finora.domain.model.CategoryType
 
-/** One seeded category and its children. Plain data, at most two levels deep. */
+/**
+ * One seeded category and its children. Plain data, at most two levels deep.
+ * [key] is the stable snake_case seed key, unique across the whole seed; it maps to the
+ * `default_category_<key>` string resource.
+ */
 data class DefaultCategory(
+    val key: String,
     val name: String,
     val icon: String,
     val color: Long,
@@ -32,117 +37,117 @@ object DefaultCategories {
 
     val expense: List<DefaultCategory> = listOf(
         DefaultCategory(
-            "Food", "restaurant", ORANGE,
+            "food", "Food", "restaurant", ORANGE,
             listOf(
-                DefaultCategory("Groceries", "groceries", ORANGE),
-                DefaultCategory("Restaurants & Cafes", "coffee", ORANGE),
-                DefaultCategory("Fast Food", "fast_food", ORANGE),
-                DefaultCategory("Delivery", "delivery", ORANGE),
+                DefaultCategory("groceries", "Groceries", "groceries", ORANGE),
+                DefaultCategory("restaurants_cafes", "Restaurants & Cafes", "coffee", ORANGE),
+                DefaultCategory("fast_food", "Fast Food", "fast_food", ORANGE),
+                DefaultCategory("delivery", "Delivery", "delivery", ORANGE),
             ),
         ),
         DefaultCategory(
-            "Housing", "home", BROWN,
+            "housing", "Housing", "home", BROWN,
             listOf(
-                DefaultCategory("Rent", "rent", BROWN),
-                DefaultCategory("Utilities", "utilities", BROWN),
-                DefaultCategory("Maintenance", "repairs", BROWN),
+                DefaultCategory("rent", "Rent", "rent", BROWN),
+                DefaultCategory("utilities", "Utilities", "utilities", BROWN),
+                DefaultCategory("maintenance", "Maintenance", "repairs", BROWN),
             ),
         ),
         DefaultCategory(
-            "Transport", "car", BLUE,
+            "transport", "Transport", "car", BLUE,
             listOf(
-                DefaultCategory("Public Transport", "bus", BLUE),
-                DefaultCategory("Taxi", "taxi", BLUE),
-                DefaultCategory("Fuel", "fuel", BLUE),
-                DefaultCategory("Parking", "parking", BLUE),
+                DefaultCategory("public_transport", "Public Transport", "bus", BLUE),
+                DefaultCategory("taxi", "Taxi", "taxi", BLUE),
+                DefaultCategory("fuel", "Fuel", "fuel", BLUE),
+                DefaultCategory("parking", "Parking", "parking", BLUE),
             ),
         ),
         DefaultCategory(
-            "Phone & Internet", "phone", INDIGO,
+            "phone_internet", "Phone & Internet", "phone", INDIGO,
             listOf(
-                DefaultCategory("Mobile", "phone", INDIGO),
-                DefaultCategory("Internet", "internet", INDIGO),
+                DefaultCategory("mobile", "Mobile", "phone", INDIGO),
+                DefaultCategory("internet", "Internet", "internet", INDIGO),
             ),
         ),
         DefaultCategory(
-            "Shopping", "shopping", PINK,
+            "shopping", "Shopping", "shopping", PINK,
             listOf(
-                DefaultCategory("Clothing", "clothing", PINK),
-                DefaultCategory("Electronics", "electronics", PINK),
-                DefaultCategory("Household", "furniture", PINK),
+                DefaultCategory("clothing", "Clothing", "clothing", PINK),
+                DefaultCategory("electronics", "Electronics", "electronics", PINK),
+                DefaultCategory("household", "Household", "furniture", PINK),
             ),
         ),
         DefaultCategory(
-            "Health", "health", RED,
+            "health", "Health", "health", RED,
             listOf(
-                DefaultCategory("Pharmacy", "pharmacy", RED),
-                DefaultCategory("Doctor", "doctor", RED),
-                DefaultCategory("Insurance", "insurance", RED),
+                DefaultCategory("pharmacy", "Pharmacy", "pharmacy", RED),
+                DefaultCategory("doctor", "Doctor", "doctor", RED),
+                DefaultCategory("insurance", "Insurance", "insurance", RED),
             ),
         ),
         DefaultCategory(
-            "Personal Care", "beauty", PINK,
+            "personal_care", "Personal Care", "beauty", PINK,
             listOf(
-                DefaultCategory("Haircut", "haircut", PINK),
-                DefaultCategory("Hygiene", "hygiene", PINK),
+                DefaultCategory("haircut", "Haircut", "haircut", PINK),
+                DefaultCategory("hygiene", "Hygiene", "hygiene", PINK),
             ),
         ),
         DefaultCategory(
-            "Entertainment", "entertainment", PURPLE,
+            "entertainment", "Entertainment", "entertainment", PURPLE,
             listOf(
-                DefaultCategory("Games", "games", PURPLE),
-                DefaultCategory("Events", "tickets", PURPLE),
-                DefaultCategory("Sports & Fitness", "fitness", PURPLE),
+                DefaultCategory("games", "Games", "games", PURPLE),
+                DefaultCategory("events", "Events", "tickets", PURPLE),
+                DefaultCategory("sports_fitness", "Sports & Fitness", "fitness", PURPLE),
             ),
         ),
         DefaultCategory(
-            "Education", "school", BLUE,
+            "education", "Education", "school", BLUE,
             listOf(
-                DefaultCategory("Courses", "courses", BLUE),
-                DefaultCategory("Books", "books", BLUE),
+                DefaultCategory("courses", "Courses", "courses", BLUE),
+                DefaultCategory("books", "Books", "books", BLUE),
             ),
         ),
         DefaultCategory(
-            "Travel", "travel", TEAL,
+            "travel", "Travel", "travel", TEAL,
             listOf(
-                DefaultCategory("Flights", "flight", TEAL),
-                DefaultCategory("Accommodation", "hotel", TEAL),
+                DefaultCategory("flights", "Flights", "flight", TEAL),
+                DefaultCategory("accommodation", "Accommodation", "hotel", TEAL),
             ),
         ),
         DefaultCategory(
-            "Gifts & Donations", "gift", PINK,
+            "gifts_donations", "Gifts & Donations", "gift", PINK,
             listOf(
-                DefaultCategory("Gifts", "gift", PINK),
-                DefaultCategory("Charity", "charity", PINK),
+                DefaultCategory("gifts", "Gifts", "gift", PINK),
+                DefaultCategory("charity", "Charity", "charity", PINK),
             ),
         ),
-        DefaultCategory("Subscriptions", "subscriptions", INDIGO),
+        DefaultCategory("subscriptions", "Subscriptions", "subscriptions", INDIGO),
         DefaultCategory(
-            "Fees & Charges", "fees", GREY,
+            "fees_charges", "Fees & Charges", "fees", GREY,
             listOf(
-                DefaultCategory("Bank Fees", "fees", GREY),
-                DefaultCategory("Taxes", "taxes", GREY),
+                DefaultCategory("bank_fees", "Bank Fees", "fees", GREY),
+                DefaultCategory("taxes", "Taxes", "taxes", GREY),
             ),
         ),
-        DefaultCategory("Other", "other", GREY),
+        DefaultCategory("other", "Other", "other", GREY),
     )
 
     val income: List<DefaultCategory> = listOf(
-        DefaultCategory("Salary", "salary", GREEN),
-        DefaultCategory("Bonus", "bonus", GREEN),
-        DefaultCategory("Freelance", "freelance", TEAL),
-        DefaultCategory("Investment Income", "dividends", GREEN),
-        DefaultCategory("Gifts", "gift", PINK),
-        DefaultCategory("Refunds", "refund", AMBER),
-        DefaultCategory("Other", "other", GREY),
+        DefaultCategory("salary", "Salary", "salary", GREEN),
+        DefaultCategory("bonus", "Bonus", "bonus", GREEN),
+        DefaultCategory("freelance", "Freelance", "freelance", TEAL),
+        DefaultCategory("investment_income", "Investment Income", "dividends", GREEN),
+        DefaultCategory("income_gifts", "Gifts", "gift", PINK),
+        DefaultCategory("refunds", "Refunds", "refund", AMBER),
+        DefaultCategory("income_other", "Other", "other", GREY),
     )
 
     val transfer: List<DefaultCategory> = listOf(
-        DefaultCategory("Own Account Transfer", "transfer", BLUE),
-        DefaultCategory("Currency Exchange", "exchange", TEAL),
-        DefaultCategory("Savings Transfer", "savings", GREEN),
-        DefaultCategory("Investment Deposit", "investments", INDIGO),
-        DefaultCategory("Other", "other", GREY),
+        DefaultCategory("own_account_transfer", "Own Account Transfer", "transfer", BLUE),
+        DefaultCategory("currency_exchange", "Currency Exchange", "exchange", TEAL),
+        DefaultCategory("savings_transfer", "Savings Transfer", "savings", GREEN),
+        DefaultCategory("investment_deposit", "Investment Deposit", "investments", INDIGO),
+        DefaultCategory("transfer_other", "Other", "other", GREY),
     )
 
     /** Seed order: every parent appears before its children, grouped by type. */
@@ -153,6 +158,9 @@ object DefaultCategories {
 
     /** Every icon key used by the defaults. */
     val iconKeys: Set<String> = all.flatMap { (_, c) -> listOf(c.icon) + c.children.map { it.icon } }.toSet()
+
+    /** Every seed key, in seed order (parent, then its children). */
+    val allKeys: List<String> = all.flatMap { (_, c) -> listOf(c.key) + c.children.map { it.key } }
 
     /** Number of rows the seed inserts. */
     val totalCount: Int = all.sumOf { (_, c) -> 1 + c.children.size }

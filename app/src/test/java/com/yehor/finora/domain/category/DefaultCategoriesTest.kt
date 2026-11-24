@@ -99,4 +99,29 @@ class DefaultCategoriesTest {
     fun feesAndChargesExistForTransferFees() {
         assertTrue(DefaultCategories.expense.any { it.name == "Fees & Charges" })
     }
+
+    @Test fun keysAreUniqueSnakeCaseAndCoverEveryRow() {
+        val keys = DefaultCategories.allKeys
+        assertEquals(DefaultCategories.totalCount, keys.size)
+        assertEquals(keys.size, keys.toSet().size)
+        keys.forEach { assertTrue(it, Regex("^[a-z][a-z0-9_]*$").matches(it)) }
+    }
+
+    @Test fun duplicateNamesGetTypeSpecificKeys() {
+        assertEquals("gifts", DefaultCategories.expense.single { it.key == "gifts_donations" }.children.first { it.name == "Gifts" }.key)
+        assertEquals("income_gifts", DefaultCategories.income.single { it.name == "Gifts" }.key)
+        assertEquals("other", DefaultCategories.expense.single { it.name == "Other" }.key)
+        assertEquals("income_other", DefaultCategories.income.single { it.name == "Other" }.key)
+        assertEquals("transfer_other", DefaultCategories.transfer.single { it.name == "Other" }.key)
+    }
+
+    @Test fun everyKeyHasEnglishAndRussianString() {
+        // Gradle runs unit tests with the module dir as working dir.
+        listOf("src/main/res/values/strings.xml", "src/main/res/values-ru/strings.xml").forEach { path ->
+            val xml = java.io.File(path).readText()
+            DefaultCategories.allKeys.forEach { key ->
+                assertTrue("$path missing default_category_$key", xml.contains("<string name=\"default_category_$key\">"))
+            }
+        }
+    }
 }
