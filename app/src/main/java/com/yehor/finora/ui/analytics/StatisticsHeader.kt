@@ -344,7 +344,7 @@ internal fun StatsOptionsSheet(
                         title = stringResource(R.string.filter_all_accounts_selected),
                         selected = selectedAccountIds.isEmpty(),
                         onClick = onClearAccounts,
-                        icon = { Box(Modifier.size(36.dp)) },
+                        icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 36.dp) },
                     )
                     accounts.forEach { account ->
                         SelectableRow(

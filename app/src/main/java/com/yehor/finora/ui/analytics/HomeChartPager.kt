@@ -59,7 +59,7 @@ private const val DOT_COUNT = 5
  * right goes back by the period's length. Each page observes its own chart via [chartFor]. When a page
  * settles, [onShow] makes that page's period Home's period, so the hero, label and chip follow.
  *
- * The card is not clipped and every page keeps 16dp around the chart: the wave draws a 16dp bleed.
+ * The card clips to its corners ([GroupedCard]); every page keeps 16dp around the chart so the wave's 16dp bleed stays inside it.
  */
 @Composable
 internal fun HomeChartPager(
