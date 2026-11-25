@@ -1,0 +1,144 @@
+package com.yehor.finora.designsystem.component.list
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TriStateCheckbox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
+
+/** The selection mark of a [SelectableRow]. */
+sealed interface RowControl {
+    data object Check : RowControl
+    data object Radio : RowControl
+    data class TriState(val state: ToggleableState) : RowControl
+    data object None : RowControl
+}
+
+/** How a [SelectableRow] looks and whether a tap changes the value. */
+internal data class RowLook(val titleAlpha: Float, val controlAlpha: Float, val toggles: Boolean)
+
+internal fun rowLook(enabled: Boolean, locked: Boolean): RowLook = when {
+    !enabled -> RowLook(DISABLED_ALPHA, DISABLED_ALPHA, false)
+    locked -> RowLook(1f, DISABLED_ALPHA, false)
+    else -> RowLook(1f, 1f, true)
+}
+
+/**
+ * A [ListRow] with a selection [control] (checkbox, radio, tri-state or a check mark), at the end or
+ * at the start ([controlAtStart], before the optional [icon]). The whole row is clickable. When
+ * [enabled] is false or the row is [locked], a tap does not call [onClick]; it reveals
+ * [disabledReason] under the row, and the reason then stays.
+ */
+@Composable
+fun SelectableRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    control: RowControl = RowControl.Check,
+    controlAtStart: Boolean = false,
+    icon: (@Composable () -> Unit)? = null,
+    subtitle: String? = null,
+    enabled: Boolean = true,
+    locked: Boolean = false,
+    disabledReason: String? = null,
+) {
+    val look = rowLook(enabled, locked)
+    var reasonShown by rememberSaveable { mutableStateOf(false) }
+    val interaction = remember { MutableInteractionSource() }
+    val reduceMotion = rememberReduceMotion()
+    val role = if (control == RowControl.Radio) Role.RadioButton else Role.Checkbox
+    // The row is dimmed as a whole; the control is dimmed relative to that, so its absolute alpha
+    // is controlAlpha (titleAlpha is never zero).
+    val controlAlpha = look.controlAlpha / look.titleAlpha
+    val controlSlot: @Composable () -> Unit = {
+        Box(Modifier.size(24.dp).alpha(controlAlpha), Alignment.Center) { RowControlMark(control, selected) }
+    }
+    Column(modifier) {
+        ListRow(
+            icon = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    if (controlAtStart) controlSlot()
+                    icon?.invoke()
+                }
+            },
+            title = title,
+            subtitle = subtitle,
+            trailing = { if (!controlAtStart) controlSlot() },
+            modifier = Modifier
+                .alpha(look.titleAlpha)
+                .pressScale(interaction)
+                .clickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    role = role,
+                ) {
+                    if (look.toggles) onClick() else reasonShown = true
+                }
+                .semantics {
+                    this.selected = selected
+                    if (!look.toggles && disabledReason != null) stateDescription = disabledReason
+                },
+        )
+        if (disabledReason != null) {
+            AnimatedVisibility(
+                visible = reasonShown && !look.toggles,
+                enter = if (reduceMotion) EnterTransition.None else expandVertically(),
+            ) {
+                Text(
+                    disabledReason,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowControlMark(control: RowControl, selected: Boolean) {
+    when (control) {
+        RowControl.Check -> Checkbox(checked = selected, onCheckedChange = null)
+        RowControl.Radio -> RadioButton(selected = selected, onClick = null)
+        is RowControl.TriState -> TriStateCheckbox(state = control.state, onClick = null)
+        RowControl.None -> if (selected) {
+            Icon(AppIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        }
+    }
+}

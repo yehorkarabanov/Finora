@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -21,6 +22,8 @@ import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
@@ -76,6 +79,40 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             SwitchRow("Compare", compare, { compare = it }, subtitle = "with the previous period")
             FinoraDivider(end = 14.dp)
             SwitchRow("Add another after saving", another, { another = it })
+        }
+        Text("Selectable rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        var food by remember { mutableStateOf(true) }
+        var rent by remember { mutableStateOf(false) }
+        var period by remember { mutableStateOf(1) }
+        var tag by remember { mutableStateOf(true) }
+        GroupedCard {
+            SelectableRow("Food", food, { food = !food }, icon = { RoundIcon(AppIcons.Receipt, scheme.primary) })
+            FinoraDivider(end = 14.dp)
+            SelectableRow("Rent", rent, { rent = !rent }, controlAtStart = true, subtitle = "Check at the start")
+            FinoraDivider(end = 14.dp)
+            SelectableRow(
+                "All categories",
+                true,
+                {},
+                control = RowControl.TriState(ToggleableState.Indeterminate),
+            )
+            FinoraDivider(end = 14.dp)
+            SelectableRow("Weekly", period == 0, { period = 0 }, control = RowControl.Radio)
+            FinoraDivider(end = 14.dp)
+            SelectableRow("Monthly", period == 1, { period = 1 }, control = RowControl.Radio)
+            FinoraDivider(end = 14.dp)
+            SelectableRow("Holiday", tag, { tag = !tag }, control = RowControl.None)
+            FinoraDivider(end = 14.dp)
+            SelectableRow(
+                "By amount",
+                false,
+                {},
+                control = RowControl.Radio,
+                enabled = false,
+                disabledReason = "Needs one currency",
+            )
+            FinoraDivider(end = 14.dp)
+            SelectableRow("Cash", true, {}, locked = true, disabledReason = "Used by an account")
         }
     }
 }
