@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
@@ -45,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
@@ -54,13 +57,29 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Shared frame for every restore step; Back and an outside tap call [onDismiss]. */
+/**
+ * Shared frame for every restore step. An outside tap never dismisses; Back dismisses only when
+ * [dismissible]. Keeps the full-width card, capped at 420dp.
+ */
 @Composable
 private fun RestoreDialog(
     onDismiss: () -> Unit,
+    dismissible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    FinoraDialogFrame(onDismiss = onDismiss, content = content)
+    FinoraDialogFrame(
+        onDismiss = onDismiss,
+        modifier = Modifier
+            .padding(horizontal = FinoraSpacing.screen, vertical = 24.dp)
+            .widthIn(max = 420.dp)
+            .fillMaxWidth(),
+        properties = DialogProperties(
+            dismissOnBackPress = dismissible,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+        ),
+        content = content,
+    )
 }
 
 /** Icon + title header used by every restore dialog. */
@@ -78,7 +97,7 @@ private fun DialogHeader(icon: ImageVector, tint: Color, title: String) {
 
 @Composable
 internal fun RestoreProgressDialog(title: String, note: String?, onCancel: (() -> Unit)?) {
-    RestoreDialog(onDismiss = { onCancel?.invoke() }) {
+    RestoreDialog(onDismiss = { onCancel?.invoke() }, dismissible = onCancel != null) {
         RestoreProgressBody(title, note, onCancel)
     }
 }

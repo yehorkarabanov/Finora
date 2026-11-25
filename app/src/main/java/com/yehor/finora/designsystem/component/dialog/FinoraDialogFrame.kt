@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -19,15 +20,17 @@ private val DialogShape = RoundedCornerShape(28.dp)
 
 /**
  * Window for every Finora dialog: a platform [Dialog] around [DialogSurface]. Back and an outside tap
- * call [onDismiss]. Put titles and actions in [content]; [FinoraAlert] is the ready-made confirmation.
+ * call [onDismiss] unless [properties] turns them off. Put titles and actions in [content];
+ * [FinoraAlert] is the ready-made confirmation.
  */
 @Composable
 fun FinoraDialogFrame(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    properties: DialogProperties = DialogProperties(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss, properties = properties) {
         DialogSurface(modifier, content)
     }
 }
