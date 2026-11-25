@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +56,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
@@ -332,20 +332,18 @@ internal fun StatsOptionsSheet(
             if (accounts.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.stats_tab_accounts))
                 GroupedCard {
-                    ListRow(
-                        icon = { Box(Modifier.size(36.dp)) },
+                    SelectableRow(
                         title = stringResource(R.string.filter_all_accounts_selected),
-                        subtitle = null,
-                        trailing = { Checkbox(checked = selectedAccountIds.isEmpty(), onCheckedChange = null) },
+                        selected = selectedAccountIds.isEmpty(),
                         onClick = onClearAccounts,
+                        icon = { Box(Modifier.size(36.dp)) },
                     )
                     accounts.forEach { account ->
-                        ListRow(
-                            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
+                        SelectableRow(
                             title = account.name,
-                            subtitle = null,
-                            trailing = { Checkbox(checked = account.id in selectedAccountIds, onCheckedChange = null) },
+                            selected = account.id in selectedAccountIds,
                             onClick = { onToggleAccount(account.id) },
+                            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
                         )
                     }
                 }

@@ -5,11 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,18 +14,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -84,32 +76,19 @@ internal fun SortSheet(
             TransactionSort.entries.forEachIndexed { index, option ->
                 val enabled = amountAvailable || !option.isAmount()
                 if (index > 0) FinoraDivider(start = 14.dp)
-                ListRow(
-                    icon = { RadioButton(selected = option == sort, onClick = null, enabled = enabled) },
+                SelectableRow(
                     title = stringResource(option.labelRes()),
-                    subtitle = null,
-                    trailing = {},
-                    onClick = if (enabled) {
-                        {
-                            onSelect(option)
-                            onDismiss()
-                        }
-                    } else {
-                        null
+                    selected = option == sort,
+                    onClick = {
+                        onSelect(option)
+                        onDismiss()
                     },
-                    modifier = Modifier
-                        .semantics { role = Role.RadioButton; selected = option == sort }
-                        .alpha(if (enabled) 1f else 0.38f),
+                    control = RowControl.Radio,
+                    controlAtStart = true,
+                    enabled = enabled,
+                    disabledReason = stringResource(R.string.filter_amount_disabled_hint),
                 )
             }
-        }
-        if (!amountAvailable) {
-            Text(
-                stringResource(R.string.filter_amount_disabled_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-            )
         }
         Box(Modifier.height(16.dp))
     }
@@ -357,12 +336,12 @@ internal fun DateFilterSheet(
 
 @Composable
 private fun DateOption(label: String, selected: Boolean, supporting: String? = null, onClick: () -> Unit) {
-    ListRow(
-        icon = { RadioButton(selected = selected, onClick = null) },
+    SelectableRow(
         title = label,
-        subtitle = supporting,
-        trailing = {},
+        selected = selected,
         onClick = onClick,
-        modifier = Modifier.semantics { role = Role.RadioButton; this.selected = selected },
+        control = RowControl.Radio,
+        controlAtStart = true,
+        subtitle = supporting,
     )
 }

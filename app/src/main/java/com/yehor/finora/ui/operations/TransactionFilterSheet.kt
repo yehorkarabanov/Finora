@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -10,12 +9,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +27,9 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
@@ -369,7 +368,7 @@ private fun CategoryFilter(
         onClick = { expanded = !expanded },
     )
     if (expanded) {
-        Column {
+        GroupedCard(Modifier.fillMaxWidth()) {
             listOf(CategoryType.EXPENSE, CategoryType.INCOME).forEach { type ->
                 tree.rootsOf(type).forEach { node ->
                     CategoryCheckRow(
@@ -382,10 +381,10 @@ private fun CategoryFilter(
                     )
                 }
             }
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.picker_uncategorized)) },
-                trailingContent = { Checkbox(checked = includeUncategorized, onCheckedChange = null) },
-                modifier = Modifier.clickable { onToggleUncategorized() },
+            SelectableRow(
+                title = stringResource(R.string.picker_uncategorized),
+                selected = includeUncategorized,
+                onClick = onToggleUncategorized,
             )
         }
     }
@@ -416,21 +415,13 @@ private fun CategoryCheckRow(
         else stringResource(R.string.filter_category_stage_recursive)
     } else null
 
-    ListItem(
-        headlineContent = { Text(node.category.name) },
-        supportingContent = supportingText?.let { text ->
-            { Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
-        },
-        trailingContent = {
-            if (hasChildren) {
-                TriStateCheckbox(state = checkboxState, onClick = null)
-            } else {
-                Checkbox(checked = isSelected, onCheckedChange = null)
-            }
-        },
-        modifier = Modifier
-            .padding(start = (level * 16).dp)
-            .clickable { onCycleCategory(id, hasChildren) },
+    SelectableRow(
+        title = node.category.name,
+        selected = isSelected,
+        onClick = { onCycleCategory(id, hasChildren) },
+        modifier = Modifier.padding(start = (level * 16).dp),
+        control = if (hasChildren) RowControl.TriState(checkboxState) else RowControl.Check,
+        subtitle = supportingText,
     )
     node.children.forEach {
         CategoryCheckRow(

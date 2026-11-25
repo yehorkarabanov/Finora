@@ -15,14 +15,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,13 +30,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -60,7 +55,8 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -399,34 +395,34 @@ internal fun DeleteDialogBody(
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.semantics { heading() },
             )
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                val options = buildList<@Composable (Int, Int) -> Unit> {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                val options = buildList<@Composable () -> Unit> {
                     if (impact.suggestedTarget != null && state.suggestedName != null) {
-                        add { i, n ->
-                            TargetOption(
-                                state.suggestedName, selected == DeleteTargetOption.SUGGESTED, onSuggested,
-                                sliceShape(i, n),
-                            )
+                        add {
+                            TargetOption(state.suggestedName, selected == DeleteTargetOption.SUGGESTED, onSuggested)
                         }
                     }
-                    add { i, n ->
+                    add {
                         TargetOption(
                             stringResource(R.string.picker_uncategorized),
-                            selected == DeleteTargetOption.UNCATEGORIZED, onUncategorized, sliceShape(i, n),
+                            selected == DeleteTargetOption.UNCATEGORIZED, onUncategorized,
                         )
                     }
-                    add { i, n ->
+                    add {
                         TargetOption(
                             if (selected == DeleteTargetOption.OTHER && state.targetName != null) {
                                 stringResource(R.string.category_delete_target_chosen, state.targetName)
                             } else {
                                 stringResource(R.string.category_delete_choose_other)
                             },
-                            selected == DeleteTargetOption.OTHER, onChooseOther, sliceShape(i, n),
+                            selected == DeleteTargetOption.OTHER, onChooseOther,
                         )
                     }
                 }
-                options.forEachIndexed { index, option -> option(index, options.size) }
+                options.forEachIndexed { index, option ->
+                    if (index > 0) FinoraDivider(start = 14.dp)
+                    option()
+                }
             }
         }
         Text(
@@ -460,25 +456,14 @@ private fun ImpactLine(icon: ImageVector, text: String) {
 }
 
 @Composable
-private fun TargetOption(label: String, selected: Boolean, onClick: () -> Unit, shape: androidx.compose.ui.graphics.Shape) {
-    Surface(
-        shape = shape,
-        color = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = 48.dp)
-                .padding(horizontal = 12.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RadioButton(selected = selected, onClick = null)
-            Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 12.dp))
-        }
-    }
+private fun TargetOption(label: String, selected: Boolean, onClick: () -> Unit) {
+    SelectableRow(
+        title = label,
+        selected = selected,
+        onClick = onClick,
+        control = RowControl.Radio,
+        controlAtStart = true,
+    )
 }
 
 // ---- Previews ----
