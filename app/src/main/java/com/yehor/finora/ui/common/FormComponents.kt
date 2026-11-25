@@ -36,7 +36,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 // ShelfRow / ShelfIcon / ShelfDivider so every form reads like the transaction editor.
 
 /**
- * Scaffold of an edit form: [OrganizeTopBar], the scrolling [content] with 18dp margins and [bottomBar]
+ * Scaffold of an edit form: [OrganizeTopBar], the scrolling [content] with `FinoraSpacing.screen` margins and [bottomBar]
  * (normally a [FormCtaBar], which owns the bottom insets). Form routes hide the floating nav bar.
  */
 @Composable

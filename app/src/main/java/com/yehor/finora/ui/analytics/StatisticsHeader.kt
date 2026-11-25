@@ -63,7 +63,6 @@ import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -307,7 +306,7 @@ internal fun StatsOptionsSheet(
 ) {
     FinoraSheet(onDismiss = onDismiss) {
         Column(Modifier
-            .padding(horizontal = FinoraSpacing.screen)
+            .padding(horizontal = 18.dp)
             .padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (onFilter != null) {
                 GroupedCard {
