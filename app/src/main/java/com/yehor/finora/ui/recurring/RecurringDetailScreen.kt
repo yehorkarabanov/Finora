@@ -1,6 +1,8 @@
 package com.yehor.finora.ui.recurring
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +54,7 @@ import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
@@ -369,11 +372,19 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
 
 @Composable
 private fun HistoryLine(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+            .let {
+                if (onClick != null) {
+                    it.pressScale(interaction)
+                        .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+                } else {
+                    it
+                }
+            }
             .heightIn(min = 48.dp)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

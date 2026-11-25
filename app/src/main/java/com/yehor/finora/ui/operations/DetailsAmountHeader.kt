@@ -1,6 +1,8 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
@@ -62,10 +65,18 @@ internal fun DetailsAmountHeader(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = Modifier.padding(top = 8.dp),
         ) {
+            val interaction = remember { MutableInteractionSource() }
             Column(
                 Modifier
+                    .pressScale(interaction)
                     .clip(MaterialTheme.shapes.medium)
-                    .clickable(role = Role.Button, onClickLabel = editAmount, onClick = onEditAmount)
+                    .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                        onClickLabel = editAmount,
+                        onClick = onEditAmount,
+                    )
                     .padding(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 EditorAmount(

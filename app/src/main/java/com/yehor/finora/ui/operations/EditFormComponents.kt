@@ -1,10 +1,12 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,6 +75,7 @@ import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PillShape
@@ -293,15 +296,23 @@ private val CaretWidth = 2.dp
 internal fun AccountSelectorPill(account: Account?, balance: Money?, symbols: DecimalFormatSymbols, onClick: () -> Unit) {
     val name = account?.name ?: stringResource(R.string.transaction_form_account)
     val changeAccount = stringResource(R.string.transaction_form_change_account)
+    val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = Modifier
             .heightIn(min = 48.dp)
+            .pressScale(interaction)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
             .border(hairline(MaterialTheme.finance.isDark), PillShape)
-            .clickable(role = Role.Button, onClickLabel = changeAccount, onClick = onClick)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = changeAccount,
+                onClick = onClick,
+            )
             .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
     ) {
         IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = 32)
@@ -352,7 +363,14 @@ internal fun ShelfRow(
     trailing: @Composable RowScope.() -> Unit = {},
     below: (@Composable () -> Unit)? = null,
 ) {
-    val clickModifier = if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier
+    val interaction = remember { MutableInteractionSource() }
+    val clickModifier = if (onClick != null) {
+        Modifier
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
+    } else {
+        Modifier
+    }
     Column(
         Modifier
             .fillMaxWidth()
@@ -534,12 +552,14 @@ internal fun RecentCategoriesRow(
         ) {
             recents.forEach { recent ->
                 val selected = recent.id == selectedCategoryId
+                val interaction = remember { MutableInteractionSource() }
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .width(68.dp)
+                        .pressScale(interaction)
                         .clip(MaterialTheme.shapes.small)
-                        .clickable(role = Role.Button) { onSelectRecent(recent.id) }
+                        .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button) { onSelectRecent(recent.id) }
                         .padding(vertical = 6.dp)
                         .semantics(mergeDescendants = true) { this.selected = selected },
                 ) {

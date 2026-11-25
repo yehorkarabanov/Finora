@@ -3,9 +3,11 @@ package com.yehor.finora.ui.common
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -56,6 +58,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -126,10 +129,12 @@ internal fun IconPickerRow(
     modifier: Modifier = Modifier,
 ) {
     val clickLabel = stringResource(R.string.picker_icon_choose)
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
             .heightIn(min = 48.dp)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,6 +225,7 @@ internal fun IconPickerSheetContent(
 @Composable
 private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Color, onSelect: (String) -> Unit) {
     val description = stringResource(R.string.picker_icon_item, label)
+    val interaction = remember { MutableInteractionSource() }
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
             shape = CircleShape,
@@ -227,8 +233,10 @@ private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Co
             border = if (isSelected) BorderStroke(2.dp, tint) else hairline(MaterialTheme.finance.isDark),
             modifier = Modifier
                 .size(48.dp)
+                .pressScale(interaction)
+                .clip(CircleShape)
                 .semantics { contentDescription = description; this.selected = isSelected }
-                .clickable(role = Role.RadioButton) { onSelect(key) },
+                .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.RadioButton) { onSelect(key) },
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(

@@ -1,6 +1,8 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -25,6 +27,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -80,11 +83,18 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
     val scheduleName = state.recurringScheduleName
     if (scheduleId != null && scheduleName != null && onOpenSchedule != null) {
         // TextAction has no icon slot and this is its only user, so the pill is composed here.
+        val interaction = remember { MutableInteractionSource() }
         Row(
             Modifier
                 .heightIn(min = 48.dp)
+                .pressScale(interaction)
                 .clip(PillShape)
-                .clickable(role = Role.Button, onClick = { onOpenSchedule(scheduleId) })
+                .clickable(
+                    interactionSource = interaction,
+                    indication = LocalIndication.current,
+                    role = Role.Button,
+                    onClick = { onOpenSchedule(scheduleId) },
+                )
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

@@ -2,9 +2,11 @@ package com.yehor.finora.ui.analytics
 
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,6 +65,7 @@ import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -214,12 +217,16 @@ internal fun StatsPeriodBlock(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { onShift(-1) })
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                val interaction = remember { MutableInteractionSource() }
                 Row(
                     Modifier
                         .heightIn(min = 48.dp)
+                        .pressScale(interaction)
                         // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
                         .clip(MaterialTheme.shapes.medium)
                         .clickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.range_title)
                         ) { showRange = true }

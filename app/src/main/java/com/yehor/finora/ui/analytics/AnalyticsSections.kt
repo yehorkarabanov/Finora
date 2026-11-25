@@ -12,9 +12,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,6 +39,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -58,6 +62,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
@@ -204,11 +209,11 @@ internal fun StatsSectionTitle(
                 .semantics { heading() },
         )
         if (link != null && onLink != null) {
+            val interaction = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClick = onLink)
-                    .padding(horizontal = 4.dp),
+                    .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onLink),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -216,6 +221,11 @@ internal fun StatsSectionTitle(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .pressScale(interaction)
+                        .clip(PillShape)
+                        .indication(interaction, LocalIndication.current)
+                        .padding(horizontal = 4.dp),
                 )
             }
         }
@@ -263,11 +273,20 @@ internal fun StatRow(
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
             .alpha(if (muted) 0.6f else 1f)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .pressScale(interaction)
+                        .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            )
             .heightIn(min = 56.dp)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -452,10 +471,11 @@ private fun Breadcrumb(trail: List<Category>, onBack: (Int) -> Unit) {
 @Composable
 private fun CrumbChip(text: String, current: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
             .heightIn(min = 48.dp)
-            .clickable(enabled = !current, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, enabled = !current, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -465,10 +485,13 @@ private fun CrumbChip(text: String, current: Boolean, onClick: () -> Unit) {
             color = if (current) scheme.primary else scheme.onSurfaceVariant,
             maxLines = 1,
             modifier = Modifier
+                .pressScale(interaction)
+                .clip(PillShape)
                 .background(
                     if (current) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainer,
                     PillShape
                 )
+                .indication(interaction, LocalIndication.current)
                 .padding(horizontal = 10.dp, vertical = 5.dp),
         )
     }

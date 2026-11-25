@@ -1,7 +1,9 @@
 package com.yehor.finora.ui.analytics
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Bucket
@@ -235,10 +239,12 @@ internal fun TagFigures(
             }
             val transferred = figures.transferred
             if (transferred != null) {
+                val interaction = remember { MutableInteractionSource() }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { onOpen(setOf(OperationType.TRANSFER)) }
+                        .pressScale(interaction)
+                        .clickable(interactionSource = interaction, indication = LocalIndication.current) { onOpen(setOf(OperationType.TRANSFER)) }
                         .heightIn(min = 48.dp)
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -271,11 +277,13 @@ internal fun TagFigures(
 
 @Composable
 private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boolean, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
         Modifier
             .weight(1f)
+            .pressScale(interaction)
             .clip(RoundedCornerShape(16.dp))
-            .clickable(enabled = cell != null, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, enabled = cell != null, onClick = onClick)
             .heightIn(min = 56.dp)
             .padding(horizontal = 4.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

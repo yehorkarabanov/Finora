@@ -1,8 +1,10 @@
 package com.yehor.finora.ui.data
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -22,6 +24,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,6 +50,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
@@ -247,13 +251,15 @@ private fun ColumnScope.RestorePreviewBody(
         StatusBanner(stringResource(R.string.data_restore_action_backed_up), icon = AppIcons.Success)
     } else {
         // SecondaryButton has no icon slot and this is its only user, so the outlined pill is composed here.
+        val interaction = remember { MutableInteractionSource() }
         Row(
             Modifier
                 .fillMaxWidth()
                 .height(52.dp)
+                .pressScale(interaction)
                 .clip(PillShape)
                 .border(hairline(MaterialTheme.finance.isDark), PillShape)
-                .clickable(role = Role.Button, onClick = onBackUpFirst),
+                .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onBackUpFirst),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {

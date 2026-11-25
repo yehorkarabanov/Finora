@@ -1,9 +1,12 @@
 package com.yehor.finora.ui.analytics
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,6 +46,7 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
@@ -141,17 +146,20 @@ internal fun HomePeriodControls(
 @Composable
 private fun HomeChip(label: String, onClick: () -> Unit, clickLabel: String) {
     val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
             .heightIn(min = 48.dp)
-            .clip(PillShape)
-            .clickable(role = Role.Button, onClickLabel = clickLabel, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClickLabel = clickLabel, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier
+                .pressScale(interaction)
+                .clip(PillShape)
                 .background(scheme.surfaceContainerHigh, PillShape)
                 .border(hairline(MaterialTheme.finance.isDark), PillShape)
+                .indication(interaction, LocalIndication.current)
                 .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -206,12 +214,14 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                 val outAt = line.lastIndexOf(outText)
                 if (outAt >= 0) addStyle(SpanStyle(color = finance.negative), outAt, outAt + outText.length)
             }
+            val inOutInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier
                     .padding(top = 2.dp)
                     .heightIn(min = 48.dp)
-                    .clip(PillShape)
                     .clickable(
+                        interactionSource = inOutInteraction,
+                        indication = null,
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.home_open_transactions),
                         onClick = onOpenTransactions
@@ -225,7 +235,10 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
+                        .pressScale(inOutInteraction)
+                        .clip(PillShape)
                         .background(scheme.primary.copy(alpha = 0.10f), PillShape)
+                        .indication(inOutInteraction, LocalIndication.current)
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                 )
             }

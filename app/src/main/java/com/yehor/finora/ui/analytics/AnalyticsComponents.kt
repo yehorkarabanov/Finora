@@ -1,9 +1,12 @@
 package com.yehor.finora.ui.analytics
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +52,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -208,6 +213,7 @@ fun PeriodSelector(
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
+    val interaction = remember { MutableInteractionSource() }
     Surface(
         modifier = modifier.heightIn(min = 44.dp),
         shape = PillShape,
@@ -221,7 +227,10 @@ fun PeriodSelector(
                 Modifier
                     .weight(1f, fill = arrows)
                     .heightIn(min = 44.dp)
+                    .pressScale(interaction)
                     .clickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.period_sheet_title)
                     ) { showSheet = true }
@@ -319,15 +328,17 @@ fun AccountSelector(
     // Obsidian chip: quiet pill with a hairline; with a selection it takes the mint tint of an active filter.
     val scheme = MaterialTheme.colorScheme
     val active = selected.isNotEmpty()
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
             .heightIn(min = 48.dp)
-            .clip(PillShape)
-            .clickable(role = Role.Button) { showSheet = true },
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { showSheet = true },
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier
+                .pressScale(interaction)
+                .clip(PillShape)
                 .background(
                     if (active) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainerHigh,
                     PillShape
@@ -338,6 +349,7 @@ fun AccountSelector(
                     ),
                     PillShape,
                 )
+                .indication(interaction, LocalIndication.current)
                 .heightIn(min = 36.dp)
                 .padding(start = 10.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,

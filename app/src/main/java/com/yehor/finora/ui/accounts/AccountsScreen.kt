@@ -8,8 +8,10 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +68,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -300,10 +303,12 @@ private fun AccountRow(
     val archived = onRestore != null
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
     val dim = if (archived) Modifier.alpha(0.6f) else Modifier
+    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button) { onOpen(a.id) }
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button) { onOpen(a.id) }
             .heightIn(min = AccountRowMinHeight)
             .padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -385,14 +390,16 @@ private fun ArchivedSection(
     )
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
+    val interaction = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
         Row(
             Modifier
                 .fillMaxWidth()
+                .pressScale(interaction)
                 .clip(shape)
                 .border(hairline(MaterialTheme.finance.isDark), shape)
                 .semantics(mergeDescendants = true) { stateDescription = stateText }
-                .clickable(role = Role.Button, onClick = onToggle)
+                .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = onToggle)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
