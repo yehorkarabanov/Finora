@@ -67,15 +67,21 @@ class WheelTest {
     }
 
     @Test
-    fun followsExternalSelectedTwice() {
+    fun followsSelectionChangedMidAnimation() {
+        val long = (0..49).map { it.toString() }
         var selected by mutableIntStateOf(0)
         rule.setContent {
-            PreviewTheme(false) { Wheel(items, selected, { selected = it }, Modifier.testTag("w")) }
+            PreviewTheme(false) { Wheel(long, selected, { selected = it }, Modifier.testTag("w")) }
         }
-        selected = 7
-        selected = 3
+        rule.mainClock.autoAdvance = false
+        selected = 40
+        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithTag("w").assert(!stateIs("0"))
+        rule.onNodeWithTag("w").assert(!stateIs("40"))
+        selected = 2
+        rule.mainClock.autoAdvance = true
         rule.waitForIdle()
-        rule.onNodeWithTag("w").assert(stateIs("3"))
+        rule.onNodeWithTag("w").assert(stateIs("2"))
     }
 
     @Test

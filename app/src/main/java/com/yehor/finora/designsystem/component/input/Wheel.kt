@@ -81,13 +81,20 @@ fun Wheel(
     val scrollToken = remember { intArrayOf(0) }
     val currentOnSelect by rememberUpdatedState(onSelect)
     val currentSelected by rememberUpdatedState(selected)
+    val running = remember { intArrayOf(0) }
     suspend fun scrollTo(index: Int) {
         val token = ++scrollToken[0]
         target[0] = index
+        running[0]++
+        var completed = false
         try {
             if (reduceMotion) state.scrollToItem(index) else state.animateScrollToItem(index)
+            completed = true
         } finally {
-            if (scrollToken[0] == token) target[0] = -1
+            running[0]--
+            // A scroll cancelled by a replacement keeps the marker (the collector must not report
+            // its intermediate row); one cancelled by the user's own drag hands control back.
+            if (scrollToken[0] == token && (completed || state.isScrollInProgress)) target[0] = -1
         }
     }
     // Follow `selected` unless the user is dragging/flinging; a programmatic scroll is replaced.
@@ -96,6 +103,8 @@ fun Wheel(
         val userScrolling = target[0] < 0 && state.isScrollInProgress
         if (!userScrolling && centered.coerceIn(0, items.lastIndex) != wanted && target[0] != wanted) {
             scrollTo(wanted)
+        } else if (running[0] == 0) {
+            target[0] = -1
         }
     }
     LaunchedEffect(state) {
