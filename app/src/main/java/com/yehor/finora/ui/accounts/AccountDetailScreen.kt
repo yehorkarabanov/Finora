@@ -48,6 +48,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
@@ -399,12 +401,13 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             .padding(20.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                Modifier.size(36.dp).background(tint.copy(alpha = 0.18f), RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(IconCatalog.get(account.icon), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-            }
+            RoundIcon(
+                IconCatalog.get(account.icon),
+                tint,
+                size = 36.dp,
+                container = tint.copy(alpha = 0.18f),
+                shape = TileIconShape,
+            )
             Text(
                 "${stringResource(account.type.labelRes())} · ${account.currency.code}".uppercase(),
                 style = MaterialTheme.typography.labelSmall,

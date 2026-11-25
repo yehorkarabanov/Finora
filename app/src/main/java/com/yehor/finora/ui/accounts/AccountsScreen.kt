@@ -55,6 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.WaveChart
@@ -315,12 +317,14 @@ private fun AccountRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(
-            dim.size(36.dp).background(tint.copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(IconCatalog.get(a.icon), contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        }
+        RoundIcon(
+            IconCatalog.get(a.icon),
+            tint,
+            dim,
+            size = 36.dp,
+            container = tint.copy(alpha = 0.14f),
+            shape = TileIconShape,
+        )
         Column(dim.weight(1f)) {
             Text(
                 a.name,
@@ -426,12 +430,13 @@ private fun ArchivedSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                Modifier.size(36.dp).background(scheme.surfaceContainer, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(AppIcons.Archive, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            }
+            RoundIcon(
+                AppIcons.Archive,
+                scheme.onSurfaceVariant,
+                size = 36.dp,
+                container = scheme.surfaceContainer,
+                shape = TileIconShape,
+            )
             Column(Modifier.weight(1f)) {
                 Text(
                     stringResource(R.string.accounts_archived_row),
