@@ -1,10 +1,19 @@
 package com.yehor.finora.designsystem.component.navigation
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -86,46 +95,41 @@ fun FinoraNavBar(
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center,
             ) {
-                if (active) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(42.dp)
-                            .clip(PillShape)
-                            .background(container, PillShape),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp)
+                        .clip(PillShape)
+                        .background(container, PillShape),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = item.selectedIcon,
+                            imageVector = if (active) item.selectedIcon else item.icon,
                             contentDescription = null,
                             tint = content,
                             modifier = Modifier.size(20.dp),
                         )
-                        Text(
-                            item.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = content,
-                            maxLines = 1,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
+                        AnimatedVisibility(
+                            visible = active,
+                            enter = if (reduce) EnterTransition.None else fadeIn() + expandHorizontally(),
+                            exit = if (reduce) ExitTransition.None else fadeOut() + shrinkHorizontally(),
+                        ) {
+                            Text(
+                                item.label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = content,
+                                maxLines = 1,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
                     }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(42.dp)
-                            .clip(PillShape)
-                            .background(container, PillShape),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
+                    AnimatedVisibility(
+                        visible = !active,
+                        enter = if (reduce) EnterTransition.None else fadeIn() + expandVertically(),
+                        exit = if (reduce) ExitTransition.None else fadeOut() + shrinkVertically(),
                     ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = null,
-                            tint = content,
-                            modifier = Modifier.size(20.dp),
-                        )
                         Text(
                             item.label,
                             style = MaterialTheme.typography.labelSmall,
