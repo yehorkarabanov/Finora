@@ -78,6 +78,7 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
             onSelect = {},
             title = "Choose currency",
             currencies = CurrencyRegistry.all.take(6),
+            modifier = Modifier.height(320.dp),
         )
         Text("Sheet scrim", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Box(Modifier
