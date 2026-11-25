@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -278,22 +277,15 @@ private fun QuickAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Box(
-            Modifier
-                .size(56.dp)
-                .background(
-                    if (primary) scheme.primaryContainer else scheme.surfaceContainer,
-                    CircleShape
-                )
-                .then(
-                    if (primary) Modifier else Modifier.border(
-                        hairline(MaterialTheme.finance.isDark),
-                        CircleShape
-                    )
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = if (primary) MaterialTheme.finance.onMint else scheme.onSurface)
+        Box(contentAlignment = Alignment.Center) {
+            RoundIcon(
+                icon,
+                if (primary) MaterialTheme.finance.onMint else scheme.onSurface,
+                size = 56.dp,
+                container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
+            )
+            // Hairline drawn over the fill, as before.
+            if (!primary) Box(Modifier.size(56.dp).border(hairline(MaterialTheme.finance.isDark), CircleShape))
         }
         Text(
             label,

@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import androidx.compose.foundation.background
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
@@ -252,17 +252,12 @@ private fun UncategorizedRow(checked: Boolean, onToggle: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Checkbox(checked = checked, onCheckedChange = null, modifier = Modifier.padding(end = 12.dp))
-            Box(
-                Modifier.size(36.dp).background(MaterialTheme.colorScheme.surfaceContainer, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    AppIcons.Help,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
+            RoundIcon(
+                AppIcons.Help,
+                MaterialTheme.colorScheme.onSurfaceVariant,
+                size = 36.dp,
+                container = MaterialTheme.colorScheme.surfaceContainer,
+            )
             Text(
                 stringResource(R.string.picker_uncategorized),
                 style = MaterialTheme.typography.bodyLarge,

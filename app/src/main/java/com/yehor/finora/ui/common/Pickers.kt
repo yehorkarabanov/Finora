@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -63,15 +64,7 @@ import com.yehor.finora.ui.operations.FilterSearchField
 @Composable
 fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Int = 40) {
     val tint = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
-    Box(
-        modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(tint.copy(alpha = 0.18f)),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(IconCatalog.get(icon), contentDescription = null, tint = tint, modifier = Modifier.size((size * 0.55f).dp))
-    }
+    RoundIcon(IconCatalog.get(icon), tint, modifier, size.dp, container = tint.copy(alpha = 0.18f))
 }
 
 @StringRes

@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
@@ -411,12 +412,12 @@ internal fun ShelfDivider() {
 /** Neutral 34dp round icon for the field rows. */
 @Composable
 internal fun ShelfIcon(icon: ImageVector) {
-    Box(
-        Modifier.size(34.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(IconSize.Small))
-    }
+    RoundIcon(
+        icon,
+        MaterialTheme.colorScheme.onSurfaceVariant,
+        size = 34.dp,
+        container = MaterialTheme.colorScheme.surfaceContainerHigh,
+    )
 }
 
 /** An account row: name and balance at the end; [supporting] carries the "after saving" line or an error. */
