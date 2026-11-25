@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.analytics
 
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.icon.AppIcons
 import androidx.compose.foundation.layout.Arrangement
@@ -12,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,13 +88,7 @@ private fun AccountAnalyticsContent(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)) {
-                    Text(
-                        stringResource(R.string.stats_account_archived),
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
-                }
+                StatusBanner(stringResource(R.string.stats_account_archived))
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 48)

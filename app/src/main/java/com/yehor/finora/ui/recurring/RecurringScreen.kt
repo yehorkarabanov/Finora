@@ -30,6 +30,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
@@ -172,20 +174,12 @@ private fun NextThirtyDaysFigure(labelRes: Int, amount: String, color: Color, mo
 
 @Composable
 private fun RecurringAttentionBanner(count: Int, modifier: Modifier = Modifier) {
-    GroupedCard(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer) {
-        Row(
-            Modifier.padding(16.dp).semantics(mergeDescendants = true) {},
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(AppIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Text(
-                pluralStringResource(R.plurals.recurring_attention_banner, count, count),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onErrorContainer,
-            )
-        }
-    }
+    StatusBanner(
+        pluralStringResource(R.plurals.recurring_attention_banner, count, count),
+        modifier.semantics(mergeDescendants = true) {},
+        tone = BannerTone.Error,
+        icon = AppIcons.Warning,
+    )
 }
 
 @Composable

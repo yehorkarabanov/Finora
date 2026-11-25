@@ -9,12 +9,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 
-/** Read-only display components: neutral and tinted badges. */
+/** Read-only display components: neutral and tinted badges, status banners. */
 @Composable
 internal fun DisplaySection(modifier: Modifier = Modifier) {
     val finance = MaterialTheme.finance
@@ -29,5 +32,18 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             TintedBadge("Expense", finance.expense)
             TintedBadge("Savings", MaterialTheme.colorScheme.primary, icon = AppIcons.Calendar)
         }
+        Text("Status banners", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        StatusBanner("This account is archived. It is read-only.", icon = AppIcons.Archive)
+        StatusBanner(
+            "This account is archived. Restore it to add transactions.",
+            action = { TextAction("Unarchive", onClick = {}) },
+        )
+        StatusBanner("2 schedules need your attention.", tone = BannerTone.Error, icon = AppIcons.Warning)
+        StatusBanner(
+            "The next date is before the opening balance of the account.",
+            tone = BannerTone.Error,
+            icon = AppIcons.Warning,
+            action = { TextAction("Move back", onClick = {}) },
+        )
     }
 }

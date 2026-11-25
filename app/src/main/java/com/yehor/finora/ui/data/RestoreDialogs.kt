@@ -41,6 +41,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -243,7 +244,7 @@ private fun ColumnScope.RestorePreviewBody(
 
     Spacer(Modifier.height(24.dp))
     if (backedUpFirst) {
-        BackedUpChip()
+        StatusBanner(stringResource(R.string.data_restore_action_backed_up), icon = AppIcons.Success)
     } else {
         // SecondaryButton has no icon slot and this is its only user, so the outlined pill is composed here.
         Row(
@@ -269,24 +270,6 @@ private fun ColumnScope.RestorePreviewBody(
     PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, destructive = true)
     Spacer(Modifier.height(4.dp))
     DialogTextButton(stringResource(R.string.action_cancel), onCancel)
-}
-
-/** Soft mint chip (primary on primary @ 12%) confirming the safety backup was saved. */
-@Composable
-private fun BackedUpChip() {
-    val primary = MaterialTheme.colorScheme.primary
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .height(52.dp)
-            .background(primary.copy(alpha = 0.12f), PillShape),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(AppIcons.Success, null, tint = primary, modifier = Modifier.size(IconSize.Small))
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.data_restore_action_backed_up), style = MaterialTheme.typography.labelLarge, color = primary)
-    }
 }
 
 @Composable

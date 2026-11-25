@@ -9,7 +9,7 @@ import java.io.File
 private const val UI = "src/main/java/com/yehor/finora/ui"
 
 // Material3 components the screens must not import any more. Every later task appends here.
-private val BANNED_M3 = listOf("AlertDialog", "TextButton", "OutlinedButton", "Button", "HorizontalDivider", "VerticalDivider")
+private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedButton", "Button", "HorizontalDivider", "VerticalDivider")
 
 // Spec B owns the picker dialogs; their TextButtons go when those files are deleted.
 private val SPEC_B_EXEMPT = mapOf(
@@ -25,6 +25,7 @@ private val RETIRED_RECIPES = listOf(
     "SmallPill", "RecurringCard", "RecurringAlert",
     "ShelfDivider", "SettingsDivider", "RowDivider", "FigureDivider", "SummaryDivider",
     "AccountPill", "PickerBadge", "SettingsBadge", "RecurringPill", "PercentBadge", "CategoryPill",
+    "BackedUpChip",
 )
 
 class DesignSystemBoundaryTest {

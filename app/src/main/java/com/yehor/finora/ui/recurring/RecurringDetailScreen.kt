@@ -47,7 +47,9 @@ import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -421,33 +423,31 @@ private fun IssueBanner(
     state: RecurringDetailUiState,
     viewModel: RecurringDetailViewModel,
 ) {
-    GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val nextDate = schedule.nextDate
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(AppIcons.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-                Text(
-                    when (issue) {
-                        GenerationIssue.ACCOUNT_ARCHIVED -> stringResource(R.string.recurring_issue_archived)
-                        GenerationIssue.BEFORE_OPENING_BALANCE -> stringResource(
-                            R.string.recurring_issue_opening,
-                            nextDate?.let(::formatScheduleDate).orEmpty(),
-                            schedule.account.name,
-                            state.openingDate?.let(::formatScheduleDate).orEmpty(),
-                        )
-                        GenerationIssue.BALANCE_OVERFLOW -> stringResource(R.string.recurring_issue_overflow, schedule.account.name)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.weight(1f),
-                )
+    val nextDate = schedule.nextDate
+    StatusBanner(
+        when (issue) {
+            GenerationIssue.ACCOUNT_ARCHIVED -> stringResource(R.string.recurring_issue_archived)
+            GenerationIssue.BEFORE_OPENING_BALANCE -> stringResource(
+                R.string.recurring_issue_opening,
+                nextDate?.let(::formatScheduleDate).orEmpty(),
+                schedule.account.name,
+                state.openingDate?.let(::formatScheduleDate).orEmpty(),
+            )
+            GenerationIssue.BALANCE_OVERFLOW -> stringResource(R.string.recurring_issue_overflow, schedule.account.name)
+        },
+        tone = BannerTone.Error,
+        icon = AppIcons.Warning,
+        action = if (issue == GenerationIssue.BEFORE_OPENING_BALANCE) {
+            {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PrimaryButton(stringResource(R.string.recurring_issue_move_back), viewModel::onMoveBackRequest)
+                    SecondaryButton(stringResource(R.string.recurring_issue_skip), viewModel::onSkipBlocked)
+                }
             }
-            if (issue == GenerationIssue.BEFORE_OPENING_BALANCE) {
-                PrimaryButton(stringResource(R.string.recurring_issue_move_back), viewModel::onMoveBackRequest)
-                SecondaryButton(stringResource(R.string.recurring_issue_skip), viewModel::onSkipBlocked)
-            }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
