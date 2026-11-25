@@ -3,7 +3,7 @@ package com.yehor.finora.ui.analytics
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,13 +13,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -55,7 +51,6 @@ fun AccountAnalyticsScreen(
     AccountAnalyticsContent(state, viewModel, onBack, onOpenTransaction, onShowAll)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AccountAnalyticsContent(
     state: AccountAnalyticsUiState,
@@ -66,14 +61,7 @@ private fun AccountAnalyticsContent(
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.stats_account_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(AppIcons.Back, contentDescription = stringResource(R.string.navigate_back))
-                    }
-                },
-            )
+            TopBar(stringResource(R.string.stats_account_title), onBack)
         },
     ) { padding ->
         val loaded = state as? AccountAnalyticsUiState.Loaded

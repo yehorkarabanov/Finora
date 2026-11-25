@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
@@ -36,7 +37,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 // ShelfRow / ShelfIcon / FinoraDivider so every form reads like the transaction editor.
 
 /**
- * Scaffold of an edit form: [OrganizeTopBar], the scrolling [content] with `FinoraSpacing.screen` margins and [bottomBar]
+ * Scaffold of an edit form: [TopBar], the scrolling [content] with `FinoraSpacing.screen` margins and [bottomBar]
  * (normally a [FormCtaBar], which owns the bottom insets). Form routes hide the floating nav bar.
  */
 @Composable
@@ -50,7 +51,7 @@ internal fun FormScreen(
     Scaffold(
         modifier = modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { OrganizeTopBar(title, onBack) },
+        topBar = { TopBar(title, onBack) },
         bottomBar = bottomBar,
     ) { padding ->
         Column(

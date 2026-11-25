@@ -19,7 +19,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -61,6 +60,7 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -76,7 +76,6 @@ import com.yehor.finora.ui.common.CategoryPickerModel
 import com.yehor.finora.ui.common.CategoryTreePicker
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
-import com.yehor.finora.ui.common.OrganizeTopBar
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.PickerRow
 
@@ -161,7 +160,7 @@ internal fun CategoriesContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            OrganizeTopBar(stringResource(R.string.categories_title), onBack) {
+            TopBar(stringResource(R.string.categories_title), onBack) {
                 RoundIconButton(AppIcons.Add, stringResource(R.string.categories_add), { onAdd(state.type, null) })
             }
         },
@@ -276,21 +275,15 @@ private fun CategoryListRow(
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.hasChildren) {
-                    IconButton(onClick = onToggle, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            AppIcons.Expand,
-                            contentDescription = stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
-                            modifier = Modifier.graphicsLayer { rotationZ = chevron.value },
-                        )
-                    }
+                    RoundIconButton(
+                        AppIcons.Expand,
+                        stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
+                        onToggle,
+                        modifier = Modifier.graphicsLayer { rotationZ = chevron.value },
+                    )
                 }
                 Box {
-                    IconButton(onClick = { menu = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(
-                            AppIcons.More,
-                            contentDescription = stringResource(R.string.action_more_options)
-                        )
-                    }
+                    RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menu = true })
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         if (CategoryFormLogic.canAddSubcategory(row.level)) {
                             DropdownMenuItem(

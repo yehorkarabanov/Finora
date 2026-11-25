@@ -268,7 +268,7 @@ internal fun TransactionsContent(
 private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: (() -> Unit)?) {
     var menuOpen by remember { mutableStateOf(false) }
     Row(
-        // With a back button the row starts like OrganizeTopBar: 12dp, then the button's own hit area.
+        // With a back button the row starts like TopBar: 12dp, then the button's own hit area.
         Modifier.padding(start = if (onBack != null) 12.dp else FinoraSpacing.screen, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

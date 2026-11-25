@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -155,11 +155,7 @@ internal fun SearchField(value: String, onValueChange: (String) -> Unit, modifie
         placeholder = { Text(stringResource(R.string.transactions_search_hint)) },
         leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
         trailingIcon = if (value.isNotEmpty()) {
-            {
-                IconButton(onClick = { onValueChange("") }) {
-                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.action_remove))
-                }
-            }
+            { RoundIconButton(AppIcons.Close, stringResource(R.string.action_remove), { onValueChange("") }) }
         } else {
             null
         },

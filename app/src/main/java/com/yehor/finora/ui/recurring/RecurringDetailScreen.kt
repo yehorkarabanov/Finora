@@ -51,6 +51,7 @@ import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
@@ -64,7 +65,6 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.ui.common.OrganizeTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
@@ -90,7 +90,7 @@ fun RecurringDetailScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            OrganizeTopBar(stringResource(R.string.recurring_detail_title), onBack) {
+            TopBar(stringResource(R.string.recurring_detail_title), onBack) {
                 val schedule = state.schedule
                 if (schedule != null) {
                     RoundIconButton(AppIcons.Edit, stringResource(R.string.action_edit), { onEdit(schedule.id) })

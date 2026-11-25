@@ -40,11 +40,11 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
-import com.yehor.finora.ui.common.OrganizeTopBar
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -62,7 +62,7 @@ internal fun DataContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { FinoraSnackbarHost(snackbarHostState) },
-        topBar = { OrganizeTopBar(stringResource(R.string.data_title), onBack) },
+        topBar = { TopBar(stringResource(R.string.data_title), onBack) },
     ) { padding ->
         Column(
             modifier = Modifier

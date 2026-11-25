@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -19,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -326,14 +326,11 @@ private fun CategoryRow(
                 }
             }
             if (hasChildren && row.parentName == null) {
-                IconButton(onClick = onToggleExpanded, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        if (expanded) AppIcons.Collapse else AppIcons.Expand,
-                        contentDescription = stringResource(
-                            if (expanded) R.string.filter_categories_collapse else R.string.filter_categories_expand,
-                        ),
-                    )
-                }
+                RoundIconButton(
+                    if (expanded) AppIcons.Collapse else AppIcons.Expand,
+                    stringResource(if (expanded) R.string.filter_categories_collapse else R.string.filter_categories_expand),
+                    onToggleExpanded,
+                )
             } else {
                 Box(Modifier.size(width = 12.dp, height = 44.dp))
             }

@@ -18,7 +18,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -49,6 +48,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -63,7 +64,6 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.settings.AppLanguage
-import com.yehor.finora.ui.common.OrganizeTopBar
 
 @Composable
 fun SettingsScreen(
@@ -108,7 +108,7 @@ internal fun SettingsContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { OrganizeTopBar(stringResource(R.string.settings_title), onBack) },
+        topBar = { TopBar(stringResource(R.string.settings_title), onBack) },
     ) { padding ->
         Column(
             Modifier
@@ -302,11 +302,7 @@ private fun SettingsCurrencySheet(
             placeholder = { Text(stringResource(R.string.account_form_currency_search)) },
             leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
             trailingIcon = if (query.isNotEmpty()) {
-                {
-                    IconButton(onClick = { query = "" }) {
-                        Icon(AppIcons.Close, contentDescription = stringResource(R.string.settings_close))
-                    }
-                }
+                { RoundIconButton(AppIcons.Close, stringResource(R.string.settings_close), { query = "" }) }
             } else {
                 null
             },

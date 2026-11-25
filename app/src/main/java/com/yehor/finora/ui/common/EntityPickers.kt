@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -202,16 +202,11 @@ fun CategoryTreePickerContent(
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (row.hasChildren && query.isBlank()) {
-                                    IconButton(onClick = {
-                                        expanded = if (row.expanded) expanded - c.id else expanded + c.id
-                                    }) {
-                                        Icon(
-                                            if (row.expanded) AppIcons.Collapse else AppIcons.Expand,
-                                            contentDescription = stringResource(
-                                                if (row.expanded) R.string.action_collapse else R.string.action_expand,
-                                            ),
-                                        )
-                                    }
+                                    RoundIconButton(
+                                        if (row.expanded) AppIcons.Collapse else AppIcons.Expand,
+                                        stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
+                                        { expanded = if (row.expanded) expanded - c.id else expanded + c.id },
+                                    )
                                 }
                                 if (row.selectable && c.id == selectedId) SelectedMark()
                             }

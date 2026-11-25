@@ -33,6 +33,7 @@ import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -61,7 +62,6 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.UpcomingOccurrences
-import com.yehor.finora.ui.common.OrganizeTopBar
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import java.time.temporal.ChronoUnit
@@ -96,7 +96,7 @@ fun RecurringContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { OrganizeTopBar(stringResource(R.string.more_recurring), onBack) },
+        topBar = { TopBar(stringResource(R.string.more_recurring), onBack) },
     ) { padding ->
         if (isEmpty) {
             RecurringEmptyState(onAdd, Modifier.fillMaxSize().padding(padding).padding(horizontal = FinoraSpacing.screen, vertical = 18.dp))

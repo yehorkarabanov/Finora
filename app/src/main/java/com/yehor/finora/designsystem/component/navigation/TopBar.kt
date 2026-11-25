@@ -1,4 +1,4 @@
-package com.yehor.finora.ui.common
+package com.yehor.finora.designsystem.component.navigation
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -23,7 +23,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
  * Consumes the status-bar inset, so place it in a Scaffold `topBar` slot (or at the top of an inset-free layout).
  */
 @Composable
-fun OrganizeTopBar(
+fun TopBar(
     title: String,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,

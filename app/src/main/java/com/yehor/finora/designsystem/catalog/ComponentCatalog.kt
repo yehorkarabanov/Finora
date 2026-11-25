@@ -45,6 +45,7 @@ import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsContent
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
@@ -346,6 +347,9 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
             .fillMaxWidth()
             .height(320.dp)) {
             AddFab(FabMode.COLLAPSED, expanded = true, onToggle = {}, label = "Add", speedDial = dial)
+        }
+        TopBar("Top bar", onBack = {}) {
+            RoundIconButton(AppIcons.Add, "Add", {})
         }
         Text("Range wheels", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         RangeWheelsContent(

@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.data
 
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -46,7 +47,6 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.ui.common.OrganizeTopBar
 import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -95,7 +95,7 @@ internal fun CsvExportContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { OrganizeTopBar(stringResource(R.string.csv_export_title), onBack) },
+        topBar = { TopBar(stringResource(R.string.csv_export_title), onBack) },
     ) { padding ->
         Column(
             modifier = Modifier

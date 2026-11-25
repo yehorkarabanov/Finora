@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -53,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameError
@@ -66,7 +66,6 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.ui.common.OrganizeTopBar
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
@@ -128,7 +127,7 @@ internal fun TagsContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            OrganizeTopBar(stringResource(R.string.tags_title), onBack) {
+            TopBar(stringResource(R.string.tags_title), onBack) {
                 if (state.tags.isNotEmpty()) {
                     RoundIconButton(AppIcons.Add, stringResource(R.string.tags_add), onAdd)
                 }
@@ -244,9 +243,7 @@ private fun TagSearchField(
         leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.filter_clear))
-                }
+                RoundIconButton(AppIcons.Close, stringResource(R.string.filter_clear), { onQueryChange("") })
             }
         },
         shape = PillShape,
@@ -356,9 +353,7 @@ private fun TagRow(
         subtitle = pluralStringResource(R.plurals.tags_usage_count, item.usageCount, item.usageCount),
         trailing = {
             Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(AppIcons.More, contentDescription = stringResource(R.string.action_more_options))
-                }
+                RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_edit)) },

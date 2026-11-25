@@ -21,7 +21,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -220,9 +220,7 @@ fun PeriodSelector(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (arrows) {
-                IconButton(onClick = { onShift(-1) }, modifier = Modifier.size(48.dp)) {
-                    Icon(AppIcons.Previous, contentDescription = stringResource(R.string.analytics_period_previous))
-                }
+                RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { onShift(-1) })
             }
             Row(
                 Modifier
@@ -247,9 +245,12 @@ fun PeriodSelector(
                 Icon(AppIcons.Dropdown, contentDescription = null, modifier = Modifier.size(IconSize.Medium))
             }
             if (arrows) {
-                IconButton(onClick = { onShift(1) }, enabled = canShiftForward, modifier = Modifier.size(48.dp)) {
-                    Icon(AppIcons.Next, contentDescription = stringResource(R.string.analytics_period_next))
-                }
+                RoundIconButton(
+                    AppIcons.Next,
+                    stringResource(R.string.analytics_period_next),
+                    { onShift(1) },
+                    enabled = canShiftForward,
+                )
             }
         }
     }
