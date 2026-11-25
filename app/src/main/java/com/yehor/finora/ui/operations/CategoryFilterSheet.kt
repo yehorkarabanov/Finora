@@ -5,6 +5,7 @@ import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -353,7 +354,7 @@ private fun CategoryTreeRow(
 private fun ScopePill(directOnly: Boolean, onClick: () -> Unit) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(50),
+        shape = PillShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = Modifier.height(28.dp),

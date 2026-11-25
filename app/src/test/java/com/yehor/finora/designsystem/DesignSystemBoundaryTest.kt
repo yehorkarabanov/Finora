@@ -32,6 +32,7 @@ private val RETIRED_RECIPES = listOf(
     "FilterSearchField",
     "EmptyState", "EmptyLine", "NoResults",
     "AmountText",
+    "RestoreCard", "RecurringSectionHeader",
 )
 
 class DesignSystemBoundaryTest {
@@ -108,4 +109,10 @@ class DesignSystemBoundaryTest {
         assertEquals(
             emptyList<String>(),
             kt("$UI/recurring").filter { Regex("""\bText\((?:[^()]|\([^()]*\))*AmountStyle""").containsMatchIn(it.readText()) }.map { it.name })
+
+    @Test
+    fun `pills use PillShape`() =
+        assertEquals(
+            emptyList<String>(),
+            uiFiles().filter { "RoundedCornerShape(50)" in it.readText() }.map { it.name })
 }

@@ -64,6 +64,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.theme.AmountStyle
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
@@ -274,7 +275,7 @@ private fun UpcomingCard(
 ) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            RecurringSectionHeader(stringResource(R.string.recurring_detail_upcoming))
+            SectionHeader(stringResource(R.string.recurring_detail_upcoming), Modifier.semantics { heading() })
             if (displayState == ScheduleDisplayState.PAUSED) {
                 Text(
                     stringResource(R.string.recurring_detail_upcoming_paused),
@@ -315,7 +316,7 @@ private fun UpcomingCard(
 private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            RecurringSectionHeader(stringResource(R.string.recurring_detail_history))
+            SectionHeader(stringResource(R.string.recurring_detail_history), Modifier.semantics { heading() })
             if (history.rows.isEmpty()) {
                 Text(
                     stringResource(R.string.recurring_detail_history_empty),

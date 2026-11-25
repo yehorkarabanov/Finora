@@ -210,7 +210,7 @@ fun PeriodSelector(
 
     Surface(
         modifier = modifier.heightIn(min = 44.dp),
-        shape = CircleShape,
+        shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

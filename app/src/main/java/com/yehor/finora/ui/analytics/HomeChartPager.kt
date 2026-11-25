@@ -4,7 +4,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,10 +36,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.money.Currency
@@ -56,7 +53,6 @@ import kotlin.math.roundToInt
 /** Far enough back for any real history; page 0 is the latest period, higher pages go back in time. */
 private const val HOME_PAGE_COUNT = 1200
 private const val DOT_COUNT = 5
-private val CardShape = RoundedCornerShape(24.dp)
 
 /**
  * The swipeable net wave. Page 0 is the latest period of [period]'s chain (never after today); swiping
@@ -81,42 +77,38 @@ internal fun HomeChartPager(
     val haptics = LocalHapticFeedback.current
     val reduceMotion = rememberReduceMotion()
 
-    Column(
-        modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainer, CardShape)
-            .border(hairline(MaterialTheme.finance.isDark), CardShape)
-            .padding(bottom = 12.dp),
-    ) {
-        // Re-created only when the chain changes (mode, length or alignment), not on every settle.
-        key(period.mode, anchor) {
-            val pagerState = rememberPagerState(initialPage = page) { HOME_PAGE_COUNT }
-            LaunchedEffect(pagerState) {
-                snapshotFlow { pagerState.settledPage }.collect { settled ->
-                    if (settled != currentPage) {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        // Absolute target: a lagging currentPage can never cause a double shift.
-                        currentOnShow(anchor.shifted(-settled))
+    GroupedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(bottom = 12.dp)) {
+            // Re-created only when the chain changes (mode, length or alignment), not on every settle.
+            key(period.mode, anchor) {
+                val pagerState = rememberPagerState(initialPage = page) { HOME_PAGE_COUNT }
+                LaunchedEffect(pagerState) {
+                    snapshotFlow { pagerState.settledPage }.collect { settled ->
+                        if (settled != currentPage) {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            // Absolute target: a lagging currentPage can never cause a double shift.
+                            currentOnShow(anchor.shifted(-settled))
+                        }
                     }
                 }
-            }
-            // A period chosen elsewhere (range sheet) on the same chain: move the pager to it.
-            LaunchedEffect(page) {
-                if (pagerState.settledPage != page) {
-                    if (reduceMotion) pagerState.scrollToPage(page) else pagerState.animateScrollToPage(page)
+                // A period chosen elsewhere (range sheet) on the same chain: move the pager to it.
+                LaunchedEffect(page) {
+                    if (pagerState.settledPage != page) {
+                        if (reduceMotion) pagerState.scrollToPage(page) else pagerState.animateScrollToPage(page)
+                    }
                 }
+                HorizontalPager(
+                    state = pagerState,
+                    reverseLayout = true,
+                    beyondViewportPageCount = 1,
+                    key = { it },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { index ->
+                    // Only the settled page breathes; the pre-composed neighbours stay idle.
+                    HomeChartPage(anchor.shifted(-index), today, display, chartFor, live = pagerState.settledPage == index)
+                }
+                PageDots(pagerState.currentPage, Modifier.fillMaxWidth().padding(top = 4.dp))
             }
-            HorizontalPager(
-                state = pagerState,
-                reverseLayout = true,
-                beyondViewportPageCount = 1,
-                key = { it },
-                modifier = Modifier.fillMaxWidth(),
-            ) { index ->
-                // Only the settled page breathes; the pre-composed neighbours stay idle.
-                HomeChartPage(anchor.shifted(-index), today, display, chartFor, live = pagerState.settledPage == index)
-            }
-            PageDots(pagerState.currentPage, Modifier.fillMaxWidth().padding(top = 4.dp))
         }
     }
 }

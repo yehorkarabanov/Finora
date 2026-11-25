@@ -1,19 +1,11 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.money.Money
@@ -23,29 +15,6 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 
 // Reusable building blocks of the recurring screens (design system 5.1 / 5.3 / 5.5).
-
-@Composable
-internal fun RecurringSectionHeader(
-    title: String,
-    modifier: Modifier = Modifier,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null,
-) {
-    Row(
-        modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (actionLabel != null && onAction != null) {
-            TextAction(actionLabel, onClick = onAction)
-        }
-    }
-}
 
 /** Circle in the kind container color with the Income / Expense arrow. */
 @Composable
