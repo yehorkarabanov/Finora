@@ -8,7 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
@@ -68,7 +68,6 @@ import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -363,7 +362,7 @@ private fun AccountRow(
             // Beside the balance, so an archived row is no taller than an active one.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 AccountBalanceAmount(item.balance, balanceStyle, dim.widthIn(min = 64.dp))
-                RestoreChip(onClick = { onRestore(a.id) })
+                SoftButton(stringResource(R.string.accounts_restore), onClick = { onRestore(a.id) })
             }
         } else {
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 78.dp)) {
@@ -371,31 +370,6 @@ private fun AccountRow(
                 AccountChangeText(trend?.monthChange, a.currency)
             }
         }
-    }
-}
-
-/** Mint "Restore" pill inside a 48dp touch target; the box, not the row, consumes the tap. */
-@Composable
-private fun RestoreChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    Box(
-        modifier
-            .heightIn(min = 48.dp)
-            .widthIn(min = 48.dp)
-            .clip(PillShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            stringResource(R.string.accounts_restore),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = primary,
-            maxLines = 1,
-            modifier = Modifier
-                .background(primary.copy(alpha = 0.12f), PillShape)
-                .padding(horizontal = 10.dp, vertical = 4.dp),
-        )
     }
 }
 

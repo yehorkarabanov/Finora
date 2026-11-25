@@ -22,7 +22,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -61,7 +60,6 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.common.OrganizeTopBar
@@ -445,7 +443,7 @@ private fun IssueBanner(
             }
             if (issue == GenerationIssue.BEFORE_OPENING_BALANCE) {
                 PrimaryButton(stringResource(R.string.recurring_issue_move_back), viewModel::onMoveBackRequest)
-                OutlinedButton(onClick = viewModel::onSkipBlocked, shape = PillShape) { Text(stringResource(R.string.recurring_issue_skip)) }
+                SecondaryButton(stringResource(R.string.recurring_issue_skip), viewModel::onSkipBlocked)
             }
         }
     }

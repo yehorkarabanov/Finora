@@ -26,7 +26,6 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -56,6 +55,7 @@ import com.yehor.finora.data.repo.DeletionImpact
 import com.yehor.finora.data.repo.ReassignTarget
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.SegmentedPill
@@ -398,9 +398,7 @@ internal fun DeleteDialogBody(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                TextButton(onClick = onReviewTransactions, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Text(stringResource(R.string.category_delete_review_transactions))
-                }
+                TextAction(stringResource(R.string.category_delete_review_transactions), onClick = onReviewTransactions)
             }
             Text(
                 stringResource(R.string.category_delete_target),

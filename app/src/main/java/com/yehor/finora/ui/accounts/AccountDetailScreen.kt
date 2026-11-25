@@ -25,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -235,9 +235,7 @@ internal fun AccountDetailContent(
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f),
                             )
-                            TextButton(onClick = { onSetArchived(false) }) {
-                                Text(stringResource(R.string.action_unarchive))
-                            }
+                            TextAction(stringResource(R.string.action_unarchive), onClick = { onSetArchived(false) })
                         }
                     }
                 }
@@ -284,9 +282,7 @@ internal fun AccountDetailContent(
                         modifier = Modifier.weight(1f).semantics { heading() },
                     )
                     if (hasTransactions) {
-                        TextButton(onClick = { onShowAllTransactions(account.id) }) {
-                            Text(stringResource(R.string.dashboard_see_all))
-                        }
+                        TextAction(stringResource(R.string.dashboard_see_all), onClick = { onShowAllTransactions(account.id) })
                     }
                 }
                 GroupedCard(Modifier.fillMaxWidth()) {

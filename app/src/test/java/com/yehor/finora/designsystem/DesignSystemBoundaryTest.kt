@@ -9,7 +9,7 @@ import java.io.File
 private const val UI = "src/main/java/com/yehor/finora/ui"
 
 // Material3 components the screens must not import any more. Every later task appends here.
-private val BANNED_M3 = listOf("AlertDialog")
+private val BANNED_M3 = listOf("AlertDialog", "TextButton", "OutlinedButton", "Button")
 
 // Spec B owns the picker dialogs; their TextButtons go when those files are deleted.
 private val SPEC_B_EXEMPT = mapOf(

@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -59,11 +60,6 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.UpcomingOccurrences
 import com.yehor.finora.ui.common.OrganizeTopBar
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import com.yehor.finora.designsystem.theme.PillShape
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import java.time.temporal.ChronoUnit
@@ -306,30 +302,12 @@ internal fun RecurringListRow(
     )
     if (paused) {
         // Resuming can need a choice about the occurrences that came due, which the detail screen offers.
-        ResumeChip(onClick = { onOpen(schedule.id) }, modifier = Modifier.padding(end = 10.dp))
+        SoftButton(
+            stringResource(R.string.recurring_action_resume),
+            onClick = { onOpen(schedule.id) },
+            modifier = Modifier.padding(end = 10.dp),
+        )
     }
-    }
-}
-
-@Composable
-private fun ResumeChip(onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier.heightIn(min = 48.dp).clip(PillShape).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.12f), PillShape)
-                .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(R.string.recurring_action_resume),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-        }
     }
 }
 

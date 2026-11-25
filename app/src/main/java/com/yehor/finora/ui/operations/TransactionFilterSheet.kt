@@ -15,7 +15,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.domain.account.Account
@@ -258,9 +258,10 @@ fun TransactionFilterSheet(
                     )
                 }
                 if (current.from != null || current.toExclusive != null) {
-                    TextButton(onClick = { current = current.copy(from = null, toExclusive = null) }) {
-                        Text(stringResource(R.string.filter_clear_date))
-                    }
+                    TextAction(
+                        stringResource(R.string.filter_clear_date),
+                        onClick = { current = current.copy(from = null, toExclusive = null) },
+                    )
                 }
             }
 
@@ -289,9 +290,7 @@ fun TransactionFilterSheet(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TextButton(onClick = { current = current.resetSections(sections) }) {
-                Text(stringResource(R.string.filter_reset))
-            }
+            TextAction(stringResource(R.string.filter_reset), onClick = { current = current.resetSections(sections) })
             PrimaryButton(
                 text = stringResource(R.string.filter_apply),
                 onClick = {
@@ -364,12 +363,11 @@ private fun CategoryFilter(
     var expanded by remember { mutableStateOf(initiallyExpanded || totalCount > 0) }
     val tree = remember(categories) { CategoryTree(categories) }
 
-    TextButton(onClick = { expanded = !expanded }) {
-        Text(
-            if (totalCount > 0) stringResource(R.string.filter_categories_count, totalCount)
-            else stringResource(R.string.filter_categories),
-        )
-    }
+    TextAction(
+        if (totalCount > 0) stringResource(R.string.filter_categories_count, totalCount)
+        else stringResource(R.string.filter_categories),
+        onClick = { expanded = !expanded },
+    )
     if (expanded) {
         Column {
             listOf(CategoryType.EXPENSE, CategoryType.INCOME).forEach { type ->

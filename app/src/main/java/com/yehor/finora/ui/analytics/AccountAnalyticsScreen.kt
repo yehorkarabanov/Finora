@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.icon.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -174,9 +174,7 @@ private fun AccountAnalyticsContent(
                 )
             } else {
                 loaded.recent.forEach { item -> TransactionRow(item, onClick = { onOpenTransaction(item) }) }
-                TextButton(onClick = { onShowAll(loaded.filter) }) {
-                    Text(stringResource(R.string.action_show_transactions))
-                }
+                TextAction(stringResource(R.string.action_show_transactions), onClick = { onShowAll(loaded.filter) })
             }
         }
     }

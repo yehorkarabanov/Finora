@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +9,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,6 +18,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.money.Money
@@ -49,7 +48,7 @@ internal fun RecurringSectionHeader(
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (actionLabel != null && onAction != null) {
-            TextButton(onClick = onAction) { Text(actionLabel) }
+            TextAction(actionLabel, onClick = onAction)
         }
     }
 }

@@ -1,8 +1,8 @@
 package com.yehor.finora.ui.data
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -22,15 +21,15 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -50,6 +50,8 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.dataio.DataSummary
 import java.text.NumberFormat
 import java.time.Instant
@@ -132,9 +134,7 @@ private fun ColumnScope.RestoreProgressBody(title: String, note: String?, onCanc
         }
         if (onCancel != null) {
             Spacer(Modifier.height(16.dp))
-            TextButton(onClick = onCancel, shape = PillShape, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge)
-            }
+            TextAction(stringResource(R.string.action_cancel), onCancel)
         }
     }
 }
@@ -245,11 +245,16 @@ private fun ColumnScope.RestorePreviewBody(
     if (backedUpFirst) {
         BackedUpChip()
     } else {
-        OutlinedButton(
-            onClick = onBackUpFirst,
-            shape = PillShape,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+        // SecondaryButton has no icon slot and this is its only user, so the outlined pill is composed here.
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .clip(PillShape)
+                .border(hairline(MaterialTheme.finance.isDark), PillShape)
+                .clickable(role = Role.Button, onClick = onBackUpFirst),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(AppIcons.Export, null, modifier = Modifier.size(IconSize.Small), tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(8.dp))
@@ -286,9 +291,7 @@ private fun BackedUpChip() {
 
 @Composable
 private fun DialogTextButton(text: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, shape = PillShape, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-        Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    TextAction(text, onClick, Modifier.fillMaxWidth())
 }
 
 @Composable

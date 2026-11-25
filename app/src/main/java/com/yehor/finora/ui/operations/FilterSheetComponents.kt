@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.icon.AppIcons
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,7 +11,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -53,7 +53,7 @@ internal fun FilterSheetHeader(title: String, showClear: Boolean, onClear: () ->
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        if (showClear) TextButton(onClick = onClear) { Text(stringResource(R.string.filter_clear)) }
+        if (showClear) TextAction(stringResource(R.string.filter_clear), onClick = onClear)
     }
 }
 

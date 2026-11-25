@@ -28,11 +28,9 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +65,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
@@ -694,7 +693,7 @@ internal fun TagsShelfRow(
         onClick = if (editing) null else ({ editing = true }),
         trailing = {
             if (editing) {
-                TextButton(onClick = { editing = false }) { Text(stringResource(R.string.transaction_form_tags_done)) }
+                TextAction(stringResource(R.string.transaction_form_tags_done), onClick = { editing = false })
             } else if (selected.isEmpty() && pendingTagNames.isEmpty()) {
                 ShelfValue(stringResource(R.string.transaction_form_add_tag), color = MaterialTheme.colorScheme.primary)
             } else {
