@@ -2,11 +2,13 @@ package com.yehor.finora.designsystem.motion
 
 import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -23,6 +25,36 @@ object FinoraMotion {
     val sheet: TweenSpec<Float> = TweenSpec(durationMillis = 350, easing = FastOutSlowInEasing)
     val bouncy: SpringSpec<Float> = spring(0.6f, 400f)
     const val CHART_DRAW_MS = 500
+
+    /** Editor slide-in (shelf and overlay). */
+    fun <T> editorEnter(): FiniteAnimationSpec<T> = tween(380)
+
+    /** Editor slide-out, and the scrim fade-in. */
+    fun <T> editorExit(): FiniteAnimationSpec<T> = tween(300)
+
+    /** Short fade-out (editor scrim, bucket-unit switch fade-in). */
+    fun <T> fade(): FiniteAnimationSpec<T> = tween(250)
+
+    /** Reduce-motion stand-in for a slide: a quick fade. */
+    fun <T> reducedFade(): FiniteAnimationSpec<T> = tween(150)
+
+    /** Keypad key wash fading out after release. */
+    fun <T> keyWash(): FiniteAnimationSpec<T> = tween(220)
+
+    /** Bars and splits growing to a new value. */
+    fun <T> grow(): FiniteAnimationSpec<T> = tween(450)
+
+    /** Drill-down slide and fade. */
+    fun <T> drill(): FiniteAnimationSpec<T> = tween(280)
+
+    /** Drill-down outgoing fade (half of [drill]). */
+    fun <T> drillOut(): FiniteAnimationSpec<T> = tween(140)
+
+    /** Default critically damped spring (page dots). */
+    fun <T> settle(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
+
+    /** Statistics header tab underline slide and stretch. */
+    fun <T> tabSlide(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, 500f)
 
     private fun spring(damping: Float, stiffness: Float) = SpringSpec<Float>(damping, stiffness)
 }

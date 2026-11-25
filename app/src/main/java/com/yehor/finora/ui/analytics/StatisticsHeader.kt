@@ -62,6 +62,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -151,7 +152,7 @@ internal fun StatsTabs(selected: StatsTab, onSelect: (StatsTab) -> Unit, modifie
         }
         val target = bounds[selected]
         if (target != null) {
-            val spec = if (reduceMotion) snap<Dp>() else androidx.compose.animation.core.spring(stiffness = 500f)
+            val spec = if (reduceMotion) snap<Dp>() else FinoraMotion.tabSlide()
             val x = animateDpAsState(target.first, spec, label = "tabX")
             val w = animateDpAsState(target.second, spec, label = "tabW")
             // Slide and stretch are read in layout only: the spring never recomposes the header.

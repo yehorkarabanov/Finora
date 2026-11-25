@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -43,6 +42,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.domain.operation.TransactionKind
 
@@ -327,8 +327,8 @@ private fun AnimatedVisibilityScope.OverlayStages(
             SheetScrim(
                 onClick = onDismiss,
                 modifier = Modifier.animateEnterExit(
-                    enter = fadeIn(tween(if (reduceMotion) 150 else 300)),
-                    exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(250)),
+                    enter = fadeIn(if (reduceMotion) FinoraMotion.reducedFade() else FinoraMotion.editorExit()),
+                    exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
                 ),
             )
             DetailsSheet(
@@ -341,16 +341,8 @@ private fun AnimatedVisibilityScope.OverlayStages(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .animateEnterExit(
-                        enter = if (reduceMotion) fadeIn(tween(150)) else slideInVertically(
-                            tween(
-                                380
-                            )
-                        ) { it },
-                        exit = if (reduceMotion) ExitTransition.None else slideOutVertically(
-                            tween(
-                                300
-                            )
-                        ) { it },
+                        enter = if (reduceMotion) fadeIn(FinoraMotion.reducedFade()) else slideInVertically(FinoraMotion.editorEnter()) { it },
+                        exit = if (reduceMotion) ExitTransition.None else slideOutVertically(FinoraMotion.editorExit()) { it },
                     ),
                 content = body,
             )

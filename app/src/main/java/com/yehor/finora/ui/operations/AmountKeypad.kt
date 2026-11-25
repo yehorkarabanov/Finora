@@ -2,7 +2,6 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -300,7 +299,7 @@ private fun KeypadKey(
     // The wash appears at once on press and fades out after release, so even a quick tap shows it.
     val wash by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = if (pressed || reduceMotion) snap() else tween(220),
+        animationSpec = if (pressed || reduceMotion) snap() else FinoraMotion.keyWash(),
         label = "keyWash",
     )
     val scale by animateFloatAsState(

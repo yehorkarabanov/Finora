@@ -6,7 +6,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -120,8 +119,8 @@ internal fun EditorScaffold(
 
             AnimatedVisibility(
                 visible = open,
-                enter = if (reduceMotion) EnterTransition.None else fadeIn(tween(300)),
-                exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(250)),
+                enter = if (reduceMotion) EnterTransition.None else fadeIn(FinoraMotion.editorExit()),
+                exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
             ) {
                 // The scrim starts under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
                 SheetScrim(
@@ -133,8 +132,8 @@ internal fun EditorScaffold(
             AnimatedVisibility(
                 visible = open,
                 modifier = Modifier.align(Alignment.BottomCenter),
-                enter = if (reduceMotion) fadeIn(tween(150)) else slideInVertically(tween(380)) { it },
-                exit = if (reduceMotion) fadeOut(tween(150)) else slideOutVertically(tween(300)) { it },
+                enter = if (reduceMotion) fadeIn(FinoraMotion.reducedFade()) else slideInVertically(FinoraMotion.editorEnter()) { it },
+                exit = if (reduceMotion) fadeOut(FinoraMotion.reducedFade()) else slideOutVertically(FinoraMotion.editorExit()) { it },
             ) {
                 DetailsSheet(
                     onDismiss = { onStageChange(EditorStage.AMOUNT) },

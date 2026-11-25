@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.analytics
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -48,6 +47,7 @@ import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.WaveGestures
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
@@ -64,9 +64,8 @@ import java.util.Locale
 /** After the last pan/pinch ends, the visible window becomes the selected period this much later. */
 private const val COMMIT_DELAY_MS = 300L
 
-/** A bucket-unit switch fades the chart in from this alpha over [UNIT_FADE_MS]. */
+/** A bucket-unit switch fades the chart in from this alpha over [FinoraMotion.fade]. */
 private const val UNIT_FADE_FROM = 0.15f
-private const val UNIT_FADE_MS = 250
 
 /**
  * The trend card: a wave of the selected period that the user drags through time and pinches to show
@@ -155,7 +154,7 @@ internal fun StatsTrendCard(
                 val unit = data?.unit
                 if (unit != null && drawnUnit != null && unit != drawnUnit && !reduceMotion) {
                     unitAlpha.snapTo(UNIT_FADE_FROM)
-                    unitAlpha.animateTo(1f, tween(UNIT_FADE_MS))
+                    unitAlpha.animateTo(1f, FinoraMotion.fade())
                 }
                 drawnUnit = unit
             }

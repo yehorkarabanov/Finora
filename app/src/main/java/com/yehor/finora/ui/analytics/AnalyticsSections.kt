@@ -6,7 +6,6 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -58,6 +57,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
@@ -156,7 +156,7 @@ fun AnimatedSplitBar(parts: List<SplitPart>, modifier: Modifier = Modifier) {
             order.toList().forEach { key ->
                 val animatable = weights[key] ?: return@forEach
                 val target = targets[key] ?: 0f
-                launch { if (instant) animatable.snapTo(target) else animatable.animateTo(target, tween(SPLIT_MS)) }
+                launch { if (instant) animatable.snapTo(target) else animatable.animateTo(target, FinoraMotion.grow()) }
             }
         }
         stale.forEach { key ->
@@ -178,7 +178,6 @@ fun AnimatedSplitBar(parts: List<SplitPart>, modifier: Modifier = Modifier) {
     )
 }
 
-private const val SPLIT_MS = 450
 
 // ---- Rows ----
 
@@ -357,8 +356,8 @@ internal fun CategoryCard(
                 } else {
                     // Deeper: the new level comes in from the right; back: from the left.
                     val dir = if (targetState.breadcrumb.size > initialState.breadcrumb.size) 1 else -1
-                    (slideInHorizontally(tween(DRILL_MS)) { it * dir } + fadeIn(tween(DRILL_MS))) togetherWith
-                        (slideOutHorizontally(tween(DRILL_MS)) { -it * dir } + fadeOut(tween(DRILL_MS / 2))) using
+                    (slideInHorizontally(FinoraMotion.drill()) { it * dir } + fadeIn(FinoraMotion.drill())) togetherWith
+                        (slideOutHorizontally(FinoraMotion.drill()) { -it * dir } + fadeOut(FinoraMotion.drillOut())) using
                         SizeTransform(clip = false)
                 }
             },
@@ -397,7 +396,6 @@ internal fun CategoryCard(
     }
 }
 
-private const val DRILL_MS = 280
 
 private fun DrillRow.key(): Any = (categoryId ?: -1L) to isDirect
 

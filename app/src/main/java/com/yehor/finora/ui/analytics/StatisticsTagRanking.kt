@@ -3,7 +3,6 @@ package com.yehor.finora.ui.analytics
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,6 +51,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
@@ -234,7 +234,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
     // Read only while drawing the bar: the 450ms grow never recomposes the row's text and icons.
     val fraction = animateFloatAsState(
         row.fraction,
-        if (reduceMotion) snap() else tween(BAR_MS),
+        if (reduceMotion) snap() else FinoraMotion.grow(),
         label = "tagBar",
     )
     Row(
@@ -313,4 +313,3 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
     }
 }
 
-private const val BAR_MS = 450

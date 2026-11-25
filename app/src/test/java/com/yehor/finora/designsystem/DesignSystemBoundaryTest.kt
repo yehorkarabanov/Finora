@@ -115,4 +115,13 @@ class DesignSystemBoundaryTest {
         assertEquals(
             emptyList<String>(),
             uiFiles().filter { "RoundedCornerShape(50)" in it.readText() }.map { it.name })
+
+    // Nav transitions keep their own specs (navigation/NavTransitions.kt).
+    @Test
+    fun `ui has no ad-hoc tween or spring`() =
+        assertEquals(
+            emptyList<String>(),
+            uiFiles().filter {
+                it.name != "NavTransitions.kt" && Regex("""\b(tween|spring)\(""").containsMatchIn(it.readText())
+            }.map { it.name })
 }

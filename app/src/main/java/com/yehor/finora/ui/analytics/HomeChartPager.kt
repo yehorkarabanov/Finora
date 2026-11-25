@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -37,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.analytics.Bucket
@@ -217,7 +217,7 @@ private fun PageDots(page: Int, modifier: Modifier = Modifier) {
             val on = i == active
             val width = animateDpAsState(
                 if (on) 18.dp else 6.dp,
-                animationSpec = if (reduce) snap() else spring(),
+                animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                 label = "dot",
             )
             Box(
