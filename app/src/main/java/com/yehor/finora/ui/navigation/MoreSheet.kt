@@ -1,7 +1,5 @@
 package com.yehor.finora.ui.navigation
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,21 +8,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -57,7 +50,12 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         OrganizeEntries.forEach { entry ->
-            OrganizeTile(entry, Modifier.weight(1f)) { onNavigate(entry.route) }
+            ActionTile(
+                icon = entry.icon,
+                label = stringResource(entry.title),
+                onClick = { onNavigate(entry.route) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
     Spacer(Modifier.height(10.dp))
@@ -76,29 +74,6 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
         }
     }
     Spacer(Modifier.height(16.dp))
-}
-
-@Composable
-private fun OrganizeTile(entry: MoreEntry, modifier: Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(18.dp)
-    Column(
-        modifier = modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        RoundIcon(entry.icon, MaterialTheme.colorScheme.primary)
-        Text(
-            stringResource(entry.title),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-        )
-    }
 }
 
 @Preview(showBackground = true)

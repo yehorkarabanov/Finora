@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +57,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -321,26 +321,12 @@ internal fun StatsOptionsSheet(
             }
             if (onCompare != null) {
                 GroupedCard {
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .clickable(role = Role.Switch) { onCompare(!compare) }
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.stats_compare), style = MaterialTheme.typography.bodyLarge)
-                            if (previousLabel != null) {
-                                Text(
-                                    stringResource(R.string.stats_compare_previous, previousLabel),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                        Switch(checked = compare, onCheckedChange = null)
-                    }
+                    SwitchRow(
+                        title = stringResource(R.string.stats_compare),
+                        checked = compare,
+                        onCheckedChange = onCompare,
+                        subtitle = previousLabel?.let { stringResource(R.string.stats_compare_previous, it) },
+                    )
                 }
             }
             if (accounts.isNotEmpty()) {

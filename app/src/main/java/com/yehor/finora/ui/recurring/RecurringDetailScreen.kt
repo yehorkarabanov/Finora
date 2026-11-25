@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -50,6 +49,7 @@ import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -64,8 +64,6 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.common.OrganizeTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
@@ -204,31 +202,6 @@ private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: Recurring
             onClick = viewModel::onSkipNextRequest,
             modifier = Modifier.weight(1f).fillMaxSize(),
         )
-    }
-}
-
-@Composable
-private fun ActionTile(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = hairline(MaterialTheme.finance.isDark),
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            RoundIcon(icon, MaterialTheme.colorScheme.primary, size = 44.dp)
-            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
-        }
     }
 }
 

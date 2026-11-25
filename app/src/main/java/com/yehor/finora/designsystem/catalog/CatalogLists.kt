@@ -8,14 +8,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 
@@ -56,6 +62,20 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             DividerFigure("Earned", "2 400", Modifier.weight(1f))
             FinoraVerticalDivider(height = 36.dp)
             DividerFigure("Moved", "300", Modifier.weight(1f))
+        }
+        Text("Action tiles", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            ActionTile(AppIcons.Receipt, "Categories", {}, Modifier.weight(1f))
+            ActionTile(AppIcons.Income, "Income", {}, Modifier.weight(1f))
+            ActionTile(AppIcons.Account, "Accounts", {}, Modifier.weight(1f))
+        }
+        Text("Switch rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        var compare by remember { mutableStateOf(true) }
+        var another by remember { mutableStateOf(false) }
+        GroupedCard {
+            SwitchRow("Compare", compare, { compare = it }, subtitle = "with the previous period")
+            FinoraDivider(end = 14.dp)
+            SwitchRow("Add another after saving", another, { another = it })
         }
     }
 }
