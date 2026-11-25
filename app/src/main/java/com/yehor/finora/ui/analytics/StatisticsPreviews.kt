@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Measure
@@ -74,7 +75,7 @@ private fun StatisticsPreview(dark: Boolean, state: PeriodState) {
     val total = cell(142_050L)
     PreviewTheme(dark) {
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 18.dp),
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.screen),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatsTopBar(onOptions = {})

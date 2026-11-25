@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.category.Category
@@ -100,7 +101,7 @@ fun RecurringContent(
         topBar = { OrganizeTopBar(stringResource(R.string.more_recurring), onBack) },
     ) { padding ->
         if (isEmpty) {
-            RecurringEmptyState(onAdd, Modifier.fillMaxSize().padding(padding).padding(18.dp))
+            RecurringEmptyState(onAdd, Modifier.fillMaxSize().padding(padding).padding(horizontal = FinoraSpacing.screen, vertical = 18.dp))
         } else {
             val blocked = RecurringListLogic.blockedCount(sections)
             val totals = remember(sections.active, today) {
@@ -113,7 +114,7 @@ fun RecurringContent(
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp + ShellFabClearance),
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 8.dp + ShellFabClearance),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (blocked > 0) {

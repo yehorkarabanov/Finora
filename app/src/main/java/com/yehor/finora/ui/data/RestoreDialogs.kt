@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -75,7 +76,7 @@ private fun RestoreDialog(
             usePlatformDefaultWidth = false,
         ),
     ) {
-        RestoreCard(Modifier.padding(horizontal = 20.dp, vertical = 24.dp), content)
+        RestoreCard(Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 24.dp), content)
     }
 }
 

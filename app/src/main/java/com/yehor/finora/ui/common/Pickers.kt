@@ -55,6 +55,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -325,7 +326,7 @@ private fun IconSheetPreview(dark: Boolean) {
                 onSelect = {},
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = 20.dp),
+                    .padding(horizontal = FinoraSpacing.screen),
             )
         }
     }

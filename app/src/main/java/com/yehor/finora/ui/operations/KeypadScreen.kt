@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 private const val AMOUNT_SHRINK = 0.85f
 private val AmountLift = 24.dp
@@ -54,7 +55,7 @@ internal fun KeypadScreen(
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = 18.dp),
+                    .padding(horizontal = FinoraSpacing.screen),
             ) {
                 Spacer(Modifier.height(8.dp))
                 topBar()

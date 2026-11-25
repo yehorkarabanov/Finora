@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
 
@@ -94,7 +95,7 @@ private fun HeaderPreview(dark: Boolean, kind: String, sign: String, amount: Str
                 onEditAmount = {},
                 onDuplicate = {},
                 onDelete = {},
-                modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 12.dp),
             )
         }
     }

@@ -58,6 +58,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.ThemeMode
@@ -114,7 +115,7 @@ internal fun SettingsContent(
             Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
+                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SettingsSection(R.string.settings_section_appearance) {

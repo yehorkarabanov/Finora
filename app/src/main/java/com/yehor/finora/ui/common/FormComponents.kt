@@ -29,6 +29,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
 // scrolling column of grouped cards and a pinned full-width mint CTA. Row styling reuses the editor's
@@ -57,7 +58,7 @@ internal fun FormScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 16.dp),
+                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             content = content,
         )
@@ -77,7 +78,7 @@ internal fun FormCtaBar(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 12.dp),
+            .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (error != null) {

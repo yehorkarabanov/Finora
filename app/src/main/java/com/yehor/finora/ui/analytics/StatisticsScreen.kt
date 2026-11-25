@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
@@ -50,8 +51,6 @@ fun StatisticsScreen(
 
 private val TagSheetSections = setOf(FilterSection.TYPE, FilterSection.ACCOUNT, FilterSection.CATEGORY, FilterSection.DATE)
 
-private val ScreenMargin = 18.dp
-
 @Composable
 private fun StatisticsBody(
     state: StatisticsUiState,
@@ -73,7 +72,7 @@ private fun StatisticsBody(
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 16.dp),
+            contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null, onBack = onBack) }

@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -243,7 +244,7 @@ internal fun TransactionsContent(
         SearchField(
             value = searchInput,
             onValueChange = onSearchInput,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 4.dp),
         )
         FilterBar(
             state = state,
@@ -268,7 +269,7 @@ private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: ((
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         // With a back button the row starts like OrganizeTopBar: 12dp, then the button's own hit area.
-        Modifier.padding(start = if (onBack != null) 12.dp else 18.dp, end = 12.dp, top = 8.dp),
+        Modifier.padding(start = if (onBack != null) 12.dp else FinoraSpacing.screen, end = 12.dp, top = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {

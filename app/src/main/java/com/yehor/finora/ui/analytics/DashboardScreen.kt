@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.analytics.UpcomingItem
@@ -58,8 +59,6 @@ import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.recurring.formatScheduleDate
 import kotlinx.coroutines.flow.SharedFlow
 import java.time.YearMonth
-
-private val ScreenMargin = 18.dp
 
 /** Where Home can send the user. */
 data class DashboardActions(
@@ -114,7 +113,7 @@ fun DashboardContent(
             !state.hasAccounts -> Column(
                 Modifier
                     .padding(padding)
-                    .padding(horizontal = ScreenMargin),
+                    .padding(horizontal = FinoraSpacing.screen),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 HomeTopBar()
@@ -125,7 +124,7 @@ fun DashboardContent(
                     .fillMaxSize()
                     .padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = ScreenMargin, end = ScreenMargin, top = 4.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "top") { HomeTopBar() }

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameError
 import com.yehor.finora.domain.tag.TagWithUsage
@@ -181,7 +182,7 @@ private fun TagsList(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
     ) {
         if (showSearch) {
             item(key = "search") {
@@ -310,7 +311,7 @@ private fun NoResults(query: String) {
 
 @Composable
 private fun TagsEmptyState(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.padding(18.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.padding(horizontal = FinoraSpacing.screen, vertical = 18.dp), contentAlignment = Alignment.Center) {
         GroupedCard(Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -602,7 +603,7 @@ private fun PreviewSheet(dark: Boolean) {
     PreviewTheme(dark) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             TagEditSheetContent(
-                modifier = Modifier.padding(horizontal = 20.dp),
+                modifier = Modifier.padding(horizontal = FinoraSpacing.screen),
                 state = TagDialogState(isEdit = true, tagId = 1, name = "Vacation", color = 0xFF2563EB),
                 name = "Vacation",
                 color = 0xFF2563EB,

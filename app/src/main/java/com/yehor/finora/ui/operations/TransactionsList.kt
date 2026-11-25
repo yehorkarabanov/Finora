@@ -45,6 +45,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.model.OperationType
@@ -133,7 +134,7 @@ internal fun TransactionsList(
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp + ShellFabClearance)) {
         if (state.filter.isActive && state.summary.isNotEmpty()) {
             item(key = "summary", contentType = "summary") {
-                SummaryCard(state, Modifier.padding(horizontal = 18.dp, vertical = 8.dp))
+                SummaryCard(state, Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 8.dp))
             }
         }
         sections.forEach { section ->
@@ -154,7 +155,7 @@ internal fun TransactionsList(
                     last = i == rowCount - 1,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 18.dp)
+                        .padding(horizontal = FinoraSpacing.screen)
                         .padding(top = if (section.group == null && i == 0) 8.dp else 0.dp),
                 ) {
                     TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })

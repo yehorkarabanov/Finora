@@ -67,6 +67,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -143,7 +144,7 @@ fun AccountsContent(
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
-            Modifier.padding(start = 18.dp, end = 12.dp, top = 8.dp),
+            Modifier.padding(start = FinoraSpacing.screen, end = 12.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -162,7 +163,7 @@ fun AccountsContent(
         }
         if (isEmpty) {
             Column(
-                Modifier.fillMaxSize().padding(18.dp),
+                Modifier.fillMaxSize().padding(horizontal = FinoraSpacing.screen, vertical = 18.dp),
                 verticalArrangement = Arrangement.Center,
             ) {
                 AccountsEmptyState(
@@ -177,7 +178,7 @@ fun AccountsContent(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 8.dp, bottom = 8.dp + ShellFabClearance),
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 8.dp + ShellFabClearance),
             ) {
                 state.valuation?.let { valuation ->
                     item(key = "header") { AccountsTotalHeader(state, valuation) }

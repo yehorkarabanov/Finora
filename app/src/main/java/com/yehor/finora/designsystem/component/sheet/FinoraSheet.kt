@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** Obsidian bottom sheet: 28dp top corners, grab handle, 55% black scrim. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -35,6 +36,6 @@ fun FinoraSheet(
     ) {
         Column(Modifier
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp), content = content)
+            .padding(horizontal = FinoraSpacing.screen), content = content)
     }
 }

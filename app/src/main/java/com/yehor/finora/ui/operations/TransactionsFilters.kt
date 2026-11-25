@@ -44,6 +44,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.model.OperationType
@@ -209,7 +210,7 @@ internal fun FilterBar(
     val filter = state.filter
     LazyRow(
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 4.dp),
+        contentPadding = PaddingValues(horizontal = FinoraSpacing.screen, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
