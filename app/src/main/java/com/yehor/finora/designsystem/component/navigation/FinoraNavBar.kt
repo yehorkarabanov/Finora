@@ -26,9 +26,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -104,23 +106,28 @@ fun FinoraNavBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = if (active) item.selectedIcon else item.icon,
                             contentDescription = null,
                             tint = content,
                             modifier = Modifier.size(20.dp),
                         )
+                        // Takes only the width left in the pill, so a long label or a large font scale
+                        // shrinks the text (down to 9sp, then an ellipsis) instead of spilling past both edges.
                         AnimatedVisibility(
                             visible = active,
+                            modifier = Modifier.weight(1f, fill = false),
                             enter = if (reduce) EnterTransition.None else fadeIn() + expandHorizontally(),
                             exit = if (reduce) ExitTransition.None else fadeOut() + shrinkHorizontally(),
                         ) {
-                            Text(
+                            val style = MaterialTheme.typography.labelMedium
+                            BasicText(
                                 item.label,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = content,
+                                style = style.copy(color = content),
                                 maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
                                 modifier = Modifier.padding(start = 6.dp),
                             )
                         }
@@ -130,13 +137,14 @@ fun FinoraNavBar(
                         enter = if (reduce) EnterTransition.None else fadeIn() + expandVertically(),
                         exit = if (reduce) ExitTransition.None else fadeOut() + shrinkVertically(),
                     ) {
-                        Text(
+                        val style = MaterialTheme.typography.labelSmall
+                        BasicText(
                             item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = content,
+                            style = style.copy(color = content),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 2.dp),
+                            autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp),
+                            modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
                 }

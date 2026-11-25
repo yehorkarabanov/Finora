@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
+import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -218,7 +219,8 @@ private fun NameGroup(
     onCurrencyClick: () -> Unit,
 ) {
     val currency = state.currency
-    val currencyText = currency?.let { "${it.code} · ${it.name}" } ?: stringResource(R.string.account_form_currency_choose)
+    val currencyLabel = rememberCurrencyLabel()
+    val currencyText = currency?.let(currencyLabel) ?: stringResource(R.string.account_form_currency_choose)
     GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
         FormTextRow(
             icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, size = 40) },

@@ -34,7 +34,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -45,6 +44,7 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
+import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -109,7 +109,7 @@ internal fun SettingsContent(
             SettingsSection(R.string.settings_section_appearance) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     SettingsThemeBlock(state.themeMode, onThemeSelected)
-                    FinoraDivider()
+                    FinoraDivider(start = 14.dp, end = 14.dp)
                     SettingsRow(
                         icon = AppIcons.Language,
                         title = stringResource(R.string.settings_language),
@@ -126,12 +126,16 @@ internal fun SettingsContent(
 
             SettingsSection(R.string.settings_section_currency) {
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    val currency = state.displayCurrency
+                    val label = rememberCurrencyLabel()(state.displayCurrency)
+                    // "Automatic" goes in the value line: as a badge beside the title it wrapped the title.
                     SettingsRow(
                         icon = AppIcons.Currency,
                         title = stringResource(R.string.settings_display_currency),
-                        value = "${currency.code} · ${currency.name}",
-                        badge = if (state.displayCurrencyIsAutomatic) stringResource(R.string.settings_automatic) else null,
+                        value = if (state.displayCurrencyIsAutomatic) {
+                            stringResource(R.string.settings_display_currency_automatic_value, label)
+                        } else {
+                            label
+                        },
                         onClick = { showCurrencySheet = true },
                     )
                 }
@@ -204,7 +208,6 @@ private fun SettingsRow(
     icon: ImageVector,
     title: String,
     value: String? = null,
-    badge: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     ListRow(
@@ -212,11 +215,8 @@ private fun SettingsRow(
         title = title,
         subtitle = value,
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (badge != null) FinoraBadge(badge)
-                if (onClick != null) {
-                    Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            if (onClick != null) {
+                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         modifier = Modifier.heightIn(min = 64.dp),
@@ -262,7 +262,7 @@ private fun SettingsLanguageSheet(
         SheetHeader(stringResource(R.string.settings_language_choose))
         GroupedCard(Modifier.fillMaxWidth()) {
             AppLanguage.entries.forEachIndexed { index, lang ->
-                if (index > 0) FinoraDivider(start = 14.dp)
+                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                 SelectableRow(
                     title = stringResource(lang.labelRes()),
                     selected = lang == selected,

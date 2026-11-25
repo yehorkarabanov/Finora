@@ -300,7 +300,7 @@ private fun GrainSection(modifier: Modifier = Modifier) {
 private fun ListSection(modifier: Modifier = Modifier) {
     val finance = MaterialTheme.finance
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        SectionHeader("Today") { Text("-62,40", style = MaterialTheme.typography.labelMedium, color = finance.expense) }
+        SectionHeader("Today", trailing = { Text("-62,40", style = MaterialTheme.typography.labelMedium, color = finance.expense) })
         GroupedCard {
             ListRow(
                 icon = { RoundIcon(AppIcons.Receipt, finance.expense) },

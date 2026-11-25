@@ -199,7 +199,7 @@ private fun RecurringGroup(
         SectionHeader(stringResource(titleRes))
         GroupedCard(Modifier.fillMaxWidth()) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) FinoraDivider()
+                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                 RecurringListRow(row, today, onOpen)
             }
         }

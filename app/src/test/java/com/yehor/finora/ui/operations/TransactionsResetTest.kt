@@ -113,8 +113,36 @@ class TransactionsResetTest {
         vm.change()
         advanceUntilIdle()
         vm.scrollToTopRequests.test {
+            awaitItem() // the change's own request
             assertNotNull(vm.resetToDefault())
             awaitItem()
+        }
+    }
+
+    @Test
+    fun filterAndSortChangesAskTheListToScrollToTop() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.scrollToTopRequests.test {
+            vm.onFilterChange(income)
+            awaitItem()
+            vm.onSortChange(TransactionSort.AMOUNT_ASC)
+            awaitItem()
+            vm.clearFilters()
+            awaitItem()
+        }
+    }
+
+    @Test
+    fun unchangedFilterOrSortDoesNotAskForAScroll() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        advanceUntilIdle()
+        vm.scrollToTopRequests.test {
+            vm.onFilterChange(vm.state.value.filter)
+            vm.onSortChange(vm.state.value.sort)
+            expectNoEvents()
         }
     }
 

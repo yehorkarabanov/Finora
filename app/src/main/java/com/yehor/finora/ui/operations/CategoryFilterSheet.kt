@@ -49,7 +49,7 @@ import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
-import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -123,28 +123,7 @@ fun CategoryFilterSheet(
 
     FinoraSheet(onDismiss) {
         Column {
-            SheetHeader(
-                title = stringResource(R.string.filter_categories),
-                trailing = if (selectedCount > 0) {
-                    {
-                        TextAction(
-                            stringResource(R.string.filter_clear),
-                            onClick = {
-                                onFilterChange(
-                                    filter.copy(
-                                        categoryIds = emptySet(),
-                                        exactCategoryIds = emptySet(),
-                                        categoryExact = false,
-                                        includeUncategorized = false,
-                                    ),
-                                )
-                            },
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
+            SheetHeader(title = stringResource(R.string.filter_categories))
 
             if (hasExpense && hasIncome) {
                 KindTabs(
@@ -195,12 +174,7 @@ fun CategoryFilterSheet(
                 }
                 if (rows.isEmpty()) {
                     item(key = "empty") {
-                        Text(
-                            stringResource(R.string.transactions_empty_filter_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
+                        EmptyCard(stringResource(R.string.filter_categories_none_found), icon = AppIcons.SearchEmpty)
                     }
                 }
                 // Uncategorized is not tied to a type and always comes last.
@@ -214,7 +188,20 @@ fun CategoryFilterSheet(
                     }
                 }
             }
-            FilterSheetDone(onDismiss)
+            FilterSheetFooter(
+                onReset = {
+                    onFilterChange(
+                        filter.copy(
+                            categoryIds = emptySet(),
+                            exactCategoryIds = emptySet(),
+                            categoryExact = false,
+                            includeUncategorized = false,
+                        ),
+                    )
+                },
+                resetEnabled = selectedCount > 0,
+                onDone = onDismiss,
+            )
         }
     }
 }
@@ -311,11 +298,11 @@ private fun CategoryTreeRow(
                     )
                 }
             }
+            Column(Modifier.weight(1f)) {
             SelectableRow(
                 title = category.name,
                 selected = selected || coveredBy != null,
                 onClick = onToggle,
-                modifier = Modifier.weight(1f),
                 controlAtStart = true,
                 icon = {
                     IconBadge(
@@ -333,14 +320,21 @@ private fun CategoryTreeRow(
                 locked = coveredBy != null,
                 disabledReason = coveredBy?.let { stringResource(R.string.filter_category_covered, it) },
             )
+            // Under the name, aligned with it (row padding + checkbox + badge), so long names keep the width.
             if (hasChildren && selected && parentName == null) {
-                ScopePill(directOnly = directOnly, onClick = onToggleDirectOnly)
+                ScopePill(
+                    directOnly = directOnly,
+                    onClick = onToggleDirectOnly,
+                    modifier = Modifier.padding(start = 14.dp + 24.dp + 12.dp + 36.dp + 12.dp, bottom = 12.dp),
+                )
+            }
             }
             if (hasChildren && parentName == null) {
                 RoundIconButton(
                     if (expanded) AppIcons.Collapse else AppIcons.Expand,
                     stringResource(if (expanded) R.string.filter_categories_collapse else R.string.filter_categories_expand),
                     onToggleExpanded,
+                    modifier = Modifier.padding(end = 6.dp),
                 )
             } else {
                 Box(Modifier.width(12.dp))
@@ -351,13 +345,13 @@ private fun CategoryTreeRow(
 
 /** "With subcategories ▾" / "Direct only ▾": one tap flips how a selected parent matches. */
 @Composable
-private fun ScopePill(directOnly: Boolean, onClick: () -> Unit) {
+private fun ScopePill(directOnly: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
         shape = PillShape,
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = Modifier.height(28.dp),
+        modifier = modifier.height(28.dp),
     ) {
         Row(Modifier.padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(

@@ -39,7 +39,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -224,76 +224,28 @@ private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
         QuickAction(
             stringResource(R.string.transaction_kind_expense),
             AppIcons.Expense,
+            onClick = actions.onAddTransaction,
             modifier = Modifier.weight(1f),
             primary = true,
-            onClick = actions.onAddTransaction
         )
         QuickAction(
             stringResource(R.string.transaction_kind_income),
             AppIcons.Income,
+            onClick = actions.onAddIncome,
             modifier = Modifier.weight(1f),
-            onClick = actions.onAddIncome
         )
         QuickAction(
             stringResource(R.string.transaction_kind_transfer),
             AppIcons.Transfer,
+            onClick = actions.onAddTransfer,
             modifier = Modifier.weight(1f),
             enabled = canTransfer,
-            onClick = actions.onAddTransfer
         )
         QuickAction(
             stringResource(R.string.quick_recurring),
             AppIcons.Recurring,
+            onClick = actions.onOpenRecurring,
             modifier = Modifier.weight(1f),
-            onClick = actions.onOpenRecurring
-        )
-    }
-}
-
-@Composable
-private fun QuickAction(
-    label: String,
-    icon: ImageVector,
-    modifier: Modifier = Modifier,
-    primary: Boolean = false,
-    enabled: Boolean = true,
-    onClick: () -> Unit,
-) {
-    val scheme = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    Column(
-        modifier
-            .pressScale(interaction)
-            .clip(MaterialTheme.shapes.medium)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                enabled = enabled,
-                role = Role.Button,
-                onClick = onClick
-            )
-            .alpha(if (enabled) 1f else 0.38f)
-            .padding(vertical = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            RoundIcon(
-                icon,
-                if (primary) MaterialTheme.finance.onMint else scheme.onSurface,
-                size = 56.dp,
-                container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
-            )
-            // Hairline drawn over the fill, as before.
-            if (!primary) Box(Modifier.size(56.dp).border(hairline(MaterialTheme.finance.isDark), CircleShape))
-        }
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = scheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -303,7 +255,11 @@ private fun QuickAction(
 @Composable
 private fun UpcomingSection(upcoming: UpcomingState, actions: DashboardActions) {
     Column {
-        SectionHeader(stringResource(R.string.dashboard_upcoming), trailing = { SeeAll(actions.onOpenRecurring) })
+        SectionHeader(
+            stringResource(R.string.dashboard_upcoming),
+            actionLabel = stringResource(R.string.dashboard_see_all),
+            onAction = actions.onOpenRecurring,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (upcoming.attentionCount > 0 || upcoming.items.isNotEmpty()) {
                 GroupedCard(Modifier.fillMaxWidth()) {
@@ -353,11 +309,8 @@ private fun RecentSection(recent: List<TransactionItem>, selectedAccountIds: Set
     Column {
         SectionHeader(
             stringResource(R.string.dashboard_recent),
-            trailing = if (recent.isEmpty()) {
-                null
-            } else {
-                { SeeAll { actions.onOpenTransactions(TransactionFilter(accountIds = selectedAccountIds)) } }
-            },
+            actionLabel = if (recent.isEmpty()) null else stringResource(R.string.dashboard_see_all),
+            onAction = { actions.onOpenTransactions(TransactionFilter(accountIds = selectedAccountIds)) },
         )
         GroupedCard(Modifier.fillMaxWidth()) {
             if (recent.isEmpty()) {
@@ -379,9 +332,4 @@ private fun RecentSection(recent: List<TransactionItem>, selectedAccountIds: Set
     }
 }
 
-// ---- Building blocks ----
 
-@Composable
-private fun SeeAll(onClick: () -> Unit) {
-    TextAction(stringResource(R.string.dashboard_see_all), onClick = onClick)
-}

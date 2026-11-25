@@ -28,7 +28,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.SelectableRow
@@ -64,19 +65,7 @@ fun TagFilterSheet(
 
     FinoraSheet(onDismiss) {
         Column {
-            SheetHeader(
-                title = stringResource(R.string.filter_tags),
-                trailing = if (filter.tagIds.isNotEmpty()) {
-                    {
-                        TextAction(
-                            stringResource(R.string.filter_clear),
-                            onClick = { onFilterChange(filter.copy(tagIds = emptySet(), tagMode = TagMatchMode.ANY)) },
-                        )
-                    }
-                } else {
-                    null
-                },
-            )
+            SheetHeader(title = stringResource(R.string.filter_tags))
 
             if (filter.tagIds.size >= 2) {
                 SegmentedPill(
@@ -125,16 +114,15 @@ fun TagFilterSheet(
                 }
                 if (rows.isEmpty()) {
                     item(key = "empty") {
-                        Text(
-                            stringResource(R.string.transactions_empty_filter_title),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
-                        )
+                        EmptyCard(stringResource(R.string.filter_tags_none_found), icon = AppIcons.SearchEmpty)
                     }
                 }
             }
-            FilterSheetDone(onDismiss)
+            FilterSheetFooter(
+                onReset = { onFilterChange(filter.copy(tagIds = emptySet(), tagMode = TagMatchMode.ANY)) },
+                resetEnabled = filter.tagIds.isNotEmpty(),
+                onDone = onDismiss,
+            )
         }
     }
 }

@@ -117,7 +117,7 @@ class TransactionsViewModel @AssistedInject constructor(
     private val _scrollToTopRequests = Channel<Unit>(Channel.CONFLATED)
 
     /**
-     * Emits after a re-tap reset. The rows of the reset filter load later than the reset, and the list
+     * Emits after a re-tap reset and after a filter, sort or clear. The new rows load later than that, and the list
      * keeps its first visible row by key across that load, so the screen scrolls to the top once they
      * are shown, not right away.
      */
@@ -201,17 +201,23 @@ class TransactionsViewModel @AssistedInject constructor(
         _searchText.value = text
     }
 
+    // A new filter or sort shows its result from the top, where the summary card is.
     fun onFilterChange(filter: TransactionFilter) {
+        if (filter == _filter.value) return
         _filter.value = filter
+        _scrollToTopRequests.trySend(Unit)
     }
 
     fun onSortChange(sort: TransactionSort) {
+        if (sort == _sort.value) return
         _sort.value = sort
+        _scrollToTopRequests.trySend(Unit)
     }
 
     fun clearFilters() {
         _searchText.value = ""
         _filter.value = TransactionFilter()
+        _scrollToTopRequests.trySend(Unit)
     }
 
     /** The start state: the filter the screen was opened with (empty for the tab root), no search, newest first. */

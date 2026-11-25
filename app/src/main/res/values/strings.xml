@@ -40,7 +40,7 @@
     <string name="settings_section_currency">Currency</string>
     <string name="settings_section_data">Data</string>
     <string name="settings_section_about">About</string>
-    <string name="settings_automatic">Automatic</string>
+    <string name="settings_display_currency_automatic_value">%1$s · automatic</string>
     <string name="settings_display_currency_help">Used for totals and converted estimates across your accounts. Amounts in their own currency are never changed.</string>
     <string name="settings_currency_no_results">No currencies found</string>
     <string name="settings_data_title">Backup &amp; restore</string>
@@ -223,9 +223,6 @@
     <string name="valuation_unavailable">Unavailable</string>
     <string name="valuation_outdated">Rates may be outdated. Last updated %1$s</string>
     <string name="valuation_not_included">Not included: %1$s (no rate)</string>
-    <string name="valuation_converted_income">Income %1$s</string>
-    <string name="valuation_converted_expense">Expense %1$s</string>
-    <string name="valuation_converted_net">Net %1$s</string>
     <string name="account_type_bank">Bank</string>
     <string name="account_type_cash">Cash</string>
     <string name="account_type_savings">Savings</string>
@@ -488,6 +485,8 @@
     <string name="search_clear">Clear search</string>
     <string name="filter_categories_search">Search categories</string>
     <string name="filter_tags_search">Search tags</string>
+    <string name="filter_categories_none_found">No categories match</string>
+    <string name="filter_tags_none_found">No tags match</string>
     <string name="filter_tag_mode_any_short">Any tag</string>
     <string name="filter_tag_mode_all_short">All tags</string>
     <string name="filter_tag_mode_any_hint">Transactions with at least one of the selected tags</string>

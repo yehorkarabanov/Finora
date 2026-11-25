@@ -1,12 +1,17 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import com.yehor.finora.designsystem.component.button.PrimaryButton
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
 
 // Shared pieces of the per-dimension filter sheets (categories, tags).
 
@@ -15,12 +20,24 @@ internal val FilterRowRadius = 20.dp
 /** Show a search field once a list is longer than this. */
 internal const val FILTER_SEARCH_THRESHOLD = 10
 
-/** The sheet's closing action; filters apply immediately, so this only dismisses. */
+/**
+ * The sheet's footer, laid out like the main filter sheet's: "Reset" on the left, the primary action on
+ * the right. These sheets apply changes immediately, so the primary action is "Done" and only dismisses.
+ */
 @Composable
-internal fun FilterSheetDone(onDone: () -> Unit) {
-    PrimaryButton(
-        text = stringResource(R.string.selector_done),
-        onClick = onDone,
-        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp),
-    )
+internal fun FilterSheetFooter(onReset: () -> Unit, resetEnabled: Boolean, onDone: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        TextAction(stringResource(R.string.filter_reset), onClick = onReset, enabled = resetEnabled)
+        PrimaryButton(
+            text = stringResource(R.string.selector_done),
+            onClick = onDone,
+            modifier = Modifier.weight(1f),
+        )
+    }
 }

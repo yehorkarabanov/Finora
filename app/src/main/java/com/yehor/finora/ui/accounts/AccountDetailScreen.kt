@@ -64,6 +64,9 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.finance
@@ -218,76 +221,54 @@ internal fun AccountDetailContent(
                     )
                 }
 
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    AccountRoundAction(
-                        label = stringResource(R.string.transaction_kind_expense),
-                        icon = AppIcons.Remove,
-                        enabled = !archived,
+                // Same actions row as the Dashboard's.
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    QuickAction(
+                        stringResource(R.string.transaction_kind_expense),
+                        AppIcons.Expense,
                         onClick = { onAddExpense(account.id) },
                         modifier = Modifier.weight(1f),
-                    )
-                    AccountRoundAction(
-                        label = stringResource(R.string.transaction_kind_income),
-                        icon = AppIcons.Add,
+                        primary = true,
                         enabled = !archived,
+                    )
+                    QuickAction(
+                        stringResource(R.string.transaction_kind_income),
+                        AppIcons.Income,
                         onClick = { onAddIncome(account.id) },
                         modifier = Modifier.weight(1f),
-                    )
-                    AccountRoundAction(
-                        label = stringResource(R.string.account_detail_transfer),
-                        icon = AppIcons.Transfer,
                         enabled = !archived,
+                    )
+                    QuickAction(
+                        stringResource(R.string.account_detail_transfer),
+                        AppIcons.Transfer,
                         onClick = { onTransfer(account.id) },
                         modifier = Modifier.weight(1f),
+                        enabled = !archived,
                     )
-                    AccountRoundAction(
-                        label = stringResource(R.string.action_statistics),
-                        icon = AppIcons.NavStatistics,
+                    QuickAction(
+                        stringResource(R.string.action_statistics),
+                        AppIcons.NavStatistics,
                         onClick = { onOpenStatistics(account.id) },
                         modifier = Modifier.weight(1f),
                     )
                 }
 
                 val hasTransactions = state.recentTransactions.isNotEmpty()
-                Row(
-                    Modifier.fillMaxWidth().padding(start = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
+                // Same section as the Dashboard's recent list: small-caps header, one card, no dividers.
+                Column {
+                    SectionHeader(
                         stringResource(R.string.account_detail_recent_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f).semantics { heading() },
+                        Modifier.semantics { heading() },
+                        actionLabel = if (hasTransactions) stringResource(R.string.dashboard_see_all) else null,
+                        onAction = { onShowAllTransactions(account.id) },
                     )
-                    if (hasTransactions) {
-                        TextAction(stringResource(R.string.dashboard_see_all), onClick = { onShowAllTransactions(account.id) })
-                    }
-                }
-                GroupedCard(Modifier.fillMaxWidth()) {
                     if (!hasTransactions) {
-                        Row(
-                            Modifier.padding(14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Icon(
-                                AppIcons.Calendar,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(IconSize.Medium),
-                            )
-                            Text(
-                                stringResource(R.string.account_detail_history_placeholder),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
+                        EmptyCard(stringResource(R.string.account_detail_history_placeholder), icon = AppIcons.Calendar)
                     } else {
-                        state.recentTransactions.forEachIndexed { index, item ->
-                            if (index > 0) {
-                                FinoraDivider(start = 14.dp, end = 14.dp)
+                        GroupedCard(Modifier.fillMaxWidth()) {
+                            state.recentTransactions.forEach { item ->
+                                TransactionRow(item = item, onClick = { onOpenTransaction(item) })
                             }
-                            TransactionRow(item = item, onClick = { onOpenTransaction(item) })
                         }
                     }
                 }

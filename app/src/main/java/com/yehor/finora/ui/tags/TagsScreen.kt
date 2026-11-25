@@ -229,7 +229,7 @@ private fun TagsList(
             item(key = "tags") {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     visible.forEachIndexed { index, item ->
-                        if (index > 0) FinoraDivider()
+                        if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                         TagRow(
                             item = item,
                             onClick = { onShowTransactions(item.tag.id) },
@@ -371,15 +371,19 @@ internal fun TagEditSheetContent(
     val enabled = TagFormLogic.isEnabled(action)
     val hasError = state.error != null || state.isDuplicate
 
+    // The fields scroll; the button stays under them, so it sits right above the keyboard when it is open.
     Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = 16.dp),
+        modifier = modifier.padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         SheetHeader(stringResource(if (state.isEdit) R.string.tag_form_edit_title else R.string.tag_form_new_title))
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

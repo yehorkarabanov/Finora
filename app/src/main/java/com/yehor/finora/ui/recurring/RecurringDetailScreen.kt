@@ -249,7 +249,7 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
     }
     GroupedCard(Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, content ->
-            if (index > 0) FinoraDivider()
+            if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
             Box(Modifier.padding(14.dp)) { content() }
         }
     }
@@ -329,7 +329,7 @@ private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit)
             } else {
                 Column {
                     history.rows.forEachIndexed { index, row ->
-                        if (index > 0) FinoraDivider()
+                        if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                         HistoryItem(row, onOpenTransaction)
                     }
                 }

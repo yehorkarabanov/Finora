@@ -41,6 +41,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
@@ -243,17 +244,25 @@ internal fun SummaryCard(state: TransactionsUiState, modifier: Modifier = Modifi
             val multiCurrency = state.summary.size > 1
             state.summary.forEach { summary -> SummaryRow(summary, showCurrency = multiCurrency) }
             state.convertedSummary?.let { converted ->
+                val display = (converted.net ?: converted.income ?: converted.expense)?.currency
+                if (display != null) {
+                    // Same figures as the rows above, in the display currency, marked as an estimate.
+                    SummaryFigures(
+                        label = APPROX + " " + display.code,
+                        currency = display,
+                        income = converted.income?.amountMinor,
+                        expense = converted.expense?.amountMinor,
+                        net = converted.net?.amountMinor,
+                    )
+                }
                 Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val parts = listOfNotNull(
-                        converted.income?.let { stringResource(R.string.valuation_converted_income, it.format()) },
-                        converted.expense?.let { stringResource(R.string.valuation_converted_expense, it.format()) },
-                        converted.net?.let { stringResource(R.string.valuation_converted_net, it.format()) },
-                    )
-                    Text(
-                        if (parts.isEmpty()) stringResource(R.string.valuation_unavailable) else parts.joinToString("  "),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (display == null) {
+                        Text(
+                            stringResource(R.string.valuation_unavailable),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (converted.outdated) {
                         Text(
                             stringResource(R.string.valuation_outdated, formatDate(converted.oldestFetchedAt)),
@@ -270,22 +279,33 @@ internal fun SummaryCard(state: TransactionsUiState, modifier: Modifier = Modifi
 
 @Composable
 private fun SummaryRow(summary: CurrencySummary, showCurrency: Boolean) {
-    val currency = summary.currency
-    val net = summary.income.amountMinor - summary.expense.amountMinor
+    SummaryFigures(
+        label = if (showCurrency) summary.currency.code else null,
+        currency = summary.currency,
+        income = summary.income.amountMinor,
+        expense = summary.expense.amountMinor,
+        net = summary.income.amountMinor - summary.expense.amountMinor,
+    )
+}
+
+/** Income, expenses and net side by side under an optional [label]; a missing figure shows a dash. */
+@Composable
+private fun SummaryFigures(label: String?, currency: Currency, income: Long?, expense: Long?, net: Long?) {
     val netText = when {
+        net == null -> DASH
         net > 0 -> "+" + Money(net, currency).format()
         net < 0 -> MINUS + Money(-net, currency).format()
         else -> Money(0, currency).format()
     }
     val netColor = when {
+        net == null || net == 0L -> MaterialTheme.colorScheme.onSurface
         net > 0 -> MaterialTheme.finance.income
-        net < 0 -> MaterialTheme.finance.expense
-        else -> MaterialTheme.colorScheme.onSurface
+        else -> MaterialTheme.finance.expense
     }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        if (showCurrency) {
+        if (label != null) {
             Text(
-                currency.code,
+                label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 14.dp),
@@ -294,14 +314,14 @@ private fun SummaryRow(summary: CurrencySummary, showCurrency: Boolean) {
         Row(Modifier.fillMaxWidth()) {
             SummaryFigure(
                 stringResource(R.string.transactions_summary_income_label),
-                "+" + summary.income.format(),
+                income?.let { "+" + Money(it, currency).format() } ?: DASH,
                 MaterialTheme.finance.income,
                 Modifier.weight(1f),
             )
             FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
             SummaryFigure(
                 stringResource(R.string.transactions_summary_expense_label),
-                MINUS + summary.expense.format(),
+                expense?.let { MINUS + Money(it, currency).format() } ?: DASH,
                 MaterialTheme.colorScheme.onSurface,
                 Modifier.weight(1f),
             )
@@ -310,6 +330,9 @@ private fun SummaryRow(summary: CurrencySummary, showCurrency: Boolean) {
         }
     }
 }
+
+private const val APPROX = "≈"
+private const val DASH = "—"
 
 @Composable
 private fun SummaryFigure(label: String, value: String, color: Color, modifier: Modifier = Modifier) {

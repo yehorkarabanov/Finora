@@ -75,7 +75,7 @@ internal fun SortSheet(
         GroupedCard(Modifier.fillMaxWidth()) {
             TransactionSort.entries.forEachIndexed { index, option ->
                 val enabled = amountAvailable || !option.isAmount()
-                if (index > 0) FinoraDivider(start = 14.dp)
+                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                 SelectableRow(
                     title = stringResource(option.labelRes()),
                     selected = option == sort,
@@ -301,14 +301,14 @@ internal fun DateFilterSheet(
                     onDismiss()
                 }
                 DatePreset.entries.forEach { preset ->
-                    FinoraDivider(start = 14.dp)
+                    FinoraDivider(start = 14.dp, end = 14.dp)
                     DateOption(stringResource(preset.labelRes), selected = preset == selectedPreset) {
                         val (from, to) = preset.range(today)
                         onApply(from, to)
                         onDismiss()
                     }
                 }
-                FinoraDivider(start = 14.dp)
+                FinoraDivider(start = 14.dp, end = 14.dp)
                 val customSelected = !isAny && selectedPreset == null
                 DateOption(
                     stringResource(R.string.period_custom_range),

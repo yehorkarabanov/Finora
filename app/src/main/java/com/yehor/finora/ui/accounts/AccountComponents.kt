@@ -118,28 +118,6 @@ internal fun AccountChangeText(change: Long?, currency: Currency, modifier: Modi
     Text(text, style = MaterialTheme.typography.bodySmall, color = color, maxLines = 1, modifier = modifier)
 }
 
-/** Round icon button with its label underneath (account detail actions). */
-@Composable
-internal fun AccountRoundAction(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        RoundIconButton(icon, label, onClick, enabled = enabled)
-        Text(
-            label,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clearAndSetSemantics {},
-        )
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Previews
 // ---------------------------------------------------------------------------

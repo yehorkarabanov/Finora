@@ -396,7 +396,7 @@ internal fun DeleteDialogBody(
                     }
                 }
                 options.forEachIndexed { index, option ->
-                    if (index > 0) FinoraDivider(start = 14.dp)
+                    if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                     option()
                 }
             }

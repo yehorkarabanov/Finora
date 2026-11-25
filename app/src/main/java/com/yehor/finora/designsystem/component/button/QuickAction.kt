@@ -1,0 +1,83 @@
+package com.yehor.finora.designsystem.component.button
+
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
+
+/**
+ * A row-of-actions item: a 56dp circle (mint when [primary], else surfaceContainer with a hairline)
+ * over a two-line `labelMedium` label. Used on the Dashboard and the account screen; give each item
+ * `Modifier.weight(1f)` in a Row.
+ */
+@Composable
+fun QuickAction(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    primary: Boolean = false,
+    enabled: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    Column(
+        modifier
+            .pressScale(interaction)
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            RoundIcon(
+                icon,
+                if (primary) MaterialTheme.finance.onMint else scheme.onSurface,
+                size = 56.dp,
+                container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
+            )
+            // Hairline drawn over the fill.
+            if (!primary) Box(Modifier.size(56.dp).border(hairline(MaterialTheme.finance.isDark), CircleShape))
+        }
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = scheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
