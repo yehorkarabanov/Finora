@@ -3,6 +3,7 @@ package com.yehor.finora.ui.operations
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -40,11 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.SliceOuterRadius
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -158,7 +152,7 @@ internal fun TransactionsList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = FinoraSpacing.screen)
-                        .padding(top = if (section.group == null && i == 0) 8.dp else 0.dp),
+                        .padding(top = if (i > 0) 2.dp else if (section.group == null) 8.dp else 0.dp),
                 ) {
                     TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
                 }
@@ -167,52 +161,16 @@ internal fun TransactionsList(
     }
 }
 
-private val SegmentBorderExtension = 30.dp
-
-/**
- * One row of a day's card. Stacked, the segments are [sliceShape] slices: only the first has fully rounded top
- * corners, only the last fully rounded bottom corners, and the hairline is stroked past the open sides (and clipped away)
- * so no line shows at the joints.
- */
+/** One row of a day's list: its own [sliceShape] slice (fill and hairline), 2dp from its neighbours. */
 @Composable
 private fun SegmentedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val first = index == 0
-    val last = index == count - 1
-    val corner = SliceOuterRadius
     val shape = sliceShape(index, count)
-    val border = hairline(MaterialTheme.finance.isDark)
     Column(
         modifier
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .drawWithContent {
-                drawContent()
-                val stroke = border.width.toPx()
-                val half = stroke / 2f
-                val ext = SegmentBorderExtension.toPx()
-                val radius = (corner.toPx() - half).coerceAtLeast(0f)
-                val top = if (first) half else -ext
-                val bottom = if (last) size.height - half else size.height + ext
-                val topRadius = if (first) CornerRadius(radius) else CornerRadius.Zero
-                val bottomRadius = if (last) CornerRadius(radius) else CornerRadius.Zero
-                val path = Path().apply {
-                    addRoundRect(
-                        RoundRect(
-                            left = half,
-                            top = top,
-                            right = size.width - half,
-                            bottom = bottom,
-                            topLeftCornerRadius = topRadius,
-                            topRightCornerRadius = topRadius,
-                            bottomRightCornerRadius = bottomRadius,
-                            bottomLeftCornerRadius = bottomRadius,
-                        ),
-                    )
-                }
-                drawPath(path, border.brush, style = Stroke(stroke))
-            },
+            .border(hairline(MaterialTheme.finance.isDark), shape),
     ) {
-        if (!first) FinoraDivider(start = 14.dp)
         content()
     }
 }
