@@ -26,6 +26,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -63,6 +65,7 @@ fun FilterPill(
     Box(
         modifier
             .heightIn(min = 48.dp)
+            .semantics { selected = active }
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
@@ -84,11 +87,19 @@ fun FilterPill(
             if (showClear) Spacer(Modifier.width(48.dp))
         }
         if (onClear != null && showClear) {
+            val clearInteraction = remember { MutableInteractionSource() }
+            // 48dp inert target; press scale and ripple are drawn on the 32dp circle inside the pill.
             Box(
-                Modifier.align(Alignment.CenterEnd).size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClear),
+                Modifier.align(Alignment.CenterEnd).size(48.dp)
+                    .clickable(interactionSource = clearInteraction, indication = null, role = Role.Button, onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(AppIcons.Close, contentDescription = stringResource(R.string.filter_clear), tint = content, modifier = Modifier.size(14.dp))
+                Box(
+                    Modifier.size(32.dp).pressScale(clearInteraction).clip(CircleShape).indication(clearInteraction, ripple()),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.filter_clear), tint = content, modifier = Modifier.size(14.dp))
+                }
             }
         }
     }

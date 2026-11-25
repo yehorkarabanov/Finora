@@ -1,6 +1,8 @@
 package com.yehor.finora.designsystem.component.input
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertTouchHeightIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -51,5 +53,17 @@ class FilterPillTest {
             PreviewTheme(dark = false) { FilterPill("Accounts", active = false, onClick = {}, trailingIcon = AppIcons.Dropdown) }
         }
         rule.onNodeWithText("Accounts").assertIsDisplayed()
+    }
+
+    @Test
+    fun activePillIsSelected() {
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                FilterPill("On", active = true, onClick = {})
+                FilterPill("Off", active = false, onClick = {})
+            }
+        }
+        rule.onNodeWithText("On").assertIsSelected()
+        rule.onNodeWithText("Off").assertIsNotSelected()
     }
 }
