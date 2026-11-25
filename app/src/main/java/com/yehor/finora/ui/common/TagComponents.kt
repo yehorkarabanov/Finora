@@ -43,7 +43,8 @@ fun TagChip(tag: Tag, onRemove: (() -> Unit)? = null) {
 @Composable
 private fun TagPill(label: String, color: Color?, onRemove: (() -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        if (color != null) TintedBadge(label, color) else FinoraBadge(label)
+        val badge = Modifier.weight(1f, fill = false)
+        if (color != null) TintedBadge(label, color, badge) else FinoraBadge(label, badge)
         if (onRemove != null) {
             RoundIconButton(AppIcons.Close, stringResource(R.string.action_remove), onRemove)
         }
