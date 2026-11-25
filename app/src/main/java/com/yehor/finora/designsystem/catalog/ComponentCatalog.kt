@@ -71,6 +71,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         TypeScale()
         ChartsSection()
         ControlsSection()
+        ButtonsSection()
         GrainSection()
         ListSection()
         NavigationSection()
@@ -428,10 +429,10 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 2900)
+@Preview(name = "Catalog light", showBackground = true, heightDp = 3300)
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 2900)
+@Preview(name = "Catalog dark", showBackground = true, heightDp = 3300)
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }
