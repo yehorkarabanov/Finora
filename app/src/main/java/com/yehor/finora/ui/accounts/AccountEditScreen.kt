@@ -2,15 +2,11 @@ package com.yehor.finora.ui.accounts
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -39,13 +35,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -183,7 +177,7 @@ internal fun AccountEditContent(
     }
 
     if (showCurrencies) {
-        CurrencySheet(
+        CurrencyPickerSheet(
             selected = state.currency,
             onSelect = { onCurrency(it); showCurrencies = false },
             onDismiss = { showCurrencies = false },
@@ -386,47 +380,6 @@ private fun DescriptionCard(value: String, isError: Boolean, onValueChange: (Str
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             notes = { if (isError) FieldNote(stringResource(R.string.account_form_error_description_long), isError = true) },
         )
-    }
-}
-
-@Composable
-private fun CurrencySheet(selected: Currency?, onSelect: (Currency) -> Unit, onDismiss: () -> Unit) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val matches = remember(query) {
-        val q = query.trim()
-        if (q.isEmpty()) CurrencyRegistry.all
-        else CurrencyRegistry.all.filter { it.code.contains(q, true) || it.name.contains(q, true) }
-    }
-    FinoraSheet(onDismiss = onDismiss) {
-        Column(Modifier.fillMaxHeight(0.9f)) {
-            SearchField(
-                query = query,
-                onQueryChange = { query = it },
-                placeholder = stringResource(R.string.account_form_currency_search),
-                modifier = Modifier.padding(bottom = 8.dp),
-            )
-            GroupedCard(Modifier.fillMaxWidth().weight(1f, fill = false)) {
-                LazyColumn {
-                    items(matches, key = { it.code }) { c ->
-                        val isSelected = c.code == selected?.code
-                        ListRow(
-                            icon = {
-                                Box(Modifier.size(width = 48.dp, height = 24.dp), contentAlignment = Alignment.CenterStart) {
-                                    Text(c.code, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                }
-                            },
-                            title = c.name,
-                            subtitle = null,
-                            trailing = {
-                                if (isSelected) Icon(AppIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            },
-                            onClick = { onSelect(c) },
-                            modifier = Modifier.semantics { this.selected = isSelected },
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 

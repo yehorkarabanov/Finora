@@ -295,7 +295,7 @@ internal fun StatRow(
             }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            AmountText(cell, color = scheme.onSurface)
+            CellAmount(cell, color = scheme.onSurface)
             if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
         }
     }
@@ -341,7 +341,7 @@ internal fun CategoryCard(
         )
         if (report.breadcrumb.isNotEmpty()) {
             Breadcrumb(report.breadcrumb, onBack)
-            AmountText(report.levelTotal, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = SpaceGrotesk))
+            CellAmount(report.levelTotal, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = SpaceGrotesk))
         }
         val parts = report.lines.mapIndexedNotNull { index, line ->
             val row = line.row

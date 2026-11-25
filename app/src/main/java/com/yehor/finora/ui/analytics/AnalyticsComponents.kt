@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,17 +16,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +41,10 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -156,7 +151,7 @@ fun periodTitle(state: PeriodState, period: ResolvedPeriod): String {
 // ---- Amount ----
 
 @Composable
-fun AmountText(
+fun CellAmount(
     cell: Cell?,
     modifier: Modifier = Modifier,
     style: androidx.compose.ui.text.TextStyle = AmountStyle,
@@ -199,7 +194,6 @@ fun netColor(cell: Cell?): Color {
  * A pill with the current period ("November 2026"). With [arrows] the pill also steps to the
  * previous/next period. Tapping the label opens a sheet with Today / Week / Month / Year / Custom.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeriodSelector(
     state: PeriodState,
@@ -257,31 +251,21 @@ fun PeriodSelector(
     }
 
     if (showSheet) {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(onDismissRequest = { showSheet = false }, sheetState = sheetState) {
-            Column(Modifier
-                .navigationBarsPadding()
-                .padding(bottom = 8.dp)) {
-                Text(
-                    stringResource(R.string.period_sheet_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                )
+        FinoraSheet(onDismiss = { showSheet = false }) {
+            SheetHeader(stringResource(R.string.period_sheet_title))
+            Column(Modifier.padding(bottom = 8.dp)) {
                 PeriodKind.entries.forEach { kind ->
                     val selected = state.kind == kind
-                    ListItem(
-                        modifier = Modifier.clickable(role = Role.RadioButton) {
+                    SelectableRow(
+                        title = stringResource(kind.sheetLabelRes()),
+                        selected = selected,
+                        onClick = {
                             showSheet = false
                             if (kind == PeriodKind.CUSTOM) showPicker = true else onSelect(kind)
                         },
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        leadingContent = { RadioButton(selected = selected, onClick = null) },
-                        headlineContent = { Text(stringResource(kind.sheetLabelRes())) },
-                        supportingContent = if (selected) {
-                            { Text(rangeLabel(period), color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        } else {
-                            null
-                        },
+                        control = RowControl.Radio,
+                        controlAtStart = true,
+                        subtitle = if (selected) rangeLabel(period) else null,
                     )
                 }
             }
@@ -314,7 +298,6 @@ private fun PeriodKind.sheetLabelRes(): Int = when (this) {
 }
 
 /** A compact pill with the selected accounts' icons; tapping it opens a multi-select sheet. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AccountSelector(
     accounts: List<Account>,
@@ -380,40 +363,29 @@ fun AccountSelector(
     }
 
     if (showSheet) {
-        ModalBottomSheet(onDismissRequest = { showSheet = false }) {
+        FinoraSheet(onDismiss = { showSheet = false }) {
+            SheetHeader(
+                title = stringResource(R.string.filter_accounts),
+                trailing = { TextAction(stringResource(R.string.selector_done), onClick = { showSheet = false }) },
+            )
             Column(Modifier
-                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 8.dp)) {
-                SheetHeader(
-                    title = stringResource(R.string.filter_accounts),
-                    modifier = Modifier.padding(start = 24.dp, end = 12.dp),
-                    trailing = { TextAction(stringResource(R.string.selector_done), onClick = { showSheet = false }) },
+                SelectableRow(
+                    title = stringResource(R.string.filter_all_accounts_selected),
+                    selected = selectedAccountIds.isEmpty(),
+                    onClick = onClearSelection,
+                    icon = { RoundIcon(AppIcons.Account, scheme.primary, size = 36.dp) },
                 )
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    ListItem(
-                        modifier = Modifier.clickable(role = Role.Checkbox, onClick = onClearSelection),
-                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                        leadingContent = {
-                            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                                Icon(AppIcons.Account, contentDescription = null)
-                            }
-                        },
-                        headlineContent = { Text(stringResource(R.string.filter_all_accounts_selected)) },
-                        trailingContent = { Checkbox(checked = selectedAccountIds.isEmpty(), onCheckedChange = null) },
+                FinoraDivider(start = 16.dp, end = 16.dp)
+                accounts.forEach { account ->
+                    SelectableRow(
+                        title = account.name,
+                        selected = account.id in selectedAccountIds,
+                        onClick = { onToggleAccount(account.id) },
+                        icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
+                        subtitle = account.currency.code,
                     )
-                    FinoraDivider(start = 16.dp, end = 16.dp)
-                    accounts.forEach { account ->
-                        ListItem(
-                            modifier = Modifier.clickable(role = Role.Checkbox) { onToggleAccount(account.id) },
-                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                            leadingContent = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
-                            headlineContent = { Text(account.name, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = {
-                                Text(account.currency.code, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            },
-                            trailingContent = { Checkbox(checked = account.id in selectedAccountIds, onCheckedChange = null) },
-                        )
-                    }
                 }
             }
         }

@@ -19,11 +19,13 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.sheet.CurrencyPickerContent
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.money.CurrencyRegistry
 
 @Composable
 internal fun SheetsSection(modifier: Modifier = Modifier) {
@@ -70,6 +72,13 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
                 )
             }
         }
+        Text("Currency picker", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        CurrencyPickerContent(
+            selected = CurrencyRegistry.get("USD"),
+            onSelect = {},
+            title = "Choose currency",
+            currencies = CurrencyRegistry.all.take(6),
+        )
         Text("Sheet scrim", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Box(Modifier
             .fillMaxWidth()

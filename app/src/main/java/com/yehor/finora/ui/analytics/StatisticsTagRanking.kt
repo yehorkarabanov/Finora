@@ -283,7 +283,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                         .weight(1f)
                         .padding(end = 8.dp),
                 )
-                AmountText(row.cell, color = scheme.onSurface)
+                CellAmount(row.cell, color = scheme.onSurface)
             }
             Box(
                 Modifier

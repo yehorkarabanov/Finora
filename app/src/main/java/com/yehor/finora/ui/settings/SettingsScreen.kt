@@ -4,13 +4,10 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -43,7 +40,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.designsystem.component.display.FinoraBadge
-import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -51,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -184,9 +181,10 @@ internal fun SettingsContent(
     }
 
     if (showCurrencySheet) {
-        SettingsCurrencySheet(
-            all = state.availableCurrencies,
+        CurrencyPickerSheet(
+            currencies = state.availableCurrencies,
             selected = state.displayCurrency,
+            title = stringResource(R.string.settings_display_currency_choose),
             onSelect = {
                 onCurrencySelected(it)
                 showCurrencySheet = false
@@ -269,55 +267,6 @@ private fun SettingsPickerRow(
         content(Modifier.weight(1f))
         if (selected) {
             Icon(AppIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
-@Composable
-private fun SettingsCurrencySheet(
-    all: List<Currency>,
-    selected: Currency,
-    onSelect: (Currency) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    var query by rememberSaveable { mutableStateOf("") }
-    val matches = remember(query, all) { SettingsLogic.filterCurrencies(all, query) }
-    FinoraSheet(onDismiss = onDismiss) {
-        SheetHeader(stringResource(R.string.settings_display_currency_choose))
-        SearchField(
-            query = query,
-            onQueryChange = { query = it },
-            placeholder = stringResource(R.string.account_form_currency_search),
-            modifier = Modifier.padding(vertical = 12.dp),
-        )
-        if (matches.isEmpty()) {
-            Text(
-                stringResource(R.string.settings_currency_no_results),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
-            )
-        } else {
-            LazyColumn(
-                Modifier.selectableGroup(),
-                contentPadding = PaddingValues(vertical = 4.dp),
-            ) {
-                items(matches, key = { it.code }) { currency ->
-                    SettingsPickerRow(
-                        selected = currency.code == selected.code,
-                        onClick = { onSelect(currency) },
-                    ) { weight ->
-                        Row(
-                            weight,
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            FinoraBadge(currency.code)
-                            Text(currency.name, style = MaterialTheme.typography.bodyLarge)
-                        }
-                    }
-                }
-            }
         }
     }
 }

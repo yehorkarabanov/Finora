@@ -249,7 +249,7 @@ internal fun TagFigures(
                         color = scheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    AmountText(transferred, color = scheme.onSurface)
+                    CellAmount(transferred, color = scheme.onSurface)
                 }
             }
         }
@@ -289,7 +289,7 @@ private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boole
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        AmountText(cell, color = color, signed = signed)
+        CellAmount(cell, color = color, signed = signed)
     }
 }
 
