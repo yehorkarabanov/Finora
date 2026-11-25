@@ -292,7 +292,7 @@ private fun UpcomingCard(
     upcoming: List<java.time.LocalDate>,
     displayState: ScheduleDisplayState,
 ) {
-    RecurringCard {
+    GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RecurringSectionHeader(stringResource(R.string.recurring_detail_upcoming))
             if (displayState == ScheduleDisplayState.PAUSED) {
@@ -332,7 +332,7 @@ private fun UpcomingCard(
 
 @Composable
 private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
-    RecurringCard {
+    GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RecurringSectionHeader(stringResource(R.string.recurring_detail_history))
             if (history.rows.isEmpty()) {
@@ -415,7 +415,7 @@ private fun IssueBanner(
     state: RecurringDetailUiState,
     viewModel: RecurringDetailViewModel,
 ) {
-    RecurringCard(color = MaterialTheme.colorScheme.errorContainer) {
+    GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val nextDate = schedule.nextDate
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

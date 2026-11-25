@@ -21,7 +21,7 @@ private val SPEC_B_EXEMPT = mapOf(
 )
 
 // Private recipes that moved into designsystem; none may be declared under ui/ again.
-private val RETIRED_RECIPES = listOf("SmallPill")
+private val RETIRED_RECIPES = listOf("SmallPill", "RecurringCard")
 
 class DesignSystemBoundaryTest {
     private fun kt(path: String) =

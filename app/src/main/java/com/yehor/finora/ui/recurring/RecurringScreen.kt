@@ -175,7 +175,7 @@ private fun NextThirtyDaysFigure(labelRes: Int, amount: String, color: Color, mo
 
 @Composable
 private fun RecurringAttentionBanner(count: Int, modifier: Modifier = Modifier) {
-    RecurringCard(modifier, color = MaterialTheme.colorScheme.errorContainer) {
+    GroupedCard(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.errorContainer) {
         Row(
             Modifier.padding(16.dp).semantics(mergeDescendants = true) {},
             verticalAlignment = Alignment.CenterVertically,
