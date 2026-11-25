@@ -4,15 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,11 +24,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
@@ -96,18 +90,7 @@ internal fun AccountsEmptyState(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.finance.onMint.copy(alpha = 0.8f),
             )
-            Button(
-                onClick = onAction,
-                // On the mint card itself a mint fill vanishes, so invert the pair: dark green fill, mint content.
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.finance.onMint,
-                    contentColor = MaterialTheme.colorScheme.primaryContainer,
-                ),
-            ) {
-                Icon(AppIcons.Add, contentDescription = null, modifier = Modifier.size(IconSize.Small))
-                Spacer(Modifier.width(8.dp))
-                Text(actionLabel)
-            }
+            PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, inverted = true)
         }
     }
 }

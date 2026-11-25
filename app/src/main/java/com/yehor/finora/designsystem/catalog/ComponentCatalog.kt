@@ -221,6 +221,14 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         PrimaryButton("Disabled", onClick = {}, enabled = false)
         PrimaryButton("Replace data", onClick = {}, destructive = true)
         PrimaryButton("Replace data", onClick = {}, destructive = true, enabled = false)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(scheme.primaryContainer, RoundedCornerShape(16.dp))
+                .padding(16.dp),
+        ) {
+            PrimaryButton("Add account", onClick = {}, fillWidth = false, inverted = true)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RoundIconButton(AppIcons.Search, "Search", {})
             RoundIconButton(AppIcons.Sort, "Sort", {})

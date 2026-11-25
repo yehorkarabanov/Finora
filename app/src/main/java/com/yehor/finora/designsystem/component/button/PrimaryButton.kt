@@ -19,6 +19,8 @@ import com.yehor.finora.designsystem.theme.finance
 /**
  * Mint pill CTA with the accent glow shadow; full-width unless [fillWidth] is false (e.g. inside a dialog slot).
  * [destructive] switches to the error colors for irreversible actions.
+ * [inverted] is the dark pill (`finance.onMint` fill, `primaryContainer` text, no glow) for a mint
+ * `primaryContainer` surface where the normal mint fill would vanish; it ignores [destructive].
  */
 @Composable
 fun PrimaryButton(
@@ -28,6 +30,7 @@ fun PrimaryButton(
     enabled: Boolean = true,
     destructive: Boolean = false,
     fillWidth: Boolean = true,
+    inverted: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -37,17 +40,25 @@ fun PrimaryButton(
         interactionSource = interaction,
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = if (destructive) scheme.error else scheme.primaryContainer,
-            contentColor = if (destructive) scheme.onError else MaterialTheme.finance.onMint,
+            containerColor = when {
+                inverted -> MaterialTheme.finance.onMint
+                destructive -> scheme.error
+                else -> scheme.primaryContainer
+            },
+            contentColor = when {
+                inverted -> scheme.primaryContainer
+                destructive -> scheme.onError
+                else -> MaterialTheme.finance.onMint
+            },
         ),
         modifier = modifier
             .pressScale(interaction)
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .height(52.dp)
             .shadow(
-                if (enabled) 8.dp else 0.dp,
+                if (enabled && !inverted) 8.dp else 0.dp,
                 PillShape,
-                spotColor = if (destructive) scheme.error else MaterialTheme.finance.accentGlow,
+                spotColor = if (destructive && !inverted) scheme.error else MaterialTheme.finance.accentGlow,
             ),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)
