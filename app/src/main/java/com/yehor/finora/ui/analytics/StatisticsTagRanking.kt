@@ -127,7 +127,7 @@ internal fun TagRankingSection(
                     fontWeight = FontWeight.Bold
                 )
                 val measurer = rememberTextMeasurer()
-                // "Метки за 17 янв. – 9 февр." either fits on one line or moves the whole period to the next
+                // "Теги за 17 янв. – 9 февр." either fits on one line or moves the whole period to the next
                 // line, instead of breaking inside it.
                 val fits = remember(title, style, constraints.maxWidth) {
                     measurer.measure(
