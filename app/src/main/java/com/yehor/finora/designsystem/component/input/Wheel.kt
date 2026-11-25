@@ -1,0 +1,172 @@
+package com.yehor.finora.designsystem.component.input
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
+import kotlinx.coroutines.launch
+
+val WheelItemHeight: Dp = 44.dp
+val WheelHeight: Dp = WheelItemHeight * 5
+
+/**
+ * One snapping wheel: 5 rows visible, the row centered in the band is selected; edges fade out.
+ * The band itself is drawn by [WheelGroup]. `selected` is followed when it changes from outside.
+ */
+@Composable
+fun Wheel(
+    items: List<String>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    selectedColor: Color = MaterialTheme.colorScheme.onSurface,
+    isDisabled: (Int) -> Boolean = { false },
+    contentDescription: String? = null,
+) {
+    val state = rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, items.lastIndex))
+    val haptics = LocalHapticFeedback.current
+    val reduceMotion = rememberReduceMotion()
+    val scope = rememberCoroutineScope()
+    val centered by remember(state) {
+        derivedStateOf {
+            val half = state.layoutInfo.visibleItemsInfo.firstOrNull()?.size?.div(2) ?: 0
+            (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > half) 1 else 0)
+        }
+    }
+    // Row a programmatic scroll is heading to, or -1. While set, the collector stays silent.
+    val target = remember { intArrayOf(-1) }
+    suspend fun scrollTo(index: Int) {
+        target[0] = index
+        try {
+            if (reduceMotion) state.scrollToItem(index) else state.animateScrollToItem(index)
+        } finally {
+            if (target[0] == index) target[0] = -1
+        }
+    }
+    LaunchedEffect(state) {
+        var last = selected.coerceIn(0, items.lastIndex)
+        snapshotFlow { centered.coerceIn(0, items.lastIndex) to target[0] }.collect { (index, heading) ->
+            if (heading >= 0) {
+                last = heading
+                return@collect
+            }
+            if (index != last) {
+                last = index
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onSelect(index)
+            }
+        }
+    }
+    LaunchedEffect(selected) {
+        val wanted = selected.coerceIn(0, items.lastIndex)
+        if (centered.coerceIn(0, items.lastIndex) != wanted && target[0] != wanted && !state.isScrollInProgress) {
+            scrollTo(wanted)
+        }
+    }
+    LazyColumn(
+        state = state,
+        flingBehavior = rememberSnapFlingBehavior(state),
+        contentPadding = PaddingValues(vertical = WheelItemHeight * 2),
+        modifier = modifier
+            .height(WheelHeight)
+            .semantics {
+                stateDescription = items.getOrElse(centered) { "" }
+                contentDescription?.let { this.contentDescription = it }
+            }
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        0.35f to Color.Black,
+                        0.65f to Color.Black,
+                        1f to Color.Transparent,
+                    ),
+                    blendMode = BlendMode.DstIn,
+                )
+            },
+    ) {
+        itemsIndexed(items) { index, text ->
+            val isSelected = index == centered
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(WheelItemHeight)
+                    .alpha(if (isDisabled(index)) 0.38f else 1f)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        onSelect(index)
+                        scope.launch { scrollTo(index) }
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text,
+                    fontSize = if (isSelected) 20.sp else 17.sp,
+                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** Fixed [WheelHeight] box that draws the one selection band behind its wheels. */
+@Composable
+fun WheelGroup(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Box(modifier.fillMaxWidth().height(WheelHeight), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(WheelItemHeight)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
+                .border(hairline(MaterialTheme.finance.isDark), shape),
+        )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = content)
+    }
+}
