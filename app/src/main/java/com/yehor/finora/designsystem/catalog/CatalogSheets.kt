@@ -26,6 +26,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerContent
+import com.yehor.finora.designsystem.component.sheet.DateTimeContent
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetBody
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetShape
@@ -36,6 +37,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.money.CurrencyRegistry
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.YearMonth
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,6 +106,14 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
             today = LocalDate.of(2026, 11, 10),
             earliest = null,
             quickOptions = listOf("This month" to {}, "Last 3 months" to {}),
+            onConfirm = { _, _ -> },
+        )
+        Text("Date and time", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        DateTimeContent(
+            date = LocalDate.of(2026, 11, 24),
+            time = LocalTime.of(9, 30),
+            maxDate = LocalDate.of(2026, 11, 25),
+            now = LocalDateTime.of(2026, 11, 25, 14, 0),
             onConfirm = { _, _ -> },
         )
         Text("Currency picker", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
