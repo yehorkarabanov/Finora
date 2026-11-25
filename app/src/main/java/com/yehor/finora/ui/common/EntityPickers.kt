@@ -32,6 +32,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -41,7 +42,6 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.operations.FilterSearchField
-import com.yehor.finora.ui.operations.ShelfDivider
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -98,7 +98,7 @@ fun AccountPickerContent(
         accounts.forEachIndexed { index, pickable ->
             val a = pickable.account
             val isSelected = a.id == selectedAccountId
-            if (index > 0) ShelfDivider()
+            if (index > 0) FinoraDivider(start = 62.dp, end = 14.dp)
             ListRow(
                 icon = { IconBadge(a.icon, a.color, ColorPalette.ACCOUNT_DEFAULT, size = 38) },
                 title = a.name,
@@ -208,7 +208,7 @@ fun CategoryTreePickerContent(
                 }
                 itemsIndexed(rows, key = { _, row -> row.category.id }) { index, row ->
                     val c = row.category
-                    if (index > 0 || showNoParent) ShelfDivider()
+                    if (index > 0 || showNoParent) FinoraDivider(start = 62.dp, end = 14.dp)
                     ListRow(
                         icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = PICKER_ICON_SIZE) },
                         title = if (query.isBlank()) c.name else row.path,
@@ -238,7 +238,7 @@ fun CategoryTreePickerContent(
                 }
                 if (onCreate != null) {
                     item(key = "create-category") {
-                        if (rows.isNotEmpty() || showNoParent) ShelfDivider()
+                        if (rows.isNotEmpty() || showNoParent) FinoraDivider(start = 62.dp, end = 14.dp)
                         ListRow(
                             icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary, size = PICKER_ICON_SIZE.dp) },
                             title = stringResource(R.string.transaction_form_create_category),

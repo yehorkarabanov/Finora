@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.analytics
 
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.icon.AppIcons
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -126,7 +126,7 @@ private fun AccountAnalyticsContent(
                 },
             )
 
-            HorizontalDivider()
+            FinoraDivider()
             PeriodSelector(
                 state = env.periodState,
                 period = env.period,
@@ -156,7 +156,7 @@ private fun AccountAnalyticsContent(
                 figures.netChange?.let { LabeledValue(stringResource(R.string.stats_account_net), signedMoney(it)) }
             }
 
-            HorizontalDivider()
+            FinoraDivider()
             Text(stringResource(R.string.stats_account_balance_over_time), style = MaterialTheme.typography.titleMedium)
             if (loaded.series.isEmpty()) {
                 Text(stringResource(R.string.valuation_unavailable), style = MaterialTheme.typography.bodyMedium)
@@ -164,7 +164,7 @@ private fun AccountAnalyticsContent(
                 BalanceSeriesSection(loaded)
             }
 
-            HorizontalDivider()
+            FinoraDivider()
             Text(stringResource(R.string.dashboard_recent), style = MaterialTheme.typography.titleMedium)
             if (loaded.recent.isEmpty()) {
                 Text(

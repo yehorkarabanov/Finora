@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
@@ -186,7 +186,7 @@ fun AccountsContent(
                     item(key = "active") {
                         GroupedCard(Modifier.fillMaxWidth()) {
                             state.active.forEachIndexed { index, item ->
-                                if (index > 0) RowDivider()
+                                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                                 AccountRow(item, state.trends[item.account.id], onOpen, onRestore = null)
                             }
                         }
@@ -228,14 +228,6 @@ fun AccountsContent(
             }
         }
     }
-}
-
-@Composable
-private fun RowDivider() {
-    HorizontalDivider(
-        Modifier.padding(horizontal = 14.dp),
-        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-    )
 }
 
 /** "TOTAL · USD", the total, the account count and the split bar. No card behind it. */
@@ -439,7 +431,7 @@ private fun ArchivedSection(
         ) {
             GroupedCard(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 archived.forEachIndexed { index, item ->
-                    if (index > 0) RowDivider()
+                    if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                     AccountRow(item, trend = null, onOpen = onOpen, onRestore = onRestore)
                 }
             }

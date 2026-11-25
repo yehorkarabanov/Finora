@@ -38,6 +38,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -63,7 +64,6 @@ import com.yehor.finora.ui.operations.AmountKeypad
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.RecentCategoriesRow
-import com.yehor.finora.ui.operations.ShelfDivider
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
@@ -192,7 +192,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
         val categoryMissing = ScheduleDraftError.CATEGORY_MISSING in state.errors && form.amountText.isNotBlank()
         GroupedCard(Modifier.fillMaxWidth().padding(top = 8.dp).errorOutline(nameTooLong || nameEmpty || categoryMissing)) {
             NameRow(state, callbacks.onNameChange)
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             CategoryShelfRow(
                 tree = tree,
                 categoryType = categoryType,
@@ -201,7 +201,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                 showError = categoryMissing,
                 onClick = { pickCategory = true },
             )
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             TagsShelfRow(
                 allTags = state.allTags,
                 selectedTagIds = form.selectedTagIds,
@@ -231,9 +231,9 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             ),
         ) {
             RepeatsRow(state, callbacks)
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             StartDateRow(state, callbacks)
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             EndDateRow(state, callbacks)
         }
         PreviewRow(state)

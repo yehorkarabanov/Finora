@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -400,12 +399,6 @@ internal fun RowScope.ShelfValue(text: String, muted: Boolean = false, color: Co
         textAlign = TextAlign.End,
         modifier = Modifier.weight(1f, fill = false),
     )
-}
-
-@Composable
-internal fun ShelfDivider() {
-    val color = (hairline(MaterialTheme.finance.isDark).brush as SolidColor).value
-    HorizontalDivider(Modifier.padding(start = 62.dp, end = 14.dp), thickness = 1.dp, color = color)
 }
 
 /** Neutral 34dp round icon for the field rows. */

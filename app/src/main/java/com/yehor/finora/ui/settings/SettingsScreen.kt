@@ -17,7 +17,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -121,7 +121,7 @@ internal fun SettingsContent(
             SettingsSection(R.string.settings_section_appearance) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     SettingsThemeBlock(state.themeMode, onThemeSelected)
-                    SettingsDivider()
+                    FinoraDivider()
                     SettingsRow(
                         icon = AppIcons.Language,
                         title = stringResource(R.string.settings_language),
@@ -208,11 +208,6 @@ private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
     }
-}
-
-@Composable
-private fun SettingsDivider() {
-    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 }
 
 @Composable

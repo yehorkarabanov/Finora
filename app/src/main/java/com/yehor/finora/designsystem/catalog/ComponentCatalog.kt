@@ -74,6 +74,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         ButtonsSection()
         GrainSection()
         ListSection()
+        ListsSection()
         NavigationSection()
         SheetsSection()
         SnackbarSection()

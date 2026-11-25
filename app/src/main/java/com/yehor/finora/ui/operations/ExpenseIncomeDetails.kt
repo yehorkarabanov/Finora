@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PillShape
@@ -112,7 +113,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             supportingIsError = accountNoteIsError,
             onClick = { pickers.account = true },
         )
-        ShelfDivider()
+        FinoraDivider(start = 62.dp, end = 14.dp)
         CategoryShelfRow(
             tree = tree,
             categoryType = categoryType,
@@ -121,7 +122,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             showError = TransactionDraftError.CATEGORY_MISSING in state.errors && state.amountText.isNotBlank(),
             onClick = { pickers.category = true },
         )
-        ShelfDivider()
+        FinoraDivider(start = 62.dp, end = 14.dp)
         DateShelfRow(
             date = state.date,
             time = state.time,
@@ -130,7 +131,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             onDateChange = actions.onDateChange,
             onTimeChange = actions.onTimeChange,
         )
-        ShelfDivider()
+        FinoraDivider(start = 62.dp, end = 14.dp)
         NoteShelfRow(
             label = stringResource(R.string.transaction_form_merchant_description),
             hint = stringResource(R.string.transaction_form_description_hint),
@@ -138,7 +139,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             isTooLong = TransactionDraftError.DESCRIPTION_TOO_LONG in state.errors,
             onChange = actions.onDescriptionChange,
         )
-        ShelfDivider()
+        FinoraDivider(start = 62.dp, end = 14.dp)
         TagsShelfRow(
             allTags = state.allTags,
             selectedTagIds = state.selectedTagIds,

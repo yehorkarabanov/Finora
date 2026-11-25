@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -63,7 +64,6 @@ import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.SingleDateDialog
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.operations.FilterSearchField
-import com.yehor.finora.ui.operations.ShelfDivider
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
@@ -162,7 +162,7 @@ internal fun AccountEditContent(
         SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = 8.dp))
         GroupedCard(Modifier.fillMaxWidth()) {
             IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             Column(Modifier.padding(14.dp)) {
                 Text(
                     stringResource(R.string.picker_color),
@@ -236,7 +236,7 @@ private fun NameGroup(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
         )
-        ShelfDivider()
+        FinoraDivider(start = 62.dp, end = 14.dp)
         ShelfRow(
             icon = { ShelfIcon(if (state.isEdit) AppIcons.Lock else AppIcons.Currency) },
             label = stringResource(R.string.account_form_currency),
@@ -342,7 +342,7 @@ private fun OpeningGroup(
             },
         )
         if (showDate) {
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             ShelfRow(
                 icon = { ShelfIcon(AppIcons.Calendar) },
                 label = stringResource(R.string.account_form_initial_date),

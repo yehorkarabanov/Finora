@@ -30,6 +30,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -59,7 +60,6 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.UpcomingOccurrences
 import com.yehor.finora.ui.common.OrganizeTopBar
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import java.time.temporal.ChronoUnit
@@ -228,7 +228,7 @@ private fun RecurringGroup(
         SectionHeader(stringResource(titleRes))
         GroupedCard(Modifier.fillMaxWidth()) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                if (index > 0) FinoraDivider()
                 RecurringListRow(row, today, onOpen)
             }
         }

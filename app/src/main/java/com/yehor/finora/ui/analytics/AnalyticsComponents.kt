@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -50,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -407,7 +407,7 @@ fun AccountSelector(
                         headlineContent = { Text(stringResource(R.string.filter_all_accounts_selected)) },
                         trailingContent = { Checkbox(checked = selectedAccountIds.isEmpty(), onCheckedChange = null) },
                     )
-                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    FinoraDivider(start = 16.dp, end = 16.dp)
                     accounts.forEach { account ->
                         ListItem(
                             modifier = Modifier.clickable(role = Role.Checkbox) { onToggleAccount(account.id) },

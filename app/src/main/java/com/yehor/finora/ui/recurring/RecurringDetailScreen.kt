@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
@@ -66,7 +67,6 @@ import com.yehor.finora.ui.common.OrganizeTopBar
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.HorizontalDivider
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -269,7 +269,7 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
     }
     GroupedCard(Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, content ->
-            if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            if (index > 0) FinoraDivider()
             Box(Modifier.padding(14.dp)) { content() }
         }
     }
@@ -349,7 +349,7 @@ private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit)
             } else {
                 Column {
                     history.rows.forEachIndexed { index, row ->
-                        if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        if (index > 0) FinoraDivider()
                         HistoryItem(row, onOpenTransaction)
                     }
                 }

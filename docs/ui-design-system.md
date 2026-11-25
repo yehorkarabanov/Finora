@@ -30,8 +30,9 @@ All reusable visual building blocks live in `app/src/main/java/com/yehor/finora/
 | `chart/` | `WaveGeometry` (pure), `WaveChart`, `SplitBar`, `Charts.kt` (donut) | drawing only; data prep stays in `domain/` or `ui/<feature>/` |
 | `component/button/` | `PrimaryButton`, `SecondaryButton`, `SoftButton`, `TextAction`, `RoundIconButton` | |
 | `component/input/` | `SegmentedPill`, `FilterPill`, `SmallPill` | |
-| `component/list/` | `GroupedCard`, `ListRow`, `RoundIcon`, `SectionHeader` | |
-| `component/navigation/` | `FinoraNavBar`, `AddFab`, `FabScroll` (pure) | |
+| `component/list/` | `GroupedCard`, `ListRow`, `RoundIcon`, `SectionHeader`, `FinoraDivider`, `FinoraVerticalDivider` | |
+| `component/navigation/` | `FinoraDivider`, `FinoraVerticalDivider` | `list/FinoraDivider.kt` | `FinoraDivider(modifier, start = 0.dp, end = 0.dp)` is the one horizontal separator: 1dp `hairline` line, full width minus the insets (62/14 under an icon row, 14/14 or 14/0 in cards, 16/16, none). `FinoraVerticalDivider(modifier, height)` is the 1dp line between side-by-side figures (36dp); pass `Modifier.align(...)` in a `Row`. Never `HorizontalDivider` / `VerticalDivider` or a private divider. |
+| `FinoraNavBar`, `AddFab`, `FabScroll` (pure) | |
 | `component/sheet/` | `FinoraSheet`, `RangeWheelsSheet`, `RangeWheelsLogic` (pure) | |
 | `component/dialog/` | `FinoraDialogFrame`, `FinoraAlert` | |
 | `component/display/` | `AmountText` | |

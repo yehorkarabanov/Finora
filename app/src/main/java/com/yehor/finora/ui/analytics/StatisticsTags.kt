@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -41,11 +40,11 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
@@ -221,9 +220,9 @@ internal fun TagFigures(
         GroupedCard(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Figure(R.string.stats_total_income, figures.income, finance.income, signed = false) { onOpen(setOf(OperationType.INCOME)) }
-                FigureDivider()
+                FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
                 Figure(R.string.stats_total_expense, figures.expense, scheme.onSurface, signed = false) { onOpen(setOf(OperationType.EXPENSE)) }
-                FigureDivider()
+                FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
                 val net = figures.net?.estimate?.amountMinor ?: 0L
                 val netTint = when {
                     net > 0 -> finance.income
@@ -292,17 +291,6 @@ private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boole
         )
         AmountText(cell, color = color, signed = signed)
     }
-}
-
-@Composable
-private fun RowScope.FigureDivider() {
-    Box(
-        Modifier
-            .align(Alignment.CenterVertically)
-            .width(1.dp)
-            .height(36.dp)
-            .background(hairline(MaterialTheme.finance.isDark).brush),
-    )
 }
 
 /** "Over time" with the Spent / Earned / Moved switch, and a wave of the period's buckets. */

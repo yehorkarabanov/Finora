@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -49,7 +50,6 @@ import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.errorOutline
-import com.yehor.finora.ui.operations.ShelfDivider
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
@@ -164,7 +164,7 @@ internal fun CategoryFormContent(
         SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = 8.dp))
         GroupedCard(Modifier.fillMaxWidth()) {
             IconPicker(IconKeys.categoryGroups, state.icon, state.color, ColorPalette.defaultFor(state.type), onIcon)
-            ShelfDivider()
+            FinoraDivider(start = 62.dp, end = 14.dp)
             Column(Modifier.padding(14.dp)) {
                 Text(
                     stringResource(R.string.picker_color),
@@ -211,7 +211,7 @@ private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
                 }
             },
         )
-        ShelfDivider()
+        FinoraDivider(start = 62.dp, end = 14.dp)
         ShelfRow(
             icon = { ShelfIcon(AppIcons.Tag) },
             label = stringResource(R.string.account_form_type),

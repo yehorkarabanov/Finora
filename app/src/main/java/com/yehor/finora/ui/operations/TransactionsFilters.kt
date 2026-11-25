@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +39,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -97,7 +97,7 @@ internal fun SortSheet(
         GroupedCard(Modifier.fillMaxWidth()) {
             TransactionSort.entries.forEachIndexed { index, option ->
                 val enabled = amountAvailable || !option.isAmount()
-                if (index > 0) RowDivider()
+                if (index > 0) FinoraDivider(start = 14.dp)
                 ListRow(
                     icon = { RadioButton(selected = option == sort, onClick = null, enabled = enabled) },
                     title = stringResource(option.labelRes()),
@@ -139,15 +139,6 @@ internal fun SheetTitle(text: String) {
             .padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
             .semantics { heading() },
     )
-}
-
-@Composable
-internal fun RowDivider() {
-    Box(Modifier
-        .fillMaxWidth()
-        .padding(start = 14.dp)
-        .height(1.dp)
-        .background(hairline(MaterialTheme.finance.isDark).brush))
 }
 
 // ---- Search ----
@@ -396,14 +387,14 @@ internal fun DateFilterSheet(
                     onDismiss()
                 }
                 DatePreset.entries.forEach { preset ->
-                    RowDivider()
+                    FinoraDivider(start = 14.dp)
                     DateOption(stringResource(preset.labelRes), selected = preset == selectedPreset) {
                         val (from, to) = preset.range(today)
                         onApply(from, to)
                         onDismiss()
                     }
                 }
-                RowDivider()
+                FinoraDivider(start = 14.dp)
                 val customSelected = !isAny && selectedPreset == null
                 DateOption(
                     stringResource(R.string.period_custom_range),

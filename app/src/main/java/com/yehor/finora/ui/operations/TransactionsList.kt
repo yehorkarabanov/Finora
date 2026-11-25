@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,6 +41,8 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -213,7 +214,7 @@ private fun SegmentedRow(first: Boolean, last: Boolean, modifier: Modifier = Mod
                 drawPath(path, border.brush, style = Stroke(stroke))
             },
     ) {
-        if (!first) RowDivider()
+        if (!first) FinoraDivider(start = 14.dp)
         content()
     }
 }
@@ -345,28 +346,17 @@ private fun SummaryRow(summary: CurrencySummary, showCurrency: Boolean) {
                 MaterialTheme.finance.income,
                 Modifier.weight(1f),
             )
-            SummaryDivider()
+            FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
             SummaryFigure(
                 stringResource(R.string.transactions_summary_expense_label),
                 MINUS + summary.expense.format(),
                 MaterialTheme.colorScheme.onSurface,
                 Modifier.weight(1f),
             )
-            SummaryDivider()
+            FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
             SummaryFigure(stringResource(R.string.dashboard_net), netText, netColor, Modifier.weight(1f))
         }
     }
-}
-
-@Composable
-private fun RowScope.SummaryDivider() {
-    Box(
-        Modifier
-            .width(1.dp)
-            .height(36.dp)
-            .align(Alignment.CenterVertically)
-            .background(hairline(MaterialTheme.finance.isDark).brush),
-    )
 }
 
 @Composable
