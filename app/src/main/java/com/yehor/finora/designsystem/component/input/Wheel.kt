@@ -23,6 +23,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,12 +77,25 @@ fun Wheel(
     }
     // Row a programmatic scroll is heading to, or -1. While set, the collector stays silent.
     val target = remember { intArrayOf(-1) }
+    // Per-scroll token: a cancelled scroll's `finally` must not clear the marker of the scroll that replaced it.
+    val scrollToken = remember { intArrayOf(0) }
+    val currentOnSelect by rememberUpdatedState(onSelect)
+    val currentSelected by rememberUpdatedState(selected)
     suspend fun scrollTo(index: Int) {
+        val token = ++scrollToken[0]
         target[0] = index
         try {
             if (reduceMotion) state.scrollToItem(index) else state.animateScrollToItem(index)
         } finally {
-            if (target[0] == index) target[0] = -1
+            if (scrollToken[0] == token) target[0] = -1
+        }
+    }
+    // Follow `selected` unless the user is dragging/flinging; a programmatic scroll is replaced.
+    suspend fun follow() {
+        val wanted = currentSelected.coerceIn(0, items.lastIndex)
+        val userScrolling = target[0] < 0 && state.isScrollInProgress
+        if (!userScrolling && centered.coerceIn(0, items.lastIndex) != wanted && target[0] != wanted) {
+            scrollTo(wanted)
         }
     }
     LaunchedEffect(state) {
@@ -94,15 +108,14 @@ fun Wheel(
             if (index != last) {
                 last = index
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onSelect(index)
+                currentOnSelect(index)
             }
         }
     }
-    LaunchedEffect(selected) {
-        val wanted = selected.coerceIn(0, items.lastIndex)
-        if (centered.coerceIn(0, items.lastIndex) != wanted && target[0] != wanted && !state.isScrollInProgress) {
-            scrollTo(wanted)
-        }
+    LaunchedEffect(selected) { follow() }
+    LaunchedEffect(state) {
+        // After the user's scroll ends, re-follow `selected` (the parent may have clamped it).
+        snapshotFlow { state.isScrollInProgress }.collect { if (!it) follow() }
     }
     LazyColumn(
         state = state,
@@ -139,6 +152,7 @@ fun Wheel(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                     ) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSelect(index)
                         scope.launch { scrollTo(index) }
                     },

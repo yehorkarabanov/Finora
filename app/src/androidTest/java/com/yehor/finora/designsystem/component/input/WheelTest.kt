@@ -52,6 +52,33 @@ class WheelTest {
     }
 
     @Test
+    fun tapReportsOnlyTappedRow() {
+        var selected by mutableIntStateOf(0)
+        val calls = mutableListOf<Int>()
+        rule.setContent {
+            PreviewTheme(false) {
+                Wheel(items, selected, { calls += it; selected = it }, Modifier.testTag("w"))
+            }
+        }
+        rule.onNodeWithText("2").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(2), calls)
+        rule.onNodeWithTag("w").assert(stateIs("2"))
+    }
+
+    @Test
+    fun followsExternalSelectedTwice() {
+        var selected by mutableIntStateOf(0)
+        rule.setContent {
+            PreviewTheme(false) { Wheel(items, selected, { selected = it }, Modifier.testTag("w")) }
+        }
+        selected = 7
+        selected = 3
+        rule.waitForIdle()
+        rule.onNodeWithTag("w").assert(stateIs("3"))
+    }
+
+    @Test
     fun startsOnSelected() {
         rule.setContent {
             PreviewTheme(false) { Wheel(items, 4, {}, Modifier.testTag("w")) }
