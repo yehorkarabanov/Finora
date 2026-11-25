@@ -1,260 +1,350 @@
-# Design-system audit (2026-11-21)
+# UI overhaul audit (2026-11-25)
 
-Two checks:
+This replaces the 2026-11-21 design-system audit. It merges three sources into one plan:
 
-1. Does `docs/ui-design-system.md` match the code in
-   `app/src/main/java/com/yehor/finora/designsystem/`?
-2. Does `ui/` use the design system, or does it re-implement parts of it?
+1. the open issues in `issues/CATEGORIZED.md` (UI bugs, UI improvements, and UI-adjacent logic
+   bugs),
+2. `docs/ui-design-system.md` (the rules),
+3. the current code (re-checked on 2026-11-25; line numbers will drift).
 
-Nothing has been fixed yet. Line numbers are from 2026-11-21 and will drift. Paths under `ui/` and
-`designsystem/` are relative to `app/src/main/java/com/yehor/finora/`.
+Paths under `ui/` and `designsystem/` are relative to `app/src/main/java/com/yehor/finora/`.
 
-Suggested order of work:
-
-1. Fix the doc (part A) and add the missing catalog entries (A.5).
-2. Move `RecurringAlert` into the design system and add a shared `HairlineDivider` (C.1, C.2). Then
-   move the dialogs and dividers over to them.
-3. Replace the plain M3 components listed in B.1-B.3.
-4. Extract the empty state, search field, badge pill and currency picker (C.3-C.6).
-
-Open question: the doc says "dialogs only for destructive confirmation", but several of the 16+
-dialogs in C.1 confirm actions that are not destructive. Either keep the rule and turn those dialogs
-into sheets or inline UI, or relax the rule in the doc.
+Status: audit only. No code changes until a plan and spec are written from this document. The one
+exception already made is the Russian «метка» → «тег» string rename (D9).
 
 ---
 
-## A. `ui-design-system.md` vs code
+## 0. What we want to achieve
 
-Correct today:
+- **Every screen built from `designsystem/` only.** No plain M3 `AlertDialog`, `ModalBottomSheet`,
+  `ListItem`, `IconButton`, `OutlinedButton`, `Button`, `Card`, `TopAppBar`, `HorizontalDivider`,
+  `DatePicker` or `TimePicker` in `ui/`.
+- **DRY.** When a composable is always called with the same theme values or arguments, it becomes
+  one
+  Finora component with those values baked in. Screens pass only content and callbacks.
+- **The open UI issues are closed** as a side effect of the above, not one by one.
+- **`ui-design-system.md` matches the code**, and `DesignSystemBoundaryTest` enforces what the doc
+  claims.
 
-- All color hex values (`theme/Color.kt`, `theme/FinanceColors.kt`), the hairline, grain alphas and
-  fonts.
-- The names `FinoraMotion.press`, `.sheet`, `.bouncy`, `CHART_DRAW_MS`, `rememberReduceMotion` and
-  `pressScale`.
-- `ShellFabClearance` = 72dp and `shellSnackbarBottom` = 76dp when no FAB is bound.
-- The rows for PrimaryButton, RoundIconButton, SegmentedPill, FilterPill, ListRow, RoundIcon,
-  SectionHeader, FinoraNavBar, FinoraSheet, FinoraSnackbar, RangeWheelsSheet and SplitBar.
-
-### A.1 Missing from the doc
-
-- `designsystem/component/sheet/DetailsSheet.kt`:
-  `DetailsSheet(onDismiss, handleLabel, maxHeight, scroll, header, footer, modifier, content)` (:54)
-  and `SheetScrim(onClick, modifier)` (:133). Neither is in the §2 package map or the §4 table.
-- `designsystem/component/display/FinoraSnackbar.kt`: missing from the §2 package-map row for
-  `component/display/`. It is in the §4 table.
-- `chart/Charts.kt`: `TrendBars(bars, color, description, modifier, onBarClick, showLabels)` (:160)
-  and `BalanceLine(values, color, description, modifier)` (:217).
-- `theme/Shape.kt`: `FinoraShapes` (:14) and its scale (extraSmall 8, small 16,
-  medium/large/extraLarge 24).
-- `theme/Type.kt`: `KeypadNumStyle` (:72, grotesk 26/32 Medium) and `AmountStyle` (:75, grotesk
-  16/22 SemiBold).
-- `shellSnackbarBottom` when a FAB is bound: 84 + 52 + 8 = 144dp (`ui/navigation/ShellFab.kt:34`).
-- Public helpers that are not mentioned (low priority):
-    - `GroupedCardShape`
-    - `AddFabBottomOffsetDp`, `AddFabHeightDp`
-    - `SpeedDialItem`, `NavBarItem`
-    - `WavePoint`, `CubicSegment`, `WaveLayout`
-    - `RangeValidity`
-    - `IconSize`, `IconEntry`, `IconGroup`
-    - `grainPixels`
-
-### A.2 Wrong in the doc
-
-- **§7 "The amount display is a polite live region."** `AmountText` has no semantics. The only
-  polite live region in the app is `ui/operations/EditFormComponents.kt:213` (the editor amount).
-  Decide whether `AmountText` should get one, or reword the doc.
-- **§5 "Sheets: slide up ... (`FinoraMotion.sheet`, 350ms)."** Only
-  `ui/operations/EditorShelf.kt:102` uses `FinoraMotion.sheet`. `FinoraSheet` uses the
-  `ModalBottomSheet` defaults, and `DetailsSheet` uses the default `animateTo`
-  (`DetailsSheet.kt:99`).
-- **§2 "enforced by `DesignSystemBoundaryTest`".** The test
-  (`app/src/test/.../designsystem/DesignSystemBoundaryTest.kt`) only checks that `designsystem/` has
-  no `ui.`/`data.`/ViewModel imports, that `ui/` has no `Color(0x`, and that the old theme/chart
-  directories are gone. The catalog, `modifier`, naming and strings rules are not enforced. Either
-  reword the doc or extend the test.
-- **§3 Theme:** "uses the fixed Obsidian schemes". `theme/Theme.kt:25-27` switches to dynamic color
-  when `dynamicColor = true`.
-
-### A.3 Wrong or incomplete rows in the §4 table
-
-- "Donut" should be
-  `DonutChart(slices, description, modifier, diameter, strokeWidth, selectedIndex, onSliceClick, center)`
-  (`chart/Charts.kt:53`).
-- `AddFab` is missing the required `onToggle` and `label` (`navigation/AddFab.kt:74-79`).
-- `WaveChart` is missing the required `label: (Int) -> String` (:112) and `live: Boolean = true` (:
-  117).
-- `AmountText` is missing `modifier` (`display/AmountText.kt:28-34`).
-- `BindShellFab` is also used by Recurring (`ui/recurring/RecurringScreen.kt:96`), not only
-  Transactions and Accounts.
-
-### A.4 Catalog rule wording
-
-§2 says every component has light and dark previews. In practice there is one light and one dark
-`@Preview` for the whole gallery (`catalog/ComponentCatalog.kt`). Reword the rule to match.
-
-### A.5 Missing from `ComponentCatalog.kt`
-
-- `FinoraSheet` (`sheet/FinoraSheet.kt:21`)
-- `RangeWheelsSheet` (`sheet/RangeWheelsSheet.kt:68`). The catalog shows only the internal
-  `RangeWheelsContent`.
-- `DonutChart`, `TrendBars`, `BalanceLine` (`chart/Charts.kt`)
-- `FinoraSnackbarHost` (OK to skip; it is the stateful wrapper, and the stateless `FinoraSnackbar`
-  is in the catalog)
+Done means: the issues listed in section 3 are closed, the boundary test bans the M3 components
+above in
+`ui/`, every new component is in `ComponentCatalog.kt` (light + dark), and the doc is updated.
 
 ---
 
-## B. Design-system usage in `ui/`
+## 1. Decisions (decided 2026-11-25)
 
-Clean today:
+| #  | Question                                                                                                                              | Decision                                                                                                                                     | Affects                 |
+|----|---------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|-------------------------|
+| D1 | Dialogs: the doc says "dialogs only for destructive confirmation", but many of the 16 `AlertDialog`s confirm non-destructive actions. | Keep dialogs for any confirm; relax the doc. One `FinoraAlert` with a `destructive` flag.                                                    | C1                      |
+| D2 | Divider colour: `outlineVariant @ 50%` (10 sites) or `hairline()` (doc rule, 5 sites).                                                | `hairline()` everywhere.                                                                                                                     | C2                      |
+| D3 | Date and time pickers: restyle M3 or build our own.                                                                                   | Our own pickers, in sheets. See D3 below.                                                                                                    | C9, #35 #48 #51 #61 #66 |
+| D4 | "All accounts" semantics: empty set = all (today) or explicit full set.                                                               | Explicit full set, so one account can be unticked (#60). Store the **excluded** accounts, so accounts created later are included by default. | #60 #75                 |
+| D5 | Speed dial: should Expense stay the highlighted (primary) item? (#30)                                                                 | Keep: Expense is the main job (doc §1.1). Close #30 as intended.                                                                             | #30                     |
+| D6 | Nav bar labels on inactive tabs (#44).                                                                                                | Small `labelSmall` under every icon; active pill unchanged.                                                                                  | `FinoraNavBar`          |
+| D7 | Connected card slices with 4dp inner corners (3 copies).                                                                              | Add to the design system as `GroupedCard` slices (`SliceShape(first, last)`).                                                                | C12                     |
+| D8 | Screen margin: 18dp or 20dp (both used).                                                                                              | 20dp as `FinoraSpacing.screen`.                                                                                                              | spacing tokens          |
+| D9 | Russian word for "tag".                                                                                                               | «Тег» everywhere, never «метка» (strings renamed 2026-11-25).                                                                                | `values-ru/strings.xml` |
 
-- No `Color(0x...)`.
-- No `androidx.compose.material.icons` imports.
-- Every snackbar goes through `FinoraSnackbarHost`.
-- Every `Brush.*Gradient` uses `grainyBackground`.
-- No `FilterChip`, `AssistChip`, `SegmentedButton`, `TabRow`, `NavigationBar` or
-  `FloatingActionButton`.
+### D3. Date and time pickers
 
-### B.1 Plain M3 components that have a Finora replacement (high confidence)
+Build our own pickers. The M3 `DatePicker`, `DateRangePicker` and `TimePicker` are no longer used in
+`ui/` (`DesignSystemBoundaryTest` bans them). Reasons: M3 shows one-letter weekday names in Russian
+(#48), its month navigation is weak, and its clock dial does not fit the app (#61).
 
-| Where                                                                 | Now                                                                                                      | Should be                                                                  |
-|-----------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------|
-| `ui/analytics/AnalyticsComponents.kt:246` (`PeriodSelector`)          | `ModalBottomSheet` + `ListItem` + `RadioButton`                                                          | `FinoraSheet` + `GroupedCard`/`ListRow`                                    |
-| `ui/analytics/AnalyticsComponents.kt:359` (`AccountSelector`)         | `ModalBottomSheet` + `ListItem` + `Checkbox` + `HorizontalDivider`                                       | the same; `ui/analytics/StatisticsHeader.kt:287-345` already does it right |
-| `ui/operations/TransactionFilterSheet.kt:382, 416`                    | `ListItem`                                                                                               | `ListRow`                                                                  |
-| `ui/analytics/AccountAnalyticsScreen.kt:68-167`                       | the whole screen: `Scaffold`, `TopAppBar`, `IconButton`, `Card(secondaryContainer)`, `HorizontalDivider` | `OrganizeTopBar`, `RoundIconButton`, `GroupedCard`, an archived banner     |
-| `ui/accounts/AccountDetailScreen.kt:121-135` (`AccountDetailLoading`) | `TopAppBar` + `IconButton`                                                                               | the same back button as the loaded screen (`RoundIconButton`, :176)        |
-| `ui/accounts/AccountComponents.kt:103` (`AccountsEmptyState`)         | `Button`                                                                                                 | `PrimaryButton`                                                            |
-| `ui/categories/CategoriesScreens.kt:357`                              | `Button` with error colors                                                                               | `PrimaryButton(destructive = true, fillWidth = false)`                     |
-| `ui/common/Pickers.kt:270`                                            | `tint = Color.White` on the swatch check mark                                                            | a theme token readable on all 28 palette colors                            |
+Three components in `designsystem/component/`, all shown inside `FinoraSheet` (no dialogs: choosing
+happens in sheets):
 
-`IconButton` → `RoundIconButton`:
+1. **`TimeWheel`: 24-hour time drum (Xiaomi style).**
+    - Two snapping wheels, hours 00-23 and minutes 00-59. No AM/PM, no clock dial.
+    - Built on the existing wheel in `RangeWheelsSheet` (snap, haptic tick per step, faded edges).
+      First extract the private `Wheel` (`sheet/RangeWheelsSheet.kt:233`) into a shared
+      `designsystem/component/input/Wheel.kt`.
+    - Replaces `TimeSelectDialog` (`ui/common/DateTimePickerDialog.kt:245-275`). It is the only time
+      picker in the app, so "all clocks" means this one component.
 
-- `ui/analytics/AnalyticsComponents.kt:214, 237`
-- `ui/categories/CategoriesScreens.kt:283, 292`
-- `ui/common/EntityPickers.kt:219`
-- `ui/operations/CategoryFilterSheet.kt:334`
-- `ui/tags/TagsScreen.kt:248, 360`
-- In TextField `trailingIcon` slots (lower priority): `ui/settings/SettingsScreen.kt:324`,
-  `ui/operations/FilterSheetComponents.kt:84`, `ui/operations/TransactionsFilters.kt:160`
+2. **`MonthWheels`: coarse period picker.** The existing `RangeWheelsSheet` (FROM / TO month +
+   year),
+   used for the Home and Statistics period.
+    - New: an **"Exact dates"** text action (RU: «Точные даты») switches the sheet to
+      `CalendarPicker`
+      in range mode, prefilled with the current range (first day of FROM to last day of TO).
 
-`OutlinedButton` (medium confidence; the design system has no secondary button yet):
+3. **`CalendarPicker`: our own calendar.** Used for every exact day or day range. Two modes:
+    - `CalendarMode.Single`: transaction date, account opening date, recurring start date.
+    - `CalendarMode.Range`: Transactions date filter, Statistics custom range, CSV export (one range
+      instead of the two separate From/To `DateField`s).
 
-- `ui/recurring/RecurringDetailScreen.kt:441`
-- `ui/data/RestoreDialogs.kt:258-261` (also uses a hand-made `BorderStroke` instead of `hairline()`)
+   ```
+    ‹     November 2026 ▾     ›
+   Mo Tu We Th Fr Sa Su
+                       1
+    2  3  4  5  6  7  8
+    9 [10 ━━━━━━━━━━ 14] 15
+   ```
 
-### B.2 Hand-made shapes, borders and cards
+    - **Header:** `AppIcons.Previous` / `AppIcons.Next` as `RoundIconButton`s step one month; a
+      horizontal swipe on the grid does the same. The month title with `AppIcons.Dropdown` opens the
+      month grid.
+    - **Month grid:** replaces the day grid in the same sheet. Year with Previous/Next arrows on
+      top,
+      12 months below in a 3 x 4 grid. Tapping a month returns to the day grid on that month.
+    - **Weekday row:** two-letter names from the locale (RU: Пн Вт Ср Чт Пт Сб Вс; EN: Mo Tu ...);
+      first day of week from the locale. Fixes #48.
+    - **Selection:** single mode: one tap selects. Range mode: first tap = start, second tap = end;
+      a
+      tap before the start restarts the range. Start/end days are mint fills (`primaryContainer` +
+      `finance.onMint`); days in between get a continuous `primary` tint band, visible in both
+      themes (fixes #51). Today has a `primary` ring.
+    - **Limits:** `minDate` / `maxDate`. Out-of-range days and months stay visible, dimmed to 38%,
+      not selectable. Transaction date: max = today. Recurring start: no max.
+    - **Footer:** `PrimaryButton` confirm; in range mode it shows the day count ("14 days"), like
+      the month-count chip in `RangeWheelsSheet`.
+    - Grid logic (weeks of a month, range state, limits) is pure Kotlin in `CalendarLogic.kt` with
+      unit tests, same pattern as `RangeWheelsLogic.kt`.
 
-- `RoundedCornerShape(50)` → `PillShape`:
-    - `ui/accounts/AccountComponents.kt:54`
-    - `ui/categories/CategoryComponents.kt:46`
-    - `ui/operations/CategoryFilterSheet.kt:359`
-- `CircleShape` on pill-shaped surfaces → `PillShape`:
-    - `ui/analytics/AnalyticsComponents.kt:209`
-    - `ui/operations/TransactionsFilters.kt:155, 168`
-    - `ui/operations/FilterSheetComponents.kt:89`
-    - `ui/settings/SettingsScreen.kt:332`
-- `BorderStroke` instead of `hairline()`: `ui/analytics/AnalyticsComponents.kt:333`. This is a
-  `primary @ 40%` outline on the active selector, but the soft-chip style has no outline.
-  `ui/common/Pickers.kt:228` is a 2dp selection ring, which is fine.
-- Hand-made cards (clip + `surfaceContainer` + hairline) → `GroupedCard`:
-    - `ui/analytics/HomeChartPager.kt:86-88`
-    - `ui/recurring/RecurringUi.kt:36-46` (`RecurringCard`; differs only in `color`, used with
-      `errorContainer` at `RecurringDetailScreen.kt:418` and `RecurringScreen.kt:178`).
-      `GroupedCard` may need a `color` parameter.
-    - `ui/recurring/RecurringDetailScreen.kt:210-214`
-    - `ui/data/RestoreDialogs.kt:86-90` (`RestoreCard`)
-    - `ui/accounts/AccountsScreen.kt:416-422` (20dp)
-- Connected card slices with small 4dp inner corners, implemented three times. This style is not in
-  the design system; decide whether to add it or drop it.
-    - `ui/categories/CategoryComponents.kt:17-36`
-    - `ui/operations/FilterSheetComponents.kt:34-41` (`filterGroupShape`)
-    - `ui/operations/TransactionsList.kt:176-216` (may be needed for paging)
-- Hand-made tinted icon circles instead of `RoundIcon` (medium/low):
-    - `ui/common/Pickers.kt:66-70` (`IconBadge`, 18%)
-    - `ui/operations/TagFilterSheet.kt:146`
-    - `ui/accounts/AccountComponents.kt:79-88`
-    - `ui/recurring/RecurringUi.kt:100`
-    - `ui/accounts/AccountsScreen.kt:319`
-    - Neutral discs: `ui/operations/EditFormComponents.kt:373`,
-      `ui/operations/CategoryFilterSheet.kt:256`, `ui/common/TransactionRow.kt:179`
-- Hand-made section titles instead of `SectionHeader` (medium; some are bigger on purpose):
-    - `ui/analytics/AnalyticsSections.kt:186`
-    - `ui/recurring/RecurringUi.kt:50`
-    - `ui/accounts/AccountsScreen.kt:249-252`
-    - `ui/analytics/StatisticsHeader.kt:365-372`
-    - `ui/analytics/HomeHeader.kt:160-166`
-    - `ui/operations/TransactionsList.kt:223` (`DayHeader`)
-    - `ui/settings/SettingsScreen.kt` (~120)
+4. **Date + time sheet (transaction editor):** `CalendarPicker` (single) on top, `TimeWheel` below,
+   one confirm button. Replaces `DateTimePickerDialog`.
 
-### B.3 Motion
+Icons: only existing `AppIcons` glyphs (`Previous`, `Next`, `Dropdown`, `Calendar`, `Time`).
 
-- Ad-hoc `tween`/`spring` instead of `FinoraMotion` (the doc says "do not invent ad-hoc durations"):
-    - `ui/analytics/AnalyticsSections.kt:158, 361-362`
-    - `ui/analytics/StatisticsTagRanking.kt:196`
-    - `ui/analytics/StatisticsTrendCard.kt:157`
-    - `ui/analytics/StatisticsHeader.kt:144`
-    - `ui/analytics/HomeChartPager.kt:227`
-    - `ui/operations/AmountKeypad.kt:161`
-    - `ui/operations/EditorShelf.kt:123-137` and `ui/operations/EditOverlay.kt:320-335`. These are
-      the same set of specs, duplicated; move them into `FinoraMotion`.
-    - `ui/accounts/AccountsScreen.kt:457-458` (default expand/shrink)
-    - `ui/navigation/NavTransitions.kt:21` (`tween(700)`; documented as intentional)
-- Reduce motion: every animation found has a fallback. `NavTransitions.kt` ignores the animator
-  scale, but it is a crossfade, which the doc allows.
-- Missing `pressScale` on tappable pills and tiles (only `DashboardScreen` uses it in `ui/`):
-    - `ui/analytics/HomeHeader.kt:~137`
-    - `ui/analytics/AnalyticsComponents.kt:~205, 324`
-    - `ui/analytics/AnalyticsSections.kt:451`
-    - `ui/tags/TagsScreen.kt:271`
-    - `ui/operations/EditFormComponents.kt:229, 283`
-    - `ui/common/Pickers.kt` (swatches)
-    - `ui/navigation/MoreSheet.kt:83`
-    - `ui/recurring/RecurringDetailScreen.kt:210`
-    - `ui/accounts/AccountsScreen.kt:416`
+Motion: month change slides horizontally, the month grid crossfades, both with a reduce-motion
+fallback (`snap()` / fade). Haptic tick on wheel steps and on range end selection.
 
-### B.4 Duplicate names
+Call sites to migrate (verified 2026-11-25):
 
-- `AmountText` is defined twice: `designsystem/component/display/AmountText.kt` and
-  `ui/analytics/AnalyticsComponents.kt:150` (`AmountText(cell: Cell?, ...)`, with no split/roll
-  behavior). Rename the second.
-- `AccountPill` is defined twice: `ui/accounts/AccountComponents.kt:46` (badge) and
-  `ui/operations/EditFormComponents.kt:223` (selector).
+- `SingleDateDialog` (`ui/common/DatePickerDialogs.kt`): `AccountEditScreen.kt:443`,
+  `RecurringFormComponents.kt:155`, `DateTimePickers.kt:70`.
+- `DateTimePickerDialog`: `DateTimePickers.kt:137` (transaction date + time).
+- `DateRangePickerDialog`: `StatisticsHeader.kt:281`, `AnalyticsComponents.kt:290`,
+  `TransactionsFilters.kt:418`.
+- CSV export: `TransactionFilterSheet.kt:245, 252` (two `DateField`s → one range).
+- After migration delete `DatePickerDialogs.kt`, `DateRangePickerDialog.kt`,
+  `DateTimePickerDialog.kt`.
 
-### B.5 Hand-made versions of existing components (medium)
-
-- Filter or selector chips that copy `FilterPill`. `FilterPill` has no trailing dropdown icon;
-  adding one would cover these:
-    - `ui/analytics/HomeHeader.kt:137-150`
-    - `ui/analytics/AnalyticsComponents.kt:324-340`
-    - `ui/tags/TagsScreen.kt:271-277`
-    - `ui/operations/EditFormComponents.kt:229-233, 283-286`
-    - `ui/analytics/AnalyticsSections.kt:451-466` (`CrumbChip`, the soft-chip style)
-- Soft-chip pills that bypass `FilterPill` (low): `ui/operations/CategoryFilterSheet.kt:356-362`
-  (`ScopePill`), `ui/data/RestoreDialogs.kt:~295` (`BackedUpChip`).
-- `ui/analytics/StatisticsHeader.kt:120-160`: a hand-built underlined tab strip that does the same
-  job as `SegmentedPill`.
-- Icon button with a label underneath: `ui/analytics/DashboardScreen.kt:225-260` (quick actions) and
-  `ui/accounts/AccountComponents.kt:145` (`AccountRoundAction`).
+Closes #35, #48, #51, #61, #66.
 
 ---
 
-## C. Candidates for new shared components
+## 2. Component work (DRY)
 
-| #    | Component                                                       | Copies                                                                                                                                                                                                                                                                                                                                                           | Notes                                                                                                                                                                                                                                                                                     |
-|------|-----------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| C.1  | **Confirm dialog** (`FinoraAlert`)                              | 16+ M3 `AlertDialog`s: `ui/accounts/AccountDetailScreen.kt:325, 363`; `ui/operations/TransactionEditScreen.kt:254, 284, 302`; `ui/operations/TransferForm.kt:258, 278, 301`; `ui/recurring/RecurringDetailScreen.kt:451, 464, 486, 507, 520`; `ui/tags/TagsScreen.kt:535`; `ui/categories/CategoriesScreens.kt:341`                                              | The styled version already exists as the private `RecurringAlert` (`ui/recurring/RecurringEditScreen.kt:490`): 28dp corners, `surfaceContainer`, `PrimaryButton` confirm, `TextButton(PillShape)` dismiss. Move it to `designsystem/component/`. Delete dialogs use `destructive = true`. |
-| C.2  | **`HairlineDivider(startInset)`**                               | 9: `ui/accounts/AccountsScreen.kt:232`, `ui/recurring/RecurringDetailScreen.kt:268, 347`, `ui/recurring/RecurringScreen.kt:234`, `ui/tags/TagsScreen.kt:217`, `ui/categories/CategoriesScreens.kt:196`, `ui/settings/SettingsScreen.kt:213`, `ui/data/DataContent.kt:167`, `ui/operations/TransactionsFilters.kt:143`, `ui/operations/EditFormComponents.kt:364` | 5 of them use `outlineVariant @ 50%` instead of `hairline()`.                                                                                                                                                                                                                             |
-| C.3  | **Empty state** (icon, title, body, actionLabel, onAction)      | 6: `ui/accounts/AccountComponents.kt:61`, `ui/operations/TransactionsList.kt:386`, `ui/recurring/RecurringScreen.kt:195`, `ui/tags/TagsScreen.kt:312` (+ `NoResults` :291), `ui/categories/CategoriesScreens.kt:221`, `ui/analytics/DashboardScreen.kt:351`                                                                                                      |                                                                                                                                                                                                                                                                                           |
-| C.4  | **Search field**                                                | 4: `ui/operations/TransactionsFilters.kt:150`, `ui/operations/FilterSheetComponents.kt:68`, `ui/tags/TagsScreen.kt:232`, `ui/settings/SettingsScreen.kt:314`                                                                                                                                                                                                     | Base it on `FilterSearchField`.                                                                                                                                                                                                                                                           |
-| C.5  | **Badge pill** (labelSmall in a `surfaceContainerHighest` pill) | 7: `ui/accounts/AccountComponents.kt:46`, `ui/categories/CategoryComponents.kt:40`, `ui/settings/SettingsScreen.kt:218`, `ui/common/EntityPickers.kt:122`, `ui/recurring/RecurringUi.kt:72`, `ui/analytics/AnalyticsSections.kt:222` (tinted), `ui/common/TransactionRow.kt:190-193`                                                                             |                                                                                                                                                                                                                                                                                           |
-| C.6  | **Currency picker sheet**                                       | 2: `ui/settings/SettingsScreen.kt:300-380`, `ui/accounts/AccountEditScreen.kt:396-420`                                                                                                                                                                                                                                                                           | Same search, filter and rows.                                                                                                                                                                                                                                                             |
-| C.7  | **Dialog frame** (28dp `surfaceContainer`)                      | 5: `ui/data/RestoreDialogs.kt:61-91`, `ui/common/DateRangePickerDialog.kt:122-125`, `ui/common/DateTimePickerDialog.kt:115-118, 242-245`, `ui/common/DatePickerDialogs.kt:55-57`                                                                                                                                                                                 | Could share a surface with C.1.                                                                                                                                                                                                                                                           |
-| C.8  | **Selectable row** (`ListRow` + check/radio)                    | ~6: `ui/operations/CategoryFilterSheet.kt:238-340`, `ui/operations/TagFilterSheet.kt:135`, `ui/operations/TransactionFilterSheet.kt:382-440`, `ui/categories/CategoriesScreens.kt:486`, `ui/operations/TransactionsFilters.kt:100, 427`, `ui/analytics/AnalyticsComponents.kt:255-394`                                                                           | `ui/analytics/StatisticsHeader.kt:316-345` already uses `ListRow`.                                                                                                                                                                                                                        |
-| C.9  | **Sheet header** (title + Done/Clear)                           | 3: `ui/operations/FilterSheetComponents.kt:45`, `ui/analytics/AnalyticsComponents.kt:359-370`, `ui/operations/TransactionsFilters.kt:133`                                                                                                                                                                                                                        | Other sheets add a title by hand: `ui/settings/SettingsScreen.kt:311, 389`, `ui/tags/TagsScreen.kt:442`.                                                                                                                                                                                  |
-| C.10 | **Status banner**                                               | 2: `ui/accounts/AccountDetailScreen.kt:220-235`, `ui/analytics/AccountAnalyticsScreen.kt:92`                                                                                                                                                                                                                                                                     |                                                                                                                                                                                                                                                                                           |
-| C.11 | **Tile card** (icon + label)                                    | 2: `ui/navigation/MoreSheet.kt:80-100`, `ui/recurring/RecurringDetailScreen.kt:205-225`                                                                                                                                                                                                                                                                          |                                                                                                                                                                                                                                                                                           |
-| C.12 | **Switch row**                                                  | 2: `ui/analytics/StatisticsHeader.kt:316-322`, `ui/operations/EditFormComponents.kt:689`                                                                                                                                                                                                                                                                         |                                                                                                                                                                                                                                                                                           |
-| C.13 | **Top bar outliers**                                            | `ui/operations/TransactionsScreen.kt:266` (larger on purpose), `ui/analytics/StatisticsHeader.kt:89`, `ui/accounts/AccountDetailScreen.kt:176`                                                                                                                                                                                                                   | `OrganizeTopBar` is shared and has 8 users.                                                                                                                                                                                                                                               |
+### 2.1 Fix existing components first (these are bugs)
 
-These are already single implementations, with nothing to do: `IconPicker`/`ColorPicker`
-(`ui/common/Pickers.kt`) and `AmountKeypad`.
+| Component                                                         | Problem (verified)                                                                                                                                                                                                                               | Fix                                                                                                                                                                                                                                                                                             | Issues             |
+|-------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------|
+| `FilterPill` (`designsystem/component/input/FilterPill.kt:51-53`) | `clip(PillShape)` + `clickable(indication)` sit on the outer 48dp box, so the ripple is a 48dp blob larger than the visible ~32dp pill. Active state also draws a `primary @ 40%` `BorderStroke`, which the doc's soft-chip style does not have. | Keep the 48dp `clickable(indication = null)` on the outer box and draw `Modifier.indication(interaction, ripple())` on the inner pill (same as `SegmentedPill.kt:91-98`). Drop the active border. Add optional `trailingIcon` (dropdown chevron) and `leadingIcon`. Fixed visual height (32dp). | #10, #11, #79, #80 |
+| `RoundIconButton` (`button/RoundIconButton.kt:37-43`)             | Same: ripple clipped to the 48dp circle, visual is 40dp.                                                                                                                                                                                         | Ripple on the inner 40dp circle.                                                                                                                                                                                                                                                                | #9 class           |
+| `SmallPill` (`ui/operations/EditFormComponents.kt:342-364`)       | Same: ripple on the 48dp box around a 32dp pill. Used for the +/- sign toggle.                                                                                                                                                                   | Replace with the fixed `FilterPill` or move into `designsystem/` as `SmallPill` with the inner-ripple fix.                                                                                                                                                                                      | #9                 |
+| `FinoraNavBar` (`navigation/FinoraNavBar.kt:103-120`)             | Label shown only on the active tab.                                                                                                                                                                                                              | Per D6.                                                                                                                                                                                                                                                                                         | #44                |
+| `GroupedCard`                                                     | No `color`; `RecurringCard` (`ui/recurring/RecurringUi.kt:36-46`) exists only to pass `errorContainer`.                                                                                                                                          | Add `color: Color = surfaceContainer`. Delete `RecurringCard`.                                                                                                                                                                                                                                  | -                  |
+| `RoundIcon`                                                       | Fixed 16% tint; ~10 hand-made circles exist for neutral or other alphas.                                                                                                                                                                         | Add `container: Color = tint.copy(alpha = 0.16f)` and `shape` (circle default, 12dp rounded square for account tiles).                                                                                                                                                                          | -                  |
+| `SegmentedPill`                                                   | Statistics uses a hand-built underline tab strip instead (`ui/analytics/StatisticsHeader.kt:111-175`, `Row` without `fillMaxWidth`, tabs not weighted).                                                                                          | Replace `StatsTabs` with `SegmentedPill` (4 equal segments), or give `StatsTabs` `fillMaxWidth` + `weight(1f)`. Recommend `SegmentedPill`: it also matches the Week/Month/Year control under it.                                                                                                | #42, #76, #40      |
+| `AmountText`                                                      | Fine. But the recurring list row renders the amount with plain `Text(AmountStyle)` (`ui/recurring/RecurringScreen.kt:271`), so cents are full size.                                                                                              | Use `AmountText(..., animate = false)` there.                                                                                                                                                                                                                                                   | #20                |
+| `FinoraSheet`                                                     | Uses `ModalBottomSheet` default motion, not `FinoraMotion.sheet` (doc §5).                                                                                                                                                                       | Pass the sheet spec, or reword the doc.                                                                                                                                                                                                                                                         | -                  |
+
+### 2.2 New shared components
+
+Ranked by copies removed. Every one goes in `designsystem/component/…`, takes `modifier`, reads
+colours
+only from the theme, and gets a catalog entry.
+
+| #   | Component (proposed signature)                                                                                                                    | Replaces (current sites)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | Issues                  |
+|-----|---------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------|
+| C1  | `FinoraAlert(title, text, confirmLabel, onConfirm, onDismiss, dismissLabel = cancel, destructive = false, modifier)` built on `FinoraDialogFrame` | 16 `AlertDialog`s, 14 of them with M3 defaults: `ui/accounts/AccountDetailScreen.kt:325, 363`; `ui/categories/CategoriesScreens.kt:341`; `ui/operations/TransactionEditScreen.kt:266, 296, 314`; `ui/operations/TransferForm.kt:272, 292, 315`; `ui/recurring/RecurringDetailScreen.kt:451, 464, 486, 507, 520`; `ui/tags/TagsScreen.kt:535`. Template: private `RecurringAlert` (`ui/recurring/RecurringEditScreen.kt:490`). Also removes the 17 copy-pasted `TextButton { Text(action_cancel) }`.                                                                                               | #19 needs it            |
+| C2  | `FinoraDivider(modifier, startInset = 0.dp)`                                                                                                      | ~16: `HorizontalDivider(outlineVariant@50%)` at `AccountDetailScreen.kt:311`, `AccountsScreen.kt:233`, `CategoriesScreens.kt:196`, `DataContent.kt:169`, `RestoreDialogs.kt:331`, `RecurringDetailScreen.kt:268, 347`, `RecurringScreen.kt:234`, `SettingsScreen.kt:214`, `TagsScreen.kt:217`; plain `HorizontalDivider()` at `AccountAnalyticsScreen.kt:129, 159, 167`, `AnalyticsComponents.kt:410`; hand-made hairlines `TransactionsFilters.kt:144` and `AccountsScreen.kt:232` (both private `RowDivider`), `EditFormComponents.kt:437`, `TransactionsList.kt:367`, `StatisticsTags.kt:304`. | -                       |
+| C3  | `FinoraBadge(text, modifier, color = onSurfaceVariant, container = surfaceContainerHighest, icon = null)` + `tinted(color)` variant               | ~9 pill badges with 4+ different paddings: `AccountComponents.kt:49` (`AccountPill`), `CategoryComponents.kt:40`, `EntityPickers.kt:121`, `TransactionRow.kt:187` (`TagChip`, name also clashes with `TagComponents.kt:48`), `SettingsScreen.kt:218`, `RecurringUi.kt:74`, `AnalyticsSections.kt:230`, "Restore" pills `AccountsScreen.kt:386`, `RestoreDialogs.kt:284`                                                                                                                                                                                                                           | -                       |
+| C4  | `SelectableRow(title, selected, onClick, control = Check/Radio/TriState/None, icon, subtitle, enabled, modifier)` on top of `ListRow`             | ~15: `Checkbox(onCheckedChange = null)` at `AnalyticsComponents.kt:408, 420`, `StatisticsHeader.kt:353, 361`, `CategoryFilterSheet.kt:254, 307`, `TagFilterSheet.kt:179`, `TransactionFilterSheet.kt:389, 428 (TriState), 430`; `RadioButton(onClick = null)` at `AnalyticsComponents.kt:276`, `CategoriesScreens.kt:501`, `TransactionsFilters.kt:101, 434`; `ListItem` at `AnalyticsComponents.kt:270, 399, 412`, `TransactionFilterSheet.kt:387, 421`. A disabled row must still accept a tap that explains why (#45).                                                                         | #45, #49, #60, #75      |
+| C5  | `SheetHeader(title, trailing = null)` (title with `heading()` + optional Done/Clear)                                                              | `FilterSheetComponents.kt:45`, `TransactionsFilters.kt:132`, `AnalyticsComponents.kt:381-396`, bare titles in `SettingsScreen.kt:300-311, 389`, `TagsScreen.kt:442`. Trailing slot keeps a fixed size whether or not "Clear" shows.                                                                                                                                                                                                                                                                                                                                                               | #47                     |
+| C6  | `SearchField(query, onQueryChange, placeholder, modifier)` (pill, `surfaceContainer`, hairline, search icon, clear button as `RoundIconButton`)   | `TransactionsFilters.kt:155`, `FilterSheetComponents.kt:71` (`FilterSearchField`, also used by `TagComponents.kt:129`), `TagsScreen.kt:239` (own `TextFieldDefaults.colors` at :254), `SettingsScreen.kt:314`                                                                                                                                                                                                                                                                                                                                                                                     | #62                     |
+| C7  | `EmptyState(icon, title, body, actionLabel = null, onAction = null, modifier)`                                                                    | `AccountComponents.kt:62` (also uses plain `Button` :108), `CategoriesScreens.kt:221`, `TransactionsList.kt:390`, `RecurringScreen.kt:195`, `TagsScreen.kt:291, 312`, `DashboardScreen.kt:351`                                                                                                                                                                                                                                                                                                                                                                                                    | #67 (empty tag list)    |
+| C8  | `StatusBanner(text, tone = Info/Warning/Error, icon, action = null, modifier)`                                                                    | `AccountDetailScreen.kt:220-235`, `AccountAnalyticsScreen.kt:92` (`Card`), `RecurringScreen.kt:177`, `RecurringDetailScreen.kt:412`                                                                                                                                                                                                                                                                                                                                                                                                                                                               | -                       |
+| C9  | `TimeWheel`, `CalendarPicker(mode = Single/Range)`, `MonthWheels` (existing `RangeWheelsSheet` + "Exact dates" switch), shared `Wheel`. See D3.   | `DatePickerDialogs.kt`, `DateRangePickerDialog.kt`, `DateTimePickerDialog.kt`, `DateTimePickers.kt:42-75`, CSV From/To fields                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | #35, #48, #51, #61, #66 |
+| C10 | `CurrencyPickerSheet(selected, onSelect)` with a "most used" section                                                                              | `SettingsScreen.kt:300` and `AccountEditScreen.kt:393`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | #70 later               |
+| C11 | `FinoraDialogFrame(content)` (28dp, `surfaceContainer`, hairline)                                                                                 | `RestoreDialogs.kt:61-91`, `CategoriesScreens.kt:559`, and the date dialogs (gone after C9)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | -                       |
+| C12 | `GroupedCard` slices: `sliceShape(index, count)`                                                                                                  | `CategoryComponents.kt:19-35`, `FilterSheetComponents.kt:37-41`, `TransactionsList.kt:175-190`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | -                       |
+| C13 | `TopBar(title, onBack, actions)` (extend `OrganizeTopBar`)                                                                                        | `TopAppBar` + `IconButton` at `AccountDetailScreen.kt:121-135`, `AccountAnalyticsScreen.kt:68-75`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | #64                     |
+| C14 | `TextAction(label, onClick)` (pill-shaped `TextButton`, `primary` text)                                                                           | ~12 non-dialog `TextButton`s: `DashboardScreen.kt:392`, `AccountDetailScreen.kt:235, 284`, `AccountAnalyticsScreen.kt:177`, `AnalyticsComponents.kt:396`, `CategoriesScreens.kt:416`, `ExpenseIncomeDetails.kt:73`, `FilterSheetComponents.kt:56`, `TransactionFilterSheet.kt:261, 292, 367`, `EditFormComponents.kt:725`, `RecurringUi.kt:67`                                                                                                                                                                                                                                                    | -                       |
+| C15 | `SecondaryButton` (outlined pill with `hairline()`)                                                                                               | `OutlinedButton` at `RecurringDetailScreen.kt:441`, `RestoreDialogs.kt:258`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | -                       |
+| C16 | `ActionTile(icon, label, onClick)`                                                                                                                | `MoreSheet.kt:82`, `RecurringDetailScreen.kt:203` (different radii today)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | -                       |
+| C17 | `SwitchRow(title, checked, onCheckedChange, subtitle)`                                                                                            | `StatisticsHeader.kt:342`, `EditFormComponents.kt:772`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | -                       |
+
+Not worth a component (checked): `Text` style + colour combos (most common pair repeats only 7
+times), text
+field / checkbox / switch `colors =` blocks (none are repeated; they use theme defaults). Add
+`FinoraSpacing`
+tokens instead (`screen` 20, `card` 16, `row` 14) after D8.
+
+### 2.3 Press feedback everywhere
+
+`pressScale` is used in `ui/` only at `DashboardScreen.kt:267`. Once C3/C4/C14/C16 and the fixed
+`FilterPill` are in, most tappable chips get it for free. The remaining hand-made `clickable`s to
+move onto a
+component (or add `pressScale`): `HomeHeader.kt:148, 214`, `AnalyticsComponents.kt:231, 341`,
+`AnalyticsSections.kt:211, 282, 466`, `StatisticsHeader.kt:221`, `StatisticsTagRanking.kt:194`,
+`StatisticsTags.kt:279`, `TagsScreen.kt:273`, `EditFormComponents.kt:305, 349, 386, 579`,
+`Pickers.kt:138, 237, 268`,
+`MoreSheet.kt:88`, `RecurringDetailScreen.kt:210, 394`, `RecurringScreen.kt:316`,
+`AccountsScreen.kt:312, 381, 424`,
+`TransactionRow.kt:94` (high traffic), `CategoryFilterSheet.kt:249, 300`, `TagFilterSheet.kt:141`,
+`DetailsAmountHeader.kt:66`, `TagComponents.kt:70`.
+
+---
+
+## 3. Open issues mapped to work
+
+Grouped by shared cause. "C#" refers to section 2.2.
+
+### 3.1 Filters (Transactions, Statistics, CSV export)
+
+| #      | Problem (verified in code unless marked)                                                                                                                                                            | Fix                                                                                                                                             |
+|--------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------|
+| 79, 80 | Three chip recipes in one row: `FilterPill`, custom `AccountSelector` (`AnalyticsComponents.kt:317-352`, 36dp min height, `BorderStroke`), Clear-all pill. "Все" is taller and wider than the rest. | All chips are `FilterPill` with fixed height; accounts chip first with a dropdown `trailingIcon`. `AccountSelector` sheet → `FinoraSheet` + C4. |
+| 10, 11 | Ripple larger than the pill.                                                                                                                                                                        | `FilterPill` fix (2.1).                                                                                                                         |
+| 46     | "Применить фильтры" in the amount sheet: with mixed currencies `onApply` forces `amount = null` (`TransactionFilterSheet.kt:297-300`), so nothing changes.                                          | Disable the "Сумма" pill and section when `scopeCurrency == null`; a hint under the row explains why (same as #45).                             |
+| 45     | Disabled sort options (`TransactionsFilters.kt:88-131`, alpha .38) give no feedback on tap.                                                                                                         | C4 `enabled = false` shows the reason as a hint under the row (decided; no snackbar).                                                           |
+| 47     | Category sheet jumps on first selection: header gains a "Clear" button and tabs gain a "· N" suffix (`CategoryFilterSheet.kt:119-144`, `FilterSheetComponents.kt:45-59`). Unverified on device.     | C5 with a fixed trailing slot; tab label width constant.                                                                                        |
+| 49     | Child category rows look disabled (`CategoryFilterSheet.kt:277-330`: darker surface, smaller icon, no affordance).                                                                                  | C4 + C12 child rows at full contrast with an indent line.                                                                                       |
+| 62     | Tag search is a raw M3 `TextField`.                                                                                                                                                                 | C6.                                                                                                                                             |
+| 67     | CSV export "Теги" section renders a label with an empty chip row (`TransactionFilterSheet.kt:227-240`). Whether the tag list is empty or not loaded is unverified (`CsvExportViewModel.kt:66-73`).  | Check the tag flow; show C7 inline when there are no tags.                                                                                      |
+| 77     | Sort glyph (`AppIcons.kt:91`, Material `Sort`).                                                                                                                                                     | Swap glyph in `AppIcons` (one place; also used in `TagsScreen.kt:281, 376`).                                                                    |
+| 35     | Transactions date filter uses presets + M3 range dialog; Home/Statistics use `RangeWheelsSheet`. Note: the screenshot shows the date+time dialog.                                                   | One range flow (C9).                                                                                                                            |
+
+### 3.2 Statistics
+
+| #      | Problem                                                                                                                                                                    | Fix                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+|--------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 42, 76 | Top tabs are a content-sized `Row` (`StatisticsHeader.kt:116-124`); the Week/Month/Year control below is full width. #42 and #76 are the same issue.                       | `SegmentedPill` or weighted tabs (2.1).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| 40     | Page feels off: tabs vs segmented control mismatch, chart card, category list.                                                                                             | Mostly solved by #42/#76; re-check after.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| 60     | "Все счета" clears the selection (empty = all), so you cannot exclude one account (`StatisticsHeader.kt:349-355`, `AnalyticsComponents.kt:407`).                           | D4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 75     | "Все счета" row has an empty 36dp `Box` as icon (`StatisticsHeader.kt:351`).                                                                                               | `RoundIcon(AppIcons.Account)` via C4.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 55     | "Все > Health" breadcrumb and "Напрямую в «Health»" row (`AnalyticsSections.kt:82`, `CrumbChip` :466) are confusing.                                                       | Redesign approved 2026-11-25; mockup `docs/mockups/category-drilldown.html` (B, C). (1) `CrumbChip` breadcrumb → a «‹ Все категории» back pill (at depth > 1 it names the parent) plus a category header: icon, name, share of all expenses, operation count, readable `AmountText` total. (2) The direct row is titled «Без подкатегории» with subtitle «N операций · прямо в %1$s» and the category's own muted icon instead of the dashed one; the category name stays out of the title so it never truncates. (3) Subcategories with zero in the period fold into one row «Ещё N без расходов». (4) `ListRow` titles wrap to 2 lines instead of ellipsis. Open: when everything is direct, show an explanation + «Показать операции» (C) or open the transactions without drilling. |
+| 22     | "No tag" is shown as a breakdown row (`StatisticsTags.kt:404-420`).                                                                                                        | Decided: hide it completely (drop the `id == null` line in `tagBreakdown`). Shares are not recomputed and need not add up to 100%: a transaction can carry several tags, so the tag view is approximate.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 56     | Under a category drill, "By tag" shows every tag of the category's transactions, not only the selected tag. Unverified whether this is a bug or intended.                  | Decided: in an opened category the by-tag section lists all tags of that category's transactions, titled "Tags in this category" (RU «Теги в этой категории»). Category → tag already opens the filtered transaction list, so nothing else changes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 64     | Account statistics screen (`AccountAnalyticsScreen.kt:68-171`) is all plain M3: `Scaffold`, `TopAppBar`, `IconButton`, `Card`, `HorizontalDivider`, flat label/value list. | Rebuild with C13, C8, `GroupedCard` + `ListRow` + `AmountText`, `SectionHeader`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| 44     | Nav icons without labels.                                                                                                                                                  | D6.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+
+### 3.3 Editors (transaction, transfer, recurring, account)
+
+| #              | Problem                                                                                                                                                                        | Fix                                                         |
+|----------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|-------------------------------------------------------------|
+| 9              | Ripple on the +/- sign pill larger than the pill (`EditFormComponents.kt:342-364`, used at `AccountEditScreen.kt:317`).                                                        | `SmallPill` fix (2.1).                                      |
+| 36             | Kind ("Доход") shown twice: tab pill and header label (`DetailsAmountHeader.kt:51`, `EditOverlay.kt:216`).                                                                     | Remove the header label; keep the tab (decided).            |
+| 37             | New recurring schedule form does not look like the transaction editor (own `FormKindTabs`, own header: `RecurringFormComponents.kt:42-48`, `RecurringEditScreen.kt:165, 178`). | Reuse the transaction editor's kind tabs and header shell.  |
+| 31             | Transfer shows the first registry currency (AED) when no account is picked (`TransferForm.kt:78-79`, `CurrencyRegistry.all.first()`).                                          | Logic: fall back to the default display currency (decided). |
+| 34             | With one account it is not preselected (`TransactionRepository.kt:142` `latestAccountId()` is null with no transactions).                                                      | Logic: fall back to the only active account.                |
+| 30             | Expense is highlighted in the speed dial (`TransactionsScreen.kt:126`, `primary = true`).                                                                                      | Intended (D5). Close the issue.                             |
+| 61, 48, 51, 66 | Stock M3 date/time pickers.                                                                                                                                                    | C9.                                                         |
+| 19             | No confirm before discarding unsaved changes on swipe down.                                                                                                                    | Feature; uses C1.                                           |
+| 20             | Recurring list amount without small cents (`RecurringScreen.kt:271`).                                                                                                          | `AmountText` (2.1).                                         |
+
+### 3.4 Not in this overhaul
+
+New features (#12, #13, #14, #21/#43, #23, #26, #41, #50, #54, #68, #69, #70, #71, #72), performance
+(#16,
+#25), chores (#17, #73, #74) and docs (#39, #82). #70 gets easier after C10, #19 after C1.
+
+---
+
+## 4. Design-system doc and test fixes
+
+Still open from the previous audit (all re-checked 2026-11-25):
+
+- **Missing from the doc:** `DetailsSheet` / `SheetScrim` (`sheet/DetailsSheet.kt:54, 133`);
+  `FinoraSnackbar` in the §2 `display/` row; `TrendBars`, `BalanceLine`
+  (`chart/Charts.kt:160, 217`);
+  `FinoraShapes` (`theme/Shape.kt:14`); `KeypadNumStyle`, `AmountStyle` (`theme/Type.kt:72, 75`);
+  `shellSnackbarBottom` = 144dp with a FAB bound (`ui/navigation/ShellFab.kt:33`); all new
+  components
+  from section 2.
+- **Wrong in the doc:**
+    - §7 "the amount display is a polite live region": only `EditFormComponents.kt:226` has one.
+      Reword.
+    - §5 "sheets use `FinoraMotion.sheet`": only `EditorShelf.kt:102` does. Fix `FinoraSheet` or
+      reword.
+    - §2 "enforced by `DesignSystemBoundaryTest`": the test checks imports, `Color(0x` and old dirs
+      only. **Extend it** to fail on the M3 components banned in section 0 (allow-list
+      `designsystem/`).
+    - §3 "fixed Obsidian schemes": `Theme.kt:32-34` still has a dynamic-colour branch. Remove it or
+      document it.
+    - §2/§1.6 "every component has light and dark previews": it is one gallery preview per theme
+      (`ComponentCatalog.kt:389, 393`). Reword.
+- **§4 table rows:** `DonutChart` full signature (`Charts.kt:53`); `AddFab` `onToggle`, `label`;
+  `WaveChart` `label`, `live` (`WaveChart.kt:117, 122`); `AmountText` `modifier`; `BindShellFab` is
+  also
+  used by Recurring (`RecurringScreen.kt:96`).
+- **Catalog:** add `FinoraSheet`, `RangeWheelsSheet`, `DonutChart`, `TrendBars`, `BalanceLine`.
+
+Fixed since 2026-11-21: swatch check mark uses `finance.inkOn` (`Pickers.kt:284`); Settings section
+titles
+use `SectionHeader`.
+
+Other leftovers:
+
+- `ModalBottomSheet` bypassing `FinoraSheet`: `AnalyticsComponents.kt:259` (`PeriodSelector`),
+  `:381`
+  (`AccountSelector`).
+- Plain `Button`: `AccountComponents.kt:108` → `PrimaryButton`; `CategoriesScreens.kt:357` →
+  `PrimaryButton(destructive = true, fillWidth = false)`.
+- `IconButton` → `RoundIconButton`: `AnalyticsComponents.kt:223, 250`,
+  `CategoriesScreens.kt:283, 292`,
+  `EntityPickers.kt:219`, `CategoryFilterSheet.kt:334`, `TagsScreen.kt:248, 360`; trailing-icon
+  slots go
+  away with C6.
+- `RoundedCornerShape(50)` / `CircleShape` on pills → `PillShape`: `AccountComponents.kt:55`,
+  `CategoryComponents.kt:46`, `CategoryFilterSheet.kt:359`, `AnalyticsComponents.kt:218`,
+  `TransactionsFilters.kt:162, 175`, `FilterSheetComponents.kt:89`, `SettingsScreen.kt:332`.
+- Hand-made cards → `GroupedCard`: `HomeChartPager.kt:88`, `RecurringDetailScreen.kt:210`,
+  `RestoreDialogs.kt:83` (`RestoreCard`), `AccountsScreen.kt:416`, `AccountDetailScreen.kt:392`,
+  `AccountComponents.kt:72`.
+- Hand-made section titles → `SectionHeader`: `AnalyticsSections.kt:187`, `RecurringUi.kt:50`,
+  `HomeHeader.kt:175`, `TransactionsList.kt:223` (`DayHeader`; keep if smaller on purpose).
+- Duplicate names: `AmountText` in `AnalyticsComponents.kt:158` → rename `CellAmount`; `AccountPill`
+  in
+  `AccountComponents.kt:49` (becomes C3) vs `EditFormComponents.kt:294` (rename
+  `AccountSelectorPill`);
+  `RowDivider` ×2 and `TagChip` ×2 disappear with C2/C3.
+- Motion: move the duplicated editor specs (`EditorShelf.kt:123-137`, `EditOverlay.kt:330-350`) into
+  `FinoraMotion`; replace ad-hoc `tween`/`spring` at `AnalyticsSections.kt:159, 371`,
+  `StatisticsTagRanking.kt:237`, `StatisticsTrendCard.kt:158`, `StatisticsHeader.kt:154`,
+  `HomeChartPager.kt:228`, `AmountKeypad.kt:303`, `AccountsScreen.kt:457`. All already have a
+  reduce-motion fallback.
+
+---
+
+## 5. Order of work
+
+Each phase is one PR: implement (Sonnet), review against this doc and `ui-design-system.md` (Opus),
+unit
+tests + `DesignSystemBoundaryTest` green, light/dark previews checked.
+
+1. **Foundation fixes** (2.1): `FilterPill`, `RoundIconButton`, `SmallPill` ripple;
+   `GroupedCard.color`,
+   `RoundIcon.container/shape`; spacing tokens. Closes #9, #10, #11, #20.
+2. **Basic components**: C1 `FinoraAlert` + C11 frame, C2 `FinoraDivider`, C3 `FinoraBadge`,
+   C14 `TextAction`, C15 `SecondaryButton`. Migrate every call site. Extend the boundary test to ban
+   `AlertDialog`, `HorizontalDivider`, `OutlinedButton`, `Button(`.
+3. **Lists and sheets**: C4 `SelectableRow`, C5 `SheetHeader`, C6 `SearchField`, C7 `EmptyState`,
+   C12 slices; move `PeriodSelector`/`AccountSelector` to `FinoraSheet`. Ban `ListItem`,
+   `ModalBottomSheet`, `Checkbox`/`RadioButton` outside `designsystem/`. Closes #45, #47, #49, #62,
+   #67, #75.
+4. **Filters redesign**: one chip row, accounts chip first, D4 all-accounts, amount filter guard.
+   Closes #46, #60, #77, #79, #80.
+5. **Statistics**: tabs, account statistics screen (C8, C13), nav labels, No-tag logic, drill-down
+   (mockup approved). Closes #22, #40, #42, #44, #55, #56, #64, #76.
+6. **Date and time** (C9): own calendar and time wheel; one range flow everywhere. Closes #35, #48,
+   #51, #61, #66. Ban `DatePicker`, `TimePicker` in `ui/`.
+7. **Editors**: #31, #34, #36, #37, then #19 on top of C1. Close #30 (D5).
+8. **Doc sync** (section 4) and catalog entries. Closes #24.
+
+---
+
+## 6. Still open (resolve while writing the plan and spec)
+
+- **#55, all expenses directly in the category:** show screen C of the mockup (an explanation and
+  «Показать операции») or open the transactions without drilling in.
+- **#47:** the cause (header and tab label width change with the selection count) is read from the
+  code; confirm on a device.
+- **#67:** find out whether the CSV export tag list is empty or not loaded
+  (`CsvExportViewModel.kt:66-73`).
+- **Order of phases:** section 5 is a proposal. Phases 1-3 (components) block the rest; 4-7 can be
+  reordered.

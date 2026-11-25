@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <title>Finora · #55 Category drill-down mockup</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+          rel="stylesheet">
+    <style>
+        :root {
+          --bg: #121314; --c-low: #1B1C1D; --c: #1F2021; --c-high: #292A2B; --c-highest: #343536;
+          --on: #E3E2E3; --on-var: #BACBBE; --outline: #849589; --primary: #6DFFBA; --mint: #00E599;
+          --on-mint: #003822; --expense: #FFB4AB; --hair: rgba(255,255,255,.08);
+          --health: #E5735F; --pharm: #F2A65A; --doctor: #7AA2F7; --dent: #B48EF0;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: #0A0A0B; color: var(--on); font-family: Manrope, system-ui, sans-serif; padding: 32px 24px 64px; }
+        h1 { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+        .lead { color: var(--on-var); max-width: 980px; line-height: 1.5; margin-bottom: 28px; font-size: 15px; }
+        .row { display: flex; gap: 28px; flex-wrap: wrap; align-items: flex-start; }
+        .col { width: 340px; }
+        .tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+        .tag.now { background: #3F1D1B; color: var(--expense); }
+        .tag.new { background: rgba(109,255,186,.12); color: var(--primary); }
+        .caption { font-size: 15px; font-weight: 700; margin-bottom: 12px; }
+        .phone { background: var(--bg); border: 1px solid var(--hair); border-radius: 32px; padding: 22px 18px 26px; }
+        .notes { margin-top: 14px; font-size: 13.5px; line-height: 1.5; color: var(--on-var); }
+        .notes li { margin: 0 0 6px 18px; }
+        .notes b { color: var(--on); }
+        .bad { outline: 2px dashed #FF7A6B; outline-offset: 3px; border-radius: 12px; }
+
+        .sec { display: flex; justify-content: space-between; align-items: baseline; margin: 4px 2px 14px; }
+        .sec h2 { font-size: 17px; font-weight: 700; }
+        .link { color: var(--primary); font-size: 14px; font-weight: 600; }
+        .crumbs { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+        .chip { padding: 7px 12px; border-radius: 99px; background: var(--c); font-size: 14px; color: var(--on-var); }
+        .chip.on { background: rgba(109,255,186,.12); color: var(--primary); }
+        .sub-total-dark { font-family: 'Space Grotesk'; font-size: 22px; font-weight: 600; color: #1B1C1D; margin: 4px 2px 10px; }
+        .bar { height: 10px; border-radius: 99px; display: flex; gap: 3px; overflow: hidden; margin-bottom: 14px; }
+        .bar span { display: block; height: 100%; border-radius: 99px; }
+        .card { background: var(--c); border: 1px solid var(--hair); border-radius: 22px; overflow: hidden; }
+        .li { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+        .li + .li { border-top: 1px solid var(--hair); }
+        .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 17px; font-weight: 700; }
+        .ic.dash { border: 2px dashed var(--outline); color: var(--on-var); }
+        .t { flex: 1; min-width: 0; }
+        .t .n { font-size: 15.5px; font-weight: 600; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+        .t .s { font-size: 13px; color: var(--on-var); margin-top: 2px; }
+        .amt { text-align: right; }
+        .amt .v { font-family: 'Space Grotesk'; font-weight: 600; font-size: 15.5px; }
+        .amt .v small { opacity: .7; font-size: 60%; }
+        .pct { display: inline-block; margin-top: 4px; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: var(--c-highest); color: var(--on-var); }
+        .muted { opacity: .55; }
+        .chev { color: var(--on-var); font-size: 18px; margin-left: 4px; }
+
+        /* proposed header */
+        .back { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px 7px 9px; border-radius: 99px; background: var(--c); border: 1px solid var(--hair); font-size: 13.5px; color: var(--on-var); margin-bottom: 12px; }
+        .head { display: flex; align-items: center; gap: 12px; margin: 0 2px 12px; }
+        .head .ic { width: 44px; height: 44px; }
+        .head .n { font-size: 18px; font-weight: 700; }
+        .head .s { font-size: 13px; color: var(--on-var); margin-top: 2px; }
+        .head .v { margin-left: auto; font-family: 'Space Grotesk'; font-size: 20px; font-weight: 600; text-align: right; }
+        .head .v small { opacity: .7; font-size: 60%; }
+        .group { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--on-var); margin: 16px 4px 8px; }
+        .more { display: flex; justify-content: space-between; align-items: center; padding: 13px 16px; color: var(--on-var); font-size: 14px; }
+        .empty { padding: 18px 16px; display: flex; gap: 12px; align-items: flex-start; }
+        .empty p { font-size: 14px; line-height: 1.45; color: var(--on-var); }
+        .empty p b { color: var(--on); }
+        .btn { display: block; text-align: center; margin-top: 12px; padding: 13px; border-radius: 99px; background: var(--mint); color: var(--on-mint); font-weight: 700; font-size: 14.5px; box-shadow: 0 0 18px rgba(0,229,153,.35); }
+
+        .legend { margin-top: 40px; max-width: 1080px; background: var(--c-low); border: 1px solid var(--hair); border-radius: 22px; padding: 20px 22px; font-size: 14px; line-height: 1.55; color: var(--on-var); }
+        .legend h3 { color: var(--on); font-size: 16px; margin-bottom: 8px; }
+        .legend li { margin: 0 0 6px 18px; }
+        .legend b { color: var(--on); }
+    </style>
+</head>
+<body>
+
+<h1>#55 · Раскрытие категории на «Статистике»</h1>
+<p class="lead">
+    Что происходит сейчас: на главном списке «Категории» есть строка <b>Health · 3 подкатегории
+    ›</b>. Нажатие
+    на неё «проваливается» внутрь Health и показывает, как расходы Health делятся между её
+    подкатегориями.
+    Расходы, записанные прямо на Health (без подкатегории), показаны отдельной строкой «Напрямую в
+    «Health»».
+    Если в периоде все расходы сделаны прямо на Health, внутри остаётся только эта строка, и экран
+    выглядит как
+    бессмыслица: «Все › Health», невидимая сумма и одна строка на 100%.
+</p>
+
+<div class="row">
+
+    <!-- A: current -->
+    <div class="col">
+        <span class="tag now">Сейчас</span>
+        <div class="caption">A. Health открыта, все расходы прямо на Health</div>
+        <div class="phone">
+            <div class="sec"><h2>Категории</h2><span class="link">Показать операции</span></div>
+            <div class="crumbs bad"><span class="chip">Все</span><span class="chev">›</span><span
+                    class="chip on">Health</span></div>
+            <div class="sub-total-dark bad">5787.00 zł</div>
+            <div class="bar"><span style="flex:1;background:#7f8a83"></span></div>
+            <div class="card bad">
+                <div class="li">
+                    <div class="ic dash">+</div>
+                    <div class="t">
+                        <div class="n">Напрямую в «Health»</div>
+                        <div class="s">1 операция</div>
+                    </div>
+                    <div class="amt">
+                        <div class="v">5787<small>.00</small> zł</div>
+                        <span class="pct">100%</span></div>
+                </div>
+            </div>
+        </div>
+        <ul class="notes">
+            <li><b>«Все › Health»</b> выглядит как фильтр, а не как «назад». Неясно, что «Все»
+                вернёт к списку.
+            </li>
+            <li>Сумма Health тёмная на тёмном (почти не видна).</li>
+            <li><b>«Напрямую в»</b> непонятно: что значит «напрямую»? Пунктирная иконка выглядит как
+                пустое место.
+            </li>
+            <li>Три подкатегории есть, но их не видно: у них 0 за период, и они просто пропали.</li>
+        </ul>
+    </div>
+
+    <!-- B: proposed with subcategories -->
+    <div class="col">
+        <span class="tag new">Предложение</span>
+        <div class="caption">B. Health открыта, расходы разделены</div>
+        <div class="phone">
+            <div class="sec"><h2>Категории</h2><span class="link">Показать операции</span></div>
+            <div class="back">‹ Все категории</div>
+            <div class="head">
+                <div class="ic" style="background:rgba(229,115,95,.16);color:var(--health)">✚</div>
+                <div>
+                    <div class="n">Health</div>
+                    <div class="s">62% расходов · 9 операций</div>
+                </div>
+                <div class="v">5787<small>.00</small> zł</div>
+            </div>
+            <div class="bar">
+                <span style="flex:46;background:var(--pharm)"></span>
+                <span style="flex:31;background:var(--doctor)"></span>
+                <span style="flex:23;background:var(--health);opacity:.55"></span>
+            </div>
+            <div class="card">
+                <div class="li">
+                    <div class="ic" style="background:rgba(242,166,90,.16);color:var(--pharm)">℞
+                    </div>
+                    <div class="t">
+                        <div class="n">Аптека</div>
+                        <div class="s">5 операций</div>
+                    </div>
+                    <div class="amt">
+                        <div class="v">2662<small>.00</small> zł</div>
+                        <span class="pct">46%</span></div>
+                </div>
+                <div class="li">
+                    <div class="ic" style="background:rgba(122,162,247,.16);color:var(--doctor)">⚕
+                    </div>
+                    <div class="t">
+                        <div class="n">Врач</div>
+                        <div class="s">2 операции</div>
+                    </div>
+                    <div class="amt">
+                        <div class="v">1794<small>.00</small> zł</div>
+                        <span class="pct">31%</span></div>
+                </div>
+                <div class="li">
+                    <div class="ic" style="background:rgba(229,115,95,.10);color:var(--health)">✚
+                    </div>
+                    <div class="t">
+                        <div class="n">Без подкатегории</div>
+                        <div class="s">2 операции · прямо в Health</div>
+                    </div>
+                    <div class="amt">
+                        <div class="v">1331<small>.00</small> zł</div>
+                        <span class="pct">23%</span></div>
+                </div>
+            </div>
+            <div class="card" style="margin-top:10px">
+                <div class="more"><span>Ещё 1 подкатегория без расходов</span><span
+                        class="chev">⌄</span></div>
+            </div>
+        </div>
+        <ul class="notes">
+            <li><b>«‹ Все категории»</b> — явная кнопка «назад» вместо хлебных крошек.</li>
+            <li>Шапка: иконка, название, доля от всех расходов, сумма. Сумма читаемая.</li>
+            <li><b>«Без подкатегории»</b> вместо «Напрямую в «Health»». Название категории уже есть
+                в шапке,
+                поэтому в заголовке строки его нет, а в подписи оно стоит после числа операций.
+                Заголовок короткий
+                и не обрезается при любом названии категории. Иконка самой Health, приглушённая, а
+                не пунктир.
+            </li>
+            <li>Длинные названия подкатегорий переносятся на вторую строку, а не обрезаются
+                многоточием.
+            </li>
+            <li>Подкатегории с нулём собраны в одну свёрнутую строку, а не исчезают.</li>
+            <li>Любая строка открывает отфильтрованные операции (как сейчас).</li>
+        </ul>
+    </div>
+
+    <!-- C: proposed when everything is direct -->
+    <div class="col">
+        <span class="tag new">Предложение</span>
+        <div class="caption">C. Тот же случай, что A (всё прямо на Health)</div>
+        <div class="phone">
+            <div class="sec"><h2>Категории</h2><span class="link">Показать операции</span></div>
+            <div class="back">‹ Все категории</div>
+            <div class="head">
+                <div class="ic" style="background:rgba(229,115,95,.16);color:var(--health)">✚</div>
+                <div>
+                    <div class="n">Health</div>
+                    <div class="s">100% расходов · 1 операция</div>
+                </div>
+                <div class="v">5787<small>.00</small> zł</div>
+            </div>
+            <div class="card">
+                <div class="empty">
+                    <div class="ic"
+                         style="background:var(--c-high);color:var(--on-var);width:36px;height:36px">
+                        i
+                    </div>
+                    <p>В этом периоде все расходы записаны <b>прямо в Health</b>, без подкатегорий
+                        (Аптека, Врач, Стоматолог).</p>
+                </div>
+            </div>
+            <span class="btn">Показать операции</span>
+        </div>
+        <ul class="notes">
+            <li>Нет бессмысленной строки на 100% и пустой полосы.</li>
+            <li>Одна понятная фраза и одно действие.</li>
+            <li>Ещё проще (вариант): если у подкатегорий в периоде ноль, строка Health на главном
+                списке сразу
+                открывает операции, без раскрытия. Тогда этот экран вообще не появляется.
+            </li>
+        </ul>
+    </div>
+
+</div>
+
+<div class="legend">
+    <h3>Что меняется в коде (если одобришь)</h3>
+    <ul>
+        <li>Хлебные крошки <code>CrumbChip</code> (<code>AnalyticsSections.kt:466</code>) заменяются
+            кнопкой «‹ Все категории» и шапкой категории. Для глубины больше 1 кнопка «назад» ведёт
+            на уровень выше, а её текст — название родителя.
+        </li>
+        <li>Строка «Напрямую в «%1$s»» (<code>stats_directly_in</code>) становится «Без
+            подкатегории» с подписью «N операций · прямо в %1$s» и приглушённой иконкой самой
+            категории вместо пунктира. Название категории не попадает в заголовок, поэтому он не
+            обрезается.
+        </li>
+        <li>Заголовки строк (<code>ListRow</code>) занимают до 2 строк вместо обрезки многоточием.
+        </li>
+        <li>Подкатегории с нулевой суммой: одна свёрнутая строка «Ещё N без расходов».</li>
+        <li>Если в раскрытой категории всё «без подкатегории» — показываем объяснение и кнопку
+            «Показать операции» (вариант C) или не раскрываем вовсе (вариант C, «ещё проще»). <b>Нужно
+                выбрать.</b></li>
+        <li>Сумма в шапке читаемая (<code>onSurface</code>, <code>AmountText</code>).</li>
+    </ul>
+</div>
+
+</body>
+</html>
