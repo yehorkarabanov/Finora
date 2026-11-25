@@ -1013,4 +1013,9 @@
     <string name="default_category_transfer_other">Other</string>
     <string name="time_wheel_hours">Hours</string>
     <string name="time_wheel_minutes">Minutes</string>
+    <string name="calendar_prev_month">Previous month</string>
+    <string name="calendar_next_month">Next month</string>
+    <string name="calendar_prev_year">Previous year</string>
+    <string name="calendar_next_year">Next year</string>
+    <string name="calendar_choose_month">Choose month</string>
 </resources>

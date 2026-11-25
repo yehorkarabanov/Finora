@@ -36,6 +36,8 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
+import com.yehor.finora.designsystem.component.input.CalendarMode
+import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
@@ -58,6 +60,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
+import java.time.LocalDate
 
 /**
  * Gallery of every design-system component, light and dark. Later tasks append their
@@ -227,6 +230,8 @@ private fun ChartsSection(modifier: Modifier = Modifier) {
 private fun ChartCaption(text: String) =
     Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+private val CatalogToday = LocalDate.of(2026, 11, 25)
+
 @Composable
 private fun ControlsSection(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -236,6 +241,8 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
     var wheelHour by remember { mutableStateOf(9) }
     var wheelMinute by remember { mutableStateOf(5) }
     var wheelIndex by remember { mutableStateOf(3) }
+    var calendarSingle by remember { mutableStateOf<CalendarMode>(CalendarMode.Single(CatalogToday.minusDays(3))) }
+    var calendarRange by remember { mutableStateOf<CalendarMode>(CalendarMode.Range(CatalogToday.minusDays(10), CatalogToday.minusDays(4))) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Controls", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SegmentedPill(listOf("Expense", "Income", "Transfer"), segment, { segment = it })
@@ -279,6 +286,10 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         WheelGroup {
             Wheel(listOf("A", "B", "C", "D", "E", "F"), wheelIndex, { wheelIndex = it }, Modifier.weight(1f))
         }
+        Text("Calendar (single)", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        CalendarPicker(calendarSingle, { calendarSingle = it }, maxDate = CatalogToday)
+        Text("Calendar (range)", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        CalendarPicker(calendarRange, { calendarRange = it }, maxDate = CatalogToday)
     }
 }
 

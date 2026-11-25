@@ -1032,4 +1032,9 @@
     <string name="default_category_transfer_other">Прочее</string>
     <string name="time_wheel_hours">Часы</string>
     <string name="time_wheel_minutes">Минуты</string>
+    <string name="calendar_prev_month">Предыдущий месяц</string>
+    <string name="calendar_next_month">Следующий месяц</string>
+    <string name="calendar_prev_year">Предыдущий год</string>
+    <string name="calendar_next_year">Следующий год</string>
+    <string name="calendar_choose_month">Выбрать месяц</string>
 </resources>
