@@ -125,3 +125,6 @@ fun MaterialTheme.textAccent(
 
 /** Alpha of the soft primary tint behind active chips and soft buttons (`primary` content on `primary` at 12%). */
 const val SOFT_TINT_ALPHA = 0.12f
+
+/** Alpha of disabled content in the text and outlined buttons (`TextAction`, `SecondaryButton`). */
+const val DISABLED_ALPHA = 0.38f

@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
 import com.yehor.finora.designsystem.theme.PillShape
 
 /**
@@ -65,5 +66,3 @@ fun TextAction(
         }
     }
 }
-
-internal const val DISABLED_ALPHA = 0.38f

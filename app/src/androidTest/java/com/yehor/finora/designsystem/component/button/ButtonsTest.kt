@@ -1,16 +1,24 @@
 package com.yehor.finora.designsystem.component.button
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.width
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,5 +53,18 @@ class ButtonsTest {
         rule.setContent { PreviewTheme(false) { TextAction("Undo", { n++ }, enabled = false) } }
         rule.onNodeWithText("Undo").assertIsNotEnabled().performClick()
         assertEquals(0, n)
+    }
+
+    @Test
+    fun secondaryButtonWrapsItsLabelWithoutAWidthModifier() {
+        rule.setContent { PreviewTheme(false) { Box(Modifier.width(300.dp)) { SecondaryButton("Skip", {}) } } }
+        val width = rule.onNodeWithText("Skip").getUnclippedBoundsInRoot().width
+        assertTrue("width $width should be < 300.dp", width < 300.dp)
+    }
+
+    @Test
+    fun secondaryButtonFillsTheWidthFromModifier() {
+        rule.setContent { PreviewTheme(false) { Box(Modifier.width(300.dp)) { SecondaryButton("Skip", {}, Modifier.fillMaxWidth()) } } }
+        rule.onNodeWithText("Skip").assertWidthIsEqualTo(300.dp)
     }
 }
