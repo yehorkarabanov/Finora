@@ -25,7 +25,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.chart.BalanceLine
+import com.yehor.finora.designsystem.chart.Bar
+import com.yehor.finora.designsystem.chart.DonutChart
+import com.yehor.finora.designsystem.chart.DonutSlice
 import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.chart.TrendBars
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
@@ -46,13 +51,10 @@ import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.component.sheet.RangeWheelsContent
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
-import java.time.LocalDate
-import java.time.YearMonth
 
 /**
  * Gallery of every design-system component, light and dark. Later tasks append their
@@ -191,6 +193,30 @@ private fun ChartsSection(modifier: Modifier = Modifier) {
         )
         Text("Split bar", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SplitBar(listOf(5f to finance.income, 3f to finance.expense, 2f to scheme.primary))
+        Text("Donut chart", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        var donutSelected by remember { mutableStateOf<Int?>(0) }
+        DonutChart(
+            slices = listOf(
+                DonutSlice(520L, finance.expense),
+                DonutSlice(310L, scheme.primary),
+                DonutSlice(170L, finance.income),
+            ),
+            description = "Spending by category",
+            selectedIndex = donutSelected,
+            onSliceClick = { donutSelected = it },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            center = { Text("1 000", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface) },
+        )
+        Text("Trend bars", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        TrendBars(
+            bars = listOf("J", "F", "M", "A", "M", "J", "J", "A").zip(listOf(420L, 380L, 610L, 0L, 520L, 700L, 450L, 820L))
+                .map { (label, value) -> Bar(label, value) },
+            color = scheme.primary,
+            description = "Monthly spending",
+            onBarClick = {},
+        )
+        Text("Balance line", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        BalanceLine(values = runningNet, color = finance.income, description = "Balance over time")
     }
 }
 
@@ -351,15 +377,6 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
         TopBar("Top bar", onBack = {}) {
             RoundIconButton(AppIcons.Add, "Add", {})
         }
-        Text("Range wheels", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        RangeWheelsContent(
-            initialFrom = YearMonth.of(2025, 11),
-            initialTo = YearMonth.of(2026, 2),
-            today = LocalDate.of(2026, 11, 10),
-            earliest = null,
-            quickOptions = listOf("This month" to {}, "Last 3 months" to {}),
-            onConfirm = { _, _ -> },
-        )
     }
 }
 
@@ -376,10 +393,10 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 4500)
+@Preview(name = "Catalog light", showBackground = true, heightDp = 9500)
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 4500)
+@Preview(name = "Catalog dark", showBackground = true, heightDp = 9500)
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }

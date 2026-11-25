@@ -16,6 +16,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
+internal val FinoraSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+
+/** The padded content column of [FinoraSheet]; the catalog draws it without the modal window. */
+@Composable
+internal fun FinoraSheetBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier
+        .navigationBarsPadding()
+        .padding(horizontal = FinoraSpacing.screen), content = content)
+}
+
 /** Obsidian bottom sheet: 28dp top corners, grab handle, 55% black scrim. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,14 +38,12 @@ fun FinoraSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = FinoraSheetShape,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = Color.Black.copy(alpha = 0.55f),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
-        Column(Modifier
-            .navigationBarsPadding()
-            .padding(horizontal = FinoraSpacing.screen), content = content)
+        FinoraSheetBody(content)
     }
 }
