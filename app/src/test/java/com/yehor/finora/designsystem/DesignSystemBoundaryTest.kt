@@ -28,6 +28,7 @@ private val RETIRED_RECIPES = listOf(
     "AccountPill", "PickerBadge", "SettingsBadge", "RecurringPill", "PercentBadge", "CategoryPill",
     "BackedUpChip", "OrganizeTile", "OrganizeTopBar",
     "categoryGroupShape", "filterGroupShape",
+    "FilterSheetHeader", "SheetTitle",
 )
 
 class DesignSystemBoundaryTest {

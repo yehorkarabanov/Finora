@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,9 +45,7 @@ import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsContent
-import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -364,66 +361,6 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun SheetsSection(modifier: Modifier = Modifier) {
-    val finance = MaterialTheme.finance
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Details sheet", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        DetailsSheet(
-            onDismiss = {},
-            handleLabel = "Details",
-            maxHeight = 420.dp,
-            scroll = rememberScrollState(),
-            header = {
-                Row(Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "Details",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text("Expense", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            },
-            footer = { PrimaryButton("Save", onClick = {}) },
-        ) {
-            GroupedCard {
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Receipt, finance.expense) },
-                    title = "Groceries",
-                    subtitle = "Cash",
-                    trailing = {},
-                    onClick = {},
-                )
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Income, finance.income) },
-                    title = "Salary",
-                    subtitle = null,
-                    trailing = {},
-                    onClick = {},
-                )
-            }
-        }
-        Text("Sheet scrim", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Box(Modifier
-            .fillMaxWidth()
-            .height(120.dp)) {
-            GroupedCard(Modifier.align(Alignment.Center)) {
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Receipt, finance.expense) },
-                    title = "Groceries",
-                    subtitle = "Cash",
-                    trailing = {},
-                    onClick = {},
-                )
-            }
-            SheetScrim(onClick = {})
-        }
-    }
-}
-
-@Composable
 private fun SnackbarSection(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
@@ -436,10 +373,10 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 4250)
+@Preview(name = "Catalog light", showBackground = true, heightDp = 4500)
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 4250)
+@Preview(name = "Catalog dark", showBackground = true, heightDp = 4500)
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }

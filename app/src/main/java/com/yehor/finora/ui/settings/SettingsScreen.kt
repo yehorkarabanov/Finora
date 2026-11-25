@@ -58,6 +58,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -288,11 +289,7 @@ private fun SettingsCurrencySheet(
     var query by rememberSaveable { mutableStateOf("") }
     val matches = remember(query, all) { SettingsLogic.filterCurrencies(all, query) }
     FinoraSheet(onDismiss = onDismiss) {
-        Text(
-            stringResource(R.string.settings_display_currency_choose),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        SheetHeader(stringResource(R.string.settings_display_currency_choose))
         TextField(
             value = query,
             onValueChange = { query = it },
@@ -362,11 +359,7 @@ private fun SettingsLanguageSheet(
 ) {
     val resolvedSystem = remember { LocaleResolution.resolvedSystemLanguage() }
     FinoraSheet(onDismiss = onDismiss) {
-        Text(
-            stringResource(R.string.settings_language_choose),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() },
-        )
+        SheetHeader(stringResource(R.string.settings_language_choose))
         Column(Modifier.padding(vertical = 12.dp).selectableGroup()) {
             AppLanguage.entries.forEach { lang ->
                 SettingsPickerRow(selected = lang == selected, onClick = { onSelect(lang) }) { weight ->

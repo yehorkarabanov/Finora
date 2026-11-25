@@ -50,6 +50,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -383,19 +384,11 @@ fun AccountSelector(
             Column(Modifier
                 .navigationBarsPadding()
                 .padding(bottom = 8.dp)) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(start = 24.dp, end = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        stringResource(R.string.filter_accounts),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    TextAction(stringResource(R.string.selector_done), onClick = { showSheet = false })
-                }
+                SheetHeader(
+                    title = stringResource(R.string.filter_accounts),
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp),
+                    trailing = { TextAction(stringResource(R.string.selector_done), onClick = { showSheet = false }) },
+                )
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     ListItem(
                         modifier = Modifier.clickable(role = Role.Checkbox, onClick = onClearSelection),

@@ -64,6 +64,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PillShape
 import androidx.compose.foundation.border
@@ -431,11 +432,7 @@ internal fun TagEditSheetContent(
             .padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            stringResource(if (state.isEdit) R.string.tag_form_edit_title else R.string.tag_form_new_title),
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.semantics { heading() },
-        )
+        SheetHeader(stringResource(if (state.isEdit) R.string.tag_form_edit_title else R.string.tag_form_new_title))
 
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             GroupedCard(Modifier.fillMaxWidth()) {

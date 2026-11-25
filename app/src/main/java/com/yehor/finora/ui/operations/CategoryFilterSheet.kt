@@ -48,8 +48,10 @@ import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.designsystem.theme.finance
@@ -121,18 +123,26 @@ fun CategoryFilterSheet(
 
     FinoraSheet(onDismiss) {
         Column {
-            FilterSheetHeader(
+            SheetHeader(
                 title = stringResource(R.string.filter_categories),
-                showClear = selectedCount > 0,
-                onClear = {
-                    onFilterChange(
-                        filter.copy(
-                            categoryIds = emptySet(),
-                            exactCategoryIds = emptySet(),
-                            categoryExact = false,
-                            includeUncategorized = false,
-                        ),
-                    )
+                trailing = if (selectedCount > 0) {
+                    {
+                        TextAction(
+                            stringResource(R.string.filter_clear),
+                            onClick = {
+                                onFilterChange(
+                                    filter.copy(
+                                        categoryIds = emptySet(),
+                                        exactCategoryIds = emptySet(),
+                                        categoryExact = false,
+                                        includeUncategorized = false,
+                                    ),
+                                )
+                            },
+                        )
+                    }
+                } else {
+                    null
                 },
             )
 

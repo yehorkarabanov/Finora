@@ -1,9 +1,7 @@
 package com.yehor.finora.ui.operations
 
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.icon.AppIcons
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -13,13 +11,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 
@@ -29,23 +24,6 @@ internal val FilterRowRadius = 20.dp
 
 /** Show a search field once a list is longer than this. */
 internal const val FILTER_SEARCH_THRESHOLD = 10
-
-/** Title on the left and "Clear" (when something is selected) on the right; "Done" is the sheet's primary button. */
-@Composable
-internal fun FilterSheetHeader(title: String, showClear: Boolean, onClear: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        if (showClear) TextAction(stringResource(R.string.filter_clear), onClick = onClear)
-    }
-}
 
 /** The sheet's closing action; filters apply immediately, so this only dismisses. */
 @Composable

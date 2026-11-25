@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +42,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
@@ -93,7 +93,7 @@ internal fun SortSheet(
     onDismiss: () -> Unit,
 ) {
     FinoraSheet(onDismiss) {
-        SheetTitle(stringResource(R.string.sort_title))
+        SheetHeader(stringResource(R.string.sort_title))
         GroupedCard(Modifier.fillMaxWidth()) {
             TransactionSort.entries.forEachIndexed { index, option ->
                 val enabled = amountAvailable || !option.isAmount()
@@ -127,18 +127,6 @@ internal fun SortSheet(
         }
         Box(Modifier.height(16.dp))
     }
-}
-
-@Composable
-internal fun SheetTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleLarge,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier
-            .padding(start = 4.dp, top = 4.dp, bottom = 12.dp)
-            .semantics { heading() },
-    )
 }
 
 // ---- Search ----
@@ -376,7 +364,7 @@ internal fun DateFilterSheet(
 
     if (!showPicker) {
         FinoraSheet(onDismiss) {
-            SheetTitle(stringResource(R.string.filter_date))
+            SheetHeader(stringResource(R.string.filter_date))
             GroupedCard(Modifier.fillMaxWidth()) {
                 DateOption(stringResource(R.string.filter_date_any), selected = isAny) {
                     onApply(null, null)

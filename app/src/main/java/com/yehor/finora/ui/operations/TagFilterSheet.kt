@@ -34,9 +34,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -66,10 +68,18 @@ fun TagFilterSheet(
 
     FinoraSheet(onDismiss) {
         Column {
-            FilterSheetHeader(
+            SheetHeader(
                 title = stringResource(R.string.filter_tags),
-                showClear = filter.tagIds.isNotEmpty(),
-                onClear = { onFilterChange(filter.copy(tagIds = emptySet(), tagMode = TagMatchMode.ANY)) },
+                trailing = if (filter.tagIds.isNotEmpty()) {
+                    {
+                        TextAction(
+                            stringResource(R.string.filter_clear),
+                            onClick = { onFilterChange(filter.copy(tagIds = emptySet(), tagMode = TagMatchMode.ANY)) },
+                        )
+                    }
+                } else {
+                    null
+                },
             )
 
             if (filter.tagIds.size >= 2) {
