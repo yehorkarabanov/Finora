@@ -37,7 +37,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -46,11 +45,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.repo.DeletionImpact
 import com.yehor.finora.data.repo.ReassignTarget
-import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -178,7 +177,14 @@ internal fun CategoriesContent(
             }
             if (groups.isEmpty()) {
                 item(key = "empty") {
-                    EmptyCategories(onAdd = { onAdd(state.type, null) })
+                    EmptyState(
+                        icon = AppIcons.Category,
+                        title = stringResource(R.string.categories_empty),
+                        body = stringResource(R.string.category_empty_hint),
+                        modifier = Modifier.fillParentMaxHeight(0.75f),
+                        actionLabel = stringResource(R.string.categories_add),
+                        onAction = { onAdd(state.type, null) },
+                    )
                 }
             } else {
                 item(key = "tree") {
@@ -206,36 +212,6 @@ internal fun CategoriesContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EmptyCategories(onAdd: () -> Unit) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 40.dp, horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            AppIcons.Category,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(48.dp),
-        )
-        Text(
-            stringResource(R.string.categories_empty),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-        )
-        Text(
-            stringResource(R.string.category_empty_hint),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
-        PrimaryButton(stringResource(R.string.categories_add), onAdd)
     }
 }
 

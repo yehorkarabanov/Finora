@@ -26,11 +26,13 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
@@ -225,17 +227,21 @@ fun TransactionFilterSheet(
 
             if (FilterSection.TAG in sections) {
                 if (single == null) Text(stringResource(R.string.filter_tags), style = MaterialTheme.typography.labelLarge)
-                TagFilterPicker(
-                    allTags = tags,
-                    selectedTagIds = current.tagIds,
-                    tagMode = current.tagMode,
-                    onToggleTag = { id ->
-                        current = current.copy(
-                            tagIds = if (id in current.tagIds) current.tagIds - id else current.tagIds + id,
-                        )
-                    },
-                    onModeChange = { current = current.copy(tagMode = it) },
-                )
+                if (tags.isEmpty()) {
+                    EmptyCard(stringResource(R.string.tags_empty_title), icon = AppIcons.Tag)
+                } else {
+                    TagFilterPicker(
+                        allTags = tags,
+                        selectedTagIds = current.tagIds,
+                        tagMode = current.tagMode,
+                        onToggleTag = { id ->
+                            current = current.copy(
+                                tagIds = if (id in current.tagIds) current.tagIds - id else current.tagIds + id,
+                            )
+                        },
+                        onModeChange = { current = current.copy(tagMode = it) },
+                    )
+                }
             }
 
             if (FilterSection.DATE in sections) {

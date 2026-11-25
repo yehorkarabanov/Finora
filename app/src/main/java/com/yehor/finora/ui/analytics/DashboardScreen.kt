@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -303,20 +304,22 @@ private fun QuickAction(
 private fun UpcomingSection(upcoming: UpcomingState, actions: DashboardActions) {
     Column {
         SectionHeader(stringResource(R.string.dashboard_upcoming), trailing = { SeeAll(actions.onOpenRecurring) })
-        GroupedCard(Modifier.fillMaxWidth()) {
-            if (upcoming.attentionCount > 0) {
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Warning, MaterialTheme.colorScheme.error) },
-                    title = pluralStringResource(R.plurals.dashboard_schedules_attention, upcoming.attentionCount, upcoming.attentionCount),
-                    subtitle = null,
-                    trailing = {},
-                    onClick = actions.onOpenRecurring,
-                )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (upcoming.attentionCount > 0 || upcoming.items.isNotEmpty()) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    if (upcoming.attentionCount > 0) {
+                        ListRow(
+                            icon = { RoundIcon(AppIcons.Warning, MaterialTheme.colorScheme.error) },
+                            title = pluralStringResource(R.plurals.dashboard_schedules_attention, upcoming.attentionCount, upcoming.attentionCount),
+                            subtitle = null,
+                            trailing = {},
+                            onClick = actions.onOpenRecurring,
+                        )
+                    }
+                    upcoming.items.forEach { item -> UpcomingRow(item, actions.onOpenSchedule) }
+                }
             }
-            if (upcoming.items.isEmpty()) {
-                EmptyLine(stringResource(R.string.dashboard_upcoming_none))
-            }
-            upcoming.items.forEach { item -> UpcomingRow(item, actions.onOpenSchedule) }
+            if (upcoming.items.isEmpty()) EmptyCard(stringResource(R.string.dashboard_upcoming_none))
         }
     }
 }
@@ -381,14 +384,4 @@ private fun RecentSection(recent: List<TransactionItem>, selectedAccountIds: Set
 @Composable
 private fun SeeAll(onClick: () -> Unit) {
     TextAction(stringResource(R.string.dashboard_see_all), onClick = onClick)
-}
-
-@Composable
-private fun EmptyLine(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-    )
 }

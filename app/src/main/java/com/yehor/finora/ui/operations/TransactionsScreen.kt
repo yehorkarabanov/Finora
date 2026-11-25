@@ -260,7 +260,7 @@ internal fun TransactionsContent(
         val isEmpty = source.count == 0
         when {
             isEmpty && isLoading -> Box(Modifier.fillMaxSize())
-            isEmpty -> EmptyState(filtered = state.filter.isActive, onClearFilters = onClearFilters, onAdd = onAdd)
+            isEmpty -> TransactionsEmptyState(filtered = state.filter.isActive, onClearFilters = onClearFilters, onAdd = onAdd)
             else -> TransactionsList(state, source, listState, onOpenTransaction)
         }
     }

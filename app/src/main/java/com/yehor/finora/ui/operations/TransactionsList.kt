@@ -5,7 +5,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
@@ -29,16 +27,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -334,37 +330,13 @@ private fun SummaryFigure(label: String, value: String, color: Color, modifier: 
 // ---- Empty ----
 
 @Composable
-internal fun EmptyState(filtered: Boolean, onClearFilters: () -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier
-        .fillMaxSize()
-        .padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            RoundIcon(
-                if (filtered) AppIcons.SearchEmpty else AppIcons.Receipt,
-                MaterialTheme.colorScheme.onSurfaceVariant,
-                size = 64.dp,
-            )
-            Text(
-                stringResource(if (filtered) R.string.transactions_empty_filter_title else R.string.transactions_empty_title),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Text(
-                stringResource(if (filtered) R.string.transactions_empty_filter_body else R.string.transactions_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Box(Modifier
-                .padding(top = 12.dp)
-                .width(240.dp)) {
-                PrimaryButton(
-                    text = stringResource(if (filtered) R.string.transactions_clear_filters else R.string.transactions_add),
-                    onClick = if (filtered) onClearFilters else onAdd,
-                )
-            }
-        }
-    }
+internal fun TransactionsEmptyState(filtered: Boolean, onClearFilters: () -> Unit, onAdd: () -> Unit, modifier: Modifier = Modifier) {
+    EmptyState(
+        icon = if (filtered) AppIcons.SearchEmpty else AppIcons.Receipt,
+        title = stringResource(if (filtered) R.string.transactions_empty_filter_title else R.string.transactions_empty_title),
+        body = stringResource(if (filtered) R.string.transactions_empty_filter_body else R.string.transactions_empty_body),
+        modifier = modifier,
+        actionLabel = stringResource(if (filtered) R.string.transactions_clear_filters else R.string.transactions_add),
+        onAction = if (filtered) onClearFilters else onAdd,
+    )
 }

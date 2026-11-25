@@ -2,7 +2,6 @@ package com.yehor.finora.ui.recurring
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -23,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -50,14 +49,12 @@ import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
 import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.component.button.PrimaryButton
 import androidx.compose.foundation.lazy.rememberLazyListState
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.finance
@@ -99,7 +96,14 @@ fun RecurringContent(
         topBar = { TopBar(stringResource(R.string.more_recurring), onBack) },
     ) { padding ->
         if (isEmpty) {
-            RecurringEmptyState(onAdd, Modifier.fillMaxSize().padding(padding).padding(horizontal = FinoraSpacing.screen, vertical = 18.dp))
+            EmptyState(
+                icon = AppIcons.Recurring,
+                title = stringResource(R.string.recurring_empty_title),
+                body = stringResource(R.string.recurring_empty_body),
+                modifier = Modifier.padding(padding),
+                actionLabel = stringResource(R.string.recurring_empty_cta),
+                onAction = onAdd,
+            )
         } else {
             val blocked = RecurringListLogic.blockedCount(sections)
             val totals = remember(sections.active, today) {
@@ -180,33 +184,6 @@ private fun RecurringAttentionBanner(count: Int, modifier: Modifier = Modifier) 
         tone = BannerTone.Error,
         icon = AppIcons.Warning,
     )
-}
-
-@Composable
-private fun RecurringEmptyState(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                RoundIcon(AppIcons.Recurring, MaterialTheme.colorScheme.primary, size = 64.dp)
-                Text(
-                    stringResource(R.string.recurring_empty_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    stringResource(R.string.recurring_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                PrimaryButton(stringResource(R.string.recurring_empty_cta), onAdd)
-            }
-        }
-    }
 }
 
 /** A titled [GroupedCard] with one [RecurringListRow] per schedule. */

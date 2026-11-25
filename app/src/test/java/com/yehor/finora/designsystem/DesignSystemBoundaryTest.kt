@@ -30,6 +30,7 @@ private val RETIRED_RECIPES = listOf(
     "categoryGroupShape", "filterGroupShape",
     "FilterSheetHeader", "SheetTitle",
     "FilterSearchField",
+    "EmptyState", "EmptyLine", "NoResults",
 )
 
 class DesignSystemBoundaryTest {

@@ -51,6 +51,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -73,7 +75,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import com.yehor.finora.designsystem.theme.hairline
-import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.ui.common.ColorPicker
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -137,7 +138,14 @@ internal fun TagsContent(
         },
     ) { padding ->
         if (state.tags.isEmpty()) {
-            TagsEmptyState(onAdd = onAdd, modifier = Modifier.fillMaxSize().padding(padding))
+            EmptyState(
+                icon = AppIcons.Tag,
+                title = stringResource(R.string.tags_empty_title),
+                body = stringResource(R.string.tags_empty_body),
+                modifier = Modifier.padding(padding),
+                actionLabel = stringResource(R.string.tags_add),
+                onAction = onAdd,
+            )
         } else {
             TagsList(
                 tags = state.tags,
@@ -210,7 +218,9 @@ private fun TagsList(
             }
         }
         if (visible.isEmpty()) {
-            item(key = "no-results") { NoResults(query = effectiveQuery) }
+            item(key = "no-results") {
+                EmptyCard(stringResource(R.string.tag_no_results, effectiveQuery.trim()), icon = AppIcons.SearchEmpty)
+            }
         } else {
             item(key = "tags") {
                 GroupedCard(Modifier.fillMaxWidth()) {
@@ -253,54 +263,6 @@ private fun SortPill(sortOrder: TagSortOrder, onSortChange: (TagSortOrder) -> Un
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun NoResults(query: String) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Icon(
-            AppIcons.SearchEmpty,
-            contentDescription = null,
-            modifier = Modifier.size(48.dp),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Text(
-            text = stringResource(R.string.tag_no_results, query.trim()),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun TagsEmptyState(onAdd: () -> Unit, modifier: Modifier = Modifier) {
-    Box(modifier.padding(horizontal = FinoraSpacing.screen, vertical = 18.dp), contentAlignment = Alignment.Center) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier.fillMaxWidth().padding(24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                RoundIcon(AppIcons.Tag, MaterialTheme.colorScheme.primary, size = 64.dp)
-                Text(
-                    stringResource(R.string.tags_empty_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    stringResource(R.string.tags_empty_body),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                PrimaryButton(stringResource(R.string.tags_add), onAdd)
-            }
-        }
     }
 }
 

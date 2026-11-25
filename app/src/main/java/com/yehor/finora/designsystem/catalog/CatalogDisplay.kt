@@ -3,6 +3,7 @@ package com.yehor.finora.designsystem.catalog
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
@@ -45,5 +48,19 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             icon = AppIcons.Warning,
             action = { TextAction("Move back", onClick = {}) },
         )
+        Text("Empty state", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        EmptyState(
+            AppIcons.Tag,
+            "No tags yet",
+            "Tags help group and analyze transactions across accounts and categories.",
+            Modifier.height(280.dp),
+            actionLabel = "Add tag",
+            onAction = {},
+        )
+        EmptyState(AppIcons.SearchEmpty, "No transactions found", "Try adjusting or clearing your filters.", Modifier.height(220.dp))
+        Text("Empty card", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        EmptyCard("No upcoming schedules")
+        EmptyCard("No tags yet", icon = AppIcons.Tag)
+        EmptyCard("No tags match \"gro\"", icon = AppIcons.SearchEmpty, actionLabel = "Clear search", onAction = {})
     }
 }
