@@ -43,6 +43,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -123,8 +124,7 @@ internal fun HomePeriodControls(
         val current = HomePeriod.current(period.mode, today)
         val quick = stringResource(if (period.mode == HomeMode.DAYS) R.string.period_this_month else R.string.period_this_year)
         RangeWheelsSheet(
-            initialFrom = period.from,
-            initialTo = period.sheetTo(today),
+            initial = DateRangeResult.Months(period.from, period.sheetTo(today)),
             today = today,
             earliest = null,
             quickOptions = listOf(
@@ -133,9 +133,11 @@ internal fun HomePeriodControls(
                     onRange(current.from, current.to)
                 },
             ),
-            onConfirm = { from, to ->
-                showRange = false
-                onRange(from, to)
+            onConfirm = { result ->
+                if (result is DateRangeResult.Months) {
+                    showRange = false
+                    onRange(result.from, result.to)
+                }
             },
             onDismiss = { showRange = false },
         )

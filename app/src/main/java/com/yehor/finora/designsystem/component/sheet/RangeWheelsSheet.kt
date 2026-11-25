@@ -1,5 +1,9 @@
 package com.yehor.finora.designsystem.component.sheet
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -14,11 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -26,9 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.input.CalendarLogic
+import com.yehor.finora.designsystem.component.input.CalendarMode
+import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.Wheel
 import com.yehor.finora.designsystem.component.input.WheelGroup
+import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import java.time.LocalDate
@@ -36,57 +47,80 @@ import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
 
-/** Month-range picker in a bottom sheet: FROM and TO wheel pairs, month-count chip, confirm CTA. */
+/**
+ * Range picker in a bottom sheet: FROM and TO month wheels, a count chip, quick options and a
+ * confirm CTA. With [showExactDates] an "Exact dates" action switches to a range calendar that
+ * confirms [DateRangeResult.Days]; without it [onConfirm] only ever gets [DateRangeResult.Months].
+ */
 @Composable
 fun RangeWheelsSheet(
-    initialFrom: YearMonth,
-    initialTo: YearMonth,
+    initial: DateRangeResult,
     today: LocalDate,
     earliest: LocalDate?,
     quickOptions: List<Pair<String, () -> Unit>>,
-    onConfirm: (YearMonth, YearMonth) -> Unit,
+    onConfirm: (DateRangeResult) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    showExactDates: Boolean = false,
 ) {
     FinoraSheet(onDismiss = onDismiss, modifier = modifier) {
-        RangeWheelsContent(initialFrom, initialTo, today, earliest, quickOptions, onConfirm)
+        RangeWheelsContent(initial, today, earliest, quickOptions, onConfirm, showExactDates = showExactDates)
     }
 }
 
+/** Body of [RangeWheelsSheet] without the modal window, for the catalog and tests. */
 @Composable
 internal fun RangeWheelsContent(
-    initialFrom: YearMonth,
-    initialTo: YearMonth,
+    initial: DateRangeResult,
     today: LocalDate,
     earliest: LocalDate?,
     quickOptions: List<Pair<String, () -> Unit>>,
-    onConfirm: (YearMonth, YearMonth) -> Unit,
+    onConfirm: (DateRangeResult) -> Unit,
     modifier: Modifier = Modifier,
+    showExactDates: Boolean = false,
 ) {
-    val years = remember(today, earliest, initialFrom, initialTo) {
-        val base = RangeWheelsLogic.years(today, earliest)
-        val first = minOf(base.first(), initialFrom.year, initialTo.year)
-        val last = maxOf(base.last(), minOf(maxOf(initialFrom.year, initialTo.year), today.year))
-        (first..last).toList()
+    val start = remember { RangeWheelsLogic.normalize(initial, today) }
+    val startMonths = remember {
+        when (start) {
+            is DateRangeResult.Months -> start
+            is DateRangeResult.Days -> RangeWheelsLogic.toMonths(start)
+        }
     }
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val monthNames = remember(locale) { Month.entries.map { it.getDisplayName(TextStyle.SHORT, locale) } }
-    val current = YearMonth.from(today)
+    var calendar by remember { mutableStateOf(RangeWheelsLogic.opensInCalendar(start, showExactDates, today)) }
+    var fromMonth by remember { mutableStateOf(startMonths.from) }
+    var toMonth by remember { mutableStateOf(startMonths.to) }
+    var range by remember {
+        val days = start as? DateRangeResult.Days ?: RangeWheelsLogic.toDays(startMonths, today)
+        mutableStateOf(CalendarMode.Range(days.start, days.end))
+    }
+    // Only grows, so the year wheels' indexes stay valid; takes in the years a calendar range brings.
+    var years by remember { mutableStateOf(wheelYears(today, earliest, startMonths)) }
+    val reduceMotion = rememberReduceMotion()
 
-    var fromMonth by remember { mutableIntStateOf(initialFrom.monthValue - 1) }
-    var fromYear by remember { mutableIntStateOf(years.indexOf(initialFrom.year).coerceAtLeast(0)) }
-    var toMonth by remember { mutableIntStateOf(initialTo.monthValue - 1) }
-    var toYear by remember { mutableIntStateOf(years.indexOf(initialTo.year).coerceAtLeast(0)) }
+    fun toCalendar() {
+        val months = DateRangeResult.Months(fromMonth, toMonth)
+        val days = RangeWheelsLogic.normalize(RangeWheelsLogic.toDays(months, today), today) as DateRangeResult.Days
+        range = CalendarMode.Range(days.start, days.end)
+        calendar = true
+    }
 
-    val from = YearMonth.of(years[fromYear], fromMonth + 1)
-    val to = YearMonth.of(years[toYear], toMonth + 1)
-    val validity = RangeWheelsLogic.validate(from, to, today)
-    fun label(ym: YearMonth) = "${monthNames[ym.monthValue - 1]} ${ym.year}"
+    fun toWheels() {
+        val months = RangeWheelsLogic.toMonths(DateRangeResult.Days(range.start, range.end ?: range.start))
+        years = (years + wheelYears(today, earliest, months)).distinct().sorted()
+        fromMonth = months.from
+        toMonth = months.to
+        calendar = false
+    }
 
     Column(modifier.padding(bottom = 22.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.range_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            CountChip(validity)
+            if (calendar) {
+                val days = CalendarLogic.days(range.start, range.end ?: range.start)
+                CountChip(pluralStringResource(R.plurals.date_range_days, days, days), valid = true)
+            } else {
+                MonthCountChip(RangeWheelsLogic.validate(fromMonth, toMonth, today))
+            }
         }
         if (quickOptions.isNotEmpty()) {
             Row(
@@ -96,7 +130,95 @@ internal fun RangeWheelsContent(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 quickOptions.forEach { (text, action) -> FilterPill(label = text, active = false, onClick = action) }
+            }
         }
+        AnimatedContent(
+            targetState = calendar,
+            transitionSpec = {
+                val spec = if (reduceMotion) FinoraMotion.reducedFade<Float>() else FinoraMotion.fade()
+                fadeIn(spec) togetherWith fadeOut(spec)
+            },
+            label = "rangeMode",
+        ) { inCalendar ->
+            Column {
+                if (showExactDates) {
+                    TextAction(
+                        stringResource(if (inCalendar) R.string.range_by_months else R.string.range_exact_dates),
+                        onClick = { if (inCalendar) toWheels() else toCalendar() },
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                if (inCalendar) {
+                    CalendarBody(range, onRange = { range = it }, today = today, onConfirm = onConfirm)
+                } else {
+                    WheelsBody(
+                        from = fromMonth,
+                        to = toMonth,
+                        years = years,
+                        today = today,
+                        onFrom = { fromMonth = it },
+                        onTo = { toMonth = it },
+                        onConfirm = onConfirm,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** [RangeWheelsLogic.years], widened back to the years of [months]; always ends at the current year. */
+private fun wheelYears(today: LocalDate, earliest: LocalDate?, months: DateRangeResult.Months): List<Int> {
+    val base = RangeWheelsLogic.years(today, earliest)
+    return (minOf(base.first(), months.from.year, months.to.year)..today.year).toList()
+}
+
+@Composable
+private fun CalendarBody(
+    range: CalendarMode.Range,
+    onRange: (CalendarMode.Range) -> Unit,
+    today: LocalDate,
+    onConfirm: (DateRangeResult) -> Unit,
+) {
+    Column {
+        CalendarPicker(
+            mode = range,
+            onChange = { (it as? CalendarMode.Range)?.let(onRange) },
+            maxDate = today,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        val end = range.end
+        PrimaryButton(
+            text = if (end == null) {
+                stringResource(R.string.calendar_choose_end)
+            } else {
+                val days = CalendarLogic.days(range.start, end)
+                stringResource(R.string.date_range_apply, pluralStringResource(R.plurals.date_range_days, days, days))
+            },
+            onClick = { if (end != null) onConfirm(DateRangeResult.Days(range.start, end)) },
+            enabled = end != null,
+            modifier = Modifier.padding(top = 12.dp),
+        )
+    }
+}
+
+@Composable
+private fun WheelsBody(
+    from: YearMonth,
+    to: YearMonth,
+    years: List<Int>,
+    today: LocalDate,
+    onFrom: (YearMonth) -> Unit,
+    onTo: (YearMonth) -> Unit,
+    onConfirm: (DateRangeResult) -> Unit,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val monthNames = remember(locale) { Month.entries.map { it.getDisplayName(TextStyle.SHORT, locale) } }
+    val yearLabels = remember(years) { years.map { it.toString() } }
+    val current = YearMonth.from(today)
+    val validity = RangeWheelsLogic.validate(from, to, today)
+    fun label(ym: YearMonth) = "${monthNames[ym.monthValue - 1]} ${ym.year}"
+
+    Column {
         Row(Modifier
             .fillMaxWidth()
             .padding(top = 18.dp)) {
@@ -105,40 +227,39 @@ internal fun RangeWheelsContent(
             WheelHeading(stringResource(R.string.range_to), Modifier.weight(1f))
         }
         WheelGroup(Modifier.padding(top = 8.dp)) {
-                Wheel(
-                    items = monthNames,
-                    selected = fromMonth,
-                    onSelect = { fromMonth = it },
-                    selectedColor = MaterialTheme.colorScheme.onSurface,
-                    isDisabled = { YearMonth.of(years[fromYear], it + 1).isAfter(current) },
-                    modifier = Modifier.weight(1f),
-                )
-                Wheel(
-                    items = years.map { it.toString() },
-                    selected = fromYear,
-                    onSelect = { fromYear = it },
-                    selectedColor = MaterialTheme.colorScheme.onSurface,
-                    isDisabled = { YearMonth.of(years[it], fromMonth + 1).isAfter(current) },
-                    modifier = Modifier.weight(1f),
-                )
-                Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, fontSize = 16.sp, modifier = Modifier.width(24.dp))
-                Wheel(
-                    items = monthNames,
-                    selected = toMonth,
-                    onSelect = { toMonth = it },
-                    selectedColor = MaterialTheme.colorScheme.primary,
-                    isDisabled = { YearMonth.of(years[toYear], it + 1).isAfter(current) },
-                    modifier = Modifier.weight(1f),
-                )
-                Wheel(
-                    items = years.map { it.toString() },
-                    selected = toYear,
-                    onSelect = { toYear = it },
-                    selectedColor = MaterialTheme.colorScheme.primary,
-                    isDisabled = { YearMonth.of(years[it], toMonth + 1).isAfter(current) },
-                    modifier = Modifier.weight(1f),
-                )
-            }
+            Wheel(
+                items = monthNames,
+                selected = from.monthValue - 1,
+                onSelect = { onFrom(from.withMonth(it + 1)) },
+                selectedColor = MaterialTheme.colorScheme.onSurface,
+                isDisabled = { from.withMonth(it + 1).isAfter(current) },
+                modifier = Modifier.weight(1f),
+            )
+            Wheel(
+                items = yearLabels,
+                selected = years.indexOf(from.year).coerceAtLeast(0),
+                onSelect = { onFrom(from.withYear(years[it])) },
+                selectedColor = MaterialTheme.colorScheme.onSurface,
+                isDisabled = { from.withYear(years[it]).isAfter(current) },
+                modifier = Modifier.weight(1f),
+            )
+            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, fontSize = 16.sp, modifier = Modifier.width(24.dp))
+            Wheel(
+                items = monthNames,
+                selected = to.monthValue - 1,
+                onSelect = { onTo(to.withMonth(it + 1)) },
+                selectedColor = MaterialTheme.colorScheme.primary,
+                isDisabled = { to.withMonth(it + 1).isAfter(current) },
+                modifier = Modifier.weight(1f),
+            )
+            Wheel(
+                items = yearLabels,
+                selected = years.indexOf(to.year).coerceAtLeast(0),
+                onSelect = { onTo(to.withYear(years[it])) },
+                selectedColor = MaterialTheme.colorScheme.primary,
+                isDisabled = { to.withYear(years[it]).isAfter(current) },
+                modifier = Modifier.weight(1f),
+            )
         }
         PrimaryButton(
             text = when (validity) {
@@ -150,7 +271,7 @@ internal fun RangeWheelsContent(
                 RangeValidity.EndBeforeStart -> stringResource(R.string.range_invalid_order)
                 RangeValidity.InFuture -> stringResource(R.string.range_in_future)
             },
-            onClick = { onConfirm(from, to) },
+            onClick = { onConfirm(DateRangeResult.Months(from, to)) },
             enabled = validity is RangeValidity.Valid,
             modifier = Modifier.padding(top = 22.dp),
         )
@@ -169,13 +290,18 @@ private fun WheelHeading(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun CountChip(validity: RangeValidity) {
-    val color = if (validity is RangeValidity.Valid) MaterialTheme.colorScheme.primary else MaterialTheme.finance.negative
+private fun MonthCountChip(validity: RangeValidity) {
     val text = when (validity) {
         is RangeValidity.Valid -> pluralStringResource(R.plurals.range_months_count, validity.months, validity.months)
         RangeValidity.EndBeforeStart -> stringResource(R.string.range_invalid_order)
         RangeValidity.InFuture -> stringResource(R.string.range_in_future)
     }
+    CountChip(text, valid = validity is RangeValidity.Valid)
+}
+
+@Composable
+private fun CountChip(text: String, valid: Boolean) {
+    val color = if (valid) MaterialTheme.colorScheme.primary else MaterialTheme.finance.negative
     Text(
         text,
         style = MaterialTheme.typography.labelMedium,
@@ -185,4 +311,3 @@ private fun CountChip(validity: RangeValidity) {
             .padding(horizontal = 10.dp, vertical = 5.dp),
     )
 }
-

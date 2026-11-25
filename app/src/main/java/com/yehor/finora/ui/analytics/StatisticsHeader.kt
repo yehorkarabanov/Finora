@@ -60,6 +60,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -264,8 +265,7 @@ internal fun StatsPeriodBlock(
         val todayText = stringResource(R.string.period_today)
         val customText = stringResource(R.string.stats_custom_days)
         RangeWheelsSheet(
-            initialFrom = YearMonth.from(period.fromDate),
-            initialTo = YearMonth.from(minOf(period.toDateInclusive, today)),
+            initial = DateRangeResult.Months(YearMonth.from(period.fromDate), YearMonth.from(minOf(period.toDateInclusive, today))),
             today = today,
             earliest = null,
             quickOptions = listOf(
@@ -278,9 +278,11 @@ internal fun StatsPeriodBlock(
                     showPicker = true
                 },
             ),
-            onConfirm = { from, to ->
-                showRange = false
-                onMonths(from, to)
+            onConfirm = { result ->
+                if (result is DateRangeResult.Months) {
+                    showRange = false
+                    onMonths(result.from, result.to)
+                }
             },
             onDismiss = { showRange = false },
         )

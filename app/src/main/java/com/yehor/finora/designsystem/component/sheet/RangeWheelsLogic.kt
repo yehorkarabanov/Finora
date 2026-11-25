@@ -4,6 +4,12 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
+/** What a range sheet confirms: whole months, or exact days (both ends inclusive). */
+sealed interface DateRangeResult {
+    data class Months(val from: YearMonth, val to: YearMonth) : DateRangeResult
+    data class Days(val start: LocalDate, val end: LocalDate) : DateRangeResult
+}
+
 sealed interface RangeValidity {
     data class Valid(val months: Int) : RangeValidity
     data object EndBeforeStart : RangeValidity
@@ -24,4 +30,32 @@ object RangeWheelsLogic {
         val start = (earliest?.year ?: (today.year - DEFAULT_YEARS_BACK)).coerceAtMost(today.year)
         return (start..today.year).toList()
     }
+
+    /** The months containing [days]. */
+    fun toMonths(days: DateRangeResult.Days): DateRangeResult.Months =
+        DateRangeResult.Months(YearMonth.from(days.start), YearMonth.from(days.end))
+
+    /** First day of `from` through the end of `to`, but not past [today]. */
+    fun toDays(months: DateRangeResult.Months, today: LocalDate): DateRangeResult.Days =
+        DateRangeResult.Days(months.from.atDay(1), minOf(months.to.atEndOfMonth(), today))
+
+    /** Starts on day 1 and ends on its month's last day or on [today]. */
+    fun isWholeMonths(days: DateRangeResult.Days, today: LocalDate): Boolean =
+        days.start.dayOfMonth == 1 && (days.end == days.end.withDayOfMonth(days.end.lengthOfMonth()) || days.end == today)
+
+    /** End (and Months.to) clamped to today; start clamped to ≤ end. */
+    fun normalize(initial: DateRangeResult, today: LocalDate): DateRangeResult = when (initial) {
+        is DateRangeResult.Months -> {
+            val to = minOf(initial.to, YearMonth.from(today))
+            DateRangeResult.Months(minOf(initial.from, to), to)
+        }
+        is DateRangeResult.Days -> {
+            val end = minOf(initial.end, today)
+            DateRangeResult.Days(minOf(initial.start, end), end)
+        }
+    }
+
+    /** A partial-month [initial] opens in the calendar, if the sheet offers exact dates. */
+    fun opensInCalendar(initial: DateRangeResult, showExactDates: Boolean, today: LocalDate): Boolean =
+        showExactDates && initial is DateRangeResult.Days && !isWholeMonths(initial, today)
 }

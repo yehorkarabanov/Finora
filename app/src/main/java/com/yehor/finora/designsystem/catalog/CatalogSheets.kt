@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerContent
 import com.yehor.finora.designsystem.component.sheet.DateTimeContent
+import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetBody
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetShape
@@ -101,12 +102,12 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
         }
         Text("Range wheels", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         RangeWheelsContent(
-            initialFrom = YearMonth.of(2025, 11),
-            initialTo = YearMonth.of(2026, 2),
+            initial = DateRangeResult.Months(YearMonth.of(2025, 11), YearMonth.of(2026, 2)),
             today = LocalDate.of(2026, 11, 10),
             earliest = null,
             quickOptions = listOf("This month" to {}, "Last 3 months" to {}),
-            onConfirm = { _, _ -> },
+            onConfirm = {},
+            showExactDates = true,
         )
         Text("Date and time", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         DateTimeContent(
