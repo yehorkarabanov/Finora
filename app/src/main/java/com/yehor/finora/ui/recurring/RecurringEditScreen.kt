@@ -9,14 +9,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,7 +35,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -46,7 +43,6 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -485,43 +481,20 @@ private fun PreviewRow(state: RecurringEditUiState) {
 // Dialogs
 // ---------------------------------------------------------------------------
 
-/** Obsidian alert: 28dp raised container, mint pill confirm, text-pill dismiss. */
-@Composable
-private fun RecurringAlert(
-    title: String,
-    body: String,
-    confirmLabel: String,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit,
-    dismissLabel: String? = stringResource(R.string.action_cancel),
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        title = { Text(title) },
-        text = { Text(body) },
-        confirmButton = { PrimaryButton(text = confirmLabel, onClick = onConfirm, fillWidth = false) },
-        dismissButton = dismissLabel?.let { label ->
-            { TextButton(onClick = onDismiss, shape = PillShape) { Text(label) } }
-        },
-    )
-}
-
 @Composable
 private fun SaveDialogs(state: RecurringEditUiState, viewModel: RecurringEditViewModel) {
     when (val gate = state.gate) {
         null -> Unit
-        is SaveGate.CurrencyChange -> RecurringAlert(
+        is SaveGate.CurrencyChange -> FinoraAlert(
             title = stringResource(R.string.recurring_currency_title),
-            body = stringResource(R.string.recurring_currency_body, gate.info.newFormatted, gate.info.oldFormatted),
+            text = stringResource(R.string.recurring_currency_body, gate.info.newFormatted, gate.info.oldFormatted),
             confirmLabel = stringResource(R.string.recurring_currency_confirm),
             onConfirm = viewModel::onConfirmGate,
             onDismiss = viewModel::onDismissGate,
         )
-        is SaveGate.PastOccurrences -> RecurringAlert(
+        is SaveGate.PastOccurrences -> FinoraAlert(
             title = pluralStringResource(R.plurals.recurring_past_title, gate.count, gate.count),
-            body = stringResource(R.string.recurring_past_body, rangeText(gate.first, gate.last)),
+            text = stringResource(R.string.recurring_past_body, rangeText(gate.first, gate.last)),
             confirmLabel = stringResource(R.string.recurring_past_confirm),
             onConfirm = viewModel::onConfirmGate,
             onDismiss = viewModel::onDismissGate,
@@ -529,9 +502,9 @@ private fun SaveDialogs(state: RecurringEditUiState, viewModel: RecurringEditVie
     }
 
     if (state.showOpeningOrderDialog) {
-        RecurringAlert(
+        FinoraAlert(
             title = stringResource(R.string.account_form_initial_date),
-            body = stringResource(R.string.recurring_opening_order_body),
+            text = stringResource(R.string.recurring_opening_order_body),
             confirmLabel = stringResource(R.string.action_confirm),
             onConfirm = viewModel::onConfirmOpeningOrder,
             onDismiss = viewModel::onDismissOpeningOrder,
@@ -539,9 +512,9 @@ private fun SaveDialogs(state: RecurringEditUiState, viewModel: RecurringEditVie
     }
 
     if (state.showArchivedError) {
-        RecurringAlert(
+        FinoraAlert(
             title = stringResource(R.string.recurring_error_title),
-            body = stringResource(R.string.recurring_error_archived),
+            text = stringResource(R.string.recurring_error_archived),
             confirmLabel = stringResource(R.string.recurring_error_ok),
             onConfirm = viewModel::onDismissArchivedError,
             onDismiss = viewModel::onDismissArchivedError,

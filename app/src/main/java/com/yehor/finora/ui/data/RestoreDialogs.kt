@@ -14,9 +14,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,20 +36,17 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.dialog.DialogSurface
+import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.dataio.DataSummary
 import java.text.NumberFormat
 import java.time.Instant
@@ -59,38 +54,13 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-private val DialogShape = RoundedCornerShape(28.dp)
-
-/** Shared Obsidian dialog frame for every restore step: 28dp card, hairline, pinned actions. */
+/** Shared frame for every restore step; Back and an outside tap call [onDismiss]. */
 @Composable
 private fun RestoreDialog(
     onDismiss: () -> Unit,
-    dismissible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(
-            dismissOnBackPress = dismissible,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false,
-        ),
-    ) {
-        RestoreCard(Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 24.dp), content)
-    }
-}
-
-@Composable
-private fun RestoreCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier
-            .widthIn(max = 420.dp)
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, DialogShape)
-            .border(hairline(MaterialTheme.finance.isDark), DialogShape)
-            .padding(24.dp),
-        content = content,
-    )
+    FinoraDialogFrame(onDismiss = onDismiss, content = content)
 }
 
 /** Icon + title header used by every restore dialog. */
@@ -108,7 +78,7 @@ private fun DialogHeader(icon: ImageVector, tint: Color, title: String) {
 
 @Composable
 internal fun RestoreProgressDialog(title: String, note: String?, onCancel: (() -> Unit)?) {
-    RestoreDialog(onDismiss = { onCancel?.invoke() }, dismissible = onCancel != null) {
+    RestoreDialog(onDismiss = { onCancel?.invoke() }) {
         RestoreProgressBody(title, note, onCancel)
     }
 }
@@ -399,7 +369,7 @@ private val PreviewIncoming = PreviewCurrent.copy(transactions = 4612, tags = 10
 private fun RestorePreviewSample(dark: Boolean, backedUp: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(20.dp)) {
-            RestoreCard {
+            DialogSurface {
                 RestorePreviewBody(PreviewCurrent, PreviewIncoming, upgradedFrom = if (backedUp) null else 2, backedUp, {}, {}, {})
             }
         }
@@ -418,7 +388,7 @@ private fun RestorePreviewDark() = RestorePreviewSample(dark = true, backedUp = 
 private fun RestoreRejectedSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(20.dp)) {
-            RestoreCard {
+            DialogSurface {
                 RestoreRejectedBody(
                     "This file is not a Finora backup.",
                     listOf("transactions #12: account missing", "transactions #40: account missing"),
@@ -442,7 +412,7 @@ private fun RestoreRejectedDark() = RestoreRejectedSample(dark = true)
 private fun RestoreProgressSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier.background(MaterialTheme.colorScheme.background).padding(20.dp)) {
-            RestoreCard { RestoreProgressBody("Checking structure", null, onCancel = {}) }
+            DialogSurface { RestoreProgressBody("Checking structure", null, onCancel = {}) }
         }
     }
 }

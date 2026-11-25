@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -26,7 +26,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -38,12 +37,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.SecondaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
@@ -451,92 +455,89 @@ private fun IssueBanner(
 private fun DetailDialogs(dialog: DetailDialog?, viewModel: RecurringDetailViewModel) {
     when (dialog) {
         null -> Unit
-        is DetailDialog.SkipNext -> AlertDialog(
-            onDismissRequest = viewModel::onDismissDialog,
-            title = { Text(stringResource(R.string.recurring_skip_title)) },
-            text = { Text(stringResource(R.string.recurring_skip_body, formatScheduleDate(dialog.date))) },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmSkipNext) { Text(stringResource(R.string.recurring_action_skip)) }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissDialog) { Text(stringResource(R.string.action_cancel)) }
-            },
+        is DetailDialog.SkipNext -> FinoraAlert(
+            title = stringResource(R.string.recurring_skip_title),
+            text = stringResource(R.string.recurring_skip_body, formatScheduleDate(dialog.date)),
+            onConfirm = viewModel::onConfirmSkipNext,
+            onDismiss = viewModel::onDismissDialog,
+            confirmLabel = stringResource(R.string.recurring_action_skip),
         )
         is DetailDialog.Resume -> {
             val info = dialog.info
-            AlertDialog(
-                onDismissRequest = viewModel::onDismissDialog,
-                title = { Text(stringResource(R.string.recurring_resume_title)) },
-                text = {
-                    Text(pluralStringResource(R.plurals.recurring_resume_body, info.count, info.count, rangeText(info.first, info.last)))
-                },
-                confirmButton = {
-                    TextButton(onClick = { viewModel.onResumeCreate() }) { Text(stringResource(R.string.recurring_resume_create)) }
-                },
-                dismissButton = {
-                    Column(horizontalAlignment = Alignment.End) {
-                        TextButton(onClick = viewModel::onResumeSkip) {
-                            Text(
-                                info.continueFrom?.let { stringResource(R.string.recurring_resume_skip, formatScheduleDate(it)) }
-                                    ?: stringResource(R.string.recurring_resume_skip_ended),
-                            )
-                        }
-                        TextButton(onClick = viewModel::onDismissDialog) { Text(stringResource(R.string.action_cancel)) }
-                    }
-                },
-            )
+            FinoraDialogFrame(onDismiss = viewModel::onDismissDialog) {
+                Text(
+                    stringResource(R.string.recurring_resume_title),
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    pluralStringResource(R.plurals.recurring_resume_body, info.count, info.count, rangeText(info.first, info.last)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(24.dp))
+                DialogActionsColumn(
+                    primaryLabel = stringResource(R.string.recurring_resume_create),
+                    onPrimary = { viewModel.onResumeCreate() },
+                    secondaryLabel = info.continueFrom?.let { stringResource(R.string.recurring_resume_skip, formatScheduleDate(it)) }
+                        ?: stringResource(R.string.recurring_resume_skip_ended),
+                    onSecondary = viewModel::onResumeSkip,
+                    tertiaryLabel = stringResource(R.string.action_cancel),
+                    onTertiary = viewModel::onDismissDialog,
+                )
+            }
         }
-        is DetailDialog.Delete -> AlertDialog(
-            onDismissRequest = viewModel::onDismissDialog,
-            title = { Text(stringResource(R.string.recurring_delete_title)) },
-            text = {
-                Text(
-                    if (dialog.generatedCount == 0) {
-                        stringResource(R.string.recurring_delete_body_none)
-                    } else {
-                        pluralStringResource(R.plurals.recurring_delete_body, dialog.generatedCount, dialog.generatedCount)
-                    },
-                )
+        is DetailDialog.Delete -> FinoraAlert(
+            title = stringResource(R.string.recurring_delete_title),
+            text = if (dialog.generatedCount == 0) {
+                stringResource(R.string.recurring_delete_body_none)
+            } else {
+                pluralStringResource(R.plurals.recurring_delete_body, dialog.generatedCount, dialog.generatedCount)
             },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmDelete) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissDialog) { Text(stringResource(R.string.action_cancel)) }
-            },
+            onConfirm = viewModel::onConfirmDelete,
+            onDismiss = viewModel::onDismissDialog,
+            confirmLabel = stringResource(R.string.action_delete),
+            destructive = true,
         )
-        is DetailDialog.MoveBack -> AlertDialog(
-            onDismissRequest = viewModel::onDismissDialog,
-            title = { Text(stringResource(R.string.recurring_move_back_title)) },
-            text = { Text(stringResource(R.string.recurring_move_back_body)) },
-            confirmButton = {
-                TextButton(onClick = { viewModel.onConfirmMoveBack(dialog.then) }) {
-                    Text(stringResource(R.string.action_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissDialog) { Text(stringResource(R.string.action_cancel)) }
-            },
+        is DetailDialog.MoveBack -> FinoraAlert(
+            title = stringResource(R.string.recurring_move_back_title),
+            text = stringResource(R.string.recurring_move_back_body),
+            onConfirm = { viewModel.onConfirmMoveBack(dialog.then) },
+            onDismiss = viewModel::onDismissDialog,
+            confirmLabel = stringResource(R.string.action_confirm),
         )
-        is DetailDialog.Error -> AlertDialog(
-            onDismissRequest = viewModel::onDismissDialog,
-            title = { Text(stringResource(R.string.recurring_error_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        when (dialog.kind) {
-                            DetailError.ACCOUNT_ARCHIVED -> R.string.recurring_error_archived
-                            DetailError.BALANCE_OVERFLOW -> R.string.recurring_error_overflow
-                        },
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::onDismissDialog) { Text(stringResource(R.string.recurring_error_ok)) }
-            },
+        is DetailDialog.Error -> FinoraAlert(
+            title = stringResource(R.string.recurring_error_title),
+            text = stringResource(
+                when (dialog.kind) {
+                    DetailError.ACCOUNT_ARCHIVED -> R.string.recurring_error_archived
+                    DetailError.BALANCE_OVERFLOW -> R.string.recurring_error_overflow
+                },
+            ),
+            onConfirm = viewModel::onDismissDialog,
+            onDismiss = viewModel::onDismissDialog,
+            confirmLabel = stringResource(R.string.recurring_error_ok),
+            dismissLabel = null,
         )
+    }
+}
+
+/** Three stacked, full-width actions for a dialog whose choices are too long for a button row. */
+@Composable
+private fun DialogActionsColumn(
+    primaryLabel: String,
+    onPrimary: () -> Unit,
+    secondaryLabel: String,
+    onSecondary: () -> Unit,
+    tertiaryLabel: String,
+    onTertiary: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        PrimaryButton(primaryLabel, onPrimary)
+        SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
+        TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
     }
 }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
@@ -325,15 +325,18 @@ internal fun AccountDetailContent(
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text(stringResource(R.string.account_delete_title)) },
-            text = {
+        FinoraAlert(
+            title = stringResource(R.string.account_delete_title),
+            onConfirm = { confirmDelete = false; onDelete() },
+            onDismiss = { confirmDelete = false },
+            confirmLabel = stringResource(R.string.action_delete),
+            destructive = true,
+            body = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (state.transactionCount == 0) {
-                        Text(stringResource(R.string.account_delete_body))
+                        AlertParagraph(stringResource(R.string.account_delete_body))
                     } else {
-                        Text(
+                        AlertParagraph(
                             pluralStringResource(
                                 R.plurals.account_delete_body_with_transactions,
                                 state.transactionCount, state.transactionCount,
@@ -341,7 +344,7 @@ internal fun AccountDetailContent(
                         )
                     }
                     if (state.scheduleCount > 0) {
-                        Text(
+                        AlertParagraph(
                             pluralStringResource(
                                 R.plurals.account_delete_schedules,
                                 state.scheduleCount, state.scheduleCount,
@@ -350,37 +353,23 @@ internal fun AccountDetailContent(
                     }
                 }
             },
-            confirmButton = {
-                TextButton(onClick = { confirmDelete = false; onDelete() }) {
-                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.action_cancel)) }
-            },
         )
     }
     if (confirmArchive) {
         val balanceText = (detail.balance as? Balance.Value)?.money?.format()
             ?: stringResource(R.string.accounts_balance_overflow)
-        AlertDialog(
-            onDismissRequest = { confirmArchive = false },
-            title = { Text(stringResource(R.string.account_archive_title)) },
-            text = {
+        FinoraAlert(
+            title = stringResource(R.string.account_archive_title),
+            onConfirm = { confirmArchive = false; onSetArchived(true) },
+            onDismiss = { confirmArchive = false },
+            confirmLabel = stringResource(R.string.action_archive),
+            body = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.account_archive_body, balanceText))
+                    AlertParagraph(stringResource(R.string.account_archive_body, balanceText))
                     if (state.scheduleCount > 0) {
-                        Text(stringResource(R.string.account_archive_schedules_note))
+                        AlertParagraph(stringResource(R.string.account_archive_schedules_note))
                     }
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { confirmArchive = false; onSetArchived(true) }) {
-                    Text(stringResource(R.string.action_archive))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { confirmArchive = false }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
     }
@@ -492,4 +481,10 @@ private fun AccountDetailPreviewContent(dark: Boolean, archived: Boolean) {
             onShowAllTransactions = {}, onOpenStatistics = {}, onSetArchived = {}, onDelete = {},
         )
     }
+}
+
+/** Body paragraph of an alert, styled like [FinoraAlert]'s own `text`. */
+@Composable
+private fun AlertParagraph(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

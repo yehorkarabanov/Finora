@@ -15,13 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -62,6 +56,8 @@ import com.yehor.finora.data.repo.DeletionImpact
 import com.yehor.finora.data.repo.ReassignTarget
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.dialog.DialogSurface
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -71,7 +67,6 @@ import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.category.Category
@@ -339,32 +334,21 @@ private fun DeleteCategoryDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        title = { Text(stringResource(R.string.category_delete_title)) },
-        text = {
+    FinoraAlert(
+        title = stringResource(R.string.category_delete_title),
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.action_delete),
+        destructive = true,
+        body = {
             DeleteDialogBody(
                 state = state,
                 onUncategorized = onUncategorized,
                 onSuggested = onSuggested,
                 onChooseOther = onChooseOther,
                 onReviewTransactions = onReviewTransactions,
-                modifier = Modifier.verticalScroll(rememberScrollState()),
             )
         },
-        confirmButton = {
-            Button(
-                onClick = onConfirm,
-                shape = PillShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-            ) { Text(stringResource(R.string.action_delete)) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
 
@@ -557,7 +541,7 @@ private fun CategoriesEmptyPreviewDark() = CategoriesPreview(dark = true, empty 
 @Composable
 private fun DeletePreview(dark: Boolean) {
     PreviewTheme(dark) {
-        Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(28.dp)) {
+        DialogSurface {
             DeleteDialogBody(
                 state = DeleteDialogState(
                     categoryId = 1, categoryName = "Food", type = CategoryType.EXPENSE,
@@ -566,7 +550,6 @@ private fun DeletePreview(dark: Boolean) {
                     icon = "restaurant", color = null,
                 ),
                 onUncategorized = {}, onSuggested = {}, onChooseOther = {}, onReviewTransactions = {},
-                modifier = Modifier.padding(24.dp),
             )
         }
     }

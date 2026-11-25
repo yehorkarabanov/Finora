@@ -2,15 +2,14 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
@@ -263,75 +262,44 @@ internal fun ExpenseIncomeKeypad(
 @Composable
 internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: TransactionEditViewModel) {
     state.reassignmentInfo?.let { info ->
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissReassignment,
-            title = { Text(stringResource(R.string.currency_change_dialog_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.currency_change_dialog_body,
-                        info.oldFormatted,
-                        info.newFormatted,
-                        info.oldAccountName,
-                        if (info.isExpense) "+${info.oldFormatted}" else "−${info.oldFormatted}",
-                        info.newAccountName,
-                        if (info.isExpense) "−${info.newFormatted}" else "+${info.newFormatted}",
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmCurrencyChange) {
-                    Text(stringResource(R.string.currency_change_dialog_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissReassignment) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        FinoraAlert(
+            title = stringResource(R.string.currency_change_dialog_title),
+            text = stringResource(
+                R.string.currency_change_dialog_body,
+                info.oldFormatted,
+                info.newFormatted,
+                info.oldAccountName,
+                if (info.isExpense) "+${info.oldFormatted}" else "−${info.oldFormatted}",
+                info.newAccountName,
+                if (info.isExpense) "−${info.newFormatted}" else "+${info.newFormatted}",
+            ),
+            onConfirm = viewModel::onConfirmCurrencyChange,
+            onDismiss = viewModel::onDismissReassignment,
+            confirmLabel = stringResource(R.string.currency_change_dialog_confirm),
         )
     }
 
     if (state.showOpeningOrderDialog) {
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissOpeningOrder,
-            title = { Text(stringResource(R.string.account_form_initial_date)) },
-            text = { Text(stringResource(R.string.transaction_form_opening_order_body)) },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmOpeningOrder) {
-                    Text(stringResource(R.string.action_confirm))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissOpeningOrder) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        FinoraAlert(
+            title = stringResource(R.string.account_form_initial_date),
+            text = stringResource(R.string.transaction_form_opening_order_body),
+            onConfirm = viewModel::onConfirmOpeningOrder,
+            onDismiss = viewModel::onDismissOpeningOrder,
+            confirmLabel = stringResource(R.string.action_confirm),
         )
     }
 
     if (state.showDeleteConfirm) {
-        AlertDialog(
-            onDismissRequest = viewModel::onDismissDelete,
-            title = { Text(stringResource(R.string.transaction_form_delete_title)) },
-            text = {
-                Text(
-                    stringResource(
-                        R.string.transaction_form_delete_body,
-                        state.deleteBalanceChange?.format().orEmpty(),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = viewModel::onConfirmDelete) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::onDismissDelete) {
-                    Text(stringResource(R.string.action_cancel))
-                }
-            },
+        FinoraAlert(
+            title = stringResource(R.string.transaction_form_delete_title),
+            text = stringResource(
+                R.string.transaction_form_delete_body,
+                state.deleteBalanceChange?.format().orEmpty(),
+            ),
+            onConfirm = viewModel::onConfirmDelete,
+            onDismiss = viewModel::onDismissDelete,
+            confirmLabel = stringResource(R.string.action_delete),
+            destructive = true,
         )
     }
 }
