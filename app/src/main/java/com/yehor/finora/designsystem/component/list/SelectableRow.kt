@@ -2,7 +2,9 @@ package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TriStateCheckbox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -83,18 +88,25 @@ fun SelectableRow(
     // The row is dimmed as a whole; the control is dimmed relative to that, so its absolute alpha
     // is controlAlpha (titleAlpha is never zero).
     val controlAlpha = look.controlAlpha / look.titleAlpha
+    // Width of the leading slot (0 when empty), so the reason lines up with the title.
+    var leadingWidthPx by remember { mutableIntStateOf(0) }
+    val hasLeading = controlAtStart || icon != null
+    val reasonStart = 14.dp + if (hasLeading) with(LocalDensity.current) { leadingWidthPx.toDp() } + 12.dp else 0.dp
     val controlSlot: @Composable () -> Unit = {
         Box(Modifier.size(24.dp).alpha(controlAlpha), Alignment.Center) { RowControlMark(control, selected) }
     }
     Column(modifier) {
         ListRow(
             icon = {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    if (controlAtStart) controlSlot()
-                    icon?.invoke()
+                if (controlAtStart || icon != null) {
+                    Row(
+                        modifier = Modifier.onSizeChanged { leadingWidthPx = it.width },
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (controlAtStart) controlSlot()
+                        icon?.invoke()
+                    }
                 }
             },
             title = title,
@@ -119,12 +131,13 @@ fun SelectableRow(
             AnimatedVisibility(
                 visible = reasonShown && !look.toggles,
                 enter = if (reduceMotion) EnterTransition.None else expandVertically(),
+                exit = if (reduceMotion) ExitTransition.None else shrinkVertically(),
             ) {
                 Text(
                     disabledReason,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = reasonStart, end = 14.dp, bottom = 12.dp),
                 )
             }
         }
