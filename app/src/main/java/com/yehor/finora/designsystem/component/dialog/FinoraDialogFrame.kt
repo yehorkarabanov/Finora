@@ -1,0 +1,49 @@
+package com.yehor.finora.designsystem.component.dialog
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
+
+private val DialogShape = RoundedCornerShape(28.dp)
+
+/**
+ * Window for every Finora dialog: a platform [Dialog] around [DialogSurface]. Back and an outside tap
+ * call [onDismiss]. Put titles and actions in [content]; [FinoraAlert] is the ready-made confirmation.
+ */
+@Composable
+fun FinoraDialogFrame(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        DialogSurface(modifier, content)
+    }
+}
+
+/** The dialog card: 28dp corners, `surfaceContainer`, hairline outline, 24dp padding. */
+@Composable
+internal fun DialogSurface(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(
+        modifier = modifier
+            .clip(DialogShape)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .border(hairline(MaterialTheme.finance.isDark), DialogShape)
+            .padding(24.dp),
+        content = content,
+    )
+}
