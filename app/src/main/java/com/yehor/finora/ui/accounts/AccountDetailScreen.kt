@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -397,7 +398,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            if (archived) AccountPill(stringResource(R.string.account_status_archived))
+            if (archived) FinoraBadge(stringResource(R.string.account_status_archived))
         }
         Text(
             stringResource(R.string.account_detail_balance),

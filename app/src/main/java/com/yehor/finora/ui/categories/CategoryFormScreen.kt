@@ -28,6 +28,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -216,7 +217,7 @@ private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
             icon = { ShelfIcon(AppIcons.Tag) },
             label = stringResource(R.string.account_form_type),
             onClick = null,
-            trailing = { CategoryPill(stringResource(state.type.labelRes()), state.type.kindColor()) },
+            trailing = { TintedBadge(stringResource(state.type.labelRes()), state.type.kindColor()) },
         )
     }
 }

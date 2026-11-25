@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -162,8 +163,8 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                RecurringPill(ruleText(schedule.rule), icon = AppIcons.Recurring)
-                RecurringPill(
+                FinoraBadge(ruleText(schedule.rule), icon = AppIcons.Recurring)
+                FinoraBadge(
                     when (displayState) {
                         ScheduleDisplayState.ACTIVE -> statusText(schedule)
                         ScheduleDisplayState.PAUSED -> stringResource(R.string.recurring_section_paused)

@@ -3,21 +3,16 @@ package com.yehor.finora.ui.recurring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.domain.analytics.UpcomingItem
@@ -25,7 +20,6 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionKind
 import java.time.LocalDate
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 
 // Reusable building blocks of the recurring screens (design system 5.1 / 5.3 / 5.5).
@@ -49,28 +43,6 @@ internal fun RecurringSectionHeader(
         )
         if (actionLabel != null && onAction != null) {
             TextAction(actionLabel, onClick = onAction)
-        }
-    }
-}
-
-/** Read-only badge ("Paused", "Ended"). */
-@Composable
-internal fun RecurringPill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
-    Surface(modifier, shape = PillShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            if (icon != null) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
-            Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

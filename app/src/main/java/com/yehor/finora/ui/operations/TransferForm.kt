@@ -197,7 +197,7 @@ internal fun TransferAmount(
     if (activeError != null) {
         Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
-    AccountPill(
+    AccountSelectorPill(
         account = if (editingSent) source else dest,
         balance = (if (editingSent) source else dest)?.let { state.balances[it.id] },
         symbols = symbols,

@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -61,7 +62,6 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
 import com.yehor.finora.domain.analytics.Measure
@@ -224,20 +224,9 @@ internal fun StatsSectionTitle(
     }
 }
 
-/** "57%" in the row's color; "<1%" for a sliver. */
-@Composable
-internal fun PercentBadge(share: Share, tint: Color, modifier: Modifier = Modifier) {
-    val text = if (share.permille in 1..4) "<1%" else "${(share.permille + 5) / 10}%"
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.textAccent(tint, MaterialTheme.colorScheme.surfaceContainer, 0.15f),
-        modifier = modifier
-            .background(tint.copy(alpha = 0.15f), PillShape)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-}
+/** "57%"; "<1%" for a sliver. */
+internal fun percentLabel(share: Share): String =
+    if (share.permille in 1..4) "<1%" else "${(share.permille + 5) / 10}%"
 
 /** The icon of a "Directly in <parent>" row: a dashed ring instead of a tinted disc. */
 @Composable
@@ -307,7 +296,7 @@ internal fun StatRow(
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             AmountText(cell, color = scheme.onSurface)
-            if (share != null) PercentBadge(share, if (dimTitle) scheme.onSurfaceVariant else tint)
+            if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
         }
     }
 }

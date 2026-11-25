@@ -1,15 +1,7 @@
 package com.yehor.finora.ui.categories
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.dp
 
@@ -35,16 +27,3 @@ internal fun categoryGroupShape(index: Int, size: Int): Shape = when {
     else -> CategoryGroupMiddleShape
 }
 
-/** Read-only badge: `labelSmall` text on `surfaceContainerHighest`, tinted by [color]. */
-@Composable
-internal fun CategoryPill(text: String, color: Color, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        modifier = modifier
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
-}

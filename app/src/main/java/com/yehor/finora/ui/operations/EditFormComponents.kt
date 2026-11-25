@@ -291,7 +291,7 @@ private val CaretWidth = 2.dp
 
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker. */
 @Composable
-internal fun AccountPill(account: Account?, balance: Money?, symbols: DecimalFormatSymbols, onClick: () -> Unit) {
+internal fun AccountSelectorPill(account: Account?, balance: Money?, symbols: DecimalFormatSymbols, onClick: () -> Unit) {
     val name = account?.name ?: stringResource(R.string.transaction_form_account)
     val changeAccount = stringResource(R.string.transaction_form_change_account)
     Row(

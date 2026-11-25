@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.common
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,12 +31,12 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
@@ -105,7 +104,7 @@ fun AccountPickerContent(
                 subtitle = a.currency.code,
                 trailing = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (pickable.isArchivedOriginal) PickerBadge(stringResource(R.string.picker_archived_badge))
+                        if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
                         if (isSelected) SelectedMark()
                     }
                 },
@@ -114,19 +113,6 @@ fun AccountPickerContent(
             )
         }
     }
-}
-
-/** Small muted pill label (e.g. "Archived"). */
-@Composable
-private fun PickerBadge(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest, PillShape)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
-    )
 }
 
 /** Mint check shown on the chosen row. */

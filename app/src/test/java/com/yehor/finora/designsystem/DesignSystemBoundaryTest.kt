@@ -24,6 +24,7 @@ private val SPEC_B_EXEMPT = mapOf(
 private val RETIRED_RECIPES = listOf(
     "SmallPill", "RecurringCard", "RecurringAlert",
     "ShelfDivider", "SettingsDivider", "RowDivider", "FigureDivider", "SummaryDivider",
+    "AccountPill", "PickerBadge", "SettingsBadge", "RecurringPill", "PercentBadge", "CategoryPill",
 )
 
 class DesignSystemBoundaryTest {
@@ -82,6 +83,10 @@ class DesignSystemBoundaryTest {
         assertEquals(
             emptyList<String>(),
             RETIRED_RECIPES.flatMap { n -> declaringFiles(n).map { "$it: $n" } })
+
+    @Test
+    fun `transaction row has no own TagChip`() =
+        assertFalse("TransactionRow.kt" in declaringFiles("TagChip"))
 
     @Test
     fun `ui imports no material icons`() =

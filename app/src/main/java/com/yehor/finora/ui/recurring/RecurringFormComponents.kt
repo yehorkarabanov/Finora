@@ -20,7 +20,7 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionDateTime
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.SingleDateDialog
-import com.yehor.finora.ui.operations.AccountPill
+import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.NumberPad
 import com.yehor.finora.ui.operations.QuickAmountRow
@@ -86,7 +86,7 @@ internal fun FormAmountSection(
         if (errorText != null) {
             Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        AccountPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
+        AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
         if (archivedNote != null) {
             Text(
                 archivedNote,

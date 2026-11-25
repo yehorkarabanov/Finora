@@ -33,7 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +49,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
+import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -59,7 +59,6 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
@@ -211,19 +210,6 @@ private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun SettingsBadge(text: String, container: Color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .clip(PillShape)
-            .background(container)
-            .padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-}
-
-@Composable
 private fun SettingsRow(
     icon: ImageVector,
     title: String,
@@ -237,7 +223,7 @@ private fun SettingsRow(
         subtitle = value,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (badge != null) SettingsBadge(badge)
+                if (badge != null) FinoraBadge(badge)
                 if (onClick != null) {
                     Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -356,7 +342,7 @@ private fun SettingsCurrencySheet(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            SettingsBadge(currency.code, MaterialTheme.colorScheme.surfaceContainerHigh)
+                            FinoraBadge(currency.code)
                             Text(currency.name, style = MaterialTheme.typography.bodyLarge)
                         }
                     }

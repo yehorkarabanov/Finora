@@ -235,7 +235,7 @@ internal fun ExpenseIncomeAmount(
     if (amountError != null) {
         Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
-    AccountPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick)
+    AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick)
 }
 
 /** Quick amounts (when they fit) and the number pad of an Expense / Income. */

@@ -1,0 +1,52 @@
+package com.yehor.finora.designsystem.component.display
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
+import com.yehor.finora.designsystem.theme.finance
+
+/** Neutral read-only badge: muted text on `surfaceContainerHighest`. One size for every site. */
+@Composable
+fun FinoraBadge(text: String, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val scheme = MaterialTheme.colorScheme
+    BadgeContent(text, scheme.onSurfaceVariant, scheme.surfaceContainerHighest, modifier, icon)
+}
+
+/** Read-only badge tinted by [color] (a category/account accent or a up/down color): 12% fill, readable text. */
+@Composable
+fun TintedBadge(text: String, color: Color, modifier: Modifier = Modifier, icon: ImageVector? = null) {
+    val textColor = MaterialTheme.finance.textAccent(
+        color,
+        base = MaterialTheme.colorScheme.surfaceContainer,
+        onSurface = MaterialTheme.colorScheme.onSurface,
+        tintAlpha = SOFT_TINT_ALPHA,
+    )
+    BadgeContent(text, textColor, color.copy(alpha = SOFT_TINT_ALPHA), modifier, icon)
+}
+
+@Composable
+private fun BadgeContent(text: String, textColor: Color, fill: Color, modifier: Modifier, icon: ImageVector?) {
+    Row(
+        modifier
+            .background(fill, PillShape)
+            .padding(horizontal = 8.dp, vertical = 3.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        if (icon != null) Icon(icon, contentDescription = null, tint = textColor, modifier = Modifier.size(12.dp))
+        Text(text, style = MaterialTheme.typography.labelSmall, color = textColor)
+    }
+}

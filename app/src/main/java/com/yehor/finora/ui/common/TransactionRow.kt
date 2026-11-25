@@ -25,11 +25,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionItem
@@ -139,8 +139,8 @@ fun TransactionRow(
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(top = 4.dp),
                 ) {
-                    item.tags.take(2).forEach { tag -> TagChip("#${tag.name}") }
-                    if (item.tags.size > 2) TagChip("+${item.tags.size - 2}")
+                    item.tags.take(2).forEach { tag -> FinoraBadge("#${tag.name}") }
+                    if (item.tags.size > 2) FinoraBadge("+${item.tags.size - 2}")
                 }
             }
         }
@@ -180,14 +180,3 @@ private fun NeutralBadge(icon: ImageVector) {
     )
 }
 
-@Composable
-private fun TagChip(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, PillShape)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
-    )
-}

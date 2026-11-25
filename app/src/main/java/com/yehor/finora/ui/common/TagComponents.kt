@@ -1,22 +1,13 @@
 package com.yehor.finora.ui.common
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,59 +15,37 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagMatchMode
 import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.ui.operations.FilterSearchField
 
-/** Compact pill for a selected tag: color dot, name and, when [onRemove] is given, a clear glyph. */
+/** Pill for a selected tag, tinted by its color; when [onRemove] is given, a remove button follows it. */
 @Composable
 fun TagChip(tag: Tag, onRemove: (() -> Unit)? = null) {
-    val dot = tag.color?.let { MaterialTheme.finance.accent(it) } ?: MaterialTheme.colorScheme.outline
-    TagPill(label = tag.name, dot = dot, onRemove = onRemove)
+    val color = tag.color?.let { MaterialTheme.finance.accent(it) }
+    TagPill(label = tag.name, color = color, onRemove = onRemove)
 }
 
 @Composable
-private fun TagPill(label: String, dot: Color?, onRemove: (() -> Unit)?) {
-    Row(
-        Modifier
-            .heightIn(min = 32.dp)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh, PillShape)
-            .border(hairline(MaterialTheme.finance.isDark), PillShape)
-            .padding(start = 12.dp, end = if (onRemove == null) 12.dp else 2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (dot != null) {
-            Box(Modifier.padding(end = 8.dp).size(8.dp).background(dot, CircleShape))
-        }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+private fun TagPill(label: String, color: Color?, onRemove: (() -> Unit)?) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        if (color != null) TintedBadge(label, color) else FinoraBadge(label)
         if (onRemove != null) {
-            // 48dp touch target around the 14dp glyph.
-            Box(
-                Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onRemove),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    AppIcons.Close,
-                    contentDescription = stringResource(R.string.action_remove),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(14.dp),
-                )
-            }
+            RoundIconButton(AppIcons.Close, stringResource(R.string.action_remove), onRemove)
         }
     }
 }
@@ -84,7 +53,7 @@ private fun TagPill(label: String, dot: Color?, onRemove: (() -> Unit)?) {
 /** A tag typed in the picker that does not exist yet; removable until the form is saved. */
 @Composable
 internal fun PendingTagChip(name: String, onRemove: () -> Unit) {
-    TagPill(label = stringResource(R.string.tag_picker_new_suffix, name), dot = null, onRemove = onRemove)
+    TagPill(label = stringResource(R.string.tag_picker_new_suffix, name), color = null, onRemove = onRemove)
 }
 
 @OptIn(ExperimentalLayoutApi::class)
