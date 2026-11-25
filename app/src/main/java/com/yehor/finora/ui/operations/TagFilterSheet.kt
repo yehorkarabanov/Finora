@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -102,7 +103,7 @@ fun TagFilterSheet(
                 )
             }
             if (tags.size > FILTER_SEARCH_THRESHOLD) {
-                FilterSearchField(
+                SearchField(
                     query,
                     { query = it },
                     stringResource(R.string.filter_tags_search),

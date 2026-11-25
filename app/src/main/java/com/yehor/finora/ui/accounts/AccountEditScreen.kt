@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -63,7 +64,6 @@ import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.SingleDateDialog
 import com.yehor.finora.ui.common.errorOutline
-import com.yehor.finora.ui.operations.FilterSearchField
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
@@ -399,9 +399,9 @@ private fun CurrencySheet(selected: Currency?, onSelect: (Currency) -> Unit, onD
     }
     FinoraSheet(onDismiss = onDismiss) {
         Column(Modifier.fillMaxHeight(0.9f)) {
-            FilterSearchField(
-                value = query,
-                onValueChange = { query = it },
+            SearchField(
+                query = query,
+                onQueryChange = { query = it },
                 placeholder = stringResource(R.string.account_form_currency_search),
                 modifier = Modifier.padding(bottom = 8.dp),
             )

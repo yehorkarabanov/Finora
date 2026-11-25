@@ -32,6 +32,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -202,6 +203,7 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     var segment by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf(true) }
+    var query by remember { mutableStateOf("") }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Controls", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SegmentedPill(listOf("Expense", "Income", "Transfer"), segment, { segment = it })
@@ -219,6 +221,7 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
             SmallPill("+10 ₴", onClick = {})
             SmallPill(null, onClick = {}, modifier = Modifier.semantics { contentDescription = "Clear" }, icon = AppIcons.Close)
         }
+        SearchField(query, { query = it }, "Search")
         PrimaryButton("Save", onClick = {})
         PrimaryButton("Disabled", onClick = {}, enabled = false)
         PrimaryButton("Replace data", onClick = {}, destructive = true)

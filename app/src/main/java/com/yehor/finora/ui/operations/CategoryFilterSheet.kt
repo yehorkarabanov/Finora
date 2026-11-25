@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.operations
 
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -156,7 +157,7 @@ fun CategoryFilterSheet(
                 )
             }
             if (categories.size > FILTER_SEARCH_THRESHOLD) {
-                FilterSearchField(
+                SearchField(
                     query,
                     { query = it },
                     stringResource(R.string.filter_categories_search),

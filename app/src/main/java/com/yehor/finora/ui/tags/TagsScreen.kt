@@ -51,6 +51,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -184,9 +185,10 @@ private fun TagsList(
     ) {
         if (showSearch) {
             item(key = "search") {
-                TagSearchField(
+                SearchField(
                     query = query,
                     onQueryChange = onQueryChange,
+                    placeholder = stringResource(R.string.tag_search_hint),
                     modifier = Modifier.padding(bottom = 10.dp),
                 )
             }
@@ -227,36 +229,6 @@ private fun TagsList(
             }
         }
     }
-}
-
-@Composable
-private fun TagSearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    TextField(
-        value = query,
-        onValueChange = onQueryChange,
-        modifier = modifier.fillMaxWidth(),
-        singleLine = true,
-        placeholder = { Text(stringResource(R.string.tag_search_hint)) },
-        leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
-        trailingIcon = {
-            if (query.isNotEmpty()) {
-                RoundIconButton(AppIcons.Close, stringResource(R.string.filter_clear), { onQueryChange("") })
-            }
-        },
-        shape = PillShape,
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent,
-            disabledIndicatorColor = Color.Transparent,
-            errorIndicatorColor = Color.Transparent,
-        ),
-    )
 }
 
 @Composable

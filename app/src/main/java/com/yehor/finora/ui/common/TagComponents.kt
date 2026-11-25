@@ -24,6 +24,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -31,7 +32,6 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagMatchMode
 import com.yehor.finora.domain.tag.TagNameRules
-import com.yehor.finora.ui.operations.FilterSearchField
 
 /** Pill for a selected tag, tinted by its color; when [onRemove] is given, a remove button follows it. */
 @Composable
@@ -96,9 +96,9 @@ fun TagPicker(
             }
         }
 
-        FilterSearchField(
-            value = query,
-            onValueChange = { query = it },
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
             placeholder = stringResource(R.string.transaction_form_tags),
         )
 

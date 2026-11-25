@@ -38,6 +38,7 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -242,8 +243,9 @@ internal fun TransactionsContent(
         .statusBarsPadding()) {
         TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv, onBack = onBack)
         SearchField(
-            value = searchInput,
-            onValueChange = onSearchInput,
+            query = searchInput,
+            onQueryChange = onSearchInput,
+            placeholder = stringResource(R.string.transactions_search_hint),
             modifier = Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 4.dp),
         )
         FilterBar(

@@ -481,6 +481,7 @@
     <string name="filter_categories_choose">Выберите категории</string>
     <string name="filter_type_all">Все</string>
     <string name="filter_clear">Очистить</string>
+    <string name="search_clear">Очистить поиск</string>
     <string name="filter_categories_search">Поиск категорий</string>
     <string name="filter_tags_search">Поиск тегов</string>
     <string name="filter_tag_mode_any_short">Любой тег</string>

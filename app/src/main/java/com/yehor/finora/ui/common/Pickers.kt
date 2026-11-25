@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -59,7 +60,6 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.ui.operations.FilterSearchField
 
 /** A round colored badge with an icon, used for accounts and categories. */
 @Composable
@@ -179,9 +179,9 @@ internal fun IconPickerSheetContent(
         }
     }
     Column(modifier.fillMaxWidth()) {
-        FilterSearchField(
-            value = query,
-            onValueChange = { query = it },
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
             placeholder = stringResource(R.string.picker_icon_search),
             modifier = Modifier.padding(bottom = 8.dp),
         )

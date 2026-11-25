@@ -32,6 +32,7 @@ import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -40,7 +41,6 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.ui.operations.FilterSearchField
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -162,9 +162,9 @@ fun CategoryTreePickerContent(
     val showNoParent = mode is PickerMode.Parent && query.isBlank()
 
     Column(modifier) {
-        FilterSearchField(
-            value = query,
-            onValueChange = { query = it },
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
             placeholder = stringResource(R.string.action_search),
             modifier = Modifier.padding(bottom = 8.dp),
         )

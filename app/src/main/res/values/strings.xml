@@ -484,6 +484,7 @@
     <string name="filter_categories_choose">Choose categories</string>
     <string name="filter_type_all">All</string>
     <string name="filter_clear">Clear</string>
+    <string name="search_clear">Clear search</string>
     <string name="filter_categories_search">Search categories</string>
     <string name="filter_tags_search">Search tags</string>
     <string name="filter_tag_mode_any_short">Any tag</string>
