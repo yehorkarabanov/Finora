@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.settings
 
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,9 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -45,7 +40,9 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -248,29 +245,6 @@ private fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> U
     }
 }
 
-@Composable
-private fun SettingsPickerRow(
-    selected: Boolean,
-    onClick: () -> Unit,
-    content: @Composable (Modifier) -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
-            .semantics { this.selected = selected }
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        content(Modifier.weight(1f))
-        if (selected) {
-            Icon(AppIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-        }
-    }
-}
-
 private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
     AppLanguage.ENGLISH -> R.string.settings_language_english
@@ -286,20 +260,16 @@ private fun SettingsLanguageSheet(
     val resolvedSystem = remember { LocaleResolution.resolvedSystemLanguage() }
     FinoraSheet(onDismiss = onDismiss) {
         SheetHeader(stringResource(R.string.settings_language_choose))
-        Column(Modifier.padding(vertical = 12.dp).selectableGroup()) {
-            AppLanguage.entries.forEach { lang ->
-                SettingsPickerRow(selected = lang == selected, onClick = { onSelect(lang) }) { weight ->
-                    Column(weight) {
-                        Text(stringResource(lang.labelRes()), style = MaterialTheme.typography.bodyLarge)
-                        if (lang == AppLanguage.SYSTEM) {
-                            Text(
-                                stringResource(resolvedSystem.labelRes()),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+        GroupedCard(Modifier.fillMaxWidth()) {
+            AppLanguage.entries.forEachIndexed { index, lang ->
+                if (index > 0) FinoraDivider(start = 14.dp)
+                SelectableRow(
+                    title = stringResource(lang.labelRes()),
+                    selected = lang == selected,
+                    onClick = { onSelect(lang) },
+                    control = RowControl.None,
+                    subtitle = if (lang == AppLanguage.SYSTEM) stringResource(resolvedSystem.labelRes()) else null,
+                )
             }
         }
     }
