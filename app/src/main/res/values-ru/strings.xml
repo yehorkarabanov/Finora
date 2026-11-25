@@ -1030,4 +1030,6 @@
     <string name="default_category_income_gifts">Подарки</string>
     <string name="default_category_income_other">Прочее</string>
     <string name="default_category_transfer_other">Прочее</string>
+    <string name="time_wheel_hours">Часы</string>
+    <string name="time_wheel_minutes">Минуты</string>
 </resources>

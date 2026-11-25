@@ -40,6 +40,9 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.input.TimeWheel
+import com.yehor.finora.designsystem.component.input.Wheel
+import com.yehor.finora.designsystem.component.input.WheelGroup
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -230,6 +233,9 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
     var segment by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
+    var wheelHour by remember { mutableStateOf(9) }
+    var wheelMinute by remember { mutableStateOf(5) }
+    var wheelIndex by remember { mutableStateOf(3) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Controls", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SegmentedPill(listOf("Expense", "Income", "Transfer"), segment, { segment = it })
@@ -267,6 +273,12 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         }
         AmountText("1 234,56", MaterialTheme.typography.displayLarge, scheme.onSurface)
         AmountText("-48.20", MaterialTheme.typography.titleLarge, MaterialTheme.finance.negative)
+        Text("Time wheel", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        TimeWheel(wheelHour, wheelMinute, { h, m -> wheelHour = h; wheelMinute = m })
+        Text("Wheel", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        WheelGroup {
+            Wheel(listOf("A", "B", "C", "D", "E", "F"), wheelIndex, { wheelIndex = it }, Modifier.weight(1f))
+        }
     }
 }
 

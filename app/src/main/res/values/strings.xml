@@ -1011,4 +1011,6 @@
     <string name="default_category_income_gifts">Gifts</string>
     <string name="default_category_income_other">Other</string>
     <string name="default_category_transfer_other">Other</string>
+    <string name="time_wheel_hours">Hours</string>
+    <string name="time_wheel_minutes">Minutes</string>
 </resources>
