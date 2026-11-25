@@ -3,6 +3,7 @@ package com.yehor.finora
 import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.data.db.ALL_MIGRATIONS
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.MIGRATION_4_5
 import org.junit.Assert.assertEquals
@@ -38,6 +39,24 @@ class MigrationV5Test {
         db.query("SELECT id, seed_key FROM category ORDER BY id").use {
             buildMap { while (it.moveToNext()) put(it.getLong(0), if (it.isNull(1)) null else it.getString(1)) }
         }
+
+    @Test
+    fun fullChainFromV1() {
+        helper.createDatabase("migration-1-5-chain", 1).apply {
+            execSQL(
+                "INSERT INTO category (id, name, icon, color, type, parent_id, created_at) " +
+                        "VALUES (1, 'Food', NULL, NULL, 'EXPENSE', NULL, 100)"
+            )
+            execSQL(
+                "INSERT INTO category (id, name, icon, color, type, parent_id, created_at) " +
+                        "VALUES (2, 'Groceries', NULL, NULL, 'EXPENSE', 1, 100)"
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate("migration-1-5-chain", 5, true, *ALL_MIGRATIONS)
+        assertEquals(mapOf<Long, String?>(1L to "food", 2L to "groceries"), keys(db))
+        db.close()
+    }
 
     @Test
     fun seededRowsGetKeys() {
