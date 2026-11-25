@@ -35,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
@@ -318,10 +319,11 @@ private fun UpcomingCard(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(formatScheduleDate(date), style = MaterialTheme.typography.bodyMedium)
-                        Text(
+                        AmountText(
                             amount,
                             style = AmountStyle,
                             color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else recurringSignedAmountColor(schedule.kind),
+                            animate = false,
                         )
                     }
                 }
@@ -371,7 +373,7 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
             )
             Text(formatScheduleDate(row.date), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
             row.money?.let {
-                Text(it.format(), style = AmountStyle, maxLines = 1)
+                AmountText(it.format(), style = AmountStyle, color = Color.Unspecified, animate = false)
             }
             Icon(
                 AppIcons.Next,

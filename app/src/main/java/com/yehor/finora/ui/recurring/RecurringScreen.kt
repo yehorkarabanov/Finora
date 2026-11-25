@@ -268,7 +268,7 @@ internal fun RecurringListRow(
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(
+                    AmountText(
                         signed,
                         style = AmountStyle,
                         color = if (row.state == ScheduleDisplayState.ACTIVE) {
@@ -276,7 +276,7 @@ internal fun RecurringListRow(
                         } else {
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
-                        maxLines = 1,
+                        animate = false,
                     )
                     val date = (line as? StatusLine.Next)?.date ?: (line as? StatusLine.Ended)?.date
                     if (isBlocked) {

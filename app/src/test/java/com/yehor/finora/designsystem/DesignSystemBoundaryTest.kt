@@ -87,4 +87,10 @@ class DesignSystemBoundaryTest {
             uiFiles().filter { f ->
                 f.readLines().any { it.trim().startsWith("import androidx.compose.material.icons") }
             }.map { it.name })
+
+    @Test
+    fun `recurring renders amounts with AmountText`() =
+        assertEquals(
+            emptyList<String>(),
+            kt("$UI/recurring").filter { Regex("""\bText\((?:[^()]|\([^()]*\))*AmountStyle""").containsMatchIn(it.readText()) }.map { it.name })
 }
