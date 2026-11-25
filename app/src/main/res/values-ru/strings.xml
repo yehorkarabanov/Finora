@@ -721,12 +721,8 @@
     <string name="date_range_apply">Применить · %1$s</string>
     <string name="date_range_apply_empty">Выберите начальную дату</string>
     <string name="date_time_now">Сейчас</string>
-    <string name="date_time_select_time">Выберите время</string>
     <string name="date_time_set">Установить · %1$s</string>
-    <string name="date_time_set_short">Установить</string>
     <string name="date_time_future">Время в будущем</string>
-    <string name="date_time_choose_date">Выберите дату</string>
-    <string name="date_time_time_label">Время, %1$s. Изменить</string>
     <plurals name="date_range_days">
         <item quantity="one">%d день</item>
         <item quantity="few">%d дня</item>

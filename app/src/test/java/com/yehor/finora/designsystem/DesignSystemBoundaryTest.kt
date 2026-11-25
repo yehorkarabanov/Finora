@@ -12,14 +12,14 @@ private const val UI = "src/main/java/com/yehor/finora/ui"
 private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedButton", "Button", "HorizontalDivider", "VerticalDivider", "Switch",
     "TopAppBar", "IconButton", "ListItem", "ModalBottomSheet", "Checkbox", "TriStateCheckbox", "RadioButton",
     "OutlinedCard", "ElevatedCard", "ElevatedButton", "FilledTonalButton", "FilledIconButton", "FilledTonalIconButton",
-    "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold")
+    "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold",
+    "TimePicker", "rememberTimePickerState")
 
 // Spec B owns the picker dialogs; their TextButtons go when those files are deleted.
 private val SPEC_B_EXEMPT = mapOf(
     "TextButton" to setOf(
         "DatePickerDialogs.kt",
-        "DateRangePickerDialog.kt",
-        "DateTimePickerDialog.kt"
+        "DateRangePickerDialog.kt"
     ),
 )
 
@@ -36,6 +36,7 @@ private val RETIRED_RECIPES = listOf(
     "AmountText",
     "RestoreCard", "RecurringSectionHeader",
     "SettingsPickerRow",
+    "SingleDateDialog", "DateTimePickerDialog", "TimeSelectDialog", "FormDatePickerDialog",
 )
 
 private const val M3 = "androidx.compose.material3"

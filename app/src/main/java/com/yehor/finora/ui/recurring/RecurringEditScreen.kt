@@ -403,7 +403,8 @@ private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCa
         },
     )
     if (picking) {
-        FormDatePickerDialog(
+        FormDateSheet(
+            title = stringResource(if (form.isEdit) R.string.recurring_form_next_occurrence else R.string.recurring_form_starts_on),
             initial = form.firstDate,
             maxDate = ScheduleDraftValidator.MAX_DATE,
             onDismiss = { picking = false },
@@ -440,7 +441,8 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
         },
     )
     if (picking) {
-        FormDatePickerDialog(
+        FormDateSheet(
+            title = stringResource(R.string.recurring_form_ends_on),
             initial = form.endDate ?: form.firstDate,
             maxDate = ScheduleDraftValidator.MAX_DATE,
             onDismiss = { picking = false },

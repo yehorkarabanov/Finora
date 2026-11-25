@@ -3,9 +3,7 @@ package com.yehor.finora.ui.recurring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -14,21 +12,18 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.operation.TransactionDateTime
 import com.yehor.finora.domain.operation.TransactionKind
-import com.yehor.finora.ui.common.SingleDateDialog
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.NumberPad
 import com.yehor.finora.ui.operations.QuickAmountRow
 import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
-import java.time.Instant
 import java.time.LocalDate
-import java.time.ZoneId
 
 // Building blocks of the schedule form. Rows, pills, the amount hero and the keypad are the transaction
 // editor's (operations package), so both forms look and behave alike.
@@ -143,24 +138,22 @@ internal fun recurringCtaLabel(cta: RecurringCta, amountSuffix: String?): String
 // Date picker (date only)
 // ---------------------------------------------------------------------------
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun FormDatePickerDialog(
+internal fun FormDateSheet(
+    title: String,
     initial: LocalDate,
     maxDate: LocalDate,
     onDismiss: () -> Unit,
     onPicked: (LocalDate) -> Unit,
 ) {
-    val maxUtcMidnight = TransactionDateTime.pickerUtcMidnight(maxDate)
-    SingleDateDialog(
-        initialUtcMillis = TransactionDateTime.pickerUtcMidnight(initial),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= maxUtcMidnight
-        },
-        onDismiss = onDismiss,
+    DateSheet(
+        title = title,
+        date = initial,
+        maxDate = maxDate,
         onConfirm = {
-            onPicked(Instant.ofEpochMilli(it).atZone(ZoneId.of("UTC")).toLocalDate())
+            onPicked(it)
             onDismiss()
         },
+        onDismiss = onDismiss,
     )
 }

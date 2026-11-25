@@ -4,9 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,11 +16,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
-import com.yehor.finora.domain.operation.TransactionDateTime
-import java.time.Instant
+import com.yehor.finora.designsystem.component.sheet.DateSheet
+import com.yehor.finora.designsystem.component.sheet.DateTimeSheet
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -37,7 +34,6 @@ fun rememberTimeFormatter(): DateTimeFormatter {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateField(
     date: LocalDate?,
@@ -48,7 +44,7 @@ fun DateField(
     /** The month the picker opens on while [date] is empty. */
     emptyPickerDate: LocalDate = maxDate,
 ) {
-    var showDialog by remember { mutableStateOf(false) }
+    var showSheet by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
         OutlinedTextField(
@@ -61,70 +57,25 @@ fun DateField(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clickable { showDialog = true },
+                .clickable { showSheet = true },
         )
     }
 
-    if (showDialog) {
-        val maxUtcMidnight = TransactionDateTime.pickerUtcMidnight(maxDate)
-        SingleDateDialog(
-            initialUtcMillis = TransactionDateTime.pickerUtcMidnight(date ?: emptyPickerDate),
-            selectableDates = object : SelectableDates {
-                override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= maxUtcMidnight
-            },
-            onDismiss = { showDialog = false },
+    if (showSheet) {
+        DateSheet(
+            title = label,
+            date = date ?: emptyPickerDate,
+            maxDate = maxDate,
+            onDismiss = { showSheet = false },
             onConfirm = {
-                onDateChange(Instant.ofEpochMilli(it).atZone(ZoneId.of("UTC")).toLocalDate())
-                showDialog = false
+                onDateChange(it)
+                showSheet = false
             },
         )
     }
 }
 
-/** One field showing date and time together; tapping it picks the date, then the time. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun DateTimeField(
-    date: LocalDate,
-    time: LocalTime,
-    onDateChange: (LocalDate) -> Unit,
-    onTimeChange: (LocalTime) -> Unit,
-    maxDate: LocalDate,
-    modifier: Modifier = Modifier,
-) {
-    var open by remember { mutableStateOf(false) }
-
-    Box(modifier = modifier) {
-        OutlinedTextField(
-            value = "${date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))}, " +
-                time.format(rememberTimeFormatter()),
-            onValueChange = {},
-            readOnly = true,
-            label = { Text(stringResource(R.string.transaction_form_date_time)) },
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .clickable { open = true },
-        )
-    }
-
-    DateTimePickerFlow(
-        open = open,
-        date = date,
-        time = time,
-        maxDate = maxDate,
-        onDismiss = { open = false },
-        onPicked = { pickedDate, pickedTime ->
-            onDateChange(pickedDate)
-            onTimeChange(pickedTime)
-            open = false
-        },
-    )
-}
-
-/** Full-screen date and time picker; [onPicked] receives the chosen date and time together. */
+/** Date and time sheet; [onPicked] receives the chosen date and time together. */
 @Composable
 fun DateTimePickerFlow(
     open: Boolean,
@@ -134,5 +85,5 @@ fun DateTimePickerFlow(
     onDismiss: () -> Unit,
     onPicked: (LocalDate, LocalTime) -> Unit,
 ) {
-    if (open) DateTimePickerDialog(date, time, maxDate, onDismiss, onConfirm = onPicked)
+    if (open) DateTimeSheet(date, time, maxDate, onConfirm = onPicked, onDismiss = onDismiss)
 }

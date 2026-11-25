@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +33,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.sheet.DateSheet
+import com.yehor.finora.ui.common.utcDate
+import com.yehor.finora.ui.common.utcMillis
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -57,7 +59,6 @@ import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.IconPicker
-import com.yehor.finora.ui.common.SingleDateDialog
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
@@ -385,7 +386,7 @@ private fun DescriptionCard(value: String, isError: Boolean, onValueChange: (Str
     }
 }
 
-/** The Material picker works in UTC midnights; [OpeningDatePolicy] maps to and from local day starts. */
+/** The date sheet works in local dates, the policy in UTC-midnight picker millis; [OpeningDatePolicy] maps to and from local day starts. */
 @Composable
 private fun OpeningDateDialog(
     initialMillis: Long,
@@ -394,14 +395,12 @@ private fun OpeningDateDialog(
     onSelect: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val latestUtc = policy.toPickerUtcMidnight(latestAllowed)
-    SingleDateDialog(
-        initialUtcMillis = policy.toPickerUtcMidnight(initialMillis).coerceAtMost(latestUtc),
-        selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis <= latestUtc
-        },
+    DateSheet(
+        title = stringResource(R.string.account_form_initial_date),
+        date = utcDate(policy.toPickerUtcMidnight(initialMillis)),
+        maxDate = utcDate(policy.toPickerUtcMidnight(latestAllowed)),
+        onConfirm = { onSelect(policy.fromPickerUtcMidnight(utcMillis(it))) },
         onDismiss = onDismiss,
-        onConfirm = { onSelect(policy.fromPickerUtcMidnight(it)) },
     )
 }
 
