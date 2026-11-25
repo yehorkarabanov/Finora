@@ -33,7 +33,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
 // scrolling column of grouped cards and a pinned full-width mint CTA. Row styling reuses the editor's
-// ShelfRow / ShelfIcon / ShelfDivider so every form reads like the transaction editor.
+// ShelfRow / ShelfIcon / FinoraDivider so every form reads like the transaction editor.
 
 /**
  * Scaffold of an edit form: [OrganizeTopBar], the scrolling [content] with `FinoraSpacing.screen` margins and [bottomBar]
