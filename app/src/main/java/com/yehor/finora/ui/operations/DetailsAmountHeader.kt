@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
 
@@ -75,7 +76,7 @@ internal fun DetailsAmountHeader(
                     maxFontSize = 44.sp,
                 )
             }
-            SmallPill(text = editAmount, onClick = onEditAmount)
+            SmallPill(label = editAmount, onClick = onEditAmount)
         }
     }
 }

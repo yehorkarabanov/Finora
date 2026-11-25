@@ -72,6 +72,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -326,41 +327,11 @@ internal fun AccountPill(account: Account?, balance: Money?, symbols: DecimalFor
 internal fun QuickAmountRow(amountText: String, currencySymbol: String, onAmountChange: (String) -> Unit) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf(10, 25, 50).forEach { inc ->
-            SmallPill(text = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
+            SmallPill(label = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
         }
         if (amountText.isNotEmpty()) {
             val clear = stringResource(R.string.transaction_form_clear_amount)
-            SmallPill(onClick = { onAmountChange("") }, modifier = Modifier.semantics { contentDescription = clear }) {
-                Icon(AppIcons.Close, contentDescription = null, modifier = Modifier.size(IconSize.Small))
-            }
-        }
-    }
-}
-
-/** A compact pill button; the 48dp touch target surrounds a 32dp visual pill. */
-@Composable
-internal fun SmallPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    text: String? = null,
-    icon: (@Composable () -> Unit)? = null,
-) {
-    Box(
-        modifier = modifier.heightIn(min = 48.dp).clip(PillShape).clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .heightIn(min = 32.dp)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
-                .border(hairline(MaterialTheme.finance.isDark), PillShape)
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (text != null) {
-                Text(text, style = AmountStyle.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurface)
-            }
-            icon?.invoke()
+            SmallPill(label = null, onClick = { onAmountChange("") }, modifier = Modifier.semantics { contentDescription = clear }, icon = AppIcons.Close)
         }
     }
 }

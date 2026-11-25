@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.category.CategoryTree
@@ -122,7 +123,7 @@ internal fun ColumnScope.TransferDetailsBody(
                 {
                     // Typing the received amount on the keypad unlinks it from the sent one.
                     SmallPill(
-                        text = stringResource(R.string.editor_different_amount),
+                        label = stringResource(R.string.editor_different_amount),
                         onClick = {
                             onTargetChange(TransferTarget.RECEIVED)
                             onStageChange(EditorStage.AMOUNT)
@@ -148,7 +149,7 @@ internal fun ColumnScope.TransferDetailsBody(
                 trailing = {
                     if (showRelink) {
                         SmallPill(
-                            text = stringResource(R.string.txn_transfer_same_amount),
+                            label = stringResource(R.string.txn_transfer_same_amount),
                             onClick = {
                                 actions.onRelinkReceived()
                                 onTargetChange(TransferTarget.SENT)

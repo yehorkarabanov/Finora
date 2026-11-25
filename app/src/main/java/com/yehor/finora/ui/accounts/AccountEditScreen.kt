@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -66,7 +67,6 @@ import com.yehor.finora.ui.operations.ShelfDivider
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
-import com.yehor.finora.ui.operations.SmallPill
 import java.time.ZoneOffset
 
 @Composable
@@ -316,7 +316,7 @@ private fun OpeningGroup(
                 SmallPill(
                     onClick = { onAmount(AccountFormLogic.toggleSign(state.amountText)) },
                     modifier = Modifier.semantics { contentDescription = signToggleLabel },
-                    text = if (negative) "−" else "+",
+                    label = if (negative) "−" else "+",
                 )
             },
             notes = {

@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.chart.SplitBar
@@ -32,6 +34,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -204,6 +207,10 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterPill("Account", active = false, onClick = { filter = true })
             FilterPill("Groceries", active = filter, onClick = {}, onClear = { filter = false })
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            SmallPill("+10 ₴", onClick = {})
+            SmallPill(null, onClick = {}, modifier = Modifier.semantics { contentDescription = "Clear" }, icon = AppIcons.Close)
         }
         PrimaryButton("Save", onClick = {})
         PrimaryButton("Disabled", onClick = {}, enabled = false)

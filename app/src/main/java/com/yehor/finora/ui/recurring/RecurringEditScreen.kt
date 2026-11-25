@@ -40,6 +40,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -70,7 +71,6 @@ import com.yehor.finora.ui.operations.ShelfDivider
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
-import com.yehor.finora.ui.operations.SmallPill
 import com.yehor.finora.ui.operations.TagsShelfRow
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -435,7 +435,7 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
             )
             if (end != null) {
                 SmallPill(
-                    text = stringResource(R.string.recurring_form_clear_end),
+                    label = stringResource(R.string.recurring_form_clear_end),
                     onClick = { callbacks.onEndDateChange(null) },
                 )
             } else {

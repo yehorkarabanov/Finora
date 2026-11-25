@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -206,7 +207,7 @@ internal fun TransferAmount(
     // Switches the keypad between the two amounts (also the way back after choosing "Different amount").
     if (showReceiveRow || !editingSent) {
         SmallPill(
-            text = if (editingSent) {
+            label = if (editingSent) {
                 "$theyReceive  +" + transferAmountDisplay(state.receivedText, receivedCurrency, symbols)
             } else {
                 stringResource(R.string.transfer_form_from) + "  " + FORM_MINUS +
