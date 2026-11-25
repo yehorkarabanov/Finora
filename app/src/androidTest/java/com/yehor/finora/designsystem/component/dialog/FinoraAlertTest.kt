@@ -79,6 +79,8 @@ class FinoraAlertTest {
                 FinoraAlert("Delete?", { confirmed++ }, { dismissed++ }, "Delete", destructive = true)
             }
         }
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete?").assertIsDisplayed()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         rule.waitForIdle()

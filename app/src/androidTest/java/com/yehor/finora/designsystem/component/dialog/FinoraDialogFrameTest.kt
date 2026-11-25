@@ -31,6 +31,8 @@ class FinoraDialogFrameTest {
                 ) { Text("Working") }
             }
         }
+        rule.waitForIdle()
+        rule.onNodeWithText("Working").assertIsDisplayed()
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         rule.waitForIdle()
         assertEquals(0, dismissed)
