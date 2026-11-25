@@ -63,6 +63,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -111,6 +112,25 @@ fun CalendarPicker(
     val pager = rememberPagerState(initialPage = pageOf(displayed)) { pageCount }
     LaunchedEffect(pager, bounds) {
         snapshotFlow { pager.currentPage }.collect { displayed = monthAt(it) }
+    }
+
+    // Follow a date set from outside (a "Now" action, a clamp). The user's own taps are always on the
+    // displayed month, so moving only when the month differs never jumps the view under a tap.
+    var lastMode by remember { mutableStateOf(mode) }
+    LaunchedEffect(mode) {
+        val moved = movedDate(lastMode, mode)
+        lastMode = mode
+        if (moved == null) return@LaunchedEffect
+        val month = YearMonth.from(moved).coerceIn(bounds.start, bounds.endInclusive)
+        if (month == displayed) return@LaunchedEffect
+        when {
+            showMonths -> {
+                displayed = month
+                pager.requestScrollToPage(pageOf(month))
+            }
+            reduceMotion -> pager.scrollToPage(pageOf(month))
+            else -> pager.animateScrollToPage(pageOf(month))
+        }
     }
 
     fun step(delta: Int) {
@@ -187,6 +207,7 @@ private fun CalendarHeader(
     onTitle: () -> Unit,
 ) {
     val chooseMonth = stringResource(R.string.calendar_choose_month)
+    val titleInteraction = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (showArrows) {
             RoundIconButton(AppIcons.Previous, stringResource(R.string.calendar_prev_month), onPrev, enabled = prevEnabled)
@@ -197,8 +218,9 @@ private fun CalendarHeader(
             Row(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
+                    .pressScale(titleInteraction)
                     .clip(PillShape)
-                    .clickable(role = Role.Button, onClick = onTitle)
+                    .clickable(interactionSource = titleInteraction, indication = ripple(), role = Role.Button, onClick = onTitle)
                     .semantics { contentDescription = "$title, $chooseMonth" }
                     .padding(start = 12.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -285,6 +307,16 @@ private fun MonthDays(
     }
 }
 
+/** The date the view should show after [prev] became [next]: a new single date, a new start, or a newly set end. */
+private fun movedDate(prev: CalendarMode, next: CalendarMode): LocalDate? = when (next) {
+    is CalendarMode.Single -> next.date.takeIf { prev !is CalendarMode.Single || prev.date != next.date }
+    is CalendarMode.Range -> when {
+        prev !is CalendarMode.Range || prev.start != next.start -> next.start
+        next.end != null && next.end != prev.end -> next.end
+        else -> null
+    }
+}
+
 private fun isEndpoint(mode: CalendarMode, date: LocalDate): Boolean = when (mode) {
     is CalendarMode.Single -> date == mode.date
     is CalendarMode.Range -> date == mode.start || date == mode.end
@@ -330,6 +362,7 @@ private fun DayCell(
     ) {
         val mark = Modifier
             .sizeIn(maxWidth = MarkSize, maxHeight = MarkSize)
+            .pressScale(interaction)
             .aspectRatio(1f)
             .clip(CircleShape)
             .let {
@@ -452,6 +485,7 @@ private fun MonthCell(
                 .padding(horizontal = 6.dp)
                 .fillMaxWidth()
                 .height(MarkSize)
+                .pressScale(interaction)
                 .clip(PillShape)
                 .let { if (selected) it.background(scheme.primaryContainer, PillShape) else it }
                 .indication(interaction, ripple()),

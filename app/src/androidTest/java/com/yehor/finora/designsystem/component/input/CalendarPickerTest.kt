@@ -97,6 +97,19 @@ class CalendarPickerTest {
         cell(LocalDate.of(2026, 3, 1)).assertExists()
     }
 
+    @Test
+    fun followsExternalDateChange() {
+        var mode by mutableStateOf<CalendarMode>(CalendarMode.Single(nov(10)))
+        rule.setContent { PreviewTheme(false) { CalendarPicker(mode, { mode = it }, maxDate = maxDate) } }
+        rule.onNodeWithContentDescription("Previous month").performClick()
+        rule.waitForIdle()
+        header(YearMonth.of(2026, 10)).assertExists()
+        mode = CalendarMode.Single(nov(20))
+        rule.waitForIdle()
+        header(YearMonth.of(2026, 11)).assertExists()
+        cell(nov(20)).assertIsSelected()
+    }
+
     private fun shortMonth(month: Month) =
         month.getDisplayName(TextStyle.SHORT_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
 }
