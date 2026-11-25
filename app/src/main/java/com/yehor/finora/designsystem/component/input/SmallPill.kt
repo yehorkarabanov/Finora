@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +36,7 @@ import com.yehor.finora.designsystem.theme.hairline
  * [label] is optional; with `label = null` and an [icon] it is the icon-only pill, and the caller sets
  * `contentDescription` through [modifier] (`Modifier.semantics { contentDescription = ... }`).
  * Press scale and ripple are drawn on the visible pill, not on the touch target.
+ * Either [label] or [icon] must be set.
  */
 @Composable
 fun SmallPill(
@@ -47,6 +49,7 @@ fun SmallPill(
     Box(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .widthIn(min = 48.dp)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

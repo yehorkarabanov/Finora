@@ -208,6 +208,10 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
             FilterPill("Account", active = false, onClick = { filter = true })
             FilterPill("Groceries", active = filter, onClick = {}, onClear = { filter = false })
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterPill("Food", active = false, onClick = {}, leadingIcon = AppIcons.Search)
+            FilterPill("Accounts", active = false, onClick = {}, trailingIcon = AppIcons.Dropdown)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallPill("+10 ₴", onClick = {})
             SmallPill(null, onClick = {}, modifier = Modifier.semantics { contentDescription = "Clear" }, icon = AppIcons.Close)
