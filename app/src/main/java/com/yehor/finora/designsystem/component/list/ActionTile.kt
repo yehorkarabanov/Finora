@@ -18,13 +18,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
- * A tappable tile: [icon] on a round primary badge above a one-line [label], on a hairline-bordered
+ * A tappable tile: [icon] on a round primary badge above a [label] of up to two lines, on a hairline-bordered
  * `surfaceContainer` card. Press scale and ripple are drawn on the tile itself.
  */
 @Composable
@@ -53,7 +54,8 @@ fun ActionTile(
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
-            maxLines = 1,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
