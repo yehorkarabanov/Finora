@@ -60,6 +60,7 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -404,14 +405,14 @@ internal fun DeleteDialogBody(
                         add { i, n ->
                             TargetOption(
                                 state.suggestedName, selected == DeleteTargetOption.SUGGESTED, onSuggested,
-                                categoryGroupShape(i, n),
+                                sliceShape(i, n),
                             )
                         }
                     }
                     add { i, n ->
                         TargetOption(
                             stringResource(R.string.picker_uncategorized),
-                            selected == DeleteTargetOption.UNCATEGORIZED, onUncategorized, categoryGroupShape(i, n),
+                            selected == DeleteTargetOption.UNCATEGORIZED, onUncategorized, sliceShape(i, n),
                         )
                     }
                     add { i, n ->
@@ -421,7 +422,7 @@ internal fun DeleteDialogBody(
                             } else {
                                 stringResource(R.string.category_delete_choose_other)
                             },
-                            selected == DeleteTargetOption.OTHER, onChooseOther, categoryGroupShape(i, n),
+                            selected == DeleteTargetOption.OTHER, onChooseOther, sliceShape(i, n),
                         )
                     }
                 }

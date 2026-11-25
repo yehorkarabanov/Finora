@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import androidx.compose.foundation.background
@@ -165,7 +166,7 @@ fun CategoryFilterSheet(
                         val isSelected = id in filter.categoryIds
                         CategoryRow(
                             row = row,
-                            shape = filterGroupShape(index, rows.size),
+                            shape = sliceShape(index, rows.size),
                             selected = isSelected,
                             covered = id in covered,
                             directOnly = isSelected && (filter.categoryExact || id in filter.exactCategoryIds),

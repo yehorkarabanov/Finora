@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.textAccent
@@ -109,7 +110,7 @@ fun TagFilterSheet(
                         tag = tag,
                         usage = usage[tag.id] ?: 0,
                         checked = tag.id in filter.tagIds,
-                        shape = filterGroupShape(index, rows.size),
+                        shape = sliceShape(index, rows.size),
                         onToggle = {
                             val ids = filter.tagIds
                             onFilterChange(filter.copy(tagIds = if (tag.id in ids) ids - tag.id else ids + tag.id))

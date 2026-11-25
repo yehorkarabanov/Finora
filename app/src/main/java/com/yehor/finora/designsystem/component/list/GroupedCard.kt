@@ -17,6 +17,22 @@ import com.yehor.finora.designsystem.theme.hairline
 /** Corner shape shared by [GroupedCard] and anything outlining it. */
 val GroupedCardShape = RoundedCornerShape(22.dp)
 
+/** Outer corner of a stack of slices; equals [GroupedCardShape]'s radius. */
+val SliceOuterRadius = 22.dp
+
+/** Corner facing a neighbouring slice. */
+val SliceInnerRadius = 4.dp
+
+/**
+ * Shape of slice [index] of [count] stacked rows: the first slice's top and the last slice's bottom corners are
+ * [SliceOuterRadius], every corner facing a neighbour is [SliceInnerRadius] (D7).
+ */
+fun sliceShape(index: Int, count: Int): RoundedCornerShape {
+    val top = if (index == 0) SliceOuterRadius else SliceInnerRadius
+    val bottom = if (index == count - 1) SliceOuterRadius else SliceInnerRadius
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+}
+
 /** Layer-1 container (22dp, hairline) that groups [ListRow]s; [color] is the fill. */
 @Composable
 fun GroupedCard(

@@ -1,5 +1,7 @@
 package com.yehor.finora.designsystem.catalog
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.ActionTile
@@ -25,8 +28,10 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
 
 /** List furniture: the hairline dividers between rows and between figures. */
 @Composable
@@ -113,6 +118,27 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             )
             FinoraDivider(end = 14.dp)
             SelectableRow("Cash", true, {}, locked = true, disabledReason = "Used by an account")
+        }
+        Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            listOf("Food", "Rent", "Transport").forEachIndexed { index, name ->
+                val shape = sliceShape(index, 3)
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(shape)
+                        .background(scheme.surfaceContainer, shape)
+                        .border(hairline(MaterialTheme.finance.isDark), shape),
+                ) {
+                    ListRow(
+                        icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
+                        title = name,
+                        subtitle = null,
+                        trailing = {},
+                        onClick = {},
+                    )
+                }
+            }
         }
     }
 }

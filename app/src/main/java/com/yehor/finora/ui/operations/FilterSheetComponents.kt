@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -18,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,17 +26,9 @@ import com.yehor.finora.R
 // Shared pieces of the per-dimension filter sheets (categories, tags).
 
 internal val FilterRowRadius = 20.dp
-private val FilterRowInnerRadius = 4.dp
 
 /** Show a search field once a list is longer than this. */
 internal const val FILTER_SEARCH_THRESHOLD = 10
-
-/** Rows of one list form a connected group: only the outer corners are rounded. */
-internal fun filterGroupShape(index: Int, size: Int): Shape {
-    val top = if (index == 0) FilterRowRadius else FilterRowInnerRadius
-    val bottom = if (index == size - 1) FilterRowRadius else FilterRowInnerRadius
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
 
 /** Title on the left and "Clear" (when something is selected) on the right; "Done" is the sheet's primary button. */
 @Composable

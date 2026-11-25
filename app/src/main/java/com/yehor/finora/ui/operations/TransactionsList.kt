@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +44,8 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SliceOuterRadius
+import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
@@ -152,8 +153,8 @@ internal fun TransactionsList(
                 // get() (not peek) so Paging prefetches around the rows that are actually composed.
                 val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
                 SegmentedRow(
-                    first = i == 0,
-                    last = i == rowCount - 1,
+                    index = i,
+                    count = rowCount,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = FinoraSpacing.screen)
@@ -169,19 +170,16 @@ internal fun TransactionsList(
 private val SegmentBorderExtension = 30.dp
 
 /**
- * One row of a day's card. Stacked, the segments look like a single [GroupedCard]: only the first has rounded top
- * corners, only the last rounded bottom corners, and the hairline is stroked past the open sides (and clipped away)
+ * One row of a day's card. Stacked, the segments are [sliceShape] slices: only the first has fully rounded top
+ * corners, only the last fully rounded bottom corners, and the hairline is stroked past the open sides (and clipped away)
  * so no line shows at the joints.
  */
 @Composable
-private fun SegmentedRow(first: Boolean, last: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val corner = 22.dp
-    val shape = RoundedCornerShape(
-        topStart = if (first) corner else 0.dp,
-        topEnd = if (first) corner else 0.dp,
-        bottomEnd = if (last) corner else 0.dp,
-        bottomStart = if (last) corner else 0.dp,
-    )
+private fun SegmentedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val first = index == 0
+    val last = index == count - 1
+    val corner = SliceOuterRadius
+    val shape = sliceShape(index, count)
     val border = hairline(MaterialTheme.finance.isDark)
     Column(
         modifier
