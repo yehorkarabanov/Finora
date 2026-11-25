@@ -1,21 +1,15 @@
 package com.yehor.finora.designsystem.component.navigation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -43,8 +38,10 @@ import com.yehor.finora.designsystem.theme.hairline
 data class NavBarItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
 
 /**
- * Floating 56dp pill nav bar. Inactive items are icon-only; the active one grows into a
- * primaryContainer pill with its label (item weights spring with [FinoraMotion.bouncy]).
+ * Floating 56dp pill nav bar. Inactive items show a 20dp icon with a one-line `labelSmall` label
+ * under it (the label is the tab's accessible name, the icon is decorative); the active one grows
+ * into a primaryContainer pill with its label beside the icon (item weights spring with
+ * [FinoraMotion.bouncy]).
  */
 @Composable
 fun FinoraNavBar(
@@ -89,35 +86,56 @@ fun FinoraNavBar(
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(index) }),
                 contentAlignment = Alignment.Center,
             ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(42.dp)
-                    .clip(PillShape)
-                    .background(container, PillShape),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Icon(
-                    imageVector = if (active) item.selectedIcon else item.icon,
-                    contentDescription = if (active) null else item.label,
-                    tint = content,
-                    modifier = Modifier.size(20.dp),
-                )
-                AnimatedVisibility(
-                    visible = active,
-                    enter = if (reduce) EnterTransition.None else fadeIn() + expandHorizontally(),
-                    exit = if (reduce) ExitTransition.None else fadeOut() + shrinkHorizontally(),
-                ) {
-                    Text(
-                        item.label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = content,
-                        maxLines = 1,
-                        modifier = Modifier.padding(start = 6.dp),
-                    )
+                if (active) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(PillShape)
+                            .background(container, PillShape),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = item.selectedIcon,
+                            contentDescription = null,
+                            tint = content,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            item.label,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = content,
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 6.dp),
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .clip(PillShape)
+                            .background(container, PillShape),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            imageVector = item.icon,
+                            contentDescription = null,
+                            tint = content,
+                            modifier = Modifier.size(20.dp),
+                        )
+                        Text(
+                            item.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = content,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 2.dp),
+                        )
+                    }
                 }
-            }
             }
         }
     }
