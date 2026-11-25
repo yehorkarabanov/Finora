@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,11 +15,24 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Circular icon badge: [tint] glyph on a tint-at-16% disc. */
+/** Rounded-square shape for account tiles. */
+val TileIconShape = RoundedCornerShape(12.dp)
+
+/**
+ * Icon badge: [tint] glyph (half of [size]) on a [container] fill (tint at 16% by default) cut to [shape].
+ * Pass a neutral [container] such as `surfaceContainerHighest` for a non-accent badge.
+ */
 @Composable
-fun RoundIcon(icon: ImageVector, tint: Color, modifier: Modifier = Modifier, size: Dp = 38.dp) {
+fun RoundIcon(
+    icon: ImageVector,
+    tint: Color,
+    modifier: Modifier = Modifier,
+    size: Dp = 38.dp,
+    container: Color = tint.copy(alpha = 0.16f),
+    shape: Shape = CircleShape,
+) {
     Box(
-        modifier = modifier.size(size).background(tint.copy(alpha = 0.16f), CircleShape),
+        modifier = modifier.size(size).background(container, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))

@@ -38,6 +38,7 @@ import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
@@ -274,6 +275,28 @@ private fun ListSection(modifier: Modifier = Modifier) {
                 title = "Salary",
                 subtitle = null,
                 trailing = { AmountText("+2 400,00", MaterialTheme.typography.titleSmall, finance.income) },
+                onClick = {},
+            )
+            ListRow(
+                icon = {
+                    RoundIcon(
+                        AppIcons.Account,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                        container = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    )
+                },
+                title = "Neutral badge",
+                subtitle = null,
+                trailing = {},
+                onClick = {},
+            )
+            ListRow(
+                icon = {
+                    RoundIcon(AppIcons.Account, finance.income, shape = TileIconShape)
+                },
+                title = "Account tile",
+                subtitle = null,
+                trailing = {},
                 onClick = {},
             )
         }
