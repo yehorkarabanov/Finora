@@ -469,6 +469,7 @@
     <string name="filter_clear_all">Clear all</string>
     <string name="filter_clear_date">Clear</string>
     <string name="filter_category_direct_only">%1$s (direct only)</string>
+    <string name="filter_category_covered">Included with %1$s</string>
     <string name="filter_category_stage_direct">Direct only</string>
     <string name="filter_category_stage_recursive">Including subcategories</string>
 

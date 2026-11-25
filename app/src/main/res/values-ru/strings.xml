@@ -467,6 +467,7 @@
     <string name="filter_clear_all">Сбросить всё</string>
     <string name="filter_clear_date">Очистить</string>
     <string name="filter_category_direct_only">%1$s (без подкатегорий)</string>
+    <string name="filter_category_covered">Входит в %1$s</string>
     <string name="filter_category_stage_direct">Без подкатегорий</string>
     <string name="filter_category_stage_recursive">С подкатегориями</string>
     <string name="filter_amount_dropped">Диапазон сумм сброшен: у выбранных счетов разные валюты.</string>
