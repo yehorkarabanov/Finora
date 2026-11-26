@@ -1,8 +1,15 @@
 package com.yehor.finora.ui.analytics
 
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +28,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -72,8 +80,12 @@ private fun AccountAnalyticsContent(
         val env = loaded.env
         val account = loaded.detail.account
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = FinoraSpacing.screen, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {
                 StatusBanner(stringResource(R.string.stats_account_archived))
@@ -98,16 +110,17 @@ private fun AccountAnalyticsContent(
                 BalanceText(loaded.detail.balance, large = true)
             }
             val opening = loaded.detail.openingBalance
-            LabeledValue(
-                stringResource(R.string.stats_account_initial_balance),
-                if (opening == null) {
-                    stringResource(R.string.account_detail_no_initial_balance)
-                } else {
-                    "${opening.money.format()} · ${formatDate(opening.occurredAt)}"
-                },
-            )
+            Column {
+                SectionHeader(stringResource(R.string.stats_account_initial_balance))
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    if (opening == null) {
+                        FigureRow(stringResource(R.string.account_detail_no_initial_balance), null)
+                    } else {
+                        FigureRow(formatDate(opening.occurredAt), opening.money.format())
+                    }
+                }
+            }
 
-            FinoraDivider()
             PeriodSelector(
                 state = env.periodState,
                 period = env.period,
@@ -119,43 +132,63 @@ private fun AccountAnalyticsContent(
                 onShift = vm::shiftPeriod,
             )
             val figures = loaded.figures
-            if (figures == null) {
-                Text(stringResource(R.string.valuation_unavailable), style = MaterialTheme.typography.bodyLarge)
-            } else {
-                LabeledValue(stringResource(R.string.stats_account_balance_start), figures.balanceAtStart.format())
-                LabeledValue(stringResource(R.string.stats_account_income), figures.income.format())
-                LabeledValue(stringResource(R.string.stats_account_expense), figures.expense.format())
-                LabeledValue(stringResource(R.string.stats_account_transfers_in), figures.transfersIn.format())
-                LabeledValue(stringResource(R.string.stats_account_transfers_out), figures.transfersOut.format())
-                if (figures.initialBalanceInPeriod.amountMinor != 0L) {
-                    LabeledValue(
-                        stringResource(R.string.stats_account_initial_balance),
-                        figures.initialBalanceInPeriod.format(),
-                    )
+            Column {
+                SectionHeader(stringResource(R.string.filter_period))
+                if (figures == null) {
+                    EmptyCard(stringResource(R.string.valuation_unavailable))
+                } else {
+                    val finance = MaterialTheme.finance
+                    val onSurface = MaterialTheme.colorScheme.onSurface
+                    val rows = buildList {
+                        add(Triple(stringResource(R.string.stats_account_balance_start), figures.balanceAtStart.format(), onSurface))
+                        add(Triple(stringResource(R.string.stats_account_income), figures.income.format(), finance.income))
+                        add(Triple(stringResource(R.string.stats_account_expense), figures.expense.format(), finance.expense))
+                        add(Triple(stringResource(R.string.stats_account_transfers_in), figures.transfersIn.format(), onSurface))
+                        add(Triple(stringResource(R.string.stats_account_transfers_out), figures.transfersOut.format(), onSurface))
+                        if (figures.initialBalanceInPeriod.amountMinor != 0L) {
+                            add(Triple(stringResource(R.string.stats_account_initial_balance), figures.initialBalanceInPeriod.format(), onSurface))
+                        }
+                        add(Triple(stringResource(R.string.stats_account_balance_end), figures.balanceAtEnd.format(), onSurface))
+                        figures.netChange?.let {
+                            val color = when {
+                                it.amountMinor > 0 -> finance.income
+                                it.amountMinor < 0 -> finance.negative
+                                else -> onSurface
+                            }
+                            add(Triple(stringResource(R.string.stats_account_net), signedMoney(it), color))
+                        }
+                    }
+                    GroupedCard(Modifier.fillMaxWidth()) {
+                        rows.forEachIndexed { i, (label, value, color) ->
+                            if (i > 0) FinoraDivider(start = 16.dp)
+                            FigureRow(label, value, color)
+                        }
+                    }
                 }
-                LabeledValue(stringResource(R.string.stats_account_balance_end), figures.balanceAtEnd.format())
-                figures.netChange?.let { LabeledValue(stringResource(R.string.stats_account_net), signedMoney(it)) }
             }
 
-            FinoraDivider()
-            Text(stringResource(R.string.stats_account_balance_over_time), style = MaterialTheme.typography.titleMedium)
-            if (loaded.series.isEmpty()) {
-                Text(stringResource(R.string.valuation_unavailable), style = MaterialTheme.typography.bodyMedium)
-            } else {
-                BalanceSeriesSection(loaded)
+            Column {
+                SectionHeader(stringResource(R.string.stats_account_balance_over_time))
+                if (loaded.series.isEmpty()) {
+                    EmptyCard(stringResource(R.string.valuation_unavailable))
+                } else {
+                    BalanceSeriesSection(loaded)
+                }
             }
 
-            FinoraDivider()
-            Text(stringResource(R.string.dashboard_recent), style = MaterialTheme.typography.titleMedium)
-            if (loaded.recent.isEmpty()) {
-                Text(
-                    stringResource(R.string.stats_no_data),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column {
+                SectionHeader(
+                    stringResource(R.string.dashboard_recent),
+                    actionLabel = if (loaded.recent.isEmpty()) null else stringResource(R.string.action_show_transactions),
+                    onAction = { onShowAll(loaded.filter) },
                 )
-            } else {
-                loaded.recent.forEach { item -> TransactionRow(item, onClick = { onOpenTransaction(item) }) }
-                TextAction(stringResource(R.string.action_show_transactions), onClick = { onShowAll(loaded.filter) })
+                if (loaded.recent.isEmpty()) {
+                    EmptyCard(stringResource(R.string.stats_no_data))
+                } else {
+                    GroupedCard(Modifier.fillMaxWidth()) {
+                        loaded.recent.forEach { item -> TransactionRow(item, onClick = { onOpenTransaction(item) }) }
+                    }
+                }
             }
         }
     }
@@ -171,24 +204,32 @@ private fun BalanceSeriesSection(loaded: AccountAnalyticsUiState.Loaded) {
         values = values,
         color = MaterialTheme.colorScheme.primary,
         description = description,
-        modifier = Modifier.padding(vertical = 8.dp),
+        modifier = Modifier.padding(bottom = 8.dp),
     )
     // The numbers behind the line, as text.
-    series.forEachIndexed { i, point ->
-        LabeledValue(labels[i], point.balance.format())
+    GroupedCard(Modifier.fillMaxWidth()) {
+        series.forEachIndexed { i, point ->
+            if (i > 0) FinoraDivider(start = 16.dp)
+            FigureRow(labels[i], point.balance.format())
+        }
     }
+}
+
+/** A label with its value on the right; a null [value] leaves the right side empty. */
+@Composable
+private fun FigureRow(label: String, value: String?, color: Color = MaterialTheme.colorScheme.onSurface) {
+    ListRow(
+        icon = {},
+        title = label,
+        subtitle = null,
+        trailing = {
+            if (value != null) AmountText(value, style = AmountStyle, color = color, animate = false)
+        },
+    )
 }
 
 private fun pointLabel(date: java.time.LocalDate, unit: BucketUnit): String = when (unit) {
     BucketUnit.DAY -> date.format(DateTimeFormatter.ofPattern("d MMM"))
     BucketUnit.MONTH -> date.format(DateTimeFormatter.ofPattern("MMM yy"))
     BucketUnit.YEAR -> date.year.toString()
-}
-
-@Composable
-private fun LabeledValue(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyLarge)
-    }
 }
