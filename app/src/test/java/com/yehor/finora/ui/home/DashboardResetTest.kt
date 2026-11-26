@@ -11,7 +11,13 @@ import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountWithBalance
+import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.analytics.AnalyticsEnvironment
@@ -52,6 +58,14 @@ class DashboardResetTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
+    private fun account(id: Long): AccountWithBalance {
+        val usd = CurrencyRegistry.get("USD")
+        return AccountWithBalance(
+            Account(id, "a$id", usd, AccountType.CASH, null, null, null, AccountStatus.ACTIVE, 0),
+            Balance.Value(Money(0, usd)),
+        )
+    }
+
     private fun newViewModel(): DashboardViewModel {
         val clock = mockk<AnalyticsClock> {
             every { days() } returns flowOf(today)
@@ -59,7 +73,7 @@ class DashboardResetTest {
             every { zone() } returns zone
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(listOf(account(7), account(8))) }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
@@ -83,13 +97,13 @@ class DashboardResetTest {
         val vm = newViewModel()
         vm.state.onEach { }.launchIn(backgroundScope)
         vm.setHomeMode(HomeMode.MONTHS)
-        vm.toggleAccount(7)
-        assertEquals(setOf(7L), vm.state.first { it.selectedAccountIds.isNotEmpty() }.selectedAccountIds)
+        vm.setExcludedAccounts(setOf(7))
+        assertEquals(setOf(7L), vm.state.first { it.excludedAccountIds.isNotEmpty() }.excludedAccountIds)
 
         assertNotNull(vm.resetToDefault())
 
         assertEquals(default, vm.homePeriod.value)
-        assertEquals(emptySet<Long>(), vm.state.first { !it.loading }.selectedAccountIds)
+        assertEquals(emptySet<Long>(), vm.state.first { !it.loading }.excludedAccountIds)
         assertEquals(newViewModel().homePeriod.value, vm.homePeriod.value)
     }
 
@@ -98,14 +112,14 @@ class DashboardResetTest {
         val vm = newViewModel()
         vm.state.onEach { }.launchIn(backgroundScope)
         vm.setHomeMode(HomeMode.MONTHS)
-        vm.toggleAccount(7)
+        vm.setExcludedAccounts(setOf(7))
         val changed = vm.homePeriod.value
         val snapshot = vm.resetToDefault()!!
 
         vm.restore(snapshot)
 
         assertEquals(changed, vm.homePeriod.value)
-        assertEquals(setOf(7L), vm.state.first { it.selectedAccountIds.isNotEmpty() }.selectedAccountIds)
+        assertEquals(setOf(7L), vm.state.first { it.excludedAccountIds.isNotEmpty() }.excludedAccountIds)
     }
 
     @Test

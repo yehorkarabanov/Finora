@@ -24,6 +24,7 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.recurring.ScheduleStatus
+import com.yehor.finora.ui.common.AccountSelection
 import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
@@ -43,7 +44,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
@@ -72,7 +72,10 @@ data class DashboardUiState(
     val chart: HomeChart? = null,
     /** Active accounts, for the account filter and the transfer action. */
     val accounts: List<Account> = emptyList(),
-    val selectedAccountIds: Set<Long> = emptySet(),
+    /** Excluded active accounts, normalized: empty when nothing (or everything) is excluded. */
+    val excludedAccountIds: Set<Long> = emptySet(),
+    /** [excludedAccountIds] as a query filter: empty for all accounts, else the active accounts still shown. */
+    val accountFilterIds: Set<Long> = emptySet(),
     val recent: List<TransactionItem> = emptyList(),
     val upcoming: UpcomingState = UpcomingState(),
 ) {
@@ -80,8 +83,8 @@ data class DashboardUiState(
     val canTransfer: Boolean get() = accounts.size >= 2
 }
 
-/** Home as it was before a re-tap reset: period and account selection. */
-data class DashboardSnapshot(val period: HomePeriod, val selectedAccountIds: Set<Long>) : TabSnapshot
+/** Home as it was before a re-tap reset: period and excluded accounts. */
+data class DashboardSnapshot(val period: HomePeriod, val excludedAccountIds: Set<Long>) : TabSnapshot
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -93,7 +96,7 @@ class DashboardViewModel @Inject constructor(
     recurring: RecurringRepository,
 ) : ViewModel(), ResettableTab {
 
-    private val _selectedAccountIds = MutableStateFlow<Set<Long>>(emptySet())
+    private val _excludedAccountIds = MutableStateFlow<Set<Long>>(emptySet())
 
     private val _homePeriod = MutableStateFlow(
         (parseHomePeriod(savedState.get<String>(KEY_HOME_PERIOD)) ?: defaultPeriod())
@@ -116,7 +119,14 @@ class DashboardViewModel @Inject constructor(
         UpcomingState(items, attentionCount = issues.size, hasActiveSchedules = active)
     }
 
-    private val recent: Flow<List<TransactionItem>> = _selectedAccountIds.flatMapLatest { accountIds ->
+    /** The query filter for the excluded accounts; the universe is the active accounts. */
+    private val accountFilterIds: Flow<Set<Long>> = combine(
+        _excludedAccountIds,
+        env.map { accountIds(it) }.distinctUntilChanged(),
+    ) { excluded, active -> AccountSelection.toFilterIds(excluded, active) }
+        .distinctUntilChanged()
+
+    private val recent: Flow<List<TransactionItem>> = accountFilterIds.flatMapLatest { accountIds ->
         transactions.observeRecent(TransactionFilter(accountIds = accountIds), RECENT_LIMIT)
     }
 
@@ -136,11 +146,12 @@ class DashboardViewModel @Inject constructor(
 
     val state: StateFlow<DashboardUiState> = combine(
         env,
-        _selectedAccountIds,
+        _excludedAccountIds,
         currentChart,
         recent,
         upcoming,
-    ) { env, selectedAccounts, (period, chart), recent, upcoming ->
+    ) { env, excluded, (period, chart), recent, upcoming ->
+        val active = accountIds(env)
         DashboardUiState(
             loading = false,
             hasAccounts = env.accounts.isNotEmpty(),
@@ -149,7 +160,8 @@ class DashboardViewModel @Inject constructor(
             homePeriod = period,
             chart = chart,
             accounts = env.activeAccounts(),
-            selectedAccountIds = selectedAccounts,
+            excludedAccountIds = AccountSelection.normalize(excluded, active),
+            accountFilterIds = AccountSelection.toFilterIds(excluded, active),
             recent = recent,
             upcoming = upcoming,
         )
@@ -161,7 +173,7 @@ class DashboardViewModel @Inject constructor(
             val job = SupervisorJob(viewModelScope.coroutineContext[Job])
             val flow = combine(
                 env.map { it.today to it.zone }.distinctUntilChanged(),
-                _selectedAccountIds,
+                accountFilterIds,
             ) { day, accountIds -> day to accountIds }
                 .flatMapLatest { (day, accountIds) ->
                     val (today, zone) = day
@@ -223,6 +235,8 @@ class DashboardViewModel @Inject constructor(
     private fun AnalyticsEnv.activeAccounts(): List<Account> =
         accounts.filter { it.account.status == AccountStatus.ACTIVE }.map { it.account }
 
+    private fun accountIds(env: AnalyticsEnv): List<Long> = env.activeAccounts().map { it.id }
+
     private fun setHome(period: HomePeriod) {
         _homePeriod.value = period
         savedState[KEY_HOME_PERIOD] = period.toSaved()
@@ -252,12 +266,9 @@ class DashboardViewModel @Inject constructor(
         if (period != _homePeriod.value && !period.from.isAfter(YearMonth.from(environment.today()))) setHome(period)
     }
 
-    fun toggleAccount(accountId: Long) {
-        _selectedAccountIds.update { if (accountId in it) it - accountId else it + accountId }
-    }
-
-    fun clearAccountSelection() {
-        _selectedAccountIds.value = emptySet()
+    /** Accounts left out of Home; an account created later is shown. */
+    fun setExcludedAccounts(excluded: Set<Long>) {
+        _excludedAccountIds.value = excluded
     }
 
     /** What a fresh launch shows: the current days window. The initial period is built from this too. */
@@ -265,16 +276,16 @@ class DashboardViewModel @Inject constructor(
 
     override fun resetToDefault(): TabSnapshot? {
         val default = defaultPeriod().clampedTo(environment.today())
-        val snapshot = DashboardSnapshot(_homePeriod.value, _selectedAccountIds.value)
-        if (snapshot.period == default && snapshot.selectedAccountIds.isEmpty()) return null
+        val snapshot = DashboardSnapshot(_homePeriod.value, _excludedAccountIds.value)
+        if (snapshot.period == default && snapshot.excludedAccountIds.isEmpty()) return null
         setHome(default)
-        _selectedAccountIds.value = emptySet()
+        _excludedAccountIds.value = emptySet()
         return snapshot
     }
 
     override fun restore(snapshot: TabSnapshot) {
         if (snapshot !is DashboardSnapshot) return
         setHome(snapshot.period)
-        _selectedAccountIds.value = snapshot.selectedAccountIds
+        _excludedAccountIds.value = snapshot.excludedAccountIds
     }
 }

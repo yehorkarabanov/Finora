@@ -54,6 +54,8 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.ui.common.AccountsPill
+import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.dateRange
 import com.yehor.finora.ui.navigation.LocalOpenMore
 import java.math.BigDecimal
@@ -88,13 +90,13 @@ internal fun HomePeriodControls(
     period: HomePeriod,
     today: LocalDate,
     accounts: List<Account>,
-    selectedAccountIds: Set<Long>,
+    excludedAccountIds: Set<Long>,
     onMode: (HomeMode) -> Unit,
     onRange: (YearMonth, YearMonth) -> Unit,
-    onToggleAccount: (Long) -> Unit,
-    onClearAccounts: () -> Unit,
+    onAccountsChange: (Set<Long>) -> Unit,
 ) {
     var showRange by rememberSaveable { mutableStateOf(false) }
+    var showAccounts by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SegmentedPill(
             options = listOf(stringResource(R.string.home_days), stringResource(R.string.home_months)),
@@ -110,14 +112,18 @@ internal fun HomePeriodControls(
         ) {
             HomeChip(homeChipLabel(period), onClick = { showRange = true }, clickLabel = stringResource(R.string.range_title))
             if (accounts.size > 1) {
-                AccountSelector(
-                    accounts = accounts,
-                    selectedAccountIds = selectedAccountIds,
-                    onToggleAccount = onToggleAccount,
-                    onClearSelection = onClearAccounts,
-                )
+                AccountsPill(accounts, excludedAccountIds, onClick = { showAccounts = true })
             }
         }
+    }
+
+    if (showAccounts) {
+        AccountsSheet(
+            accounts = accounts,
+            excluded = excludedAccountIds,
+            onChange = onAccountsChange,
+            onDismiss = { showAccounts = false },
+        )
     }
 
     if (showRange) {

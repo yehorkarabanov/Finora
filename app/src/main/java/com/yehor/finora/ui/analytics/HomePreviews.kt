@@ -89,8 +89,7 @@ private fun HomePreview(dark: Boolean, sample: HomeSample) {
             onMode = {},
             onShow = {},
             onRange = { _, _ -> },
-            onToggleAccount = {},
-            onClearAccountSelection = {},
+            onAccountsChange = {},
         )
     }
 }

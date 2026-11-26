@@ -87,8 +87,7 @@ fun DashboardScreen(
         onMode = viewModel::setHomeMode,
         onShow = viewModel::showHomePeriod,
         onRange = viewModel::setHomeRange,
-        onToggleAccount = viewModel::toggleAccount,
-        onClearAccountSelection = viewModel::clearAccountSelection,
+        onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
     )
 }
@@ -101,8 +100,7 @@ fun DashboardContent(
     onMode: (HomeMode) -> Unit,
     onShow: (HomePeriod) -> Unit,
     onRange: (YearMonth, YearMonth) -> Unit,
-    onToggleAccount: (Long) -> Unit,
-    onClearAccountSelection: () -> Unit,
+    onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
 ) {
     // No FAB on Home (quick actions instead); the shell already keeps content clear of the floating bar.
@@ -134,11 +132,10 @@ fun DashboardContent(
                         period = period,
                         today = today,
                         accounts = state.accounts,
-                        selectedAccountIds = state.selectedAccountIds,
+                        excludedAccountIds = state.excludedAccountIds,
                         onMode = onMode,
                         onRange = onRange,
-                        onToggleAccount = onToggleAccount,
-                        onClearAccounts = onClearAccountSelection,
+                        onAccountsChange = onAccountsChange,
                     )
                 }
                 item(key = "hero") {
@@ -154,7 +151,7 @@ fun DashboardContent(
                         if (chart != null && display != null) {
                             ConversionNote(
                                 chart.conversion,
-                                resolveScope(state.selectedAccountIds, state.accounts, display),
+                                resolveScope(state.accountFilterIds, state.accounts, display),
                                 Modifier.padding(horizontal = 4.dp),
                             )
                         }
@@ -164,20 +161,20 @@ fun DashboardContent(
                 if (state.upcoming.hasActiveSchedules) {
                     item(key = "upcoming") { UpcomingSection(state.upcoming, actions) }
                 }
-                item(key = "recent") { RecentSection(state.recent, state.selectedAccountIds, actions) }
+                item(key = "recent") { RecentSection(state.recent, state.accountFilterIds, actions) }
             }
         }
     }
 }
 
-/** The income and expense of Home's period for the selected accounts. */
+/** The income and expense of Home's period for the accounts shown. */
 private fun periodFilter(state: DashboardUiState): TransactionFilter? {
     val buckets = state.chart?.buckets?.takeIf { it.isNotEmpty() } ?: return null
     return TransactionFilter(
         types = setOf(OperationType.INCOME, OperationType.EXPENSE),
         from = buckets.first().from,
         toExclusive = buckets.last().toExclusive,
-        accountIds = state.selectedAccountIds,
+        accountIds = state.accountFilterIds,
     )
 }
 
@@ -305,12 +302,12 @@ private fun UpcomingRow(item: UpcomingItem, onOpen: (Long) -> Unit) {
 // ---- Recent ----
 
 @Composable
-private fun RecentSection(recent: List<TransactionItem>, selectedAccountIds: Set<Long>, actions: DashboardActions) {
+private fun RecentSection(recent: List<TransactionItem>, accountFilterIds: Set<Long>, actions: DashboardActions) {
     Column {
         SectionHeader(
             stringResource(R.string.dashboard_recent),
             actionLabel = if (recent.isEmpty()) null else stringResource(R.string.dashboard_see_all),
-            onAction = { actions.onOpenTransactions(TransactionFilter(accountIds = selectedAccountIds)) },
+            onAction = { actions.onOpenTransactions(TransactionFilter(accountIds = accountFilterIds)) },
         )
         GroupedCard(Modifier.fillMaxWidth()) {
             if (recent.isEmpty()) {
