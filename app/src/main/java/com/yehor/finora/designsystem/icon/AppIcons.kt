@@ -8,7 +8,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.ArrowRightAlt
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.AccountBalanceWallet as FilledWallet
 import androidx.compose.material.icons.filled.BarChart as FilledBarChart
 import androidx.compose.material.icons.filled.Dashboard as FilledDashboard
@@ -88,7 +87,7 @@ object AppIcons {
     // Search, filter, sort
     val Search: ImageVector get() = Icons.Outlined.Search
     val SearchEmpty: ImageVector get() = Icons.Outlined.SearchOff
-    val Sort: ImageVector get() = Icons.AutoMirrored.Outlined.Sort
+    val Sort: ImageVector get() = Icons.Outlined.SwapVert
     val Filter: ImageVector get() = Icons.Outlined.FilterList
     val SwapVertical: ImageVector get() = Icons.Outlined.SwapVert
 

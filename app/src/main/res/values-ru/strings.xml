@@ -443,6 +443,7 @@
     <string name="filter_all_accounts">Счета</string>
     <string name="filter_all_accounts_selected">Все счета</string>
     <string name="filter_accounts">Счета</string>
+    <string name="filter_accounts_need_one">Нужен хотя бы один счёт</string>
     <string name="filter_categories">Категории</string>
     <string name="filter_tags">Теги</string>
     <string name="filter_tag_mode_any">Любой из выбранных тегов</string>
