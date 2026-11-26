@@ -93,7 +93,10 @@ class AccountAnalyticsViewModel @AssistedInject constructor(
         val series: Flow<List<BalancePoint>> = analytics.observeBalanceSeries(accountId, buckets)
             .catch { e -> if (e is MoneyOverflowException) emit(emptyList()) else throw e }
         return combine(figures, series, transactions.observeRecent(filter, ACCOUNT_RECENT)) { f, s, recent ->
-            AccountAnalyticsUiState.Loaded(env, detail, f, s, unit, recent, filter)
+            // A period that runs past today (this month, this year) has buckets that haven't started;
+            // their balance is only a repeat of today's, so the list and the line stop at today.
+            val elapsed = s.filter { !it.bucket.fromDate.isAfter(env.today) }
+            AccountAnalyticsUiState.Loaded(env, detail, f, elapsed, unit, recent, filter)
         }
     }
 
