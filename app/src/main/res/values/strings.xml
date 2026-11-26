@@ -787,8 +787,22 @@
     <string name="stats_open_bucket">%1$s transactions</string>
     <string name="stats_show_transactions">Show transactions</string>
     <string name="stats_no_data">Nothing in this period</string>
-    <string name="stats_directly_in">Directly in %1$s</string>
-    <string name="stats_crumb_all">All</string>
+    <string name="stats_back_all">All categories</string>
+    <string name="stats_drill_share">%1$s of expenses · %2$s</string>
+    <string name="stats_drill_share_income">%1$s of income · %2$s</string>
+    <string name="stats_no_subcategory">No subcategory</string>
+    <string name="stats_direct_subtitle">%1$s · directly in %2$s</string>
+    <plurals name="stats_more_empty">
+        <item quantity="one">%1$d more with no spending</item>
+        <item quantity="other">%1$d more with no spending</item>
+    </plurals>
+    <plurals name="stats_more_empty_income">
+        <item quantity="one">%1$d more with no income</item>
+        <item quantity="other">%1$d more with no income</item>
+    </plurals>
+    <string name="stats_all_direct">This period, all spending is recorded directly in %1$s, without subcategories</string>
+    <string name="stats_all_direct_income">This period, all income is recorded directly in %1$s, without subcategories</string>
+    <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Categories</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d subcategory</item>

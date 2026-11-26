@@ -1,48 +1,50 @@
 package com.yehor.finora.ui.analytics
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
@@ -50,13 +52,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -71,6 +75,7 @@ import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.Share
+import com.yehor.finora.domain.analytics.orZero
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -80,11 +85,11 @@ import kotlinx.coroutines.launch
 
 // Sections of the Statistics screen: the category drill-down and the by-account / by-tag breakdowns.
 
-/** "Food", "Directly in Food" or "Uncategorized". */
+/** "Food", "No subcategory" (the opened category's own amount) or "Uncategorized". */
 @Composable
-fun rowLabel(row: DrillRow): String {
-    val name = row.category?.name ?: return stringResource(R.string.picker_uncategorized)
-    return if (row.isDirect) stringResource(R.string.stats_directly_in, name) else name
+fun rowLabel(row: DrillRow): String = when {
+    row.isDirect -> stringResource(R.string.stats_no_subcategory)
+    else -> row.category?.name ?: stringResource(R.string.picker_uncategorized)
 }
 
 private const val UNCATEGORIZED_COLOR = 0xFF52525BL
@@ -237,24 +242,6 @@ internal fun StatsSectionTitle(
 internal fun percentLabel(share: Share): String =
     if (share.permille in 1..4) "<1%" else "${(share.permille + 5) / 10}%"
 
-/** The icon of a "Directly in <parent>" row: a dashed ring instead of a tinted disc. */
-@Composable
-internal fun DashedRoundIcon(icon: ImageVector, modifier: Modifier = Modifier, size: Dp = 38.dp) {
-    val ring = MaterialTheme.colorScheme.outline
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Box(modifier.size(size), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 1.5.dp.toPx()
-            drawCircle(
-                color = ring,
-                radius = (this.size.minDimension - stroke) / 2f,
-                style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))),
-            )
-        }
-        Icon(icon, contentDescription = null, tint = muted, modifier = Modifier.size(size * 0.5f))
-    }
-}
-
 /**
  * One row of a statistics list: icon, name and details, the amount and its share as a badge in
  * [tint]. [dimTitle] greys the name (a "Directly in" row); [muted] fades the whole row.
@@ -299,7 +286,7 @@ internal fun StatRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (dimTitle) scheme.onSurfaceVariant else scheme.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
             if (!subtitle.isNullOrEmpty()) {
@@ -322,9 +309,12 @@ internal fun StatRow(
 // ---- Categories ----
 
 /**
- * Categories of the period: the trail ("All › Food › Restaurants"), the level total, a split bar and
- * the rows of the current level. Tapping a parent drills in (the list slides left, the bar re-forms);
- * the trail jumps back. Leaf rows and "Show transactions" open filtered Transactions.
+ * Categories of the period. At the top level: a split bar and the root rows. In an opened category:
+ * a back pill ("All categories" or the parent's name), the category header (icon, name, share of
+ * the period, level total), the split bar and the rows, then a fold row that expands the
+ * subcategories with nothing in the period. When everything is booked on the category itself, a
+ * note with "Show transactions" replaces the bar and the rows. Tapping a parent drills in (the list
+ * slides left, the bar re-forms); leaf rows, the header and "Show transactions" open filtered Transactions.
  */
 @Composable
 internal fun CategoryCard(
@@ -341,31 +331,47 @@ internal fun CategoryCard(
     val byId = remember(categories) { categories.associateBy { it.id } }
     val childCount = remember(categories) { categories.groupingBy { it.parentId }.eachCount() }
     val type = measure.categoryType
+    val income = measure == Measure.INCOME
     val reduceMotion = rememberReduceMotion()
+    val current = report.breadcrumb.lastOrNull()
+    val openLevel = {
+        onOpen(
+            if (current == null) {
+                base.copy(types = setOf(measure.operationType()))
+            } else {
+                AnalyticsFilters.drill(base, measure, DrillRow(current.id, current, report.total, isDirect = false, hasChildren = true))
+            },
+        )
+    }
     Column(modifier.fillMaxWidth()) {
         StatsSectionTitle(
             stringResource(R.string.stats_categories),
             link = stringResource(R.string.stats_show_transactions),
-            onLink = {
-                val current = report.breadcrumb.lastOrNull()
-                onOpen(
-                    if (current == null) {
-                        base.copy(types = setOf(measure.operationType()))
-                    } else {
-                        AnalyticsFilters.drill(base, measure, DrillRow(current.id, current, report.total, isDirect = false, hasChildren = true))
-                    },
-                )
-            },
+            onLink = openLevel,
         )
-        if (report.breadcrumb.isNotEmpty()) {
-            Breadcrumb(report.breadcrumb, onBack)
-            CellAmount(report.levelTotal, style = MaterialTheme.typography.headlineSmall.copy(fontFamily = SpaceGrotesk))
+        if (current != null) {
+            val depth = report.breadcrumb.size
+            FilterPill(
+                label = if (depth == 1) stringResource(R.string.stats_back_all) else report.breadcrumb[depth - 2].name,
+                active = false,
+                onClick = { onBack(depth - 1) },
+                leadingIcon = AppIcons.Previous,
+            )
+            DrillHeader(
+                category = current,
+                tint = MaterialTheme.finance.accent(categoryColor(current, byId, 0, type)),
+                report = report,
+                income = income,
+                onClick = openLevel,
+            )
         }
-        val parts = report.lines.mapIndexedNotNull { index, line ->
-            val row = line.row
-            if (row.cell.isEmpty) null else SplitPart(row.key(), splitWeight(row.cell), rowTint(row, index, type, byId))
+        if (!report.showsAllDirect()) {
+            val parts = report.lines.mapIndexedNotNull { index, line ->
+                val row = line.row
+                if (row.cell.isEmpty) null else SplitPart(row.key(), splitWeight(row.cell), rowTint(row, index, type, byId))
+            }
+            AnimatedSplitBar(parts, Modifier.padding(top = 12.dp))
         }
-        AnimatedSplitBar(parts, Modifier.padding(top = 12.dp))
         AnimatedContent(
             targetState = report,
             contentKey = { level -> level.breadcrumb.map { it.id } },
@@ -382,8 +388,11 @@ internal fun CategoryCard(
             },
             label = "categoryLevel",
         ) { level ->
-            if (level.lines.isEmpty()) {
-                Text(
+            val owner = level.breadcrumb.lastOrNull()
+            when {
+                owner != null && level.showsAllDirect() ->
+                    AllDirectNote(owner, level.emptyChildren, income, onShow = openLevel)
+                level.lines.isEmpty() -> Text(
                     stringResource(R.string.stats_no_data),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -391,22 +400,37 @@ internal fun CategoryCard(
                         .fillMaxWidth()
                         .padding(vertical = 16.dp),
                 )
-            } else {
-                GroupedCard(Modifier
+                else -> GroupedCard(Modifier
                     .fillMaxWidth()
                     .padding(top = 12.dp)) {
+                    val openRow = { row: DrillRow ->
+                        if (row.categoryId != null && row.hasChildren && !row.isDirect) {
+                            onEnter(row.categoryId)
+                        } else {
+                            onOpen(AnalyticsFilters.drill(base, measure, row))
+                        }
+                    }
                     level.lines.forEachIndexed { index, line ->
+                        val previousOnly = compare && line.previous != null && line.row.cell.isEmpty
                         CategoryRow(
                             line = line,
                             tint = rowTint(line.row, index, type, byId),
                             children = line.row.categoryId?.let { childCount[it] } ?: 0,
                             compare = compare,
-                            onOpen = when {
-                                compare && line.previous != null && line.row.cell.isEmpty -> null
-                                line.row.categoryId != null && line.row.hasChildren && !line.row.isDirect ->
-                                    ({ onEnter(line.row.categoryId) })
-                                else -> ({ onOpen(AnalyticsFilters.drill(base, measure, line.row)) })
-                            },
+                            onOpen = if (previousOnly) null else ({ openRow(line.row) }),
+                        )
+                    }
+                    if (level.levelKnown() && level.emptyChildren.isNotEmpty()) {
+                        EmptyChildrenFold(
+                            rows = level.emptyChildren,
+                            trail = level.breadcrumb.map { it.id },
+                            zero = level.total.estimate?.currency?.let { Cell.NONE.orZero(it) } ?: Cell.NONE,
+                            firstIndex = level.lines.size,
+                            type = type,
+                            byId = byId,
+                            childCount = childCount,
+                            income = income,
+                            onOpen = openRow,
                         )
                     }
                 }
@@ -415,30 +439,82 @@ internal fun CategoryCard(
     }
 }
 
+/**
+ * False when the level total reads "Unavailable" (overflowed, or nothing converted while some currencies
+ * have no rate): then every child looks empty, so neither the fold row nor the all-direct note is shown.
+ */
+private fun CategoryReport.levelKnown(): Boolean =
+    !levelTotal.overflowed && !(levelTotal.estimate == null && levelTotal.partial)
+
+/** Variant C: the opened category has rows, all booked on the category itself, and the total is known. */
+private fun CategoryReport.showsAllDirect(): Boolean = allDirect && levelKnown()
 
 private fun DrillRow.key(): Any = (categoryId ?: -1L) to isDirect
+
+/** The opened category: icon, name, "62.0% of expenses · 9 transactions" and the level total (tappable). */
+@Composable
+private fun DrillHeader(category: Category, tint: Color, report: CategoryReport, income: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val count = report.levelTotal.operationCount
+    val operations = pluralStringResource(R.plurals.analytics_operations, count, count)
+    val subtitle = report.drillShare?.let { share ->
+        stringResource(if (income) R.string.stats_drill_share_income else R.string.stats_drill_share, formatPermille(share), operations)
+    } ?: operations
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(top = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoundIcon(IconCatalog.get(category.icon), tint, size = 44.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                category.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = scheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        CellAmount(
+            report.levelTotal,
+            style = MaterialTheme.typography.titleLarge.copy(fontFamily = SpaceGrotesk),
+            color = scheme.onSurface,
+        )
+    }
+}
 
 @Composable
 private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare: Boolean, onOpen: (() -> Unit)?) {
     val row = line.row
     val previousOnly = compare && line.previous != null && row.cell.isEmpty
+    val category = row.category
+    val count = row.cell.operationCount
+    val operations = pluralStringResource(R.plurals.analytics_operations, count, count)
     val subtitle = buildList {
-        if (row.hasChildren && !row.isDirect && children > 0) {
-            add(pluralStringResource(R.plurals.stats_subcategories, children, children) + " ›")
-        } else if (row.cell.operationCount > 0) {
-            add(pluralStringResource(R.plurals.analytics_operations, row.cell.operationCount, row.cell.operationCount))
+        when {
+            row.isDirect && category != null -> add(stringResource(R.string.stats_direct_subtitle, operations, category.name))
+            row.hasChildren && children > 0 -> add(pluralStringResource(R.plurals.stats_subcategories, children, children) + " ›")
+            count > 0 -> add(operations)
         }
         deltaText(line.delta).takeIf { it.isNotEmpty() }?.let(::add)
     }.joinToString(" · ")
-    val category = row.category
     StatRow(
-        icon = {
-            when {
-                row.isDirect -> DashedRoundIcon(IconCatalog.get(category?.icon))
-                category == null -> RoundIcon(AppIcons.Help, tint)
-                else -> RoundIcon(IconCatalog.get(category.icon), tint)
-            }
-        },
+        // A direct row shows the opened category's own icon, muted: rowTint gives it the outline color.
+        icon = { RoundIcon(if (category == null) AppIcons.Help else IconCatalog.get(category.icon), tint) },
         title = rowLabel(row),
         subtitle = subtitle,
         cell = if (previousOnly) null else row.cell,
@@ -450,51 +526,81 @@ private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare:
     )
 }
 
-/** "All › Food & Dining › Restaurants": every step but the current one jumps back to it. */
+/**
+ * The last row of an opened category: "3 more with no spending". Tapping it expands those subcategories
+ * in place (amount [zero], no share); a parent among them drills in, a leaf opens its (empty) operations.
+ * The open state survives recreation and is kept per opened category ([trail]).
+ */
 @Composable
-private fun Breadcrumb(trail: List<Category>, onBack: (Int) -> Unit) {
+private fun EmptyChildrenFold(
+    rows: List<DrillRow>,
+    trail: List<Long>,
+    zero: Cell,
+    firstIndex: Int,
+    type: CategoryType,
+    byId: Map<Long, Category>,
+    childCount: Map<Long?, Int>,
+    income: Boolean,
+    onOpen: (DrillRow) -> Unit,
+) {
+    var expanded by rememberSaveable(trail) { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
+    val rotation by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        animationSpec = if (reduceMotion) snap() else FinoraMotion.settle(),
+        label = "foldChevron",
+    )
+    AnimatedVisibility(
+        visible = expanded,
+        enter = if (reduceMotion) EnterTransition.None else expandVertically(FinoraMotion.drill()) + fadeIn(FinoraMotion.drill()),
+        exit = if (reduceMotion) ExitTransition.None else shrinkVertically(FinoraMotion.drill()) + fadeOut(FinoraMotion.drillOut()),
+    ) {
+        Column {
+            rows.forEachIndexed { offset, row ->
+                CategoryRow(
+                    line = CategoryLine(row.copy(cell = zero), share = null, previous = null, delta = null),
+                    tint = rowTint(row, firstIndex + offset, type, byId),
+                    children = row.categoryId?.let { childCount[it] } ?: 0,
+                    compare = false,
+                    onOpen = { onOpen(row) },
+                )
+            }
+        }
+    }
+    val interaction = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    val label = pluralStringResource(if (income) R.plurals.stats_more_empty_income else R.plurals.stats_more_empty, rows.size, rows.size)
+    val state = stringResource(if (expanded) R.string.account_list_archived_expanded else R.string.account_list_archived_collapsed)
     Row(
         Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
+            .pressScale(interaction)
+            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button) { expanded = !expanded }
+            .semantics { stateDescription = state }
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        CrumbChip(stringResource(R.string.stats_crumb_all), current = false) { onBack(0) }
-        trail.forEachIndexed { index, category ->
-            Text("›", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            CrumbChip(category.name, current = index == trail.lastIndex) { onBack(index + 1) }
-        }
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+        Icon(AppIcons.Dropdown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.rotate(rotation))
     }
 }
 
+/** Variant C: everything in the period is booked on [owner] itself; one note and one action. */
 @Composable
-private fun CrumbChip(text: String, current: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = 48.dp)
-            .clickable(interactionSource = interaction, indication = null, enabled = !current, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = if (current) scheme.primary else scheme.onSurfaceVariant,
-            maxLines = 1,
-            modifier = Modifier
-                .pressScale(interaction)
-                .clip(PillShape)
-                .background(
-                    if (current) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainer,
-                    PillShape
-                )
-                .indication(interaction, LocalIndication.current)
-                .padding(horizontal = 10.dp, vertical = 5.dp),
-        )
+private fun AllDirectNote(owner: Category, children: List<DrillRow>, income: Boolean, onShow: () -> Unit) {
+    val names = children.mapNotNull { it.category?.name }
+    val text = buildString {
+        append(stringResource(if (income) R.string.stats_all_direct_income else R.string.stats_all_direct, owner.name))
+        if (names.isNotEmpty()) append(stringResource(R.string.stats_all_direct_children, names.joinToString(", ")))
     }
+    EmptyCard(
+        text = text,
+        modifier = Modifier.padding(top = 12.dp),
+        icon = AppIcons.Info,
+        actionLabel = stringResource(R.string.stats_show_transactions),
+        onAction = onShow,
+    )
 }
 
 // ---- Breakdowns ----

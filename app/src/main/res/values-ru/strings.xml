@@ -799,8 +799,26 @@
     <string name="stats_open_bucket">Операции за %1$s</string>
     <string name="stats_show_transactions">Показать операции</string>
     <string name="stats_no_data">В этом периоде ничего нет</string>
-    <string name="stats_directly_in">Напрямую в «%1$s»</string>
-    <string name="stats_crumb_all">Все</string>
+    <string name="stats_back_all">Все категории</string>
+    <string name="stats_drill_share">%1$s расходов · %2$s</string>
+    <string name="stats_drill_share_income">%1$s доходов · %2$s</string>
+    <string name="stats_no_subcategory">Без подкатегории</string>
+    <string name="stats_direct_subtitle">%1$s · прямо в %2$s</string>
+    <plurals name="stats_more_empty">
+        <item quantity="one">Ещё %1$d без расходов</item>
+        <item quantity="few">Ещё %1$d без расходов</item>
+        <item quantity="many">Ещё %1$d без расходов</item>
+        <item quantity="other">Ещё %1$d без расходов</item>
+    </plurals>
+    <plurals name="stats_more_empty_income">
+        <item quantity="one">Ещё %1$d без доходов</item>
+        <item quantity="few">Ещё %1$d без доходов</item>
+        <item quantity="many">Ещё %1$d без доходов</item>
+        <item quantity="other">Ещё %1$d без доходов</item>
+    </plurals>
+    <string name="stats_all_direct">В этом периоде все расходы записаны прямо в %1$s, без подкатегорий</string>
+    <string name="stats_all_direct_income">В этом периоде все доходы записаны прямо в %1$s, без подкатегорий</string>
+    <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Категории</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d подкатегория</item>
