@@ -448,8 +448,7 @@
     <string name="filter_tag_mode_any">Любой из выбранных тегов</string>
     <string name="filter_tag_mode_all">Все выбранные теги</string>
     <string name="filter_date">Период</string>
-    <string name="filter_date_from">С</string>
-    <string name="filter_date_to">По</string>
+    <string name="filter_period">Период</string>
     <string name="filter_amount">Диапазон сумм</string>
     <string name="filter_amount_min">Мин.</string>
     <string name="filter_amount_max">Макс.</string>
@@ -787,7 +786,6 @@
     <string name="stats_by_tag">По тегам</string>
     <string name="stats_by_tag_note">Операция с несколькими тегами учитывается в каждом из них, поэтому сумма строк может превышать общий итог.</string>
     <string name="stats_options">Фильтр счетов и сравнение</string>
-    <string name="stats_custom_days">Свой период</string>
     <string name="stats_week_of">Неделя с %1$s</string>
     <string name="stats_spent_in">Потрачено за %1$s</string>
     <string name="stats_spent_range">Потрачено · %1$s</string>
@@ -956,7 +954,6 @@
     <string name="range_invalid_order">Конец раньше начала</string>
     <string name="range_in_future">В будущем</string>
     <string name="range_today">Сегодня</string>
-    <string name="range_custom_days">Свой период…</string>
     <string name="range_exact_dates">Точные даты</string>
     <string name="range_by_months">По месяцам</string>
     <string name="calendar_choose_end">Выберите конечную дату</string>

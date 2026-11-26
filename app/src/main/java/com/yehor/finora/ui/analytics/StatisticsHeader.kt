@@ -80,7 +80,6 @@ import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.DateRangePickerDialog
 import com.yehor.finora.ui.common.IconBadge
 import java.time.LocalDate
 import java.time.YearMonth
@@ -189,7 +188,7 @@ private val PeriodSegments = listOf(PeriodKind.WEEK, PeriodKind.MONTH, PeriodKin
 
 /**
  * Week | Month | Year (nothing selected for Today and custom ranges) and the `‹ name ▾ ›` stepper.
- * The name opens the range wheels with "Today" and "Custom days" quick options.
+ * The name opens the range wheels with a "Today" quick option and exact dates.
  */
 @Composable
 internal fun StatsPeriodBlock(
@@ -204,7 +203,6 @@ internal fun StatsPeriodBlock(
     modifier: Modifier = Modifier,
 ) {
     var showRange by rememberSaveable { mutableStateOf(false) }
-    var showPicker by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SegmentedPill(
             options = listOf(
@@ -263,9 +261,8 @@ internal fun StatsPeriodBlock(
 
     if (showRange) {
         val todayText = stringResource(R.string.period_today)
-        val customText = stringResource(R.string.stats_custom_days)
         RangeWheelsSheet(
-            initial = DateRangeResult.Months(YearMonth.from(period.fromDate), YearMonth.from(minOf(period.toDateInclusive, today))),
+            initial = periodRangeInitial(state, period, today),
             today = today,
             earliest = null,
             quickOptions = listOf(
@@ -273,31 +270,27 @@ internal fun StatsPeriodBlock(
                     showRange = false
                     onSelect(PeriodKind.TODAY)
                 },
-                customText to {
-                    showRange = false
-                    showPicker = true
-                },
             ),
             onConfirm = { result ->
-                if (result is DateRangeResult.Months) {
-                    showRange = false
-                    onMonths(result.from, result.to)
+                showRange = false
+                when (result) {
+                    is DateRangeResult.Months -> onMonths(result.from, result.to)
+                    is DateRangeResult.Days -> onCustom(result.start, result.end)
                 }
             },
             onDismiss = { showRange = false },
+            showExactDates = true,
         )
     }
-    if (showPicker) {
-        DateRangePickerDialog(
-            initialStart = period.fromDate,
-            initialEnd = period.toDateInclusive,
-            onDismiss = { showPicker = false },
-            onConfirm = { start, end ->
-                showPicker = false
-                onCustom(start, end)
-            },
-            maxDate = today,
-        )
+}
+
+/** Range sheet start value: the exact days of a custom period, otherwise the months it covers. */
+internal fun periodRangeInitial(state: PeriodState, period: ResolvedPeriod, today: LocalDate): DateRangeResult {
+    val end = minOf(period.toDateInclusive, today)
+    return if (state.kind == PeriodKind.CUSTOM) {
+        DateRangeResult.Days(period.fromDate, end)
+    } else {
+        DateRangeResult.Months(YearMonth.from(period.fromDate), YearMonth.from(end))
     }
 }
 

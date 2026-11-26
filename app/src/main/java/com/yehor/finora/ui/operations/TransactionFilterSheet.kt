@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -16,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,8 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -47,7 +51,6 @@ import com.yehor.finora.domain.operation.AmountRange
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
-import com.yehor.finora.ui.common.DateField
 import com.yehor.finora.ui.common.TagFilterPicker
 import java.time.Instant
 import java.time.LocalDate
@@ -110,7 +113,7 @@ fun TransactionFilterSheet(
 ) {
     var current by remember { mutableStateOf(filter) }
     val scopeCurrency = FilterScope.scopeCurrency(current, accounts)
-    val today = remember { LocalDate.now() }
+    var showDateSheet by rememberSaveable { mutableStateOf(false) }
 
     FinoraSheet(onDismiss) {
         Column(
@@ -246,20 +249,13 @@ fun TransactionFilterSheet(
 
             if (FilterSection.DATE in sections) {
                 Text(stringResource(R.string.filter_date), style = MaterialTheme.typography.labelLarge)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    DateField(
-                        date = current.from?.let { dateOf(it) },
-                        onDateChange = { current = current.copy(from = startOfDayMillis(it)) },
-                        maxDate = today,
-                        label = stringResource(R.string.filter_date_from),
-                        modifier = Modifier.weight(1f),
-                    )
-                    DateField(
-                        date = current.toExclusive?.let { dateOf(it - 1) },
-                        onDateChange = { current = current.copy(toExclusive = endExclusiveMillis(it)) },
-                        maxDate = today,
-                        label = stringResource(R.string.filter_date_to),
-                        modifier = Modifier.weight(1f),
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    ListRow(
+                        icon = { RoundIcon(AppIcons.Calendar, MaterialTheme.colorScheme.primary, size = 36.dp) },
+                        title = stringResource(R.string.filter_period),
+                        subtitle = dateLabel(current) ?: stringResource(R.string.filter_date_any),
+                        trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                        onClick = { showDateSheet = true },
                     )
                 }
                 if (current.from != null || current.toExclusive != null) {
@@ -306,6 +302,14 @@ fun TransactionFilterSheet(
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+
+    if (showDateSheet) {
+        DateFilterSheet(
+            filter = current,
+            onApply = { from, toExclusive -> current = current.copy(from = from, toExclusive = toExclusive) },
+            onDismiss = { showDateSheet = false },
+        )
     }
 }
 

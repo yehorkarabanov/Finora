@@ -449,8 +449,7 @@
     <string name="filter_tag_mode_any">Match ANY tag</string>
     <string name="filter_tag_mode_all">Match ALL tags</string>
     <string name="filter_date">Date range</string>
-    <string name="filter_date_from">From</string>
-    <string name="filter_date_to">To</string>
+    <string name="filter_period">Period</string>
     <string name="filter_amount">Amount range</string>
     <string name="filter_amount_min">Min</string>
     <string name="filter_amount_max">Max</string>
@@ -775,7 +774,6 @@
     <string name="stats_by_tag">By tag</string>
     <string name="stats_by_tag_note">A transaction with several tags is counted under each of them, so these rows can add up to more than the total.</string>
     <string name="stats_options">Account filter and compare</string>
-    <string name="stats_custom_days">Custom days</string>
     <string name="stats_week_of">Week of %1$s</string>
     <string name="stats_spent_in">Spent in %1$s</string>
     <string name="stats_spent_range">Spent · %1$s</string>
@@ -937,7 +935,6 @@
     <string name="range_invalid_order">End before start</string>
     <string name="range_in_future">In the future</string>
     <string name="range_today">Today</string>
-    <string name="range_custom_days">Custom days…</string>
     <string name="range_exact_dates">Exact dates</string>
     <string name="range_by_months">By months</string>
     <string name="calendar_choose_end">Choose an end date</string>

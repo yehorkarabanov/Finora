@@ -22,7 +22,9 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.model.OperationType
@@ -31,9 +33,9 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.tag.TagMatchMode
 import com.yehor.finora.ui.analytics.AccountSelector
-import com.yehor.finora.ui.common.DateRangePickerDialog
 import com.yehor.finora.ui.common.compactRangeLabel
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.temporal.TemporalAdjusters
@@ -279,6 +281,23 @@ private enum class DatePreset(val labelRes: Int) {
     }
 }
 
+/** Sheet start value from a filter's local days; null ends become full ranges, clamped to today. */
+internal fun customRangeInitial(from: LocalDate?, toInclusive: LocalDate?, today: LocalDate): DateRangeResult = when {
+    from != null && toInclusive != null -> {
+        val end = minOf(toInclusive, today)
+        DateRangeResult.Days(minOf(from, end), end)
+    }
+    from != null -> DateRangeResult.Days(minOf(from, today), today)
+    toInclusive != null -> minOf(toInclusive, today).let { DateRangeResult.Days(it, it) }
+    else -> YearMonth.from(today).let { DateRangeResult.Months(it, it) }
+}
+
+/** Filter instants [from, toExclusive) for a sheet result. Months end on the last day of `to`. */
+internal fun filterRange(result: DateRangeResult): Pair<Long, Long> = when (result) {
+    is DateRangeResult.Months -> startOfDayMillis(result.from.atDay(1)) to endExclusiveMillis(result.to.atEndOfMonth())
+    is DateRangeResult.Days -> startOfDayMillis(result.start) to endExclusiveMillis(result.end)
+}
+
 /** A radio list of quick ranges plus "Custom range…" (design system §5.2, §6: sheets for choosing). */
 @Composable
 internal fun DateFilterSheet(
@@ -321,15 +340,19 @@ internal fun DateFilterSheet(
     } else {
         // Local day <-> filter instants: `from` is the start of the first day, `toExclusive` the start of the day
         // after the last one, so the inclusive end day is dateOf(toExclusive - 1).
-        DateRangePickerDialog(
-            initialStart = filter.from?.let { dateOf(it) },
-            initialEnd = filter.toExclusive?.let { dateOf(it - 1) },
-            // Cancelling goes back to the list of quick ranges.
-            onDismiss = { showPicker = false },
-            onConfirm = { start, end ->
-                onApply(startOfDayMillis(start), endExclusiveMillis(end))
+        RangeWheelsSheet(
+            initial = customRangeInitial(filter.from?.let { dateOf(it) }, filter.toExclusive?.let { dateOf(it - 1) }, today),
+            today = today,
+            earliest = null,
+            quickOptions = emptyList(),
+            onConfirm = { result ->
+                val (from, to) = filterRange(result)
+                onApply(from, to)
                 onDismiss()
             },
+            // Cancelling goes back to the list of quick ranges.
+            onDismiss = { showPicker = false },
+            showExactDates = true,
         )
     }
 }

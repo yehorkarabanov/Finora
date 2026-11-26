@@ -48,7 +48,10 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.RangeWheelsLogic
+import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -69,7 +72,6 @@ import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.DateRangePickerDialog
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.compactRangeLabel
 import com.yehor.finora.ui.common.dateRange
@@ -282,18 +284,27 @@ fun PeriodSelector(
     }
 
     if (showPicker) {
-        DateRangePickerDialog(
-            initialStart = period.fromDate,
-            initialEnd = period.toDateInclusive,
+        val today = remember { LocalDate.now() }
+        RangeWheelsSheet(
+            initial = periodRangeInitial(state, period, today),
+            today = today,
+            earliest = null,
+            quickOptions = emptyList(),
+            onConfirm = { result ->
+                showPicker = false
+                // This screen keeps a single custom period, so whole months become their days.
+                val days = when (result) {
+                    is DateRangeResult.Months -> RangeWheelsLogic.toDays(result, today)
+                    is DateRangeResult.Days -> result
+                }
+                onCustom(days.start, days.end)
+            },
             // Cancelling goes back to the period list, like in the Transactions date sheet.
             onDismiss = {
                 showPicker = false
                 showSheet = true
             },
-            onConfirm = { start, end ->
-                showPicker = false
-                onCustom(start, end)
-            },
+            showExactDates = true,
         )
     }
 }
