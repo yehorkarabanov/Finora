@@ -213,7 +213,6 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
         scroll = controller.shelfScroll,
         header = {
             DetailsAmountHeader(
-                kindLabel = expenseIncomeKindLabel(state),
                 sign = if (state.kind == TransactionKind.INCOME) "+" else FORM_MINUS,
                 amountText = state.amountText,
                 currencySymbol = state.currency.symbol,
@@ -260,7 +259,6 @@ private fun AnimatedVisibilityScope.TransferOverlay(
         header = {
             // The header shows the sent side, so "Edit amount" edits it.
             DetailsAmountHeader(
-                kindLabel = stringResource(R.string.transaction_kind_transfer),
                 sign = FORM_MINUS,
                 amountText = state.sentText,
                 currencySymbol = state.sentCurrency().symbol,

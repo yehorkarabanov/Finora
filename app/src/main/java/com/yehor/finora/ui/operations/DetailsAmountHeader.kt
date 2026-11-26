@@ -28,12 +28,11 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
 
 /**
- * Header of the details sheet: "Details" and the kind with the ⋯ menu, then the amount (tap to edit) and an
+ * Header of the details sheet: "Details" with the ⋯ menu, then the amount (tap to edit) and an
  * "Edit amount" pill. A transfer passes its sent side. Static: no number animation.
  */
 @Composable
 internal fun DetailsAmountHeader(
-    kindLabel: String,
     sign: String,
     amountText: String,
     currencySymbol: String,
@@ -51,12 +50,7 @@ internal fun DetailsAmountHeader(
                 stringResource(R.string.editor_details),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-            )
-            Text(
-                kindLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(start = 10.dp),
+                modifier = Modifier.weight(1f),
             )
             EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete)
         }
@@ -94,11 +88,10 @@ internal fun DetailsAmountHeader(
 }
 
 @Composable
-private fun HeaderPreview(dark: Boolean, kind: String, sign: String, amount: String, symbol: String, isError: Boolean = false) {
+private fun HeaderPreview(dark: Boolean, sign: String, amount: String, symbol: String, isError: Boolean = false) {
     PreviewTheme(dark) {
         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             DetailsAmountHeader(
-                kindLabel = kind,
                 sign = sign,
                 amountText = amount,
                 currencySymbol = symbol,
@@ -114,16 +107,16 @@ private fun HeaderPreview(dark: Boolean, kind: String, sign: String, amount: Str
 
 @Preview(name = "Header expense · light", showBackground = true, widthDp = 380)
 @Composable
-private fun HeaderExpenseLightPreview() = HeaderPreview(false, "Expense", FORM_MINUS, "1234.50", "$")
+private fun HeaderExpenseLightPreview() = HeaderPreview(false, FORM_MINUS, "1234.50", "$")
 
 @Preview(name = "Header expense · dark", showBackground = true, widthDp = 380)
 @Composable
-private fun HeaderExpenseDarkPreview() = HeaderPreview(true, "Expense", FORM_MINUS, "1234.50", "$")
+private fun HeaderExpenseDarkPreview() = HeaderPreview(true, FORM_MINUS, "1234.50", "$")
 
 @Preview(name = "Header transfer · light", showBackground = true, widthDp = 380)
 @Composable
-private fun HeaderTransferLightPreview() = HeaderPreview(false, "Transfer", FORM_MINUS, "250", "€")
+private fun HeaderTransferLightPreview() = HeaderPreview(false, FORM_MINUS, "250", "€")
 
 @Preview(name = "Header transfer · dark", showBackground = true, widthDp = 380)
 @Composable
-private fun HeaderTransferDarkPreview() = HeaderPreview(true, "Transfer", FORM_MINUS, "250", "€")
+private fun HeaderTransferDarkPreview() = HeaderPreview(true, FORM_MINUS, "250", "€")

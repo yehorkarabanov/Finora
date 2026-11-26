@@ -138,7 +138,6 @@ internal fun TransferEditor(
             TransferAmount(state, target, onTargetChange, layout, caret, onAccountClick = { pickers.side = it })
         },
         keypad = { layout -> TransferKeypad(state, target, actions, layout, caret) },
-        shelfKindLabel = stringResource(R.string.transaction_kind_transfer),
         shelfScroll = shelfScroll,
         shelfContent = {
             TransferDetailsBody(

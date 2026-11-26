@@ -81,7 +81,6 @@ internal fun EditorScaffold(
     topBar: @Composable () -> Unit,
     amount: @Composable ColumnScope.(EditorLayout) -> Unit,
     keypad: @Composable ColumnScope.(EditorLayout) -> Unit,
-    shelfKindLabel: String,
     shelfScroll: ScrollState,
     shelfContent: @Composable ColumnScope.() -> Unit,
     shelfFooter: @Composable ColumnScope.() -> Unit,
@@ -150,11 +149,6 @@ internal fun EditorScaffold(
                                 style = MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
-                            )
-                            Text(
-                                shelfKindLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                     },

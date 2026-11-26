@@ -179,7 +179,6 @@ internal fun ExpenseIncomeEditor(
         topBar = topBar,
         amount = { layout -> ExpenseIncomeAmount(state, layout, caret, onAccountClick = { pickers.account = true }) },
         keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret) },
-        shelfKindLabel = expenseIncomeKindLabel(state),
         shelfScroll = shelfScroll,
         shelfContent = {
             ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule)
@@ -193,10 +192,6 @@ internal fun ExpenseIncomeEditor(
     ExpenseIncomePickers(state, actions, pickers, onNavigateCreateCategory)
 }
 
-/** "Expense" or "Income", the kind shown next to "Details". */
-@Composable
-internal fun expenseIncomeKindLabel(state: TransactionEditUiState): String =
-    stringResource(if (state.kind == TransactionKind.INCOME) R.string.transaction_kind_income else R.string.transaction_kind_expense)
 
 /** The amount's validation message, or null. */
 @Composable
