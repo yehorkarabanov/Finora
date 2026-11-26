@@ -109,9 +109,8 @@ private fun StatisticsBody(
     if (optionsSheet && env != null && controls.tab != StatsTab.ACCOUNTS) {
         StatsOptionsSheet(
             accounts = env.allAccounts,
-            selectedAccountIds = controls.selectedAccountIds,
-            onToggleAccount = vm::toggleAccount,
-            onClearAccounts = vm::clearAccounts,
+            excludedAccountIds = controls.excludedAccountIds,
+            onAccountsChange = vm::setExcludedAccounts,
             compare = controls.compare,
             previousLabel = state.previousPeriod?.let { rangeLabel(it) },
             onCompare = vm::setCompare,

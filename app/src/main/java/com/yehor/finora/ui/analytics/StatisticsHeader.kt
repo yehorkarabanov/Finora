@@ -58,7 +58,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.ui.common.AccountChecklist
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -79,8 +79,6 @@ import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
-import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.IconBadge
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -298,9 +296,8 @@ internal fun periodRangeInitial(state: PeriodState, period: ResolvedPeriod, toda
 @Composable
 internal fun StatsOptionsSheet(
     accounts: List<Account>,
-    selectedAccountIds: Set<Long>,
-    onToggleAccount: (Long) -> Unit,
-    onClearAccounts: () -> Unit,
+    excludedAccountIds: Set<Long>,
+    onAccountsChange: (Set<Long>) -> Unit,
     compare: Boolean,
     previousLabel: String?,
     onCompare: ((Boolean) -> Unit)?,
@@ -335,20 +332,7 @@ internal fun StatsOptionsSheet(
             if (accounts.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.stats_tab_accounts))
                 GroupedCard {
-                    SelectableRow(
-                        title = stringResource(R.string.filter_all_accounts_selected),
-                        selected = selectedAccountIds.isEmpty(),
-                        onClick = onClearAccounts,
-                        icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 36.dp) },
-                    )
-                    accounts.forEach { account ->
-                        SelectableRow(
-                            title = account.name,
-                            selected = account.id in selectedAccountIds,
-                            onClick = { onToggleAccount(account.id) },
-                            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
-                        )
-                    }
+                    AccountChecklist(accounts, excludedAccountIds, onAccountsChange)
                 }
             }
         }

@@ -10,10 +10,16 @@ import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountWithBalance
+import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.navigation.StatisticsPreset
@@ -55,7 +61,17 @@ class StatisticsResetTest {
             every { zone() } returns zone
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val usd = CurrencyRegistry.get("USD")
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns flowOf(
+                listOf(7L, 8L).map {
+                    AccountWithBalance(
+                        Account(it, "a$it", usd, AccountType.CASH, null, null, null, AccountStatus.ACTIVE, 0),
+                        Balance.Value(Money(0, usd)),
+                    )
+                },
+            )
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
@@ -82,7 +98,7 @@ class StatisticsResetTest {
         setTagMeasure(Measure.INCOME)
         toggleTag(5)
         selectTab(StatsTab.INCOME)
-        toggleAccount(7)
+        setExcludedAccounts(setOf(7))
         setCompare(true)
         enter(3)
         selectPeriod(PeriodKind.YEAR)
