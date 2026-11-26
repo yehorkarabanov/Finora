@@ -298,7 +298,7 @@ class AccountRepositoryTest {
 
     @Test
     fun firstAccountSwitchesAutomaticDisplayCurrency() = runBlocking {
-        val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope)
+        val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, InstrumentationRegistry.getInstrumentation().targetContext)
         create(currency = "JPY")
         val resolved = settings.displayCurrency.first()
         assertEquals("JPY", resolved.currency.code)

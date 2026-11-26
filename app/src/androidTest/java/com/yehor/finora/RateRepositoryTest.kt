@@ -60,7 +60,7 @@ class RateRepositoryTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         client = FakeClient()
-        repo = RateRepository(db, SettingsRepository(db.appSettingDao(), db.accountDao(), appScope), client, appScope) { now }
+        repo = RateRepository(db, SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context), client, appScope) { now }
     }
 
     @After

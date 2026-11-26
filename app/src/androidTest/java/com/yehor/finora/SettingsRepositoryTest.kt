@@ -35,7 +35,7 @@ class SettingsRepositoryTest {
         db = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java)
             .addCallback(FinoraDatabaseCallback)
             .build()
-        repo = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope)
+        repo = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
     }
 
     @After

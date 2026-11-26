@@ -17,7 +17,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
-import java.util.Locale
+import android.content.Context
+import com.yehor.finora.data.settings.LocaleResolution
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -27,6 +29,7 @@ class SettingsRepository @Inject constructor(
     private val settings: AppSettingDao,
     accounts: AccountDao,
     @ApplicationScope appScope: CoroutineScope,
+    @ApplicationContext private val context: Context,
 ) {
     val themeMode: Flow<ThemeMode> =
         settings.observe(KEY_THEME_MODE).map { ThemeMode.fromStorage(it) }.distinctUntilChanged()
@@ -61,11 +64,9 @@ class SettingsRepository @Inject constructor(
         settings.upsert(AppSettingEntity(key, value, System.currentTimeMillis()))
     }
 
-    private fun localeCurrencyCode(): String? = try {
-        java.util.Currency.getInstance(Locale.getDefault())?.currencyCode
-    } catch (e: IllegalArgumentException) {
-        null
-    }
+    // The device region, not Locale.getDefault(): that follows the app language and is not an input
+    // of this flow, so subscribers started before and after a language change disagreed.
+    private fun localeCurrencyCode(): String? = LocaleResolution.systemCurrencyCode(context)
 
     companion object {
         const val KEY_THEME_MODE = "theme_mode"
