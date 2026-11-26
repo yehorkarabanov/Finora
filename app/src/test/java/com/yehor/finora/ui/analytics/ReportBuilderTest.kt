@@ -307,7 +307,7 @@ class ReportBuilderTest {
             categoryRows = Rows.Ok(listOf(row(1, 100), row(3, 300))),
             previousRows = null,
             accountRows = Rows.Ok(listOf(row(7, 100))),
-            tagRows = Rows.Ok(listOf(row(null, 400))),
+            tagRows = Rows.Ok(listOf(row(9, 400))),
             path = listOf(1),
         )
         assertEquals(250, report.byAccount.single().share!!.permille)
@@ -319,5 +319,15 @@ class ReportBuilderTest {
         val e = env()
         assertEquals(LocalDate.of(2026, 11, 1), e.period.fromDate)
         assertEquals(LocalDate.of(2026, 11, 30), e.period.toDateInclusive)
+    }
+
+    @Test
+    fun theByTagBreakdownHasNoUntaggedRow() {
+        val flow = ReportBuilder.flow(
+            env(), display, Measure.EXPENSE, Rows.Ok(listOf(row(1, 100))), null,
+            Rows.Ok(emptyList()), Rows.Ok(listOf(row(5, 60), row(null, 40))), emptyList(),
+        )
+        assertEquals(listOf(5L), flow.byTag.map { it.id })
+        assertEquals(600, flow.byTag.single().share!!.permille) // share against the total, not recomputed
     }
 }

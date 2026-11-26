@@ -804,7 +804,6 @@
     <string name="stats_measure_moved">Moved</string>
     <string name="stats_over_time">Over time</string>
     <string name="stats_all_n">All %1$d ›</string>
-    <string name="stats_no_tag">No tag</string>
     <string name="stats_filter">Filter</string>
     <string name="stats_total_income">Income</string>
     <string name="stats_total_expense">Expenses</string>

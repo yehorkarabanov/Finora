@@ -395,22 +395,18 @@ internal fun accountBreakdown(
     )
 }
 
-/** By-tag rows of a breakdown; "No tag" is grey and does not open anything. */
+/** By-tag rows of a breakdown; a line without a tag is skipped, so colours go to tags only. */
 @Composable
 internal fun tagBreakdown(lines: List<BreakdownLine>, tags: List<Tag>, onOpen: (Long) -> Unit): List<BreakdownItem> =
-    lines.mapIndexed { index, line ->
-        val tag = tags.firstOrNull { it.id == line.id }
-        BreakdownItem(
-            key = line.id ?: -1L,
-            label = tag?.name ?: stringResource(R.string.stats_no_tag),
-            icon = AppIcons.Tag,
-            tint = when {
-                tag == null -> MaterialTheme.colorScheme.outline
-                tag.color != null -> MaterialTheme.finance.accent(tag.color)
-                else -> MaterialTheme.finance.accent(fallbackColor(index + 1))
-            },
-            cell = line.cell,
-            share = line.share,
-            onClick = tag?.let { { onOpen(it.id) } },
-        )
-    }
+    lines.mapNotNull { line -> tags.firstOrNull { it.id == line.id }?.let { line to it } }
+        .mapIndexed { index, (line, tag) ->
+            BreakdownItem(
+                key = tag.id,
+                label = tag.name,
+                icon = AppIcons.Tag,
+                tint = if (tag.color != null) MaterialTheme.finance.accent(tag.color) else MaterialTheme.finance.accent(fallbackColor(index + 1)),
+                cell = line.cell,
+                share = line.share,
+                onClick = { onOpen(tag.id) },
+            )
+        }

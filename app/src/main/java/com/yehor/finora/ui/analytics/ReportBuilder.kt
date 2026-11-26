@@ -148,7 +148,8 @@ object ReportBuilder {
             measure = measure,
             category = category,
             byAccount = breakdown(accountRows, converter, periodTotal),
-            byTag = breakdown(tagRows, converter, periodTotal),
+            // "No tag" is not a tag: dropped before colours are dealt; shares stay against the total.
+            byTag = breakdown(tagRows, converter, periodTotal).filter { it.id != null },
         )
     }
 

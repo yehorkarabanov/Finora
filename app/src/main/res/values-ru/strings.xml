@@ -818,7 +818,6 @@
     <string name="stats_measure_moved">Переводы</string>
     <string name="stats_over_time">Динамика</string>
     <string name="stats_all_n">Все %1$d ›</string>
-    <string name="stats_no_tag">Без тега</string>
     <string name="stats_filter">Фильтр</string>
     <string name="stats_total_income">Доходы</string>
     <string name="stats_total_expense">Расходы</string>
