@@ -451,7 +451,7 @@ private fun CategoryReport.showsAllDirect(): Boolean = allDirect && levelKnown()
 
 private fun DrillRow.key(): Any = (categoryId ?: -1L) to isDirect
 
-/** The opened category: icon, name, "62.0% of expenses · 9 transactions" and the level total (tappable). */
+/** The opened category: icon, name, "62% of expenses · 9 transactions" and the level total (tappable). */
 @Composable
 private fun DrillHeader(category: Category, tint: Color, report: CategoryReport, income: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
@@ -459,7 +459,7 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
     val count = report.levelTotal.operationCount
     val operations = pluralStringResource(R.plurals.analytics_operations, count, count)
     val subtitle = report.drillShare?.let { share ->
-        stringResource(if (income) R.string.stats_drill_share_income else R.string.stats_drill_share, formatPermille(share), operations)
+        stringResource(if (income) R.string.stats_drill_share_income else R.string.stats_drill_share, percentLabel(share), operations)
     } ?: operations
     Row(
         Modifier
