@@ -32,7 +32,9 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.tag.TagMatchMode
-import com.yehor.finora.ui.analytics.AccountSelector
+import com.yehor.finora.ui.common.AccountSelection
+import com.yehor.finora.ui.common.AccountsPill
+import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.compactRangeLabel
 import java.time.LocalDate
 import java.time.YearMonth
@@ -115,12 +117,23 @@ internal fun FilterBar(
     modifier: Modifier = Modifier,
 ) {
     val filter = state.filter
+    val accountUniverse = state.accounts.map { it.id }
+    var showAccounts by rememberSaveable { mutableStateOf(false) }
     LazyRow(
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = FinoraSpacing.screen, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (state.accounts.size > 1) {
+            item(key = "accounts") {
+                AccountsPill(
+                    accounts = state.accounts,
+                    excluded = AccountSelection.fromFilterIds(filter.accountIds, accountUniverse),
+                    onClick = { showAccounts = true },
+                )
+            }
+        }
         item(key = "type") {
             val names = filter.types.map { stringResource(it.labelRes()) }
             FilterPill(
@@ -137,19 +150,6 @@ internal fun FilterBar(
                 onClick = onOpenDate,
                 onClear = { onFilterChange(filter.copy(from = null, toExclusive = null)) },
             )
-        }
-        if (state.accounts.size > 1) {
-            item(key = "accounts") {
-                AccountSelector(
-                    accounts = state.accounts,
-                    selectedAccountIds = filter.accountIds,
-                    onToggleAccount = { id ->
-                        val ids = filter.accountIds
-                        onFilterChange(filter.copy(accountIds = if (id in ids) ids - id else ids + id))
-                    },
-                    onClearSelection = { onFilterChange(filter.copy(accountIds = emptySet())) },
-                )
-            }
         }
         item(key = "categories") {
             val names = buildList {
@@ -202,6 +202,14 @@ internal fun FilterBar(
                 FilterPill(label = stringResource(R.string.filter_clear_all), active = false, onClick = onClearAll)
             }
         }
+    }
+    if (showAccounts) {
+        AccountsSheet(
+            accounts = state.accounts,
+            excluded = AccountSelection.fromFilterIds(filter.accountIds, accountUniverse),
+            onChange = { onFilterChange(filter.copy(accountIds = AccountSelection.toFilterIds(it, accountUniverse))) },
+            onDismiss = { showAccounts = false },
+        )
     }
 }
 

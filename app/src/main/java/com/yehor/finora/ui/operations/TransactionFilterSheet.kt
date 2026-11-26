@@ -51,6 +51,8 @@ import com.yehor.finora.domain.operation.AmountRange
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.ui.common.AccountChecklist
+import com.yehor.finora.ui.common.AccountSelection
 import com.yehor.finora.ui.common.TagFilterPicker
 import java.time.Instant
 import java.time.LocalDate
@@ -158,19 +160,13 @@ fun TransactionFilterSheet(
 
             if (FilterSection.ACCOUNT in sections) {
                 Text(stringResource(R.string.filter_accounts), style = MaterialTheme.typography.labelLarge)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    accounts.forEach { account ->
-                        val selected = account.id in current.accountIds
-                        FilterPill(
-                            label = account.name,
-                            active = selected,
-                            onClick = {
-                                current = current.copy(
-                                    accountIds = if (selected) current.accountIds - account.id else current.accountIds + account.id,
-                                )
-                            },
-                        )
-                    }
+                val accountUniverse = accounts.map { it.id }
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    AccountChecklist(
+                        accounts = accounts,
+                        excluded = AccountSelection.fromFilterIds(current.accountIds, accountUniverse),
+                        onChange = { current = current.copy(accountIds = AccountSelection.toFilterIds(it, accountUniverse)) },
+                    )
                 }
             }
 

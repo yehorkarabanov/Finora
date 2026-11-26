@@ -1,40 +1,30 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -43,9 +33,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -59,8 +46,6 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.CurrencyScope
 import com.yehor.finora.domain.analytics.Delta
@@ -71,8 +56,6 @@ import com.yehor.finora.domain.analytics.Share
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
-import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.compactRangeLabel
 import com.yehor.finora.ui.common.dateRange
 import com.yehor.finora.ui.common.unbreakable
@@ -315,122 +298,6 @@ private fun PeriodKind.sheetLabelRes(): Int = when (this) {
     PeriodKind.MONTH -> R.string.period_this_month
     PeriodKind.YEAR -> R.string.period_this_year
     PeriodKind.CUSTOM -> R.string.period_custom_range
-}
-
-/** A compact pill with the selected accounts' icons; tapping it opens a multi-select sheet. */
-@Composable
-fun AccountSelector(
-    accounts: List<Account>,
-    selectedAccountIds: Set<Long>,
-    onToggleAccount: (Long) -> Unit,
-    onClearSelection: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (accounts.isEmpty()) return
-    var showSheet by rememberSaveable { mutableStateOf(false) }
-    val selected = accounts.filter { it.id in selectedAccountIds }
-
-    val label = when {
-        selected.isEmpty() -> stringResource(R.string.filter_all_accounts)
-        selected.size == 1 -> selected.single().name
-        else -> pluralStringResource(R.plurals.analytics_accounts_selected, selected.size, selected.size)
-    }
-
-    // Obsidian chip: quiet pill with a hairline; with a selection it takes the mint tint of an active filter.
-    val scheme = MaterialTheme.colorScheme
-    val active = selected.isNotEmpty()
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .heightIn(min = 48.dp)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { showSheet = true },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .pressScale(interaction)
-                .clip(PillShape)
-                .background(
-                    if (active) scheme.primary.copy(alpha = 0.12f) else scheme.surfaceContainerHigh,
-                    PillShape
-                )
-                .border(
-                    if (active) BorderStroke(1.dp, scheme.primary.copy(alpha = 0.4f)) else hairline(
-                        MaterialTheme.finance.isDark
-                    ),
-                    PillShape,
-                )
-                .indication(interaction, LocalIndication.current)
-                .heightIn(min = 36.dp)
-                .padding(start = 10.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val content = if (active) scheme.primary else scheme.onSurface
-            if (selected.isEmpty()) {
-                Icon(AppIcons.Account, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
-            } else {
-                StackedBadges(selected)
-            }
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-                color = content,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .widthIn(max = 104.dp),
-            )
-            Icon(AppIcons.Dropdown, contentDescription = null, tint = scheme.onSurfaceVariant, modifier = Modifier.size(IconSize.Medium))
-        }
-    }
-
-    if (showSheet) {
-        FinoraSheet(onDismiss = { showSheet = false }) {
-            SheetHeader(
-                title = stringResource(R.string.filter_accounts),
-                trailing = { TextAction(stringResource(R.string.selector_done), onClick = { showSheet = false }) },
-            )
-            Column(Modifier
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 8.dp)) {
-                SelectableRow(
-                    title = stringResource(R.string.filter_all_accounts_selected),
-                    selected = selectedAccountIds.isEmpty(),
-                    onClick = onClearSelection,
-                    icon = { RoundIcon(AppIcons.Account, scheme.primary, size = 36.dp) },
-                )
-                FinoraDivider(start = 16.dp, end = 16.dp)
-                accounts.forEach { account ->
-                    SelectableRow(
-                        title = account.name,
-                        selected = account.id in selectedAccountIds,
-                        onClick = { onToggleAccount(account.id) },
-                        icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
-                        subtitle = account.currency.code,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** Up to three overlapping account badges. */
-@Composable
-private fun StackedBadges(accounts: List<Account>) {
-    val shown = accounts.take(3)
-    Box(Modifier.size(width = (22 + (shown.size - 1) * 12).dp, height = 22.dp)) {
-        shown.forEachIndexed { index, account ->
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.surfaceContainerHigh),
-                modifier = Modifier.offset(x = (index * 12).dp),
-            ) {
-                IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 22)
-            }
-        }
-    }
 }
 
 /** R5, R6, R9 and the native-scope note. */
