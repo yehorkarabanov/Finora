@@ -1,7 +1,5 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -18,14 +16,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,11 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onPlaced
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -46,8 +37,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
@@ -65,9 +54,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -108,71 +95,15 @@ internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier
     }
 }
 
-/** Text tabs; a mint underline slides to the selected one. */
+/** Expenses | Income | Tags | Accounts as a full-width segmented pill. */
 @Composable
 internal fun StatsTabs(selected: StatsTab, onSelect: (StatsTab) -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val density = LocalDensity.current
-    val reduceMotion = rememberReduceMotion()
-    val bounds = remember { mutableStateMapOf<StatsTab, Pair<Dp, Dp>>() }
-    Box(modifier.fillMaxWidth()) {
-        Box(
-            Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(scheme.outlineVariant.copy(alpha = 0.4f)),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-            StatsTab.entries.forEach { tab ->
-                val isSelected = tab == selected
-                Box(
-                    Modifier
-                        .heightIn(min = 48.dp)
-                        .selectable(
-                            selected = isSelected,
-                            role = Role.Tab,
-                            onClick = { onSelect(tab) })
-                        .onPlaced { coordinates ->
-                            with(density) {
-                                bounds[tab] =
-                                    coordinates.positionInParent().x.toDp() to coordinates.size.width.toDp()
-                            }
-                        },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(tab.titleRes()),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isSelected) scheme.onSurface else scheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-        val target = bounds[selected]
-        if (target != null) {
-            val spec = if (reduceMotion) snap<Dp>() else FinoraMotion.tabSlide()
-            val x = animateDpAsState(target.first, spec, label = "tabX")
-            val w = animateDpAsState(target.second, spec, label = "tabW")
-            // Slide and stretch are read in layout only: the spring never recomposes the header.
-            Box(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .layout { measurable, _ ->
-                        val p = measurable.measure(
-                            Constraints.fixed(
-                                w.value.roundToPx(),
-                                3.dp.roundToPx()
-                            )
-                        )
-                        layout(p.width, p.height) { p.place(x.value.roundToPx(), 0) }
-                    }
-                    .background(scheme.primary, RoundedCornerShape(3.dp)),
-            )
-        }
-    }
+    SegmentedPill(
+        options = StatsTab.entries.map { stringResource(it.titleRes()) },
+        selected = selected.ordinal,
+        onSelect = { onSelect(StatsTab.entries[it]) },
+        modifier = modifier,
+    )
 }
 
 private fun StatsTab.titleRes(): Int = when (this) {
