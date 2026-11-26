@@ -255,6 +255,7 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterPill("Food", active = false, onClick = {}, leadingIcon = AppIcons.Search)
             FilterPill("Accounts", active = false, onClick = {}, trailingIcon = AppIcons.Dropdown)
+            FilterPill("Amount", active = false, onClick = {}, enabled = false, disabledReason = "Needs one currency")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallPill("+10 ₴", onClick = {})

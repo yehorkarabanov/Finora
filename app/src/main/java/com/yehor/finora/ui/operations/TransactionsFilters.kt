@@ -1,12 +1,20 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.expandVertically
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -26,6 +34,7 @@ import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Money
@@ -119,8 +128,14 @@ internal fun FilterBar(
     val filter = state.filter
     val accountUniverse = state.accounts.map { it.id }
     var showAccounts by rememberSaveable { mutableStateOf(false) }
+    // An amount range needs one currency in scope; a tap on the dimmed pill explains why.
+    var amountHint by rememberSaveable { mutableStateOf(false) }
+    val amountEnabled = state.scopeCurrency != null
+    LaunchedEffect(amountEnabled) { if (amountEnabled) amountHint = false }
+    val reduceMotion = rememberReduceMotion()
+    Column(modifier) {
     LazyRow(
-        modifier = modifier,
+        modifier = Modifier,
         contentPadding = PaddingValues(horizontal = FinoraSpacing.screen, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -193,8 +208,10 @@ internal fun FilterBar(
             FilterPill(
                 label = amountLabel(filter) ?: stringResource(R.string.filter_amount_short),
                 active = filter.amount != null,
-                onClick = { onOpenSection(FilterSection.AMOUNT) },
+                onClick = { if (amountEnabled) onOpenSection(FilterSection.AMOUNT) else amountHint = true },
                 onClear = { onFilterChange(filter.copy(amount = null)) },
+                enabled = amountEnabled,
+                disabledReason = stringResource(R.string.filter_amount_disabled_hint),
             )
         }
         if (filter.activeCount() >= 2) {
@@ -202,6 +219,18 @@ internal fun FilterBar(
                 FilterPill(label = stringResource(R.string.filter_clear_all), active = false, onClick = onClearAll)
             }
         }
+    }
+    AnimatedVisibility(
+        visible = amountHint && !amountEnabled,
+        enter = if (reduceMotion) EnterTransition.None else expandVertically(),
+    ) {
+        Text(
+            stringResource(R.string.filter_amount_disabled_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 4.dp),
+        )
+    }
     }
     if (showAccounts) {
         AccountsSheet(

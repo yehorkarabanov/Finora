@@ -296,6 +296,8 @@ fun TransactionFilterSheet(
                     onDismiss()
                 },
                 modifier = Modifier.weight(1f),
+                // An amount-only sheet has nothing to apply without a single currency in scope.
+                enabled = !(sections == setOf(FilterSection.AMOUNT) && scopeCurrency == null),
             )
         }
     }

@@ -22,17 +22,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
 import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -41,6 +44,8 @@ import com.yehor.finora.designsystem.theme.hairline
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
  * [onClear] is given, a clear glyph (a separate 48dp target). [leadingIcon] / [trailingIcon] are 16dp and
  * tinted like the label. Press scale and ripple are drawn on the visible pill, not on the touch target.
+ * Disabled ([enabled] = false) dims the pill to [DISABLED_ALPHA] and never shows the active tint or the clear glyph;
+ * it still calls [onClick] so the caller can explain why, and [disabledReason] is exposed as the state description.
  */
 @Composable
 fun FilterPill(
@@ -51,13 +56,17 @@ fun FilterPill(
     onClear: (() -> Unit)? = null,
     leadingIcon: ImageVector? = null,
     trailingIcon: ImageVector? = null,
+    enabled: Boolean = true,
+    disabledReason: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val active = active && enabled
     val showClear = active && onClear != null
     val content = if (active) scheme.primary else scheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
     var pill = Modifier
         .height(32.dp)
+        .alpha(if (enabled) 1f else DISABLED_ALPHA)
         .pressScale(interaction)
         .clip(PillShape)
         .background(if (active) scheme.primary.copy(alpha = SOFT_TINT_ALPHA) else scheme.surfaceContainer, PillShape)
@@ -65,7 +74,10 @@ fun FilterPill(
     Box(
         modifier
             .heightIn(min = 48.dp)
-            .semantics { selected = active }
+            .semantics {
+                selected = active
+                if (!enabled && disabledReason != null) stateDescription = disabledReason
+            }
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
