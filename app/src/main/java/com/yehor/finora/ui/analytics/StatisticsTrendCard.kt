@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -244,6 +246,7 @@ internal fun rememberScreenLive(): Boolean {
 }
 
 /** "Daily spending" and "Avg 47.00 zł / day". */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -257,13 +260,20 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
             else -> R.string.stats_daily_spending
         },
     )
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    // FlowRow, not Row + weight: on a narrow screen or a large font the average drops to its own
+    // line instead of squeezing the title to a letter or two per line.
+    FlowRow(
+        modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(1f)
+            modifier = Modifier.padding(end = 8.dp),
         )
         val average = trend?.average
         if (average != null) {
