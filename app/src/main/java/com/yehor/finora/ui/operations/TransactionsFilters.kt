@@ -3,7 +3,9 @@ package com.yehor.finora.ui.operations
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,6 +36,7 @@ import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.model.OperationType
@@ -222,7 +225,8 @@ internal fun FilterBar(
     }
     AnimatedVisibility(
         visible = amountHint && !amountEnabled,
-        enter = if (reduceMotion) EnterTransition.None else expandVertically(),
+        enter = if (reduceMotion) EnterTransition.None else expandVertically(FinoraMotion.fade()),
+        exit = if (reduceMotion) ExitTransition.None else shrinkVertically(FinoraMotion.fade()),
     ) {
         Text(
             stringResource(R.string.filter_amount_disabled_hint),
