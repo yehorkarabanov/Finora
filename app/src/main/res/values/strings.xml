@@ -1020,4 +1020,7 @@
     <string name="calendar_prev_year">Previous year</string>
     <string name="calendar_next_year">Next year</string>
     <string name="calendar_choose_month">Choose month</string>
+    <string name="editor_discard_title">Leave without saving?</string>
+    <string name="editor_discard_confirm">Don\'t save</string>
+    <string name="editor_discard_keep">Keep editing</string>
 </resources>
