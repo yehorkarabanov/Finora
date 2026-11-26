@@ -51,6 +51,19 @@ object CategoryDrill {
             )
     }
 
+    /**
+     * Children of the current category with nothing to show: no amount and no warning. A child
+     * missing from [rolled] counts as empty. Sorted by name; empty at the top level.
+     */
+    fun emptyChildren(tree: CategoryTree, rolled: Map<Long?, Cell>, path: List<Long>): List<DrillRow> {
+        val current = path.lastOrNull()?.let { tree.node(it) } ?: return emptyList()
+        return current.children
+            .map { childRow(it.category, it.children.isNotEmpty(), rolled) }
+            .filterNot { it.cell.hasAmount || it.cell.partial || it.cell.overflowed }
+            .map { it.copy(cell = Cell.NONE) }
+            .sortedBy { it.category?.name ?: "" }
+    }
+
     private fun childRow(category: Category, hasChildren: Boolean, rolled: Map<Long?, Cell>) = DrillRow(
         categoryId = category.id,
         category = category,

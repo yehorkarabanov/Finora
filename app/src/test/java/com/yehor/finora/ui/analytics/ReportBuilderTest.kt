@@ -40,7 +40,7 @@ class ReportBuilderTest {
         Category(3, "Fun", null, null, CategoryType.EXPENSE, null, 0),
     )
 
-    private fun env(table: RateTable = RateTable.EMPTY): AnalyticsEnv {
+    private fun env(table: RateTable = RateTable.EMPTY, categories: List<Category> = this.categories): AnalyticsEnv {
         val state = PeriodState.preset(PeriodKind.MONTH)
         return AnalyticsEnv(
             periodState = state,
@@ -68,11 +68,66 @@ class ReportBuilderTest {
         path: List<Long> = emptyList(),
         scope: CurrencyScope = display,
         table: RateTable = RateTable.EMPTY,
+        categories: List<Category> = this.categories,
     ) = ReportBuilder.category(
-        env(table), scope, Measure.EXPENSE, Rows.Ok(current), previous?.let { Rows.Ok(it) }, path,
+        env(table, categories), scope, Measure.EXPENSE, Rows.Ok(current), previous?.let { Rows.Ok(it) }, path,
     )
 
+    // Health (1) with Pharmacy (2), Doctor (3), Dentist (4); Other (5) is a second root.
+    private val healthTree = listOf(
+        Category(1, "Health", null, null, CategoryType.EXPENSE, null, 0),
+        Category(2, "Pharmacy", null, null, CategoryType.EXPENSE, 1, 0),
+        Category(3, "Doctor", null, null, CategoryType.EXPENSE, 1, 0),
+        Category(4, "Dentist", null, null, CategoryType.EXPENSE, 1, 0),
+        Category(5, "Other", null, null, CategoryType.EXPENSE, null, 0),
+    )
+
+    private fun healthReport(
+        current: List<NativeRow>,
+        previous: List<NativeRow>? = null,
+        path: List<Long> = listOf(1),
+    ) = report(current, previous, path, categories = healthTree)
+
     // ---- category ----
+
+    @Test
+    fun emptyChildrenAreCounted() {
+        val report = healthReport(listOf(row(1, 50), row(2, 100)))
+        assertEquals(listOf(4L, 3L), report.emptyChildren.map { it.categoryId })
+    }
+
+    @Test
+    fun previousOnlyRowIsNotCountedAsEmpty() {
+        val report = healthReport(listOf(row(2, 100)), previous = listOf(row(3, 80)))
+        assertTrue(report.lines.any { it.row.categoryId == 3L })
+        assertEquals(listOf(4L), report.emptyChildren.map { it.categoryId })
+    }
+
+    @Test
+    fun everythingDirectIsAllDirect() {
+        val report = healthReport(listOf(row(1, 50)))
+        assertTrue(report.allDirect)
+        assertTrue(report.lines.single().row.isDirect)
+    }
+
+    @Test
+    fun splitSpendingIsNotAllDirect() {
+        assertFalse(healthReport(listOf(row(1, 50), row(2, 100))).allDirect)
+    }
+
+    @Test
+    fun theTopLevelIsNeverAllDirect() {
+        val report = healthReport(listOf(row(5, 50)), path = emptyList())
+        assertFalse(report.allDirect)
+        assertNull(report.drillShare)
+        assertTrue(report.emptyChildren.isEmpty())
+    }
+
+    @Test
+    fun drillShareIsOfThePeriod() {
+        val report = healthReport(listOf(row(1, 50), row(2, 150), row(5, 200)))
+        assertEquals(500, report.drillShare!!.permille)
+    }
 
     @Test
     fun theTotalIsTheSumOfEveryRowIncludingUncategorized() {

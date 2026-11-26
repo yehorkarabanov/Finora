@@ -37,6 +37,12 @@ data class CategoryReport(
     val lines: List<CategoryLine>,
     /** The current rows (without previous-only rows) for the donut. */
     val split: TopSplit,
+    /** Subcategories of the opened category with no operations in the period, by name. */
+    val emptyChildren: List<DrillRow>,
+    /** Drilled, with rows, and every row is the category's own direct amount. */
+    val allDirect: Boolean,
+    /** The opened category's level total against the period total; null at the top level. */
+    val drillShare: Share?,
 )
 
 /** A row of the by-account, by-tag or by-category-of-a-tag breakdown. [id] is null for "No tag". */
@@ -71,13 +77,13 @@ object ReportBuilder {
     /** A figure whose sum did not fit in a Long: shown as "Unavailable" (R13). */
     val OVERFLOW = Cell(estimate = null, operationCount = 0, excluded = emptySet(), overflowed = true, oldestFetchedAt = null)
 
-    private class Level(val total: Cell, val rows: List<DrillRow>)
+    private class Level(val total: Cell, val rows: List<DrillRow>, val rolled: Map<Long?, Cell>)
 
     private fun level(tree: CategoryTree, converter: ScopeConverter, measure: Measure, rows: Rows, path: List<Long>): Level {
-        if (rows is Rows.Overflow) return Level(OVERFLOW, emptyList())
+        if (rows is Rows.Overflow) return Level(OVERFLOW, emptyList(), emptyMap())
         val direct = Reports.cells(rows.list(), converter)
         val rolled = CategoryEstimateRollup.rollUp(tree, direct)
-        return Level(Reports.total(direct), CategoryDrill.rows(tree, direct, rolled, path, measure.categoryType))
+        return Level(Reports.total(direct), CategoryDrill.rows(tree, direct, rolled, path, measure.categoryType), rolled)
     }
 
     /** [previous] is null when Compare is off. */
@@ -112,6 +118,7 @@ object ReportBuilder {
         }
         val total = cur.total.orZero(currency)
         val previousTotal = prev?.total?.orZero(currency)
+        val shown = lines.map { it.row.categoryId }.toSet()
         return CategoryReport(
             total = total,
             previousTotal = previousTotal,
@@ -120,6 +127,9 @@ object ReportBuilder {
             breadcrumb = valid.mapNotNull { tree.category(it) },
             lines = lines,
             split = Reports.topSplit(cur.rows),
+            emptyChildren = CategoryDrill.emptyChildren(tree, cur.rolled, valid).filter { it.categoryId !in shown },
+            allDirect = valid.isNotEmpty() && lines.isNotEmpty() && lines.all { it.row.isDirect },
+            drillShare = if (valid.isNotEmpty()) shareOf(levelTotal, total) else null,
         )
     }
 

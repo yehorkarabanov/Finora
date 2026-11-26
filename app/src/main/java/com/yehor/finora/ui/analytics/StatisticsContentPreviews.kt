@@ -76,6 +76,9 @@ private object Sample {
         breadcrumb = breadcrumb,
         lines = lines,
         split = TopSplit(lines.map { it.row }, null, null),
+        emptyChildren = emptyList(),
+        allDirect = false,
+        drillShare = null,
     )
 
     val level1 = report(
