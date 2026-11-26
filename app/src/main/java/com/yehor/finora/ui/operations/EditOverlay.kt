@@ -153,10 +153,22 @@ internal fun EditOverlay(
         controller.transferTarget = TransferTarget.SENT
         controller.stage = EditorStage.DETAILS
     }
-    val duplicate: (() -> Unit)? =
-        onDuplicate?.let { duplicate -> { controller.operationId?.let { duplicate(it, controller.mode) } } }
     val guard = rememberCloseGuard()
-    val requestClose: () -> Boolean = { guard.request(controller.hasUnsavedChanges) }
+    // What the discard question is for: Duplicate (true) or closing (false); survives rotation like the question.
+    var duplicatePending by rememberSaveable { mutableStateOf(false) }
+    val runDuplicate: () -> Unit = {
+        onDuplicate?.let { duplicate -> controller.operationId?.let { duplicate(it, controller.mode) } }
+    }
+    // A clean form duplicates at once; unsaved edits ask first and duplicate on "Don't save".
+    val duplicate: (() -> Unit)? = onDuplicate?.let {
+        {
+            if (guard.request(controller.hasUnsavedChanges)) runDuplicate() else duplicatePending = true
+        }
+    }
+    val requestClose: () -> Boolean = {
+        duplicatePending = false
+        guard.request(controller.hasUnsavedChanges)
+    }
     val actions = OverlayActions(
         enterAmount = enterAmount,
         dismiss = dismiss::dismiss,
@@ -205,7 +217,14 @@ internal fun EditOverlay(
     } else {
         ExpenseIncomeDialogs(controller.state, viewModel)
     }
-    DiscardChangesAlert(guard, onDiscard = dismiss::dismiss)
+    DiscardChangesAlert(guard, onDiscard = {
+        if (duplicatePending) {
+            duplicatePending = false
+            runDuplicate()
+        } else {
+            dismiss.dismiss()
+        }
+    })
 }
 
 @Composable
