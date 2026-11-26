@@ -21,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,15 +92,17 @@ internal fun RangeWheelsContent(
             is DateRangeResult.Days -> RangeWheelsLogic.toMonths(start)
         }
     }
-    var calendar by remember { mutableStateOf(RangeWheelsLogic.opensInCalendar(start, showExactDates, today)) }
-    var fromMonth by remember { mutableStateOf(startMonths.from) }
-    var toMonth by remember { mutableStateOf(startMonths.to) }
-    var range by remember {
+    // Saveable, so a rotation or a language switch keeps the mode and the picked range.
+    // LocalDate and YearMonth are Serializable; the range is saved as its two ends.
+    var calendar by rememberSaveable { mutableStateOf(RangeWheelsLogic.opensInCalendar(start, showExactDates, today)) }
+    var fromMonth by rememberSaveable { mutableStateOf(startMonths.from) }
+    var toMonth by rememberSaveable { mutableStateOf(startMonths.to) }
+    var range by rememberSaveable(stateSaver = RangeSaver) {
         val days = start as? DateRangeResult.Days ?: RangeWheelsLogic.toDays(startMonths, today)
         mutableStateOf(CalendarMode.Range(days.start, days.end))
     }
     // Only grows, so the year wheels' indexes stay valid; takes in the years a calendar range brings.
-    var years by remember { mutableStateOf(wheelYears(today, earliest, startMonths)) }
+    var years by rememberSaveable(stateSaver = YearsSaver) { mutableStateOf(wheelYears(today, earliest, startMonths)) }
     val reduceMotion = rememberReduceMotion()
 
     fun toCalendar() {
@@ -168,6 +173,14 @@ internal fun RangeWheelsContent(
         }
     }
 }
+
+/** Saves a calendar range as its two ends (LocalDate is Serializable; the end may be null). */
+private val RangeSaver: Saver<CalendarMode.Range, Any> = listSaver(
+    save = { listOf(it.start, it.end) },
+    restore = { CalendarMode.Range(it[0] as LocalDate, it[1] as LocalDate?) },
+)
+
+private val YearsSaver: Saver<List<Int>, Any> = listSaver(save = { it }, restore = { it })
 
 /** [RangeWheelsLogic.years], widened back to the years of [months]; always ends at the current year. */
 private fun wheelYears(today: LocalDate, earliest: LocalDate?, months: DateRangeResult.Months): List<Int> {

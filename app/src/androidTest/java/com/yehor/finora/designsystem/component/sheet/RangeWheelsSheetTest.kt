@@ -11,6 +11,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -129,5 +131,44 @@ class RangeWheelsSheetTest {
         // The confirm button below the fold is reachable by scrolling the body.
         rule.onNodeWithText(context.getString(R.string.range_show, moved + " 2026", label)).performScrollTo().assertIsDisplayed()
         assertNotEquals(0, outer.value)
+    }
+
+    @Test
+    fun calendarModeAndRangeSurviveRecreation() {
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent {
+            PreviewTheme(false) {
+                RangeWheelsContent(DateRangeResult.Months(november, november), today, null, emptyList(), {}, showExactDates = true)
+            }
+        }
+        rule.onNodeWithText(context.getString(R.string.range_exact_dates)).performClick()
+        rule.waitForIdle()
+        cell(nov(3)).performClick()
+        cell(nov(5)).performClick()
+        rule.waitForIdle()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        rule.onNodeWithText(applyText(3)).assertIsDisplayed()
+        cell(nov(3)).assertIsSelected()
+        cell(nov(5)).assertIsSelected()
+    }
+
+    @Test
+    fun monthsModeSurvivesRecreation() {
+        val restoration = StateRestorationTester(rule)
+        restoration.setContent {
+            PreviewTheme(false) {
+                RangeWheelsContent(DateRangeResult.Days(nov(3), nov(9)), today, null, emptyList(), {}, showExactDates = true)
+            }
+        }
+        // Opens in the calendar (partial range); switch to months, then recreate.
+        rule.onNodeWithText(context.getString(R.string.range_by_months)).performClick()
+        rule.waitForIdle()
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        rule.onNodeWithText(context.getString(R.string.range_exact_dates)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.range_by_months)).assertDoesNotExist()
     }
 }

@@ -52,10 +52,8 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.operations.FilterSection
 import com.yehor.finora.ui.operations.TransactionFilterSheet
-import java.time.Instant
+import com.yehor.finora.ui.operations.dateLabel
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 @Composable
 fun CsvExportScreen(
@@ -108,8 +106,6 @@ internal fun CsvExportContent(
             SectionHeader(stringResource(R.string.csv_export_filter_section), Modifier.semantics { heading() })
 
             val filter = state.filter
-            val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
-            fun dateText(millis: Long) = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate().format(dateFormat)
 
             GroupedCard(Modifier.fillMaxWidth()) {
             FlowRow(
@@ -159,14 +155,8 @@ internal fun CsvExportContent(
                         onFilterChange(filter.copy(tagIds = filter.tagIds - id))
                     }
                 }
-                if (filter.from != null || filter.toExclusive != null) {
-                    val from = filter.from?.let(::dateText)
-                    val to = filter.toExclusive?.let { dateText(it - 1) }
-                    val label = when {
-                        from != null && to != null -> stringResource(R.string.filter_chip_date_range, from, to)
-                        from != null -> stringResource(R.string.filter_chip_date_from, from)
-                        else -> stringResource(R.string.filter_chip_date_to, to.orEmpty())
-                    }
+                // Same label as the Transactions date pill and the filter sheet's Period row.
+                dateLabel(filter)?.let { label ->
                     Chip(label) { onFilterChange(filter.copy(from = null, toExclusive = null)) }
                 }
                 FilterPill(

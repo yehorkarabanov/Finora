@@ -8,7 +8,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -20,11 +22,13 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.TimeWheel
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import kotlinx.coroutines.delay
 
 /** True when date+time is after [now] (minute precision). */
 internal fun isInFuture(date: LocalDate, time: LocalTime, now: LocalDateTime): Boolean =
@@ -42,7 +46,14 @@ fun DateTimeSheet(
     modifier: Modifier = Modifier,
 ) {
     FinoraSheet(onDismiss = onDismiss, modifier = modifier) {
-        val now = remember { LocalDateTime.now() }
+        // Ticks on each minute boundary, so "Now" and the future check follow the clock while the sheet is open.
+        val now by produceState(LocalDateTime.now()) {
+            while (true) {
+                val current = LocalDateTime.now()
+                value = current
+                delay(Duration.between(current, current.truncatedTo(ChronoUnit.MINUTES).plusMinutes(1)).toMillis() + 1)
+            }
+        }
         Column(Modifier.verticalScroll(rememberScrollState())) { DateTimeContent(date, time, maxDate, now, onConfirm) }
     }
 }
@@ -56,8 +67,8 @@ internal fun DateTimeContent(
     now: LocalDateTime,
     onConfirm: (LocalDate, LocalTime) -> Unit,
 ) {
-    var pickedDate by remember(date, maxDate) { mutableStateOf(if (date.isAfter(maxDate)) maxDate else date) }
-    var pickedTime by remember(time) { mutableStateOf(time.truncatedTo(ChronoUnit.MINUTES)) }
+    var pickedDate by rememberSaveable(date, maxDate) { mutableStateOf(if (date.isAfter(maxDate)) maxDate else date) }
+    var pickedTime by rememberSaveable(time) { mutableStateOf(time.truncatedTo(ChronoUnit.MINUTES)) }
     val locale = LocalConfiguration.current.locales[0]
     val pattern = if (pickedDate.year == now.year) "d MMM, HH:mm" else "d MMM yyyy, HH:mm"
     val summary = remember(pickedDate, pickedTime, pattern, locale) {

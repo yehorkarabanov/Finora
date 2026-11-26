@@ -470,7 +470,6 @@
     <string name="filter_chip_amount">%1$s – %2$s</string>
     <string name="filter_chip_amount_min">От %1$s</string>
     <string name="filter_chip_amount_max">До %1$s</string>
-    <string name="filter_chip_date_range">%1$s – %2$s</string>
     <string name="filter_chip_date_from">С %1$s</string>
     <string name="filter_chip_date_to">По %1$s</string>
     <string name="filter_chip_search">«%1$s»</string>
