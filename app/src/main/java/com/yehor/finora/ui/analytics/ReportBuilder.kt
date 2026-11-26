@@ -142,14 +142,21 @@ object ReportBuilder {
     ): FlowReport {
         val converter = ScopeConverter(scope, env.table, env.now)
         val category = category(env, scope, measure, categoryRows, previousRows, path)
-        // Account and tag rows are shown against the period total, not against a drill-down level.
-        val periodTotal = if (categoryRows is Rows.Ok) Reports.total(Reports.cells(categoryRows.rows, converter)) else OVERFLOW
+        // Account and tag rows count the opened category only, so their base is its level total;
+        // at the top level it is the period total.
+        val shareBase = if (category.breadcrumb.isNotEmpty()) {
+            category.levelTotal
+        } else if (categoryRows is Rows.Ok) {
+            Reports.total(Reports.cells(categoryRows.rows, converter))
+        } else {
+            OVERFLOW
+        }
         return FlowReport(
             measure = measure,
             category = category,
-            byAccount = breakdown(accountRows, converter, periodTotal),
-            // "No tag" is not a tag: dropped before colours are dealt; shares stay against the total.
-            byTag = breakdown(tagRows, converter, periodTotal).filter { it.id != null },
+            byAccount = breakdown(accountRows, converter, shareBase),
+            // "No tag" is not a tag: dropped before colours are dealt; shares stay against the share base.
+            byTag = breakdown(tagRows, converter, shareBase).filter { it.id != null },
         )
     }
 

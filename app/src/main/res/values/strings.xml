@@ -766,6 +766,8 @@
     <string name="stats_compare_previous">vs. %1$s</string>
     <string name="stats_by_account">By account</string>
     <string name="stats_by_tag">By tag</string>
+    <string name="stats_accounts_in_category">Accounts in this category</string>
+    <string name="stats_tags_in_category">Tags in this category</string>
     <string name="stats_by_tag_note">A transaction with several tags is counted under each of them, so these rows can add up to more than the total.</string>
     <string name="stats_options">Account filter and compare</string>
     <string name="stats_week_of">Week of %1$s</string>

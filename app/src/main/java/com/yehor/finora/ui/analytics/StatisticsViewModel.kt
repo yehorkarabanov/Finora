@@ -74,6 +74,8 @@ data class FlowTab(
     val report: FlowReport,
     /** The period filter the rows were counted with. */
     val base: TransactionFilter,
+    /** What the by-account and by-tag rows were counted with: [base] narrowed to the opened category. */
+    val breakdownBase: TransactionFilter,
 )
 
 data class TagsTab(
@@ -383,16 +385,17 @@ class StatisticsViewModel @AssistedInject constructor(
             TransactionFilter(from = it.from, toExclusive = it.toExclusive, accountIds = accountIds(env, controls))
         }
         val path = controls.path
+        val breakdownBase = AnalyticsFilters.breakdownBase(base, env.categories, path)
         val current = analytics.observeByCategory(base, measure).asRows()
         val before = previousBase?.let { analytics.observeByCategory(it, measure).asRows() } ?: flowOf(null)
         return combine(
             current,
             before,
-            analytics.observeByAccount(base, measure).asRows(),
-            analytics.observeByTag(base, measure).asRows(),
+            analytics.observeByAccount(breakdownBase, measure).asRows(),
+            analytics.observeByTag(breakdownBase, measure).asRows(),
         ) { cur, prev, byAccount, byTag ->
             val report = ReportBuilder.flow(env, scope, measure, cur, prev, byAccount, byTag, path)
-            StatsContent.Flows(FlowTab(report, base)) to cellsOf(report)
+            StatsContent.Flows(FlowTab(report, base, breakdownBase)) to cellsOf(report)
         }
     }
 

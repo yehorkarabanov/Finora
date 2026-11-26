@@ -190,12 +190,13 @@ private fun LazyListScope.flowItems(
         )
     }
     val type = setOf(report.measure.operationType())
+    val inCategory = report.category.breadcrumb.isNotEmpty()
     if (report.byAccount.isNotEmpty()) {
         item(key = "by_account") {
             BreakdownCard(
-                title = stringResource(R.string.stats_by_account),
+                title = stringResource(if (inCategory) R.string.stats_accounts_in_category else R.string.stats_by_account),
                 items = accountBreakdown(report.byAccount, env.allAccounts) { id ->
-                    actions.onOpenTransactions(tab.base.copy(types = type, accountIds = setOf(id)))
+                    actions.onOpenTransactions(tab.breakdownBase.copy(types = type, accountIds = setOf(id)))
                 },
             )
         }
@@ -203,10 +204,10 @@ private fun LazyListScope.flowItems(
     if (report.byTag.isNotEmpty()) {
         item(key = "by_tag") {
             BreakdownCard(
-                title = stringResource(R.string.stats_by_tag),
+                title = stringResource(if (inCategory) R.string.stats_tags_in_category else R.string.stats_by_tag),
                 note = stringResource(R.string.stats_by_tag_note),
                 items = tagBreakdown(report.byTag, env.tags) { id ->
-                    actions.onOpenTransactions(tab.base.copy(types = type, tagIds = setOf(id)))
+                    actions.onOpenTransactions(tab.breakdownBase.copy(types = type, tagIds = setOf(id)))
                 },
             )
         }

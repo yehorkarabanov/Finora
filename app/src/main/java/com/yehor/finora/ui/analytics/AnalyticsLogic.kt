@@ -10,6 +10,7 @@ import com.yehor.finora.domain.analytics.NativeRow
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.analytics.ScopedFilter
+import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
@@ -84,6 +85,13 @@ object AnalyticsFilters {
             row.isDirect -> typed.copy(categoryIds = setOf(id), categoryExact = true)
             else -> typed.copy(categoryIds = setOf(id))
         }
+    }
+
+    /** What the by-account and by-tag rows count: the deepest opened category (subcategories included), else [base]. */
+    fun breakdownBase(base: TransactionFilter, categories: List<Category>, path: List<Long>): TransactionFilter {
+        val known = categories.mapTo(HashSet()) { it.id }
+        val id = path.lastOrNull { it in known } ?: return base
+        return base.copy(categoryIds = setOf(id))
     }
 
     /** One trend bucket, keeping the category the trend follows. */

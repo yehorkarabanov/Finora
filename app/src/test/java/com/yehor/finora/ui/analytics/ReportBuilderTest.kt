@@ -299,7 +299,7 @@ class ReportBuilderTest {
     // ---- flow ----
 
     @Test
-    fun accountAndTagSharesAreAgainstThePeriodTotalEvenWhenDrilledIn() {
+    fun topLevelBreakdownSharesAreOfThePeriodTotal() {
         val report = ReportBuilder.flow(
             env = env(),
             scope = display,
@@ -308,10 +308,26 @@ class ReportBuilderTest {
             previousRows = null,
             accountRows = Rows.Ok(listOf(row(7, 100))),
             tagRows = Rows.Ok(listOf(row(9, 400))),
-            path = listOf(1),
+            path = emptyList(),
         )
         assertEquals(250, report.byAccount.single().share!!.permille)
         assertEquals(1000, report.byTag.single().share!!.permille)
+    }
+
+    @Test
+    fun drilledBreakdownSharesAreOfTheCategory() {
+        // Food level: 1 direct 100 + Groceries 300 = 400; Fun (another root) 600 is outside it.
+        val report = ReportBuilder.flow(
+            env = env(),
+            scope = display,
+            measure = Measure.EXPENSE,
+            categoryRows = Rows.Ok(listOf(row(1, 100), row(2, 300), row(3, 600))),
+            previousRows = null,
+            accountRows = Rows.Ok(listOf(row(10, 200), row(11, 200))),
+            tagRows = Rows.Ok(emptyList()),
+            path = listOf(1),
+        )
+        assertEquals(listOf(500, 500), report.byAccount.map { it.share!!.permille })
     }
 
     @Test

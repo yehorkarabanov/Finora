@@ -778,6 +778,8 @@
     <string name="stats_compare_previous">Сравнение: %1$s</string>
     <string name="stats_by_account">По счетам</string>
     <string name="stats_by_tag">По тегам</string>
+    <string name="stats_accounts_in_category">Счета в этой категории</string>
+    <string name="stats_tags_in_category">Теги в этой категории</string>
     <string name="stats_by_tag_note">Операция с несколькими тегами учитывается в каждом из них, поэтому сумма строк может превышать общий итог.</string>
     <string name="stats_options">Фильтр счетов и сравнение</string>
     <string name="stats_week_of">Неделя с %1$s</string>
