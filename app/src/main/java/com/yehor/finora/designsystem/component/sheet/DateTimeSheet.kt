@@ -79,6 +79,7 @@ internal fun DateTimeContent(
             mode = CalendarMode.Single(pickedDate),
             onChange = { (it as? CalendarMode.Single)?.let { single -> pickedDate = single.date } },
             maxDate = maxDate,
+            today = now.toLocalDate(),
         )
         Spacer(Modifier.height(12.dp))
         TimeWheel(

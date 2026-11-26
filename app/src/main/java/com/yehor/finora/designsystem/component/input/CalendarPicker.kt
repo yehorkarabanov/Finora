@@ -97,6 +97,7 @@ fun CalendarPicker(
     modifier: Modifier = Modifier,
     minDate: LocalDate? = null,
     maxDate: LocalDate? = null,
+    today: LocalDate = LocalDate.now(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val reduceMotion = rememberReduceMotion()
@@ -188,7 +189,7 @@ fun CalendarPicker(
                         verticalAlignment = Alignment.Top,
                         modifier = Modifier.fillMaxWidth().height(CellHeight * MAX_WEEKS),
                     ) { page ->
-                        MonthDays(monthAt(page), mode, onChange, minDate, maxDate, locale)
+                        MonthDays(monthAt(page), mode, onChange, minDate, maxDate, today, locale)
                     }
                 }
             }
@@ -267,12 +268,12 @@ private fun MonthDays(
     onChange: (CalendarMode) -> Unit,
     minDate: LocalDate?,
     maxDate: LocalDate?,
+    today: LocalDate,
     locale: Locale,
 ) {
     val firstDay = remember(locale) { CalendarLogic.firstDayOfWeek(locale) }
     val weeks = remember(month, firstDay) { CalendarLogic.weeks(month, firstDay) }
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
-    val today = remember { LocalDate.now() }
     val haptics = LocalHapticFeedback.current
     Column(Modifier.fillMaxWidth()) {
         weeks.forEach { week ->
@@ -448,8 +449,7 @@ private fun MonthGrid(
                     row.forEach { m ->
                         val month = YearMonth.of(year, m)
                         MonthCell(
-                            label = month.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
-                                .replaceFirstChar { it.titlecase(locale) },
+                            label = CalendarLogic.capitalized(month.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale), locale),
                             selected = month == displayed,
                             enabled = month in bounds && CalendarLogic.isMonthSelectable(month, minDate, maxDate),
                             onClick = { onPick(month) },

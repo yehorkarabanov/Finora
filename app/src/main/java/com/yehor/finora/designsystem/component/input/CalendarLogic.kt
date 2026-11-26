@@ -31,12 +31,12 @@ object CalendarLogic {
     /** 7 labels from firstDayOfWeek: SHORT_STANDALONE, capitalized, take(2). */
     fun weekdayLabels(locale: Locale): List<String> {
         val first = firstDayOfWeek(locale)
-        return (0 until 7).map { first.plus(it.toLong()).getDisplayName(TextStyle.SHORT_STANDALONE, locale).capitalized(locale).take(2) }
+        return (0 until 7).map { capitalized(first.plus(it.toLong()).getDisplayName(TextStyle.SHORT_STANDALONE, locale), locale).take(2) }
     }
 
     /** "Ноябрь 2026" / "November 2026": FULL_STANDALONE, capitalized, space, year. */
     fun monthTitle(month: YearMonth, locale: Locale): String =
-        month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).capitalized(locale) + " " + month.year
+        capitalized(month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale), locale) + " " + month.year
 
     fun isSelectable(date: LocalDate, minDate: LocalDate?, maxDate: LocalDate?): Boolean =
         (minDate == null || date >= minDate) && (maxDate == null || date <= maxDate)
@@ -75,7 +75,8 @@ object CalendarLogic {
         return YearMonth.from(date).coerceIn(bounds.start, bounds.endInclusive)
     }
 
-    private fun String.capitalized(locale: Locale) = replaceFirstChar { it.titlecase(locale) }
+    /** First letter in title case for [locale]: "ноябрь" -> "Ноябрь". */
+    internal fun capitalized(text: String, locale: Locale): String = text.replaceFirstChar { it.titlecase(locale) }
 
     private fun LocalDate.clamped(minDate: LocalDate?, maxDate: LocalDate?): LocalDate {
         var result = this

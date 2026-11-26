@@ -447,7 +447,7 @@
     <string name="filter_tags">Теги</string>
     <string name="filter_tag_mode_any">Любой из выбранных тегов</string>
     <string name="filter_tag_mode_all">Все выбранные теги</string>
-    <string name="filter_date">Период</string>
+    <string name="filter_date">Диапазон дат</string>
     <string name="filter_period">Период</string>
     <string name="filter_amount">Диапазон сумм</string>
     <string name="filter_amount_min">Мин.</string>

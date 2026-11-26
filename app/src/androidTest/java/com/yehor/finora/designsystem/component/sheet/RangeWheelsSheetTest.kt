@@ -1,15 +1,29 @@
 package com.yehor.finora.designsystem.component.sheet
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Rule
 import org.junit.Test
 import java.time.LocalDate
@@ -86,5 +100,34 @@ class RangeWheelsSheetTest {
         cell(nov(3)).performClick()
         rule.waitForIdle()
         rule.onNodeWithText(context.getString(R.string.calendar_choose_end)).assertIsNotEnabled()
+    }
+
+    @Test
+    fun wheelDragsInsideScrollingSheetBody() {
+        val june = YearMonth.of(2026, 6)
+        val juneName = Month.JUNE.getDisplayName(TextStyle.SHORT, locale)
+        lateinit var outer: ScrollState
+        rule.setContent {
+            PreviewTheme(false) {
+                outer = rememberScrollState()
+                // Short viewport, like a landscape screen: the body scrolls as RangeWheelsSheet's does.
+                Column(Modifier.height(320.dp).verticalScroll(outer)) {
+                    RangeWheelsContent(DateRangeResult.Months(june, june), today, null, emptyList(), {})
+                }
+            }
+        }
+        // Wheels are the only nodes with a state description; the first is the FROM month.
+        val fromMonth = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))[0]
+        fromMonth.assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, juneName))
+        fromMonth.performTouchInput { swipeDown(startY = top + 20f, endY = bottom - 20f) }
+        rule.waitForIdle()
+        assertEquals(0, outer.value)
+        val moved = fromMonth.fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertNotEquals(juneName, moved)
+        val label = Month.JUNE.getDisplayName(TextStyle.SHORT, locale) + " 2026"
+        rule.onNodeWithText(context.getString(R.string.range_show_one, label)).assertDoesNotExist()
+        // The confirm button below the fold is reachable by scrolling the body.
+        rule.onNodeWithText(context.getString(R.string.range_show, moved + " 2026", label)).performScrollTo().assertIsDisplayed()
+        assertNotEquals(0, outer.value)
     }
 }

@@ -287,9 +287,9 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
             Wheel(listOf("A", "B", "C", "D", "E", "F"), wheelIndex, { wheelIndex = it }, Modifier.weight(1f))
         }
         Text("Calendar (single)", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        CalendarPicker(calendarSingle, { calendarSingle = it }, maxDate = CatalogToday)
+        CalendarPicker(calendarSingle, { calendarSingle = it }, maxDate = CatalogToday, today = CatalogToday)
         Text("Calendar (range)", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        CalendarPicker(calendarRange, { calendarRange = it }, maxDate = CatalogToday)
+        CalendarPicker(calendarRange, { calendarRange = it }, maxDate = CatalogToday, today = CatalogToday)
     }
 }
 

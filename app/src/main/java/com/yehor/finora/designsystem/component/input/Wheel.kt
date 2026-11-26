@@ -21,9 +21,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,8 +77,9 @@ fun Wheel(
             (state.firstVisibleItemIndex + if (state.firstVisibleItemScrollOffset > half) 1 else 0)
         }
     }
-    // Row a programmatic scroll is heading to, or -1. While set, the collector stays silent.
-    val target = remember { intArrayOf(-1) }
+    // Row a programmatic scroll is heading to, or -1. While set, the collector stays silent; it is
+    // snapshot state so that clearing it re-runs the collector and reports the row the wheel rests on.
+    var target by remember { mutableIntStateOf(-1) }
     // Per-scroll token: a cancelled scroll's `finally` must not clear the marker of the scroll that replaced it.
     val scrollToken = remember { intArrayOf(0) }
     val currentOnSelect by rememberUpdatedState(onSelect)
@@ -84,7 +87,7 @@ fun Wheel(
     val running = remember { intArrayOf(0) }
     suspend fun scrollTo(index: Int) {
         val token = ++scrollToken[0]
-        target[0] = index
+        target = index
         running[0]++
         var completed = false
         try {
@@ -94,22 +97,22 @@ fun Wheel(
             running[0]--
             // A scroll cancelled by a replacement keeps the marker (the collector must not report
             // its intermediate row); one cancelled by the user's own drag hands control back.
-            if (scrollToken[0] == token && (completed || state.isScrollInProgress)) target[0] = -1
+            if (scrollToken[0] == token && (completed || state.isScrollInProgress)) target = -1
         }
     }
     // Follow `selected` unless the user is dragging/flinging; a programmatic scroll is replaced.
     suspend fun follow() {
         val wanted = currentSelected.coerceIn(0, items.lastIndex)
-        val userScrolling = target[0] < 0 && state.isScrollInProgress
-        if (!userScrolling && centered.coerceIn(0, items.lastIndex) != wanted && target[0] != wanted) {
+        val userScrolling = target < 0 && state.isScrollInProgress
+        if (!userScrolling && centered.coerceIn(0, items.lastIndex) != wanted && target != wanted) {
             scrollTo(wanted)
         } else if (running[0] == 0) {
-            target[0] = -1
+            target = -1
         }
     }
     LaunchedEffect(state) {
         var last = selected.coerceIn(0, items.lastIndex)
-        snapshotFlow { centered.coerceIn(0, items.lastIndex) to target[0] }.collect { (index, heading) ->
+        snapshotFlow { centered.coerceIn(0, items.lastIndex) to target }.collect { (index, heading) ->
             if (heading >= 0) {
                 last = heading
                 return@collect

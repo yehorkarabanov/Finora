@@ -11,6 +11,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.platform.testTag
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
@@ -82,6 +84,23 @@ class WheelTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         rule.onNodeWithTag("w").assert(stateIs("2"))
+    }
+
+    @Test
+    fun swipeDuringProgrammaticScrollReportsRestingRow() {
+        val long = (0..49).map { it.toString() }
+        var selected by mutableIntStateOf(0)
+        rule.setContent {
+            PreviewTheme(false) { Wheel(long, selected, { selected = it }, Modifier.testTag("w")) }
+        }
+        rule.mainClock.autoAdvance = false
+        selected = 40
+        repeat(6) { rule.mainClock.advanceTimeByFrame() }
+        rule.onNodeWithTag("w").performTouchInput { swipeDown() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        val shown = rule.onNodeWithTag("w").fetchSemanticsNode().config[SemanticsProperties.StateDescription]
+        assertEquals(shown, selected.toString())
     }
 
     @Test

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,7 +65,9 @@ fun RangeWheelsSheet(
     showExactDates: Boolean = false,
 ) {
     FinoraSheet(onDismiss = onDismiss, modifier = modifier) {
-        RangeWheelsContent(initial, today, earliest, quickOptions, onConfirm, showExactDates = showExactDates)
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            RangeWheelsContent(initial, today, earliest, quickOptions, onConfirm, showExactDates = showExactDates)
+        }
     }
 }
 
@@ -184,6 +187,7 @@ private fun CalendarBody(
             mode = range,
             onChange = { (it as? CalendarMode.Range)?.let(onRange) },
             maxDate = today,
+            today = today,
             modifier = Modifier.padding(top = 8.dp),
         )
         val end = range.end

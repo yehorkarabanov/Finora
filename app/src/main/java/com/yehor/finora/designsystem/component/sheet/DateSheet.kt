@@ -1,7 +1,10 @@
 package com.yehor.finora.designsystem.component.sheet
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,14 +33,16 @@ fun DateSheet(
         var picked by remember(date, maxDate) {
             mutableStateOf(if (maxDate != null && date.isAfter(maxDate)) maxDate else date)
         }
-        SheetHeader(title)
-        CalendarPicker(
-            mode = CalendarMode.Single(picked),
-            onChange = { (it as? CalendarMode.Single)?.let { single -> picked = single.date } },
-            maxDate = maxDate,
-        )
-        Spacer(Modifier.height(12.dp))
-        PrimaryButton(stringResource(R.string.action_confirm), onClick = { onConfirm(picked) })
-        Spacer(Modifier.height(22.dp))
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            SheetHeader(title)
+            CalendarPicker(
+                mode = CalendarMode.Single(picked),
+                onChange = { (it as? CalendarMode.Single)?.let { single -> picked = single.date } },
+                maxDate = maxDate,
+            )
+            Spacer(Modifier.height(12.dp))
+            PrimaryButton(stringResource(R.string.action_confirm), onClick = { onConfirm(picked) })
+            Spacer(Modifier.height(22.dp))
+        }
     }
 }
