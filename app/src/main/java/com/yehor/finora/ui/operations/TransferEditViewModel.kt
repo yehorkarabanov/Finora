@@ -291,7 +291,7 @@ class TransferEditViewModel @AssistedInject constructor(
 
     /** Carries over what was typed on the Expense/Income tab; see [prefilled]. */
     fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String, rebase: Boolean) {
-        update { it.prefilled(amountText, accountId, date, time, description, rebase = false) }
+        update { it.prefilled(amountText, accountId, date, time, description) }
         // Rebase after the received amount was re-synced, so the sync itself is not a change.
         if (rebase) _state.value = _state.value.withBaseline()
     }

@@ -83,25 +83,31 @@ internal fun TransactionEditUiState.prefilled(
     return if (rebase) next.withBaseline() else next
 }
 
-/** Same for the Transfer tab: the account becomes From, and a To equal to it is cleared. */
+/**
+ * Same for the Transfer tab: the account becomes From, and a To equal to it is cleared. It never rebases: the
+ * caller re-syncs the received amount first and takes the baseline after that ([TransferEditViewModel.prefill]).
+ */
 internal fun TransferEditUiState.prefilled(
     amountText: String,
     accountId: Long?,
     date: LocalDate?,
     time: LocalTime?,
     description: String,
-    rebase: Boolean,
-): TransferEditUiState {
-    val next = copy(
-        sentText = if (sentText.isEmpty()) amountText else sentText,
-        sourceAccountId = accountId ?: sourceAccountId,
-        destAccountId = if (accountId != null && accountId == destAccountId) null else destAccountId,
-        date = date ?: this.date,
-        time = time ?: this.time,
-        description = if (this.description.isEmpty()) description else this.description,
-    )
-    return if (rebase) next.withBaseline() else next
-}
+): TransferEditUiState = copy(
+    sentText = if (sentText.isEmpty()) amountText else sentText,
+    sourceAccountId = accountId ?: sourceAccountId,
+    destAccountId = if (accountId != null && accountId == destAccountId) null else destAccountId,
+    date = date ?: this.date,
+    time = time ?: this.time,
+    description = if (this.description.isEmpty()) description else this.description,
+)
+
+/**
+ * Whether a tab switch may take the target tab's state as its new baseline: only when neither tab holds changes.
+ * Otherwise earlier edits on the target tab would be absorbed and the close prompt would be skipped.
+ */
+internal fun rebaseOnSwitch(leavingHasChanges: Boolean, targetHasChanges: Boolean): Boolean =
+    !leavingHasChanges && !targetHasChanges
 
 /** Keeps kind, account and date (batch entry usually shares them), clears the rest; the result is the new baseline. */
 internal fun TransactionEditUiState.nextEntry(now: LocalTime): TransactionEditUiState = copy(

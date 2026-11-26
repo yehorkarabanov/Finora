@@ -23,8 +23,12 @@ class TransferUnsavedChangesTest {
             errors = setOf(TransferDraftError.SAME_ACCOUNTS), dateTouched = true,
         ).hasUnsavedChanges,
     )
-    @Test fun prefillFromUntouchedTabRebases() =
-        assertFalse(base.withBaseline().prefilled("", 7, null, null, "", rebase = true).hasUnsavedChanges)
     @Test fun prefillFromTypedTabIsAChange() =
-        assertTrue(base.withBaseline().prefilled("12", 7, null, null, "", rebase = false).hasUnsavedChanges)
+        assertTrue(base.withBaseline().prefilled("12", 7, null, null, "").hasUnsavedChanges)
+    @Test fun rebaseOnlyWhenNeitherTabHasChanges() {
+        assertTrue(rebaseOnSwitch(leavingHasChanges = false, targetHasChanges = false))
+        assertFalse(rebaseOnSwitch(leavingHasChanges = true, targetHasChanges = false))
+        assertFalse(rebaseOnSwitch(leavingHasChanges = false, targetHasChanges = true))
+        assertFalse(rebaseOnSwitch(leavingHasChanges = true, targetHasChanges = true))
+    }
 }

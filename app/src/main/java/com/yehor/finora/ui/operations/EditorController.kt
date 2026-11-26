@@ -70,18 +70,21 @@ internal class EditorController(
         if (isEdit || new == mode) return
         when {
             new == EditorMode.TRANSFER -> {
+                // Decided before the prefill, which itself makes the transfer tab differ from its baseline.
+                val rebase = rebaseOnSwitch(state.hasUnsavedChanges, transferState.hasUnsavedChanges)
                 transferViewModel.prefill(
                     amountText = state.amountText,
                     accountId = state.selectedAccountId,
                     date = state.date.takeIf { state.dateTouched },
                     time = state.time.takeIf { state.dateTouched },
                     description = state.description,
-                    rebase = !state.hasUnsavedChanges,
+                    rebase = rebase,
                 )
                 transferTarget = TransferTarget.SENT
                 transferSelected = true
             }
             isTransfer -> {
+                val rebase = rebaseOnSwitch(transferState.hasUnsavedChanges, state.hasUnsavedChanges)
                 viewModel.onKindChange(if (new == EditorMode.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE)
                 viewModel.prefill(
                     amountText = transferState.sentText,
@@ -89,7 +92,7 @@ internal class EditorController(
                     date = transferState.date.takeIf { transferState.dateTouched },
                     time = transferState.time.takeIf { transferState.dateTouched },
                     description = transferState.description,
-                    rebase = !transferState.hasUnsavedChanges,
+                    rebase = rebase,
                 )
                 transferSelected = false
             }
