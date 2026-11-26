@@ -1,6 +1,9 @@
 package com.yehor.finora.ui.operations
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import com.yehor.finora.ui.common.DiscardChangesAlert
+import com.yehor.finora.ui.common.rememberCloseGuard
 
 /**
  * The editor for a new Expense, Income or Transfer. Two view models back it, both created from the same
@@ -24,14 +27,19 @@ fun TransactionCreateScreen(
         transferViewModel = transferViewModel,
         onSaved = onBack,
     )
+    val guard = rememberCloseGuard()
+    val requestClose = { if (guard.request(controller.hasUnsavedChanges)) onBack() }
+    // Composed before the scaffold's own Back handler (later wins): on DETAILS that one lowers the shelf.
+    BackHandler(enabled = controller.stage == EditorStage.AMOUNT) { requestClose() }
     ScaffoldedEditor(
         controller = controller,
         isEdit = false,
-        onBack = onBack,
+        onBack = requestClose,
         onDuplicate = null,
         onNavigateCreateCategory = onNavigateCreateCategory,
         onOpenSchedule = null,
         viewModel = viewModel,
         transferViewModel = transferViewModel,
     )
+    DiscardChangesAlert(guard, onDiscard = onBack)
 }

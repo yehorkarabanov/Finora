@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.recurring
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -54,12 +56,14 @@ import com.yehor.finora.domain.recurring.ScheduleDraftError
 import com.yehor.finora.domain.recurring.ScheduleDraftValidator
 import com.yehor.finora.ui.common.AccountPickerContent
 import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.errorOutline
+import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AmountKeypad
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorHeaderRow
@@ -105,9 +109,16 @@ fun RecurringEditScreen(
         if (state.saved) onBack()
     }
 
+    // User close paths (✕, Back) ask first; the saved effect above calls onBack directly.
+    val guard = rememberCloseGuard()
+    val hasUnsavedChanges by rememberUpdatedState(state.hasUnsavedChanges)
+    val requestClose = { if (guard.request(hasUnsavedChanges)) onBack() }
+    val latestRequestClose by rememberUpdatedState(requestClose)
+    BackHandler(enabled = true) { latestRequestClose() }
+
     val callbacks = remember(viewModel, onBack, onNavigateCreateCategory) {
         RecurringEditCallbacks(
-            onBack = onBack,
+            onBack = { latestRequestClose() },
             onKindChange = viewModel::onKindChange,
             onNameChange = viewModel::onNameChange,
             onAmountChange = viewModel::onAmountChange,
@@ -129,6 +140,7 @@ fun RecurringEditScreen(
 
     RecurringEditContent(state, callbacks)
     SaveDialogs(state, viewModel)
+    DiscardChangesAlert(guard, onDiscard = onBack)
     state.deleteCount?.let { count ->
         RecurringDeleteAlert(
             generatedCount = count,

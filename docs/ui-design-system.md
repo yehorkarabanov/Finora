@@ -17,6 +17,7 @@ All reusable visual building blocks live in `app/src/main/java/com/yehor/finora/
 5. **Motion is part of the feel**, and always has an instant fallback (section 5).
 6. **Light and dark are equal.** The component catalog has one gallery preview per theme (light and dark) that shows every component; screens have their own light and dark `@Preview`s.
 7. **No banking features:** no cards, Send, Exchange, yield, avatar, notifications; no search on Home.
+8. **Closing a form with unsaved changes asks.** `FinoraAlert(destructive)` "Leave without saving?"; untouched forms, saves and deletes close without asking.
 
 ---
 
