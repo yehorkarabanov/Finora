@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -136,14 +137,25 @@ internal fun FilterBar(
     val amountEnabled = state.scopeCurrency != null
     LaunchedEffect(amountEnabled) { if (amountEnabled) amountHint = false }
     val reduceMotion = rememberReduceMotion()
+    // The accounts pill arrives with the accounts, in front of «Тип операции». LazyRow keeps the
+    // first visible key in place, which would leave the new pill off the left edge; bring it in.
+    val rowState = rememberLazyListState()
+    val showAccountsPill = state.accounts.size > 1
+    LaunchedEffect(showAccountsPill) {
+        // Index 0 or 1 depending on whether the row has re-measured yet; scrollToItem forgets the
+        // tracked key, so index 0 is the accounts pill either way. A row the user scrolled stays put.
+        if (showAccountsPill && rowState.firstVisibleItemIndex <= 1 && rowState.firstVisibleItemScrollOffset == 0) {
+            rowState.scrollToItem(0)
+        }
+    }
     Column(modifier) {
     LazyRow(
-        modifier = Modifier,
+        state = rowState,
         contentPadding = PaddingValues(horizontal = FinoraSpacing.screen, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (state.accounts.size > 1) {
+        if (showAccountsPill) {
             item(key = "accounts") {
                 AccountsPill(
                     accounts = state.accounts,
