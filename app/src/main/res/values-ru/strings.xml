@@ -440,7 +440,6 @@
     <string name="currency_change_dialog_confirm">Сменить валюту</string>
     <string name="filter_title">Фильтры</string>
     <string name="filter_type">Тип операции</string>
-    <string name="filter_all_accounts">Счета</string>
     <string name="filter_all_accounts_selected">Все счета</string>
     <string name="filter_accounts">Счета</string>
     <string name="filter_accounts_need_one">Нужен хотя бы один счёт</string>

@@ -52,7 +52,6 @@ import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
-import com.yehor.finora.domain.analytics.Share
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
@@ -76,9 +75,6 @@ fun signedText(estimate: Estimate): String {
     }
     return "$sign${value.abs().toPlainString()} ${estimate.currency.symbol}"
 }
-
-/** "12.4%" from permille. */
-fun formatPermille(share: Share): String = "${share.permille / 10}.${share.permille % 10}%"
 
 /** The amount of a cell, "Unavailable" when it cannot be shown (R5, R13), "—" when there is nothing. */
 @Composable

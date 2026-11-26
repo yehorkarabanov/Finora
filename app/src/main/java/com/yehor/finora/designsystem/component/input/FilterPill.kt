@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -60,22 +61,22 @@ fun FilterPill(
     disabledReason: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val active = active && enabled
-    val showClear = active && onClear != null
-    val content = if (active) scheme.primary else scheme.onSurfaceVariant
+    val isActive = active && enabled
+    val showClear = isActive && onClear != null
+    val content = if (isActive) scheme.primary else scheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
     var pill = Modifier
         .height(32.dp)
         .alpha(if (enabled) 1f else DISABLED_ALPHA)
         .pressScale(interaction)
         .clip(PillShape)
-        .background(if (active) scheme.primary.copy(alpha = SOFT_TINT_ALPHA) else scheme.surfaceContainer, PillShape)
-    if (!active) pill = pill.border(hairline(MaterialTheme.finance.isDark), PillShape)
+        .background(if (isActive) scheme.primary.copy(alpha = SOFT_TINT_ALPHA) else scheme.surfaceContainer, PillShape)
+    if (!isActive) pill = pill.border(hairline(MaterialTheme.finance.isDark), PillShape)
     Box(
         modifier
             .heightIn(min = 48.dp)
             .semantics {
-                selected = active
+                selected = isActive
                 if (!enabled && disabledReason != null) stateDescription = disabledReason
             }
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
@@ -91,7 +92,7 @@ fun FilterPill(
                 Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
             }
-            Text(label, style = MaterialTheme.typography.labelMedium, color = content)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (trailingIcon != null) {
                 Spacer(Modifier.width(4.dp))
                 Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))

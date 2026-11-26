@@ -53,9 +53,6 @@ object FinoraMotion {
     /** Default critically damped spring (page dots). */
     fun <T> settle(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
 
-    /** Statistics header tab underline slide and stretch. */
-    fun <T> tabSlide(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, 500f)
-
     private fun spring(damping: Float, stiffness: Float) = SpringSpec<Float>(damping, stiffness)
 }
 

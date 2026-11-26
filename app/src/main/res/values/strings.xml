@@ -441,7 +441,6 @@
     <!-- Filters and Sorting -->
     <string name="filter_title">Filters</string>
     <string name="filter_type">Type</string>
-    <string name="filter_all_accounts">Accounts</string>
     <string name="filter_all_accounts_selected">All accounts</string>
     <string name="filter_accounts">Accounts</string>
     <string name="filter_accounts_need_one">At least one account is needed</string>

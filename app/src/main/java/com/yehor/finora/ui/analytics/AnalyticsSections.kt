@@ -592,7 +592,7 @@ private fun AllDirectNote(owner: Category, children: List<DrillRow>, income: Boo
     val names = children.mapNotNull { it.category?.name }
     val text = buildString {
         append(stringResource(if (income) R.string.stats_all_direct_income else R.string.stats_all_direct, owner.name))
-        if (names.isNotEmpty()) append(stringResource(R.string.stats_all_direct_children, names.joinToString(", ")))
+        if (names.isNotEmpty()) append(stringResource(R.string.stats_all_direct_children, names.joinToString(", "))) else append(".")
     }
     EmptyCard(
         text = text,

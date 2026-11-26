@@ -160,7 +160,7 @@ private fun AccountAnalyticsContent(
                     }
                     GroupedCard(Modifier.fillMaxWidth()) {
                         rows.forEachIndexed { i, (label, value, color) ->
-                            if (i > 0) FinoraDivider(start = 16.dp)
+                            if (i > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                             FigureRow(label, value, color)
                         }
                     }
@@ -209,7 +209,7 @@ private fun BalanceSeriesSection(loaded: AccountAnalyticsUiState.Loaded) {
     // The numbers behind the line, as text.
     GroupedCard(Modifier.fillMaxWidth()) {
         series.forEachIndexed { i, point ->
-            if (i > 0) FinoraDivider(start = 16.dp)
+            if (i > 0) FinoraDivider(start = 14.dp, end = 14.dp)
             FigureRow(labels[i], point.balance.format())
         }
     }
