@@ -64,6 +64,8 @@ data class RecurringEditUiState(
     val displayCurrency: Currency? = null,
     /** Occurrences the schedule generated; non-null while the delete confirmation shows. */
     val deleteCount: Int? = null,
+    /** The form differs from its state after loading in a field a save writes. */
+    val hasUnsavedChanges: Boolean = false,
 ) {
     val isEdit: Boolean get() = form.isEdit
 
@@ -97,6 +99,7 @@ class RecurringEditViewModel @AssistedInject constructor(
     private val recentCategoryIds = MutableStateFlow<List<Long>>(emptyList())
     private val flags = MutableStateFlow(Flags())
     private val deleteCount = MutableStateFlow<Int?>(null)
+    private val baseline = MutableStateFlow<RecurringFields?>(null)
 
     private data class Flags(
         val overflow: Boolean = false,
@@ -125,12 +128,14 @@ class RecurringEditViewModel @AssistedInject constructor(
     }
 
     val state: StateFlow<RecurringEditUiState> = combine(
-        combine(form, loading, recentCategoryIds, flags, deleteCount) { f, l, r, fl, dc -> Quint(f, l, r, fl, dc) },
+        combine(combine(form, baseline, ::Pair), loading, recentCategoryIds, flags, deleteCount) { (f, base), l, r, fl, dc ->
+            FormInputs(f, base, l, r, fl, dc)
+        },
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         tagRepository.observeAllWithUsage(),
         settingsRepository.displayCurrency,
-    ) { (current, isLoading, recents, fl, deleting), accountsWithBalance, categories, tagsWithUsage, display ->
+    ) { (current, base, isLoading, recents, fl, deleting), accountsWithBalance, categories, tagsWithUsage, display ->
         val originalId = current.original?.accountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -157,11 +162,13 @@ class RecurringEditViewModel @AssistedInject constructor(
             showArchivedError = fl.archivedError,
             saved = fl.saved,
             deleteCount = deleting,
+            hasUnsavedChanges = RecurringFormLogic.hasUnsavedChanges(effective, base),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RecurringEditUiState())
 
-    private data class Quint(
+    private data class FormInputs(
         val form: RecurringFormState,
+        val baseline: RecurringFields?,
         val loading: Boolean,
         val recents: List<Long>,
         val flags: Flags,
@@ -209,6 +216,7 @@ class RecurringEditViewModel @AssistedInject constructor(
             )
         }
         loadRecentCategories(form.value.kind)
+        baseline.value = form.value.savedFields()
         loading.value = false
     }
 

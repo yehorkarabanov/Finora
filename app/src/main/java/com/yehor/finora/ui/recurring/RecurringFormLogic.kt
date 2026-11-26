@@ -100,6 +100,31 @@ data class RecurringFormState(
     val typeLocked: Boolean get() = isEdit
 }
 
+/** The fields a save writes; the form holds unsaved changes when these differ from the snapshot taken after loading. */
+data class RecurringFields(
+    val name: String,
+    val amountText: String,
+    val accountId: Long?,
+    val categoryId: Long?,
+    val tagIds: Set<Long>,
+    val pendingTagNames: List<String>,
+    val frequency: FrequencyInput,
+    val firstDate: LocalDate,
+    val endDate: LocalDate?,
+)
+
+internal fun RecurringFormState.savedFields() = RecurringFields(
+    name = name,
+    amountText = amountText,
+    accountId = accountId,
+    categoryId = categoryId,
+    tagIds = selectedTagIds,
+    pendingTagNames = pendingTagNames,
+    frequency = frequency,
+    firstDate = firstDate,
+    endDate = endDate,
+)
+
 // ---- Preview ----
 
 sealed interface FormPreview {
@@ -151,6 +176,10 @@ interface ScheduleWriter {
 object RecurringFormLogic {
 
     fun rule(state: RecurringFormState): RecurrenceRule = state.frequency.rule()
+
+    /** False until a baseline exists, so a form that is still loading never asks. */
+    fun hasUnsavedChanges(form: RecurringFormState, baseline: RecurringFields?): Boolean =
+        baseline != null && form.savedFields() != baseline
 
     fun errors(
         state: RecurringFormState,
