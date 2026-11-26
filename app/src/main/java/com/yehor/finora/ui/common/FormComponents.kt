@@ -49,17 +49,13 @@ internal fun FormScreen(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    FormScreen(
-        topBar = { TopBar(title, onBack) },
-        bottomBar = bottomBar,
-        modifier = modifier,
-        content = content,
-    )
+    // TopBar applies the status-bar inset and its own margins.
+    FormScaffold(topBar = { TopBar(title, onBack) }, bottomBar = bottomBar, modifier = modifier, content = content)
 }
 
 /**
- * [FormScreen] with a custom header row (the editor's ✕ + kind pill). The slot sits below the status bar with the
- * same 8dp and side margins the keypad screen gives its bar.
+ * [FormScreen] with a custom header row (the editor's close button and kind pill). The slot sits below the status
+ * bar with the same 8dp and side margins the keypad screen gives its bar.
  */
 @Composable
 internal fun FormScreen(
@@ -68,9 +64,7 @@ internal fun FormScreen(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
-        modifier = modifier.imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
+    FormScaffold(
         topBar = {
             Column(
                 Modifier
@@ -79,6 +73,23 @@ internal fun FormScreen(
                     .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp),
             ) { topBar() }
         },
+        bottomBar = bottomBar,
+        modifier = modifier,
+        content = content,
+    )
+}
+
+@Composable
+private fun FormScaffold(
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    modifier: Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Scaffold(
+        modifier = modifier.imePadding(),
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = topBar,
         bottomBar = bottomBar,
     ) { padding ->
         Column(

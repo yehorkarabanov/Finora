@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.RecurringRepository
+import com.yehor.finora.data.repo.ScheduleBlockedException
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
@@ -13,6 +14,7 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.recurring.RecurrenceCalculator
 import com.yehor.finora.domain.recurring.RecurrenceUnit
@@ -37,6 +39,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
@@ -321,12 +324,19 @@ class RecurringEditViewModel @AssistedInject constructor(
         viewModelScope.launch { deleteCount.value = repository.generatedCount(id) }
     }
 
+    /** A failed delete keeps the form open and shows the same error dialog the save path uses. */
     fun onConfirmDelete() {
         val id = scheduleId ?: return
         deleteCount.value = null
         viewModelScope.launch {
-            repository.delete(id)
-            flags.value = Flags(saved = true)
+            try {
+                repository.delete(id)
+                flags.update { it.copy(saved = true) }
+            } catch (_: ScheduleBlockedException) {
+                flags.update { it.copy(archivedError = true) }
+            } catch (_: MoneyOverflowException) {
+                flags.update { it.copy(overflow = true) }
+            }
         }
     }
 
