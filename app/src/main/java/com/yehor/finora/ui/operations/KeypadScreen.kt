@@ -32,6 +32,8 @@ private val AmountLift = 24.dp
 /**
  * The opaque keypad screen: top bar, [amount] block, [keypad] and the CTA. [amountProgress] (0..1) shrinks the amount
  * block to 85% and lifts it by 24dp so it stays visible behind a sheet that rises over the screen.
+ * [topBackdrop] is drawn under the top bar (behind its controls), so a scrim there dims the band without
+ * covering ✕ or the kind pill.
  */
 @Composable
 internal fun KeypadScreen(
@@ -43,12 +45,14 @@ internal fun KeypadScreen(
     onCta: () -> Unit,
     modifier: Modifier = Modifier,
     amountProgress: () -> Float = { 0f },
+    topBackdrop: @Composable () -> Unit = {},
 ) {
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val layout = editorLayoutFor(maxHeight - statusTop - navBottom)
+            topBackdrop()
 
             Column(
                 Modifier

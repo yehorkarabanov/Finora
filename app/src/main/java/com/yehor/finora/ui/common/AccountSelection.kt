@@ -44,6 +44,15 @@ object AccountSelection {
         }
     }
 
+    /**
+     * "Deselect all": an empty selection is not allowed, so only the first id of [universe] stays included.
+     * With one account (or none) this is "all".
+     */
+    fun keepFirstOnly(universe: Collection<Long>): Set<Long> {
+        val first = universe.firstOrNull() ?: return emptySet()
+        return normalize(universe.toSet() - first, universe)
+    }
+
     /** The "All accounts" row: On when nothing is excluded, Indeterminate otherwise. */
     fun allState(excluded: Set<Long>, universe: Collection<Long>): ToggleableState =
         if (normalize(excluded, universe).isEmpty()) ToggleableState.On else ToggleableState.Indeterminate

@@ -39,6 +39,7 @@ import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.input.SmallPill
@@ -48,8 +49,8 @@ import com.yehor.finora.designsystem.component.input.WheelGroup
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
@@ -260,6 +261,10 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallPill("+10 ₴", onClick = {})
             SmallPill(null, onClick = {}, modifier = Modifier.semantics { contentDescription = "Clear" }, icon = AppIcons.Close)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RemovableChip("Debt", onRemove = {}, removeLabel = "Remove")
+            RemovableChip("Steam", onRemove = {}, removeLabel = "Remove", color = Color(0xFFC4A0FF))
         }
         SearchField(query, { query = it }, "Search")
         PrimaryButton("Save", onClick = {})

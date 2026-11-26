@@ -53,7 +53,10 @@ fun AccountsPill(
     )
 }
 
-/** "All accounts" tri-state row plus one check row per account; the last included account is locked. */
+/**
+ * "All accounts" tri-state row plus one check row per account; the last included account is locked. Tapping
+ * "All accounts" while it is on deselects all but the first account; tapping it while partial selects all.
+ */
 @Composable
 fun AccountChecklist(
     accounts: List<Account>,
@@ -68,7 +71,10 @@ fun AccountChecklist(
         SelectableRow(
             title = stringResource(R.string.filter_all_accounts_selected),
             selected = allState == ToggleableState.On,
-            onClick = { if (allState == ToggleableState.Indeterminate) onChange(emptySet()) },
+            // Tapping it while on clears the list down to the first account (at least one must stay shown).
+            onClick = {
+                onChange(if (allState == ToggleableState.On) AccountSelection.keepFirstOnly(universe) else emptySet())
+            },
             control = RowControl.TriState(allState),
             icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 36.dp) },
         )

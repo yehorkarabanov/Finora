@@ -16,6 +16,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,11 +30,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.ui.unit.sp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,7 +43,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -89,20 +94,30 @@ fun FinoraNavBar(
                 label = "navPill",
             )
             val content = if (active) MaterialTheme.finance.onMint else scheme.onSurfaceVariant
-            // 48dp hit area around the 42dp visual pill.
+            val interaction = remember { MutableInteractionSource() }
+            // 48dp hit area around the 42dp visual pill; press scale and ripple are drawn on the pill (as in
+            // SegmentedPill), so the touch feedback is pill-shaped, not the rectangular hit box.
             Box(
                 modifier = Modifier
                     .weight(weight.coerceAtLeast(0.1f))
                     .height(48.dp)
-                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(index) }),
+                    .selectable(
+                        selected = active,
+                        interactionSource = interaction,
+                        indication = null,
+                        role = Role.Tab,
+                        onClick = { onSelect(index) },
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(42.dp)
+                        .pressScale(interaction)
                         .clip(PillShape)
-                        .background(container, PillShape),
+                        .background(container, PillShape)
+                        .indication(interaction, ripple()),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {

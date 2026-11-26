@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -114,18 +115,18 @@ internal fun EditorScaffold(
                 ctaEnabled = true,
                 onCta = { onStageChange(EditorStage.DETAILS) },
                 amountProgress = { progress },
+                // The same scrim dims the status bar and top bar band behind ✕, the kind pill and the ⋯ menu,
+                // so the screen is one even tone while those controls stay bright and usable.
+                topBackdrop = {
+                    ShelfScrim(open, reduceMotion, Modifier.height(statusTop + TopBarClearance)) {
+                        onStageChange(EditorStage.AMOUNT)
+                    }
+                },
             )
 
-            AnimatedVisibility(
-                visible = open,
-                enter = if (reduceMotion) EnterTransition.None else fadeIn(FinoraMotion.editorExit()),
-                exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
-            ) {
-                // The scrim starts under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
-                SheetScrim(
-                    onClick = { onStageChange(EditorStage.AMOUNT) },
-                    modifier = Modifier.padding(top = statusTop + TopBarClearance),
-                )
+            // The scrim starts under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
+            ShelfScrim(open, reduceMotion, Modifier.padding(top = statusTop + TopBarClearance)) {
+                onStageChange(EditorStage.AMOUNT)
             }
 
             AnimatedVisibility(
@@ -141,7 +142,9 @@ internal fun EditorScaffold(
                     scroll = shelfScroll,
                     header = {
                         Row(
-                            Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -157,8 +160,25 @@ internal fun EditorScaffold(
                 )
             }
 
-            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) { overlay() }
+            Box(Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()) { overlay() }
         }
     }
 }
 
+@Composable
+private fun ShelfScrim(
+    open: Boolean,
+    reduceMotion: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    AnimatedVisibility(
+        visible = open,
+        enter = if (reduceMotion) EnterTransition.None else fadeIn(FinoraMotion.editorExit()),
+        exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
+    ) {
+        SheetScrim(onClick = onClick, modifier = modifier)
+    }
+}

@@ -1,0 +1,100 @@
+package com.yehor.finora.designsystem.component.input
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
+import com.yehor.finora.designsystem.theme.finance
+
+/**
+ * A removable value (a selected tag): one 32dp pill in a 48dp touch target with the label and a 14dp ✕ inside it.
+ * Tapping anywhere on it calls [onRemove]; [removeLabel] is the spoken action ("Remove"). [color] tints it like
+ * `TintedBadge` (fill at `SOFT_TINT_ALPHA`, readable text); null is the neutral `FinoraBadge` look. Press scale
+ * and ripple are drawn on the pill.
+ */
+@Composable
+fun RemovableChip(
+    label: String,
+    onRemove: () -> Unit,
+    removeLabel: String,
+    modifier: Modifier = Modifier,
+    color: Color? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val fill = color?.copy(alpha = SOFT_TINT_ALPHA) ?: scheme.surfaceContainerHighest
+    val content = if (color == null) {
+        scheme.onSurfaceVariant
+    } else {
+        MaterialTheme.finance.textAccent(
+            color,
+            base = scheme.surfaceContainer,
+            onSurface = scheme.onSurface,
+            tintAlpha = SOFT_TINT_ALPHA
+        )
+    }
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier
+            .heightIn(min = 48.dp)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = removeLabel,
+                onClick = onRemove,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(
+            Modifier
+                .height(32.dp)
+                .pressScale(interaction)
+                .clip(PillShape)
+                .background(fill)
+                .indication(interaction, ripple())
+                .padding(start = 12.dp, end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = content,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                AppIcons.Close,
+                contentDescription = null,
+                tint = content,
+                modifier = Modifier.size(14.dp)
+            )
+        }
+    }
+}

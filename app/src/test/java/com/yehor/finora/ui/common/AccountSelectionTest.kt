@@ -28,4 +28,10 @@ class AccountSelectionTest {
         assertEquals(ToggleableState.On, AccountSelection.allState(emptySet(), u))
         assertEquals(ToggleableState.Indeterminate, AccountSelection.allState(setOf(2L), u))
     }
+    @Test
+    fun deselectAllKeepsOnlyTheFirstAccount() {
+        assertEquals(setOf(2L, 3L), AccountSelection.keepFirstOnly(u))
+        assertEquals(emptySet<Long>(), AccountSelection.keepFirstOnly(listOf(1L)))
+        assertEquals(emptySet<Long>(), AccountSelection.keepFirstOnly(emptyList()))
+    }
 }

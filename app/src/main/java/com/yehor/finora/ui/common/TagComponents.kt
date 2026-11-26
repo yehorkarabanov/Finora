@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -13,27 +12,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
-import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagMatchMode
 import com.yehor.finora.domain.tag.TagNameRules
 
-/** Pill for a selected tag, tinted by its color; when [onRemove] is given, a remove button follows it. */
+/** Pill for a selected tag, tinted by its color; with [onRemove] it is a [RemovableChip] (tap removes). */
 @Composable
 fun TagChip(tag: Tag, onRemove: (() -> Unit)? = null) {
     val color = tag.color?.let { MaterialTheme.finance.accent(it) }
@@ -42,12 +39,16 @@ fun TagChip(tag: Tag, onRemove: (() -> Unit)? = null) {
 
 @Composable
 private fun TagPill(label: String, color: Color?, onRemove: (() -> Unit)?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        val badge = Modifier.weight(1f, fill = false)
-        if (color != null) TintedBadge(label, color, badge) else FinoraBadge(label, badge)
-        if (onRemove != null) {
-            RoundIconButton(AppIcons.Close, stringResource(R.string.action_remove), onRemove)
-        }
+    when {
+        onRemove != null -> RemovableChip(
+            label,
+            onRemove,
+            stringResource(R.string.action_remove),
+            color = color
+        )
+
+        color != null -> TintedBadge(label, color)
+        else -> FinoraBadge(label)
     }
 }
 
