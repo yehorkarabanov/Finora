@@ -6,7 +6,6 @@ import com.yehor.finora.data.db.RecurringOccurrenceEntity
 import com.yehor.finora.data.db.RecurringScheduleEntity
 import com.yehor.finora.data.db.RecurringScheduleTagEntity
 import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -91,7 +90,7 @@ class RecurringRepository(
             val tree = CategoryTree(categories)
             val tagMap = tags.associateBy { it.id }
 
-            entities.map { entity ->
+            entities.mapNotNull { entity ->
                 mapToSchedule(entity, accountMap, catMap, tree, tagMap)
             }
         }
@@ -559,18 +558,9 @@ class RecurringRepository(
         catMap: Map<Long, Category>,
         tree: CategoryTree,
         tagMap: Map<Long, Tag>,
-    ): RecurringSchedule {
-        val account = accountMap[entity.accountId] ?: Account(
-            id = entity.accountId,
-            name = "?",
-            currency = CurrencyRegistry.all.first(),
-            type = AccountType.OTHER,
-            icon = null,
-            color = null,
-            description = null,
-            status = AccountStatus.ACTIVE,
-            createdAt = 0L,
-        )
+    ): RecurringSchedule? {
+        // Only missing in the instant between an account delete and the schedule rows it takes with it.
+        val account = accountMap[entity.accountId] ?: return null
         val category = entity.categoryId?.let { catMap[it] }
         val categoryPath = if (category != null) tree.ancestorsOf(category.id) + category else emptyList()
         val tagIds = db.recurringDao().tagIdsOf(entity.id)

@@ -17,7 +17,6 @@ import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
-import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransferDraftError
 import java.text.DecimalFormatSymbols
@@ -76,7 +75,7 @@ private val RECEIVED_ERRORS = setOf(
 )
 
 private fun fallbackCurrency(state: TransferEditUiState): Currency =
-    state.sourceAccount?.currency ?: state.destAccount?.currency ?: CurrencyRegistry.all.first()
+    formCurrency(state.sourceAccount?.currency ?: state.destAccount?.currency, state.displayCurrency)
 
 internal fun TransferEditUiState.sentCurrency(): Currency = sourceAccount?.currency ?: fallbackCurrency(this)
 

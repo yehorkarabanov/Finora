@@ -9,6 +9,7 @@ import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TagRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
@@ -21,7 +22,6 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.AmountParseResult
 import com.yehor.finora.domain.money.AmountParser
 import com.yehor.finora.domain.money.Currency
-import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.ReassignmentDialogInfo
@@ -89,12 +89,14 @@ data class TransactionEditUiState(
     val createAnother: Boolean = false,
     /** Incremented each time "save and create another" succeeds; the screen shows a confirmation. */
     val savedAnotherCount: Int = 0,
+    /** The display currency, used while no account is selected. */
+    val displayCurrency: Currency? = null,
 ) {
     val selectedAccount: Account?
         get() = accounts.find { it.account.id == selectedAccountId }?.account
 
     val currency: Currency
-        get() = selectedAccount?.currency ?: accounts.firstOrNull()?.account?.currency ?: CurrencyRegistry.all.first()
+        get() = formCurrency(selectedAccount?.currency, displayCurrency)
 
     val canSave: Boolean
         get() = errors.isEmpty() && selectedAccountId != null
@@ -108,6 +110,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     private val recurringRepository: RecurringRepository,
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransactionEditViewModel>
 
@@ -138,7 +141,8 @@ class TransactionEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         tagRepository.observeAllWithUsage(),
-    ) { current, accountsWithBalance, categories, tagsWithUsage ->
+        settingsRepository.displayCurrency,
+    ) { current, accountsWithBalance, categories, tagsWithUsage, display ->
         val originalId = current.originalAccountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -147,6 +151,7 @@ class TransactionEditViewModel @AssistedInject constructor(
             accounts = pickable,
             categories = categories,
             allTags = tagsWithUsage.map { it.tag },
+            displayCurrency = display.currency,
             balances = accountsWithBalance.mapNotNull { row ->
                 (row.balance as? Balance.Value)?.let { row.account.id to it.money }
             }.toMap(),

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.RecurringRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
@@ -12,7 +13,6 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
-import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.recurring.RecurrenceCalculator
 import com.yehor.finora.domain.recurring.RecurrenceUnit
@@ -25,6 +25,7 @@ import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.ui.navigation.KeyedFactory
 import com.yehor.finora.ui.navigation.RecurringEdit
 import com.yehor.finora.ui.navigation.RecurringForm
+import com.yehor.finora.ui.operations.formCurrency
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -55,6 +56,8 @@ data class RecurringEditUiState(
     val showOpeningOrderDialog: Boolean = false,
     val showArchivedError: Boolean = false,
     val saved: Boolean = false,
+    /** The display currency, used while no account is selected. */
+    val displayCurrency: Currency? = null,
 ) {
     val isEdit: Boolean get() = form.isEdit
 
@@ -62,7 +65,7 @@ data class RecurringEditUiState(
         get() = accounts.find { it.account.id == form.accountId }?.account
 
     val currency: Currency
-        get() = selectedAccount?.currency ?: accounts.firstOrNull()?.account?.currency ?: CurrencyRegistry.all.first()
+        get() = formCurrency(selectedAccount?.currency, displayCurrency)
 
     val canSave: Boolean
         get() = !loading && form.accountId != null && errors.isEmpty() && handledConflict == null
@@ -76,6 +79,7 @@ class RecurringEditViewModel @AssistedInject constructor(
     private val accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
 
     @AssistedFactory interface Factory : KeyedFactory<RecurringForm, RecurringEditViewModel>
@@ -118,14 +122,15 @@ class RecurringEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         tagRepository.observeAllWithUsage(),
-    ) { (current, isLoading, recents, fl), accountsWithBalance, categories, tagsWithUsage ->
+        settingsRepository.displayCurrency,
+    ) { (current, isLoading, recents, fl), accountsWithBalance, categories, tagsWithUsage, display ->
         val originalId = current.original?.accountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
             .map { PickableAccount(it, isArchivedOriginal = it.status == AccountStatus.ARCHIVED && it.id == originalId) }
         val selected = pickable.find { it.account.id == current.accountId }?.account
         val effective = current.copy(accountArchived = selected?.status == AccountStatus.ARCHIVED)
-        val currency = selected?.currency ?: pickable.firstOrNull()?.account?.currency ?: CurrencyRegistry.all.first()
+        val currency = formCurrency(selected?.currency, display.currency)
         val now = System.currentTimeMillis()
         val zone = ZoneId.systemDefault()
         RecurringEditUiState(
@@ -135,6 +140,7 @@ class RecurringEditViewModel @AssistedInject constructor(
             categories = categories,
             recentCategoryIds = recents,
             allTags = tagsWithUsage.map { it.tag },
+            displayCurrency = display.currency,
             errors = RecurringFormLogic.errors(effective, currency, now, zone),
             handledConflict = RecurringFormLogic.handledConflict(effective),
             preview = RecurringFormLogic.preview(effective, RecurringFormLogic.today(now, zone)),

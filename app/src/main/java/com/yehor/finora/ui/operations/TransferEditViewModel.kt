@@ -8,6 +8,7 @@ import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.TagRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
@@ -85,6 +86,8 @@ data class TransferEditUiState(
     val deleteSentBack: Money? = null,
     val deleteReceivedRemoved: Money? = null,
     val saved: Boolean = false,
+    /** The display currency, used while no account is selected. */
+    val displayCurrency: Currency? = null,
 ) {
     val sourceAccount: Account? get() = allAccounts.find { it.id == sourceAccountId }
     val destAccount: Account? get() = allAccounts.find { it.id == destAccountId }
@@ -98,6 +101,7 @@ class TransferEditViewModel @AssistedInject constructor(
     private val accountRepository: AccountRepository,
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
+    settingsRepository: SettingsRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransferEditViewModel>
 
@@ -118,7 +122,8 @@ class TransferEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         tagRepository.observeAllWithUsage(),
-    ) { current, accountsWithBalance, categories, tagsWithUsage ->
+        settingsRepository.displayCurrency,
+    ) { current, accountsWithBalance, categories, tagsWithUsage, display ->
         val accounts = accountsWithBalance.map { it.account }
         fun choices(originalId: Long?) = accounts
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -135,6 +140,7 @@ class TransferEditViewModel @AssistedInject constructor(
             destChoices = choices(current.originalDestId),
             categories = categories,
             allTags = tagsWithUsage.map { it.tag },
+            displayCurrency = display.currency,
             effectiveRate = TransferFormLogic.effectiveRate(current.sentText, current.receivedText, sourceCurrency, destCurrency),
             errors = TransferDraftValidator.validate(
                 sentText = current.sentText,
