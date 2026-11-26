@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
@@ -48,7 +49,8 @@ private const val SCRIM_ALPHA = 0.45f
 
 /**
  * Bottom sheet with a drag handle, a [header] that is also a drag-to-dismiss zone, a scrolling [content] and a
- * pinned [footer]. Handle tap and dragging the header down (80dp or a 1200 px/s fling) call [onDismiss].
+ * pinned [footer]. Handle tap and dragging the header down (80dp or a 1200 px/s fling) ask [confirmDismiss]
+ * first: true calls [onDismiss]; false keeps the sheet open and a drag springs back to place (reduce motion: snaps).
  * [handleLabel] is the accessibility label of the handle tap.
  */
 @Composable
@@ -60,6 +62,7 @@ fun DetailsSheet(
     header: @Composable ColumnScope.() -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
+    confirmDismiss: () -> Boolean = { true },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val density = LocalDensity.current
@@ -67,6 +70,9 @@ fun DetailsSheet(
     val dragOffset = remember { Animatable(0f) }
     val reduceMotionDrag = rememberReduceMotion()
     val dismissDistance = with(density) { DragDismissDistance.toPx() }
+    suspend fun springBack() {
+        if (reduceMotionDrag) dragOffset.snapTo(0f) else dragOffset.animateTo(0f, FinoraMotion.settle())
+    }
     val dragState = rememberDraggableState { delta ->
         scope.launch { dragOffset.snapTo((dragOffset.value + delta).coerceAtLeast(0f)) }
     }
@@ -95,9 +101,13 @@ fun DetailsSheet(
                         orientation = Orientation.Vertical,
                         onDragStopped = { velocity ->
                             if (dragOffset.value > dismissDistance || velocity > DRAG_DISMISS_VELOCITY) {
-                                onDismiss()
+                                if (confirmDismiss()) {
+                                    onDismiss()
+                                } else {
+                                    springBack()
+                                }
                             } else {
-                                if (reduceMotionDrag) dragOffset.snapTo(0f) else dragOffset.animateTo(0f)
+                                springBack()
                             }
                         },
                     ),
@@ -106,7 +116,7 @@ fun DetailsSheet(
                     Modifier
                         .fillMaxWidth()
                         .height(28.dp)
-                        .clickable(role = Role.Button, onClickLabel = handleLabel, onClick = onDismiss),
+                        .clickable(role = Role.Button, onClickLabel = handleLabel, onClick = { if (confirmDismiss()) onDismiss() }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(
