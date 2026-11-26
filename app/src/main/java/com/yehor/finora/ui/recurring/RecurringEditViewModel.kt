@@ -25,6 +25,7 @@ import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.ui.navigation.KeyedFactory
 import com.yehor.finora.ui.navigation.RecurringEdit
 import com.yehor.finora.ui.navigation.RecurringForm
+import com.yehor.finora.ui.operations.defaultNewAccountId
 import com.yehor.finora.ui.operations.formCurrency
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
@@ -189,6 +190,10 @@ class RecurringEditViewModel @AssistedInject constructor(
                     ),
                 )
             }
+        } else {
+            form.value = form.value.copy(
+                accountId = defaultNewAccountId(transactionRepository.defaultAccountId(), accountRepository.getAccounts()),
+            )
         }
         loadRecentCategories(form.value.kind)
         loading.value = false

@@ -209,8 +209,8 @@ class TransactionEditViewModel @AssistedInject constructor(
                 }
             }
         } else {
-            val accounts = if (presetArg > 0) accountRepository.getAccounts() else emptyList()
-            presetAccountId(presetArg, accounts, transactionRepository.defaultAccountId())?.let { accountId ->
+            val accounts = accountRepository.getAccounts()
+            presetAccountId(presetArg, accounts, defaultNewAccountId(transactionRepository.defaultAccountId(), accounts))?.let { accountId ->
                 _state.value = _state.value.copy(selectedAccountId = accountId)
             }
         }
