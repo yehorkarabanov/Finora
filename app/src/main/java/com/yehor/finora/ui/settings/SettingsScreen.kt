@@ -115,7 +115,7 @@ internal fun SettingsContent(
                         title = stringResource(R.string.settings_language),
                         value = if (state.language == AppLanguage.SYSTEM) {
                             stringResource(R.string.settings_language_system) + " · " +
-                                stringResource(remember { LocaleResolution.resolvedSystemLanguage() }.labelRes())
+                                stringResource(LocaleResolution.resolvedSystemLanguage(LocalContext.current).labelRes())
                         } else {
                             stringResource(state.language.labelRes())
                         },
@@ -257,7 +257,7 @@ private fun SettingsLanguageSheet(
     onSelect: (AppLanguage) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val resolvedSystem = remember { LocaleResolution.resolvedSystemLanguage() }
+    val resolvedSystem = LocaleResolution.resolvedSystemLanguage(LocalContext.current)
     FinoraSheet(onDismiss = onDismiss) {
         SheetHeader(stringResource(R.string.settings_language_choose))
         GroupedCard(Modifier.fillMaxWidth()) {

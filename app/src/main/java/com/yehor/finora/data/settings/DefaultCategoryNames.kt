@@ -26,13 +26,13 @@ class DefaultCategoryNames @Inject constructor(
     @ApplicationContext private val context: Context,
     private val localeController: AppLocaleController,
 ) {
-    private val systemLanguage = MutableStateFlow(LocaleResolution.resolvedSystemLanguage())
+    private val systemLanguage = MutableStateFlow(LocaleResolution.resolvedSystemLanguage(context))
 
     init {
         // "System default" resolves from the device locale, so a device language change must re-emit.
         context.registerComponentCallbacks(object : ComponentCallbacks {
             override fun onConfigurationChanged(newConfig: Configuration) {
-                systemLanguage.value = LocaleResolution.resolvedSystemLanguage()
+                systemLanguage.value = LocaleResolution.resolvedSystemLanguage(context)
             }
 
             @Suppress("OVERRIDE_DEPRECATION")
@@ -49,7 +49,7 @@ class DefaultCategoryNames @Inject constructor(
     private val localizedContexts = ConcurrentHashMap<String, Context>()
 
     private fun currentLanguage(): AppLanguage =
-        localeController.language.value.let { if (it == AppLanguage.SYSTEM) LocaleResolution.resolvedSystemLanguage() else it }
+        localeController.language.value.let { if (it == AppLanguage.SYSTEM) LocaleResolution.resolvedSystemLanguage(context) else it }
 
     /** Localized name for a seeded category with [seedKey] in the current language, or [name] itself if not seeded. */
     fun display(name: String, seedKey: String?): String = display(name, seedKey, currentLanguage())
