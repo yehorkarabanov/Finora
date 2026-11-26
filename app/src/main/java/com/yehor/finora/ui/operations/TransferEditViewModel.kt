@@ -88,7 +88,11 @@ data class TransferEditUiState(
     val saved: Boolean = false,
     /** The display currency, used while no account is selected. */
     val displayCurrency: Currency? = null,
+    /** The saved fields once the form was ready; null until then. */
+    val baseline: TransferFields? = null,
 ) {
+    val hasUnsavedChanges: Boolean get() = baseline != null && savedFields() != baseline
+
     val sourceAccount: Account? get() = allAccounts.find { it.id == sourceAccountId }
     val destAccount: Account? get() = allAccounts.find { it.id == destAccountId }
     val canSave: Boolean get() = errors.isEmpty()
@@ -200,6 +204,8 @@ class TransferEditViewModel @AssistedInject constructor(
             )
         }
         _state.value = _state.value.copy(recentCategoryIds = recent)
+        // The baseline is the last write: it is taken once the source and the default category are in.
+        _state.value = _state.value.withBaseline()
     }
 
     private fun applySource(item: TransferItem) {
@@ -283,22 +289,11 @@ class TransferEditViewModel @AssistedInject constructor(
         }
     }
 
-    /**
-     * Carries over what was typed on the Expense/Income tab. The amount and description only fill empty fields;
-     * the account becomes From, and a date/time is passed only when the user deliberately picked it there.
-     */
-    fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String) {
-        update { s ->
-            s.copy(
-                sentText = if (s.sentText.isEmpty()) amountText else s.sentText,
-                sourceAccountId = accountId ?: s.sourceAccountId,
-                destAccountId = if (accountId != null && accountId == s.destAccountId) null else s.destAccountId,
-                // The screen only passes a date/time the user deliberately picked on the other tab.
-                date = date ?: s.date,
-                time = time ?: s.time,
-                description = if (s.description.isEmpty()) description else s.description,
-            )
-        }
+    /** Carries over what was typed on the Expense/Income tab; see [prefilled]. */
+    fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String, rebase: Boolean) {
+        update { it.prefilled(amountText, accountId, date, time, description, rebase = false) }
+        // Rebase after the received amount was re-synced, so the sync itself is not a change.
+        if (rebase) _state.value = _state.value.withBaseline()
     }
 
     fun onCategoryChange(categoryId: Long?) {

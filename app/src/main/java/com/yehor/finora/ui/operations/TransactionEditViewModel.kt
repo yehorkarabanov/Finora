@@ -91,7 +91,11 @@ data class TransactionEditUiState(
     val savedAnotherCount: Int = 0,
     /** The display currency, used while no account is selected. */
     val displayCurrency: Currency? = null,
+    /** The saved fields once the form was ready; null until then. */
+    val baseline: TransactionFields? = null,
 ) {
+    val hasUnsavedChanges: Boolean get() = baseline != null && savedFields() != baseline
+
     val selectedAccount: Account?
         get() = accounts.find { it.account.id == selectedAccountId }?.account
 
@@ -215,6 +219,8 @@ class TransactionEditViewModel @AssistedInject constructor(
             }
         }
         loadRecentCategories(_state.value.kind)
+        // The baseline is the last write: it is taken once the source, the default account and the categories are in.
+        _state.value = _state.value.withBaseline()
     }
 
     private fun applySource(item: TransactionItem) {
@@ -276,19 +282,9 @@ class TransactionEditViewModel @AssistedInject constructor(
         _state.value = _state.value.copy(time = time, dateTouched = true)
     }
 
-    /**
-     * Carries over what was typed on the Transfer tab. The amount and description only fill empty fields; the
-     * account replaces the default one, and a date/time is passed only when the user deliberately picked it there.
-     */
-    fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String) {
-        val s = _state.value
-        _state.value = s.copy(
-            amountText = if (s.amountText.isEmpty()) amountText else s.amountText,
-            selectedAccountId = accountId ?: s.selectedAccountId,
-            date = date ?: s.date,
-            time = time ?: s.time,
-            description = if (s.description.isEmpty()) description else s.description,
-        )
+    /** Carries over what was typed on the Transfer tab; see [prefilled]. */
+    fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String, rebase: Boolean) {
+        _state.value = _state.value.prefilled(amountText, accountId, date, time, description, rebase)
     }
 
     fun onDescriptionChange(description: String) {
@@ -387,19 +383,7 @@ class TransactionEditViewModel @AssistedInject constructor(
 
     /** Keeps kind, account and date (batch entry usually shares them) and clears the rest. */
     private suspend fun resetForNextEntry() {
-        _state.value = _state.value.copy(
-            amountText = "",
-            selectedCategoryId = null,
-            description = "",
-            selectedTagIds = emptySet(),
-            pendingTagNames = emptyList(),
-            time = LocalTime.now().withSecond(0).withNano(0),
-            isOverflow = false,
-            reassignmentInfo = null,
-            showOpeningOrderDialog = false,
-            createAnother = false,
-            savedAnotherCount = _state.value.savedAnotherCount + 1,
-        )
+        _state.value = _state.value.nextEntry(LocalTime.now())
         loadRecentCategories(_state.value.kind)
     }
 

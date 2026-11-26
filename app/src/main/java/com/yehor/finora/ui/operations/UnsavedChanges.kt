@@ -1,0 +1,119 @@
+package com.yehor.finora.ui.operations
+
+import java.time.LocalDate
+import java.time.LocalTime
+
+/**
+ * What a save of a transaction writes. The editor compares the current fields with the snapshot taken once the
+ * form was ready; screen state (dialogs, errors, the kind tab of a new form, "save and add another") is left out.
+ */
+data class TransactionFields(
+    val amountText: String,
+    val accountId: Long?,
+    val categoryId: Long?,
+    val date: LocalDate,
+    val time: LocalTime,
+    val description: String,
+    val tagIds: Set<Long>,
+    val pendingTagNames: List<String>,
+)
+
+/** What a save of a transfer writes. */
+data class TransferFields(
+    val sentText: String,
+    val receivedText: String,
+    val sourceAccountId: Long?,
+    val destAccountId: Long?,
+    val categoryId: Long?,
+    val date: LocalDate,
+    val time: LocalTime,
+    val description: String,
+    val tagIds: Set<Long>,
+    val pendingTagNames: List<String>,
+)
+
+internal fun TransactionEditUiState.savedFields() = TransactionFields(
+    amountText = amountText,
+    accountId = selectedAccountId,
+    categoryId = selectedCategoryId,
+    date = date,
+    time = time,
+    description = description,
+    tagIds = selectedTagIds,
+    pendingTagNames = pendingTagNames,
+)
+
+internal fun TransferEditUiState.savedFields() = TransferFields(
+    sentText = sentText,
+    receivedText = receivedText,
+    sourceAccountId = sourceAccountId,
+    destAccountId = destAccountId,
+    categoryId = selectedCategoryId,
+    date = date,
+    time = time,
+    description = description,
+    tagIds = selectedTagIds,
+    pendingTagNames = pendingTagNames,
+)
+
+internal fun TransactionEditUiState.withBaseline() = copy(baseline = savedFields())
+
+internal fun TransferEditUiState.withBaseline() = copy(baseline = savedFields())
+
+/**
+ * Carries over what was typed on the Transfer tab. The amount and description only fill empty fields; the
+ * account replaces the default one, and a date/time is passed only when the user deliberately picked it there.
+ * With [rebase] the result becomes the new baseline (the tab it came from held nothing worth keeping).
+ */
+internal fun TransactionEditUiState.prefilled(
+    amountText: String,
+    accountId: Long?,
+    date: LocalDate?,
+    time: LocalTime?,
+    description: String,
+    rebase: Boolean,
+): TransactionEditUiState {
+    val next = copy(
+        amountText = if (this.amountText.isEmpty()) amountText else this.amountText,
+        selectedAccountId = accountId ?: selectedAccountId,
+        date = date ?: this.date,
+        time = time ?: this.time,
+        description = if (this.description.isEmpty()) description else this.description,
+    )
+    return if (rebase) next.withBaseline() else next
+}
+
+/** Same for the Transfer tab: the account becomes From, and a To equal to it is cleared. */
+internal fun TransferEditUiState.prefilled(
+    amountText: String,
+    accountId: Long?,
+    date: LocalDate?,
+    time: LocalTime?,
+    description: String,
+    rebase: Boolean,
+): TransferEditUiState {
+    val next = copy(
+        sentText = if (sentText.isEmpty()) amountText else sentText,
+        sourceAccountId = accountId ?: sourceAccountId,
+        destAccountId = if (accountId != null && accountId == destAccountId) null else destAccountId,
+        date = date ?: this.date,
+        time = time ?: this.time,
+        description = if (this.description.isEmpty()) description else this.description,
+    )
+    return if (rebase) next.withBaseline() else next
+}
+
+/** Keeps kind, account and date (batch entry usually shares them), clears the rest; the result is the new baseline. */
+internal fun TransactionEditUiState.nextEntry(now: LocalTime): TransactionEditUiState = copy(
+    amountText = "",
+    selectedCategoryId = null,
+    description = "",
+    selectedTagIds = emptySet(),
+    pendingTagNames = emptyList(),
+    time = now.withSecond(0).withNano(0),
+    isOverflow = false,
+    reassignmentInfo = null,
+    showOpeningOrderDialog = false,
+    createAnother = false,
+    savedAnotherCount = savedAnotherCount + 1,
+).withBaseline()

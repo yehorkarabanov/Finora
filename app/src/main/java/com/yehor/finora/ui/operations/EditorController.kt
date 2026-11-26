@@ -62,6 +62,10 @@ internal class EditorController(
     val operationId: Long?
         get() = if (!isEdit) null else if (isTransfer) transferState.operationId else state.operationId
 
+    /** Whether the current tab holds changes a save would write. */
+    val hasUnsavedChanges: Boolean
+        get() = if (isTransfer) transferState.hasUnsavedChanges else state.hasUnsavedChanges
+
     fun changeMode(new: EditorMode) {
         if (isEdit || new == mode) return
         when {
@@ -72,6 +76,7 @@ internal class EditorController(
                     date = state.date.takeIf { state.dateTouched },
                     time = state.time.takeIf { state.dateTouched },
                     description = state.description,
+                    rebase = !state.hasUnsavedChanges,
                 )
                 transferTarget = TransferTarget.SENT
                 transferSelected = true
@@ -84,6 +89,7 @@ internal class EditorController(
                     date = transferState.date.takeIf { transferState.dateTouched },
                     time = transferState.time.takeIf { transferState.dateTouched },
                     description = transferState.description,
+                    rebase = !transferState.hasUnsavedChanges,
                 )
                 transferSelected = false
             }
