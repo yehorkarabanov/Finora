@@ -62,6 +62,8 @@ import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.operations.AmountKeypad
 import com.yehor.finora.ui.operations.CategoryShelfRow
+import com.yehor.finora.ui.operations.EditorHeaderRow
+import com.yehor.finora.ui.operations.EditorMoreMenu
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.RecentCategoriesRow
 import com.yehor.finora.ui.operations.ShelfIcon
@@ -88,6 +90,7 @@ class RecurringEditCallbacks(
     val onFirstDateChange: (LocalDate) -> Unit = {},
     val onEndDateChange: (LocalDate?) -> Unit = {},
     val onSave: () -> Unit = {},
+    val onDelete: () -> Unit = {},
     val onNavigateCreateCategory: ((String) -> Unit)? = null,
 )
 
@@ -119,12 +122,20 @@ fun RecurringEditScreen(
             onFirstDateChange = viewModel::onFirstDateChange,
             onEndDateChange = viewModel::onEndDateChange,
             onSave = viewModel::save,
+            onDelete = viewModel::onDeleteRequest,
             onNavigateCreateCategory = onNavigateCreateCategory,
         )
     }
 
     RecurringEditContent(state, callbacks)
     SaveDialogs(state, viewModel)
+    state.deleteCount?.let { count ->
+        RecurringDeleteAlert(
+            generatedCount = count,
+            onConfirm = viewModel::onConfirmDelete,
+            onDismiss = viewModel::onDismissDelete,
+        )
+    }
 }
 
 @Composable
@@ -158,8 +169,23 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
     val cta = RecurringCtaLogic.cta(state)
 
     FormScreen(
-        title = stringResource(if (state.isEdit) R.string.recurring_form_edit_title else R.string.recurring_form_new_title),
-        onBack = callbacks.onBack,
+        topBar = {
+            EditorHeaderRow(
+                tabs = listOf(
+                    stringResource(R.string.transaction_kind_expense),
+                    stringResource(R.string.transaction_kind_income),
+                ),
+                selected = if (isIncome) 1 else 0,
+                locked = form.typeLocked,
+                onSelect = { callbacks.onKindChange(if (it == 1) TransactionKind.INCOME else TransactionKind.EXPENSE) },
+                onClose = callbacks.onBack,
+                menu = if (state.isEdit) {
+                    { EditorMoreMenu(onDuplicate = null, onDelete = callbacks.onDelete) }
+                } else {
+                    null
+                },
+            )
+        },
         bottomBar = {
             FormCtaBar(
                 label = recurringCtaLabel(
@@ -171,8 +197,6 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             )
         },
     ) {
-        FormKindTabs(kind = form.kind, locked = form.typeLocked, onKindChange = callbacks.onKindChange)
-
         FormAmountSection(
             amountText = form.amountText,
             sign = if (isIncome) "+" else FORM_MINUS,

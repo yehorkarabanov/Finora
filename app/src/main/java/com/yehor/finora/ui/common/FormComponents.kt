@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -48,10 +49,36 @@ internal fun FormScreen(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    FormScreen(
+        topBar = { TopBar(title, onBack) },
+        bottomBar = bottomBar,
+        modifier = modifier,
+        content = content,
+    )
+}
+
+/**
+ * [FormScreen] with a custom header row (the editor's ✕ + kind pill). The slot sits below the status bar with the
+ * same 8dp and side margins the keypad screen gives its bar.
+ */
+@Composable
+internal fun FormScreen(
+    topBar: @Composable () -> Unit,
+    bottomBar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Scaffold(
         modifier = modifier.imePadding(),
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopBar(title, onBack) },
+        topBar = {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp),
+            ) { topBar() }
+        },
         bottomBar = bottomBar,
     ) { padding ->
         Column(

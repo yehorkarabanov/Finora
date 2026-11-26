@@ -473,17 +473,10 @@ private fun DetailDialogs(dialog: DetailDialog?, viewModel: RecurringDetailViewM
                 )
             }
         }
-        is DetailDialog.Delete -> FinoraAlert(
-            title = stringResource(R.string.recurring_delete_title),
-            text = if (dialog.generatedCount == 0) {
-                stringResource(R.string.recurring_delete_body_none)
-            } else {
-                pluralStringResource(R.plurals.recurring_delete_body, dialog.generatedCount, dialog.generatedCount)
-            },
+        is DetailDialog.Delete -> RecurringDeleteAlert(
+            generatedCount = dialog.generatedCount,
             onConfirm = viewModel::onConfirmDelete,
             onDismiss = viewModel::onDismissDialog,
-            confirmLabel = stringResource(R.string.action_delete),
-            destructive = true,
         )
         is DetailDialog.MoveBack -> FinoraAlert(
             title = stringResource(R.string.recurring_move_back_title),

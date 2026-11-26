@@ -59,6 +59,8 @@ data class RecurringEditUiState(
     val saved: Boolean = false,
     /** The display currency, used while no account is selected. */
     val displayCurrency: Currency? = null,
+    /** Occurrences the schedule generated; non-null while the delete confirmation shows. */
+    val deleteCount: Int? = null,
 ) {
     val isEdit: Boolean get() = form.isEdit
 
@@ -91,6 +93,7 @@ class RecurringEditViewModel @AssistedInject constructor(
     private val loading = MutableStateFlow(true)
     private val recentCategoryIds = MutableStateFlow<List<Long>>(emptyList())
     private val flags = MutableStateFlow(Flags())
+    private val deleteCount = MutableStateFlow<Int?>(null)
 
     private data class Flags(
         val overflow: Boolean = false,
@@ -119,12 +122,12 @@ class RecurringEditViewModel @AssistedInject constructor(
     }
 
     val state: StateFlow<RecurringEditUiState> = combine(
-        combine(form, loading, recentCategoryIds, flags) { f, l, r, fl -> Quad(f, l, r, fl) },
+        combine(form, loading, recentCategoryIds, flags, deleteCount) { f, l, r, fl, dc -> Quint(f, l, r, fl, dc) },
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         tagRepository.observeAllWithUsage(),
         settingsRepository.displayCurrency,
-    ) { (current, isLoading, recents, fl), accountsWithBalance, categories, tagsWithUsage, display ->
+    ) { (current, isLoading, recents, fl, deleting), accountsWithBalance, categories, tagsWithUsage, display ->
         val originalId = current.original?.accountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -150,10 +153,17 @@ class RecurringEditViewModel @AssistedInject constructor(
             showOpeningOrderDialog = fl.openingOrder,
             showArchivedError = fl.archivedError,
             saved = fl.saved,
+            deleteCount = deleting,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), RecurringEditUiState())
 
-    private data class Quad(val form: RecurringFormState, val loading: Boolean, val recents: List<Long>, val flags: Flags)
+    private data class Quint(
+        val form: RecurringFormState,
+        val loading: Boolean,
+        val recents: List<Long>,
+        val flags: Flags,
+        val deleteCount: Int?,
+    )
 
     init {
         viewModelScope.launch { loadInitialData() }
@@ -304,5 +314,23 @@ class RecurringEditViewModel @AssistedInject constructor(
 
     fun onDismissArchivedError() {
         flags.value = Flags()
+    }
+
+    fun onDeleteRequest() {
+        val id = scheduleId ?: return
+        viewModelScope.launch { deleteCount.value = repository.generatedCount(id) }
+    }
+
+    fun onConfirmDelete() {
+        val id = scheduleId ?: return
+        deleteCount.value = null
+        viewModelScope.launch {
+            repository.delete(id)
+            flags.value = Flags(saved = true)
+        }
+    }
+
+    fun onDismissDelete() {
+        deleteCount.value = null
     }
 }

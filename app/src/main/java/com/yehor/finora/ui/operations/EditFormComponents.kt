@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -70,7 +69,6 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -131,25 +129,22 @@ internal fun EditorTopBar(
     onDuplicate: (() -> Unit)?,
     onDelete: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        RoundIconButton(AppIcons.Close, stringResource(R.string.navigate_back), onClose)
-        SegmentedPill(
-            options = listOf(
-                stringResource(R.string.transaction_kind_expense),
-                stringResource(R.string.transaction_kind_income),
-                stringResource(R.string.transaction_kind_transfer),
-            ),
-            selected = mode.ordinal,
-            onSelect = { if (!isEdit) onModeChange(EditorMode.entries[it]) },
-            enabled = !isEdit,
-            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
-        )
-        if (isEdit) {
-            EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete)
+    EditorHeaderRow(
+        tabs = listOf(
+            stringResource(R.string.transaction_kind_expense),
+            stringResource(R.string.transaction_kind_income),
+            stringResource(R.string.transaction_kind_transfer),
+        ),
+        selected = mode.ordinal,
+        locked = isEdit,
+        onSelect = { onModeChange(EditorMode.entries[it]) },
+        onClose = onClose,
+        menu = if (isEdit) {
+            { EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete) }
         } else {
-            Spacer(Modifier.size(48.dp))
-        }
-    }
+            null
+        },
+    )
 }
 
 /** The ⋯ button with its Duplicate / Delete menu. */

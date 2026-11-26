@@ -648,8 +648,6 @@
     <string name="recurring_error_archived">Счёт в архиве. Ничего не создано.</string>
     <string name="recurring_error_overflow">Баланс счёта больше не может расти. Ничего не создано.</string>
     <string name="recurring_error_ok">OK</string>
-    <string name="recurring_form_new_title">Новое расписание</string>
-    <string name="recurring_form_edit_title">Редактирование расписания</string>
     <string name="recurring_form_name">Название</string>
     <string name="recurring_form_amount">Сумма</string>
     <string name="recurring_form_frequency">Частота</string>

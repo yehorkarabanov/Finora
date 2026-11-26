@@ -9,12 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.operations.AccountSelectorPill
@@ -28,21 +29,20 @@ import java.time.LocalDate
 // Building blocks of the schedule form. Rows, pills, the amount hero and the keypad are the transaction
 // editor's (operations package), so both forms look and behave alike.
 
-// ---------------------------------------------------------------------------
-// Kind tabs
-// ---------------------------------------------------------------------------
-
-/** Expense / Income only: schedules do not support transfers. A [locked] kind keeps the selection readable. */
+/** The delete confirmation, shared by the detail screen and the edit form. */
 @Composable
-internal fun FormKindTabs(kind: TransactionKind, locked: Boolean, onKindChange: (TransactionKind) -> Unit) {
-    SegmentedPill(
-        options = listOf(
-            stringResource(R.string.transaction_kind_expense),
-            stringResource(R.string.transaction_kind_income),
-        ),
-        selected = if (kind == TransactionKind.INCOME) 1 else 0,
-        onSelect = { onKindChange(if (it == 1) TransactionKind.INCOME else TransactionKind.EXPENSE) },
-        enabled = !locked,
+internal fun RecurringDeleteAlert(generatedCount: Int, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    FinoraAlert(
+        title = stringResource(R.string.recurring_delete_title),
+        text = if (generatedCount == 0) {
+            stringResource(R.string.recurring_delete_body_none)
+        } else {
+            pluralStringResource(R.plurals.recurring_delete_body, generatedCount, generatedCount)
+        },
+        onConfirm = onConfirm,
+        onDismiss = onDismiss,
+        confirmLabel = stringResource(R.string.action_delete),
+        destructive = true,
     )
 }
 
