@@ -13,15 +13,8 @@ private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedBut
     "TopAppBar", "IconButton", "ListItem", "ModalBottomSheet", "Checkbox", "TriStateCheckbox", "RadioButton",
     "OutlinedCard", "ElevatedCard", "ElevatedButton", "FilledTonalButton", "FilledIconButton", "FilledTonalIconButton",
     "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold",
-    "TimePicker", "rememberTimePickerState")
-
-// Spec B owns the picker dialogs; their TextButtons go when those files are deleted.
-private val SPEC_B_EXEMPT = mapOf(
-    "TextButton" to setOf(
-        "DatePickerDialogs.kt",
-        "DateRangePickerDialog.kt"
-    ),
-)
+    "TimePicker", "rememberTimePickerState",
+    "DatePicker", "DateRangePicker", "DatePickerDialog", "rememberDatePickerState", "rememberDateRangePickerState")
 
 // Private recipes that moved into designsystem; none may be declared under ui/ again.
 private val RETIRED_RECIPES = listOf(
@@ -37,6 +30,7 @@ private val RETIRED_RECIPES = listOf(
     "RestoreCard", "RecurringSectionHeader",
     "SettingsPickerRow",
     "SingleDateDialog", "DateTimePickerDialog", "TimeSelectDialog", "FormDatePickerDialog",
+    "DateRangePickerDialog", "obsidianDatePickerColors", "DateField",
 )
 
 private const val M3 = "androidx.compose.material3"
@@ -101,7 +95,7 @@ class DesignSystemBoundaryTest {
 
     @Test
     fun `ui imports no banned material3 components`() =
-        assertEquals(emptyList<String>(), m3ImportViolations(BANNED_M3, SPEC_B_EXEMPT))
+        assertEquals(emptyList<String>(), m3ImportViolations(BANNED_M3, emptyMap()))
 
     @Test
     fun `matcher catches wildcard, aliased and qualified material3 uses`() {

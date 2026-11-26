@@ -702,13 +702,7 @@
     <string name="period_this_month">This month</string>
     <string name="period_this_year">This year</string>
     <string name="period_custom_range">Custom range…</string>
-    <string name="date_range_title">Select dates</string>
-    <string name="date_range_close">Close</string>
-    <string name="date_range_hint_start">Tap a start date, then an end date</string>
-    <string name="date_range_hint_end">Tap an end date, or apply to use this single day</string>
-    <string name="date_range_summary">%1$s · %2$s</string>
     <string name="date_range_apply">Apply · %1$s</string>
-    <string name="date_range_apply_empty">Choose a start date</string>
     <string name="date_time_now">Now</string>
     <string name="date_time_set">Set · %1$s</string>
     <string name="date_time_future">Time is in the future</string>

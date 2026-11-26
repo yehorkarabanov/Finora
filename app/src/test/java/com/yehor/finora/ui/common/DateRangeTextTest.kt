@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.util.Locale
 
-class DateRangePickerDialogTest {
+class DateRangeTextTest {
 
     @Test
     fun `picker millis round trip through UTC`() {
@@ -28,12 +28,6 @@ class DateRangePickerDialogTest {
             assertEquals(id, start, dateOf(from, zone))
             assertEquals(id, end, dateOf(toExclusive - 1, zone))
         }
-    }
-
-    @Test
-    fun `inclusive day count`() {
-        assertEquals(1, inclusiveDays(LocalDate.of(2026, 11, 9), LocalDate.of(2026, 11, 9)))
-        assertEquals(7, inclusiveDays(LocalDate.of(2026, 11, 3), LocalDate.of(2026, 11, 9)))
     }
 
     @Test
