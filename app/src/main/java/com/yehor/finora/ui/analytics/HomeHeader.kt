@@ -254,7 +254,8 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
     }
 }
 
-private val HeroStyle
+/** The big number of the Home, Statistics and account heroes. */
+internal val HeroStyle
     @Composable get() = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 48.sp)
 
 /** "+1240.00" / "−310.50", prefixed "≈ " when converted. The currency symbol is drawn separately. */

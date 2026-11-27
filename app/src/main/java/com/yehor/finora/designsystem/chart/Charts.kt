@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -209,40 +208,5 @@ fun TrendBars(
                 }
             }
         }
-    }
-}
-
-/** A line through [values], with a zero line when the values cross zero. */
-@Composable
-fun BalanceLine(
-    values: List<Long>,
-    color: Color,
-    description: String,
-    modifier: Modifier = Modifier,
-) {
-    val axis = MaterialTheme.colorScheme.outlineVariant
-    Canvas(
-        modifier
-            .fillMaxWidth()
-            .height(140.dp)
-            .clearAndSetSemantics { contentDescription = description },
-    ) {
-        if (values.isEmpty()) return@Canvas
-        val min = minOf(values.min(), 0L)
-        val max = maxOf(values.max(), 0L)
-        val range = (max - min).coerceAtLeast(1L).toFloat()
-        fun y(value: Long) = size.height - size.height * (value - min).toFloat() / range
-        fun x(index: Int) = if (values.size == 1) size.width / 2 else size.width * index / (values.size - 1)
-
-        drawLine(axis, Offset(0f, y(0)), Offset(size.width, y(0)), strokeWidth = 1.dp.toPx())
-        if (values.size == 1) {
-            drawCircle(color, radius = 4.dp.toPx(), center = Offset(x(0), y(values[0])))
-            return@Canvas
-        }
-        val path = Path()
-        values.forEachIndexed { i, v ->
-            if (i == 0) path.moveTo(x(i), y(v)) else path.lineTo(x(i), y(v))
-        }
-        drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
     }
 }

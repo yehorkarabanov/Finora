@@ -305,7 +305,7 @@ internal fun StatsHero(
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             AmountText(
                 (if (converted) "≈ " else "") + cellText(total),
-                style = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 48.sp),
+                style = HeroStyle,
                 color = scheme.onSurface,
             )
             if (total.partial) {

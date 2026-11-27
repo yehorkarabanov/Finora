@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.chart.BalanceLine
 import com.yehor.finora.designsystem.chart.Bar
 import com.yehor.finora.designsystem.chart.DonutChart
 import com.yehor.finora.designsystem.chart.DonutSlice
@@ -225,8 +224,6 @@ private fun ChartsSection(modifier: Modifier = Modifier) {
             description = "Monthly spending",
             onBarClick = {},
         )
-        Text("Balance line", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-        BalanceLine(values = runningNet, color = finance.income, description = "Balance over time")
         ChartCaption("WaterfallChart")
         WaterfallChart(
             listOf(
