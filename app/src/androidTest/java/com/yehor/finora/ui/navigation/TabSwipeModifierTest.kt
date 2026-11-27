@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -28,6 +31,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -35,7 +39,7 @@ import org.junit.runner.RunWith
 
 /**
  * [tabSwipe] on a host holding a scrolling [LazyRow], a child that consumes horizontal drags, a
- * clickable row, and an empty area. Swipes the children don't consume reach the callbacks.
+ * clickable row, a vertical list, and an empty area. Swipes the children don't consume reach the callbacks.
  */
 @RunWith(AndroidJUnit4::class)
 class TabSwipeModifierTest {
@@ -46,6 +50,7 @@ class TabSwipeModifierTest {
     private var previous = 0
     private var next = 0
     private var clicks = 0
+    private lateinit var columnState: LazyListState
     private var enabledState by mutableStateOf(true)
 
     @Before
@@ -74,6 +79,10 @@ class TabSwipeModifierTest {
                             .testTag("clickable")
                             .clickable { clicks++ },
                     )
+                    columnState = rememberLazyListState()
+                    LazyColumn(Modifier.fillMaxWidth().height(200.dp).testTag("column"), state = columnState) {
+                        items(50) { Text("Line $it", Modifier.height(40.dp)) }
+                    }
                     Box(Modifier.fillMaxWidth().weight(1f).testTag("empty"))
                 }
             }
@@ -174,5 +183,24 @@ class TabSwipeModifierTest {
             cancel()
         }
         assertCounts(expectedPrevious = 0, expectedNext = 0)
+    }
+
+    @Test
+    fun `small quick drift on a clickable clicks and does not switch`() {
+        rule.onNodeWithTag("clickable").performTouchInput {
+            swipe(start = center, end = center + Offset(12.dp.toPx(), 0f), durationMillis = 80)
+        }
+        assertCounts(expectedPrevious = 0, expectedNext = 0)
+        assertEquals("clicks", 1, clicks)
+    }
+
+    @Test
+    fun `near-vertical drag on a lazy column still scrolls`() {
+        rule.onNodeWithTag("column").performTouchInput {
+            swipe(start = center, end = center + Offset(-60.dp.toPx(), -45.dp.toPx()))
+        }
+        assertCounts(expectedPrevious = 0, expectedNext = 0)
+        val scrolled = columnState.firstVisibleItemIndex > 0 || columnState.firstVisibleItemScrollOffset > 0
+        assertTrue("column scrolled", scrolled)
     }
 }

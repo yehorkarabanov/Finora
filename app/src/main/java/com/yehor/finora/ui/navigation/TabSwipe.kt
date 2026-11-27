@@ -12,6 +12,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import kotlin.math.abs
 
 /** Direction of a tab swipe: [PREVIOUS] moves left in bar order, [NEXT] moves right. */
@@ -20,12 +22,16 @@ enum class SwipeDirection { PREVIOUS, NEXT }
 /** A horizontal drag must cover this fraction of the container width to count as a swipe. */
 internal const val TAB_SWIPE_DISTANCE_FRACTION = 0.25f
 
+/** A fling must also cover at least this horizontal distance, so a quick twitch is not a swipe. */
+internal val TAB_SWIPE_MIN_FLING_DISTANCE = 24.dp
+
 /**
  * Decides whether a finished drag is a tab swipe.
  *
  * A gesture counts when it is mainly horizontal ([abs] of `dx` greater than `dy`) and either
  * covers at least [TAB_SWIPE_DISTANCE_FRACTION] of [width], or is a fling at least
- * [minFlingVelocity] px/s in the drag direction. Returns `null` otherwise.
+ * [minFlingVelocity] px/s in the drag direction that covers at least [minFlingDistance].
+ * Returns `null` otherwise.
  * `dx < 0` (finger moved left) is [SwipeDirection.NEXT].
  *
  * Spec rule: distance or fling, horizontal dominant. Thresholds may be tuned after device testing.
@@ -35,6 +41,7 @@ internal const val TAB_SWIPE_DISTANCE_FRACTION = 0.25f
  * @param velocityX horizontal fling velocity in px/s
  * @param width container width in px; a non-positive width never produces a distance swipe
  * @param minFlingVelocity minimum fling speed in px/s
+ * @param minFlingDistance minimum horizontal drag in px for the fling path
  */
 internal fun swipeDecision(
     dx: Float,
@@ -42,10 +49,13 @@ internal fun swipeDecision(
     velocityX: Float,
     width: Float,
     minFlingVelocity: Float,
+    minFlingDistance: Float,
 ): SwipeDirection? {
     if (abs(dx) <= abs(dy)) return null
     val byDistance = width > 0f && abs(dx) >= width * TAB_SWIPE_DISTANCE_FRACTION
-    val byFling = abs(velocityX) >= minFlingVelocity && (velocityX < 0f) == (dx < 0f)
+    val byFling = abs(velocityX) >= minFlingVelocity &&
+        (velocityX < 0f) == (dx < 0f) &&
+        abs(dx) >= minFlingDistance
     if (!byDistance && !byFling) return null
     return if (dx < 0f) SwipeDirection.NEXT else SwipeDirection.PREVIOUS
 }
@@ -65,12 +75,14 @@ fun Tab.neighbour(direction: SwipeDirection): Tab? {
  * pager, a title swipe) must consume its move changes, which the standard scroll and drag
  * detectors do. A consumed down alone (a clickable child) does not block the swipe.
  *
- * Claim: once the finger has moved more than the touch slop horizontally, and more horizontally
- * than vertically, with nothing consumed so far, this modifier owns the gesture and consumes the
- * finger's moves from then on. That cancels a clickable child's tap, so swiping across a
- * clickable row switches tabs instead of clicking it. A child that passes its own slop on the
- * same event still consumes first and keeps the drag. Before the claim nothing is consumed, so
- * taps and vertical drags are untouched.
+ * Claim: once the finger has moved more than twice the touch slop horizontally, and at least
+ * twice as far horizontally as vertically, with nothing consumed so far, this modifier owns the
+ * gesture and consumes the finger's moves from then on. That cancels a clickable child's tap, so
+ * swiping across a clickable row switches tabs instead of clicking it. The margin is there so a
+ * tap that drifts a little sideways stays a tap, and a slanted vertical drag still reaches a
+ * vertical list. Children claim at the plain touch slop, earlier, so a child that handles the
+ * drag (and consumes from its first move past touch slop) keeps it. Before the claim nothing is
+ * consumed.
  *
  * Acts on release only; a second finger or a cancelled gesture does nothing.
  */
@@ -79,6 +91,7 @@ fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boole
     val minFling = remember(context) {
         ViewConfiguration.get(context).scaledMinimumFlingVelocity.toFloat()
     }
+    val minFlingDistance = with(LocalDensity.current) { TAB_SWIPE_MIN_FLING_DISTANCE.toPx() }
     val currentOnPrevious by rememberUpdatedState(onPrevious)
     val currentOnNext by rememberUpdatedState(onNext)
     pointerInput(enabled) {
@@ -109,6 +122,7 @@ fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boole
                             velocityX = tracker.calculateVelocity().x,
                             width = size.width.toFloat(),
                             minFlingVelocity = minFling,
+                            minFlingDistance = minFlingDistance,
                         )
                     ) {
                         SwipeDirection.NEXT -> currentOnNext()
@@ -118,7 +132,7 @@ fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boole
                     return@awaitEachGesture
                 }
                 if (!claimed) {
-                    claimed = abs(drag.x) > viewConfiguration.touchSlop && abs(drag.x) > abs(drag.y)
+                    claimed = abs(drag.x) > 2 * viewConfiguration.touchSlop && abs(drag.x) > 2 * abs(drag.y)
                 }
                 if (claimed) change.consume()
             }
