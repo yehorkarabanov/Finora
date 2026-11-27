@@ -43,10 +43,30 @@ class CsvExportViewModelTest {
     }
 
     @Test fun summaryFollowsFilter() {
-        coEvery { transactions.exportSummary(any()) } returns ExportSummary(412, 1L, 2L, listOf("UAH"))
+        coEvery { transactions.exportSummary(any()) } returns ExportSummary.EMPTY
+        coEvery { transactions.exportSummary(match { it.types.isNotEmpty() }) } returns
+            ExportSummary(412, 1L, 2L, listOf("UAH"))
         val vm = newViewModel()
+        assertEquals(0, vm.state.value.summary.count)
         vm.onFilterChange(TransactionFilter(types = setOf(OperationType.EXPENSE)))
         assertEquals(412, vm.state.value.summary.count)
+    }
+
+    @Test fun slowEarlierSummaryDoesNotOverwriteLaterOne() {
+        val a = TransactionFilter(types = setOf(OperationType.EXPENSE))
+        val b = TransactionFilter(types = setOf(OperationType.INCOME))
+        val gateA = CompletableDeferred<ExportSummary>()
+        val gateB = CompletableDeferred<ExportSummary>()
+        coEvery { transactions.exportSummary(any()) } returns ExportSummary.EMPTY
+        coEvery { transactions.exportSummary(a) } coAnswers { gateA.await() }
+        coEvery { transactions.exportSummary(b) } coAnswers { gateB.await() }
+        val vm = newViewModel()
+        vm.onFilterChange(a)
+        vm.onFilterChange(b)
+        gateB.complete(ExportSummary(2, 1L, 2L, listOf("USD")))
+        gateA.complete(ExportSummary(1, 1L, 2L, listOf("UAH")))
+        assertEquals(b, vm.state.value.filter)
+        assertEquals(2, vm.state.value.summary.count)
     }
 
     @Test fun summaryFailureIsEmpty() {

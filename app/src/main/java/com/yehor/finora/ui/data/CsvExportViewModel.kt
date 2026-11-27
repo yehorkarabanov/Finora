@@ -21,6 +21,8 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -87,14 +89,19 @@ class CsvExportViewModel @AssistedInject constructor(
         recalculateSummary(newFilter)
     }
 
+    private var summaryJob: Job? = null
+
     private fun recalculateSummary(filter: TransactionFilter) {
-        viewModelScope.launch {
+        summaryJob?.cancel()
+        summaryJob = viewModelScope.launch {
             val summary = try {
                 transactionRepository.exportSummary(filter)
+            } catch (e: CancellationException) {
+                throw e
             } catch (_: Exception) {
                 ExportSummary.EMPTY
             }
-            _state.update { it.copy(summary = summary) }
+            _state.update { if (it.filter == filter) it.copy(summary = summary) else it }
         }
     }
 
