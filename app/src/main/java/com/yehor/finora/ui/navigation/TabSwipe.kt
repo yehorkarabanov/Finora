@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalContext
@@ -59,13 +60,19 @@ fun Tab.neighbour(direction: SwipeDirection): Tab? {
  * Calls [onNext] or [onPrevious] when a one-finger drag over this element ends as a tab swipe
  * ([swipeDecision] against this element's width). Does nothing while [enabled] is false.
  *
- * Consumption contract: the swipe counts only if no child consumed any of its pointer changes.
- * A child that handles a horizontal drag itself (a scrolling row, a pager, a title swipe) must
- * consume its move changes, which the standard scroll and drag detectors do. A consumed down
- * alone (a clickable child) does not block the swipe.
+ * Children see each event first. Until the drag claims the gesture, it is abandoned as soon as
+ * any change is consumed, so a child that handles a horizontal drag itself (a scrolling row, a
+ * pager, a title swipe) must consume its move changes, which the standard scroll and drag
+ * detectors do. A consumed down alone (a clickable child) does not block the swipe.
  *
- * Never consumes events itself and acts on release only; a second finger or a cancelled gesture
- * does nothing.
+ * Claim: once the finger has moved more than the touch slop horizontally, and more horizontally
+ * than vertically, with nothing consumed so far, this modifier owns the gesture and consumes the
+ * finger's moves from then on. That cancels a clickable child's tap, so swiping across a
+ * clickable row switches tabs instead of clicking it. A child that passes its own slop on the
+ * same event still consumes first and keeps the drag. Before the claim nothing is consumed, so
+ * taps and vertical drags are untouched.
+ *
+ * Acts on release only; a second finger or a cancelled gesture does nothing.
  */
 fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boolean): Modifier = composed {
     val context = LocalContext.current
@@ -80,14 +87,21 @@ fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boole
             val down = awaitFirstDown(requireUnconsumed = false)
             val tracker = VelocityTracker()
             tracker.addPosition(down.uptimeMillis, down.position)
+            var claimed = false
             while (true) {
+                // A cancelled gesture arrives as an up that is already consumed before any child
+                // sees it; a child's own up.consume() only happens later, in the Main pass.
+                val initial = awaitPointerEvent(PointerEventPass.Initial)
+                if (initial.changes.any { it.id == down.id && !it.pressed && it.isConsumed }) {
+                    return@awaitEachGesture
+                }
                 val event = awaitPointerEvent()
                 if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
                 val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
-                if (event.changes.any { it.isConsumed }) return@awaitEachGesture
+                if (!claimed && event.changes.any { it.isConsumed }) return@awaitEachGesture
                 tracker.addPosition(change.uptimeMillis, change.position)
+                val drag = change.position - down.position
                 if (!change.pressed) {
-                    val drag = change.position - down.position
                     when (
                         swipeDecision(
                             dx = drag.x,
@@ -103,6 +117,10 @@ fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boole
                     }
                     return@awaitEachGesture
                 }
+                if (!claimed) {
+                    claimed = abs(drag.x) > viewConfiguration.touchSlop && abs(drag.x) > abs(drag.y)
+                }
+                if (claimed) change.consume()
             }
         }
     }
