@@ -1,12 +1,12 @@
-# Gestures: swipe between tabs and shortcuts
+# Swipe between tabs
 
-Issue: #23, plus four gestures the owner approved during brainstorming. Size: small-to-medium change.
+Issue: #23. Size: small change (short design). Shortcut gestures are in `2026-11-27-gesture-shortcuts-design.md`.
 
 ## Intent
 
-Move around the app and start common actions with one gesture instead of reaching for the bottom bar.
+Move between the four tabs with one swipe instead of reaching for the bottom bar.
 
-## 1. Swipe between tabs (#23)
+## Design
 
 **Behaviour:** on a tab's **main screen**, a horizontal fling switches to the neighbouring tab in bar order: Dashboard ↔
 Transactions ↔ Accounts ↔ Statistics. Finger moving left → the tab to the right. There is no wrap-around at the ends.
@@ -31,48 +31,13 @@ Sub-screens (account details, filtered lists, forms) ignore the gesture. *(my ca
 - The system edge back gesture is left alone: Android takes it before the app sees it.
 - Haptic: `GestureThresholdActivate` when a switch triggers.
 
-## 2. Long-press the add button: repeat the last transaction
-
-- A long press on the shell FAB (`AddFab` gets an `onLongClick`) opens the transaction editor **prefilled** from the
-  most recent non-opening operation: same type, account(s), category, tags, amount and description, with the date and
-  time set to now. The user confirms with Save. Nothing is saved automatically. *(my call: a long press that silently
-  creates money records is too easy to trigger by accident)*
-- With no transactions yet, the long press behaves like a tap. Haptic `LongPress`.
-
-## 3. Long-press a bottom-bar tab: that tab's quick action
-
-`FinoraNavBar` items get `onLongClick`. The tab is selected first, then:
-
-| Tab | Quick action |
-|---|---|
-| Transactions | focus the search field (keyboard up) |
-| Accounts | open the new-account form |
-| Dashboard | open the add-expense editor *(my call)* |
-| Statistics | open the period picker *(my call)* |
-
-Each item announces its action to accessibility as a custom long-press label. Haptic `LongPress`.
-
-## 4. Swipe the period title on Statistics
-
-A horizontal swipe on the period title in `StatisticsHeader` moves one period back or forward: month in month mode,
-year in year mode, and for a custom range a shift by its own length. *(my call)* It never goes past the current period,
-just like the existing arrows and picker. The title slides with `FinoraMotion.settle()` and crossfades with reduce
-motion. This counts as a consumed child gesture, so it never also switches tabs.
-
-## 5. Pull down on Transactions to focus search
-
-When the Transactions list is at the top, pulling down further (overscroll ≥ 64dp) focuses the search field and opens
-the keyboard, with a small "release to search" hint that follows the pull. It's a no-op when the list isn't at the top.
-
 ## Docs and tests
 
-- Add a "Gestures" subsection to `docs/ui-design-system.md` §5 listing all five gestures, their haptics and their
-  reduce-motion fallback.
-- Unit tests for the pure parts: the swipe threshold decision, the prefill mapping for "repeat last", and the
-  Statistics period shifting.
+- Add a "Gestures" subsection to `docs/ui-design-system.md` §5 for the tab swipe, its haptic and its reduce-motion
+  fallback.
+- Unit tests for the pure parts: the swipe threshold decision.
 - Device check: chip rows and the Dashboard chart don't switch tabs; sub-screens don't.
 
 ## Left to the builder
 
-The exact nested-scroll wiring; the overscroll implementation (`OverscrollEffect` or `nestedScroll` connection); the
-strings (EN/RU).
+The exact nested-scroll wiring; the exact thresholds after testing on a device.
