@@ -1,8 +1,13 @@
 package com.yehor.finora.ui.data
 
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.TagMatchMode
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** The three export types, in pill order. */
 val ExportTypes: List<OperationType> = listOf(OperationType.EXPENSE, OperationType.INCOME, OperationType.TRANSFER)
@@ -51,3 +56,22 @@ fun TransactionFilter.removeTag(id: Long): TransactionFilter {
 
 fun TransactionFilter.clearPeriod(): TransactionFilter =
     copy(from = null, toExclusive = null)
+
+/**
+ * Spec §6.5: "3 Jan – 26 Nov 2026 · UAH, USD · without initial balances", or null when nothing matches.
+ * The span is one date for a single day and spells both years when they differ; parts that are unknown are dropped.
+ */
+fun summarySubtitle(summary: ExportSummary, zone: ZoneId, locale: Locale, noInitial: String): String? {
+    if (summary.count <= 0) return null
+    val first = summary.firstAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+    val last = summary.lastAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+    val full = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
+    val span = when {
+        first == null || last == null -> (first ?: last)?.format(full)
+        first == last -> first.format(full)
+        first.year == last.year -> "${first.format(DateTimeFormatter.ofPattern("d MMM", locale))} – ${last.format(full)}"
+        else -> "${first.format(full)} – ${last.format(full)}"
+    }
+    val currencies = summary.currencies.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    return listOfNotNull(span, currencies, noInitial).joinToString(" · ")
+}

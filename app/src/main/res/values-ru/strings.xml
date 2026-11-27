@@ -930,24 +930,37 @@
     <string name="data_export_csv_title">Экспорт операций (CSV)</string>
     <string name="data_export_csv_button">Экспорт в CSV</string>
     <string name="csv_export_title">Экспорт в CSV</string>
-    <string name="csv_export_filter_section">Фильтры</string>
-    <plurals name="csv_export_count_preview">
-        <item quantity="one">Будет экспортирована %d операция</item>
-        <item quantity="few">Будут экспортированы %d операции</item>
-        <item quantity="many">Будет экспортировано %d операций</item>
-        <item quantity="other">Будет экспортировано %d операции</item>
-    </plurals>
     <string name="csv_export_count_zero">Нет операций, подходящих под выбранный фильтр</string>
-    <string name="csv_export_initial_balance_notice">Начальные балансы не включаются.</string>
     <string name="csv_export_button">Экспорт CSV</string>
     <string name="csv_export_exporting">Экспорт…</string>
-    <plurals name="csv_export_success">
-        <item quantity="one">Экспортирована %d операция</item>
-        <item quantity="few">Экспортированы %d операции</item>
-        <item quantity="many">Экспортировано %d операций</item>
-        <item quantity="other">Экспортировано %d операции</item>
-    </plurals>
     <string name="csv_export_failed">Не удалось экспортировать: %1$s</string>
+    <string name="csv_export_type">Тип</string>
+    <string name="csv_export_type_locked">Нужен хотя бы один тип</string>
+    <string name="csv_export_all_time">Всё время</string>
+    <string name="csv_export_all_categories">Все категории</string>
+    <string name="csv_export_any_tag">Любой тег</string>
+    <string name="csv_export_tags_all">Нужны все</string>
+    <string name="csv_export_in_file">В файле</string>
+    <string name="csv_export_no_initial">без начальных балансов</string>
+    <string name="csv_export_remove">Убрать %1$s</string>
+    <plurals name="csv_export_rows">
+        <item quantity="one">%d операция</item>
+        <item quantity="few">%d операции</item>
+        <item quantity="many">%d операций</item>
+        <item quantity="other">%d операций</item>
+    </plurals>
+    <plurals name="csv_export_button_count">
+        <item quantity="one">Экспортировать %d операцию</item>
+        <item quantity="few">Экспортировать %d операции</item>
+        <item quantity="many">Экспортировать %d операций</item>
+        <item quantity="other">Экспортировать %d операций</item>
+    </plurals>
+    <plurals name="csv_export_saved">
+        <item quantity="one">Сохранена %1$d операция · %2$s</item>
+        <item quantity="few">Сохранены %1$d операции · %2$s</item>
+        <item quantity="many">Сохранено %1$d операций · %2$s</item>
+        <item quantity="other">Сохранено %1$d операций · %2$s</item>
+    </plurals>
     <string name="transactions_export_csv">Экспорт в CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Добавить</string>

@@ -913,20 +913,31 @@
     <string name="data_export_csv_title">Export transactions (CSV)</string>
     <string name="data_export_csv_button">Export as CSV</string>
     <string name="csv_export_title">Export as CSV</string>
-    <string name="csv_export_filter_section">Filters</string>
-    <plurals name="csv_export_count_preview">
-        <item quantity="one">%d transaction will be exported</item>
-        <item quantity="other">%d transactions will be exported</item>
-    </plurals>
     <string name="csv_export_count_zero">No transactions match the selected filter</string>
-    <string name="csv_export_initial_balance_notice">Initial balances are not included.</string>
     <string name="csv_export_button">Export CSV</string>
     <string name="csv_export_exporting">Exporting…</string>
-    <plurals name="csv_export_success">
-        <item quantity="one">Exported %d transaction</item>
-        <item quantity="other">Exported %d transactions</item>
-    </plurals>
     <string name="csv_export_failed">Export failed: %1$s</string>
+    <string name="csv_export_type">Type</string>
+    <string name="csv_export_type_locked">At least one type</string>
+    <string name="csv_export_all_time">All time</string>
+    <string name="csv_export_all_categories">All categories</string>
+    <string name="csv_export_any_tag">Any tag</string>
+    <string name="csv_export_tags_all">Must have all</string>
+    <string name="csv_export_in_file">In the file</string>
+    <string name="csv_export_no_initial">without initial balances</string>
+    <string name="csv_export_remove">Remove %1$s</string>
+    <plurals name="csv_export_rows">
+        <item quantity="one">%d transaction</item>
+        <item quantity="other">%d transactions</item>
+    </plurals>
+    <plurals name="csv_export_button_count">
+        <item quantity="one">Export %d transaction</item>
+        <item quantity="other">Export %d transactions</item>
+    </plurals>
+    <plurals name="csv_export_saved">
+        <item quantity="one">Saved %1$d transaction · %2$s</item>
+        <item quantity="other">Saved %1$d transactions · %2$s</item>
+    </plurals>
     <string name="transactions_export_csv">Export as CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Add</string>
