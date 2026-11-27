@@ -1,7 +1,13 @@
 package com.yehor.finora.designsystem.chart
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.draw.drawBehind
+import com.yehor.finora.designsystem.theme.PillShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,9 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.semantics.Role
@@ -93,36 +96,45 @@ fun WaterfallChart(steps: List<WaterfallStep>, modifier: Modifier = Modifier) {
                             onClick = click,
                         )
                 }
+                .height(IntrinsicSize.Min)
                 .heightIn(min = 48.dp)
-                .padding(horizontal = 14.dp)
+                .padding(horizontal = 14.dp, vertical = 10.dp)
             Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     step.label,
-                    modifier = Modifier.width(96.dp).padding(vertical = 10.dp),
+                    modifier = Modifier.width(96.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = if (step.emphasized) FontWeight.SemiBold else null,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.CenterStart) {
-                    Canvas(Modifier.fillMaxWidth().height(12.dp)) {
-                        val p = progress.value
-                        val width = size.width
-                        val x0 = span.start * width
-                        val w = (span.end - span.start) * p * width
-                        if (w > 0f) {
-                            drawRoundRect(step.barColor, Offset(x0, 0f), Size(w, size.height), CornerRadius(size.height / 2f))
-                        }
-                    }
-                    layout.zero?.let { zero ->
-                        Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
-                            val x = zero * size.width
-                            drawLine(zeroColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
-                        }
+                // The zero line overshoots the row padding so it spans the full row height.
+                BoxWithConstraints(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .drawBehind {
+                            layout.zero?.let { zero ->
+                                val x = zero * size.width
+                                val overshoot = 10.dp.toPx()
+                                drawLine(zeroColor, Offset(x, -overshoot), Offset(x, size.height + overshoot), strokeWidth = 1.dp.toPx())
+                            }
+                        },
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    val barWidth = maxWidth * ((span.end - span.start) * progress.value)
+                    if (barWidth > 0.dp) {
+                        Box(
+                            Modifier
+                                .offset(x = maxWidth * span.start)
+                                .width(barWidth)
+                                .height(12.dp)
+                                .background(step.barColor, PillShape),
+                        )
                     }
                 }
-                Box(Modifier.widthIn(min = 72.dp).padding(vertical = 10.dp), contentAlignment = Alignment.CenterEnd) {
+                Box(Modifier.widthIn(min = 72.dp), contentAlignment = Alignment.CenterEnd) {
                     AmountText(step.amount, style = AmountStyle, color = step.amountColor, animate = false)
                 }
             }
