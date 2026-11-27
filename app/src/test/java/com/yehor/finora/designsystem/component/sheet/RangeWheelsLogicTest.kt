@@ -28,6 +28,11 @@ class RangeWheelsLogicTest {
 
     @Test fun yearsFromCurrentYearData() = assertEquals(listOf(2026), RangeWheelsLogic.years(today, LocalDate.of(2026, 1, 1)))
 
+    @Test fun growAddsOlderYearsAndKeepsExisting() =
+        assertEquals(listOf(2023, 2024, 2025, 2026), RangeWheelsLogic.grow(listOf(2025, 2026), listOf(2023, 2024, 2025, 2026)))
+
+    @Test fun growNeverDropsYears() = assertEquals(listOf(2024, 2025, 2026), RangeWheelsLogic.grow(listOf(2024, 2025, 2026), listOf(2026)))
+
     @Test fun yearsWithFutureOnlyDataAreCurrentYear() = assertEquals(listOf(2026), RangeWheelsLogic.years(today, LocalDate.of(2027, 3, 1)))
 
     private fun d(month: Int, day: Int) = LocalDate.of(2026, month, day)

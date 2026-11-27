@@ -29,6 +29,9 @@ object RangeWheelsLogic {
         return (start..today.year).toList()
     }
 
+    /** [current] widened with [wanted]: sorted, no duplicates, never loses a year. */
+    fun grow(current: List<Int>, wanted: List<Int>): List<Int> = (current + wanted).distinct().sorted()
+
     /** The months containing [days]. */
     fun toMonths(days: DateRangeResult.Days): DateRangeResult.Months =
         DateRangeResult.Months(YearMonth.from(days.start), YearMonth.from(days.end))

@@ -18,6 +18,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -103,6 +104,10 @@ internal fun RangeWheelsContent(
     }
     // Only grows, so the year wheels' indexes stay valid; takes in the years a calendar range brings.
     var years by rememberSaveable(stateSaver = YearsSaver) { mutableStateOf(wheelYears(today, earliest, startMonths)) }
+    // The first date can arrive after the sheet opened; widen the wheels then (never shrink).
+    LaunchedEffect(earliest) {
+        years = RangeWheelsLogic.grow(years, wheelYears(today, earliest, DateRangeResult.Months(fromMonth, toMonth)))
+    }
     val reduceMotion = rememberReduceMotion()
 
     fun toCalendar() {
@@ -114,7 +119,7 @@ internal fun RangeWheelsContent(
 
     fun toWheels() {
         val months = RangeWheelsLogic.toMonths(DateRangeResult.Days(range.start, range.end ?: range.start))
-        years = (years + wheelYears(today, earliest, months)).distinct().sorted()
+        years = RangeWheelsLogic.grow(years, wheelYears(today, earliest, months))
         fromMonth = months.from
         toMonth = months.to
         calendar = false
