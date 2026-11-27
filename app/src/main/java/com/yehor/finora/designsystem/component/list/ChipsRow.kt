@@ -44,9 +44,12 @@ internal fun chipsOverflow(count: Int, maxChips: Int): Pair<Int, Int> {
     return shown to (count - shown).coerceAtLeast(0)
 }
 
-/** The row's stateDescription: [emptyText] when there are no chips, else the labels joined with ", ". */
-internal fun chipsStateDescription(emptyText: String, labels: List<String>): String =
-    if (labels.isEmpty()) emptyText else labels.joinToString(", ")
+/**
+ * The row's stateDescription: the labels joined with ", ", or null with no chips (the visible empty text is read
+ * already, so repeating it as the state would make TalkBack say it twice).
+ */
+internal fun chipsStateDescription(labels: List<String>): String? =
+    labels.takeIf { it.isNotEmpty() }?.joinToString(", ")
 
 /**
  * Labelled filter row: [icon] disc, [title], then [emptyText] or the [chips] (at most [maxChips], the rest as a
@@ -69,7 +72,7 @@ fun ChipsRow(
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val (shown, overflow) = chipsOverflow(chips.size, maxChips)
-    val state = chipsStateDescription(emptyText, chips.map { it.label })
+    val state = chipsStateDescription(chips.map { it.label })
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -81,7 +84,7 @@ fun ChipsRow(
                 role = Role.Button,
                 onClick = { if (enabled) onClick() },
             )
-            .semantics { stateDescription = state }
+            .semantics { if (state != null) stateDescription = state }
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
