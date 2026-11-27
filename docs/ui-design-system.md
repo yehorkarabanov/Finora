@@ -174,7 +174,7 @@ Screen-level compositions that are reused inside one feature stay in that featur
 
 Motion is wanted; it is part of the Obsidian feel. All specs live in `FinoraMotion`; do not invent ad-hoc durations.
 
-- **Named specs** (all in `FinoraMotion`, generic ones are functions so one name serves any type): `press`, `settle()` (critically damped spring, page dots), `bouncy`, `sheet`, `editorEnter()` (380ms), `editorExit()` (300ms; also the scrim fade-in), `fade()` (250ms), `reducedFade()` (150ms, the reduce-motion stand-in for a slide), `keyWash()` (220ms), `grow()` (450ms, ranking and split bars), `drill()` (280ms) and `drillOut()` (140ms). Only `navigation/NavTransitions.kt` keeps its own specs; a test fails on any other `tween(` / `spring(` in `ui/`.
+- **Named specs** (all in `FinoraMotion`, generic ones are functions so one name serves any type): `press`, `settle()` (critically damped spring, page dots), `bouncy`, `sheet`, `editorEnter()` (380ms), `editorExit()` (300ms; also the scrim fade-in), `fade()` (250ms), `reducedFade()` (150ms, the reduce-motion stand-in for a slide), `keyWash()` (220ms), `grow()` (450ms, ranking, split and waterfall bars), `drill()` (280ms) and `drillOut()` (140ms). Only `navigation/NavTransitions.kt` keeps its own specs; a test fails on any other `tween(` / `spring(` in `ui/`.
 - **Press**: `Modifier.pressScale(interactionSource)` scales to 0.96 with `FinoraMotion.press`.
   Applied to `PrimaryButton`, `SecondaryButton`, `SoftButton`, `TextAction`, `RoundIconButton`,
   `FilterPill`, `SmallPill`, `RemovableChip`, `SegmentedPill` segments, `FinoraNavBar` items,
@@ -183,7 +183,7 @@ Motion is wanted; it is part of the Obsidian feel. All specs live in `FinoraMoti
   scale with their own circular wash.
 - **Sheets**: `FinoraSheet` uses M3's `ModalBottomSheet` motion (slide + scrim fade, drag to dismiss). `FinoraMotion.sheet` (decelerating, 350ms) is used only by the editor shelf, which drags down to the keypad.
 - **FAB**: extend/collapse on scroll, hide on fast fling, rotate + staggered speed dial (`FinoraMotion.bouncy`).
-- **Charts**: wave draws in left to right (`CHART_DRAW_MS` = 500) on first show and data change; bars (ranking, split, waterfall) growing from their edge use `FinoraMotion.grow()` (`GROW_MS` = 450), which is for a single bar changing length, while `CHART_DRAW_MS` is for a whole chart drawing in; paging slides; the scrub marker glides on a spring; the live point pulses.
+- **Charts**: wave draws in left to right (`CHART_DRAW_MS` = 500) on first show and data change; `CHART_DRAW_MS` is for a whole chart drawing in, while a single bar changing length uses `grow()` (above); paging slides; the scrub marker glides on a spring; the live point pulses.
 - **Numbers**: hero `AmountText` rolls on value change.
 - **Lists**: Statistics drill-down slides horizontally (an opened category shows a back pill, a `FilterPill` with `AppIcons.Previous` reading "All categories" or the parent's name, then a category header with its icon, name, share of the period and level total, then the rows, then a fold row "N more with no spending" that expands the empty subcategories in height; no breadcrumb); archived section and category tree expand in height; chevrons rotate with a spring; ranking, split and waterfall bars grow.
 - **Calendar**: `CalendarPicker` changes month with a horizontal slide (pager; arrows animate the page, snap under reduce motion); the month grid crossfades in and out (`FinoraMotion.fade()`, `reducedFade()` under reduce motion).
