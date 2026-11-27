@@ -3,10 +3,11 @@ package com.yehor.finora.designsystem.chart
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlin.math.roundToInt
 import com.yehor.finora.designsystem.theme.PillShape
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -110,7 +111,7 @@ fun WaterfallChart(steps: List<WaterfallStep>, modifier: Modifier = Modifier) {
                     overflow = TextOverflow.Ellipsis,
                 )
                 // The zero line overshoots the row padding so it spans the full row height.
-                BoxWithConstraints(
+                Box(
                     Modifier
                         .weight(1f)
                         .fillMaxHeight()
@@ -123,13 +124,16 @@ fun WaterfallChart(steps: List<WaterfallStep>, modifier: Modifier = Modifier) {
                         },
                     contentAlignment = Alignment.CenterStart,
                 ) {
-                    val barWidth = maxWidth * ((span.end - span.start) * progress.value)
-                    if (barWidth > 0.dp) {
+                    if (span.end > span.start) {
+                        // Plain layout modifier (no SubcomposeLayout) so the row supports IntrinsicSize.
                         Box(
                             Modifier
-                                .offset(x = maxWidth * span.start)
-                                .width(barWidth)
-                                .height(12.dp)
+                                .layout { measurable, constraints ->
+                                    val full = if (constraints.hasBoundedWidth) constraints.maxWidth else 0
+                                    val barWidth = (full * (span.end - span.start) * progress.value).roundToInt()
+                                    val placeable = measurable.measure(Constraints.fixed(barWidth, 12.dp.roundToPx()))
+                                    layout(full, placeable.height) { placeable.place((full * span.start).roundToInt(), 0) }
+                                }
                                 .background(step.barColor, PillShape),
                         )
                     }
