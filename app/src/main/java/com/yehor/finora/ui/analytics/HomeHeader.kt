@@ -89,6 +89,7 @@ internal fun HomeTopBar(modifier: Modifier = Modifier) {
 internal fun HomePeriodControls(
     period: HomePeriod,
     today: LocalDate,
+    earliest: LocalDate?,
     accounts: List<Account>,
     excludedAccountIds: Set<Long>,
     onMode: (HomeMode) -> Unit,
@@ -132,7 +133,7 @@ internal fun HomePeriodControls(
         RangeWheelsSheet(
             initial = DateRangeResult.Months(period.from, period.sheetTo(today)),
             today = today,
-            earliest = null,
+            earliest = earliest,
             quickOptions = listOf(
                 quick to {
                     showRange = false

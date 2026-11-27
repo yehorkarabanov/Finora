@@ -80,6 +80,7 @@ class DashboardExcludedAccountsTest {
         }
         val transactions = mockk<TransactionRepository> {
             every { observeRecent(capture(recentFilters), any()) } returns flowOf(emptyList())
+            every { observeFirstDate() } returns flowOf(null)
         }
         val recurring = mockk<RecurringRepository> {
             every { observeSchedules() } returns flowOf(emptyList())

@@ -66,6 +66,13 @@ class DashboardResetTest {
         )
     }
 
+    @Test
+    fun stateCarriesFirstDate() = runTest {
+        val vm = newViewModel()
+        vm.state.onEach { }.launchIn(backgroundScope)
+        assertEquals(LocalDate.of(2023, 4, 2), vm.state.first { !it.loading }.firstDate)
+    }
+
     private fun newViewModel(): DashboardViewModel {
         val clock = mockk<AnalyticsClock> {
             every { days() } returns flowOf(today)
@@ -83,7 +90,10 @@ class DashboardResetTest {
         val analytics = mockk<AnalyticsRepository> {
             every { observeByBucket(any(), any(), any()) } returns flowOf(emptyList())
         }
-        val transactions = mockk<TransactionRepository> { every { observeRecent(any(), any()) } returns flowOf(emptyList()) }
+        val transactions = mockk<TransactionRepository> {
+            every { observeRecent(any(), any()) } returns flowOf(emptyList())
+            every { observeFirstDate() } returns flowOf(LocalDate.of(2023, 4, 2))
+        }
         val recurring = mockk<RecurringRepository> {
             every { observeSchedules() } returns flowOf(emptyList())
             every { issues } returns MutableStateFlow(emptyMap())

@@ -66,6 +66,8 @@ data class DashboardUiState(
     val loading: Boolean = true,
     val hasAccounts: Boolean = false,
     val today: LocalDate? = null,
+    /** Date of the very first operation, or null with no data; the range wheels start at its year. */
+    val firstDate: LocalDate? = null,
     val display: Currency? = null,
     /** The period [chart] belongs to. */
     val homePeriod: HomePeriod? = null,
@@ -145,17 +147,18 @@ class DashboardViewModel @Inject constructor(
         _homePeriod.flatMapLatest { period -> chart(period).map { period to it } }
 
     val state: StateFlow<DashboardUiState> = combine(
-        env,
+        combine(env, transactions.observeFirstDate(), ::Pair),
         _excludedAccountIds,
         currentChart,
         recent,
         upcoming,
-    ) { env, excluded, (period, chart), recent, upcoming ->
+    ) { (env, firstDate), excluded, (period, chart), recent, upcoming ->
         val active = accountIds(env)
         DashboardUiState(
             loading = false,
             hasAccounts = env.accounts.isNotEmpty(),
             today = env.today,
+            firstDate = firstDate,
             display = env.display,
             homePeriod = period,
             chart = chart,

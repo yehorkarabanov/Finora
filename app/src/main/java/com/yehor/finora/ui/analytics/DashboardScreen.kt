@@ -132,6 +132,7 @@ fun DashboardContent(
                     HomePeriodControls(
                         period = period,
                         today = today,
+                        earliest = state.firstDate,
                         accounts = state.accounts,
                         excludedAccountIds = state.excludedAccountIds,
                         onMode = onMode,
