@@ -380,9 +380,9 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
         NavBarItem("Stats", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
     )
     val dial = listOf(
-        SpeedDialItem("Transfer", AppIcons.Transfer, {}, primary = false),
-        SpeedDialItem("Income", AppIcons.Add, {}, primary = false),
-        SpeedDialItem("Expense", AppIcons.Remove, {}, primary = true),
+        SpeedDialItem("Transfer", AppIcons.Transfer, {}),
+        SpeedDialItem("Income", AppIcons.Add, {}),
+        SpeedDialItem("Expense", AppIcons.Remove, {}),
     )
     var selected by remember { mutableStateOf(1) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {

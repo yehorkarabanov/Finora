@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
@@ -55,7 +54,7 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import kotlinx.coroutines.delay
 
-data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: () -> Unit, val primary: Boolean)
+data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 private const val STAGGER_MS = 50L
 
@@ -137,16 +136,9 @@ private fun Fab(mode: FabMode, open: Boolean, label: String, reduce: Boolean, on
         animationSpec = if (reduce) snap() else FinoraMotion.bouncy,
         label = "fabRotation",
     )
-    val container by animateColorAsState(
-        if (open) scheme.surfaceContainerHighest else scheme.primaryContainer,
-        animationSpec = if (reduce) snap() else spring(),
-        label = "fabBg",
-    )
-    val content by animateColorAsState(
-        if (open) scheme.onSurface else MaterialTheme.finance.onMint,
-        animationSpec = if (reduce) snap() else spring(),
-        label = "fabFg",
-    )
+    // Stays mint while open: the X is the selected, active control of the dial.
+    val container = scheme.primaryContainer
+    val content = MaterialTheme.finance.onMint
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
@@ -227,13 +219,13 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
         Box(
             modifier = Modifier
                 .size(46.dp)
-                .background(if (item.primary) scheme.primaryContainer else scheme.surfaceContainerHighest, CircleShape),
+                .background(scheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 item.icon,
                 contentDescription = null,
-                tint = if (item.primary) MaterialTheme.finance.onMint else scheme.onSurface,
+                tint = scheme.onSurface,
                 modifier = Modifier.size(20.dp),
             )
         }

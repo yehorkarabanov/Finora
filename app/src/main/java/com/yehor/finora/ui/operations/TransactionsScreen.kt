@@ -123,9 +123,9 @@ fun TransactionsScreen(
     val speedDial = remember(canTransfer, expenseLabel, incomeLabel, transferLabel) {
         // Listed top to bottom; the last item sits nearest the button.
         buildList {
-            if (canTransfer) add(SpeedDialItem(transferLabel, AppIcons.Transfer, { latestAddTransfer() }, primary = false))
-            add(SpeedDialItem(incomeLabel, AppIcons.Add, { latestAddIncome() }, primary = false))
-            add(SpeedDialItem(expenseLabel, AppIcons.Remove, { latestAddExpense() }, primary = true))
+            if (canTransfer) add(SpeedDialItem(transferLabel, AppIcons.Transfer, { latestAddTransfer() }))
+            add(SpeedDialItem(incomeLabel, AppIcons.Add, { latestAddIncome() }))
+            add(SpeedDialItem(expenseLabel, AppIcons.Remove, { latestAddExpense() }))
         }
     }
     BindShellFab(listState, speedDial, stringResource(R.string.transactions_add)) { latestAddExpense() }
