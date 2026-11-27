@@ -276,6 +276,10 @@ private fun FilterRows(
     fun chip(label: String, onRemove: () -> Unit, color: Color? = null) =
         RowChip(label, stringResource(R.string.csv_export_remove, label), onRemove, color)
 
+    // Before the lists load, a row whose ids have no match yet reads "Loading…", never "All …".
+    val loading = stringResource(R.string.csv_export_loading)
+    val pending = !state.listsLoaded
+
     val period = dateLabel(filter)
     ChipsRow(
         icon = AppIcons.Calendar,
@@ -291,9 +295,11 @@ private fun FilterRows(
     ChipsRow(
         icon = AppIcons.Account,
         title = stringResource(R.string.filter_accounts),
-        emptyText = stringResource(
-            if (noAccounts) R.string.filter_no_accounts_selected else R.string.filter_all_accounts_selected,
-        ),
+        emptyText = if (pending && !noAccounts && filter.accountIds.isNotEmpty()) {
+            loading
+        } else {
+            stringResource(if (noAccounts) R.string.filter_no_accounts_selected else R.string.filter_all_accounts_selected)
+        },
         chips = if (noAccounts) {
             emptyList()
         } else {
@@ -324,7 +330,7 @@ private fun FilterRows(
     ChipsRow(
         icon = AppIcons.Category,
         title = stringResource(R.string.filter_categories),
-        emptyText = stringResource(R.string.csv_export_all_categories),
+        emptyText = if (pending && filter.categoryIds.isNotEmpty()) loading else stringResource(R.string.csv_export_all_categories),
         chips = categoryChips,
         onClick = onOpenCategories,
         enabled = enabled,
@@ -338,7 +344,7 @@ private fun FilterRows(
     ChipsRow(
         icon = AppIcons.Tag,
         title = stringResource(R.string.filter_tags),
-        emptyText = stringResource(R.string.csv_export_any_tag),
+        emptyText = if (pending && filter.tagIds.isNotEmpty()) loading else stringResource(R.string.csv_export_any_tag),
         chips = tagChips,
         onClick = onOpenTags,
         supporting = if (filter.tagMode == TagMatchMode.ALL && filter.tagIds.isNotEmpty()) {
@@ -414,6 +420,7 @@ private fun previewState(
     accounts = previewAccounts,
     categories = previewCategories,
     tags = previewTags,
+    listsLoaded = true,
 )
 
 /** No filter, full filter, 0 matches, busy, success, error. */

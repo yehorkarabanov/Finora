@@ -13,6 +13,7 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterCodec
+import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.navigation.DataCsv
@@ -43,6 +44,11 @@ data class CsvExportUiState(
     val categories: List<Category> = emptyList(),
     val tags: List<Tag> = emptyList(),
     val tagUsage: Map<Long, Int> = emptyMap(),
+    /**
+     * False until accounts, categories and tags have first emitted. Until then a filter id with no match in the
+     * lists may just not be loaded yet, so the rows must not read "All …"; after it, [filter] holds only ids that exist.
+     */
+    val listsLoaded: Boolean = false,
 )
 
 @HiltViewModel(assistedFactory = CsvExportViewModel.Factory::class)
@@ -61,6 +67,9 @@ class CsvExportViewModel @AssistedInject constructor(
     private val _state = MutableStateFlow(CsvExportUiState(filter = initialFilter))
     val state: StateFlow<CsvExportUiState> = _state.asStateFlow()
 
+    // Declared before init: a later `= null` initializer would overwrite the job init launches.
+    private var summaryJob: Job? = null
+
     init {
         viewModelScope.launch {
             combine(
@@ -70,14 +79,27 @@ class CsvExportViewModel @AssistedInject constructor(
             ) { accs, cats, tags ->
                 Triple(accs.map { it.account }, cats, tags)
             }.collect { (accs, cats, tags) ->
+                // Drop ids of deleted (or never existing) accounts, categories and tags, so the rows and the
+                // summary describe the same export the file will contain.
+                var pruned: TransactionFilter? = null
                 _state.update {
+                    val filter = FilterScope.pruneMissing(
+                        filter = it.filter,
+                        existingAccountIds = accs.map { a -> a.id }.toSet(),
+                        existingCategoryIds = cats.map { c -> c.id }.toSet(),
+                        existingTagIds = tags.map { t -> t.tag.id }.toSet(),
+                    )
+                    pruned = filter.takeIf { f -> f != it.filter }
                     it.copy(
+                        filter = filter,
                         accounts = accs,
                         categories = cats,
                         tags = tags.map { t -> t.tag },
                         tagUsage = tags.associate { t -> t.tag.id to t.usageCount },
+                        listsLoaded = true,
                     )
                 }
+                pruned?.let { recalculateSummary(it) }
             }
         }
         recalculateSummary(initialFilter)
@@ -88,8 +110,6 @@ class CsvExportViewModel @AssistedInject constructor(
         _state.update { it.copy(filter = newFilter, exportResult = null, errorMessage = null) }
         recalculateSummary(newFilter)
     }
-
-    private var summaryJob: Job? = null
 
     private fun recalculateSummary(filter: TransactionFilter) {
         summaryJob?.cancel()

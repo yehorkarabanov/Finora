@@ -939,6 +939,7 @@
     <string name="csv_export_all_time">Всё время</string>
     <string name="csv_export_all_categories">Все категории</string>
     <string name="csv_export_any_tag">Любой тег</string>
+    <string name="csv_export_loading">Загрузка…</string>
     <string name="csv_export_tags_all">Нужны все</string>
     <string name="csv_export_in_file">В файле</string>
     <string name="csv_export_no_initial">без начальных балансов</string>

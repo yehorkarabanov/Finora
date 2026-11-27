@@ -922,6 +922,7 @@
     <string name="csv_export_all_time">All time</string>
     <string name="csv_export_all_categories">All categories</string>
     <string name="csv_export_any_tag">Any tag</string>
+    <string name="csv_export_loading">Loading…</string>
     <string name="csv_export_tags_all">Must have all</string>
     <string name="csv_export_in_file">In the file</string>
     <string name="csv_export_no_initial">without initial balances</string>
