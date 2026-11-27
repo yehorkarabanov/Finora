@@ -1,5 +1,16 @@
 package com.yehor.finora.ui.navigation
 
+import android.view.ViewConfiguration
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalContext
 import kotlin.math.abs
 
 /** Direction of a tab swipe: [PREVIOUS] moves left in bar order, [NEXT] moves right. */
@@ -42,4 +53,57 @@ internal fun swipeDecision(
 fun Tab.neighbour(direction: SwipeDirection): Tab? {
     val offset = if (direction == SwipeDirection.NEXT) 1 else -1
     return Tab.entries.getOrNull(ordinal + offset)
+}
+
+/**
+ * Calls [onNext] or [onPrevious] when a one-finger drag over this element ends as a tab swipe
+ * ([swipeDecision] against this element's width). Does nothing while [enabled] is false.
+ *
+ * Consumption contract: the swipe counts only if no child consumed any of its pointer changes.
+ * A child that handles a horizontal drag itself (a scrolling row, a pager, a title swipe) must
+ * consume its move changes, which the standard scroll and drag detectors do. A consumed down
+ * alone (a clickable child) does not block the swipe.
+ *
+ * Never consumes events itself and acts on release only; a second finger or a cancelled gesture
+ * does nothing.
+ */
+fun Modifier.tabSwipe(onPrevious: () -> Unit, onNext: () -> Unit, enabled: Boolean): Modifier = composed {
+    val context = LocalContext.current
+    val minFling = remember(context) {
+        ViewConfiguration.get(context).scaledMinimumFlingVelocity.toFloat()
+    }
+    val currentOnPrevious by rememberUpdatedState(onPrevious)
+    val currentOnNext by rememberUpdatedState(onNext)
+    pointerInput(enabled) {
+        if (!enabled) return@pointerInput
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            val tracker = VelocityTracker()
+            tracker.addPosition(down.uptimeMillis, down.position)
+            while (true) {
+                val event = awaitPointerEvent()
+                if (event.changes.count { it.pressed } > 1) return@awaitEachGesture
+                val change = event.changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+                if (event.changes.any { it.isConsumed }) return@awaitEachGesture
+                tracker.addPosition(change.uptimeMillis, change.position)
+                if (!change.pressed) {
+                    val drag = change.position - down.position
+                    when (
+                        swipeDecision(
+                            dx = drag.x,
+                            dy = drag.y,
+                            velocityX = tracker.calculateVelocity().x,
+                            width = size.width.toFloat(),
+                            minFlingVelocity = minFling,
+                        )
+                    ) {
+                        SwipeDirection.NEXT -> currentOnNext()
+                        SwipeDirection.PREVIOUS -> currentOnPrevious()
+                        null -> Unit
+                    }
+                    return@awaitEachGesture
+                }
+            }
+        }
+    }
 }
