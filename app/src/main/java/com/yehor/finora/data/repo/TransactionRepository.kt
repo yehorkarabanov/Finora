@@ -16,6 +16,7 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
+import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionEntryView
@@ -125,6 +126,16 @@ class TransactionRepository @Inject constructor(
         val tree = CategoryTree(categoryRepository.observeAll().first())
         val query = TransactionQuery.buildCount(filter, categoryClosure(filter, tree))
         return db.operationDao().count(query)
+    }
+
+    /** What a CSV export of [filter] would contain: row count, date span and currencies. */
+    suspend fun exportSummary(filter: TransactionFilter): ExportSummary {
+        val tree = CategoryTree(categoryRepository.observeAll().first())
+        val closure = categoryClosure(filter, tree)
+        val span = db.operationDao().exportSpan(TransactionQuery.buildExportSpan(filter, closure))
+        if (span.count == 0) return ExportSummary.EMPTY
+        val currencies = db.operationDao().exportCurrencies(TransactionQuery.buildExportCurrencies(filter, closure))
+        return ExportSummary(span.count, span.firstAt, span.lastAt, currencies)
     }
 
     /** [summarize] again whenever operations, ledger entries, tags or categories change. */

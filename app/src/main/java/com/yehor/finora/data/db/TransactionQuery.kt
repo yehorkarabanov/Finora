@@ -90,6 +90,39 @@ object TransactionQuery {
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
+    /** Count and date bounds of the operations an export of [filter] would contain. */
+    fun buildExportSpan(
+        filter: TransactionFilter,
+        categoryClosure: Set<Long>,
+    ): SimpleSQLiteQuery {
+        val args = mutableListOf<Any>()
+        val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
+        val whereSql = if (whereClauses.isNotEmpty()) {
+            "WHERE " + whereClauses.joinToString(" AND ")
+        } else {
+            ""
+        }
+        val sql = "SELECT COUNT(*) AS count, MIN(o.occurred_at) AS firstAt, MAX(o.occurred_at) AS lastAt FROM operation o $whereSql"
+        return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
+    /** Currencies of every ledger entry of the operations an export of [filter] would contain. */
+    fun buildExportCurrencies(
+        filter: TransactionFilter,
+        categoryClosure: Set<Long>,
+    ): SimpleSQLiteQuery {
+        val args = mutableListOf<Any>()
+        val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
+        val whereSql = if (whereClauses.isNotEmpty()) {
+            "WHERE " + whereClauses.joinToString(" AND ")
+        } else {
+            ""
+        }
+        val sql = "SELECT DISTINCT le.currency_code FROM ledger_entry le " +
+            "WHERE le.operation_id IN (SELECT o.id FROM operation o $whereSql) ORDER BY le.currency_code"
+        return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
     internal fun buildWhereClauses(
         filter: TransactionFilter,
         categoryClosure: Set<Long>,

@@ -111,4 +111,24 @@ class TransactionQueryTest {
         val query = TransactionQuery.build(filter, TransactionSort.DATE_DESC, emptySet())
         assertTrue(query.sql.contains("ABS(e.amount_minor) >= ?"))
     }
+
+    @Test
+    fun exportSpanSelectsCountAndBounds() {
+        val query = TransactionQuery.buildExportSpan(TransactionFilter(), emptySet())
+        assertTrue(query.sql.contains("COUNT(*)"))
+        assertTrue(query.sql.contains("MIN(o.occurred_at)"))
+        assertTrue(query.sql.contains("MAX(o.occurred_at)"))
+        assertTrue(query.sql.contains("o.type != 'OPENING_BALANCE'"))
+    }
+
+    @Test
+    fun exportCurrenciesUsesSameFilter() {
+        val query = TransactionQuery.buildExportCurrencies(
+            TransactionFilter(types = setOf(OperationType.EXPENSE)),
+            emptySet(),
+        )
+        assertTrue(query.sql.contains("SELECT DISTINCT le.currency_code"))
+        assertTrue(query.sql.contains("o.type IN (?)"))
+        assertEquals("EXPENSE", query.argAt(0))
+    }
 }
