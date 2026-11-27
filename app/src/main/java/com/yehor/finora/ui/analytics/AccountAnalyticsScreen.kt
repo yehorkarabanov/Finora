@@ -6,7 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -20,7 +20,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -202,7 +204,9 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
     val press = remember { MutableInteractionSource() }
     Column(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
-        Row(
+        // A flow row: when the amount and the badge do not fit side by side, the badge wraps below
+        // instead of being squeezed off screen.
+        FlowRow(
             Modifier
                 .heightIn(min = 48.dp)
                 .pressScale(press)
@@ -213,17 +217,23 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                     onClickLabel = stringResource(R.string.action_show_transactions),
                     onClick = { onShowAll(loaded.filter) },
                 ),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (figures == null) {
                 BalanceText(loaded.detail.balance, large = true)
             } else {
                 val end = figures.balanceAtEnd
+                val endText = end.format()
+                // An amount wider than the whole row steps down a size rather than being clipped.
+                var shrink by remember(endText) { mutableStateOf(false) }
+                val heroStyle = HeroStyle
                 AmountText(
-                    end.format(),
-                    style = HeroStyle,
+                    endText,
+                    style = if (shrink) heroStyle.copy(fontSize = heroStyle.fontSize * 0.75f, lineHeight = heroStyle.lineHeight * 0.75f) else heroStyle,
                     color = if (end.amountMinor < 0) finance.negative else scheme.onSurface,
+                    onTextLayout = { if (it.hasVisualOverflow) shrink = true },
                 )
                 figures.netChange?.let { net ->
                     when {
@@ -382,6 +392,24 @@ private object AccountSample {
         balance = 30_000,
     )
 
+    /** A long negative end balance with a positive net change: the badge has to wrap on a 360dp phone. */
+    val largeNegative = loaded(
+        state = PeriodState.preset(PeriodKind.MONTH),
+        status = AccountStatus.ACTIVE,
+        opening = OpeningBalance(1, money(500_000), 1_735_862_400_000L),
+        figures = AccountFigures(
+            currency = uah,
+            balanceAtStart = money(-25_554_110),
+            balanceAtEnd = money(-24_310_055),
+            income = money(1_844_055),
+            expense = money(600_000),
+            transfersIn = money(0),
+            transfersOut = money(0),
+            initialBalanceInPeriod = money(0),
+        ),
+        balance = -24_310_055,
+    )
+
     val unavailable = loaded(
         state = PeriodState.preset(PeriodKind.MONTH),
         status = AccountStatus.ACTIVE,
@@ -419,6 +447,14 @@ private fun AccountAnalyticsArchivedPreview() = AccountAnalyticsPreview(dark = f
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
 private fun AccountAnalyticsArchivedDarkPreview() = AccountAnalyticsPreview(dark = true, AccountSample.archivedNegative)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 1000)
+@Composable
+private fun AccountAnalyticsLargeNegativePreview() = AccountAnalyticsPreview(dark = false, AccountSample.largeNegative)
+
+@Preview(showBackground = true, widthDp = 360, heightDp = 1000, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountAnalyticsLargeNegativeDarkPreview() = AccountAnalyticsPreview(dark = true, AccountSample.largeNegative)
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
