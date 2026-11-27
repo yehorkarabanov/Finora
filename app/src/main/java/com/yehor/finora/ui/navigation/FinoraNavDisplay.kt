@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
@@ -51,13 +52,16 @@ fun FinoraNavDisplay(
             )
         }
     }
+    val reduceMotion = rememberReduceMotion()
+    val transitionSpec = remember(navigator, reduceMotion) { NavTransitions.transitionSpec({ navigator.tabSlide }, reduceMotion) }
+    val popTransitionSpec = remember(navigator, reduceMotion) { NavTransitions.popTransitionSpec({ navigator.tabSlide }, reduceMotion) }
     NavDisplay(
         entries = navigator.visibleEntries().flatMap { (tab, _) -> decorated.getValue(tab) },
         modifier = modifier,
         // An overlay strategy, so it goes first.
         sceneStrategies = listOf(DialogSceneStrategy()),
-        transitionSpec = NavTransitions.transitionSpec,
-        popTransitionSpec = NavTransitions.popTransitionSpec,
+        transitionSpec = transitionSpec,
+        popTransitionSpec = popTransitionSpec,
         predictivePopTransitionSpec = NavTransitions.predictivePopTransitionSpec,
         onBack = navigator::goBack,
     )
