@@ -49,6 +49,8 @@ sealed interface AccountAnalyticsUiState {
         val recent: List<TransactionItem>,
         /** The account and the period, for "Show all". */
         val filter: TransactionFilter,
+        /** The account's first entry, opening balance included; null when it has none. */
+        val firstDate: LocalDate?,
     ) : AccountAnalyticsUiState
 }
 
@@ -92,11 +94,16 @@ class AccountAnalyticsViewModel @AssistedInject constructor(
             .catch { e -> if (e is MoneyOverflowException) emit(null) else throw e }
         val series: Flow<List<BalancePoint>> = analytics.observeBalanceSeries(accountId, buckets)
             .catch { e -> if (e is MoneyOverflowException) emit(emptyList()) else throw e }
-        return combine(figures, series, transactions.observeRecent(filter, ACCOUNT_RECENT)) { f, s, recent ->
+        return combine(
+            figures,
+            series,
+            transactions.observeRecent(filter, ACCOUNT_RECENT),
+            transactions.observeAccountFirstDate(accountId),
+        ) { f, s, recent, firstDate ->
             // A period that runs past today (this month, this year) has buckets that haven't started;
             // their balance is only a repeat of today's, so the list and the line stop at today.
             val elapsed = s.filter { !it.bucket.fromDate.isAfter(env.today) }
-            AccountAnalyticsUiState.Loaded(env, detail, f, elapsed, unit, recent, filter)
+            AccountAnalyticsUiState.Loaded(env, detail, f, elapsed, unit, recent, filter, firstDate)
         }
     }
 

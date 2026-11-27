@@ -137,6 +137,7 @@ private fun AccountAnalyticsContent(
                 period = env.period,
                 onSelect = onSelectPeriod,
                 onCustom = onCustomPeriod,
+                earliest = loaded.firstDate,
                 modifier = Modifier.fillMaxWidth(),
                 arrows = true,
                 canShiftForward = env.canShiftForward,
@@ -355,7 +356,7 @@ private object AccountSample {
             BalancePoint(b, money((from + (to - from) * t).toLong() + if (i == elapsed.lastIndex) 0L else wobble))
         }
         val filter = TransactionFilter(accountIds = setOf(1L), from = period.from, toExclusive = period.toExclusive)
-        return AccountAnalyticsUiState.Loaded(env, detail, figures, series, unit, emptyList(), filter)
+        return AccountAnalyticsUiState.Loaded(env, detail, figures, series, unit, emptyList(), filter, null)
     }
 
     val normal = loaded(

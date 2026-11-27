@@ -186,6 +186,7 @@ fun PeriodSelector(
     period: ResolvedPeriod,
     onSelect: (PeriodKind) -> Unit,
     onCustom: (LocalDate, LocalDate) -> Unit,
+    earliest: LocalDate?,
     modifier: Modifier = Modifier,
     arrows: Boolean = false,
     canShiftForward: Boolean = false,
@@ -267,7 +268,7 @@ fun PeriodSelector(
         RangeWheelsSheet(
             initial = periodRangeInitial(state, period, today),
             today = today,
-            earliest = null,
+            earliest = earliest,
             quickOptions = emptyList(),
             onConfirm = { result ->
                 showPicker = false
