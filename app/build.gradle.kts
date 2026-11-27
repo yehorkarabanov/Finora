@@ -7,10 +7,11 @@ plugins {
     alias(libs.plugins.room)
 }
 
-// Latest git tag without the "v" (e.g. v1.1.0 -> 1.1.0), used when CI does not pass
-// -PversionName. Falls back to "0.0.0-dev" when there is no tag or no git.
+// The tag the current commit is built on, without the "v" (e.g. v1.1.0 -> 1.1.0), used when
+// CI does not pass -PversionName. Any commit that is not exactly on a v* tag (or no git) is a
+// dev build: "0.0.0-dev".
 val gitTagVersion: String = providers.exec {
-    commandLine("git", "describe", "--tags", "--abbrev=0", "--match", "v*")
+    commandLine("git", "describe", "--tags", "--exact-match", "--match", "v*", "HEAD")
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().removePrefix("v") }.orNull
     ?.takeIf { it.isNotEmpty() } ?: "0.0.0-dev"
@@ -28,7 +29,7 @@ android {
         minSdk = 33
         targetSdk = 37
         // CI passes -PversionCode=<run number> -PversionName=<tag without v> (release.yml).
-        // Local builds take versionName from the latest git tag.
+        // Other builds take versionName from the tag HEAD is on, else 0.0.0-dev.
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
         versionName = (findProperty("versionName") as String?) ?: gitTagVersion
 
