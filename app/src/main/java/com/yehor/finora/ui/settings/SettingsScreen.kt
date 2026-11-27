@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.settings
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +16,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,6 +30,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.designsystem.component.input.SegmentedPill
@@ -44,9 +43,9 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
-import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -62,11 +61,9 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    val version = remember(context) { settingsAppVersion(context) }
     SettingsContent(
         state = state,
-        appVersion = version,
+        appVersion = BuildConfig.VERSION_NAME,
         onBack = onBack,
         onOpenData = onOpenData,
         onThemeSelected = viewModel::onThemeSelected,
@@ -74,14 +71,6 @@ fun SettingsScreen(
         onLanguageSelected = viewModel::onLanguageSelected,
     )
 }
-
-@Suppress("DEPRECATION")
-private fun settingsAppVersion(context: Context): String =
-    try {
-        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
-    } catch (_: Exception) {
-        ""
-    }
 
 @Composable
 internal fun SettingsContent(
@@ -104,7 +93,12 @@ internal fun SettingsContent(
             Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
+                .padding(
+                    start = FinoraSpacing.screen,
+                    end = FinoraSpacing.screen,
+                    top = 4.dp,
+                    bottom = shellBottomPadding + 24.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SettingsSection(R.string.settings_section_appearance) {

@@ -3,8 +3,8 @@ package com.yehor.finora.ui.data
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yehor.finora.BuildConfig
 import com.yehor.finora.data.dataio.BackupException
-import com.yehor.finora.data.dataio.BackupExportResult
 import com.yehor.finora.data.repo.BackupRepository
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.dataio.ImportFailure
@@ -44,7 +44,7 @@ sealed interface RestoreState {
 
 data class DataUiState(
     val summary: DataSummary? = null,
-    val appVersion: String = "1.0",
+    val appVersion: String = BuildConfig.VERSION_NAME,
     val isBusy: Boolean = false,
     val exportState: ExportState = ExportState.Idle,
     val restoreState: RestoreState = RestoreState.Idle,

@@ -7,6 +7,14 @@ plugins {
     alias(libs.plugins.room)
 }
 
+// Latest git tag without the "v" (e.g. v1.1.0 -> 1.1.0), used when CI does not pass
+// -PversionName. Falls back to "0.0.0-dev" when there is no tag or no git.
+val gitTagVersion: String = providers.exec {
+    commandLine("git", "describe", "--tags", "--abbrev=0", "--match", "v*")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { it.trim().removePrefix("v") }.orNull
+    ?.takeIf { it.isNotEmpty() } ?: "0.0.0-dev"
+
 android {
     namespace = "com.yehor.finora"
     compileSdk {
@@ -20,8 +28,9 @@ android {
         minSdk = 33
         targetSdk = 37
         // CI passes -PversionCode=<run number> -PversionName=<tag without v> (release.yml).
+        // Local builds take versionName from the latest git tag.
         versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
-        versionName = (findProperty("versionName") as String?) ?: "1.0"
+        versionName = (findProperty("versionName") as String?) ?: gitTagVersion
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -66,6 +75,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
     sourceSets {
         // Production schema JSON files, needed by MigrationTestHelper. The scratch migration
