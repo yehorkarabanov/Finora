@@ -12,6 +12,7 @@ import com.yehor.finora.domain.dataio.CsvFormat
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionFilter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -39,11 +40,8 @@ class CsvExporter(
     ): CsvExportResult = withContext(Dispatchers.IO) {
         val categories = categoryRepository.observeAll().first()
         val categoryTree = CategoryTree(categories)
-        val categoryClosure: Set<Long> = if (filter.categoryIds.isNotEmpty()) {
-            filter.categoryIds.flatMap { setOf(it) + categoryTree.descendantIds(it) }.toSet()
-        } else {
-            emptySet()
-        }
+        // Same closure as the export summary and the Transactions list, so "direct only" holds.
+        val categoryClosure: Set<Long> = FilterScope.categoryClosure(filter, categoryTree)
 
         // Load account map
         val accountNames = mutableMapOf<Long, String>()
