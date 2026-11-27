@@ -107,6 +107,8 @@ data class StatisticsUiState(
     val content: StatsContent? = null,
     /** The previous period of the same kind, for the Compare label. */
     val previousPeriod: ResolvedPeriod? = null,
+    /** The earliest operation date overall; the range wheels start at its year. */
+    val firstDate: LocalDate? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -203,8 +205,11 @@ class StatisticsViewModel @AssistedInject constructor(
         .onEach { latestEnv = it }
         .shareIn(viewModelScope, TabSharing, replay = 1)
 
-    val state: StateFlow<StatisticsUiState> = combine(env, _controls) { env, controls -> env to controls }
-        .flatMapLatest { (env, controls) -> content(env, controls) }
+    val state: StateFlow<StatisticsUiState> = combine(
+        combine(env, _controls) { env, controls -> env to controls }
+            .flatMapLatest { (env, controls) -> content(env, controls) },
+        transactions.observeFirstDate(),
+    ) { s, d -> s.copy(firstDate = d) }
         .stateIn(viewModelScope, TabSharing, StatisticsUiState())
 
     private val preview = MutableStateFlow<TrendPreview?>(null)

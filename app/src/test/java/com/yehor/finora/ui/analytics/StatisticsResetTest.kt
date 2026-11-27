@@ -90,7 +90,7 @@ class StatisticsResetTest {
             SavedStateHandle(),
             environment,
             analytics,
-            mockk<TransactionRepository>(relaxed = true),
+            mockk<TransactionRepository>(relaxed = true) { every { observeFirstDate() } returns flowOf(null) },
         )
     }
 

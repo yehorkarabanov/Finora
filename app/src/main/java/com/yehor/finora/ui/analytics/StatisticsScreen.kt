@@ -87,6 +87,7 @@ private fun StatisticsBody(
                     state = env.periodState,
                     period = env.period,
                     today = env.today,
+                    earliest = state.firstDate,
                     canShiftForward = env.canShiftForward,
                     onSelect = vm::selectPeriod,
                     onShift = vm::shiftPeriod,

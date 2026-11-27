@@ -129,6 +129,7 @@ internal fun StatsPeriodBlock(
     state: PeriodState,
     period: ResolvedPeriod,
     today: LocalDate,
+    earliest: LocalDate?,
     canShiftForward: Boolean,
     onSelect: (PeriodKind) -> Unit,
     onShift: (Int) -> Unit,
@@ -198,7 +199,7 @@ internal fun StatsPeriodBlock(
         RangeWheelsSheet(
             initial = periodRangeInitial(state, period, today),
             today = today,
-            earliest = null,
+            earliest = earliest,
             quickOptions = listOf(
                 todayText to {
                     showRange = false

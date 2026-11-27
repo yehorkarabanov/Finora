@@ -45,7 +45,7 @@ class StatisticsViewModelPeriodTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun newViewModel(route: StatisticsPreset): StatisticsViewModel {
+    private fun newViewModel(route: StatisticsPreset, firstDate: LocalDate? = null): StatisticsViewModel {
         val clock = mockk<AnalyticsClock> {
             every { days() } returns flowOf(today)
             every { now() } returns 0L
@@ -66,11 +66,18 @@ class StatisticsViewModelPeriodTest {
             every { observeByBucket(any(), any(), any()) } returns flowOf(emptyList())
         }
         val environment = AnalyticsEnvironment(clock, accounts, categories, tags, rates, settings)
-        return StatisticsViewModel(route, SavedStateHandle(), environment, analytics, mockk<TransactionRepository>(relaxed = true))
+        return StatisticsViewModel(route, SavedStateHandle(), environment, analytics, mockk<TransactionRepository>(relaxed = true) { every { observeFirstDate() } returns flowOf(firstDate) })
     }
 
     private suspend fun StatisticsViewModel.periodState(): PeriodState? =
         state.first { it.env != null }.env?.periodState
+
+    @Test
+    fun stateCarriesFirstDate() = runTest {
+        val vm = newViewModel(StatisticsPreset(StatsTab.EXPENSES), firstDate = LocalDate.of(2021, 7, 9))
+        vm.state.onEach { }.launchIn(backgroundScope)
+        assertEquals(LocalDate.of(2021, 7, 9), vm.state.first { it.env != null }.firstDate)
+    }
 
     @Test
     fun changingOneViewModelsPeriodLeavesTheOtherUntouched() = runTest {

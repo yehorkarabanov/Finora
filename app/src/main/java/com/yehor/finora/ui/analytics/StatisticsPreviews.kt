@@ -84,6 +84,7 @@ private fun StatisticsPreview(dark: Boolean, state: PeriodState) {
                 state = state,
                 period = period,
                 today = today,
+                earliest = null,
                 canShiftForward = false,
                 onSelect = {},
                 onShift = {},

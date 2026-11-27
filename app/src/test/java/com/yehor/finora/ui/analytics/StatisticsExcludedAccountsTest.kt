@@ -83,7 +83,7 @@ class StatisticsExcludedAccountsTest {
             savedState,
             AnalyticsEnvironment(clock, accounts, categories, tags, rates, settings),
             analytics,
-            mockk<TransactionRepository>(relaxed = true),
+            mockk<TransactionRepository>(relaxed = true) { every { observeFirstDate() } returns flowOf(null) },
         )
     }
 
