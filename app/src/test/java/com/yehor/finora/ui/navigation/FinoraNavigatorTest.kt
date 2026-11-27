@@ -3,7 +3,9 @@ package com.yehor.finora.ui.navigation
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FinoraNavigatorTest {
@@ -164,5 +166,107 @@ class FinoraNavigatorTest {
             listOf(Tab.DASHBOARD to listOf(DashboardRoute, Settings)),
             navigator.visibleEntries(),
         )
+    }
+
+    @Test
+    fun `swipeTab next moves right and records the slide`() {
+        assertTrue(navigator.swipeTab(SwipeDirection.NEXT))
+
+        assertEquals(Tab.TRANSACTIONS, navigator.currentTab)
+        assertEquals(SwipeDirection.NEXT, navigator.tabSlide)
+    }
+
+    @Test
+    fun `swipeTab previous moves left`() {
+        navigator.selectTab(Tab.ACCOUNTS)
+
+        assertTrue(navigator.swipeTab(SwipeDirection.PREVIOUS))
+
+        assertEquals(Tab.TRANSACTIONS, navigator.currentTab)
+        assertEquals(SwipeDirection.PREVIOUS, navigator.tabSlide)
+    }
+
+    @Test
+    fun `swipeTab past the ends does nothing`() {
+        assertFalse(navigator.swipeTab(SwipeDirection.PREVIOUS))
+        assertEquals(Tab.DASHBOARD, navigator.currentTab)
+        assertNull(navigator.tabSlide)
+
+        navigator.selectTab(Tab.STATISTICS)
+
+        assertFalse(navigator.swipeTab(SwipeDirection.NEXT))
+        assertEquals(Tab.STATISTICS, navigator.currentTab)
+        assertNull(navigator.tabSlide)
+    }
+
+    @Test
+    fun `swipeTab keeps the target tab's history`() {
+        navigator.selectTab(Tab.ACCOUNTS)
+        navigator.navigate(AccountDetail(5))
+        navigator.selectTab(Tab.TRANSACTIONS)
+
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        assertEquals(AccountDetail(5), navigator.currentRoute)
+    }
+
+    @Test
+    fun `selectTab clears the tab slide`() {
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        navigator.selectTab(Tab.ACCOUNTS)
+
+        assertNull(navigator.tabSlide)
+    }
+
+    @Test
+    fun `navigate clears the tab slide`() {
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        navigator.navigate(Categories)
+
+        assertNull(navigator.tabSlide)
+    }
+
+    @Test
+    fun `goBack clears the tab slide`() {
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        navigator.goBack()
+
+        assertNull(navigator.tabSlide)
+    }
+
+    @Test
+    fun `replaceTop clears the tab slide`() {
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        navigator.replaceTop(Categories)
+
+        assertNull(navigator.tabSlide)
+    }
+
+    @Test
+    fun `reselect clears the tab slide`() {
+        navigator.swipeTab(SwipeDirection.NEXT)
+
+        navigator.reselect(Tab.TRANSACTIONS)
+
+        assertNull(navigator.tabSlide)
+    }
+
+    @Test
+    fun `isAtTabRoot only on the root of the current tab`() {
+        assertTrue(navigator.isAtTabRoot)
+
+        navigator.navigate(Categories)
+        assertFalse(navigator.isAtTabRoot)
+
+        navigator.selectTab(Tab.TRANSACTIONS)
+        navigator.navigate(TransactionsPreset.forAccount(1))
+        assertFalse(navigator.isAtTabRoot)
+
+        navigator.navigate(TransactionEdit(3))
+        assertFalse(navigator.isAtTabRoot)
     }
 }
