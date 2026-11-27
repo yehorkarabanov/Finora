@@ -25,6 +25,10 @@ object FinoraMotion {
     val sheet: TweenSpec<Float> = TweenSpec(durationMillis = 350, easing = FastOutSlowInEasing)
     val bouncy: SpringSpec<Float> = spring(0.6f, 400f)
     const val CHART_DRAW_MS = 500
+    const val GROW_MS = 450
+
+    /** Bars (ranking, split, waterfall) growing from their start edge. */
+    fun grow(): TweenSpec<Float> = TweenSpec(durationMillis = GROW_MS, easing = FastOutSlowInEasing)
 
     /** Editor slide-in (shelf and overlay). */
     fun <T> editorEnter(): FiniteAnimationSpec<T> = tween(380)

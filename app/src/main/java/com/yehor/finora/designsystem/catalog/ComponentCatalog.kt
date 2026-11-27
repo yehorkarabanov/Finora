@@ -31,6 +31,9 @@ import com.yehor.finora.designsystem.chart.DonutChart
 import com.yehor.finora.designsystem.chart.DonutSlice
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.TrendBars
+import com.yehor.finora.designsystem.chart.WaterfallChart
+import com.yehor.finora.designsystem.chart.WaterfallKind
+import com.yehor.finora.designsystem.chart.WaterfallStep
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
@@ -224,6 +227,26 @@ private fun ChartsSection(modifier: Modifier = Modifier) {
         )
         Text("Balance line", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         BalanceLine(values = runningNet, color = finance.income, description = "Balance over time")
+        ChartCaption("WaterfallChart")
+        WaterfallChart(
+            listOf(
+                WaterfallStep("Start", "218,70", 21870L, WaterfallKind.TOTAL, scheme.surfaceContainerHighest, scheme.onSurface),
+                WaterfallStep("Income", "+184,00", 18400L, WaterfallKind.DELTA, finance.income, finance.income),
+                WaterfallStep("Transfers in", "+20,00", 2000L, WaterfallKind.DELTA, scheme.outline, scheme.onSurfaceVariant),
+                WaterfallStep("Expenses", "-149,59", -14959L, WaterfallKind.DELTA, finance.expense, finance.expense),
+                WaterfallStep("Transfers out", "-30,00", -3000L, WaterfallKind.DELTA, scheme.outlineVariant, scheme.onSurfaceVariant),
+                WaterfallStep("End", "243,11", 24311L, WaterfallKind.TOTAL, scheme.primary, scheme.onSurface, emphasized = true, onClick = {}),
+            ),
+        )
+        ChartCaption("WaterfallChart, crossing zero")
+        WaterfallChart(
+            listOf(
+                WaterfallStep("Start", "-5,00", -500L, WaterfallKind.TOTAL, scheme.surfaceContainerHighest, finance.negative),
+                WaterfallStep("Income", "+10,00", 1000L, WaterfallKind.DELTA, finance.income, finance.income),
+                WaterfallStep("Expenses", "-2,00", -200L, WaterfallKind.DELTA, finance.expense, finance.expense),
+                WaterfallStep("End", "3,00", 300L, WaterfallKind.TOTAL, scheme.primary, scheme.onSurface, emphasized = true),
+            ),
+        )
     }
 }
 
