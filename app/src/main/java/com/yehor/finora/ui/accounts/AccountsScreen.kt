@@ -87,6 +87,7 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import java.math.BigDecimal
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @StringRes
 fun AccountType.labelRes(): Int = when (this) {
@@ -165,7 +166,7 @@ fun AccountsContent(
         }
         if (isEmpty) {
             Column(
-                Modifier.fillMaxSize().padding(horizontal = FinoraSpacing.screen, vertical = 18.dp),
+                Modifier.fillMaxSize().padding(horizontal = FinoraSpacing.screen, vertical = 18.dp).padding(bottom = shellBottomPadding),
                 verticalArrangement = Arrangement.Center,
             ) {
                 AccountsEmptyState(
@@ -180,7 +181,7 @@ fun AccountsContent(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 8.dp + ShellFabClearance),
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance),
             ) {
                 state.valuation?.let { valuation ->
                     item(key = "header") { AccountsTotalHeader(state, valuation) }

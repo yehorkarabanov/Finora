@@ -64,6 +64,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.seconds
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun TransactionsScreen(
@@ -169,7 +170,7 @@ fun TransactionsScreen(
         FinoraSnackbarHost(
             snackbarHostState, Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = ShellFabClearance))
+                .padding(bottom = shellBottomPadding + ShellFabClearance))
     }
 
     if (categorySheetOpen) {
@@ -260,7 +261,12 @@ internal fun TransactionsContent(
         val isEmpty = source.count == 0
         when {
             isEmpty && isLoading -> Box(Modifier.fillMaxSize())
-            isEmpty -> TransactionsEmptyState(filtered = state.filter.isActive, onClearFilters = onClearFilters, onAdd = onAdd)
+            isEmpty -> TransactionsEmptyState(
+                filtered = state.filter.isActive,
+                onClearFilters = onClearFilters,
+                onAdd = onAdd,
+                modifier = Modifier.padding(bottom = shellBottomPadding),
+            )
             else -> TransactionsList(state, source, listState, onOpenTransaction)
         }
     }

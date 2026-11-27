@@ -74,6 +74,7 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.PickerRow
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 private val TabOrder = listOf(CategoryType.EXPENSE, CategoryType.INCOME, CategoryType.TRANSFER)
 
@@ -165,7 +166,7 @@ internal fun CategoriesContent(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item(key = "tabs") {

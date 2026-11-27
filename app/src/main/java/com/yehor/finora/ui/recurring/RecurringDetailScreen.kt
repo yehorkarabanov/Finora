@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.heightIn
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -128,7 +129,7 @@ fun RecurringDetailScreen(
         val displayState = schedule.displayState()
 
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.screen, vertical = 8.dp),
+            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.screen, vertical = 8.dp).padding(bottom = shellBottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }

@@ -82,6 +82,7 @@ import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.common.ColorPicker
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun TagsScreen(
@@ -146,7 +147,7 @@ internal fun TagsContent(
                 icon = AppIcons.Tag,
                 title = stringResource(R.string.tags_empty_title),
                 body = stringResource(R.string.tags_empty_body),
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.padding(padding).padding(bottom = shellBottomPadding),
                 actionLabel = stringResource(R.string.tags_add),
                 onAction = onAdd,
             )
@@ -193,7 +194,7 @@ private fun TagsList(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
     ) {
         if (showSearch) {
             item(key = "search") {

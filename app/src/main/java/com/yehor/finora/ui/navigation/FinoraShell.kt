@@ -4,13 +4,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -40,7 +40,6 @@ import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FabScroll
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
-import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.ui.navigation.entries.accountsEntries
 import com.yehor.finora.ui.navigation.entries.dashboardEntries
 import com.yehor.finora.ui.navigation.entries.moreEntries
@@ -101,15 +100,15 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
         Box(Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)) {
-            // Content clears the floating bar (and the system nav inset) while it is visible.
-            val contentModifier = if (showBottomBar) {
-                Modifier
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(bottom = ShellContentBottomPaddingDp.dp)
-            } else {
-                Modifier
+            // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
+            // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here
+            // (it is part of that padding), so a screen's Scaffold doesn't add it a second time.
+            val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val shellBottom = if (showBottomBar) navInset + ShellContentBottomPaddingDp.dp else 0.dp
+            val contentModifier = if (showBottomBar) Modifier.consumeWindowInsets(WindowInsets.navigationBars) else Modifier
+            CompositionLocalProvider(LocalShellBottomPadding provides shellBottom) {
+                FinoraNavDisplay(navigator, entries, contentModifier)
             }
-            FinoraNavDisplay(navigator, entries, contentModifier)
 
             if (showBottomBar) {
                 BottomFade(Modifier.align(Alignment.BottomCenter))
@@ -164,7 +163,10 @@ private fun finoraEntries(
         moreEntries(navigator)
     }
 
-/** Fade from the page background so scrolling content dissolves behind the floating bar. */
+/**
+ * A light scrim under the floating bar: content scrolling behind it dims a little, so the bar's edge
+ * stays readable over a busy row, while the page stays visible around the pill.
+ */
 @Composable
 private fun BottomFade(modifier: Modifier = Modifier) {
     val background = MaterialTheme.colorScheme.background
@@ -172,10 +174,13 @@ private fun BottomFade(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(110.dp + inset)
-            .grainyBackground(Brush.verticalGradient(listOf(Color.Transparent, background))),
+            .height(96.dp + inset)
+            .background(Brush.verticalGradient(listOf(Color.Transparent, background.copy(alpha = BottomFadeAlpha)))),
     )
 }
+
+/** Strength of [BottomFade] at the screen edge. */
+private const val BottomFadeAlpha = 0.6f
 
 /** Renders the FAB registered by the current screen; owns the speed-dial expanded state and scroll-driven mode. */
 @Composable

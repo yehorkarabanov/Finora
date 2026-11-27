@@ -52,6 +52,7 @@ import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 private const val MINUS = "−"
 
@@ -124,7 +125,7 @@ internal fun TransactionsList(
     // Keyed on the source's identity: TransactionsScreen builds a new RowSource on every recomposition (an in-place edit
     // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
     val sections = remember(source) { buildSections(source) }
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = 8.dp + ShellFabClearance)) {
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance)) {
         if (state.filter.isActive && state.summary.isNotEmpty()) {
             item(key = "summary", contentType = "summary") {
                 SummaryCard(state, Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 8.dp))

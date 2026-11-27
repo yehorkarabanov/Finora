@@ -53,6 +53,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.settings.AppLanguage
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun SettingsScreen(
@@ -103,7 +104,7 @@ internal fun SettingsContent(
             Modifier
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
+                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SettingsSection(R.string.settings_section_appearance) {

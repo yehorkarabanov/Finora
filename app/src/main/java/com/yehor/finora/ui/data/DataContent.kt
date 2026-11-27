@@ -49,6 +49,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 internal fun DataContent(
@@ -61,7 +62,7 @@ internal fun DataContent(
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { FinoraSnackbarHost(snackbarHostState) },
+        snackbarHost = { FinoraSnackbarHost(snackbarHostState, Modifier.padding(bottom = shellBottomPadding)) },
         topBar = { TopBar(stringResource(R.string.data_title), onBack) },
     ) { padding ->
         Column(
@@ -69,7 +70,7 @@ internal fun DataContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
+                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             DataSummaryCard(state.summary, state.appVersion)

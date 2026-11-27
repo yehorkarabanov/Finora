@@ -54,6 +54,7 @@ import com.yehor.finora.ui.operations.FilterSection
 import com.yehor.finora.ui.operations.TransactionFilterSheet
 import com.yehor.finora.ui.operations.dateLabel
 import java.time.ZoneId
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun CsvExportScreen(
@@ -100,7 +101,7 @@ internal fun CsvExportContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
+                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SectionHeader(stringResource(R.string.csv_export_filter_section), Modifier.semantics { heading() })

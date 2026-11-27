@@ -44,6 +44,7 @@ import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.designsystem.chart.BalanceLine
 import java.time.format.DateTimeFormatter
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun AccountAnalyticsScreen(
@@ -84,7 +85,8 @@ private fun AccountAnalyticsContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FinoraSpacing.screen, vertical = 12.dp),
+                .padding(horizontal = FinoraSpacing.screen, vertical = 12.dp)
+                .padding(bottom = shellBottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {

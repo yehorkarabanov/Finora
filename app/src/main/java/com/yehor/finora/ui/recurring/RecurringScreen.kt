@@ -66,6 +66,7 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.time.LocalDate
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun RecurringScreen(
@@ -100,7 +101,7 @@ fun RecurringContent(
                 icon = AppIcons.Recurring,
                 title = stringResource(R.string.recurring_empty_title),
                 body = stringResource(R.string.recurring_empty_body),
-                modifier = Modifier.padding(padding),
+                modifier = Modifier.padding(padding).padding(bottom = shellBottomPadding),
                 actionLabel = stringResource(R.string.recurring_empty_cta),
                 onAction = onAdd,
             )
@@ -116,7 +117,7 @@ fun RecurringContent(
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 8.dp + ShellFabClearance),
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (blocked > 0) {

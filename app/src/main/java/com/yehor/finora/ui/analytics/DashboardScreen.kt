@@ -60,6 +60,7 @@ import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.recurring.formatScheduleDate
 import kotlinx.coroutines.flow.SharedFlow
 import java.time.YearMonth
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 /** Where Home can send the user. */
 data class DashboardActions(
@@ -103,7 +104,7 @@ fun DashboardContent(
     onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
 ) {
-    // No FAB on Home (quick actions instead); the shell already keeps content clear of the floating bar.
+    // No FAB on Home (quick actions instead); the list keeps its last row clear of the floating bar.
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         val period = state.homePeriod
         val today = state.today
@@ -123,7 +124,7 @@ fun DashboardContent(
                     .fillMaxSize()
                     .padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 16.dp),
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 item(key = "top") { HomeTopBar() }

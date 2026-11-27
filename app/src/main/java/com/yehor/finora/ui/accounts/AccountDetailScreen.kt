@@ -78,6 +78,7 @@ import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DateFormat
 import java.util.Date
+import com.yehor.finora.ui.navigation.shellBottomPadding
 
 internal fun formatDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
@@ -128,7 +129,7 @@ private fun AccountDetailLoading(onBack: () -> Unit) {
             TopBar(stringResource(R.string.account_detail_title), onBack)
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().padding(padding).padding(bottom = shellBottomPadding), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
     }
@@ -209,7 +210,7 @@ internal fun AccountDetailContent(
                 }
             }
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.screen, vertical = 12.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.screen, vertical = 12.dp).padding(bottom = shellBottomPadding),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 AccountHeaderCard(detail, archived, state.trend)
