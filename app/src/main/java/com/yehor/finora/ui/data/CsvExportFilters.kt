@@ -36,11 +36,15 @@ fun TransactionFilter.removeAccount(id: Long): TransactionFilter {
     return copy(accountIds = accountIds - id)
 }
 
-fun TransactionFilter.removeCategory(id: Long): TransactionFilter =
-    copy(
-        categoryIds = categoryIds - id,
+/** Removing the last category also clears [TransactionFilter.categoryExact], which means nothing without one. */
+fun TransactionFilter.removeCategory(id: Long): TransactionFilter {
+    val next = categoryIds - id
+    return copy(
+        categoryIds = next,
         exactCategoryIds = exactCategoryIds - id,
+        categoryExact = categoryExact && next.isNotEmpty(),
     )
+}
 
 fun TransactionFilter.removeUncategorized(): TransactionFilter =
     copy(includeUncategorized = false)

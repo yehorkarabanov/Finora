@@ -83,6 +83,19 @@ class CsvExportFiltersTest {
     }
 
     @Test
+    fun removeLastCategoryClearsDirectOnly() {
+        val filter = TransactionFilter(categoryIds = setOf(1L), categoryExact = true).removeCategory(1L)
+        assertFalse(filter.categoryExact)
+        assertFalse(filter.isActive)
+    }
+
+    @Test
+    fun removeCategoryKeepsDirectOnlyWhileOthersRemain() {
+        val filter = TransactionFilter(categoryIds = setOf(1L, 2L), categoryExact = true).removeCategory(1L)
+        assertTrue(filter.categoryExact)
+    }
+
+    @Test
     fun removeUncategorizedTurnsFlagOff() {
         assertFalse(TransactionFilter(includeUncategorized = true).removeUncategorized().includeUncategorized)
     }
