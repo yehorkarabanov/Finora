@@ -11,6 +11,7 @@ import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
@@ -32,13 +33,14 @@ import java.time.ZoneId
 
 data class CsvExportUiState(
     val filter: TransactionFilter = TransactionFilter(),
-    val matchingCount: Int = 0,
+    val summary: ExportSummary = ExportSummary.EMPTY,
     val isBusy: Boolean = false,
     val exportResult: CsvExportResult? = null,
     val errorMessage: String? = null,
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
     val tags: List<Tag> = emptyList(),
+    val tagUsage: Map<Long, Int> = emptyMap(),
 )
 
 @HiltViewModel(assistedFactory = CsvExportViewModel.Factory::class)
@@ -62,7 +64,7 @@ class CsvExportViewModel @AssistedInject constructor(
             combine(
                 accountRepository.observeAll(),
                 categoryRepository.observeAll(),
-                tagRepository.observeAll(),
+                tagRepository.observeAllWithUsage(),
             ) { accs, cats, tags ->
                 Triple(accs.map { it.account }, cats, tags)
             }.collect { (accs, cats, tags) ->
@@ -70,27 +72,29 @@ class CsvExportViewModel @AssistedInject constructor(
                     it.copy(
                         accounts = accs,
                         categories = cats,
-                        tags = tags,
+                        tags = tags.map { t -> t.tag },
+                        tagUsage = tags.associate { t -> t.tag.id to t.usageCount },
                     )
                 }
             }
         }
-        recalculateCount(initialFilter)
+        recalculateSummary(initialFilter)
     }
 
     fun onFilterChange(newFilter: TransactionFilter) {
+        if (_state.value.isBusy) return
         _state.update { it.copy(filter = newFilter, exportResult = null, errorMessage = null) }
-        recalculateCount(newFilter)
+        recalculateSummary(newFilter)
     }
 
-    private fun recalculateCount(filter: TransactionFilter) {
+    private fun recalculateSummary(filter: TransactionFilter) {
         viewModelScope.launch {
-            val count = try {
-                transactionRepository.count(filter)
+            val summary = try {
+                transactionRepository.exportSummary(filter)
             } catch (_: Exception) {
-                0
+                ExportSummary.EMPTY
             }
-            _state.update { it.copy(matchingCount = count) }
+            _state.update { it.copy(summary = summary) }
         }
     }
 

@@ -49,6 +49,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.operations.FilterSection
 import com.yehor.finora.ui.operations.TransactionFilterSheet
@@ -170,8 +171,8 @@ internal fun CsvExportContent(
             }
 
             Text(
-                if (state.matchingCount > 0) {
-                    pluralStringResource(R.plurals.csv_export_count_preview, state.matchingCount, state.matchingCount)
+                if (state.summary.count > 0) {
+                    pluralStringResource(R.plurals.csv_export_count_preview, state.summary.count, state.summary.count)
                 } else {
                     stringResource(R.string.csv_export_count_zero)
                 },
@@ -186,7 +187,7 @@ internal fun CsvExportContent(
             PrimaryButton(
                 text = stringResource(R.string.csv_export_button),
                 onClick = onExport,
-                enabled = !state.isBusy && state.matchingCount > 0,
+                enabled = !state.isBusy && state.summary.count > 0,
             )
 
             if (state.isBusy) {
@@ -245,7 +246,7 @@ private fun CsvPreviewBody(dark: Boolean) {
         CsvExportContent(
             state = CsvExportUiState(
                 filter = TransactionFilter(types = setOf(OperationType.EXPENSE), includeUncategorized = true),
-                matchingCount = 42,
+                summary = ExportSummary(42, null, null, emptyList()),
                 exportResult = CsvExportResult("finora-2026-11-11.csv", 42),
             ),
             zone = ZoneId.of("UTC"),
