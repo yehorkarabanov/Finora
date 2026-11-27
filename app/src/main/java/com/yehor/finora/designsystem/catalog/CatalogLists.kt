@@ -20,6 +20,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.ActionTile
+import com.yehor.finora.designsystem.component.list.ChipsRow
+import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -76,6 +78,25 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             ActionTile(AppIcons.Receipt, "Categories", {}, Modifier.weight(1f))
             ActionTile(AppIcons.Income, "Income", {}, Modifier.weight(1f))
             ActionTile(AppIcons.Account, "Accounts", {}, Modifier.weight(1f))
+        }
+        Text("Chips rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        val tints = listOf(scheme.primary, MaterialTheme.finance.income, MaterialTheme.finance.expense)
+        GroupedCard {
+            ChipsRow(AppIcons.Tag, "Tags", "Any tag", emptyList(), onClick = {})
+            FinoraDivider(start = 62.dp, end = 14.dp)
+            ChipsRow(
+                AppIcons.Account, "Accounts", "All accounts",
+                listOf("Monobank", "Cash").map { RowChip(it, "Remove", {}) },
+                onClick = {},
+            )
+            FinoraDivider(start = 62.dp, end = 14.dp)
+            ChipsRow(
+                AppIcons.Tag, "Tags", "Any tag",
+                List(8) { RowChip("Tag ${it + 1}", "Remove", {}, tints[it % tints.size]) },
+                onClick = {},
+                supporting = "Must have all",
+                maxChips = 6,
+            )
         }
         Text("Switch rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         var compare by remember { mutableStateOf(true) }

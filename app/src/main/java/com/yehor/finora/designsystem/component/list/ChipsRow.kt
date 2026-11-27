@@ -1,0 +1,121 @@
+package com.yehor.finora.designsystem.component.list
+
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.input.RemovableChip
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.pressScale
+
+/** One removable value shown in a [ChipsRow]; [color] null is the neutral chip. */
+data class RowChip(
+    val label: String,
+    val removeLabel: String,
+    val onRemove: () -> Unit,
+    val color: Color? = null,
+)
+
+/** How many chips to draw and how many go into the "+N" badge. */
+internal fun chipsOverflow(count: Int, maxChips: Int): Pair<Int, Int> {
+    val shown = count.coerceAtMost(maxChips).coerceAtLeast(0)
+    return shown to (count - shown).coerceAtLeast(0)
+}
+
+/** The row's stateDescription: [emptyText] when there are no chips, else the labels joined with ", ". */
+internal fun chipsStateDescription(emptyText: String, labels: List<String>): String =
+    if (labels.isEmpty()) emptyText else labels.joinToString(", ")
+
+/**
+ * Labelled filter row: [icon] disc, [title], then [emptyText] or the [chips] (at most [maxChips], the rest as a
+ * "+N" badge) and an optional [supporting] line, with a trailing chevron. Tapping the row calls [onClick]; each chip
+ * removes itself. [enabled] = false ignores row and chip taps without dimming.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ChipsRow(
+    icon: ImageVector,
+    title: String,
+    emptyText: String,
+    chips: List<RowChip>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    maxChips: Int = 6,
+    enabled: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val interaction = remember { MutableInteractionSource() }
+    val (shown, overflow) = chipsOverflow(chips.size, maxChips)
+    val state = chipsStateDescription(emptyText, chips.map { it.label })
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .pressScale(interaction)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClick = { if (enabled) onClick() },
+            )
+            .semantics { stateDescription = state }
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoundIcon(icon, tint = scheme.onSurfaceVariant, size = 36.dp, container = scheme.surfaceContainerHighest)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+            )
+            if (chips.isEmpty()) {
+                Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            } else {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    chips.take(shown).forEach { chip ->
+                        RemovableChip(
+                            label = chip.label,
+                            onRemove = { if (enabled) chip.onRemove() },
+                            removeLabel = chip.removeLabel,
+                            color = chip.color,
+                        )
+                    }
+                    if (overflow > 0) FinoraBadge("+$overflow")
+                }
+            }
+            if (supporting != null) {
+                Text(supporting, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            }
+        }
+        Icon(AppIcons.Next, contentDescription = null, tint = scheme.onSurfaceVariant)
+    }
+}
