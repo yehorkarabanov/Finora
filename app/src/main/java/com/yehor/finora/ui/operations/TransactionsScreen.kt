@@ -204,6 +204,7 @@ fun TransactionsScreen(
             accounts = state.accounts,
             categories = state.categories,
             tags = state.tags,
+            earliest = state.firstDate,
             onApply = viewModel::onFilterChange,
             onDismiss = { sectionSheet = null },
             sections = setOf(section),
@@ -212,6 +213,7 @@ fun TransactionsScreen(
     if (dateSheetOpen) {
         DateFilterSheet(
             filter = state.filter,
+            earliest = state.firstDate,
             onApply = { from, to -> viewModel.onFilterChange(state.filter.copy(from = from, toExclusive = to)) },
             onDismiss = { dateSheetOpen = false },
         )

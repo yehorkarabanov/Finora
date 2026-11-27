@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.ZoneId
 
 data class CsvExportUiState(
@@ -49,6 +50,8 @@ data class CsvExportUiState(
      * lists may just not be loaded yet, so the rows must not read "All …"; after it, [filter] holds only ids that exist.
      */
     val listsLoaded: Boolean = false,
+    /** Date of the first transaction, the earliest year the date filter wheels offer. Null without data. */
+    val firstDate: LocalDate? = null,
 )
 
 @HiltViewModel(assistedFactory = CsvExportViewModel.Factory::class)
@@ -101,6 +104,9 @@ class CsvExportViewModel @AssistedInject constructor(
                 }
                 pruned?.let { recalculateSummary(it) }
             }
+        }
+        viewModelScope.launch {
+            transactionRepository.observeFirstDate().collect { d -> _state.update { it.copy(firstDate = d) } }
         }
         recalculateSummary(initialFilter)
     }

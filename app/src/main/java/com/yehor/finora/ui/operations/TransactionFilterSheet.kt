@@ -109,6 +109,7 @@ fun TransactionFilterSheet(
     accounts: List<Account>,
     categories: List<Category>,
     tags: List<Tag>,
+    earliest: LocalDate?,
     onApply: (TransactionFilter) -> Unit,
     onDismiss: () -> Unit,
     sections: Set<FilterSection> = FilterSection.entries.toSet(),
@@ -305,6 +306,7 @@ fun TransactionFilterSheet(
     if (showDateSheet) {
         DateFilterSheet(
             filter = current,
+            earliest = earliest,
             onApply = { from, toExclusive -> current = current.copy(from = from, toExclusive = toExclusive) },
             onDismiss = { showDateSheet = false },
         )

@@ -52,6 +52,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 import java.time.ZoneId
 
 /** A row of the history list: a day header or a transaction. */
@@ -80,6 +81,8 @@ data class TransactionsUiState(
     val tags: List<Tag> = emptyList(),
     /** Tag id to the number of transactions that carry it. */
     val tagUsage: Map<Long, Int> = emptyMap(),
+    /** Date of the first transaction, the earliest year the date filter wheels offer. Null without data. */
+    val firstDate: LocalDate? = null,
 )
 
 /** The list controls before a re-tap reset. [searchText] is the field as typed, which may be ahead of [filter]. */
@@ -158,8 +161,8 @@ class TransactionsViewModel @AssistedInject constructor(
     }
 
     val state: StateFlow<TransactionsUiState> = combine(
-        normalized, summaryWithConversion, accounts, categories, tagsWithUsage,
-    ) { n, s, a, c, tu ->
+        normalized, combine(summaryWithConversion, transactionRepository.observeFirstDate(), ::Pair), accounts, categories, tagsWithUsage,
+    ) { n, (s, firstDate), a, c, tu ->
         TransactionsUiState(
             filter = n.filter,
             sort = n.sort,
@@ -170,6 +173,7 @@ class TransactionsViewModel @AssistedInject constructor(
             categories = c,
             tags = tu.map { it.tag },
             tagUsage = tu.associate { it.tag.id to it.usageCount },
+            firstDate = firstDate,
         )
     }.stateIn(viewModelScope, TabSharing, TransactionsUiState(filter = initialFilter))
 

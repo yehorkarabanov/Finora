@@ -27,7 +27,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -37,6 +39,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class CsvExportViewModelTest {
@@ -51,6 +54,7 @@ class CsvExportViewModelTest {
         filter: TransactionFilter = TransactionFilter(),
         accountList: Flow<List<AccountWithBalance>> = flowOf(emptyList()),
     ): CsvExportViewModel {
+        every { transactions.observeFirstDate() } returns flowOf(LocalDate.of(2020, 1, 15))
         val accounts = mockk<AccountRepository> { every { observeAll() } returns accountList }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAllWithUsage() } returns flowOf(emptyList()) }
@@ -89,6 +93,12 @@ class CsvExportViewModelTest {
         accountList.tryEmit(listOf(account(1L)))
         assertTrue(vm.state.value.listsLoaded)
         assertEquals(limited, vm.state.value.filter)
+    }
+
+    @Test fun stateCarriesFirstDate() = runTest {
+        coEvery { transactions.exportSummary(any()) } returns ExportSummary.EMPTY
+        val vm = newViewModel()
+        assertEquals(LocalDate.of(2020, 1, 15), vm.state.first { it.firstDate != null }.firstDate)
     }
 
     @Test fun summaryFollowsFilter() {

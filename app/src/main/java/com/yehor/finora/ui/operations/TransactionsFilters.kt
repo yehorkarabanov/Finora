@@ -355,6 +355,7 @@ internal fun filterRange(result: DateRangeResult): Pair<Long, Long> = when (resu
 @Composable
 internal fun DateFilterSheet(
     filter: TransactionFilter,
+    earliest: LocalDate?,
     onApply: (from: Long?, toExclusive: Long?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -396,7 +397,7 @@ internal fun DateFilterSheet(
         RangeWheelsSheet(
             initial = customRangeInitial(filter.from?.let { dateOf(it) }, filter.toExclusive?.let { dateOf(it - 1) }, today),
             today = today,
-            earliest = null,
+            earliest = earliest,
             quickOptions = emptyList(),
             onConfirm = { result ->
                 val (from, to) = filterRange(result)

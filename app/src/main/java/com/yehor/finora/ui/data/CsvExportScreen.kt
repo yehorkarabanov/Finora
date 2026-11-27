@@ -227,6 +227,7 @@ internal fun CsvExportContent(
     if (dateSheetOpen) {
         DateFilterSheet(
             filter = filter,
+            earliest = state.firstDate,
             onApply = { from, to -> onFilterChange(filter.copy(from = from, toExclusive = to)) },
             onDismiss = { dateSheetOpen = false },
         )

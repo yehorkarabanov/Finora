@@ -138,6 +138,7 @@ private fun StatisticsBody(
             accounts = env.allAccounts,
             categories = env.categories,
             tags = env.tags,
+            earliest = state.firstDate,
             onApply = { filter ->
                 filterSheet = false
                 vm.applyTagSheet(filter, env.period)
