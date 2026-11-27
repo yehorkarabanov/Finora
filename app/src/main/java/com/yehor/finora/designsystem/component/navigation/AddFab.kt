@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -38,6 +37,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -100,7 +100,11 @@ fun AddFab(
                     .fillMaxSize()
                     .graphicsLayer { alpha = scrim.value }
                     .background(Color.Black.copy(alpha = 0.55f))
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onToggle),
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onToggle
+                    ),
             )
         }
 
@@ -150,10 +154,22 @@ private fun Fab(mode: FabMode, open: Boolean, label: String, reduce: Boolean, on
                 scaleX = 1f - 0.6f * coerced
                 scaleY = 1f - 0.6f * coerced
             }
-            .shadow(if (open) 0.dp else 8.dp, PillShape, spotColor = MaterialTheme.finance.accentGlow)
+            .shadow(
+                if (open) 0.dp else 8.dp,
+                PillShape,
+                spotColor = MaterialTheme.finance.accentGlow
+            )
             .heightIn(min = AddFabHeightDp.dp)
-            .background(container, PillShape)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, enabled = mode != FabMode.HIDDEN, onClick = onClick)
+            // shadow() stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
+            .clip(PillShape)
+            .background(container)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                enabled = mode != FabMode.HIDDEN,
+                onClick = onClick
+            )
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -161,7 +177,9 @@ private fun Fab(mode: FabMode, open: Boolean, label: String, reduce: Boolean, on
             AppIcons.Add,
             contentDescription = if (mode == FabMode.EXTENDED) null else label,
             tint = content,
-            modifier = Modifier.size(24.dp).graphicsLayer { rotationZ = rotation.value },
+            modifier = Modifier
+                .size(24.dp)
+                .graphicsLayer { rotationZ = rotation.value },
         )
         AnimatedVisibility(
             visible = mode == FabMode.EXTENDED,
@@ -204,7 +222,12 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
                 scaleX = 0.8f + 0.2f * progress
                 scaleY = 0.8f + 0.2f * progress
             }
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
