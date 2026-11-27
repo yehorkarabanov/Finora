@@ -32,6 +32,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,6 +46,17 @@ class TransactionRepository @Inject constructor(
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
 ) {
+
+    /** Date of the earliest operation (opening balances included), or null when there is no data. */
+    fun observeFirstDate(): Flow<LocalDate?> =
+        db.operationDao().observeEarliestOccurredAt().map(::millisToDate).distinctUntilChanged()
+
+    /** Date of the earliest entry of [accountId] (opening balance included), or null when it has none. */
+    fun observeAccountFirstDate(accountId: Long): Flow<LocalDate?> =
+        db.ledgerEntryDao().observeEarliestOccurredAt(accountId).map(::millisToDate).distinctUntilChanged()
+
+    private fun millisToDate(millis: Long?): LocalDate? =
+        millis?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDate() }
 
     /** Account definitions without balances, so a balance change does not rebuild the lists. */
     private fun observeAccounts(): Flow<List<Account>> =

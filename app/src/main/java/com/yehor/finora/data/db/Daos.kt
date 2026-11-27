@@ -188,6 +188,10 @@ interface TagDao {
 
 @Dao
 interface OperationDao {
+    /** Earliest operation timestamp (opening balances included), or null when there are none. */
+    @Query("SELECT MIN(occurred_at) FROM operation")
+    fun observeEarliestOccurredAt(): Flow<Long?>
+
     @Insert
     suspend fun insert(operation: OperationEntity): Long
 
@@ -277,6 +281,10 @@ interface OperationDao {
 
 @Dao
 interface LedgerEntryDao {
+    /** Earliest entry timestamp of one account (opening balance included), or null when it has none. */
+    @Query("SELECT MIN(occurred_at) FROM ledger_entry WHERE account_id = :accountId")
+    fun observeEarliestOccurredAt(accountId: Long): Flow<Long?>
+
     @Insert
     suspend fun insert(entry: LedgerEntryEntity): Long
 
