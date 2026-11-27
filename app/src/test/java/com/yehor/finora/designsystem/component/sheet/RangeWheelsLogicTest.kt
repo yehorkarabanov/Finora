@@ -22,9 +22,13 @@ class RangeWheelsLogicTest {
     @Test fun futureEnd() =
         assertEquals(RangeValidity.InFuture, RangeWheelsLogic.validate(YearMonth.of(2026, 10), YearMonth.of(2026, 12), today))
 
-    @Test fun yearsWithoutDataDefaultToFiveBack() = assertEquals((2022..2026).toList(), RangeWheelsLogic.years(today, null))
+    @Test fun yearsWithoutDataAreCurrentYearOnly() = assertEquals(listOf(2026), RangeWheelsLogic.years(today, null))
 
     @Test fun yearsStartAtEarliestData() = assertEquals((2024..2026).toList(), RangeWheelsLogic.years(today, LocalDate.of(2024, 5, 1)))
+
+    @Test fun yearsFromCurrentYearData() = assertEquals(listOf(2026), RangeWheelsLogic.years(today, LocalDate.of(2026, 1, 1)))
+
+    @Test fun yearsWithFutureOnlyDataAreCurrentYear() = assertEquals(listOf(2026), RangeWheelsLogic.years(today, LocalDate.of(2027, 3, 1)))
 
     private fun d(month: Int, day: Int) = LocalDate.of(2026, month, day)
 
