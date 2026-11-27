@@ -46,7 +46,6 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.ui.common.AccountChecklist
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -65,11 +64,13 @@ import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.ui.common.AccountChecklist
 import java.time.LocalDate
 import java.time.YearMonth
 
 /**
- * "Statistics" and the ☰ button that opens the account filter and Compare switch. [onBack] adds the
+ * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its
+ * 48dp room empty). [onBack] adds the
  * back button of a preset sub-screen before the title.
  */
 @Composable
@@ -90,7 +91,12 @@ internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
         )
-        if (onOptions != null) RoundIconButton(AppIcons.Filter, stringResource(R.string.stats_options), onOptions)
+        // Without options an empty 48dp box keeps the row as tall as with the button, so tabs do not shift.
+        if (onOptions != null) {
+            RoundIconButton(AppIcons.Filter, stringResource(R.string.stats_options), onOptions)
+        } else {
+            Spacer(Modifier.size(48.dp))
+        }
     }
 }
 

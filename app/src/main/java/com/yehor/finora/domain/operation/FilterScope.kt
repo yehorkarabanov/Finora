@@ -89,8 +89,14 @@ object FilterScope {
     ): TransactionFilter {
         val categoryIds = filter.categoryIds.filter { it in existingCategoryIds }.toSet()
         val exactCategoryIds = filter.exactCategoryIds.filter { it in categoryIds }.toSet()
+        // "No account" is an explicit choice (every account deselected), not a missing id to drop.
+        val accountIds = if (filter.accountIds == TransactionFilter.NO_ACCOUNT) {
+            filter.accountIds
+        } else {
+            filter.accountIds.filter { it in existingAccountIds }.toSet()
+        }
         return filter.copy(
-            accountIds = filter.accountIds.filter { it in existingAccountIds }.toSet(),
+            accountIds = accountIds,
             categoryIds = categoryIds,
             exactCategoryIds = exactCategoryIds,
             // "Direct only" means nothing without a category.

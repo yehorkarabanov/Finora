@@ -10,35 +10,33 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.AccountPeriodRow
 import com.yehor.finora.domain.analytics.BucketPlan
 import com.yehor.finora.domain.analytics.BucketUnit
-import com.yehor.finora.domain.analytics.Period
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.CurrencyScope
 import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.Period
 import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
-import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.analytics.Reports
+import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.analytics.ScopeConverter
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.TagMatchMode
+import com.yehor.finora.ui.analytics.StatisticsViewModel.Companion.PREVIEW_THROTTLE_MS
 import com.yehor.finora.ui.common.AccountSelection
 import com.yehor.finora.ui.navigation.KeyedFactory
 import com.yehor.finora.ui.navigation.ResettableTab
+import com.yehor.finora.ui.navigation.StatisticsPreset
 import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
-import com.yehor.finora.ui.navigation.StatisticsPreset
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.transform
-import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,7 +44,10 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transform
 import kotlinx.coroutines.flow.update
 import java.time.LocalDate
 import java.time.YearMonth
@@ -537,9 +538,8 @@ class StatisticsViewModel @AssistedInject constructor(
     private fun accounts(env: AnalyticsEnv, controls: StatsControls): Flow<Pair<StatsContent, Collection<Cell>>> =
         analytics.observeAccountsOverview(env.period).map { rows ->
             val byId = rows.associateBy { it.accountId }
-            val excluded = AccountSelection.normalize(controls.excludedAccountIds, env.allAccounts.map { it.id })
-            val filteredAccounts = env.accounts.filter { AccountSelection.isIncluded(it.account.id, excluded) }
-            val views = filteredAccounts
+            // The Accounts tab has no account filter button, so it always lists every account.
+            val views = env.accounts
                 .map { it.account }
                 .sortedWith(compareBy({ it.status }, { it.name.lowercase() }))
                 .mapNotNull { account -> byId[account.id]?.let { AccountPeriodView(account, it) } }

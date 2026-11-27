@@ -36,6 +36,11 @@ data class TransactionFilter(
             toExclusive != null ||
             amount != null ||
             text.isNotBlank()
+
+    companion object {
+        /** `accountIds` that match no row (ids start at 1): every account was deselected. */
+        val NO_ACCOUNT: Set<Long> = setOf(-1L)
+    }
 }
 
 enum class TransactionSort { DATE_DESC, DATE_ASC, AMOUNT_DESC, AMOUNT_ASC }

@@ -141,4 +141,11 @@ class FilterScopeTest {
         val globalExact = TransactionFilter(categoryIds = setOf(1, 3), categoryExact = true)
         assertEquals(setOf(1L, 3L), FilterScope.categoryClosure(globalExact, tree))
     }
+
+    @Test
+    fun pruneMissingKeepsNoAccount() {
+        val filter = TransactionFilter(accountIds = TransactionFilter.NO_ACCOUNT)
+        val pruned = FilterScope.pruneMissing(filter, setOf(1), emptySet(), emptySet())
+        assertEquals(TransactionFilter.NO_ACCOUNT, pruned.accountIds)
+    }
 }

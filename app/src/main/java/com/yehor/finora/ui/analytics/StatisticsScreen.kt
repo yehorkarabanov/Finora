@@ -8,9 +8,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -66,8 +66,12 @@ private fun StatisticsBody(
     var filterSheet by rememberSaveable { mutableStateOf(false) }
     var optionsSheet by rememberSaveable { mutableStateOf(false) }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+    Box(Modifier
+        .fillMaxSize()
+        .background(MaterialTheme.colorScheme.background)
+        .statusBarsPadding()) {
         if ((state.loading || env == null) || scope == null) return@Box
+        // Accounts already lists accounts, so it has no account filter; the top bar keeps the button's room.
         val hasOptions = controls.tab != StatsTab.ACCOUNTS
         LazyColumn(
             Modifier.fillMaxSize(),

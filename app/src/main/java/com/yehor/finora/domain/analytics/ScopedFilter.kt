@@ -18,5 +18,5 @@ object ScopedFilter {
     }
 
     /** No row has this account id (ids start at 1). */
-    val NO_ACCOUNT: Set<Long> = setOf(-1L)
+    val NO_ACCOUNT: Set<Long> = TransactionFilter.NO_ACCOUNT
 }

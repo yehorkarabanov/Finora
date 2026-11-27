@@ -443,7 +443,7 @@
     <string name="filter_type">Type</string>
     <string name="filter_all_accounts_selected">All accounts</string>
     <string name="filter_accounts">Accounts</string>
-    <string name="filter_accounts_need_one">At least one account is needed</string>
+    <string name="filter_no_accounts_selected">No accounts</string>
     <string name="filter_categories">Categories</string>
     <string name="filter_tags">Tags</string>
     <string name="filter_tag_mode_any">Match ANY tag</string>

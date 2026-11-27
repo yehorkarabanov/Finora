@@ -41,6 +41,7 @@ fun AccountsPill(
     val included = accounts.filter { AccountSelection.isIncluded(it.id, normalized) }
     val label = when {
         normalized.isEmpty() -> stringResource(R.string.filter_all_accounts_selected)
+        included.isEmpty() -> stringResource(R.string.filter_no_accounts_selected)
         included.size == 1 -> included.single().name
         else -> pluralStringResource(R.plurals.analytics_accounts_selected, included.size, included.size)
     }
@@ -54,8 +55,8 @@ fun AccountsPill(
 }
 
 /**
- * "All accounts" tri-state row plus one check row per account; the last included account is locked. Tapping
- * "All accounts" while it is on deselects all but the first account; tapping it while partial selects all.
+ * "All accounts" tri-state row plus one check row per account. Any selection is allowed, none included:
+ * "All accounts" while on deselects every account; while off or partial it selects all.
  */
 @Composable
 fun AccountChecklist(
@@ -66,14 +67,13 @@ fun AccountChecklist(
 ) {
     val universe = accounts.map { it.id }
     val allState = AccountSelection.allState(excluded, universe)
-    val needOne = stringResource(R.string.filter_accounts_need_one)
     Column(modifier) {
         SelectableRow(
             title = stringResource(R.string.filter_all_accounts_selected),
             selected = allState == ToggleableState.On,
-            // Tapping it while on clears the list down to the first account (at least one must stay shown).
+            // On deselects every account; Off or partial selects all.
             onClick = {
-                onChange(if (allState == ToggleableState.On) AccountSelection.keepFirstOnly(universe) else emptySet())
+                onChange(if (allState == ToggleableState.On) AccountSelection.NONE else emptySet())
             },
             control = RowControl.TriState(allState),
             icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 36.dp) },
@@ -87,8 +87,6 @@ fun AccountChecklist(
                 onClick = { onChange(AccountSelection.toggle(account.id, excluded, universe)) },
                 icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
                 subtitle = account.currency.code,
-                enabled = AccountSelection.canExclude(account.id, excluded, universe) || !included,
-                disabledReason = needOne,
             )
         }
     }

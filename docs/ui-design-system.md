@@ -194,7 +194,13 @@ Motion is wanted; it is part of the Obsidian feel. All specs live in `FinoraMoti
 ## 6. Money rules (kept)
 
 - **Native currency first.** If the shown accounts share one currency, amounts are exact and native. With mixed currencies the screen shows the display currency and marks every converted figure `≈` (the `resolveScope` rule). Converted values are always estimates (PRD 10.6 / NFR-14).
-- **"All accounts" means nothing excluded.** Account selection is stored as the excluded set; an empty set is today's unfiltered query. The last shown account cannot be unchecked, and an excluded set covering every account is read as all.
+- **"All accounts" means nothing excluded.** Account selection is stored as the excluded set
+  (`AccountSelection`); an empty set is today's unfiltered query. Every account can be unchecked:
+  "no account" is the explicit `AccountSelection.NONE` (queried as `TransactionFilter.NO_ACCOUNT`,
+  the pill reads "No accounts"), set by unchecking the last account or tapping "All accounts" while
+  it is on. A set that covers every account only because accounts were archived or deleted is read
+  as all. Statistics → Accounts lists every account and has no filter button (its 48dp slot stays
+  empty so the layout matches the other tabs).
 - **Every summary number is tappable** and opens the filtered transaction list or the detail behind it (income/expense/net, legend rows, account tiles, "See all").
 - Amount colors: `finance.income` for positive, `finance.expense` for expense, `finance.negative` for below-zero totals.
 - Warnings sit next to what they concern (outdated rates, partial conversion, schedules needing attention).
