@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.paging.testing.asSnapshot
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
+import app.cash.turbine.ReceiveTurbine
+import app.cash.turbine.test
 import com.yehor.finora.data.dataio.CsvExporter
 import com.yehor.finora.data.db.AccountEntity
 import com.yehor.finora.data.db.CategoryEntity
@@ -29,9 +31,12 @@ import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,6 +46,7 @@ import org.junit.Test
 import java.io.File
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
 
 class TransactionRepositoryTest {
 
@@ -269,6 +275,7 @@ class TransactionRepositoryTest {
         assertEquals(RepeatSource(transferId, OperationType.TRANSFER), transRepo.observeLastRepeatable().first())
     }
 
+    // fetchedAt only drives refresh staleness; the RateRepository here is never started, so any value works.
     private suspend fun upsertUsdToPln(rate: String) {
         db.rateDao().upsertAll(listOf(ExchangeRateEntity("USD", "PLN", rate, "test", "2026-11-26", 0L)))
     }
@@ -292,24 +299,53 @@ class TransactionRepositoryTest {
     private suspend fun pageIds(sort: TransactionSort): List<Long> =
         transRepo.observePage(TransactionFilter(), sort).asSnapshot().map { it.id }
 
+    /**
+     * Runs [block] on one live collection of the page's ids, so a later order can only come from the
+     * open flow rebuilding its pager, never from subscribing again.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun livePageIds(sort: TransactionSort, block: suspend ReceiveTurbine<List<Long>>.() -> Unit) =
+        transRepo.observePage(TransactionFilter(), sort)
+            .mapLatest { page -> flowOf(page).asSnapshot().map { it.id } }
+            .test(timeout = 10.seconds) {
+                block()
+                cancelAndIgnoreRemainingEvents()
+            }
+
+    /** Skips intermediate pages; fails after the turbine timeout if [expected] never shows up. */
+    private suspend fun ReceiveTurbine<List<Long>>.awaitOrder(expected: List<Long>) {
+        var last: List<Long>? = null
+        try {
+            while (last != expected) last = awaitItem()
+        } catch (e: AssertionError) {
+            throw AssertionError("no page ordered $expected; last new page: ${last ?: "none"}", e)
+        }
+    }
+
     @Test
     fun amountSortFollowsRateChanges() = runBlocking {
         val (pln, usd) = mixedCurrencyExpenses()
 
-        assertEquals(listOf(pln, usd), pageIds(TransactionSort.AMOUNT_DESC))
+        livePageIds(TransactionSort.AMOUNT_DESC) {
+            awaitOrder(listOf(pln, usd))
 
-        upsertUsdToPln("4.0")
+            upsertUsdToPln("4.0")
 
-        assertEquals(listOf(usd, pln), pageIds(TransactionSort.AMOUNT_DESC))
+            awaitOrder(listOf(usd, pln))
+        }
     }
 
     @Test
     fun amountSortFollowsDisplayCurrency() = runBlocking {
         val (pln, usd) = mixedCurrencyExpenses()
 
-        settings.setDisplayCurrency("USD")
+        livePageIds(TransactionSort.AMOUNT_DESC) {
+            awaitOrder(listOf(pln, usd))
 
-        assertEquals(listOf(usd, pln), pageIds(TransactionSort.AMOUNT_DESC))
+            settings.setDisplayCurrency("USD")
+
+            awaitOrder(listOf(usd, pln))
+        }
     }
 
     @Test
