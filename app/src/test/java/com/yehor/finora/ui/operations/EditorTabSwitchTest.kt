@@ -67,7 +67,10 @@ class EditorTabSwitchTest {
             coEvery { getAccounts() } returns listOf(account, other)
         }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
-        val tags = mockk<TagRepository> { every { observeAllWithUsage() } returns flowOf(emptyList()) }
+        val tags = mockk<TagRepository> {
+            every { observeAllWithUsage() } returns flowOf(emptyList())
+            every { observeUsage() } returns flowOf(emptyList())
+        }
         val settings = mockk<SettingsRepository> {
             every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(usd, true))
         }

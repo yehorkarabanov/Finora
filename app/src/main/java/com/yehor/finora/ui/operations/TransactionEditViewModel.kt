@@ -33,6 +33,7 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
+import com.yehor.finora.domain.tag.TagSuggestions
 import com.yehor.finora.ui.navigation.EditorArgs
 import com.yehor.finora.ui.navigation.KeyedFactory
 import dagger.assisted.Assisted
@@ -160,9 +161,9 @@ class TransactionEditViewModel @AssistedInject constructor(
         _state,
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
-        tagRepository.observeAllWithUsage(),
+        combine(tagRepository.observeAllWithUsage(), tagRepository.observeUsage(), ::Pair),
         settingsRepository.displayCurrency,
-    ) { current, accountsWithBalance, categories, tagsWithUsage, display ->
+    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), display ->
         val originalId = current.originalAccountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -170,7 +171,9 @@ class TransactionEditViewModel @AssistedInject constructor(
         val withAccounts = current.copy(
             accounts = pickable,
             categories = categories,
-            allTags = tagsWithUsage.map { it.tag },
+            allTags = TagSuggestions.rank(
+                tagsWithUsage.map { it.tag }, usage, current.selectedAccountId, current.selectedCategoryId, current.selectedTagIds,
+            ),
             displayCurrency = display.currency,
             balances = accountsWithBalance.mapNotNull { row ->
                 (row.balance as? Balance.Value)?.let { row.account.id to it.money }
