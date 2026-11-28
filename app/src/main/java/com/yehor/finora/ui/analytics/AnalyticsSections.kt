@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
@@ -101,7 +102,7 @@ internal fun fallbackColor(index: Int): Long = ColorPalette.colors[(index * 11) 
  * A category's own color, else its nearest ancestor's, else the type default for the first row
  * and distinct palette colors after it.
  */
-private fun categoryColor(category: Category, byId: Map<Long, Category>, index: Int, type: CategoryType): Long {
+internal fun categoryColor(category: Category, byId: Map<Long, Category>, index: Int, type: CategoryType): Long {
     var current: Category? = category
     var depth = 0
     while (current != null && depth < MAX_DEPTH) {
@@ -116,7 +117,7 @@ private const val MAX_DEPTH = 4
 
 /** The color of a drill row: muted for a "Directly in" row and for Uncategorized. */
 @Composable
-private fun rowTint(row: DrillRow, index: Int, type: CategoryType, byId: Map<Long, Category>): Color {
+internal fun rowTint(row: DrillRow, index: Int, type: CategoryType, byId: Map<Long, Category>): Color {
     val category = row.category
     return when {
         row.isDirect -> MaterialTheme.colorScheme.outline
@@ -327,6 +328,7 @@ internal fun CategoryCard(
     onBack: (Int) -> Unit,
     onOpen: (TransactionFilter) -> Unit,
     modifier: Modifier = Modifier,
+    showTitle: Boolean = true,
 ) {
     val byId = remember(categories) { categories.associateBy { it.id } }
     val childCount = remember(categories) { categories.groupingBy { it.parentId }.eachCount() }
@@ -344,11 +346,13 @@ internal fun CategoryCard(
         )
     }
     Column(modifier.fillMaxWidth()) {
-        StatsSectionTitle(
-            stringResource(R.string.stats_categories),
-            link = stringResource(R.string.stats_show_transactions),
-            onLink = openLevel,
-        )
+        if (showTitle) {
+            StatsSectionTitle(
+                stringResource(R.string.stats_categories),
+                link = stringResource(R.string.stats_show_transactions),
+                onLink = openLevel,
+            )
+        }
         if (current != null) {
             val depth = report.breadcrumb.size
             FilterPill(
@@ -366,11 +370,7 @@ internal fun CategoryCard(
             )
         }
         if (!report.showsAllDirect()) {
-            val parts = report.lines.mapIndexedNotNull { index, line ->
-                val row = line.row
-                if (row.cell.isEmpty) null else SplitPart(row.key(), splitWeight(row.cell), rowTint(row, index, type, byId))
-            }
-            AnimatedSplitBar(parts, Modifier.padding(top = 12.dp))
+            CategorySplit(report, measure, categories, Modifier.padding(top = 12.dp))
         }
         AnimatedContent(
             targetState = report,
@@ -436,6 +436,7 @@ internal fun CategoryCard(
                 }
             }
         }
+        if (!showTitle) TextAction(stringResource(R.string.stats_show_transactions), onClick = openLevel)
     }
 }
 
@@ -449,7 +450,7 @@ private fun CategoryReport.levelKnown(): Boolean =
 /** Variant C: the opened category has rows, all booked on the category itself, and the total is known. */
 private fun CategoryReport.showsAllDirect(): Boolean = allDirect && levelKnown()
 
-private fun DrillRow.key(): Any = (categoryId ?: -1L) to isDirect
+internal fun DrillRow.key(): Any = (categoryId ?: -1L) to isDirect
 
 /** The opened category: icon, name, "62% of expenses · 9 transactions" and the level total (tappable). */
 @Composable
