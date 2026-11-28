@@ -62,7 +62,7 @@ interface AccountDao {
     @Query("SELECT * FROM account WHERE id IN (:ids)")
     suspend fun getByIds(ids: List<Long>): List<AccountEntity>
 
-    @Query("SELECT * FROM account ORDER BY id")
+    @Query("SELECT * FROM account ORDER BY position, id")
     fun observeAll(): Flow<List<AccountEntity>>
 
     @Query("SELECT currency_code FROM account WHERE id = :id")
@@ -73,11 +73,11 @@ interface AccountDao {
         FROM account a
         LEFT JOIN ledger_entry e ON e.account_id = a.id
         GROUP BY a.id
-        ORDER BY a.id
+        ORDER BY a.position, a.id
     """)
     fun observeWithBalance(): Flow<List<AccountWithBalanceRow>>
 
-    @Query("SELECT * FROM account WHERE status = 'ACTIVE' OR id = :originalAccountId ORDER BY id")
+    @Query("SELECT * FROM account WHERE status = 'ACTIVE' OR id = :originalAccountId ORDER BY position, id")
     fun observePickable(originalAccountId: Long): Flow<List<AccountEntity>>
 
     @Query("SELECT * FROM account WHERE id = :id")
@@ -91,6 +91,19 @@ interface AccountDao {
 
     @Query("DELETE FROM account WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    /** Position for a new account: after every existing one, archived included. */
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM account")
+    suspend fun nextPosition(): Int
+
+    @Query("UPDATE account SET position = :position WHERE id = :id AND status = 'ACTIVE'")
+    suspend fun setActivePosition(id: Long, position: Int)
+
+    /** Writes `0..n-1` to the active accounts in [ids] order; archived and unknown ids are left alone. */
+    @Transaction
+    suspend fun updatePositions(ids: List<Long>) {
+        ids.forEachIndexed { i, id -> setActivePosition(id, i) }
+    }
 
     @Query("""
         SELECT COUNT(*) FROM ledger_entry e

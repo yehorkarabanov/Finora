@@ -186,6 +186,70 @@ class AccountRepositoryTest {
         assertEquals(listOf(active), repo.observePickable(active).first().map { it.account.id })
     }
 
+    // ---- order ----
+
+    private suspend fun order() = repo.getAccounts().map { it.id }
+
+    @Test
+    fun listsFollowPositionThenId() = runBlocking {
+        val a = create(name = "a")
+        val b = create(name = "b")
+        val c = create(name = "c")
+        repo.saveOrder(listOf(c, a, b)).join()
+        val expected = listOf(c, a, b)
+        assertEquals(expected, order())
+        assertEquals(expected, repo.observePickable(null).first().map { it.account.id })
+        withTimeoutOrNull(5_000) {
+            repo.observeAll().first { list -> list.map { it.account.id } == expected }
+        }
+        assertEquals(expected, repo.observeAll().first().map { it.account.id })
+    }
+
+    @Test
+    fun newAccountGoesLast() = runBlocking {
+        val a = create(name = "a")
+        val b = create(name = "b")
+        repo.saveOrder(listOf(b, a)).join()
+        val c = create(name = "c")
+        assertEquals(listOf(b, a, c), order())
+        assertEquals(2, db.accountDao().getById(c)!!.position)
+    }
+
+    @Test
+    fun newAccountGoesLastAfterArchived() = runBlocking {
+        create(name = "a")
+        val b = create(name = "b")
+        repo.setArchived(b, true)
+        val c = create(name = "c")
+        assertEquals(2, db.accountDao().getById(c)!!.position)
+    }
+
+    @Test
+    fun updatePositionsSkipsArchivedAndUnknownIds() = runBlocking {
+        val a = create(name = "a")
+        val b = create(name = "b")
+        val c = create(name = "c")
+        repo.setArchived(b, true)
+        repo.saveOrder(listOf(c, b, 999L, a)).join()
+        assertEquals(1, db.accountDao().getById(b)!!.position)
+        assertEquals(0, db.accountDao().getById(c)!!.position)
+        assertEquals(3, db.accountDao().getById(a)!!.position)
+        assertEquals(listOf(c, b, a), order())
+    }
+
+    @Test
+    fun restoredAccountKeepsItsPosition() = runBlocking {
+        val a = create(name = "a")
+        val b = create(name = "b")
+        val c = create(name = "c")
+        repo.setArchived(b, true)
+        repo.saveOrder(listOf(c, a)).join()
+        repo.setArchived(b, false)
+        assertEquals(1, db.accountDao().getById(b)!!.position)
+        assertEquals(0, db.accountDao().getById(c)!!.position)
+        assertEquals(1, db.accountDao().getById(a)!!.position)
+    }
+
     // ---- balance query ----
 
     @Test
@@ -244,7 +308,7 @@ class AccountRepositoryTest {
             FROM account a
             LEFT JOIN ledger_entry e ON e.account_id = a.id
             GROUP BY a.id
-            ORDER BY a.id
+            ORDER BY a.position, a.id
             """.trimIndent(),
         ).use { c ->
             while (c.moveToNext()) plan += c.getString(c.getColumnIndexOrThrow("detail"))
