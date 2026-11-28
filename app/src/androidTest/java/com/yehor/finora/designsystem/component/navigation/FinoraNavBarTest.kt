@@ -7,6 +7,16 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,5 +70,52 @@ class FinoraNavBarTest {
         rule.setContent { PreviewTheme(dark = false) { FinoraNavBar(ru, 0, {}) } }
         rule.onAllNodesWithText("Счета").assertCountEquals(1)
         rule.onAllNodesWithContentDescription("Счета").assertCountEquals(0)
+    }
+
+    @Test
+    fun longPressReportsTheIndex() {
+        val longs = mutableListOf<Int>()
+        val taps = mutableListOf<Int>()
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                FinoraNavBar(ru, 0, onSelect = { taps += it }, onLongSelect = { longs += it })
+            }
+        }
+        rule.onNodeWithText("Счета").performTouchInput { longClick() }
+        rule.runOnIdle {
+            assertEquals(listOf(2), longs)
+            assertEquals(emptyList<Int>(), taps)
+        }
+    }
+
+    @Test
+    fun tapStillSelects() {
+        val taps = mutableListOf<Int>()
+        rule.setContent {
+            PreviewTheme(dark = false) { FinoraNavBar(ru, 0, onSelect = { taps += it }, onLongSelect = {}) }
+        }
+        rule.onNodeWithText("Счета").performClick()
+        rule.runOnIdle { assertEquals(listOf(2), taps) }
+    }
+
+    @Test
+    fun itemsKeepTabRoleAndSelection() {
+        rule.setContent { PreviewTheme(dark = false) { FinoraNavBar(ru, 0, onSelect = {}) } }
+        rule.onNodeWithText("Обзор")
+            .assertIsSelected()
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
+    }
+
+    @Test
+    fun longPressLabelIsAnnounced() {
+        val items = ru.mapIndexed { i, it -> if (i == 1) it.copy(longClickLabel = "Найти") else it }
+        rule.setContent {
+            PreviewTheme(dark = false) { FinoraNavBar(items, 0, onSelect = {}, onLongSelect = {}) }
+        }
+        rule.onNodeWithText("Транзакции").assert(
+            SemanticsMatcher("OnLongClick labelled Найти") {
+                it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Найти"
+            },
+        )
     }
 }

@@ -28,7 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
@@ -42,6 +42,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -58,7 +60,12 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
-data class NavBarItem(val label: String, val icon: ImageVector, val selectedIcon: ImageVector)
+data class NavBarItem(
+    val label: String,
+    val icon: ImageVector,
+    val selectedIcon: ImageVector,
+    val longClickLabel: String? = null,
+)
 
 private const val ActiveWeight = 2.1f
 private val BarSidePadding = 18.dp
@@ -81,6 +88,7 @@ fun FinoraNavBar(
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    onLongSelect: ((Int) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     BoxWithConstraints(
@@ -123,11 +131,13 @@ fun FinoraNavBar(
                     modifier = Modifier
                         .weight(weight.coerceAtLeast(0.1f))
                         .height(48.dp)
-                        .selectable(
-                            selected = active,
+                        .semantics { selected = active }
+                        .combinedClickable(
                             interactionSource = interaction,
                             indication = null,
                             role = Role.Tab,
+                            onLongClickLabel = item.longClickLabel,
+                            onLongClick = onLongSelect?.let { { it(index) } },
                             onClick = { onSelect(index) },
                         ),
                     contentAlignment = Alignment.Center,
