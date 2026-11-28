@@ -20,7 +20,7 @@ internal val AUTO_SCROLL_MAX_SPEED = 1200.dp
 private const val MAX_FRAME_NANOS = 50_000_000L
 
 /**
- * Signed scroll speed in px/s for a lifted row whose centre is at [probe], in a window
+ * Signed scroll speed in px/s for a drag whose finger is at [probe], in a window
  * `top..bottom` with zones [edgePx] deep: negative scrolls back (towards the top), positive
  * forward. Linear from 0 at a zone's inner edge to [maxSpeedPx] at its outer edge, capped
  * beyond it; 0 outside the zones. When the zones overlap (a short window) the top one wins.
@@ -49,7 +49,7 @@ internal fun LayoutCoordinates.findLazyListHost(viewport: IntSize): LayoutCoordi
 }
 
 /**
- * Scrolls [state] while the lifted row's centre ([probeInHost], in the list's layout coordinates,
+ * Scrolls [state] while the drag's finger ([probeInHost], in the list's layout coordinates,
  * null when unknown) is inside an edge zone of the list's visible window (inside its content
  * paddings). Runs a frame loop only while it scrolls; it waits on snapshot state otherwise, so it
  * never scrolls past the ends nor keeps frames going. [onScrolled] gets each consumed distance.

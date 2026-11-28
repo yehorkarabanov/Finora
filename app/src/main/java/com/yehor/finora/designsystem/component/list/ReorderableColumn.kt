@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -93,8 +94,9 @@ private val LIFT_ELEVATION = 8.dp
  * siblings, and only one row lifts at a time across a column and the columns nested in it.
  *
  * With [scrollState] (the host `LazyList`'s state; pass it to every column in that list, nested
- * ones too), holding the lifted row's centre within [AUTO_SCROLL_EDGE] of the list's visible top
- * or bottom edge (inside its content paddings) scrolls the list, faster the deeper it is, up to
+ * ones too), holding the finger (the point of the slot grabbed at pick-up, not the slot's centre:
+ * a lifted parent's slot holds its open subtree) within [AUTO_SCROLL_EDGE] of the list's visible
+ * top or bottom edge (inside its content paddings) scrolls the list, faster the deeper it is, up to
  * [AUTO_SCROLL_MAX_SPEED]; it stops at the ends and on drop. The drag's travel counts the scrolled
  * distance, so the row stays under the finger and the target slot follows. Null: no auto-scroll.
  */
@@ -155,7 +157,7 @@ fun <T> ReorderableColumn(
                 state = scrollState,
                 edgePx = edgePx,
                 maxSpeedPx = maxSpeedPx,
-                probeInHost = { topInHost?.let { top -> controller.liftedCentre()?.plus(top) } },
+                probeInHost = { topInHost?.let { top -> controller.liftedTouch()?.plus(top) } },
                 onScrolled = { controller.scrolled(liveDrag, it) },
             )
         }
@@ -196,13 +198,15 @@ fun <T> ReorderableColumn(
                     val lastIndex = items.lastIndex
                     val canDrag = items.size >= 2
                     val slotArea = dragArea == ReorderDragArea.Slot
+                    // Keyed by the item only: the scope below is rebuilt on index changes, the geometry is not.
+                    val geometry = remember { SlotGeometry() }
                     val scope = remember(itemKey, handleDrag, liftScale, slotArea, canDrag, index, lastIndex, moveUpLabel, moveDownLabel) {
                         val rowArea = if (slotArea) {
                             null
                         } else {
                             RowArea(canDrag, moveActions(index, lastIndex, moveUpLabel, moveDownLabel) { from, to -> currentOnMove(from, to) })
                         }
-                        ItemScope(itemKey, handleDrag, liftScale, controller, rowArea)
+                        ItemScope(itemKey, handleDrag, liftScale, controller, rowArea, geometry)
                     }
                     val slot = remember(parentSlot) { ReorderSlot(parentSlot) }
                     Column(
@@ -220,7 +224,8 @@ fun <T> ReorderableColumn(
                                     Modifier.pointerInput(itemKey) {
                                         controller.detect(this, itemKey) { start, move, end, cancel ->
                                             detectDragGesturesAfterLongPress(
-                                                onDragStart = { start() },
+                                                // Slot-local already: nothing moves the slot before its lift.
+                                                onDragStart = { start(it.y) },
                                                 onDrag = { change, amount -> change.consume(); move(amount.y) },
                                                 onDragEnd = end,
                                                 onDragCancel = cancel,
@@ -244,6 +249,7 @@ fun <T> ReorderableColumn(
                             // Rows have no fill of their own (the card paints it): the lifted row gets
                             // one, so it hides the row it crosses. Kept under reduce motion.
                             .then(if (lifted) Modifier.background(liftFill, liftShape) else Modifier)
+                            .onGloballyPositioned { geometry.slot = it }
                             .onSizeChanged { heights[itemKey] = it.height }
                             .then(
                                 if (slotArea && (moveUpLabel != null || moveDownLabel != null)) {
@@ -289,6 +295,23 @@ private class ReorderLock {
     }
 }
 
+/**
+ * Where an item's slot and the nodes holding its detectors (row, handle) were last placed, to map
+ * a pick-up point from the detector's node into the slot.
+ */
+private class SlotGeometry {
+    var slot: LayoutCoordinates? = null
+    var row: LayoutCoordinates? = null
+    var handle: LayoutCoordinates? = null
+
+    /** [y] in [node]'s coordinates as a y in the slot's, or null when either is not placed. */
+    fun slotY(node: LayoutCoordinates?, y: Float): Float? {
+        val slot = slot?.takeIf { it.isAttached } ?: return null
+        val local = node?.takeIf { it.isAttached } ?: return null
+        return slot.localPositionOf(local, Offset(0f, y)).y
+    }
+}
+
 /** One item's slot, linked to the slot of the enclosing column it is nested in. */
 private class ReorderSlot(val parent: ReorderSlot?)
 
@@ -313,9 +336,17 @@ private fun moveActions(
 
 /**
  * Per-drag state: the order captured at pick-up, the finger delta and the target slot. Heights are
- * read live, so the centre matches what is drawn when the rows change height mid-drag.
+ * read live, so the centre matches what is drawn when the rows change height mid-drag. [grabY] is
+ * the finger's y in the slot at pick-up (null: unknown, the slot's centre stands in).
  */
-private class DragState(val key: Any, val keys: List<Any>, val from: Int, var owner: Any, val lock: ReorderLock) {
+private class DragState(
+    val key: Any,
+    val keys: List<Any>,
+    val from: Int,
+    var owner: Any,
+    val lock: ReorderLock,
+    val grabY: Float?,
+) {
     var delta by mutableFloatStateOf(0f)
     var target by mutableIntStateOf(from)
 }
@@ -337,9 +368,10 @@ private class ReorderController(
     var drag by mutableStateOf<DragState?>(null)
         private set
 
-    private fun start(owner: Any, key: Any) {
+    private fun start(owner: Any, key: Any, grabY: Float?) {
         val current = drag
         if (current != null) {
+            // A takeover keeps the pick-up's grab point: the same finger, a touch slop away.
             if (current.key == key) current.owner = owner
             return
         }
@@ -348,7 +380,7 @@ private class ReorderController(
         val keys = keys()
         val from = keys.indexOf(key)
         if (from < 0 || keys.size < 2) return
-        drag = DragState(key, keys, from, owner, lock)
+        drag = DragState(key, keys, from, owner, lock, grabY)
         lock.holder = this
         lock.liftedIn = parentSlot()
         onPickUp(from)
@@ -364,13 +396,16 @@ private class ReorderController(
         if (this.drag === drag) travel(drag, px)
     }
 
-    /** The lifted row's centre in the column (as [reorderTarget] measures it), or null with no drag. */
-    fun liftedCentre(): Float? {
+    /**
+     * The finger's y in the column (the point grabbed at pick-up, moved by the travel), or null with
+     * no drag: the auto-scroll probe. The target still follows the slot's centre ([reorderTarget]).
+     */
+    fun liftedTouch(): Float? {
         val current = drag ?: return null
         val heights = heightsOf(current.keys)
         var top = 0f
         for (i in 0 until current.from) top += heights[i]
-        return top + heights[current.from] / 2f + current.delta
+        return top + (current.grabY ?: (heights[current.from] / 2f)) + current.delta
     }
 
     private fun travel(current: DragState, deltaPx: Float) {
@@ -399,7 +434,7 @@ private class ReorderController(
         scope: PointerInputScope,
         key: Any,
         gesture: suspend PointerInputScope.(
-            start: () -> Unit,
+            start: (grabY: Float?) -> Unit,
             move: (Float) -> Unit,
             end: () -> Unit,
             cancel: () -> Unit,
@@ -408,7 +443,7 @@ private class ReorderController(
         val owner = Any()
         try {
             scope.gesture(
-                { start(owner, key) },
+                { start(owner, key, it) },
                 { move(owner, it) },
                 { finish(owner, drop = true) },
                 { finish(owner, drop = false) },
@@ -429,6 +464,7 @@ private class ItemScope(
     private val liftScale: Float,
     private val controller: ReorderController,
     private val rowArea: RowArea?,
+    private val geometry: SlotGeometry,
 ) : ReorderableItemScope {
     /** A pointer delta read inside the lifted slot's scaled layer, back in screen space. */
     private fun unscaled(dy: Float): Float = if (controller.drag?.key == key) dy * liftScale else dy
@@ -436,16 +472,18 @@ private class ItemScope(
     override fun Modifier.dragHandle(): Modifier = if (!handleDrag) {
         this
     } else {
-        pointerInput(key, liftScale) {
+        onGloballyPositioned { geometry.handle = it }.pointerInput(key, liftScale) {
             controller.detect(this, key) { start, move, end, cancel ->
                 detectDragGestures(
-                    onDragStart = { start() },
+                    orientationLock = null,
+                    // The down, not the slop-crossing point: the drag's travel already counts the slop.
+                    onDragStart = { down, _, _ -> start(geometry.slotY(geometry.handle, down.position.y)) },
                     onDrag = { change, amount ->
                         change.consume()
                         // The handle sits inside the lifted row's scaled layer: undo the scale.
                         move(unscaled(amount.y))
                     },
-                    onDragEnd = end,
+                    onDragEnd = { end() },
                     onDragCancel = cancel,
                 )
             }
@@ -458,10 +496,10 @@ private class ItemScope(
         val withDrag = if (!area.canDrag) {
             this
         } else {
-            pointerInput(key, liftScale) {
+            onGloballyPositioned { geometry.row = it }.pointerInput(key, liftScale) {
                 controller.detect(this, key) { start, move, end, cancel ->
                     detectDragGesturesAfterLongPress(
-                        onDragStart = { start() },
+                        onDragStart = { start(geometry.slotY(geometry.row, it.y)) },
                         // Unlike the slot's detector, the row sits inside the scaled layer.
                         onDrag = { change, amount -> change.consume(); move(unscaled(amount.y)) },
                         onDragEnd = end,

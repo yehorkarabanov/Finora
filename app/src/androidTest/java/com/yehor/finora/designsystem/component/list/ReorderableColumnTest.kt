@@ -610,6 +610,97 @@ class ReorderableColumnTest {
         assertTrue(outerMoves.isEmpty())
     }
 
+    // --- Auto-scroll follows the finger, not the slot's centre: an expanded parent's slot is tall.
+
+    /**
+     * A 300dp lazy list: a 200dp spacer, then a Row-area column P { P0..P4 }, Q (P's slot 336dp,
+     * the column 200..592dp of the content), then a 600dp spacer; scrolled by [scrolledBy].
+     */
+    private fun setExpandedParent(scrolledBy: Dp) {
+        val parents = mutableStateListOf("P", "Q")
+        val children = mutableStateListOf(*List(5) { "P$it" }.toTypedArray())
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                listState = rememberLazyListState()
+                LazyColumn(Modifier.height(300.dp).fillMaxWidth(), state = listState) {
+                    item { Spacer(Modifier.height(200.dp)) }
+                    item {
+                        ReorderableColumn(
+                            items = parents,
+                            key = { it },
+                            onMove = { from, to -> outerMoves += from to to },
+                            onDragStart = { outerStarts += it },
+                            dragArea = ReorderDragArea.Row,
+                            scrollState = listState,
+                        ) { parent, _, _ ->
+                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$parent").reorderRow()) {
+                                Text(parent, Modifier.weight(1f))
+                                Box(Modifier.size(48.dp).testTag("handle-$parent").dragHandle())
+                            }
+                            if (parent == "P") {
+                                ReorderableColumn(
+                                    items = children,
+                                    key = { it },
+                                    onMove = { _, _ -> },
+                                    dragArea = ReorderDragArea.Row,
+                                    scrollState = listState,
+                                ) { child, _, _ ->
+                                    Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$child").reorderRow()) {
+                                        Text(child, Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item { Spacer(Modifier.height(600.dp)) }
+                }
+            }
+        }
+        val px = with(rule.density) { scrolledBy.toPx() }
+        rule.runOnIdle { listState.dispatchRawDelta(px) }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun expandedParentHeldMidScreenDoesNotAutoScroll() {
+        // P's row sits at 120..176dp of the list (finger at 148dp, outside the zones), but its slot's
+        // centre is at 120 + 168 = 288dp: inside the bottom zone (236..300dp).
+        setExpandedParent(scrolledBy = 80.dp)
+        val before = hostPosition()
+        rule.mainClock.autoAdvance = false
+        val row = rule.onNodeWithTag("row-P")
+        row.longPressDown()
+        rule.onRoot().hold(500) // on the root: the row may scroll out of view
+        val after = hostPosition()
+        rule.onRoot().performTouchInput { up() } // the row may have scrolled out of view
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(listOf(0), outerStarts)
+        assertEquals(before, after)
+    }
+
+    @Test
+    fun expandedParentFingerInTopZoneAutoScrolls() {
+        // P's row sits at 62..118dp of the list (finger at 90dp, slot centre at 62 + 168 = 230dp: both
+        // outside the zones). 60dp up puts the finger at 30dp (top zone), the slot's centre at 170dp.
+        setExpandedParent(scrolledBy = 138.dp)
+        val before = hostPosition()
+        rule.mainClock.autoAdvance = false
+        val row = rule.onNodeWithTag("row-P")
+        row.longPressDown()
+        row.performTouchInput { moveBy(Offset(0f, -60.dp.toPx())) }
+        rule.onRoot().hold(500) // on the root: the row may scroll out of view
+        val after = hostPosition()
+        rule.onRoot().performTouchInput { up() } // the row may have scrolled out of view
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(listOf(0), outerStarts)
+        assertTrue(
+            "host did not scroll back: $before -> $after",
+            after.first < before.first || (after.first == before.first && after.second < before.second),
+        )
+    }
+
     // Only one lift per host: two would each run an auto-scroll loop on the same list.
 
     private fun SemanticsNodeInteraction.centreInRoot(): Offset {
