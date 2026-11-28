@@ -16,6 +16,8 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import kotlinx.coroutines.flow.Flow
 
+data class RepeatableRow(val id: Long, val type: OperationType)
+
 /** Raw row of [OperationDao.exportSpan]; `firstAt` and `lastAt` are null when nothing matches. */
 data class ExportSpanRow(
     val count: Int,
@@ -277,6 +279,9 @@ interface OperationDao {
         ORDER BY o.occurred_at DESC, o.id DESC LIMIT 1
     """)
     suspend fun latestAccountId(): Long?
+
+    @Query("SELECT id, type FROM operation WHERE type != 'OPENING_BALANCE' ORDER BY occurred_at DESC, id DESC LIMIT 1")
+    fun observeLastRepeatable(): Flow<RepeatableRow?>
 }
 
 @Dao

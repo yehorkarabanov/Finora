@@ -18,6 +18,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterScope
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -165,6 +166,11 @@ class TransactionRepository @Inject constructor(
     }
 
     suspend fun defaultAccountId(): Long? = db.operationDao().latestAccountId()
+
+    fun observeLastRepeatable(): Flow<RepeatSource?> =
+        db.operationDao().observeLastRepeatable()
+            .map { row -> row?.let { RepeatSource(it.id, it.type) } }
+            .distinctUntilChanged()
 
     suspend fun create(draft: TransactionDraft, moveOpeningBalanceBack: Boolean = false): Long {
         if (draft.categoryId == null) {

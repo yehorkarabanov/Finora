@@ -3,6 +3,7 @@ package com.yehor.finora.ui.navigation
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.FilterScope
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.operations.EditorMode
@@ -29,3 +30,14 @@ fun DataCsv.Companion.of(filter: TransactionFilter = TransactionFilter()): DataC
 /** The form of a transaction opened from a list; a transfer opens on the Transfer tab. */
 fun TransactionItem.editRoute(): FinoraRoute =
     TransactionEdit(id, kind = if (type == OperationType.TRANSFER) EditorMode.TRANSFER else null)
+
+/** The form that duplicates [source], on the tab matching its type. */
+fun repeatLastRoute(source: RepeatSource): TransactionNew {
+    val mode = when (source.type) {
+        OperationType.EXPENSE -> EditorMode.EXPENSE
+        OperationType.INCOME -> EditorMode.INCOME
+        OperationType.TRANSFER -> EditorMode.TRANSFER
+        OperationType.OPENING_BALANCE -> error("opening balances are not repeatable")
+    }
+    return TransactionNew(mode, duplicateOf = source.operationId)
+}

@@ -17,6 +17,7 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.ExportSummary
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -207,5 +208,55 @@ class TransactionRepositoryTest {
         assertEquals(summary.count, result.count)
         assertEquals(1, rows.size)
         assertTrue(rows.single().contains("parent"))
+    }
+
+    private suspend fun insertExpense(accountId: Long, categoryId: Long, date: String): Long =
+        transRepo.create(
+            TransactionDraft(TransactionKind.EXPENSE, accountId, 500L, categoryId, at(date), null, emptySet(), emptyList())
+        )
+
+    private suspend fun insertCategory(type: CategoryType): Long = db.categoryDao().insert(
+        CategoryEntity(name = "Cat $type", icon = null, color = null, type = type, parentId = null, createdAt = 0L)
+    )
+
+    @Test
+    fun lastRepeatableIsNullWithOnlyOpeningBalances() = runBlocking {
+        AccountRepository(db, OperationRepository(db), appScope)
+            .create("Mono", "UAH", "BANK", null, null, null, openingMinor = 10_000L, openingDate = at("2026-11-01"))
+
+        assertEquals(null, transRepo.observeLastRepeatable().first())
+    }
+
+    @Test
+    fun lastRepeatableIsTheLatestByDateNotByInsertion() = runBlocking {
+        val accId = insertAccount("Mono", "UAH")
+        val expenseCat = insertCategory(CategoryType.EXPENSE)
+        val incomeCat = insertCategory(CategoryType.INCOME)
+        val expenseId = insertExpense(accId, expenseCat, "2026-11-20")
+        transRepo.create(
+            TransactionDraft(TransactionKind.INCOME, accId, 900L, incomeCat, at("2026-11-10"), null, emptySet(), emptyList())
+        )
+
+        assertEquals(RepeatSource(expenseId, OperationType.EXPENSE), transRepo.observeLastRepeatable().first())
+    }
+
+    @Test
+    fun lastRepeatableIncludesTransfers() = runBlocking {
+        val uah = insertAccount("Mono", "UAH")
+        val usd = insertAccount("Wise", "USD")
+        insertExpense(uah, insertCategory(CategoryType.EXPENSE), "2026-11-20")
+        val transferId = OperationRepository(db).insertTransfer(
+            TransferDraft(
+                sourceAccountId = uah,
+                destAccountId = usd,
+                sentAmountMinor = 41000L,
+                receivedAmountMinor = 1000L,
+                categoryId = null,
+                occurredAt = at("2026-11-21"),
+                description = null,
+            )
+        )
+
+        assertEquals(RepeatSource(transferId, OperationType.TRANSFER), transRepo.observeLastRepeatable().first())
     }
 }
