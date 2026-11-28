@@ -24,7 +24,10 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
-/** 40dp circular container-colored icon button (top bars, filters). Disabled, it is dimmed and ignores taps. */
+/**
+ * 40dp circular container-colored icon button (top bars, filters). Disabled, it is dimmed and ignores taps.
+ * `contained = false` drops the fill and hairline (bare icon, e.g. an in-row chevron); hit area, ripple and press scale stay.
+ */
 @Composable
 fun RoundIconButton(
     icon: ImageVector,
@@ -32,6 +35,7 @@ fun RoundIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    contained: Boolean = true,
 ) {
     val interaction = remember { MutableInteractionSource() }
     // 48dp hit area around the 40dp visual circle; press scale and ripple are drawn on the circle.
@@ -39,7 +43,13 @@ fun RoundIconButton(
         modifier = modifier
             .size(48.dp)
             .alpha(if (enabled) 1f else 0.38f)
-            .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = Role.Button,
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Box(
@@ -47,8 +57,15 @@ fun RoundIconButton(
                 .size(40.dp)
                 .pressScale(interaction)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                .border(hairline(MaterialTheme.finance.isDark), CircleShape)
+                .then(
+                    if (contained) {
+                        Modifier
+                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
+                            .border(hairline(MaterialTheme.finance.isDark), CircleShape)
+                    } else {
+                        Modifier
+                    },
+                )
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
         ) {

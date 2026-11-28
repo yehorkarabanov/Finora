@@ -934,8 +934,13 @@
     <string name="csv_export_loading">Loading…</string>
     <string name="csv_export_tags_all">Must have all</string>
     <string name="csv_export_in_file">In the file</string>
-    <string name="csv_export_no_initial">without initial balances</string>
+    <string name="csv_export_no_initial">without starting balances</string>
     <string name="csv_export_remove">Remove %1$s</string>
+    <string name="csv_export_details_open">Show file details</string>
+    <string name="csv_export_details_count">Transactions</string>
+    <string name="csv_export_details_currencies">Currencies</string>
+    <string name="csv_export_details_initial">Starting balances</string>
+    <string name="csv_export_details_initial_value">Starting balances of accounts aren\'t in the file</string>
     <plurals name="csv_export_rows">
         <item quantity="one">%d transaction</item>
         <item quantity="other">%d transactions</item>

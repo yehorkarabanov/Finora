@@ -48,6 +48,8 @@ import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.input.TimeWheel
 import com.yehor.finora.designsystem.component.input.Wheel
 import com.yehor.finora.designsystem.component.input.WheelGroup
+import com.yehor.finora.designsystem.component.list.DetailRow
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -386,6 +388,23 @@ private fun ListSection(modifier: Modifier = Modifier) {
                 subtitle = null,
                 trailing = {},
                 onClick = {},
+            )
+        }
+        GroupedCard {
+            DetailRow(
+                AppIcons.Calendar,
+                "Period",
+                "31 Jul 2023 – 21 Nov 2026",
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                iconSize = 36.dp,
+            )
+            FinoraDivider(start = 62.dp, end = 14.dp)
+            DetailRow(
+                AppIcons.Currency,
+                "Currencies",
+                "EUR, GBP, PLN, UAH, USD, CHF, CZK, JPY: a long value wraps instead of being cut",
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                iconSize = 36.dp,
             )
         }
     }

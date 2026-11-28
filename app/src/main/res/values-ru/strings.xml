@@ -953,6 +953,11 @@
     <string name="csv_export_in_file">В файле</string>
     <string name="csv_export_no_initial">без начальных балансов</string>
     <string name="csv_export_remove">Убрать %1$s</string>
+    <string name="csv_export_details_open">Показать сведения о файле</string>
+    <string name="csv_export_details_count">Операции</string>
+    <string name="csv_export_details_currencies">Валюты</string>
+    <string name="csv_export_details_initial">Начальные балансы</string>
+    <string name="csv_export_details_initial_value">Начальные балансы счетов не попадают в файл</string>
     <plurals name="csv_export_rows">
         <item quantity="one">%d операция</item>
         <item quantity="few">%d операции</item>

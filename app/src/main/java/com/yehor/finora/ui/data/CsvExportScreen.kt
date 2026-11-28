@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -40,6 +41,7 @@ import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.ChipsRow
+import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -47,6 +49,8 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -115,6 +119,7 @@ internal fun CsvExportContent(
     var accountsSheetOpen by rememberSaveable { mutableStateOf(false) }
     var categorySheetOpen by rememberSaveable { mutableStateOf(false) }
     var tagSheetOpen by rememberSaveable { mutableStateOf(false) }
+    var detailsSheetOpen by rememberSaveable { mutableStateOf(false) }
 
     val filter = state.filter
     val busy = state.isBusy
@@ -146,7 +151,12 @@ internal fun CsvExportContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 24.dp),
+                .padding(
+                    start = FinoraSpacing.screen,
+                    end = FinoraSpacing.screen,
+                    top = 4.dp,
+                    bottom = 24.dp
+                ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             SectionHeader(
@@ -204,6 +214,10 @@ internal fun CsvExportContent(
                     },
                     subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
                     trailing = {},
+                    // The subtitle is cut to one line; the sheet spells every part out.
+                    onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
+                    onClickLabel = stringResource(R.string.csv_export_details_open),
+                    role = Role.Button,
                 )
             }
 
@@ -248,6 +262,12 @@ internal fun CsvExportContent(
             onFilterChange = onFilterChange,
             onDismiss = { categorySheetOpen = false },
         )
+    }
+    if (detailsSheetOpen && count > 0) {
+        ExportDetailsSheet(
+            summary = state.summary,
+            zone = zone,
+            onDismiss = { detailsSheetOpen = false })
     }
     if (tagSheetOpen) {
         TagFilterSheet(
@@ -357,6 +377,59 @@ private fun FilterRows(
     )
 }
 
+/** The "In the file" summary in full: one labelled row per part of the one-line subtitle, none cut off. */
+@Composable
+private fun ExportDetailsSheet(summary: ExportSummary, zone: ZoneId, onDismiss: () -> Unit) {
+    FinoraSheet(onDismiss = onDismiss) {
+        SheetHeader(stringResource(R.string.csv_export_in_file))
+        ExportDetailsCard(summary, zone)
+    }
+}
+
+@Composable
+private fun ExportDetailsCard(summary: ExportSummary, zone: ZoneId) {
+    val locale = LocalLocale.current.platformLocale
+    val rows = buildList {
+        add(
+            Triple(
+                AppIcons.Receipt, stringResource(R.string.csv_export_details_count),
+                pluralStringResource(R.plurals.csv_export_rows, summary.count, summary.count)
+            )
+        )
+        summarySpan(summary, zone, locale)?.let {
+            add(Triple(AppIcons.Calendar, stringResource(R.string.filter_period), it))
+        }
+        if (summary.currencies.isNotEmpty()) {
+            add(
+                Triple(
+                    AppIcons.Currency, stringResource(R.string.csv_export_details_currencies),
+                    summary.currencies.joinToString(", ")
+                )
+            )
+        }
+        add(
+            Triple(
+                AppIcons.Account, stringResource(R.string.csv_export_details_initial),
+                stringResource(R.string.csv_export_details_initial_value)
+            )
+        )
+    }
+    GroupedCard(Modifier
+        .fillMaxWidth()
+        .padding(bottom = 16.dp)) {
+        rows.forEachIndexed { index, (icon, label, value) ->
+            if (index > 0) FinoraDivider(start = 62.dp, end = 14.dp)
+            DetailRow(
+                icon,
+                label,
+                value,
+                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                iconSize = 36.dp
+            )
+        }
+    }
+}
+
 private fun OperationType.exportLabelRes(): Int = when (this) {
     OperationType.INCOME -> R.string.filter_type_income
     OperationType.TRANSFER -> R.string.filter_type_transfers
@@ -428,6 +501,7 @@ private fun previewState(
 private class CsvExportPreviewStates : PreviewParameterProvider<CsvExportUiState> {
     override val values = sequenceOf(
         previewState(),
+        previewState(summary = previewLongSummary),
         previewState(filter = previewFullFilter),
         previewState(filter = previewFullFilter, summary = ExportSummary.EMPTY),
         previewState(filter = previewFullFilter, isBusy = true),
@@ -448,6 +522,37 @@ private fun CsvPreviewBody(state: CsvExportUiState, dark: Boolean) {
         )
     }
 }
+
+/** Long enough that the screen's one-line subtitle is cut. */
+private val previewLongSummary = ExportSummary(
+    1654,
+    previewMillis(2023, 7, 31),
+    previewMillis(2026, 11, 21),
+    listOf("EUR", "PLN", "UAH", "USD"),
+)
+
+@Composable
+private fun ExportDetailsPreviewBody(dark: Boolean) {
+    PreviewTheme(dark = dark) {
+        Column(Modifier.padding(FinoraSpacing.screen)) {
+            SheetHeader(stringResource(R.string.csv_export_in_file))
+            ExportDetailsCard(previewLongSummary, previewZone)
+        }
+    }
+}
+
+@Preview(name = "Export details sheet light", showBackground = true, widthDp = 360)
+@Composable
+private fun ExportDetailsLightPreview() = ExportDetailsPreviewBody(dark = false)
+
+@Preview(
+    name = "Export details sheet dark",
+    showBackground = true,
+    backgroundColor = 0xFF0F1412,
+    widthDp = 360
+)
+@Composable
+private fun ExportDetailsDarkPreview() = ExportDetailsPreviewBody(dark = true)
 
 @Preview(name = "CSV export light", showBackground = true, heightDp = 900)
 @Composable

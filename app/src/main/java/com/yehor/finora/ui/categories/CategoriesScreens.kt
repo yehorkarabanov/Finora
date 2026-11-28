@@ -414,6 +414,7 @@ private fun ExpandChevron(expanded: Boolean, onToggle: () -> Unit, modifier: Mod
         stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
         onToggle,
         modifier = modifier.graphicsLayer { rotationZ = rotation.value },
+        contained = false,
     )
 }
 

@@ -1,7 +1,7 @@
 package com.yehor.finora.ui.recurring
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -44,37 +46,35 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.ActionTile
+import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
 import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.domain.recurring.displayState
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.theme.AmountStyle
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.heightIn
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.ui.common.TagChip
-import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -123,13 +123,20 @@ fun RecurringDetailScreen(
     ) { padding ->
         val schedule = state.schedule
         if (schedule == null) {
-            Box(Modifier.fillMaxSize().padding(padding))
+            Box(Modifier
+                .fillMaxSize()
+                .padding(padding))
             return@Scaffold
         }
         val displayState = schedule.displayState()
 
         Column(
-            Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.screen, vertical = 8.dp).padding(bottom = shellBottomPadding),
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = FinoraSpacing.screen, vertical = 8.dp)
+                .padding(bottom = shellBottomPadding),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }
@@ -151,7 +158,9 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
     val displayState = schedule.displayState()
     GroupedCard(modifier.fillMaxWidth()) {
         Column(
-            Modifier.fillMaxWidth().padding(20.dp),
+            Modifier
+                .fillMaxWidth()
+                .padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -194,18 +203,24 @@ private fun statusText(schedule: RecurringSchedule): String = statusLineText(
 @Composable
 private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: RecurringDetailViewModel) {
     val paused = displayState == ScheduleDisplayState.PAUSED
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier
+        .fillMaxWidth()
+        .height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         ActionTile(
             icon = if (paused) AppIcons.Resume else AppIcons.Pause,
             label = stringResource(if (paused) R.string.recurring_action_resume else R.string.recurring_action_pause),
             onClick = if (paused) viewModel::onResumeRequest else viewModel::onPause,
-            modifier = Modifier.weight(1f).fillMaxSize(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize(),
         )
         ActionTile(
             icon = AppIcons.SkipNext,
             label = stringResource(R.string.recurring_action_skip_next),
             onClick = viewModel::onSkipNextRequest,
-            modifier = Modifier.weight(1f).fillMaxSize(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxSize(),
         )
     }
 }
@@ -221,15 +236,33 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
     val endsText = schedule.endDate?.let { formatScheduleDate(it) } ?: stringResource(R.string.recurring_detail_no_end)
     val rows = buildList<@Composable () -> Unit> {
         add {
-            DetailRowContent(
+            DetailRow(
                 AppIcons.Account,
                 stringResource(R.string.recurring_label_account),
                 "${schedule.account.name} · ${schedule.account.currency.code}",
             )
         }
-        add { DetailRowContent(AppIcons.Category, stringResource(R.string.recurring_label_category), categoryText) }
-        add { DetailRowContent(AppIcons.Recurring, stringResource(R.string.recurring_label_repeats), ruleText(schedule.rule)) }
-        add { DetailRowContent(AppIcons.Calendar, stringResource(R.string.recurring_label_ends), endsText) }
+        add {
+            DetailRow(
+                AppIcons.Category,
+                stringResource(R.string.recurring_label_category),
+                categoryText
+            )
+        }
+        add {
+            DetailRow(
+                AppIcons.Recurring,
+                stringResource(R.string.recurring_label_repeats),
+                ruleText(schedule.rule)
+            )
+        }
+        add {
+            DetailRow(
+                AppIcons.Calendar,
+                stringResource(R.string.recurring_label_ends),
+                endsText
+            )
+        }
         if (schedule.tags.isNotEmpty()) {
             add {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -252,21 +285,6 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
         rows.forEachIndexed { index, content ->
             if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
             Box(Modifier.padding(14.dp)) { content() }
-        }
-    }
-}
-
-@Composable
-private fun DetailRowContent(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String) {
-    Row(
-        Modifier.semantics(mergeDescendants = true) {},
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        RoundIcon(icon, MaterialTheme.colorScheme.onSurfaceVariant, size = 44.dp)
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodyLarge)
         }
     }
 }
@@ -298,7 +316,9 @@ private fun UpcomingCard(
                 val dimmed = displayState != ScheduleDisplayState.ACTIVE
                 upcoming.forEach { date ->
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -380,8 +400,13 @@ private fun HistoryLine(onClick: (() -> Unit)? = null, content: @Composable RowS
             .semantics(mergeDescendants = true) {}
             .let {
                 if (onClick != null) {
-                    it.pressScale(interaction)
-                        .clickable(interactionSource = interaction, indication = LocalIndication.current, onClick = onClick)
+                    it
+                        .pressScale(interaction)
+                        .clickable(
+                            interactionSource = interaction,
+                            indication = LocalIndication.current,
+                            onClick = onClick
+                        )
                 } else {
                     it
                 }

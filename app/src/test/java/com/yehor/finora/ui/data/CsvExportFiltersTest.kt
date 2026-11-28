@@ -5,8 +5,8 @@ import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.TagMatchMode
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZoneId
@@ -122,7 +122,7 @@ class CsvExportFiltersTest {
     }
 
     private val zone = ZoneId.of("Europe/Kyiv")
-    private val noInitial = "without initial balances"
+    private val noInitial = "without starting balances"
 
     private fun at(year: Int, month: Int, day: Int): Long =
         LocalDate.of(year, month, day).atTime(12, 0).atZone(zone).toInstant().toEpochMilli()
@@ -136,7 +136,7 @@ class CsvExportFiltersTest {
     fun summaryTextSpan() {
         val summary = ExportSummary(412, at(2026, 1, 3), at(2026, 11, 26), listOf("UAH", "USD"))
         assertEquals(
-            "3 Jan – 26 Nov 2026 · UAH, USD · without initial balances",
+            "3 Jan – 26 Nov 2026 · UAH, USD · without starting balances",
             summarySubtitle(summary, zone, Locale.ENGLISH, noInitial),
         )
     }
@@ -145,7 +145,7 @@ class CsvExportFiltersTest {
     fun summaryTextSpanAcrossYears() {
         val summary = ExportSummary(5, at(2025, 12, 30), at(2026, 1, 2), listOf("EUR"))
         assertEquals(
-            "30 Dec 2025 – 2 Jan 2026 · EUR · without initial balances",
+            "30 Dec 2025 – 2 Jan 2026 · EUR · without starting balances",
             summarySubtitle(summary, zone, Locale.ENGLISH, noInitial),
         )
     }
@@ -154,7 +154,7 @@ class CsvExportFiltersTest {
     fun summaryTextSameDay() {
         val summary = ExportSummary(2, at(2026, 11, 26), at(2026, 11, 26) + 3_600_000, listOf("USD"))
         assertEquals(
-            "26 Nov 2026 · USD · without initial balances",
+            "26 Nov 2026 · USD · without starting balances",
             summarySubtitle(summary, zone, Locale.ENGLISH, noInitial),
         )
     }
@@ -165,7 +165,7 @@ class CsvExportFiltersTest {
         val late = LocalDate.of(2026, 3, 2).atTime(23, 30).atZone(ZoneId.of("UTC")).toInstant().toEpochMilli()
         val summary = ExportSummary(1, late, late, listOf("UAH"))
         assertEquals(
-            "3 Mar 2026 · UAH · without initial balances",
+            "3 Mar 2026 · UAH · without starting balances",
             summarySubtitle(summary, zone, Locale.ENGLISH, noInitial),
         )
     }

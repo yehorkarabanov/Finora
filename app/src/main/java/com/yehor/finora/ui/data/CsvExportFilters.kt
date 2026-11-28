@@ -62,20 +62,28 @@ fun TransactionFilter.clearPeriod(): TransactionFilter =
     copy(from = null, toExclusive = null)
 
 /**
- * Spec §6.5: "3 Jan – 26 Nov 2026 · UAH, USD · without initial balances", or null when nothing matches.
+ * Spec §6.5: "3 Jan – 26 Nov 2026 · UAH, USD · without starting balances", or null when nothing matches.
  * The span is one date for a single day and spells both years when they differ; parts that are unknown are dropped.
  */
 fun summarySubtitle(summary: ExportSummary, zone: ZoneId, locale: Locale, noInitial: String): String? {
     if (summary.count <= 0) return null
+    val currencies = summary.currencies.takeIf { it.isNotEmpty() }?.joinToString(", ")
+    return listOfNotNull(
+        summarySpan(summary, zone, locale),
+        currencies,
+        noInitial
+    ).joinToString(" · ")
+}
+
+/** The date part of [summarySubtitle] ("3 Jan – 26 Nov 2026"), or null when neither end is known. */
+fun summarySpan(summary: ExportSummary, zone: ZoneId, locale: Locale): String? {
     val first = summary.firstAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
     val last = summary.lastAt?.let { Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
     val full = DateTimeFormatter.ofPattern("d MMM yyyy", locale)
-    val span = when {
+    return when {
         first == null || last == null -> (first ?: last)?.format(full)
         first == last -> first.format(full)
         first.year == last.year -> "${first.format(DateTimeFormatter.ofPattern("d MMM", locale))} – ${last.format(full)}"
         else -> "${first.format(full)} – ${last.format(full)}"
     }
-    val currencies = summary.currencies.takeIf { it.isNotEmpty() }?.joinToString(", ")
-    return listOfNotNull(span, currencies, noInitial).joinToString(" · ")
 }

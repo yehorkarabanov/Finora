@@ -15,11 +15,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
 
-/** Standard list row: leading [icon], title/subtitle, [trailing]; tappable and long-pressable when handlers are given. */
+/**
+ * Standard list row: leading [icon], title/subtitle, [trailing]; tappable and long-pressable when handlers are given.
+ * [onClickLabel] and [role] describe the tap to accessibility services (e.g. "Show details", `Role.Button`).
+ */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ListRow(
@@ -30,6 +34,8 @@ fun ListRow(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    role: Role? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -38,6 +44,8 @@ fun ListRow(
             .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
+                onClickLabel = onClickLabel,
+                role = role,
                 onClick = { onClick?.invoke() },
                 onLongClick = onLongClick,
             )
