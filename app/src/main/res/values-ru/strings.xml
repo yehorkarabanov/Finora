@@ -460,7 +460,7 @@
     <string name="filter_amount">Диапазон сумм</string>
     <string name="filter_amount_min">Мин.</string>
     <string name="filter_amount_max">Макс.</string>
-    <string name="filter_amount_disabled_hint">Выберите счета в одной валюте, чтобы фильтровать или сортировать по сумме.</string>
+    <string name="filter_amount_disabled_hint">Выберите счета в одной валюте, чтобы фильтровать по сумме.</string>
     <string name="filter_apply">Применить фильтры</string>
     <string name="filter_reset">Сбросить</string>
     <string name="sort_title">Сортировка</string>
@@ -468,6 +468,7 @@
     <string name="sort_date_asc">Сначала старые</string>
     <string name="sort_amount_desc">Сумма (по убыванию)</string>
     <string name="sort_amount_asc">Сумма (по возрастанию)</string>
+    <string name="sort_amount_converted">≈ в %1$s по текущим курсам</string>
     <string name="filter_clear_all">Сбросить всё</string>
     <string name="filter_clear_date">Очистить</string>
     <string name="filter_category_direct_only">%1$s (без подкатегорий)</string>

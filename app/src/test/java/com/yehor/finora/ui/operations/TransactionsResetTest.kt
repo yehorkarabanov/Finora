@@ -62,6 +62,14 @@ class TransactionsResetTest {
         assertEquals(LocalDate.of(2022, 2, 1), vm.state.value.firstDate)
     }
 
+    @Test
+    fun stateCarriesDisplayCurrency() = runTest {
+        val vm = newViewModel()
+        vm.state.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(CurrencyRegistry.get("USD"), vm.state.value.displayCurrency)
+    }
+
     private val income = TransactionFilter(types = setOf(OperationType.INCOME))
 
     private fun TransactionsViewModel.change() {

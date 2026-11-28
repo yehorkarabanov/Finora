@@ -461,7 +461,7 @@
     <string name="filter_amount">Amount range</string>
     <string name="filter_amount_min">Min</string>
     <string name="filter_amount_max">Max</string>
-    <string name="filter_amount_disabled_hint">Select accounts that share one currency to filter or sort by amount.</string>
+    <string name="filter_amount_disabled_hint">Select accounts that share one currency to filter by amount.</string>
     <string name="filter_apply">Apply filters</string>
     <string name="filter_reset">Reset</string>
     <string name="sort_title">Sort by</string>
@@ -469,6 +469,7 @@
     <string name="sort_date_asc">Oldest first</string>
     <string name="sort_amount_desc">Amount (high to low)</string>
     <string name="sort_amount_asc">Amount (low to high)</string>
+    <string name="sort_amount_converted">≈ in %1$s at current rates</string>
 
     <string name="filter_clear_all">Clear all</string>
     <string name="filter_clear_date">Clear</string>

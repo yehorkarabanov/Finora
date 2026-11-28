@@ -217,7 +217,7 @@ fun TransactionsScreen(
     if (sortSheetOpen) {
         SortSheet(
             sort = state.sort,
-            amountAvailable = state.scopeCurrency != null,
+            convertedTo = state.amountSortNoteCurrency(),
             onSelect = viewModel::onSortChange,
             onDismiss = { sortSheetOpen = false },
         )

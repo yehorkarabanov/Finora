@@ -73,8 +73,10 @@ sealed interface TransactionListRow {
 data class TransactionsUiState(
     val filter: TransactionFilter = TransactionFilter(),
     val sort: TransactionSort = TransactionSort.DATE_DESC,
-    /** The single currency in scope, or null when amount filter and amount sort are unavailable. */
+    /** The single currency in scope, or null when the amount filter is unavailable. */
     val scopeCurrency: Currency? = null,
+    /** The resolved display currency, which a mixed-currency amount sort converts to. */
+    val displayCurrency: Currency? = null,
     val summary: List<CurrencySummary> = emptyList(),
     /** Converted line, only for a summary that spans several currencies. */
     val convertedSummary: ConvertedSummary? = null,
@@ -154,12 +156,12 @@ class TransactionsViewModel @AssistedInject constructor(
             if (filter.isActive) transactionRepository.observeSummary(filter) else flowOf(emptyList())
         }
 
-    private val summaryWithConversion: Flow<Pair<List<CurrencySummary>, ConvertedSummary?>> = combine(
+    private val summaryWithConversion: Flow<Triple<List<CurrencySummary>, ConvertedSummary?, Currency>> = combine(
         summary,
         rateRepository.observeTable(),
         settingsRepository.displayCurrency,
     ) { s, table, display ->
-        s to SummaryConversion.build(s, display.currency, table, System.currentTimeMillis())
+        Triple(s, SummaryConversion.build(s, display.currency, table, System.currentTimeMillis()), display.currency)
     }
 
     /** The newest repeatable operation, or null with no transactions; a long press on the add button repeats it. */
@@ -175,6 +177,7 @@ class TransactionsViewModel @AssistedInject constructor(
             scopeCurrency = n.scopeCurrency,
             summary = s.first,
             convertedSummary = s.second,
+            displayCurrency = s.third,
             accounts = a,
             categories = c,
             tags = tu.map { it.tag },
