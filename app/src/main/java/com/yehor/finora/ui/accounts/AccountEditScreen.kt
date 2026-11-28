@@ -181,6 +181,7 @@ internal fun AccountEditContent(
     if (showCurrencies) {
         CurrencyPickerSheet(
             selected = state.currency,
+            recent = state.recentCurrencies,
             onSelect = { onCurrency(it); showCurrencies = false },
             onDismiss = { showCurrencies = false },
         )

@@ -16,6 +16,7 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.analytics.BalancePoint
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.MoneyOverflowException
+import com.yehor.finora.domain.money.RecentCurrencies
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.designsystem.component.list.moved
@@ -217,6 +218,7 @@ class AccountDetailViewModel @AssistedInject constructor(
 class AccountEditViewModel @AssistedInject constructor(
     @Assisted route: AccountForm,
     private val repository: AccountRepository,
+    private val settings: SettingsRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<AccountForm, AccountEditViewModel>
 
@@ -228,15 +230,25 @@ class AccountEditViewModel @AssistedInject constructor(
 
     init {
         viewModelScope.launch { load() }
+        // State-only: unlike edit(), this must not clear the error flags.
+        viewModelScope.launch {
+            repository.observeCurrencyUsage().collect { usage ->
+                val recent = RecentCurrencies.ordered(usage, settings.regionCurrencyCode())
+                _state.update { it.copy(recentCurrencies = recent) }
+            }
+        }
     }
 
     fun policy(): OpeningDatePolicy = policy
 
     private suspend fun load() {
         if (accountId == null) {
+            val usage = repository.observeCurrencyUsage().first()
+            val region = settings.regionCurrencyCode()
             _state.update {
                 it.copy(
                     loaded = true,
+                    currency = AccountFormLogic.newAccountCurrency(false, it.currency, usage, region),
                     dateMillis = policy.defaultForNewAccount(System.currentTimeMillis()),
                 )
             }

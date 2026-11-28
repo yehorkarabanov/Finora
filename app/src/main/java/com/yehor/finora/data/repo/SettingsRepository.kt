@@ -46,7 +46,7 @@ class SettingsRepository @Inject constructor(
         DisplayCurrencyResolver.resolve(
             explicitCode = explicit,
             accounts = list.map { AccountCurrencyInfo(it.id, it.currencyCode, it.status) },
-            localeCurrencyCode = localeCurrencyCode(),
+            localeCurrencyCode = regionCurrencyCode(),
         )
     }.distinctUntilChanged()
         .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
@@ -66,7 +66,7 @@ class SettingsRepository @Inject constructor(
 
     // The device region, not Locale.getDefault(): that follows the app language and is not an input
     // of this flow, so subscribers started before and after a language change disagreed.
-    private fun localeCurrencyCode(): String? = LocaleResolution.systemCurrencyCode(context)
+    fun regionCurrencyCode(): String? = LocaleResolution.systemCurrencyCode(context)
 
     companion object {
         const val KEY_THEME_MODE = "theme_mode"

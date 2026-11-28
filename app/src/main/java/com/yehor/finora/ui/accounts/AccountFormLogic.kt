@@ -8,6 +8,8 @@ import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.CurrencyUsage
+import com.yehor.finora.domain.money.RecentCurrencies
 import com.yehor.finora.domain.money.Money
 
 /** Everything the account form shows and edits. Immutable; the ViewModel replaces it on every change. */
@@ -16,8 +18,10 @@ data class AccountFormState(
     val loaded: Boolean = false,
     val name: String = "",
     val type: AccountType = AccountType.BANK,
-    /** Null on a new account until the user picks one. */
+    /** Null on a new account until prefilled or picked. */
     val currency: Currency? = null,
+    /** Currencies of existing accounts, most recently used first, for the picker's Recent section. */
+    val recentCurrencies: List<Currency> = emptyList(),
     val icon: String? = null,
     val color: Long? = null,
     val description: String = "",
@@ -41,6 +45,10 @@ enum class AccountFormBlocker {
 }
 
 object AccountFormLogic {
+
+    /** The currency a new account starts with: what the user already has, else the most recent, else the region's. */
+    fun newAccountCurrency(isEdit: Boolean, current: Currency?, usage: List<CurrencyUsage>, regionCode: String?): Currency? =
+        if (isEdit || current != null) current else RecentCurrencies.prefill(usage, regionCode)
 
     /** Scale used to parse the opening balance text while no currency is chosen yet. */
     private val PARSE_FALLBACK = CurrencyRegistry.get("USD")
