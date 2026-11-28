@@ -1,9 +1,20 @@
 package com.yehor.finora.ui.analytics
 
+import android.view.ViewConfiguration
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,6 +31,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,7 +41,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -52,7 +70,9 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -67,6 +87,7 @@ import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.ui.common.AccountChecklist
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.launch
 
 /**
  * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its
@@ -139,6 +160,18 @@ internal fun StatsPeriodBlock(
     onPickerOpenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Direction of the last arrow or swipe step (-1, 0, +1); 0 for a change from the picker or a segment.
+    var lastStep by remember { mutableIntStateOf(0) }
+    val reduceMotion = rememberReduceMotion()
+    val haptics = LocalHapticFeedback.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val offset = remember { Animatable(0f) }
+    val thresholdPx = with(LocalDensity.current) { PeriodSwipeThreshold.toPx() }
+    val shift: (Int) -> Unit = { step ->
+        lastStep = step
+        onShift(step)
+    }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SegmentedPill(
             options = listOf(
@@ -147,15 +180,45 @@ internal fun StatsPeriodBlock(
                 stringResource(R.string.period_year),
             ),
             selected = PeriodSegments.indexOf(state.kind),
-            onSelect = { onSelect(PeriodSegments[it]) },
+            onSelect = {
+                lastStep = 0
+                onSelect(PeriodSegments[it])
+            },
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { onShift(-1) })
+            RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { shift(-1) })
             Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                 val interaction = remember { MutableInteractionSource() }
                 Row(
                     Modifier
                         .heightIn(min = 48.dp)
+                        // Outside the graphicsLayer, so the drag is measured in coordinates that do not follow the
+                        // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
+                        .draggable(
+                            orientation = Orientation.Horizontal,
+                            state = rememberDraggableState { delta ->
+                                scope.launch { offset.snapTo(offset.value + delta) }
+                            },
+                            onDragStopped = { velocity ->
+                                val step = periodSwipeStep(
+                                    dragPx = offset.value,
+                                    velocityPx = velocity,
+                                    thresholdPx = thresholdPx,
+                                    minFlingVelocityPx = ViewConfiguration.get(context).scaledMinimumFlingVelocity.toFloat(),
+                                    canShiftForward = canShiftForward,
+                                )
+                                if (step != 0) {
+                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                    shift(step)
+                                    offset.snapTo(0f)
+                                } else if (reduceMotion) {
+                                    offset.snapTo(0f)
+                                } else {
+                                    offset.animateTo(0f, FinoraMotion.settle())
+                                }
+                            },
+                        )
+                        .graphicsLayer { translationX = if (reduceMotion) 0f else offset.value }
                         .pressScale(interaction)
                         // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
                         .clip(MaterialTheme.shapes.medium)
@@ -168,16 +231,30 @@ internal fun StatsPeriodBlock(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(
-                        stepperName(state, period, today),
-                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
+                    AnimatedContent(
+                        targetState = stepperName(state, period, today),
+                        transitionSpec = {
+                            val step = lastStep
+                            if (step != 0 && !reduceMotion) {
+                                (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
+                                    (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade()))
+                            } else {
+                                fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())
+                            }
+                        },
+                        label = "periodTitle",
                         modifier = Modifier.weight(1f, fill = false),
-                    )
+                    ) { name ->
+                        Text(
+                            name,
+                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     Icon(
                         AppIcons.Dropdown,
                         contentDescription = null,
@@ -189,7 +266,7 @@ internal fun StatsPeriodBlock(
             RoundIconButton(
                 AppIcons.Next,
                 stringResource(R.string.analytics_period_next),
-                { onShift(1) },
+                { shift(1) },
                 enabled = canShiftForward,
             )
         }
@@ -204,11 +281,13 @@ internal fun StatsPeriodBlock(
             quickOptions = listOf(
                 todayText to {
                     onPickerOpenChange(false)
+                    lastStep = 0
                     onSelect(PeriodKind.TODAY)
                 },
             ),
             onConfirm = { result ->
                 onPickerOpenChange(false)
+                lastStep = 0
                 when (result) {
                     is DateRangeResult.Months -> onMonths(result.from, result.to)
                     is DateRangeResult.Days -> onCustom(result.start, result.end)
