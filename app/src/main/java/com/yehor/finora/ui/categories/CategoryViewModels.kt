@@ -6,6 +6,7 @@ import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.InvalidCategoryParentException
 import com.yehor.finora.data.repo.ReassignTarget
 import com.yehor.finora.designsystem.component.list.moved
+import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryRules
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
@@ -27,8 +28,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -59,14 +60,26 @@ class CategoriesViewModel @Inject constructor(
     private var startOrder: Map<SiblingGroup, List<Long>> = emptyMap()
     private var expandedBeforeReorder: Set<Long> = emptySet()
 
-    private val tree = repository.observeAll().map { CategoryTree(it) }
+    /** The repository's latest list (null until it first emits); the one collector of observeAll. */
+    private val categories: StateFlow<List<Category>?> =
+        repository.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private val shownTree = combine(repository.observeAll(), draft) { list, draft ->
+    private suspend fun tree(): CategoryTree = CategoryTree(categories.filterNotNull().first())
+
+    /** The tree the screen shows: the latest list with [draft] applied. */
+    private fun shownTree(list: List<Category>, draft: Map<SiblingGroup, List<Long>>?) =
         CategoryTree(if (draft == null) list else CategoryOrderLogic.applyDraft(list, draft))
-    }
+
+    /**
+     * The shown groups for [draft], from the latest list right now: [state] catches up a dispatch
+     * later, so two quick moves (or a finish right after a move) must not read it.
+     */
+    private fun shownGroups(draft: Map<SiblingGroup, List<Long>>): Map<SiblingGroup, List<Long>> =
+        CategoryOrderLogic.groups(shownTree(categories.value.orEmpty(), draft))
 
     val state: StateFlow<CategoriesUiState> =
-        combine(shownTree, type, expanded, delete, draft) { tree, type, expanded, delete, draft ->
+        combine(categories.filterNotNull(), type, expanded, delete, draft) { list, type, expanded, delete, draft ->
+            val tree = shownTree(list, draft)
             CategoriesUiState(
                 tree = tree,
                 type = type,
@@ -84,9 +97,9 @@ class CategoriesViewModel @Inject constructor(
 
     /** Takes the order of every group once, collapses the tree and keeps the mode on across tabs. */
     fun startReorder() {
-        val s = state.value
-        if (draft.value != null || !s.canReorder) return
-        startOrder = CategoryOrderLogic.groups(s.tree)
+        val tree = CategoryTree(categories.value ?: return)
+        if (draft.value != null || !CategoryOrderLogic.canReorder(tree, type.value)) return
+        startOrder = CategoryOrderLogic.groups(tree)
         expandedBeforeReorder = expanded.value
         expanded.value = emptySet()
         draft.value = startOrder
@@ -94,8 +107,8 @@ class CategoriesViewModel @Inject constructor(
 
     /** Moves within the order the screen shows, which includes categories that joined after the start. */
     fun moveCategory(group: SiblingGroup, from: Int, to: Int) {
-        if (draft.value == null) return
-        val shown = CategoryOrderLogic.groups(state.value.tree)[group] ?: return
+        val current = draft.value ?: return
+        val shown = shownGroups(current)[group] ?: return
         if (from !in shown.indices || to !in shown.indices) return
         draft.update { it?.plus(group to shown.moved(from, to)) }
     }
@@ -103,7 +116,7 @@ class CategoriesViewModel @Inject constructor(
     /** Saves the groups that changed, once, and restores the expansion from before the mode. */
     fun finishReorder() {
         val current = draft.value ?: return
-        val shown = CategoryOrderLogic.groups(state.value.tree)
+        val shown = shownGroups(current)
         val changed = current.filter { (group, ids) -> startOrder[group] != ids }
             .mapNotNull { (group, _) -> shown[group]?.let { group to it } }
             .toMap()
@@ -118,7 +131,7 @@ class CategoriesViewModel @Inject constructor(
 
     fun requestDelete(id: Long) {
         viewModelScope.launch {
-            val tree = tree.first()
+            val tree = tree()
             val category = tree.category(id) ?: return@launch
             val impact = repository.deletionImpact(id)
             val target = DeleteDialogLogic.initialTarget(impact)
@@ -138,7 +151,7 @@ class CategoriesViewModel @Inject constructor(
 
     fun onTarget(target: ReassignTarget) {
         viewModelScope.launch {
-            val tree = tree.first()
+            val tree = tree()
             delete.update {
                 it?.copy(
                     target = target,

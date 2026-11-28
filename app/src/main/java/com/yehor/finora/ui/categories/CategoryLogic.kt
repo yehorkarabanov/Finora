@@ -85,7 +85,6 @@ object DeleteDialogLogic {
     }
 }
 
-
 object CategoryOrderLogic {
 
     /** Roots per type and children per node, in tree order. Empty groups are left out. */

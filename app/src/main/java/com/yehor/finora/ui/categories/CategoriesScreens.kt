@@ -182,7 +182,8 @@ internal fun CategoriesContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopBar(stringResource(R.string.categories_title), onBack) {
+            // In the mode the back arrow ends it and stays, like system back (BackHandler above).
+            TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack) {
                 if (state.reordering) {
                     TextAction(stringResource(R.string.selector_done), onFinishReorder)
                 } else {
@@ -216,8 +217,9 @@ internal fun CategoriesContent(
                         title = stringResource(R.string.categories_empty),
                         body = stringResource(R.string.category_empty_hint),
                         modifier = Modifier.fillParentMaxHeight(0.75f),
-                        actionLabel = stringResource(R.string.categories_add),
-                        onAction = { onAdd(state.type, null) },
+                        // The mode hides Add (top bar too): no entry to the form mid-reorder.
+                        actionLabel = if (state.reordering) null else stringResource(R.string.categories_add),
+                        onAction = if (state.reordering) null else ({ onAdd(state.type, null) }),
                     )
                 }
             } else {

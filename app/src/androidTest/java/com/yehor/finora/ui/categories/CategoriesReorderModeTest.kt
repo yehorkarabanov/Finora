@@ -1,6 +1,10 @@
 package com.yehor.finora.ui.categories
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,7 +13,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.Category
@@ -18,6 +25,7 @@ import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.common.CategoryPickerModel
 import com.yehor.finora.ui.common.PickerMode
+import com.yehor.finora.ui.navigation.LocalShellBottomPadding
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -64,6 +72,7 @@ class CategoriesReorderModeTest {
     private val moves = mutableListOf<Triple<SiblingGroup, Int, Int>>()
     private var starts = 0
     private var finishes = 0
+    private var backs = 0
 
     private fun setContent(initial: CategoriesUiState): (CategoriesUiState) -> Unit {
         var current by mutableStateOf(initial)
@@ -71,7 +80,7 @@ class CategoriesReorderModeTest {
             PreviewTheme(dark = false) {
                 CategoriesContent(
                     current,
-                    onBack = {},
+                    onBack = { backs++ },
                     onType = {},
                     onToggle = { toggled += it },
                     onAdd = { _, _ -> },
@@ -174,5 +183,75 @@ class CategoriesReorderModeTest {
         setContent(state(reordering = true, type = CategoryType.TRANSFER, canReorder = false))
         rule.onNodeWithText("Done").assertIsDisplayed()
         rule.onNodeWithContentDescription("Reorder categories").assertDoesNotExist()
+    }
+
+    @Test
+    fun emptyTypeHasNoAddInMode() {
+        setContent(state(reordering = true, type = CategoryType.INCOME, canReorder = false))
+        rule.onNodeWithText("Done").assertIsDisplayed()
+        rule.onNodeWithText("Add category").assertDoesNotExist()
+    }
+
+    @Test
+    fun backArrowFinishesModeInsteadOfLeaving() {
+        val update = setContent(state(reordering = true))
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.runOnIdle {
+            assertEquals(1, finishes)
+            assertEquals(0, backs)
+        }
+        update(state())
+        rule.onNodeWithContentDescription("Back").performClick()
+        rule.runOnIdle {
+            assertEquals(1, finishes)
+            assertEquals(1, backs)
+        }
+    }
+
+    /**
+     * Food open with 15 children: its slot is 16 rows (1024dp+) tall, so the slot's centre lies far
+     * below the 600dp host while the finger, on Food's row near the top, is outside both zones.
+     */
+    @Test
+    fun expandedParentHeldNearTopDoesNotScroll() {
+        val big = CategoryTree(
+            listOf(category(food, "Food"), category(4, "Transport")) +
+                List(15) { category(100L + it, "Sub$it", food) },
+        )
+        val open = CategoriesUiState(
+            tree = big,
+            type = CategoryType.EXPENSE,
+            rows = CategoryPickerModel.rows(big, CategoryType.EXPENSE, PickerMode.Assign(), setOf(food), query = ""),
+            reordering = true,
+            expanded = setOf(food),
+            canReorder = true,
+        )
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                CompositionLocalProvider(LocalShellBottomPadding provides 0.dp) {
+                    Box(Modifier.height(600.dp)) {
+                        CategoriesContent(open, onBack = {}, onType = {}, onToggle = {}, onAdd = { _, _ -> }, onEdit = {}, onDelete = {})
+                    }
+                }
+            }
+        }
+        val row = rule.onNodeWithText("Food")
+        val before = row.fetchSemanticsNode().boundsInRoot.top
+        rule.mainClock.autoAdvance = false
+        var longPressMs = 0L
+        row.performTouchInput {
+            longPressMs = viewConfiguration.longPressTimeoutMillis
+            down(center)
+        }
+        rule.mainClock.advanceTimeBy(longPressMs + 100)
+        repeat(500 / 16) {
+            rule.onRoot().performTouchInput { advanceEventTime(16) }
+            rule.mainClock.advanceTimeBy(16)
+        }
+        rule.onRoot().performTouchInput { up() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        // Read after the drop: the lifted row's 1.03 scale moves its bounds while it is held.
+        assertEquals(before, rule.onNodeWithText("Food").fetchSemanticsNode().boundsInRoot.top)
     }
 }

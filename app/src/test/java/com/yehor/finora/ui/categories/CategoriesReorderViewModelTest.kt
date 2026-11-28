@@ -13,6 +13,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -122,5 +123,41 @@ class CategoriesReorderViewModelTest {
         assertEquals(listOf(1L, 2L, 3L, 4L), vm.roots())
         vm.moveCategory(top, 3, 0)
         assertEquals(listOf(4L, 1L, 2L, 3L), vm.roots())
+    }
+
+    /** Real dispatching: the state flow catches up only when the scheduler runs, not inside a call. */
+    @Test fun quickMovesThenFinishSaveTheCombinedOrder() {
+        Dispatchers.setMain(StandardTestDispatcher())
+        runTest {
+            val vm = newViewModel()
+            vm.startReorder()
+            runCurrent()
+            vm.moveCategory(top, 0, 2) // 2, 3, 1
+            vm.moveCategory(top, 0, 2) // 3, 1, 2
+            vm.finishReorder()
+            runCurrent()
+            verify(exactly = 1) { repository.saveOrder(mapOf(top to listOf(3L, 1L, 2L))) }
+        }
+    }
+
+    @Test fun newcomerInChangedGroupIsSavedAfterDraftedIds() = runTest {
+        val vm = newViewModel()
+        vm.startReorder()
+        vm.moveCategory(top, 0, 2)
+        source.value = initial + cat(4)
+        vm.finishReorder()
+        verify(exactly = 1) { repository.saveOrder(mapOf(top to listOf(2L, 3L, 1L, 4L))) }
+    }
+
+    @Test fun groupOfParentDeletedMidModeIsDropped() = runTest {
+        val vm = newViewModel()
+        vm.startReorder()
+        vm.moveCategory(top, 0, 2)
+        vm.moveCategory(under1, 1, 0)
+        // 1 is deleted: its children move up to the top level (C8).
+        source.value = listOf(cat(2), cat(3), cat(11), cat(12), cat(20, CategoryType.INCOME))
+        vm.finishReorder()
+        verify(exactly = 1) { repository.saveOrder(mapOf(top to listOf(2L, 3L, 11L, 12L))) }
+        verify(exactly = 1) { repository.saveOrder(any()) }
     }
 }
