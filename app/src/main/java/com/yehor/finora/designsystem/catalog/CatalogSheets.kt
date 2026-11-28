@@ -122,7 +122,8 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
             selected = CurrencyRegistry.get("USD"),
             onSelect = {},
             title = "Choose currency",
-            currencies = CurrencyRegistry.all.take(6),
+            currencies = CurrencyRegistry.all.filter { it.code in setOf("USD", "EUR", "PLN", "GBP", "CHF", "UAH") },
+            recent = listOf("EUR", "PLN").map(CurrencyRegistry::get),
             modifier = Modifier.height(320.dp),
         )
         Text("Sheet scrim", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)

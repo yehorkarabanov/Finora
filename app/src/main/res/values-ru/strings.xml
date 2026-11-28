@@ -44,6 +44,8 @@
     <string name="settings_display_currency_automatic_value">%1$s · автоматически</string>
     <string name="settings_display_currency_help">Используется для итогов и оценок после конвертации по всем счетам. Суммы в собственной валюте не меняются.</string>
     <string name="settings_currency_no_results">Валюты не найдены</string>
+    <string name="currency_picker_recent">Недавние</string>
+    <string name="currency_picker_all">Все</string>
     <string name="settings_data_title">Резервная копия и восстановление</string>
     <string name="settings_app_version">Версия приложения</string>
 

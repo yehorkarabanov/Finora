@@ -45,6 +45,8 @@
     <string name="settings_display_currency_automatic_value">%1$s · automatic</string>
     <string name="settings_display_currency_help">Used for totals and converted estimates across your accounts. Amounts in their own currency are never changed.</string>
     <string name="settings_currency_no_results">No currencies found</string>
+    <string name="currency_picker_recent">Recent</string>
+    <string name="currency_picker_all">All</string>
     <string name="settings_data_title">Backup &amp; restore</string>
     <string name="settings_app_version">App version</string>
 

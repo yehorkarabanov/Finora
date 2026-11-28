@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.component.list.RowControl
@@ -45,10 +46,11 @@ fun CurrencyPickerSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     currencies: List<Currency> = CurrencyRegistry.all,
+    recent: List<Currency> = emptyList(),
     title: String = stringResource(R.string.account_form_currency_choose),
 ) {
     FinoraSheet(onDismiss = onDismiss, modifier = modifier) {
-        CurrencyPickerContent(selected, onSelect, title, currencies, Modifier.fillMaxHeight(0.9f))
+        CurrencyPickerContent(selected, onSelect, title, currencies, Modifier.fillMaxHeight(0.9f), recent)
     }
 }
 
@@ -60,12 +62,14 @@ internal fun CurrencyPickerContent(
     title: String,
     currencies: List<Currency>,
     modifier: Modifier = Modifier,
+    recent: List<Currency> = emptyList(),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val nameOf = rememberCurrencyName()
     val matches = remember(query, currencies, nameOf) { filterCurrencies(currencies, query, nameOf) }
-    val current = selected?.takeIf { query.isBlank() }?.let { s -> currencies.firstOrNull { it.code == s.code } }
-    val rest = if (current == null) matches else matches.filter { it.code != current.code }
+    val sections = remember(query, currencies, recent, selected, nameOf) { currencySections(currencies, selected, recent, query, nameOf) }
+    val current = sections.current
+    val rest = sections.rest
     Column(modifier) {
         SheetHeader(title)
         SearchField(
@@ -87,6 +91,19 @@ internal fun CurrencyPickerContent(
                         CurrencyRow(current, nameOf(current), selected = true, shape = sliceShape(0, 1), onClick = { onSelect(current) })
                     }
                     item(key = "gap") { Spacer(Modifier.height(10.dp)) }
+                }
+                if (sections.recent.isNotEmpty()) {
+                    item(key = "recent-header") { SectionHeader(stringResource(R.string.currency_picker_recent)) }
+                    itemsIndexed(sections.recent, key = { _, c -> "recent-${c.code}" }) { index, currency ->
+                        CurrencyRow(
+                            currency,
+                            nameOf(currency),
+                            selected = false,
+                            shape = sliceShape(index, sections.recent.size),
+                            onClick = { onSelect(currency) },
+                        )
+                    }
+                    item(key = "all-header") { SectionHeader(stringResource(R.string.currency_picker_all)) }
                 }
                 itemsIndexed(rest, key = { _, c -> c.code }) { index, currency ->
                     CurrencyRow(
@@ -112,6 +129,31 @@ private fun CurrencyRow(currency: Currency, name: String, selected: Boolean, sha
             control = RowControl.Radio,
         )
     }
+}
+
+internal const val RECENT_CURRENCY_LIMIT = 5
+
+/** The picker's groups: the selected [current], up to [RECENT_CURRENCY_LIMIT] [recent], and everything [rest]. */
+internal data class CurrencySections(val current: Currency?, val recent: List<Currency>, val rest: List<Currency>)
+
+/**
+ * Splits [currencies] for the picker. Blank [query]: the [selected] currency (if listed), then [recent]
+ * (recency order, only listed currencies, selected excluded, at most [RECENT_CURRENCY_LIMIT]), then the
+ * rest with neither repeated. With a query only [filterCurrencies] results are returned, in `rest`.
+ */
+internal fun currencySections(
+    currencies: List<Currency>,
+    selected: Currency?,
+    recent: List<Currency>,
+    query: String,
+    nameOf: (Currency) -> String = { it.name },
+): CurrencySections {
+    if (query.isNotBlank()) return CurrencySections(null, emptyList(), filterCurrencies(currencies, query, nameOf))
+    val listed = currencies.mapTo(HashSet()) { it.code }
+    val current = selected?.takeIf { it.code in listed }?.let { s -> currencies.first { it.code == s.code } }
+    val shownRecent = recent.filter { it.code in listed && it.code != current?.code }.take(RECENT_CURRENCY_LIMIT)
+    val used = shownRecent.mapTo(HashSet()) { it.code }.also { s -> current?.let { s += it.code } }
+    return CurrencySections(current, shownRecent, currencies.filter { it.code !in used })
 }
 
 /**
