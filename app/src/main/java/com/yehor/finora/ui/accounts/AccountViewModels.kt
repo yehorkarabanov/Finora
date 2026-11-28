@@ -128,8 +128,9 @@ class AccountsViewModel @Inject constructor(
     }
 
     fun moveAccount(from: Int, to: Int) {
-        val current = draft.value ?: return
-        draft.value = current.moved(from, to)
+        if (draft.value == null) return
+        // Indices come from the list the UI shows, so base the move on it (this also drops stale draft ids).
+        draft.value = state.value.active.map { it.account.id }.moved(from, to)
     }
 
     fun finishReorder() {

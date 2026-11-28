@@ -51,8 +51,11 @@ class AccountsReorderViewModelTest {
 
     private val repository = mockk<AccountRepository>()
 
+    private val source = MutableStateFlow(emptyList<AccountWithBalance>())
+
     private fun TestScope.newViewModel(accounts: List<AccountWithBalance>): AccountsViewModel {
-        every { repository.observeAll() } returns MutableStateFlow(accounts)
+        source.value = accounts
+        every { repository.observeAll() } returns source
         every { repository.saveOrder(any()) } returns Job()
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
         val settings = mockk<SettingsRepository> {
@@ -100,5 +103,23 @@ class AccountsReorderViewModelTest {
         val vm = newViewModel(listOf(account(1), account(9, AccountStatus.ARCHIVED)))
         vm.startReorder()
         assertFalse(vm.state.value.reordering)
+    }
+
+    @Test fun moveAfterAccountArchivedMidModeUsesShownOrder() = runTest {
+        val vm = newViewModel(listOf(account(1), account(2), account(3)))
+        vm.startReorder()
+        source.value = listOf(account(1, AccountStatus.ARCHIVED), account(2), account(3))
+        vm.moveAccount(0, 1)
+        assertEquals(listOf(3L, 2L), vm.state.value.active.map { it.account.id })
+        vm.finishReorder()
+        verify(exactly = 1) { repository.saveOrder(listOf(3L, 2L)) }
+    }
+
+    @Test fun moveAfterAccountAddedMidModeUsesShownOrder() = runTest {
+        val vm = newViewModel(listOf(account(1), account(2), account(3)))
+        vm.startReorder()
+        source.value = listOf(account(1), account(2), account(3), account(4))
+        vm.moveAccount(3, 0)
+        assertEquals(listOf(4L, 1L, 2L, 3L), vm.state.value.active.map { it.account.id })
     }
 }
