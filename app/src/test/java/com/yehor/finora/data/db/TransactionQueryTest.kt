@@ -90,6 +90,74 @@ class TransactionQueryTest {
     }
 
     @Test
+    fun amountSortWithFactorsDesc() {
+        val query = TransactionQuery.build(
+            TransactionFilter(), TransactionSort.AMOUNT_DESC, emptySet(),
+            scopeCurrency = null, sortFactors = mapOf("USD" to 4.0, "PLN" to 1.0),
+        )
+        assertTrue(query.sql.contains("MAX(ABS(e.amount_minor) * CASE e.currency_code WHEN ? THEN ? WHEN ? THEN ? ELSE NULL END)"))
+        assertTrue(query.sql.contains("DESC NULLS LAST, o.occurred_at DESC, o.id DESC"))
+        assertEquals("PLN", query.argAt(0))
+        assertEquals(1.0, query.argAt(1))
+        assertEquals("USD", query.argAt(2))
+        assertEquals(4.0, query.argAt(3))
+    }
+
+    @Test
+    fun amountSortWithFactorsAsc() {
+        val query = TransactionQuery.build(
+            TransactionFilter(), TransactionSort.AMOUNT_ASC, emptySet(),
+            scopeCurrency = null, sortFactors = mapOf("USD" to 4.0, "PLN" to 1.0),
+        )
+        assertTrue(query.sql.contains("MAX(ABS(e.amount_minor) * CASE e.currency_code WHEN ? THEN ? WHEN ? THEN ? ELSE NULL END)"))
+        assertTrue(query.sql.contains("ASC NULLS LAST, o.occurred_at ASC, o.id ASC"))
+    }
+
+    @Test
+    fun factorsBindAfterWhereAndBeforeLimit() {
+        val query = TransactionQuery.build(
+            TransactionFilter(types = setOf(OperationType.EXPENSE)), TransactionSort.AMOUNT_DESC, emptySet(),
+            scopeCurrency = null, limit = 10, sortFactors = mapOf("PLN" to 1.0),
+        )
+        assertEquals("EXPENSE", query.argAt(0))
+        assertEquals("PLN", query.argAt(1))
+        assertEquals(1.0, query.argAt(2))
+        assertEquals(10L, (query.argAt(3) as Number).toLong())
+    }
+
+    @Test
+    fun scopeCurrencyIgnoresFactors() {
+        val query = TransactionQuery.build(
+            TransactionFilter(), TransactionSort.AMOUNT_DESC, emptySet(),
+            scopeCurrency = "USD", sortFactors = mapOf("USD" to 4.0),
+        )
+        assertTrue(!query.sql.contains("CASE"))
+        assertTrue(query.sql.contains("e.currency_code = ?"))
+        assertEquals("USD", query.argAt(0))
+    }
+
+    @Test
+    fun dateSortIgnoresFactors() {
+        val query = TransactionQuery.build(
+            TransactionFilter(), TransactionSort.DATE_DESC, emptySet(),
+            scopeCurrency = null, sortFactors = mapOf("USD" to 4.0),
+        )
+        assertTrue(!query.sql.contains("CASE"))
+        assertTrue(query.sql.endsWith("ORDER BY o.occurred_at DESC, o.id DESC"))
+    }
+
+    @Test
+    fun amountSortWithEmptyFactorsIsValid() {
+        val query = TransactionQuery.build(
+            TransactionFilter(), TransactionSort.AMOUNT_DESC, emptySet(),
+            scopeCurrency = null, sortFactors = emptyMap(),
+        )
+        assertTrue(!query.sql.contains("CASE"))
+        assertTrue(!query.sql.contains("WHEN"))
+        assertTrue(query.sql.contains("ORDER BY o.occurred_at DESC, o.id DESC"))
+    }
+
+    @Test
     fun explicitTypesAreBound() {
         val query = TransactionQuery.build(
             TransactionFilter(types = setOf(OperationType.INCOME, OperationType.OPENING_BALANCE)),

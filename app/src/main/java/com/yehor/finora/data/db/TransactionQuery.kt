@@ -14,6 +14,7 @@ object TransactionQuery {
         categoryClosure: Set<Long>,
         scopeCurrency: String? = filter.amount?.currency?.code,
         limit: Int? = null,
+        sortFactors: Map<String, Double>? = null,
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, scopeCurrency, args)
@@ -25,22 +26,8 @@ object TransactionQuery {
         val orderSql = when (sort) {
             TransactionSort.DATE_DESC -> "ORDER BY o.occurred_at DESC, o.id DESC"
             TransactionSort.DATE_ASC -> "ORDER BY o.occurred_at ASC, o.id ASC"
-            TransactionSort.AMOUNT_DESC -> {
-                if (scopeCurrency != null) {
-                    args.add(scopeCurrency)
-                    "ORDER BY (SELECT MAX(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id = o.id AND e.currency_code = ?) DESC, o.occurred_at DESC, o.id DESC"
-                } else {
-                    "ORDER BY (SELECT MAX(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id = o.id) DESC, o.occurred_at DESC, o.id DESC"
-                }
-            }
-            TransactionSort.AMOUNT_ASC -> {
-                if (scopeCurrency != null) {
-                    args.add(scopeCurrency)
-                    "ORDER BY (SELECT MAX(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id = o.id AND e.currency_code = ?) ASC, o.occurred_at ASC, o.id ASC"
-                } else {
-                    "ORDER BY (SELECT MAX(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id = o.id) ASC, o.occurred_at ASC, o.id ASC"
-                }
-            }
+            TransactionSort.AMOUNT_DESC -> amountOrderSql("DESC", scopeCurrency, sortFactors, args)
+            TransactionSort.AMOUNT_ASC -> amountOrderSql("ASC", scopeCurrency, sortFactors, args)
         }
 
         val limitSql = if (limit != null) {
@@ -51,6 +38,40 @@ object TransactionQuery {
         }
         val sql = "SELECT o.* FROM operation o $whereSql $orderSql$limitSql"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
+    /**
+     * ORDER BY for an amount sort. A single-currency scope sorts by the raw minor units of that
+     * currency. Without a scope, [sortFactors] (currency code to factor into the common unit) convert
+     * each entry; currencies without a factor sort last. The factors are bound after the WHERE args.
+     */
+    private fun amountOrderSql(
+        direction: String,
+        scopeCurrency: String?,
+        sortFactors: Map<String, Double>?,
+        args: MutableList<Any>,
+    ): String {
+        val tieBreak = "o.occurred_at $direction, o.id $direction"
+        val entries = "FROM ledger_entry e WHERE e.operation_id = o.id"
+        return when {
+            scopeCurrency != null -> {
+                args.add(scopeCurrency)
+                "ORDER BY (SELECT MAX(ABS(e.amount_minor)) $entries AND e.currency_code = ?) $direction, $tieBreak"
+            }
+            sortFactors == null ->
+                "ORDER BY (SELECT MAX(ABS(e.amount_minor)) $entries) $direction, $tieBreak"
+            sortFactors.isEmpty() -> "ORDER BY $tieBreak"
+            else -> {
+                val factors = sortFactors.toSortedMap()
+                factors.forEach { (code, factor) ->
+                    args.add(code)
+                    args.add(factor)
+                }
+                val whens = factors.keys.joinToString(" ") { "WHEN ? THEN ?" }
+                "ORDER BY (SELECT MAX(ABS(e.amount_minor) * CASE e.currency_code $whens ELSE NULL END) " +
+                    "$entries) $direction NULLS LAST, $tieBreak"
+            }
+        }
     }
 
     fun buildSummary(
