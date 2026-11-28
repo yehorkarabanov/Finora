@@ -1,5 +1,10 @@
 package com.yehor.finora.ui.accounts
 
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountWithBalance
+import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BalancePoint
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -51,4 +56,15 @@ class AccountsListLogicTest {
         assertTrue(trend.sparkline.isEmpty())
         assertNull(trend.monthChange)
     }
+
+    private fun item(id: Long) = AccountWithBalance(
+        Account(id, "a$id", usd, AccountType.CASH, null, null, null, AccountStatus.ACTIVE, 0),
+        Balance.Value(Money(0, usd)),
+    )
+
+    @Test fun applyDraftOrderFollowsDraft() =
+        assertEquals(listOf(3L, 1L, 2L), applyDraftOrder(listOf(item(1), item(2), item(3)), listOf(3, 1, 2)).map { it.account.id })
+
+    @Test fun applyDraftOrderDropsMissingAndAppendsNew() =
+        assertEquals(listOf(3L, 1L, 4L), applyDraftOrder(listOf(item(1), item(3), item(4)), listOf(3, 2, 1)).map { it.account.id })
 }

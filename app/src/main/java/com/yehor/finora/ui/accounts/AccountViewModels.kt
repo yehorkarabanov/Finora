@@ -18,6 +18,7 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.ui.navigation.AccountEdit
 import com.yehor.finora.ui.navigation.AccountForm
 import com.yehor.finora.ui.navigation.KeyedFactory
@@ -60,6 +61,8 @@ data class AccountsUiState(
     val shares: List<Pair<Long, Float>> = emptyList(),
     /** Sparkline and this-month change per active account; missing until the series arrive. */
     val trends: Map<Long, AccountTrend> = emptyMap(),
+    /** True while the order is being edited; [active] is then already in draft order. */
+    val reordering: Boolean = false,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -89,13 +92,19 @@ class AccountsViewModel @Inject constructor(
         }
         .onStart { emit(emptyMap()) }
 
+    // Account ids in the order being edited; null outside reorder mode. Nothing is persisted until finishReorder.
+    private val draft = MutableStateFlow<List<Long>?>(null)
+    private var startOrder: List<Long> = emptyList()
+
     val state: StateFlow<AccountsUiState> = combine(
         repository.observeAll(),
         rates.observeTable(),
         settings.displayCurrency,
         trends,
-    ) { list, table, display, trendMap ->
-        val (active, archived) = list.partition { it.account.status == AccountStatus.ACTIVE }
+        draft,
+    ) { list, table, display, trendMap, draftOrder ->
+        val (liveActive, archived) = list.partition { it.account.status == AccountStatus.ACTIVE }
+        val active = if (draftOrder != null) applyDraftOrder(liveActive, draftOrder) else liveActive
         val now = System.currentTimeMillis()
         AccountsUiState(
             loading = false,
@@ -105,9 +114,29 @@ class AccountsViewModel @Inject constructor(
             displayCurrency = display.currency,
             shares = accountShares(convertedBalances(active, display.currency, table, now)),
             trends = trendMap,
+            reordering = draftOrder != null,
         )
     }
         .stateIn(viewModelScope, TabSharing, AccountsUiState())
+
+    fun startReorder() {
+        if (draft.value != null) return
+        val ids = state.value.active.map { it.account.id }
+        if (ids.size < 2) return
+        startOrder = ids
+        draft.value = ids
+    }
+
+    fun moveAccount(from: Int, to: Int) {
+        val current = draft.value ?: return
+        draft.value = current.moved(from, to)
+    }
+
+    fun finishReorder() {
+        val final = draft.value ?: return
+        draft.value = null
+        if (final != startOrder) repository.saveOrder(final)
+    }
 
     fun restore(accountId: Long) {
         viewModelScope.launch { repository.setArchived(accountId, false) }

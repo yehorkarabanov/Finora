@@ -59,3 +59,14 @@ fun accountTrend(points: List<BalancePoint>, monthStart: LocalDate): AccountTren
     val change = baseline?.let { points.last().balance.amountMinor - it.balance.amountMinor }
     return AccountTrend(points.takeLast(SPARKLINE_DAYS).map { it.balance.amountMinor }, change)
 }
+
+/**
+ * [active] in [draft] order. Ids in the draft that are no longer active are dropped; active accounts missing from
+ * the draft are appended in their incoming order.
+ */
+fun applyDraftOrder(active: List<AccountWithBalance>, draft: List<Long>): List<AccountWithBalance> {
+    val byId = active.associateBy { it.account.id }
+    val ordered = draft.mapNotNull { byId[it] }
+    val placed = ordered.mapTo(HashSet()) { it.account.id }
+    return ordered + active.filter { it.account.id !in placed }
+}
