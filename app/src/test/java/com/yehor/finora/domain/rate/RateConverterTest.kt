@@ -36,6 +36,14 @@ class RateConverterTest {
         (RateConverter(table, now).convert(money, to) as ConversionResult.Converted).estimate
 
     @Test
+    fun directQuoteIsDirectOnly() {
+        val t = table(rate(usd, pln, "3.9126"))
+        assertEquals(BigDecimal("3.9126"), t.directQuote(usd, pln)!!.rate)
+        assertNull(t.directQuote(pln, usd))
+        assertNull(t.directQuote(usd, usd))
+    }
+
+    @Test
     fun directPair() {
         val e = convert(table(rate(usd, pln, "3.9126")), Money(100_000, usd), pln)
         assertEquals(391_260L, e.amountMinor)

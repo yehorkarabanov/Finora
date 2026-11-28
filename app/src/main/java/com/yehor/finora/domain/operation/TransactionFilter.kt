@@ -43,4 +43,8 @@ data class TransactionFilter(
     }
 }
 
-enum class TransactionSort { DATE_DESC, DATE_ASC, AMOUNT_DESC, AMOUNT_ASC }
+enum class TransactionSort {
+    DATE_DESC, DATE_ASC, AMOUNT_DESC, AMOUNT_ASC;
+
+    val isAmount: Boolean get() = this == AMOUNT_DESC || this == AMOUNT_ASC
+}

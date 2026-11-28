@@ -21,6 +21,10 @@ data class RateQuote(
 )
 
 data class RateTable(val quotes: Map<CurrencyPair, RateQuote>) {
+    /** The cached quote for exactly [from] to [to]; no inverse, no routing. Null for a same-currency request. */
+    fun directQuote(from: Currency, to: Currency): RateQuote? =
+        if (from == to) null else quotes[CurrencyPair(from, to)]
+
     companion object {
         val EMPTY = RateTable(emptyMap())
     }

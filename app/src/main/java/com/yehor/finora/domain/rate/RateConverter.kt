@@ -36,7 +36,7 @@ class RateConverter(private val table: RateTable, private val now: Long) {
         if (money.currency == to) {
             return ConversionResult.Converted(Estimate(money.amountMinor, to, EstimateBasis.NATIVE)) to null
         }
-        val quote = table.quotes[CurrencyPair(money.currency, to)]
+        val quote = table.directQuote(money.currency, to)
             ?: return ConversionResult.Unavailable(money.currency, to) to null
         val minor = try {
             BigDecimal(money.amountMinor).multiply(quote.rate)
