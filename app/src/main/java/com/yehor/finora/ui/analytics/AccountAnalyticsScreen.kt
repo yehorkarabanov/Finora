@@ -59,6 +59,8 @@ import com.yehor.finora.domain.analytics.AccountFigures
 import com.yehor.finora.domain.analytics.BalancePoint
 import com.yehor.finora.domain.analytics.BucketPlan
 import com.yehor.finora.domain.analytics.BucketUnit
+import com.yehor.finora.domain.analytics.CurrencyScope
+import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.model.AccountStatus
@@ -356,7 +358,8 @@ private object AccountSample {
             BalancePoint(b, money((from + (to - from) * t).toLong() + if (i == elapsed.lastIndex) 0L else wobble))
         }
         val filter = TransactionFilter(accountIds = setOf(1L), from = period.from, toExclusive = period.toExclusive)
-        return AccountAnalyticsUiState.Loaded(env, detail, figures, series, unit, emptyList(), filter, null)
+        val none = ReportBuilder.category(env, CurrencyScope.Display(uah), Measure.EXPENSE, Rows.Ok(emptyList()), null, emptyList())
+        return AccountAnalyticsUiState.Loaded(env, detail, figures, series, unit, emptyList(), filter, null, none, none, null)
     }
 
     val normal = loaded(

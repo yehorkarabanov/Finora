@@ -77,6 +77,7 @@ class AccountAnalyticsFirstDateTest {
         val analytics = mockk<AnalyticsRepository> {
             every { observeAccountFigures(7, any()) } returns flowOf(null)
             every { observeBalanceSeries(7L, any<List<com.yehor.finora.domain.analytics.Bucket>>()) } returns flowOf(emptyList())
+            every { observeByCategory(any(), any()) } returns flowOf(emptyList())
         }
         val environment = AnalyticsEnvironment(clock, accounts, categories, tags, rates, settings)
         return AccountAnalyticsViewModel(AccountAnalytics(accountId = 7), SavedStateHandle(), environment, analytics, accounts, transactions)
