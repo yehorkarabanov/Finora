@@ -127,4 +127,15 @@ class MigrationV6Test {
         assertEquals(mapOf(1L to 0, 2L to 1), positions(db))
         db.close()
     }
+
+    @Test
+    fun idGapsStillGiveDensePositions() {
+        val gap = listOf(
+            Row(5, "Far", "USD", "CASH", null, null, null, "ACTIVE", 500),
+            Row(1, "Near", "USD", "CASH", null, null, null, "ACTIVE", 100),
+        )
+        val db = migrate("migration-5-6-gap", gap)
+        assertEquals(mapOf(1L to 0, 5L to 1), positions(db))
+        db.close()
+    }
 }
