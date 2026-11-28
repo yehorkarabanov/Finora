@@ -28,6 +28,7 @@ import com.yehor.finora.domain.money.CurrencyRegistry
         AutoMigration(from = 2, to = 3),
         // 3 -> 4 is the manual MIGRATION_3_4 in Migrations.kt: an auto-migration would rebuild ledger_entry.
         // 4 -> 5 is the manual MIGRATION_4_5 in Migrations.kt: it adds category.seed_key and backfills it.
+        // 5 -> 6 is the manual MIGRATION_5_6 in Migrations.kt: it adds account.position and backfills it by id.
     ],
 )
 abstract class FinoraDatabase : RoomDatabase() {
@@ -43,7 +44,7 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun recurringDao(): RecurringDao
 
     companion object {
-        const val VERSION = 5
+        const val VERSION = 6
         const val FILE_NAME = "finora.db"
     }
 }

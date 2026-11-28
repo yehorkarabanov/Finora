@@ -49,6 +49,7 @@ data class AccountEntity(
     val description: String?,
     val status: AccountStatus,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 @Entity(

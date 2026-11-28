@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 2,
-    "identityHash": "4b83aa09b56cce9ad6e2f30d88d5262c",
+    "identityHash": "6a946d64f99a23ccd0b0edad9dd4868b",
     "entities": [
       {
         "tableName": "currency",
@@ -42,7 +42,7 @@
       },
       {
         "tableName": "account",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `currency_code` TEXT NOT NULL, `type` TEXT NOT NULL, `icon` TEXT, `color` INTEGER, `description` TEXT, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, FOREIGN KEY(`currency_code`) REFERENCES `currency`(`code`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `currency_code` TEXT NOT NULL, `type` TEXT NOT NULL, `icon` TEXT, `color` INTEGER, `description` TEXT, `status` TEXT NOT NULL, `created_at` INTEGER NOT NULL, `position` INTEGER NOT NULL DEFAULT 0, FOREIGN KEY(`currency_code`) REFERENCES `currency`(`code`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
@@ -94,6 +94,13 @@
             "columnName": "created_at",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -592,7 +599,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4b83aa09b56cce9ad6e2f30d88d5262c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6a946d64f99a23ccd0b0edad9dd4868b')"
     ]
   }
 }

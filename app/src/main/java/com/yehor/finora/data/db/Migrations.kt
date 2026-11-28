@@ -48,8 +48,22 @@ val MIGRATION_4_5: Migration = object : Migration(4, 5) {
 }
 
 /**
+ * v6 adds `account.position`, the user-defined display order. Existing rows are backfilled with
+ * their 0-based rank by id, so the order users saw before the upgrade is kept.
+ */
+val MIGRATION_5_6: Migration = object : Migration(5, 6) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `account` ADD COLUMN `position` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "UPDATE account SET position = (SELECT rn FROM (SELECT id, ROW_NUMBER() OVER (ORDER BY id) - 1 AS rn " +
+                    "FROM account) r WHERE r.id = account.id)",
+        )
+    }
+}
+
+/**
  * The manual production migration chain. Versions 2 and 3 are `@AutoMigration`s declared on
  * [FinoraDatabase]. `fallbackToDestructiveMigration` must never be used. Every version bump adds a
  * migration plus a `MigrationTestHelper` test.
  */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5)
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
