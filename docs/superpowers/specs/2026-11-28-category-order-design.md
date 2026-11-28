@@ -111,16 +111,15 @@ Categories            [⇅] [+]          Categories                 [Done]
     `settle()` slides, `LongPress` on pick-up and `TextHandleMove` per slot, snap and no scale under reduce
     motion.
 - **Auto-scroll:** with 14 default expense roots (and more after an import), the list is taller than the
-  screen. Holding the lifted row near the top or bottom edge of the visible list scrolls it, and the target
-  slot follows. This is added to `ReorderableColumn`, so Accounts gets it too.
+  screen. Edge auto-scroll comes from `2026-11-28-reorder-auto-scroll-design.md`, which ships first; the
+  Categories screen passes its list state to every `ReorderableColumn`, nested ones included.
 - **Saving:** on "Done", on system back, or when the screen leaves composition. Nothing is written while
   dragging. No discard prompt.
 - **Accessibility:** each row in the mode has the custom actions "Move up" / "Move down" within its siblings
   (reusing `accounts_move_up` / `accounts_move_down` would read wrong in code; add category-neutral strings or
   rename the existing ones). Row semantics follow `ReorderableColumn`'s merged-node rule; the chevron must stay
   reachable as its own action ("Expand" / "Collapse" custom action on the merged row, or a separate node).
-- **Docs:** update the `ReorderableColumn` row in `docs/ui-design-system.md` §4/§5 for nesting and
-  auto-scroll, and note the categories edit mode next to the accounts one.
+- **Docs:** update the `ReorderableColumn` row in `docs/ui-design-system.md` §4/§5 for nesting, and note the categories edit mode next to the accounts one.
 
 ## Where the order shows
 
@@ -136,8 +135,8 @@ the Statistics drill-down keep their own orders (non-goals).
 - DAO/repository: tree order follows position then id; a new category goes last among its siblings;
   reparenting in the form puts it last under the new parent; `reparentChildren` on delete appends in old
   order; the save skips rows no longer in their drafted group; seeded defaults get `0..n-1` per group.
-- `ReorderableColumn`: nested lists drag independently (an inner drag doesn't move the outer list); auto-scroll
-  moves the list and the target.
+- `ReorderableColumn`: nested lists drag independently (an inner drag doesn't move the outer list); a nested
+  list's drag auto-scrolls the screen's list too.
 - View model: draft per sibling group, saves only changed groups, idempotent finish.
 - Screen: button visibility rule, mode chrome, tabs keep the mode, collapse on enter and restore on exit,
   chevron works in the mode, row taps do nothing, Done/back/dispose save once, a11y actions.
@@ -153,8 +152,7 @@ the Statistics drill-down keep their own orders (non-goals).
 
 ## Left to the builder
 
-- How `ReorderableColumn` exposes auto-scroll (for example an optional scroll state or scroll callback from the
-  host `LazyColumn`), the edge size and speed, and how nested columns keep their gestures apart.
+- How nested columns keep their gestures apart.
 - The shape of the draft in the view model and of the save API (one map of `(type, parentId) -> ids` is
   enough).
 - Exact strings (EN/RU) for the button, the a11y actions and any expand/collapse action.
