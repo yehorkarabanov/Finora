@@ -1,17 +1,21 @@
 package com.yehor.finora
 
 import android.net.Uri
+import androidx.paging.testing.asSnapshot
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.dataio.CsvExporter
 import com.yehor.finora.data.db.AccountEntity
 import com.yehor.finora.data.db.CategoryEntity
+import com.yehor.finora.data.db.ExchangeRateEntity
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.db.InvariantChecker
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.OperationRepository
+import com.yehor.finora.data.repo.RateRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -22,6 +26,7 @@ import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.domain.operation.TransactionSort
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +48,7 @@ class TransactionRepositoryTest {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var transRepo: TransactionRepository
     private lateinit var categoryRepo: CategoryRepository
+    private lateinit var settings: SettingsRepository
 
     @Before
     fun setUp() {
@@ -52,11 +58,14 @@ class TransactionRepositoryTest {
             .build()
         val opRepo = OperationRepository(db)
         categoryRepo = CategoryRepository(db, appScope, testDefaultCategoryNames())
+        settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         transRepo = TransactionRepository(
             db,
             opRepo,
             AccountRepository(db, opRepo, appScope),
             categoryRepo,
+            RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
+            settings,
         )
     }
 
@@ -258,5 +267,59 @@ class TransactionRepositoryTest {
         )
 
         assertEquals(RepeatSource(transferId, OperationType.TRANSFER), transRepo.observeLastRepeatable().first())
+    }
+
+    private suspend fun upsertUsdToPln(rate: String) {
+        db.rateDao().upsertAll(listOf(ExchangeRateEntity("USD", "PLN", rate, "test", "2026-11-26", 0L)))
+    }
+
+    /** PLN 50.00 on 2026-11-20 and USD 15.00 on 2026-11-21, displayed in PLN with USD→PLN at 3.0. */
+    private suspend fun mixedCurrencyExpenses(): Pair<Long, Long> {
+        val plnAcc = insertAccount("Santander", "PLN")
+        val usdAcc = insertAccount("Wise", "USD")
+        val catId = insertCategory(CategoryType.EXPENSE)
+        settings.setDisplayCurrency("PLN")
+        val pln = transRepo.create(
+            TransactionDraft(TransactionKind.EXPENSE, plnAcc, 5000L, catId, at("2026-11-20"), null, emptySet(), emptyList())
+        )
+        val usd = transRepo.create(
+            TransactionDraft(TransactionKind.EXPENSE, usdAcc, 1500L, catId, at("2026-11-21"), null, emptySet(), emptyList())
+        )
+        upsertUsdToPln("3.0")
+        return pln to usd
+    }
+
+    private suspend fun pageIds(sort: TransactionSort): List<Long> =
+        transRepo.observePage(TransactionFilter(), sort).asSnapshot().map { it.id }
+
+    @Test
+    fun amountSortFollowsRateChanges() = runBlocking {
+        val (pln, usd) = mixedCurrencyExpenses()
+
+        assertEquals(listOf(pln, usd), pageIds(TransactionSort.AMOUNT_DESC))
+
+        upsertUsdToPln("4.0")
+
+        assertEquals(listOf(usd, pln), pageIds(TransactionSort.AMOUNT_DESC))
+    }
+
+    @Test
+    fun amountSortFollowsDisplayCurrency() = runBlocking {
+        val (pln, usd) = mixedCurrencyExpenses()
+
+        settings.setDisplayCurrency("USD")
+
+        assertEquals(listOf(usd, pln), pageIds(TransactionSort.AMOUNT_DESC))
+    }
+
+    @Test
+    fun dateSortIgnoresRates() = runBlocking {
+        val (pln, usd) = mixedCurrencyExpenses()
+
+        assertEquals(listOf(usd, pln), pageIds(TransactionSort.DATE_DESC))
+
+        upsertUsdToPln("4.0")
+
+        assertEquals(listOf(usd, pln), pageIds(TransactionSort.DATE_DESC))
     }
 }

@@ -13,12 +13,14 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.RepeatSource
+import com.yehor.finora.domain.operation.SortFactors
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -32,6 +34,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import java.time.Instant
 import java.time.LocalDate
@@ -46,6 +49,8 @@ class TransactionRepository @Inject constructor(
     private val operationRepository: OperationRepository,
     private val accountRepository: AccountRepository,
     private val categoryRepository: CategoryRepository,
+    private val rateRepository: RateRepository,
+    private val settingsRepository: SettingsRepository,
 ) {
 
     /** Date of the earliest operation (opening balances included), or null when there is no data. */
@@ -66,8 +71,9 @@ class TransactionRepository @Inject constructor(
             .distinctUntilChanged()
 
     /**
-     * A new [Pager] is created only when accounts or categories change. Callers should apply
-     * `cachedIn` on the result.
+     * A new [Pager] is created only when accounts or categories change, and for a mixed-currency
+     * amount sort when rates or the display currency change. Callers should apply `cachedIn` on the
+     * result.
      */
     fun observePage(
         filter: TransactionFilter,
@@ -79,19 +85,42 @@ class TransactionRepository @Inject constructor(
                 val accountMap = accounts.associateBy { it.id }
                 val catMap = cats.associateBy { it.id }
                 val scopeCurrency = FilterScope.scopeCurrency(filter, accounts)
-                val query = TransactionQuery.build(
-                    filter = filter,
-                    sort = sort,
-                    categoryClosure = categoryClosure(filter, tree),
-                    scopeCurrency = scopeCurrency?.code,
-                )
-                Pager(
-                    config = PagingConfig(pageSize = 50, enablePlaceholders = false),
-                    pagingSourceFactory = { db.operationDao().page(query) },
-                ).flow.map { pagingData ->
-                    pagingData.map { mapToItem(it, accountMap, catMap, tree) }
+                val closure = categoryClosure(filter, tree)
+                sortFactors(sort, scopeCurrency, accounts).flatMapLatest { factors ->
+                    val query = TransactionQuery.build(
+                        filter = filter,
+                        sort = sort,
+                        categoryClosure = closure,
+                        scopeCurrency = scopeCurrency?.code,
+                        sortFactors = factors,
+                    )
+                    Pager(
+                        config = PagingConfig(pageSize = 50, enablePlaceholders = false),
+                        pagingSourceFactory = { db.operationDao().page(query) },
+                    ).flow.map { pagingData ->
+                        pagingData.map { mapToItem(it, accountMap, catMap, tree) }
+                    }
                 }
             }
+
+    /**
+     * Factors for ordering by converted amount, or a single null when the sort does not need them.
+     * Every account currency counts (archived included), so both legs of a transfer to an account
+     * outside the filter are covered.
+     */
+    private fun sortFactors(
+        sort: TransactionSort,
+        scopeCurrency: Currency?,
+        accounts: List<Account>,
+    ): Flow<Map<String, Double>?> {
+        if (!SortFactors.needed(sort, scopeCurrency)) return flowOf(null)
+        val currencies = accounts.map { it.currency }.toSet()
+        return combine(
+            rateRepository.observeTable(),
+            settingsRepository.displayCurrency.map { it.currency }.distinctUntilChanged(),
+        ) { table, display -> SortFactors.build(currencies, display, table) }
+            .distinctUntilChanged()
+    }
 
     fun observeRecent(filter: TransactionFilter, limit: Int): Flow<List<TransactionItem>> =
         combine(categoryRepository.observeAll(), observeAccounts()) { cats, accounts -> cats to accounts }

@@ -15,8 +15,10 @@ import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.OperationRepository
+import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.ReassignTarget
 import com.yehor.finora.data.repo.RecurringRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.model.AccountStatus
@@ -86,7 +88,9 @@ class RecurringRepositoryTest {
             clock = { currentTime },
             zoneProvider = { zone },
         )
-        transactionRepo = TransactionRepository(db, opRepo, accountRepo, categoryRepo)
+        val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
+        val rates = RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }
+        transactionRepo = TransactionRepository(db, opRepo, accountRepo, categoryRepo, rates, settings)
 
         // Seed basic entities
         runBlocking {

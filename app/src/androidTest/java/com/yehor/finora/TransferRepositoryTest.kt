@@ -16,6 +16,8 @@ import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.OperationRepository
+import com.yehor.finora.data.repo.RateRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.domain.account.OpeningDatePolicy
@@ -58,7 +60,9 @@ class TransferRepositoryTest {
         val accounts = AccountRepository(db, opRepo, appScope)
         val categories = CategoryRepository(db, appScope, testDefaultCategoryNames())
         transfers = TransferRepository(db, opRepo, accounts, categories)
-        transactions = TransactionRepository(db, opRepo, accounts, categories)
+        val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
+        val rates = RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }
+        transactions = TransactionRepository(db, opRepo, accounts, categories, rates, settings)
     }
 
     @After

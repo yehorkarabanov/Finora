@@ -10,6 +10,8 @@ import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.OperationRepository
+import com.yehor.finora.data.repo.RateRepository
+import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -82,11 +84,14 @@ class MultiCurrencyAmountSortTest {
             .addCallback(FinoraDatabaseCallback)
             .build()
         opRepo = OperationRepository(db)
+        val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         transRepo = TransactionRepository(
             db,
             opRepo,
             AccountRepository(db, opRepo, appScope),
             CategoryRepository(db, appScope, testDefaultCategoryNames()),
+            RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
+            settings,
         )
         plnAccount = insertAccount("Santander", "PLN")
         usdAccount = insertAccount("Wise", "USD")

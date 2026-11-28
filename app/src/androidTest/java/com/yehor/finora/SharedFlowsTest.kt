@@ -72,7 +72,7 @@ class SharedFlowsTest {
         tags = TagRepository(db, scope)
         settings = SettingsRepository(db.appSettingDao(), db.accountDao(), scope, context)
         rates = RateRepository(db, settings, NoClient(), scope) { System.currentTimeMillis() }
-        transactions = TransactionRepository(db, ops, accounts, categories)
+        transactions = TransactionRepository(db, ops, accounts, categories, rates, settings)
     }
 
     @After
