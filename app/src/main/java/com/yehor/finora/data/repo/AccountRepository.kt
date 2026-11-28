@@ -13,6 +13,7 @@ import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.CurrencyUsage
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.di.ApplicationScope
@@ -105,6 +106,12 @@ class AccountRepository @Inject constructor(
             }
         }
     }
+
+    /** Currencies of existing accounts with the time each was last used, newest first. */
+    fun observeCurrencyUsage(): Flow<List<CurrencyUsage>> =
+        db.accountDao().observeCurrencyUsage()
+            .map { rows -> rows.map { CurrencyUsage(it.currencyCode, it.lastUsed) } }
+            .distinctUntilChanged()
 
     fun observePickable(originalAccountId: Long?): Flow<List<PickableAccount>> {
         val targetId = originalAccountId ?: -1L

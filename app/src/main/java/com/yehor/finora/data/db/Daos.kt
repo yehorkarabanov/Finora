@@ -32,6 +32,12 @@ data class AccountWithBalanceRow(
     @ColumnInfo(name = "balance_minor") val balanceMinor: Long
 )
 
+/** Raw row of [AccountDao.observeCurrencyUsage]. */
+data class CurrencyUsageRow(
+    @ColumnInfo(name = "currency_code") val currencyCode: String,
+    @ColumnInfo(name = "last_used") val lastUsed: Long,
+)
+
 /** The ledger amount of one operation, used to show what a schedule actually generated. */
 data class OperationAmountRow(
     @ColumnInfo(name = "operation_id") val operationId: Long,
@@ -78,6 +84,15 @@ interface AccountDao {
         ORDER BY a.position, a.id
     """)
     fun observeWithBalance(): Flow<List<AccountWithBalanceRow>>
+
+    /** Last time each account currency was used: the latest ledger entry, else the account's creation. Newest first. */
+    @Query("""
+        SELECT a.currency_code, MAX(COALESCE(le.occurred_at, a.created_at)) AS last_used
+        FROM account a LEFT JOIN ledger_entry le ON le.account_id = a.id
+        GROUP BY a.currency_code
+        ORDER BY last_used DESC
+    """)
+    fun observeCurrencyUsage(): Flow<List<CurrencyUsageRow>>
 
     @Query("SELECT * FROM account WHERE status = 'ACTIVE' OR id = :originalAccountId ORDER BY position, id")
     fun observePickable(originalAccountId: Long): Flow<List<AccountEntity>>

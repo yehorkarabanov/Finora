@@ -274,6 +274,16 @@ class IndexAuditTest {
                    ORDER BY a.id""",
             ),
         )
+        // Mirrors AccountDao.observeCurrencyUsage verbatim (keep in sync).
+        add(
+            "account currency usage",
+            SimpleSQLiteQuery(
+                """SELECT a.currency_code, MAX(COALESCE(le.occurred_at, a.created_at)) AS last_used
+                   FROM account a LEFT JOIN ledger_entry le ON le.account_id = a.id
+                   GROUP BY a.currency_code
+                   ORDER BY last_used DESC""",
+            ),
+        )
         add(
             "TagDao.observeAllWithUsage",
             SimpleSQLiteQuery(

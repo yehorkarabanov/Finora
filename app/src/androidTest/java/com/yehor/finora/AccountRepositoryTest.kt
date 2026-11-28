@@ -12,6 +12,7 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.CurrencyUsage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
@@ -356,6 +357,25 @@ class AccountRepositoryTest {
             .use { it.moveToFirst(); it.getInt(0) }
         assertEquals(1, opRows)
         assertTrue(violations().toString(), violations().isEmpty())
+    }
+
+    // ---- currency usage ----
+
+    @Test
+    fun currencyUsageUsesLatestEntryElseCreatedAt() = runBlocking {
+        // a: USD created at 100, expense at 500; b: EUR created at 300, no entries; c: USD created at 50, no entries.
+        // No opening balance is given, so create() writes no entry and the dates stay exactly as set.
+        val a = repo.create("a", "USD", "BANK", null, null, null, null, null, now = 100)
+        repo.create("b", "EUR", "BANK", null, null, null, null, null, now = 300)
+        repo.create("c", "USD", "BANK", null, null, null, null, null, now = 50)
+        ops.insertOperation(OperationType.EXPENSE, 500, listOf(EntryDraft(a, -10)), now = 500)
+        val usage = repo.observeCurrencyUsage().first()
+        assertEquals(listOf(CurrencyUsage("USD", 500), CurrencyUsage("EUR", 300)), usage)
+    }
+
+    @Test
+    fun currencyUsageEmptyWithoutAccounts() = runBlocking {
+        assertTrue(repo.observeCurrencyUsage().first().isEmpty())
     }
 
     // ---- display currency ----
