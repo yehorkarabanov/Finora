@@ -231,6 +231,7 @@ fun AccountsContent(
                                 moveUpLabel = if (reordering) stringResource(R.string.accounts_move_up) else null,
                                 moveDownLabel = if (reordering) stringResource(R.string.accounts_move_down) else null,
                                 onDragStart = { if (!reordering) onStartReorder() },
+                                scrollState = listState,
                             ) { item, index, _ ->
                                 if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
                                 if (reordering) {

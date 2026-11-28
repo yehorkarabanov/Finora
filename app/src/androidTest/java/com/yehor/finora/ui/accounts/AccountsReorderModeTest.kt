@@ -1,6 +1,13 @@
 package com.yehor.finora.ui.accounts
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -24,6 +31,7 @@ import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -171,5 +179,51 @@ class AccountsReorderModeTest {
         val moveUp = actions.single { it.label == "Move up" }
         rule.runOnIdle { moveUp.action() }
         assertEquals(listOf(1 to 0), moves)
+    }
+
+    /** 15 accounts in a 400dp host: holding the last row above the list scrolls it to the top. */
+    @Test
+    fun dragAutoScrollsLongList() {
+        val many = state(reordering = true).copy(active = List(15) { account(it + 1L, "Acc$it") })
+        lateinit var listState: LazyListState
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                listState = rememberLazyListState()
+                Box(Modifier.height(400.dp)) {
+                    AccountsContent(
+                        many,
+                        onOpen = {},
+                        onAdd = {},
+                        onAddTransfer = {},
+                        onRestore = {},
+                        onMove = { from, to -> moves += from to to },
+                        listState = listState,
+                    )
+                }
+            }
+        }
+        rule.runOnIdle { listState.dispatchRawDelta(100_000f) }
+        rule.waitForIdle()
+        assertTrue(rule.runOnIdle { listState.firstVisibleItemScrollOffset } > 0)
+
+        val last = rule.onNodeWithText("Acc14 · USD")
+        val top = last.fetchSemanticsNode().boundsInRoot.center.y
+        last.performTouchInput {
+            // The trailing 48dp handle; then up past the list's top edge, into the title row.
+            down(Offset(width - 24.dp.toPx(), height / 2f))
+            moveBy(Offset(0f, 10.dp.toPx() - top))
+        }
+        rule.waitForIdle()
+        repeat(3_000 / 16) {
+            last.performTouchInput { advanceEventTime(16) }
+            rule.mainClock.advanceTimeBy(16)
+        }
+        rule.waitForIdle()
+        last.performTouchInput { up() }
+        rule.runOnIdle {
+            assertEquals(0, listState.firstVisibleItemIndex)
+            assertEquals(0, listState.firstVisibleItemScrollOffset)
+        }
+        assertEquals(listOf(14 to 0), moves)
     }
 }

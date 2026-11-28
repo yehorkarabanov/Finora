@@ -6,8 +6,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -18,11 +20,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -50,6 +55,12 @@ private val LIFT_ELEVATION = 8.dp
  * changed) and for each a11y action. Dividers belong inside [content] so they move with their row. With [moveUpLabel] or
  * [moveDownLabel], the slot merges its content into one a11y node that carries the move actions;
  * without labels the column adds no semantics.
+ *
+ * With [scrollState] (the host `LazyList`'s state; pass it to every column in that list, nested
+ * ones too), holding the lifted row's centre within [AUTO_SCROLL_EDGE] of the list's visible top
+ * or bottom edge (inside its content paddings) scrolls the list, faster the deeper it is, up to
+ * [AUTO_SCROLL_MAX_SPEED]; it stops at the ends and on drop. The drag's travel counts the scrolled
+ * distance, so the row stays under the finger and the target slot follows. Null: no auto-scroll.
  */
 @Composable
 fun <T> ReorderableColumn(
@@ -61,6 +72,7 @@ fun <T> ReorderableColumn(
     moveUpLabel: String? = null,
     moveDownLabel: String? = null,
     onDragStart: (index: Int) -> Unit = {},
+    scrollState: LazyListState? = null,
     content: @Composable ReorderableItemScope.(item: T, index: Int, lifted: Boolean) -> Unit,
 ) {
     val haptic by rememberUpdatedState(LocalHapticFeedback.current)
@@ -85,7 +97,34 @@ fun <T> ReorderableColumn(
         )
     }
 
-    Column(modifier) {
+    // The column's top in the host list's layout coordinates, for the auto-scroll zones.
+    var topInHost by remember { mutableStateOf<Float?>(null) }
+    val liveDrag = controller.drag
+    if (scrollState != null && liveDrag != null) {
+        val density = LocalDensity.current
+        val edgePx = with(density) { AUTO_SCROLL_EDGE.toPx() }
+        val maxSpeedPx = with(density) { AUTO_SCROLL_MAX_SPEED.toPx() }
+        LaunchedEffect(liveDrag, scrollState, edgePx, maxSpeedPx) {
+            autoScrollWhileLifted(
+                state = scrollState,
+                edgePx = edgePx,
+                maxSpeedPx = maxSpeedPx,
+                probeInHost = { topInHost?.let { top -> controller.liftedCentre()?.plus(top) } },
+                onScrolled = { controller.scrolled(liveDrag, it) },
+            )
+        }
+    }
+
+    Column(
+        if (scrollState == null) {
+            modifier
+        } else {
+            modifier.onGloballyPositioned { coords ->
+                val host = coords.findLazyListHost(scrollState.layoutInfo.viewportSize)
+                topInHost = host?.localPositionOf(coords, Offset.Zero)?.y
+            }
+        },
+    ) {
         items.forEachIndexed { index, item ->
             val itemKey = key(item)
             key(itemKey) {
@@ -212,6 +251,24 @@ private class ReorderController(
 
     private fun move(owner: Any, deltaPx: Float) {
         val current = drag?.takeIf { it.owner === owner } ?: return
+        travel(current, deltaPx)
+    }
+
+    /** The host list scrolled by [px] under [drag]: the row travels with it to stay under the finger. */
+    fun scrolled(drag: DragState, px: Float) {
+        if (this.drag === drag) travel(drag, px)
+    }
+
+    /** The lifted row's centre in the column (as [reorderTarget] measures it), or null with no drag. */
+    fun liftedCentre(): Float? {
+        val current = drag ?: return null
+        val heights = heightsOf(current.keys)
+        var top = 0f
+        for (i in 0 until current.from) top += heights[i]
+        return top + heights[current.from] / 2f + current.delta
+    }
+
+    private fun travel(current: DragState, deltaPx: Float) {
         current.delta += deltaPx
         val target = reorderTarget(current.from, current.delta, heightsOf(current.keys))
         if (target != current.target) {

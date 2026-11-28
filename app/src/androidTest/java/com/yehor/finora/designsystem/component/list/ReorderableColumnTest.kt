@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
@@ -31,6 +34,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -257,5 +261,103 @@ class ReorderableColumnTest {
         rule.runOnIdle { b.first { it.label == "Move up" }.action.invoke() }
         rule.waitForIdle()
         assertEquals(listOf(1 to 0), moves)
+    }
+
+    private lateinit var listState: LazyListState
+
+    /** A 300dp lazy list holding one item: a column of 12 rows x 56dp (672dp), scrolled by [scrolledBy]. */
+    private fun setScrollingList(scrolledBy: Dp) {
+        val items = mutableStateListOf(*List(12) { "R$it" }.toTypedArray())
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                listState = rememberLazyListState()
+                LazyColumn(Modifier.height(300.dp).fillMaxWidth(), state = listState) {
+                    item {
+                        ReorderableColumn(
+                            items = items,
+                            key = { it },
+                            onMove = { from, to ->
+                                moves += from to to
+                                items.add(to, items.removeAt(from))
+                            },
+                            scrollState = listState,
+                        ) { item, _, _ ->
+                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$item")) {
+                                Text(item, Modifier.weight(1f))
+                                Box(Modifier.size(48.dp).testTag("handle-$item").dragHandle())
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        val px = with(rule.density) { scrolledBy.toPx() }
+        rule.runOnIdle { listState.dispatchRawDelta(px) }
+        rule.waitForIdle()
+    }
+
+    /** Keeps the finger still for [ms] on the test clock, one 16ms frame at a time. */
+    private fun SemanticsNodeInteraction.hold(ms: Long) {
+        repeat((ms / 16).toInt()) {
+            performTouchInput { advanceEventTime(16) }
+            rule.mainClock.advanceTimeBy(16)
+        }
+        rule.waitForIdle()
+    }
+
+    private fun scrollOffset() = rule.runOnIdle { listState.firstVisibleItemScrollOffset }
+
+    @Test
+    fun autoScrollTopEdgeReachesFirstSlot() {
+        setScrollingList(scrolledBy = 1000.dp) // clamps to the end: 672 - 300 = 372dp
+        assertTrue(scrollOffset() > 0)
+        val handle = rule.onNodeWithTag("handle-R11")
+        // The handle centre sits 268dp into the list; 250dp up puts the row's centre in the top zone.
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -250.dp.toPx()))
+        }
+        rule.waitForIdle()
+        handle.hold(3_000)
+        handle.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf(11 to 0), moves)
+        assertEquals(0, scrollOffset())
+    }
+
+    @Test
+    fun noAutoScrollOutsideZones() {
+        setScrollingList(scrolledBy = 186.dp)
+        val before = scrollOffset()
+        // R6 spans 336..392dp of the column: 150..206dp of the list, its centre 178dp (zones end at 64 and 236).
+        val handle = rule.onNodeWithTag("handle-R6")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 0.3f * 56.dp.toPx()))
+        }
+        rule.waitForIdle()
+        handle.hold(1_000)
+        assertEquals(before, scrollOffset())
+        handle.performTouchInput { up() }
+        rule.waitForIdle()
+        assertTrue(moves.isEmpty())
+    }
+
+    @Test
+    fun noAutoScrollPastEnd() {
+        setScrollingList(scrolledBy = 1000.dp)
+        val before = scrollOffset()
+        // R11's centre sits at 272dp of the 300dp list: already in the bottom zone.
+        val handle = rule.onNodeWithTag("handle-R11")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 0.3f * 56.dp.toPx()))
+        }
+        rule.waitForIdle()
+        handle.hold(1_000)
+        assertEquals(before, scrollOffset())
+        handle.performTouchInput { up() }
+        rule.waitForIdle()
+        assertTrue(moves.isEmpty())
     }
 }
