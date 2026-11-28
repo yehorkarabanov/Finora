@@ -4,6 +4,7 @@ import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.yehor.finora.ui.operations.EditorMode
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**
@@ -22,6 +23,7 @@ class FinoraNavigator(
         this(stacks, mutableStateOf(initialTab))
 
     private val reselects = Tab.entries.associateWith { newReselectChannel() }
+    private val quickActions = Tab.entries.associateWith { newReselectChannel() }
 
     private val tabSlideState: MutableState<SwipeDirection?> = mutableStateOf(null)
 
@@ -77,12 +79,28 @@ class FinoraNavigator(
     /** Pops [tab] to its root, then tells the root to reset. The pop goes first: the event waits for the root. */
     fun reselect(tab: Tab) {
         clearTabSlide()
-        val stack = stacks.getValue(tab)
-        while (stack.size > 1) stack.removeAt(stack.lastIndex)
+        popToRoot(tab)
         reselects.getValue(tab).trySend(Unit)
     }
 
     fun reselectEvents(tab: Tab): ReceiveChannel<Unit> = reselects.getValue(tab)
+
+    /**
+     * Long-press on a tab: switches to [tab], pops it to its root and runs its quick action. Unlike [reselect] it
+     * sends no reselect event. Dashboard and Accounts open a form; the others signal their screen.
+     */
+    fun quickAction(tab: Tab) {
+        clearTabSlide()
+        currentTab = tab
+        popToRoot(tab)
+        when (tab) {
+            Tab.DASHBOARD -> navigate(TransactionNew(EditorMode.EXPENSE))
+            Tab.ACCOUNTS -> navigate(AccountNew)
+            Tab.TRANSACTIONS, Tab.STATISTICS -> quickActions.getValue(tab).trySend(Unit)
+        }
+    }
+
+    fun quickActionEvents(tab: Tab): ReceiveChannel<Unit> = quickActions.getValue(tab)
 
     /** Home history plus the current tab's, when it is not Home. The rest is kept but not shown. */
     fun visibleEntries(): List<Pair<Tab, List<FinoraRoute>>> =
@@ -90,6 +108,11 @@ class FinoraNavigator(
 
     /** The keys of [tab]'s history, root first. */
     fun history(tab: Tab): List<FinoraRoute> = stacks.getValue(tab).map { it as FinoraRoute }
+
+    private fun popToRoot(tab: Tab) {
+        val stack = stacks.getValue(tab)
+        while (stack.size > 1) stack.removeAt(stack.lastIndex)
+    }
 
     private fun clearTabSlide() {
         tabSlideState.value = null

@@ -9,11 +9,12 @@ import com.yehor.finora.designsystem.icon.AppIcons
 enum class Tab(
     val root: TabRoot,
     @StringRes val label: Int,
+    @StringRes val quickActionLabel: Int,
     val icon: ImageVector,
     val selectedIcon: ImageVector,
 ) {
-    DASHBOARD(DashboardRoute, R.string.nav_dashboard, AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
-    TRANSACTIONS(TransactionsRoute, R.string.nav_transactions, AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
-    ACCOUNTS(AccountsRoute, R.string.nav_accounts, AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
-    STATISTICS(StatisticsRoute, R.string.nav_statistics, AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
+    DASHBOARD(DashboardRoute, R.string.nav_dashboard, R.string.nav_quick_add_expense, AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
+    TRANSACTIONS(TransactionsRoute, R.string.nav_transactions, R.string.nav_quick_search, AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
+    ACCOUNTS(AccountsRoute, R.string.nav_accounts, R.string.accounts_add, AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
+    STATISTICS(StatisticsRoute, R.string.nav_statistics, R.string.range_title, AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
 }

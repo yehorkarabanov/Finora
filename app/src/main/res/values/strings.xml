@@ -6,6 +6,8 @@
     <string name="nav_accounts">Accounts</string>
     <string name="nav_statistics">Statistics</string>
     <string name="nav_more">More</string>
+    <string name="nav_quick_add_expense">Add expense</string>
+    <string name="nav_quick_search">Search transactions</string>
 
     <string name="more_categories">Categories</string>
     <string name="more_tags">Tags</string>

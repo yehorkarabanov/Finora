@@ -7,6 +7,8 @@
     <string name="nav_accounts">Счета</string>
     <string name="nav_statistics">Статистика</string>
     <string name="nav_more">Ещё</string>
+    <string name="nav_quick_add_expense">Добавить расход</string>
+    <string name="nav_quick_search">Искать операции</string>
 
     <string name="more_categories">Категории</string>
     <string name="more_tags">Теги</string>
