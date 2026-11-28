@@ -5,6 +5,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -17,13 +18,22 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +47,8 @@ import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -120,42 +132,53 @@ internal fun TransactionsList(
     source: RowSource,
     listState: LazyListState,
     onOpenTransaction: (TransactionItem) -> Unit,
+    onPullToSearch: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // Keyed on the source's identity: TransactionsScreen builds a new RowSource on every recomposition (an in-place edit
     // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
     val sections = remember(source) { buildSections(source) }
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance)) {
-        if (state.filter.isActive && state.summary.isNotEmpty()) {
-            item(key = "summary", contentType = "summary") {
-                SummaryCard(state, Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 8.dp))
+    val thresholdPx = with(LocalDensity.current) { PullToSearchThreshold.toPx() }
+    val pull = remember(thresholdPx) { PullToSearchState(thresholdPx) }
+    val currentPullToSearch by rememberUpdatedState(onPullToSearch)
+    val connection = remember(pull) { pull.connection { currentPullToSearch() } }
+    val haptics = LocalHapticFeedback.current
+    val reduceMotion = rememberReduceMotion()
+    LaunchedEffect(pull.armed) { if (pull.armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    Box(modifier.fillMaxSize().nestedScroll(connection)) {
+        LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance)) {
+            if (state.filter.isActive && state.summary.isNotEmpty()) {
+                item(key = "summary", contentType = "summary") {
+                    SummaryCard(state, Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 8.dp))
+                }
             }
-        }
-        sections.forEach { section ->
-            if (section.group != null) {
-                stickyHeader(key = section.key, contentType = "dayHeader") { DayHeader(section.group, section.net) }
-            }
-            val start = section.start
-            val rowCount = section.endExclusive - start
-            items(
-                count = rowCount,
-                key = { source.peek(start + it)?.key ?: "row_${start + it}" },
-                contentType = { "txRow" },
-            ) { i ->
-                // get() (not peek) so Paging prefetches around the rows that are actually composed.
-                val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
-                SegmentedRow(
-                    index = i,
+            sections.forEach { section ->
+                if (section.group != null) {
+                    stickyHeader(key = section.key, contentType = "dayHeader") { DayHeader(section.group, section.net) }
+                }
+                val start = section.start
+                val rowCount = section.endExclusive - start
+                items(
                     count = rowCount,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = FinoraSpacing.screen)
-                        .padding(top = if (i > 0) 2.dp else if (section.group == null) 8.dp else 0.dp),
-                ) {
-                    TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
+                    key = { source.peek(start + it)?.key ?: "row_${start + it}" },
+                    contentType = { "txRow" },
+                ) { i ->
+                    // get() (not peek) so Paging prefetches around the rows that are actually composed.
+                    val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
+                    SegmentedRow(
+                        index = i,
+                        count = rowCount,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = FinoraSpacing.screen)
+                            .padding(top = if (i > 0) 2.dp else if (section.group == null) 8.dp else 0.dp),
+                    ) {
+                        TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
+                    }
                 }
             }
         }
+        PullHint(pull, reduceMotion, Modifier.align(Alignment.TopCenter))
     }
 }
 
@@ -362,5 +385,23 @@ internal fun TransactionsEmptyState(filtered: Boolean, onClearFilters: () -> Uni
         modifier = modifier,
         actionLabel = stringResource(if (filtered) R.string.transactions_clear_filters else R.string.transactions_add),
         onAction = if (filtered) onClearFilters else onAdd,
+    )
+}
+
+/** "Release to search" pill that follows the pull; a plain fade under reduce motion. Decorative: the tab long press is the accessible route. */
+@Composable
+private fun PullHint(pull: PullToSearchState, reduceMotion: Boolean, modifier: Modifier = Modifier) {
+    Text(
+        stringResource(R.string.transactions_pull_to_search),
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier
+            .graphicsLayer {
+                alpha = (pull.pullPx / pull.thresholdPx).coerceIn(0f, 1f)
+                if (!reduceMotion) translationY = pull.pullPx * 0.5f
+            }
+            .background(MaterialTheme.colorScheme.surfaceContainer, PillShape)
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clearAndSetSemantics {},
     )
 }

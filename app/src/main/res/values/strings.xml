@@ -362,6 +362,7 @@
 
     <!-- Transactions -->
     <string name="transactions_title">Transactions</string>
+    <string name="transactions_pull_to_search">Release to search</string>
     <string name="transactions_add">Add transaction</string>
     <string name="transactions_empty_title">No transactions yet</string>
     <string name="transactions_empty_body">Record your income and expenses to track your spending.</string>
