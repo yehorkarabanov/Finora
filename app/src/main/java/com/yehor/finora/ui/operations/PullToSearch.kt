@@ -3,6 +3,9 @@ package com.yehor.finora.ui.operations
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -37,11 +40,13 @@ internal class PullToSearchState(val thresholdPx: Float) {
     }
 }
 
-/** Never consumes, so the system stretch overscroll still shows. */
+/**
+ * Never consumes, so the system stretch overscroll still shows. Push-back is not read here: the stretch effect relaxes
+ * itself with an opposite-direction delta before nested scroll sees it, so [pullPushBackObserver] watches the finger.
+ */
 internal fun PullToSearchState.connection(onTrigger: () -> Unit): NestedScrollConnection =
     object : NestedScrollConnection {
         override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-            if (available.y < 0f) onPushBack(available.y)
             return Offset.Zero
         }
 
@@ -55,3 +60,16 @@ internal fun PullToSearchState.connection(onTrigger: () -> Unit): NestedScrollCo
             return Velocity.Zero
         }
     }
+
+/** Feeds upward finger movement to [PullToSearchState.onPushBack] without consuming anything (Initial pass). */
+internal fun Modifier.pullPushBackObserver(state: PullToSearchState): Modifier = pointerInput(state) {
+    awaitPointerEventScope {
+        while (true) {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.forEach { change ->
+                val dy = change.position.y - change.previousPosition.y
+                if (change.pressed && dy < 0f) state.onPushBack(dy)
+            }
+        }
+    }
+}

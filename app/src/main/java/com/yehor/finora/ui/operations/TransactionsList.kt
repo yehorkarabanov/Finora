@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -48,8 +49,8 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.model.OperationType
@@ -142,10 +143,11 @@ internal fun TransactionsList(
     val pull = remember(thresholdPx) { PullToSearchState(thresholdPx) }
     val currentPullToSearch by rememberUpdatedState(onPullToSearch)
     val connection = remember(pull) { pull.connection { currentPullToSearch() } }
+    val armed by remember(pull) { derivedStateOf { pull.armed } }
     val haptics = LocalHapticFeedback.current
     val reduceMotion = rememberReduceMotion()
-    LaunchedEffect(pull.armed) { if (pull.armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
-    Box(modifier.fillMaxSize().nestedScroll(connection)) {
+    LaunchedEffect(armed) { if (armed) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    Box(modifier.fillMaxSize().pullPushBackObserver(pull).nestedScroll(connection)) {
         LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance)) {
             if (state.filter.isActive && state.summary.isNotEmpty()) {
                 item(key = "summary", contentType = "summary") {
@@ -398,7 +400,7 @@ private fun PullHint(pull: PullToSearchState, reduceMotion: Boolean, modifier: M
         modifier = modifier
             .graphicsLayer {
                 alpha = (pull.pullPx / pull.thresholdPx).coerceIn(0f, 1f)
-                if (!reduceMotion) translationY = pull.pullPx * 0.5f
+                if (!reduceMotion) translationY = (pull.pullPx * 0.5f).coerceAtMost(pull.thresholdPx * 0.75f)
             }
             .background(MaterialTheme.colorScheme.surfaceContainer, PillShape)
             .padding(horizontal = 12.dp, vertical = 6.dp)
