@@ -103,6 +103,21 @@ class DefaultCategorySeedTest {
     }
 
     @Test
+    fun seededPositionsAreZeroBasedPerGroup() = runBlocking {
+        val all = inMemory(seed = true).categoryDao().getAll().sortedBy { it.id }
+        all.groupBy { it.type to it.parentId }.forEach { (group, rows) ->
+            assertEquals("group $group", rows.indices.toList(), rows.map { it.position })
+        }
+        // Seed ids follow seed order (each root followed by its children).
+        assertEquals(DefaultCategories.allKeys, all.map { it.seedKey })
+        val expectedRootOrder = DefaultCategories.all.groupBy({ it.first }, { it.second.key })
+        expectedRootOrder.forEach { (type, keys) ->
+            val roots = all.filter { it.type == type && it.parentId == null }.sortedBy { it.position }
+            assertEquals(keys, roots.map { it.seedKey })
+        }
+    }
+
+    @Test
     fun databaseWithoutCallbackHasNoCategories() = runBlocking {
         val database = inMemory(seed = false)
         assertEquals(0, database.categoryDao().getAll().size)

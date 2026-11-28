@@ -14,6 +14,7 @@ import com.yehor.finora.data.db.LedgerEntryEntity
 import com.yehor.finora.data.db.MIGRATION_3_4
 import com.yehor.finora.data.db.MIGRATION_4_5
 import com.yehor.finora.data.db.MIGRATION_5_6
+import com.yehor.finora.data.db.MIGRATION_6_7
 import com.yehor.finora.data.db.OperationEntity
 import com.yehor.finora.data.db.OperationTagEntity
 import com.yehor.finora.data.db.TagEntity
@@ -49,7 +50,7 @@ abstract class ScratchDatabase : RoomDatabase()
 
 /**
  * Applied only by the scratch migration test through `MigrationTestHelper`. The scratch entities are
- * the live production ones, so the production v4 to v6 migrations are replayed here too.
+ * the live production ones, so the production v4 to v7 migrations are replayed here too.
  */
 object ScratchMigration_1_2 : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -57,5 +58,6 @@ object ScratchMigration_1_2 : Migration(1, 2) {
         MIGRATION_3_4.migrate(db)
         MIGRATION_4_5.migrate(db)
         MIGRATION_5_6.migrate(db)
+        MIGRATION_6_7.migrate(db)
     }
 }

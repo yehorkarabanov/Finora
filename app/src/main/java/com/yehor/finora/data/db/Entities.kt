@@ -73,6 +73,8 @@ data class CategoryEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     /** Stable key of a seeded default category (see DefaultCategories); null for user categories. */
     @ColumnInfo(name = "seed_key") val seedKey: String? = null,
+    /** 0-based display order among siblings (same type and parent). */
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 @Entity(tableName = "tag", indices = [Index(value = ["name"], unique = true)])

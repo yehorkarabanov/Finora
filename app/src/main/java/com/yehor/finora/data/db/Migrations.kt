@@ -62,8 +62,23 @@ val MIGRATION_5_6: Migration = object : Migration(5, 6) {
 }
 
 /**
+ * v7 adds `category.position`, the user-defined display order among siblings (same type and
+ * parent). Existing rows are backfilled with their 0-based rank by id within each group, so the
+ * order users saw before the upgrade is kept.
+ */
+val MIGRATION_6_7: Migration = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE `category` ADD COLUMN `position` INTEGER NOT NULL DEFAULT 0")
+        db.execSQL(
+            "UPDATE category SET position = (SELECT rn FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY type, parent_id ORDER BY id) - 1 AS rn " +
+                    "FROM category) r WHERE r.id = category.id)",
+        )
+    }
+}
+
+/**
  * The manual production migration chain. Versions 2 and 3 are `@AutoMigration`s declared on
  * [FinoraDatabase]. `fallbackToDestructiveMigration` must never be used. Every version bump adds a
  * migration plus a `MigrationTestHelper` test.
  */
-val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+val ALL_MIGRATIONS: Array<Migration> = arrayOf(MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
