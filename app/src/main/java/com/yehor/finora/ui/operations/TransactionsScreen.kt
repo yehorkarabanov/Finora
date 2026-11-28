@@ -98,7 +98,7 @@ fun TransactionsScreen(
     val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     // show() matters when the field already has focus but the keyboard was dismissed.
-    val focusSearch: () -> Unit = { searchFocus.requestFocus(); keyboard?.show() }
+    val focusSearch: () -> Unit = { if (searchFocus.requestFocus()) keyboard?.show() }
     QuickActionEffect(quickSearchEvents) { focusSearch() }
     val snackbarHostState = remember { SnackbarHostState() }
     val amountDroppedMessage = stringResource(R.string.filter_amount_dropped)

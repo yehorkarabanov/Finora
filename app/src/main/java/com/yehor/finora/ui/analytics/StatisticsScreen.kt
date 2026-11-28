@@ -95,14 +95,10 @@ private fun StatisticsBody(
                     state = env.periodState,
                     period = env.period,
                     today = env.today,
-                    earliest = state.firstDate,
                     canShiftForward = env.canShiftForward,
                     onSelect = vm::selectPeriod,
                     onShift = vm::shiftPeriod,
-                    onMonths = vm::selectMonths,
-                    onCustom = vm::setCustomPeriod,
-                    pickerOpen = periodPicker,
-                    onPickerOpenChange = onPeriodPickerChange,
+                    onOpenPicker = { onPeriodPickerChange(true) },
                 )
             }
             if (controls.tab != StatsTab.ACCOUNTS) {
@@ -139,6 +135,19 @@ private fun StatisticsBody(
             } else {
                 null
             },
+        )
+    }
+
+    if (periodPicker && env != null) {
+        StatsPeriodPicker(
+            state = env.periodState,
+            period = env.period,
+            today = env.today,
+            earliest = state.firstDate,
+            onSelect = vm::selectPeriod,
+            onMonths = vm::selectMonths,
+            onCustom = vm::setCustomPeriod,
+            onDismiss = { onPeriodPickerChange(false) },
         )
     }
 
