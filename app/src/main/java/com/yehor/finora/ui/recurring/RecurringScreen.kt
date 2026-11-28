@@ -90,7 +90,7 @@ fun RecurringContent(
     val sections = state.sections
     val isEmpty = !state.loading && sections.isEmpty
     val listState = rememberLazyListState()
-    if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.recurring_add), onAdd)
+    if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.recurring_add), onClick = onAdd)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,

@@ -143,7 +143,7 @@ fun AccountsContent(
 ) {
     var archivedExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val isEmpty = !state.loading && state.active.isEmpty() && state.archived.isEmpty()
-    if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.fab_account), onAdd)
+    if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.fab_account), onClick = onAdd)
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(

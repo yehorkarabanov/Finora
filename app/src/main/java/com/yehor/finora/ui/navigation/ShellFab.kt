@@ -39,6 +39,7 @@ class ShellFabRegistration(
     val listState: LazyListState,
     val items: List<SpeedDialItem>?,
     val label: String,
+    val onLongClick: (() -> Unit)?,
     val onClick: () -> Unit,
 )
 
@@ -54,10 +55,17 @@ class ShellFabController {
 
     /**
      * Registers a FAB. With [items] == null a tap calls [onClick] directly; otherwise it opens the speed dial.
+     * [onLongClick], when set, runs on a long press while the dial is closed.
      * Dispose the returned handle to clear the registration (a newer registration is left untouched).
      */
-    fun bind(listState: LazyListState, items: List<SpeedDialItem>?, label: String, onClick: () -> Unit): DisposableHandle {
-        val mine = ShellFabRegistration(listState, items, label, onClick)
+    fun bind(
+        listState: LazyListState,
+        items: List<SpeedDialItem>?,
+        label: String,
+        onLongClick: (() -> Unit)?,
+        onClick: () -> Unit,
+    ): DisposableHandle {
+        val mine = ShellFabRegistration(listState, items, label, onLongClick, onClick)
         registration = mine
         return DisposableHandle { if (registration === mine) registration = null }
     }
@@ -71,13 +79,27 @@ val LocalOpenMore = staticCompositionLocalOf<() -> Unit> { {} }
 /**
  * Registers the screen's FAB with the shell for as long as it is in composition.
  * Pass a remembered [items] list; changing it re-registers.
+ * A long click is registered only while [onLongClick] is non-null; its latest lambda is always the one run.
  */
 @Composable
-fun BindShellFab(listState: LazyListState, items: List<SpeedDialItem>?, label: String, onClick: () -> Unit) {
+fun BindShellFab(
+    listState: LazyListState,
+    items: List<SpeedDialItem>?,
+    label: String,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit,
+) {
     val controller = LocalShellFab.current
     val latestOnClick by rememberUpdatedState(onClick)
-    DisposableEffect(controller, listState, items, label) {
-        val handle = controller.bind(listState, items, label) { latestOnClick() }
+    val latestOnLongClick by rememberUpdatedState(onLongClick)
+    val hasLongClick = onLongClick != null
+    DisposableEffect(controller, listState, items, label, hasLongClick) {
+        val handle = controller.bind(
+            listState,
+            items,
+            label,
+            onLongClick = if (hasLongClick) ({ latestOnLongClick?.invoke() }) else null,
+        ) { latestOnClick() }
         onDispose { handle.dispose() }
     }
 }

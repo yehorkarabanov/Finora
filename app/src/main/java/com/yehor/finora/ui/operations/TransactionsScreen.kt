@@ -57,6 +57,7 @@ import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import kotlinx.coroutines.flow.drop
@@ -71,6 +72,7 @@ fun TransactionsScreen(
     onAddExpense: () -> Unit,
     onAddIncome: () -> Unit,
     onAddTransfer: () -> Unit,
+    onRepeat: (RepeatSource) -> Unit = {},
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: (TransactionFilter) -> Unit = {},
     // Set when the list is a preset sub-screen: a back button before the title.
@@ -129,7 +131,16 @@ fun TransactionsScreen(
             add(SpeedDialItem(expenseLabel, AppIcons.Remove, { latestAddExpense() }))
         }
     }
-    BindShellFab(listState, speedDial, stringResource(R.string.transactions_add)) { latestAddExpense() }
+    // Long press repeats the newest transaction; with none yet there is nothing to repeat and it opens the dial.
+    val lastRepeatable by viewModel.lastRepeatable.collectAsStateWithLifecycle()
+    val latestOnRepeat by rememberUpdatedState(onRepeat)
+    val repeatSource = lastRepeatable
+    BindShellFab(
+        listState,
+        speedDial,
+        stringResource(R.string.transactions_add),
+        onLongClick = repeatSource?.let { src -> { latestOnRepeat(src) } },
+    ) { latestAddExpense() }
 
     // Rows come from the snapshot the sections are built from. The list asks for item keys outside composition, after
     // Paging has already shrunk its data (a new search) but before the sections are rebuilt; reading live data there

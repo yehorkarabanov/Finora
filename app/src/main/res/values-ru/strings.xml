@@ -965,6 +965,7 @@
     <string name="transactions_export_csv">Экспорт в CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Добавить</string>
+    <string name="fab_repeat_last">Повторить последнюю операцию</string>
     <string name="range_title">Выберите период</string>
     <string name="range_from">С</string>
     <string name="range_to">По</string>

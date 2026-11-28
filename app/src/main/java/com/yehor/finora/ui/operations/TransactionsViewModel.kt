@@ -20,6 +20,7 @@ import com.yehor.finora.domain.operation.DayGroup
 import com.yehor.finora.domain.operation.DayGrouping
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.NormalizedFilter
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionSort
@@ -40,6 +41,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
@@ -159,6 +161,10 @@ class TransactionsViewModel @AssistedInject constructor(
     ) { s, table, display ->
         s to SummaryConversion.build(s, display.currency, table, System.currentTimeMillis())
     }
+
+    /** The newest repeatable operation, or null with no transactions; a long press on the add button repeats it. */
+    val lastRepeatable: StateFlow<RepeatSource?> = transactionRepository.observeLastRepeatable()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val state: StateFlow<TransactionsUiState> = combine(
         normalized, combine(summaryWithConversion, transactionRepository.observeFirstDate(), ::Pair), accounts, categories, tagsWithUsage,

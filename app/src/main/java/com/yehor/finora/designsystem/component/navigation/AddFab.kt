@@ -14,6 +14,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +69,7 @@ const val AddFabHeightDp = 52
  * Floating add button above the nav bar. Fills its parent so the scrim can dim the whole screen;
  * place it as the last child of the shell Box (it never consumes touches while collapsed).
  * [speedDial] is listed top to bottom; the last item sits nearest the button and appears first.
+ * [onLongClick] (labelled [longClickLabel] for accessibility) fires on a long press while closed; null or open acts as a tap.
  */
 @Composable
 fun AddFab(
@@ -77,6 +79,8 @@ fun AddFab(
     label: String,
     speedDial: List<SpeedDialItem>?,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    longClickLabel: String? = null,
 ) {
     val reduce = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
@@ -121,13 +125,29 @@ fun AddFab(
                     item.onClick()
                 }
             }
-            Fab(mode = if (open) FabMode.COLLAPSED else mode, open = open, label = label, reduce = reduce, onClick = onToggle)
+            Fab(
+                mode = if (open) FabMode.COLLAPSED else mode,
+                open = open,
+                label = label,
+                reduce = reduce,
+                onLongClick = onLongClick,
+                longClickLabel = longClickLabel,
+                onClick = onToggle,
+            )
         }
     }
 }
 
 @Composable
-private fun Fab(mode: FabMode, open: Boolean, label: String, reduce: Boolean, onClick: () -> Unit) {
+private fun Fab(
+    mode: FabMode,
+    open: Boolean,
+    label: String,
+    reduce: Boolean,
+    onLongClick: (() -> Unit)?,
+    longClickLabel: String?,
+    onClick: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     // Hide/rotate are read only in layer blocks: a scroll-driven hide never recomposes the FAB.
     val hidden = animateFloatAsState(
@@ -163,12 +183,15 @@ private fun Fab(mode: FabMode, open: Boolean, label: String, reduce: Boolean, on
             // shadow() stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
             .clip(PillShape)
             .background(container)
-            .clickable(
+            .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 role = Role.Button,
                 enabled = mode != FabMode.HIDDEN,
-                onClick = onClick
+                onLongClickLabel = longClickLabel,
+                // While the dial is open a long press is just a tap (closes it).
+                onLongClick = onLongClick.takeIf { !open },
+                onClick = onClick,
             )
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

@@ -231,5 +231,7 @@ private fun ShellFabHost(controller: ShellFabController) {
         onToggle = { if (dial == null) registration.onClick() else expanded = !expanded },
         label = registration.label,
         speedDial = dial,
+        onLongClick = registration.onLongClick?.let { lc -> { expanded = false; lc() } },
+        longClickLabel = registration.onLongClick?.let { stringResource(R.string.fab_repeat_last) },
     )
 }

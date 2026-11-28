@@ -27,6 +27,7 @@ import com.yehor.finora.ui.navigation.initialFilter
 import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.of
 import com.yehor.finora.ui.navigation.rememberNavigate
+import com.yehor.finora.ui.navigation.repeatLastRoute
 import com.yehor.finora.ui.navigation.toEditorArgs
 import com.yehor.finora.ui.operations.TransactionCreateScreen
 import com.yehor.finora.ui.operations.TransactionEditScreen
@@ -63,6 +64,7 @@ private fun TransactionsEntry(
         onAddExpense = add.onExpense,
         onAddIncome = add.onIncome,
         onAddTransfer = add.onTransfer,
+        onRepeat = { navigate(repeatLastRoute(it)) },
         onOpenTransaction = { navigate(it.editRoute()) },
         onExportCsv = { navigate(DataCsv.of(it)) },
         onBack = onBack,
