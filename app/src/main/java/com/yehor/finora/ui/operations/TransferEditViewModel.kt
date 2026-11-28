@@ -98,6 +98,21 @@ data class TransferEditUiState(
     val canSave: Boolean get() = errors.isEmpty()
 }
 
+/**
+ * The form for a copy of [item] (Duplicate and "repeat last"): both sides, amounts, category, tags and
+ * description. An archived account is not carried over. Date and time stay as they are, so a fresh state means now.
+ */
+internal fun TransferEditUiState.prefilledFrom(item: TransferItem): TransferEditUiState = copy(
+    sentText = item.sentMoney.toPlainString(),
+    receivedText = item.receivedMoney.toPlainString(),
+    sourceAccountId = item.sourceAccount.takeIf { it.status == AccountStatus.ACTIVE }?.id,
+    destAccountId = item.destAccount.takeIf { it.status == AccountStatus.ACTIVE }?.id,
+    selectedCategoryId = item.category?.id,
+    description = item.description.orEmpty(),
+    selectedTagIds = item.tags.map { it.id }.toSet(),
+    receivedLinked = TransferFormLogic.isLinked(item.sentMoney, item.receivedMoney),
+)
+
 @HiltViewModel(assistedFactory = TransferEditViewModel.Factory::class)
 class TransferEditViewModel @AssistedInject constructor(
     @Assisted args: EditorArgs,
@@ -209,17 +224,10 @@ class TransferEditViewModel @AssistedInject constructor(
     }
 
     private fun applySource(item: TransferItem) {
-        val common = _state.value.copy(
-            sentText = item.sentMoney.toPlainString(),
-            receivedText = item.receivedMoney.toPlainString(),
-            selectedCategoryId = item.category?.id,
-            description = item.description.orEmpty(),
-            selectedTagIds = item.tags.map { it.id }.toSet(),
-            receivedLinked = TransferFormLogic.isLinked(item.sentMoney, item.receivedMoney),
-        )
+        val prefilled = _state.value.prefilledFrom(item)
         _state.value = if (operationId != null) {
             val split = TransactionDateTime.split(item.occurredAt, ZoneId.systemDefault())
-            common.copy(
+            prefilled.copy(
                 sourceAccountId = item.sourceAccount.id,
                 destAccountId = item.destAccount.id,
                 originalSourceId = item.sourceAccount.id,
@@ -234,10 +242,7 @@ class TransferEditViewModel @AssistedInject constructor(
             )
         } else {
             // Duplicate: date and time default to now, and an archived account is not carried over.
-            common.copy(
-                sourceAccountId = item.sourceAccount.takeIf { it.status == AccountStatus.ACTIVE }?.id,
-                destAccountId = item.destAccount.takeIf { it.status == AccountStatus.ACTIVE }?.id,
-            )
+            prefilled
         }
     }
 
