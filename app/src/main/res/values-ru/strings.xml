@@ -373,7 +373,6 @@
     <string name="tag_picker_create">+ Создать «%1$s»</string>
     <string name="tag_picker_new_suffix">%1$s (новая)</string>
     <string name="transactions_title">Операции</string>
-    <string name="transactions_pull_to_search">Отпустите, чтобы искать</string>
     <string name="transactions_add">Добавить операцию</string>
     <string name="transactions_empty_title">Операций пока нет</string>
     <string name="transactions_empty_body">Записывайте доходы и расходы, чтобы отслеживать свои траты.</string>

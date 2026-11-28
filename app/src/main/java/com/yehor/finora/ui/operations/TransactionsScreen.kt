@@ -174,7 +174,6 @@ fun TransactionsScreen(
             searchInput = searchInput,
             listState = listState,
             searchFocus = searchFocus,
-            onPullToSearch = focusSearch,
             onSearchInput = {
                 searchInput = it
                 viewModel.onSearchText(it)
@@ -265,7 +264,6 @@ internal fun TransactionsContent(
     onAdd: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: () -> Unit,
-    onPullToSearch: () -> Unit,
     onBack: (() -> Unit)? = null,
 ) {
     Column(Modifier
@@ -298,7 +296,7 @@ internal fun TransactionsContent(
                 onAdd = onAdd,
                 modifier = Modifier.padding(bottom = shellBottomPadding),
             )
-            else -> TransactionsList(state, source, listState, onOpenTransaction, onPullToSearch)
+            else -> TransactionsList(state, source, listState, onOpenTransaction)
         }
     }
 }
@@ -427,7 +425,6 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
                 searchInput = withSummary.filter.text,
                 listState = rememberLazyListState(),
                 searchFocus = remember { FocusRequester() },
-                onPullToSearch = {},
                 onSearchInput = {},
                 onFilterChange = {},
                 onClearFilters = {},
