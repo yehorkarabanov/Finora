@@ -3,7 +3,7 @@ package com.yehor.finora.ui.analytics
 import android.view.ViewConfiguration
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -32,13 +32,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,9 +87,10 @@ import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.ui.common.AccountChecklist
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
-import kotlinx.coroutines.launch
 
 /**
  * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its
@@ -168,9 +168,11 @@ internal fun StatsPeriodBlock(
     val haptics = LocalHapticFeedback.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
     val thresholdPx = with(LocalDensity.current) { PeriodSwipeThreshold.toPx() }
+    // The title's horizontal offset. Written synchronously by the drag so no queued write can land after the release
+    // and leave the title off-centre; only the settle back to 0 runs in a coroutine, cancelled by the next drag.
     var dragPx by remember { mutableFloatStateOf(0f) }
+    var settleJob by remember { mutableStateOf<Job?>(null) }
     val shift: (Int) -> Unit = { step ->
         lastShift = name to step
         onShift(step)
@@ -196,14 +198,10 @@ internal fun StatsPeriodBlock(
                         // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
                         .draggable(
                             orientation = Orientation.Horizontal,
-                            state = rememberDraggableState { delta ->
-                                dragPx += delta
-                                val target = dragPx
-                                scope.launch { offset.snapTo(target) }
-                            },
+                            state = rememberDraggableState { delta -> dragPx += delta },
+                            onDragStarted = { settleJob?.cancel() },
                             onDragStopped = { velocity ->
                                 val dragged = dragPx
-                                dragPx = 0f
                                 val step = periodSwipeStep(
                                     dragPx = dragged,
                                     velocityPx = velocity,
@@ -214,15 +212,23 @@ internal fun StatsPeriodBlock(
                                 if (step != 0) {
                                     haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
                                     shift(step)
-                                    offset.snapTo(0f)
+                                    dragPx = 0f
                                 } else if (reduceMotion) {
-                                    offset.snapTo(0f)
+                                    dragPx = 0f
                                 } else {
-                                    offset.animateTo(0f, FinoraMotion.settle())
+                                    settleJob = scope.launch {
+                                        animate(
+                                            dragged,
+                                            0f,
+                                            animationSpec = FinoraMotion.settle()
+                                        ) { value, _ ->
+                                            dragPx = value
+                                        }
+                                    }
                                 }
                             },
                         )
-                        .graphicsLayer { translationX = if (reduceMotion) 0f else offset.value }
+                        .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
                         .pressScale(interaction)
                         // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
                         .clip(MaterialTheme.shapes.medium)
