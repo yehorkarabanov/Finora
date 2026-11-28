@@ -50,7 +50,7 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
-import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
+import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -227,9 +227,9 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
     }
     val currency = loaded.detail.account.currency
     val opening = loaded.detail.openingBalance
-    val currencyLabel = rememberCurrencyLabel()
+    val currencyName = rememberCurrencyName()
     val subtitle = if (opening == null) {
-        currencyLabel(currency)
+        currencyName(currency)
     } else {
         stringResource(R.string.stats_account_opened, currency.code, formatDate(opening.occurredAt), opening.money.format())
     }
@@ -688,6 +688,10 @@ private fun AccountAnalyticsLargeNegativeDarkPreview() = AccountAnalyticsPreview
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
 private fun AccountAnalyticsNothingMovedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.nothingMoved)
+
+@Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountAnalyticsNothingMovedDarkPreview() = AccountAnalyticsPreview(dark = true, AccountSample.nothingMoved)
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
