@@ -2,6 +2,7 @@ package com.yehor.finora.ui.analytics
 
 import com.yehor.finora.designsystem.chart.WaterfallKind
 import com.yehor.finora.domain.analytics.AccountFigures
+import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Money
@@ -33,6 +34,34 @@ fun accountSteps(figures: AccountFigures): List<AccountStep> = buildList {
     step(AccountFlow.TRANSFERS_OUT, WaterfallKind.DELTA, -figures.transfersOut, OperationType.TRANSFER)
     step(AccountFlow.END, WaterfallKind.TOTAL, figures.balanceAtEnd)
 }
+
+/** START is the unsigned start balance; the rest are signed (expenses and transfers out negative). */
+data class AccountFlowRow(
+    val flow: AccountFlow,
+    val money: Money,
+    val types: Set<OperationType>,
+)
+
+/** Rows in enum order; START always, every other flow only when its amount is non-zero. Never emits END. */
+fun accountFlowRows(figures: AccountFigures): List<AccountFlowRow> = buildList {
+    fun row(flow: AccountFlow, money: Money, vararg types: OperationType) {
+        if (flow == AccountFlow.START || money.amountMinor != 0L) add(AccountFlowRow(flow, money, types.toSet()))
+    }
+
+    row(AccountFlow.START, figures.balanceAtStart)
+    row(AccountFlow.INITIAL, figures.initialBalanceInPeriod)
+    row(AccountFlow.INCOME, figures.income, OperationType.INCOME)
+    row(AccountFlow.TRANSFERS_IN, figures.transfersIn, OperationType.TRANSFER)
+    row(AccountFlow.EXPENSES, -figures.expense, OperationType.EXPENSE)
+    row(AccountFlow.TRANSFERS_OUT, -figures.transfersOut, OperationType.TRANSFER)
+}
+
+val AccountFlow.categoryMeasure: Measure?
+    get() = when (this) {
+        AccountFlow.INCOME -> Measure.INCOME
+        AccountFlow.EXPENSES -> Measure.EXPENSE
+        else -> null
+    }
 
 sealed interface HeroLabel {
     data object Now : HeroLabel
