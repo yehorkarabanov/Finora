@@ -5,9 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.InvalidCategoryParentException
 import com.yehor.finora.data.repo.ReassignTarget
+import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.domain.category.CategoryRules
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.common.CategoryPickerModel
 import com.yehor.finora.ui.common.PickerMode
@@ -39,6 +41,9 @@ data class CategoriesUiState(
     val type: CategoryType = CategoryType.EXPENSE,
     val rows: List<PickerRow> = emptyList(),
     val delete: DeleteDialogState? = null,
+    val reordering: Boolean = false,
+    val expanded: Set<Long> = emptySet(),
+    val canReorder: Boolean = false,
 )
 
 @HiltViewModel
@@ -49,19 +54,62 @@ class CategoriesViewModel @Inject constructor(
     private val expanded = MutableStateFlow(emptySet<Long>())
     private val delete = MutableStateFlow<DeleteDialogState?>(null)
 
+    /** Draft order of every sibling group while the reorder mode is on; null otherwise. */
+    private val draft = MutableStateFlow<Map<SiblingGroup, List<Long>>?>(null)
+    private var startOrder: Map<SiblingGroup, List<Long>> = emptyMap()
+    private var expandedBeforeReorder: Set<Long> = emptySet()
+
     private val tree = repository.observeAll().map { CategoryTree(it) }
 
-    val state: StateFlow<CategoriesUiState> = combine(tree, type, expanded, delete) { tree, type, expanded, delete ->
-        CategoriesUiState(
-            tree = tree,
-            type = type,
-            rows = CategoryPickerModel.rows(tree, type, PickerMode.Assign(), expanded, query = ""),
-            delete = delete,
-        )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesUiState())
+    private val shownTree = combine(repository.observeAll(), draft) { list, draft ->
+        CategoryTree(if (draft == null) list else CategoryOrderLogic.applyDraft(list, draft))
+    }
+
+    val state: StateFlow<CategoriesUiState> =
+        combine(shownTree, type, expanded, delete, draft) { tree, type, expanded, delete, draft ->
+            CategoriesUiState(
+                tree = tree,
+                type = type,
+                rows = CategoryPickerModel.rows(tree, type, PickerMode.Assign(), expanded, query = ""),
+                delete = delete,
+                reordering = draft != null,
+                expanded = expanded,
+                canReorder = CategoryOrderLogic.canReorder(tree, type),
+            )
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoriesUiState())
 
     fun onType(t: CategoryType) {
         type.value = t
+    }
+
+    /** Takes the order of every group once, collapses the tree and keeps the mode on across tabs. */
+    fun startReorder() {
+        val s = state.value
+        if (draft.value != null || !s.canReorder) return
+        startOrder = CategoryOrderLogic.groups(s.tree)
+        expandedBeforeReorder = expanded.value
+        expanded.value = emptySet()
+        draft.value = startOrder
+    }
+
+    /** Moves within the order the screen shows, which includes categories that joined after the start. */
+    fun moveCategory(group: SiblingGroup, from: Int, to: Int) {
+        if (draft.value == null) return
+        val shown = CategoryOrderLogic.groups(state.value.tree)[group] ?: return
+        if (from !in shown.indices || to !in shown.indices) return
+        draft.update { it?.plus(group to shown.moved(from, to)) }
+    }
+
+    /** Saves the groups that changed, once, and restores the expansion from before the mode. */
+    fun finishReorder() {
+        val current = draft.value ?: return
+        val shown = CategoryOrderLogic.groups(state.value.tree)
+        val changed = current.filter { (group, ids) -> startOrder[group] != ids }
+            .mapNotNull { (group, _) -> shown[group]?.let { group to it } }
+            .toMap()
+        draft.value = null
+        expanded.value = expandedBeforeReorder
+        if (changed.isNotEmpty()) repository.saveOrder(changed)
     }
 
     fun toggle(id: Long) {

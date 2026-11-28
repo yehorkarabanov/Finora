@@ -2,7 +2,11 @@ package com.yehor.finora.ui.categories
 
 import com.yehor.finora.data.repo.DeletionImpact
 import com.yehor.finora.data.repo.ReassignTarget
+import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryRules
+import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
 
 object CategoryFormLogic {
@@ -81,3 +85,35 @@ object DeleteDialogLogic {
     }
 }
 
+
+object CategoryOrderLogic {
+
+    /** Roots per type and children per node, in tree order. Empty groups are left out. */
+    fun groups(tree: CategoryTree): Map<SiblingGroup, List<Long>> {
+        val out = LinkedHashMap<SiblingGroup, List<Long>>()
+        fun walk(nodes: List<CategoryNode>, group: SiblingGroup) {
+            if (nodes.isNotEmpty()) out[group] = nodes.map { it.category.id }
+            for (n in nodes) walk(n.children, SiblingGroup(n.category.type, n.category.id))
+        }
+        for (type in CategoryType.entries) walk(tree.rootsOf(type), SiblingGroup(type, null))
+        return out
+    }
+
+    /** True when some group of [type] has at least two members. */
+    fun canReorder(tree: CategoryTree, type: CategoryType): Boolean =
+        groups(tree).any { (group, ids) -> group.type == type && ids.size >= 2 }
+
+    /**
+     * [categories] with each sibling group following its [draft]. Draft ids missing from the list are dropped and
+     * members the draft does not know keep their incoming order after the drafted ones.
+     */
+    fun applyDraft(categories: List<Category>, draft: Map<SiblingGroup, List<Long>>): List<Category> {
+        val queues = categories.groupBy { SiblingGroup(it.type, it.parentId) }.mapValues { (group, members) ->
+            val byId = members.associateBy { it.id }
+            val drafted = draft[group].orEmpty().mapNotNull { byId[it] }.distinctBy { it.id }
+            val placed = drafted.mapTo(HashSet()) { it.id }
+            ArrayDeque(drafted + members.filter { it.id !in placed })
+        }
+        return categories.map { queues.getValue(SiblingGroup(it.type, it.parentId)).removeFirst() }
+    }
+}
