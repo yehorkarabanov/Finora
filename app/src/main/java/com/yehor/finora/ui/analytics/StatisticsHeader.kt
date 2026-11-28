@@ -135,9 +135,10 @@ internal fun StatsPeriodBlock(
     onShift: (Int) -> Unit,
     onMonths: (YearMonth, YearMonth) -> Unit,
     onCustom: (LocalDate, LocalDate) -> Unit,
+    pickerOpen: Boolean,
+    onPickerOpenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var showRange by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SegmentedPill(
             options = listOf(
@@ -163,7 +164,7 @@ internal fun StatsPeriodBlock(
                             indication = LocalIndication.current,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.range_title)
-                        ) { showRange = true }
+                        ) { onPickerOpenChange(true) }
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -194,7 +195,7 @@ internal fun StatsPeriodBlock(
         }
     }
 
-    if (showRange) {
+    if (pickerOpen) {
         val todayText = stringResource(R.string.period_today)
         RangeWheelsSheet(
             initial = periodRangeInitial(state, period, today),
@@ -202,18 +203,18 @@ internal fun StatsPeriodBlock(
             earliest = earliest,
             quickOptions = listOf(
                 todayText to {
-                    showRange = false
+                    onPickerOpenChange(false)
                     onSelect(PeriodKind.TODAY)
                 },
             ),
             onConfirm = { result ->
-                showRange = false
+                onPickerOpenChange(false)
                 when (result) {
                     is DateRangeResult.Months -> onMonths(result.from, result.to)
                     is DateRangeResult.Days -> onCustom(result.start, result.end)
                 }
             },
-            onDismiss = { showRange = false },
+            onDismiss = { onPickerOpenChange(false) },
             showExactDates = true,
         )
     }

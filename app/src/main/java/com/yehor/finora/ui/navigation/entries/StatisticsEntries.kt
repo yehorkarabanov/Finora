@@ -76,5 +76,6 @@ private fun StatisticsEntry(
         viewModel = viewModel,
         onBack = onBack,
         listState = listState,
+        periodPickerEvents = if (isTabRoot) navigator.quickActionEvents(Tab.STATISTICS) else null,
     )
 }

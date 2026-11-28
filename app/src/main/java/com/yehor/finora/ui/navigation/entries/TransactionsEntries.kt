@@ -70,6 +70,7 @@ private fun TransactionsEntry(
         onBack = onBack,
         viewModel = viewModel,
         listState = listState,
+        quickSearchEvents = if (onTabReset != null) navigator.quickActionEvents(Tab.TRANSACTIONS) else null,
     )
 }
 
