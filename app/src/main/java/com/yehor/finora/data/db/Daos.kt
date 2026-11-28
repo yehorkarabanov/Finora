@@ -11,6 +11,8 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SupportSQLiteQuery
+import com.yehor.finora.domain.category.SiblingGroup
+import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
@@ -121,20 +123,36 @@ interface CategoryDao {
     @Query("SELECT * FROM category WHERE id = :id")
     suspend fun getById(id: Long): CategoryEntity?
 
-    @Query("SELECT * FROM category ORDER BY id")
+    @Query("SELECT * FROM category ORDER BY position, id")
     fun observeAll(): Flow<List<CategoryEntity>>
 
-    @Query("SELECT * FROM category ORDER BY id")
+    @Query("SELECT * FROM category ORDER BY position, id")
     suspend fun getAll(): List<CategoryEntity>
 
     @Query("UPDATE category SET name = :name, seed_key = :seedKey, icon = :icon, color = :color WHERE id = :id")
     suspend fun updateDetails(id: Long, name: String, seedKey: String?, icon: String?, color: Long?)
 
-    @Query("UPDATE category SET parent_id = :parentId WHERE id = :id")
-    suspend fun setParent(id: Long, parentId: Long?)
+    /** Position for a new member of the sibling group ([type], [parentId]): after every existing one. */
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM category WHERE type = :type AND parent_id IS :parentId")
+    suspend fun nextPosition(type: CategoryType, parentId: Long?): Int
 
-    @Query("UPDATE category SET parent_id = :toParentId WHERE parent_id = :fromParentId")
-    suspend fun reparentChildren(fromParentId: Long, toParentId: Long?)
+    @Query("SELECT * FROM category WHERE parent_id = :parentId ORDER BY position, id")
+    suspend fun childrenOf(parentId: Long): List<CategoryEntity>
+
+    @Query("UPDATE category SET parent_id = :parentId, position = :position WHERE id = :id")
+    suspend fun setParentAt(id: Long, parentId: Long?, position: Int)
+
+    /** Sets the position only while the row is still in the group ([type], [parentId]). */
+    @Query("UPDATE category SET position = :position WHERE id = :id AND type = :type AND parent_id IS :parentId")
+    suspend fun setPositionInGroup(id: Long, position: Int, type: CategoryType, parentId: Long?)
+
+    /** Writes `0..n-1` per group in list order; rows that left their group and unknown ids are left alone. */
+    @Transaction
+    suspend fun updatePositions(groups: Map<SiblingGroup, List<Long>>) {
+        groups.forEach { (group, ids) ->
+            ids.forEachIndexed { i, id -> setPositionInGroup(id, i, group.type, group.parentId) }
+        }
+    }
 
     @Query("UPDATE operation SET category_id = :toId, updated_at = :now WHERE category_id = :fromId")
     suspend fun reassignOperations(fromId: Long, toId: Long?, now: Long)

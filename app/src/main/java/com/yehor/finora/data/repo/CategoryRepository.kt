@@ -11,15 +11,18 @@ import com.yehor.finora.domain.category.CategoryDirectTotal
 import com.yehor.finora.domain.category.CategoryRules
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.settings.AppLanguage
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -40,7 +43,7 @@ sealed interface ReassignTarget {
 @Singleton
 class CategoryRepository @Inject constructor(
     private val db: FinoraDatabase,
-    @ApplicationScope appScope: CoroutineScope,
+    @ApplicationScope private val appScope: CoroutineScope,
     private val defaultNames: DefaultCategoryNames,
 ) {
 
@@ -80,6 +83,7 @@ class CategoryRepository @Inject constructor(
         db.categoryDao().insert(
             CategoryEntity(
                 name = name, icon = icon, color = color, type = type, parentId = parentId, createdAt = now,
+                position = db.categoryDao().nextPosition(type, parentId),
             ),
         )
     }
@@ -100,8 +104,12 @@ class CategoryRepository @Inject constructor(
             ?: throw InvariantViolationException("Unknown category $id")
         val check = CategoryRules.checkParent(loadTree(), id, entity.type, newParentId)
         if (check != ParentCheck.OK) throw InvalidCategoryParentException(check)
-        db.categoryDao().setParent(id, newParentId)
+        db.categoryDao().setParentAt(id, newParentId, db.categoryDao().nextPosition(entity.type, newParentId))
     }
+
+    /** Saves the user's sibling order in the application scope, so leaving the screen cannot cancel it. */
+    fun saveOrder(groups: Map<SiblingGroup, List<Long>>): Job =
+        appScope.launch { db.categoryDao().updatePositions(groups) }
 
     suspend fun deletionImpact(id: Long): DeletionImpact {
         val entity = db.categoryDao().getById(id)
@@ -141,7 +149,10 @@ class CategoryRepository @Inject constructor(
         }
         db.recurringDao().reassignCategory(id, targetId)
         db.categoryDao().reassignOperations(id, targetId, now)
-        db.categoryDao().reparentChildren(id, entity.parentId)
+        val base = db.categoryDao().nextPosition(entity.type, entity.parentId)
+        db.categoryDao().childrenOf(id).forEachIndexed { i, child ->
+            db.categoryDao().setParentAt(child.id, entity.parentId, base + i)
+        }
         db.categoryDao().deleteById(id)
     }
 

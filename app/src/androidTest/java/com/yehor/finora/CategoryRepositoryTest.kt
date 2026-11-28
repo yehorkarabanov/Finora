@@ -15,6 +15,7 @@ import com.yehor.finora.data.repo.ReassignTarget
 import com.yehor.finora.domain.category.CategoryRollup
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
@@ -316,5 +317,80 @@ class CategoryRepositoryTest {
         db.openHelper.writableDatabase.execSQL("UPDATE ledger_entry SET occurred_at = 5000 WHERE amount_minor = 100")
         val v = violations()
         assertTrue(v.toString(), v.any { it.startsWith("opening balance dated after an entry") })
+    }
+
+    // ---- order ----
+
+    private val expenseTop = SiblingGroup(CategoryType.EXPENSE, null)
+
+    private suspend fun roots(type: CategoryType = CategoryType.EXPENSE): List<Long> =
+        CategoryTree(repo.observeAll().first()).rootsOf(type).map { it.category.id }
+
+    private suspend fun childrenIds(parent: Long): List<Long> =
+        CategoryTree(repo.observeAll().first()).node(parent)!!.children.map { it.category.id }
+
+    private suspend fun positionOf(id: Long): Int = db.categoryDao().getById(id)!!.position
+
+    @Test
+    fun treeFollowsPositionThenId() = runBlocking {
+        val a = cat("a"); val b = cat("b"); val c = cat("c")
+        repo.saveOrder(mapOf(expenseTop to listOf(c, a, b))).join()
+        assertEquals(listOf(c, a, b), roots())
+    }
+
+    @Test
+    fun newCategoryGoesLastAmongSiblings() = runBlocking {
+        val a = cat("a"); val b = cat("b")
+        repo.saveOrder(mapOf(expenseTop to listOf(b, a))).join()
+        val c = cat("c")
+        assertEquals(listOf(b, a, c), roots())
+        assertEquals(2, positionOf(c))
+        assertEquals(0, positionOf(cat("child", a)))
+    }
+
+    @Test
+    fun moveToAnotherParentGoesLast() = runBlocking {
+        val p = cat("p"); val x = cat("x", p); val y = cat("y", p)
+        val q = cat("q"); val z = cat("z", q)
+        repo.move(x, q)
+        assertEquals(listOf(z, x), childrenIds(q))
+        assertEquals(1, positionOf(x))
+        assertEquals(1, positionOf(y))
+    }
+
+    @Test
+    fun moveToTopLevelGoesLast() = runBlocking {
+        val a = cat("a"); val b = cat("b"); val x = cat("x", a)
+        repo.move(x, null)
+        assertEquals(listOf(a, b, x), roots())
+    }
+
+    @Test
+    fun deleteAppendsChildrenInOldOrder() = runBlocking {
+        val r = cat("r"); val p = cat("p", r); val s = cat("s", r)
+        val k1 = cat("k1", p); val k2 = cat("k2", p)
+        repo.saveOrder(mapOf(SiblingGroup(CategoryType.EXPENSE, p) to listOf(k2, k1))).join()
+        repo.delete(p, ReassignTarget.Uncategorized)
+        assertEquals(listOf(s, k2, k1), childrenIds(r))
+    }
+
+    @Test
+    fun deleteRootAppendsChildrenToRootsInOldOrder() = runBlocking {
+        val a = cat("a"); val b = cat("b")
+        val x = cat("x", a); val y = cat("y", a)
+        repo.delete(a, ReassignTarget.Uncategorized)
+        assertEquals(listOf(b, x, y), roots())
+    }
+
+    @Test
+    fun saveOrderSkipsRowsThatLeftTheirGroup() = runBlocking {
+        val a = cat("a"); val b = cat("b"); val c = cat("c"); val x = cat("x", a)
+        repo.move(b, a)
+        repo.saveOrder(mapOf(expenseTop to listOf(c, b, 999L, a))).join()
+        assertEquals(1, positionOf(b))
+        assertEquals(0, positionOf(c))
+        assertEquals(3, positionOf(a))
+        assertEquals(listOf(c, a), roots())
+        assertEquals(listOf(x, b), childrenIds(a))
     }
 }

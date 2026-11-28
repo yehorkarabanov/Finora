@@ -104,16 +104,25 @@ class DefaultCategorySeedTest {
 
     @Test
     fun seededPositionsAreZeroBasedPerGroup() = runBlocking {
-        val all = inMemory(seed = true).categoryDao().getAll().sortedBy { it.id }
+        val ordered = inMemory(seed = true).categoryDao().getAll()
+        val all = ordered.sortedBy { it.id }
         all.groupBy { it.type to it.parentId }.forEach { (group, rows) ->
             assertEquals("group $group", rows.indices.toList(), rows.map { it.position })
         }
         // Seed ids follow seed order (each root followed by its children).
         assertEquals(DefaultCategories.allKeys, all.map { it.seedKey })
-        val expectedRootOrder = DefaultCategories.all.groupBy({ it.first }, { it.second.key })
-        expectedRootOrder.forEach { (type, keys) ->
-            val roots = all.filter { it.type == type && it.parentId == null }.sortedBy { it.position }
-            assertEquals(keys, roots.map { it.seedKey })
+        // getAll() is position-ordered: each sibling group must come out in seed order, children included.
+        DefaultCategories.all.groupBy({ it.first }, { it.second }).forEach { (type, roots) ->
+            val rootRows = ordered.filter { it.type == type && it.parentId == null }
+            assertEquals(roots.map { it.key }, rootRows.map { it.seedKey })
+            roots.forEach { root ->
+                val parentId = rootRows.single { it.seedKey == root.key }.id
+                assertEquals(
+                    "children of ${root.key}",
+                    root.children.map { it.key },
+                    ordered.filter { it.parentId == parentId }.map { it.seedKey },
+                )
+            }
         }
     }
 
