@@ -215,6 +215,9 @@
     <string name="account_detail_this_month">%1$s за месяц</string>
     <string name="accounts_add">Добавить счёт</string>
     <string name="accounts_add_transfer">Добавить перевод</string>
+    <string name="accounts_reorder">Изменить порядок счетов</string>
+    <string name="accounts_move_up">Переместить выше</string>
+    <string name="accounts_move_down">Переместить ниже</string>
     <string name="accounts_empty_title">Счетов пока нет</string>
     <string name="accounts_empty_body">Добавьте первый счёт, чтобы начать учёт денег.</string>
     <string name="accounts_archived_section">В архиве (%1$d)</string>

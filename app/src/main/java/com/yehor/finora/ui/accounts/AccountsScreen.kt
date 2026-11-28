@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.accounts
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -32,9 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,12 +60,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -128,7 +133,17 @@ fun AccountsScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    AccountsContent(state, onOpen, onAdd, onAddTransfer, onRestore = viewModel::restore, listState = listState)
+    AccountsContent(
+        state,
+        onOpen,
+        onAdd,
+        onAddTransfer,
+        onRestore = viewModel::restore,
+        onStartReorder = viewModel::startReorder,
+        onMove = viewModel::moveAccount,
+        onFinishReorder = viewModel::finishReorder,
+        listState = listState,
+    )
 }
 
 @Composable
@@ -138,12 +153,20 @@ fun AccountsContent(
     onAdd: () -> Unit,
     onAddTransfer: () -> Unit,
     onRestore: (Long) -> Unit,
+    onStartReorder: () -> Unit = {},
+    onMove: (Int, Int) -> Unit = { _, _ -> },
+    onFinishReorder: () -> Unit = {},
     initiallyExpanded: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
 ) {
     var archivedExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     val isEmpty = !state.loading && state.active.isEmpty() && state.archived.isEmpty()
-    if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.fab_account), onClick = onAdd)
+    if (!isEmpty && !state.reordering) BindShellFab(listState, null, stringResource(R.string.fab_account), onClick = onAdd)
+
+    // The order is written once: on Done, on back, or when the tab leaves (a no-op outside the mode).
+    val finishReorder by rememberUpdatedState(onFinishReorder)
+    BackHandler(enabled = state.reordering) { finishReorder() }
+    DisposableEffect(Unit) { onDispose { finishReorder() } }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(
@@ -156,13 +179,20 @@ fun AccountsContent(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            // A transfer needs two different active accounts.
-            RoundIconButton(
-                AppIcons.Transfer,
-                stringResource(R.string.accounts_add_transfer),
-                onAddTransfer,
-                enabled = state.active.size >= 2,
-            )
+            if (state.reordering) {
+                TextAction(stringResource(R.string.selector_done), onFinishReorder)
+            } else {
+                if (state.active.size >= 2) {
+                    RoundIconButton(AppIcons.Reorder, stringResource(R.string.accounts_reorder), onStartReorder)
+                }
+                // A transfer needs two different active accounts.
+                RoundIconButton(
+                    AppIcons.Transfer,
+                    stringResource(R.string.accounts_add_transfer),
+                    onAddTransfer,
+                    enabled = state.active.size >= 2,
+                )
+            }
         }
         if (isEmpty) {
             Column(
@@ -183,15 +213,31 @@ fun AccountsContent(
                 state = listState,
                 contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance),
             ) {
-                state.valuation?.let { valuation ->
-                    item(key = "header") { AccountsTotalHeader(state, valuation) }
+                if (!state.reordering) {
+                    state.valuation?.let { valuation ->
+                        item(key = "header") { AccountsTotalHeader(state, valuation) }
+                    }
                 }
                 if (state.active.isNotEmpty()) {
+                    // Keyed, so a long press that opens the mode (and drops the header) keeps this slot alive mid-drag.
                     item(key = "active") {
+                        val reordering = state.reordering
                         GroupedCard(Modifier.fillMaxWidth()) {
-                            state.active.forEachIndexed { index, item ->
+                            ReorderableColumn(
+                                items = state.active,
+                                key = { it.account.id },
+                                onMove = onMove,
+                                handleDrag = reordering,
+                                moveUpLabel = if (reordering) stringResource(R.string.accounts_move_up) else null,
+                                moveDownLabel = if (reordering) stringResource(R.string.accounts_move_down) else null,
+                                onDragStart = { if (!reordering) onStartReorder() },
+                            ) { item, index, _ ->
                                 if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
-                                AccountRow(item, state.trends[item.account.id], onOpen, onRestore = null)
+                                if (reordering) {
+                                    AccountReorderRow(item, Modifier.dragHandle())
+                                } else {
+                                    AccountRow(item, state.trends[item.account.id], onOpen, onRestore = null)
+                                }
                             }
                         }
                     }
@@ -218,7 +264,7 @@ fun AccountsContent(
                         }
                     }
                 }
-                if (state.archived.isNotEmpty()) {
+                if (state.archived.isNotEmpty() && !state.reordering) {
                     item(key = "archived") {
                         ArchivedSection(
                             archived = state.archived,
@@ -371,6 +417,41 @@ private fun AccountRow(
     }
 }
 
+/** Compact edit-mode row: tile, "name · currency" and a trailing drag handle. Not clickable. */
+@Composable
+private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier) {
+    val a = item.account
+    val tint = accountTint(a)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = AccountRowMinHeight)
+            .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RoundIcon(
+            IconCatalog.get(a.icon),
+            tint,
+            size = 36.dp,
+            container = tint.copy(alpha = 0.14f),
+            shape = TileIconShape,
+        )
+        Text(
+            "${a.name} · ${a.currency.code}",
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Box(handleModifier.size(48.dp), contentAlignment = Alignment.Center) {
+            Icon(AppIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 /** Quiet bottom row that expands into the greyed list of archived accounts. */
 @Composable
 private fun ArchivedSection(
@@ -475,6 +556,16 @@ private fun AccountsArchivedLightPreview() =
 private fun AccountsArchivedDarkPreview() =
     AccountsPreviewContent(dark = true, sample = AccountsSample.Several, archivedOpen = true)
 
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun AccountsReorderLightPreview() =
+    AccountsPreviewContent(dark = false, sample = AccountsSample.Several, reordering = true)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
+@Composable
+private fun AccountsReorderDarkPreview() =
+    AccountsPreviewContent(dark = true, sample = AccountsSample.Several, reordering = true)
+
 @Preview(showBackground = true)
 @Composable
 private fun AccountsEmptyLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Empty)
@@ -491,7 +582,12 @@ private fun previewAccount(
 ) = Account(id, name, CurrencyRegistry.get(code), type, null, color, null, status, 0)
 
 @Composable
-private fun AccountsPreviewContent(dark: Boolean, sample: AccountsSample, archivedOpen: Boolean = false) {
+private fun AccountsPreviewContent(
+    dark: Boolean,
+    sample: AccountsSample,
+    archivedOpen: Boolean = false,
+    reordering: Boolean = false,
+) {
     fun bal(minor: Long, code: String) = Balance.Value(Money(minor, CurrencyRegistry.get(code)))
     val usd = CurrencyRegistry.get("USD")
     fun total(minor: Long) = ValuationCardState(Estimate(minor, usd, EstimateBasis.NATIVE), emptyList(), null)
@@ -533,6 +629,13 @@ private fun AccountsPreviewContent(dark: Boolean, sample: AccountsSample, archiv
         }
     }
     PreviewTheme(dark) {
-        AccountsContent(state, onOpen = {}, onAdd = {}, onAddTransfer = {}, onRestore = {}, initiallyExpanded = archivedOpen)
+        AccountsContent(
+            state.copy(reordering = reordering),
+            onOpen = {},
+            onAdd = {},
+            onAddTransfer = {},
+            onRestore = {},
+            initiallyExpanded = archivedOpen,
+        )
     }
 }
