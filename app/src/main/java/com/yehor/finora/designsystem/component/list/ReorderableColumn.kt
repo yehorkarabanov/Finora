@@ -42,7 +42,9 @@ private const val LIFT_SCALE = 1.03f
  * with [handleDrag] the [ReorderableItemScope.dragHandle] also drags right away. During a drag the
  * list does not change: the lifted row follows the finger and the rows it passes slide by its
  * height. [onMove] fires once on release (only when the slot changed) and for each a11y action.
- * Dividers belong inside [content] so they move with their row.
+ * Dividers belong inside [content] so they move with their row. With [moveUpLabel] or
+ * [moveDownLabel], the slot merges its content into one a11y node that carries the move actions;
+ * without labels the column adds no semantics.
  */
 @Composable
 fun <T> ReorderableColumn(
@@ -87,28 +89,23 @@ fun <T> ReorderableColumn(
                 } else {
                     reorderShift(drag.keys.indexOf(itemKey), drag.from, drag.target, drag.heights[drag.from])
                 }
-                // Snap back on drop: the new order already puts the rows in place.
-                val shift by animateIntAsState(
+                val animatedShift by animateIntAsState(
                     targetValue = shiftTarget,
                     animationSpec = if (reduceMotion || drag == null) snap() else FinoraMotion.settle(),
                     label = "reorderShift",
                 )
-                val scope = remember(itemKey, handleDrag) { ItemScope(itemKey, handleDrag, controller) }
+                // No drag: 0 at once, not the animated value, which lags a frame behind. The drop
+                // frame already lays out the new order, so a stale shift would draw rows a slot off.
+                val dragging = drag != null
+                val liftScale = if (reduceMotion) 1f else LIFT_SCALE
+                val scope = remember(itemKey, handleDrag, liftScale) {
+                    ItemScope(itemKey, handleDrag, liftScale, controller)
+                }
                 val lastIndex = items.lastIndex
                 Column(
                     Modifier
                         .zIndex(if (lifted) 1f else 0f)
-                        .graphicsLayer {
-                            if (liftedDrag != null) {
-                                translationY = liftedDrag.delta
-                                val scale = if (reduceMotion) 1f else LIFT_SCALE
-                                scaleX = scale
-                                scaleY = scale
-                            } else {
-                                translationY = shift.toFloat()
-                            }
-                        }
-                        .onSizeChanged { heights[itemKey] = it.height }
+                        // Before the lift scale, so a slot drag reads screen-space deltas.
                         .pointerInput(itemKey) {
                             controller.detect(this, itemKey) { start, move, end, cancel ->
                                 detectDragGesturesAfterLongPress(
@@ -119,9 +116,20 @@ fun <T> ReorderableColumn(
                                 )
                             }
                         }
+                        .graphicsLayer {
+                            if (liftedDrag != null) {
+                                translationY = liftedDrag.delta
+                                scaleX = liftScale
+                                scaleY = liftScale
+                            } else {
+                                translationY = if (dragging) animatedShift.toFloat() else 0f
+                            }
+                        }
+                        .onSizeChanged { heights[itemKey] = it.height }
                         .then(
                             if (moveUpLabel != null || moveDownLabel != null) {
-                                Modifier.semantics {
+                                // One a11y node per row, so the focused node carries the actions.
+                                Modifier.semantics(mergeDescendants = true) {
                                     customActions = listOfNotNull(
                                         moveUpLabel?.takeIf { index > 0 }?.let {
                                             CustomAccessibilityAction(it) { currentOnMove(index, index - 1); true }
@@ -220,16 +228,22 @@ private class ReorderController(
 private class ItemScope(
     private val key: Any,
     private val handleDrag: Boolean,
+    private val liftScale: Float,
     private val controller: ReorderController,
 ) : ReorderableItemScope {
     override fun Modifier.dragHandle(): Modifier = if (!handleDrag) {
         this
     } else {
-        pointerInput(key) {
+        pointerInput(key, liftScale) {
             controller.detect(this, key) { start, move, end, cancel ->
                 detectDragGestures(
                     onDragStart = { start() },
-                    onDrag = { change, amount -> change.consume(); move(amount.y) },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        // The handle sits inside the lifted row's scaled layer: undo the scale.
+                        val scale = if (controller.drag?.key == key) liftScale else 1f
+                        move(amount.y * scale)
+                    },
                     onDragEnd = end,
                     onDragCancel = cancel,
                 )

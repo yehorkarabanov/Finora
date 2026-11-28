@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -76,7 +77,7 @@ class ReorderableColumnTest {
                         },
                     ) { item, _, _ ->
                         Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$item")) {
-                            Text(if (edit) "$item (edit)" else item, Modifier.weight(1f))
+                            Text(if (editOnDragStart && edit) "$item (edit)" else item, Modifier.weight(1f))
                             Box(Modifier.size(48.dp).testTag("handle-$item").dragHandle())
                         }
                     }
@@ -105,13 +106,28 @@ class ReorderableColumnTest {
     @Test
     fun noMoveWhenDroppedInPlace() {
         setList()
-        rule.onNodeWithTag("handle-A").performTouchInput {
+        rule.onNodeWithTag("handle-A").swipeDown(0.3f)
+        rule.waitForIdle()
+        assertEquals(listOf(0), starts) // past touch slop: a drag started
+        assertTrue(moves.isEmpty())
+    }
+
+    @Test
+    fun dropFrameDrawsPassedRowsInTheirNewSlots() {
+        setList()
+        val handle = rule.onNodeWithTag("handle-A")
+        handle.performTouchInput {
             down(center)
-            moveBy(Offset(0f, 10f))
-            up()
+            moveBy(Offset(0f, 2.2f * 56.dp.toPx()))
         }
         rule.waitForIdle()
-        assertTrue(moves.isEmpty())
+        rule.mainClock.autoAdvance = false
+        handle.performTouchInput { up() }
+        rule.mainClock.advanceTimeByFrame()
+        assertEquals(listOf(0 to 2), moves)
+        // First frame after the drop: B and C sit in slots 0 and 1, not one row above.
+        rule.onNodeWithText("B").assertTopPositionInRootIsEqualTo(0.dp)
+        rule.onNodeWithText("C").assertTopPositionInRootIsEqualTo(56.dp)
     }
 
     @Test
@@ -155,18 +171,17 @@ class ReorderableColumnTest {
     fun customActionsMoveUpAndDown() {
         setList(moveUpLabel = "Move up", moveDownLabel = "Move down")
 
-        fun actions(tag: String) = rule.onNodeWithTag(tag)
-            .fetchSemanticsNode().let { node ->
-                generateSequence(node) { it.parent }
-                    .firstNotNullOfOrNull { it.config.getOrNull(SemanticsActions.CustomActions) }
-                    .orEmpty()
-            }
+        // The merged node a screen reader focuses (the row's text) must carry the actions itself.
+        fun actions(text: String) = rule.onNodeWithText(text)
+            .fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
 
-        val b = actions("row-B")
+        val b = actions("B")
         assertNotNull(b.find { it.label == "Move up" })
         assertNotNull(b.find { it.label == "Move down" })
-        assertNull(actions("row-A").find { it.label == "Move up" })
-        assertNull(actions("row-C").find { it.label == "Move down" })
+        assertNotNull(actions("A").find { it.label == "Move down" })
+        assertNull(actions("A").find { it.label == "Move up" })
+        assertNotNull(actions("C").find { it.label == "Move up" })
+        assertNull(actions("C").find { it.label == "Move down" })
 
         rule.runOnIdle { b.first { it.label == "Move up" }.action.invoke() }
         rule.waitForIdle()
