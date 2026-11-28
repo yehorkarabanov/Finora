@@ -63,7 +63,9 @@ Measured on the 10-year seed. All of these run off the main thread on Room's exe
 
 - **Amount sort (6-10 ms):** a correlated `MAX(ABS(amount_minor))` per row. The fix is a stored,
   indexed max-amount column on `operation` (migration plus write-path upkeep, per-currency
-  variant). Do it together with the "multi currency sorting" todo.
+  variant). It can only serve single-currency scopes: the mixed-currency sort is done with bound
+  per-currency factors in the ORDER BY subquery (see
+  `docs/superpowers/specs/2026-11-27-multi-currency-sort-design.md`), and factors change with rates.
 - **Text search (4 ms):** `LIKE '%x%'` can't use an index. FTS would change matching from
   substring to word/prefix.
 - **Paging `COUNT(*)` (2.5 ms, no filter):** Room's `LimitOffsetPagingSource` counts on every load.

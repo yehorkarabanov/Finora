@@ -43,7 +43,11 @@ object TransactionQuery {
     /**
      * ORDER BY for an amount sort. A single-currency scope sorts by the raw minor units of that
      * currency. Without a scope, [sortFactors] (currency code to factor into the common unit) convert
-     * each entry; currencies without a factor sort last. The factors are bound after the WHERE args.
+     * each entry; an operation sorts last only when none of its entries has a factor (a transfer with
+     * one convertible leg sorts by that leg). The factors are bound after the WHERE args.
+     * With no scope currency and `sortFactors == null` the legacy raw `MAX(ABS(amount_minor))` order is
+     * kept, which is only correct within one currency: callers with a mixed scope must pass factors
+     * (as `TransactionRepository.observePage` does).
      */
     private fun amountOrderSql(
         direction: String,
