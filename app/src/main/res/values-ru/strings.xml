@@ -216,8 +216,8 @@
     <string name="accounts_add">Добавить счёт</string>
     <string name="accounts_add_transfer">Добавить перевод</string>
     <string name="accounts_reorder">Изменить порядок счетов</string>
-    <string name="accounts_move_up">Переместить выше</string>
-    <string name="accounts_move_down">Переместить ниже</string>
+    <string name="reorder_move_up">Переместить выше</string>
+    <string name="reorder_move_down">Переместить ниже</string>
     <string name="accounts_empty_title">Счетов пока нет</string>
     <string name="accounts_empty_body">Добавьте первый счёт, чтобы начать учёт денег.</string>
     <string name="accounts_archived_section">В архиве (%1$d)</string>
@@ -293,6 +293,7 @@
     <string name="categories_tab_income">Доходы</string>
     <string name="categories_tab_transfer">Переводы</string>
     <string name="categories_add">Добавить категорию</string>
+    <string name="categories_reorder">Изменить порядок категорий</string>
     <string name="categories_empty">Категорий этого типа пока нет.</string>
     <string name="category_add_subcategory">Добавить подкатегорию</string>
     <string name="category_form_new_title">Новая категория</string>

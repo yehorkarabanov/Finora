@@ -213,8 +213,8 @@
     <string name="accounts_add">Add account</string>
     <string name="accounts_add_transfer">Add transfer</string>
     <string name="accounts_reorder">Reorder accounts</string>
-    <string name="accounts_move_up">Move up</string>
-    <string name="accounts_move_down">Move down</string>
+    <string name="reorder_move_up">Move up</string>
+    <string name="reorder_move_down">Move down</string>
     <string name="accounts_empty_title">No accounts yet</string>
     <string name="accounts_empty_body">Add your first account to start tracking your money.</string>
     <string name="accounts_archived_section">Archived (%1$d)</string>
@@ -291,6 +291,7 @@
     <string name="categories_tab_income">Income</string>
     <string name="categories_tab_transfer">Transfer</string>
     <string name="categories_add">Add category</string>
+    <string name="categories_reorder">Reorder categories</string>
     <string name="categories_empty">No categories of this type yet.</string>
     <string name="category_add_subcategory">Add subcategory</string>
     <string name="category_form_new_title">New category</string>

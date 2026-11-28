@@ -60,6 +60,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -229,8 +230,8 @@ fun AccountsContent(
                                 key = { it.account.id },
                                 onMove = onMove,
                                 handleDrag = reordering,
-                                moveUpLabel = if (reordering) stringResource(R.string.accounts_move_up) else null,
-                                moveDownLabel = if (reordering) stringResource(R.string.accounts_move_down) else null,
+                                moveUpLabel = if (reordering) stringResource(R.string.reorder_move_up) else null,
+                                moveDownLabel = if (reordering) stringResource(R.string.reorder_move_down) else null,
                                 onDragStart = { if (!reordering) onStartReorder() },
                                 scrollState = listState,
                             ) { item, index, _ ->
@@ -448,9 +449,7 @@ private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Box(handleModifier.size(48.dp), contentAlignment = Alignment.Center) {
-            Icon(AppIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        ReorderHandle(handleModifier)
     }
 }
 

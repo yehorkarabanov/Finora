@@ -3,13 +3,10 @@ package com.yehor.finora.designsystem.catalog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +27,7 @@ import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
+import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -160,11 +158,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     icon = { RoundIcon(AppIcons.Account, scheme.primary) },
                     title = name,
                     subtitle = null,
-                    trailing = {
-                        Box(Modifier.size(48.dp).dragHandle(), contentAlignment = Alignment.Center) {
-                            Icon(AppIcons.DragHandle, contentDescription = null, tint = scheme.onSurfaceVariant)
-                        }
-                    },
+                    trailing = { ReorderHandle(Modifier.dragHandle()) },
                 )
                 if (index < order.lastIndex) FinoraDivider(start = 62.dp, end = 14.dp)
             }
@@ -173,11 +167,6 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         var parents by remember { mutableStateOf(listOf("Food", "Transport")) }
         var children by remember {
             mutableStateOf(mapOf("Food" to listOf("Groceries", "Cafes"), "Transport" to listOf("Fuel", "Taxi")))
-        }
-        val handle = @Composable { modifier: Modifier ->
-            Box(Modifier.size(48.dp).then(modifier), contentAlignment = Alignment.Center) {
-                Icon(AppIcons.DragHandle, contentDescription = null, tint = scheme.onSurfaceVariant)
-            }
         }
         GroupedCard {
             ReorderableColumn(
@@ -193,7 +182,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
                     title = parent,
                     subtitle = null,
-                    trailing = { handle(Modifier.dragHandle()) },
+                    trailing = { ReorderHandle(Modifier.dragHandle()) },
                     modifier = Modifier.reorderRow(),
                 )
                 val kids = children.getValue(parent)
@@ -211,7 +200,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                         icon = { RoundIcon(AppIcons.Receipt, scheme.secondary) },
                         title = child,
                         subtitle = null,
-                        trailing = { handle(Modifier.dragHandle()) },
+                        trailing = { ReorderHandle(Modifier.dragHandle()) },
                         modifier = Modifier.reorderRow().padding(start = 24.dp),
                     )
                 }
