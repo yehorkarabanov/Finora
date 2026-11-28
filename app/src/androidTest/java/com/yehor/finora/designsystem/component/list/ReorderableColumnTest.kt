@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -381,15 +382,20 @@ class ReorderableColumnTest {
     private val innerMoves = mapOf("P1" to mutableListOf<Pair<Int, Int>>(), "P2" to mutableListOf())
     private val innerStarts = mapOf("P1" to mutableListOf<Int>(), "P2" to mutableListOf())
 
-    /** [hosted]: inside a 300dp `LazyColumn` after a 600dp spacer item, its state passed to both levels. */
-    private fun setNested(labels: Boolean = false, hosted: Boolean = false) {
+    /**
+     * [hosted]: inside a 300dp `LazyColumn` after a 600dp spacer item, its state passed to both levels.
+     * [rowFill]: P2 and its children paint this opaque fill (real rows have none; it shows draw order).
+     */
+    private fun setNested(labels: Boolean = false, hosted: Boolean = false, rowFill: Color? = null) {
         val parents = mutableStateListOf("P1", "P2")
         val children = mapOf("P1" to mutableStateListOf("P1a", "P1b"), "P2" to mutableStateListOf("P2a", "P2b"))
         val upLabel = if (labels) "Move up" else null
         val downLabel = if (labels) "Move down" else null
         val extra = if (labels) listOf(CustomAccessibilityAction("Expand") { true }) else emptyList()
+        val fill = if (rowFill != null) Modifier.background(rowFill) else Modifier
         rule.setContent {
             PreviewTheme(dark = false) {
+                liftFill = MaterialTheme.colorScheme.surfaceContainerHigh
                 listState = rememberLazyListState()
                 val tree = @Composable { host: LazyListState? ->
                     ReorderableColumn(
@@ -405,7 +411,7 @@ class ReorderableColumnTest {
                         dragArea = ReorderDragArea.Row,
                         scrollState = host,
                     ) { parent, _, _ ->
-                        Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$parent").reorderRow()) {
+                        Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$parent").reorderRow().then(if (parent == "P2") fill else Modifier)) {
                             Text(parent, Modifier.weight(1f))
                             Box(Modifier.size(48.dp).testTag("handle-$parent").dragHandle())
                         }
@@ -423,7 +429,7 @@ class ReorderableColumnTest {
                             dragArea = ReorderDragArea.Row,
                             scrollState = host,
                         ) { child, _, _ ->
-                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$child").reorderRow(extra)) {
+                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$child").reorderRow(extra).then(if (parent == "P2") fill else Modifier)) {
                                 Text(child, Modifier.weight(1f))
                                 Box(Modifier.size(48.dp).testTag("handle-$child").dragHandle())
                             }
@@ -498,6 +504,65 @@ class ReorderableColumnTest {
         rule.waitForIdle()
         assertEquals(listOf(0 to 1), outerMoves) // P1's slot is 3 rows tall: centre 84 + 140 = 224dp
         assertTrue(innerMoves.values.all { it.isEmpty() })
+    }
+
+    @Test
+    fun liftedChildDrawsOverTheNextSubtree() {
+        setNested(rowFill = Color.Red)
+        assertEquals(Color.Red, rowPixel("row-P2a"))
+        val handle = rule.onNodeWithTag("handle-P1b")
+        // P1b (112..168dp) down by two rows: over P2a (224..280dp), past the end of its own subtree.
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 2f * 56.dp.toPx()))
+        }
+        rule.waitForIdle()
+        // P2's slot comes later in the outer column: the lifted child must still draw on top of it.
+        assertEquals(liftFill, rowPixel("row-P2a"))
+        handle.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(Color.Red, rowPixel("row-P2a"))
+        assertTrue(innerMoves.values.all { it.isEmpty() })
+    }
+
+    /** One level of a tree: [rows] each 56dp, [nested] under the rows that have children; R2's rows red. */
+    @Composable
+    private fun TreeLevel(rows: List<String>, nested: Map<String, List<String>>) {
+        ReorderableColumn(items = rows, key = { it }, onMove = { _, _ -> }, dragArea = ReorderDragArea.Row) { row, _, _ ->
+            Row(
+                Modifier.fillMaxWidth().height(56.dp).testTag("row-$row").reorderRow()
+                    .then(if (row.startsWith("R2")) Modifier.background(Color.Red) else Modifier),
+            ) {
+                Text(row, Modifier.weight(1f))
+                Box(Modifier.size(48.dp).testTag("handle-$row").dragHandle())
+            }
+            nested[row]?.let { TreeLevel(it, nested) }
+        }
+    }
+
+    @Test
+    fun liftedThirdLevelRowDrawsOverTheNextRootSubtree() {
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                liftFill = MaterialTheme.colorScheme.surfaceContainerHigh
+                // R1 0..56, M1 56..112, M2 112..168, L1 168..224, L2 224..280 | R2 280..336, R2a 336..392
+                TreeLevel(
+                    listOf("R1", "R2"),
+                    mapOf("R1" to listOf("M1", "M2"), "M2" to listOf("L1", "L2"), "R2" to listOf("R2a")),
+                )
+            }
+        }
+        assertEquals(Color.Red, rowPixel("row-R2a"))
+        val handle = rule.onNodeWithTag("handle-L2")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 2f * 56.dp.toPx())) // over R2a
+        }
+        rule.waitForIdle()
+        assertEquals(liftFill, rowPixel("row-R2a"))
+        handle.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(Color.Red, rowPixel("row-R2a"))
     }
 
     @Test

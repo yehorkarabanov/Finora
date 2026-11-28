@@ -112,9 +112,13 @@ fun <T> ReorderableColumn(
     val ownLock = remember { ReorderLock() }
     val lock = LocalReorderLock.current ?: ownLock
     val currentLock by rememberUpdatedState(lock)
+    // The slot of the enclosing column this column sits in (null: a root column).
+    val parentSlot = LocalReorderSlot.current
+    val currentParentSlot by rememberUpdatedState(parentSlot)
     val controller = remember {
         ReorderController(
             lock = { currentLock },
+            parentSlot = { currentParentSlot },
             keys = { currentItems.map(currentKey) },
             heightsOf = { keys -> keys.map { heights[it] ?: 0 } },
             onPickUp = { from ->
@@ -187,9 +191,12 @@ fun <T> ReorderableColumn(
                         }
                         ItemScope(itemKey, handleDrag, liftScale, controller, rowArea)
                     }
+                    val slot = remember(parentSlot) { ReorderSlot(parentSlot) }
                     Column(
                         Modifier
-                            .zIndex(if (lifted) 1f else 0f)
+                            // zIndex orders siblings only: a slot whose nested column holds the lift
+                            // rises too (every level up), so the lifted row draws over later slots.
+                            .zIndex(if (lifted || lock.raises(slot)) 1f else 0f)
                             // Before the lift scale, so a slot drag reads screen-space deltas. One row
                             // cannot move, so it keeps no long-press detector (its own taps stay intact).
                             // With ReorderDragArea.Row the detector sits on the row instead (reorderRow).
@@ -238,10 +245,12 @@ fun <T> ReorderableColumn(
                                 },
                             ),
                     ) {
-                        scope.content(item, index, lifted)
+                        CompositionLocalProvider(LocalReorderSlot provides slot) {
+                            scope.content(item, index, lifted)
+                        }
                     }
                 }
-        }
+            }
         }
     }
 }
@@ -252,9 +261,26 @@ fun <T> ReorderableColumn(
  */
 private class ReorderLock {
     var holder: Any? = null
+
+    /** The slot holding the lifted row's column (null: none, or a root column's row). */
+    var liftedIn by mutableStateOf<ReorderSlot?>(null)
+
+    /** Whether [slot] is [liftedIn] or one of its ancestors: it must draw over its later siblings. */
+    fun raises(slot: ReorderSlot): Boolean {
+        var current = liftedIn
+        while (current != null) {
+            if (current === slot) return true
+            current = current.parent
+        }
+        return false
+    }
 }
 
+/** One item's slot, linked to the slot of the enclosing column it is nested in. */
+private class ReorderSlot(val parent: ReorderSlot?)
+
 private val LocalReorderLock = staticCompositionLocalOf<ReorderLock?> { null }
+private val LocalReorderSlot = staticCompositionLocalOf<ReorderSlot?> { null }
 
 /** The a11y move actions for the row at [index]: no "up" on the first row, no "down" on the last. */
 private fun moveActions(
@@ -276,7 +302,7 @@ private fun moveActions(
  * Per-drag state: the order captured at pick-up, the finger delta and the target slot. Heights are
  * read live, so the centre matches what is drawn when the rows change height mid-drag.
  */
-private class DragState(val key: Any, val keys: List<Any>, val from: Int, var owner: Any) {
+private class DragState(val key: Any, val keys: List<Any>, val from: Int, var owner: Any, val lock: ReorderLock) {
     var delta by mutableFloatStateOf(0f)
     var target by mutableIntStateOf(from)
 }
@@ -288,6 +314,7 @@ private class DragState(val key: Any, val keys: List<Any>, val from: Int, var ow
  */
 private class ReorderController(
     private val lock: () -> ReorderLock,
+    private val parentSlot: () -> ReorderSlot?,
     private val keys: () -> List<Any>,
     private val heightsOf: (keys: List<Any>) -> List<Int>,
     private val onPickUp: (from: Int) -> Unit,
@@ -308,8 +335,9 @@ private class ReorderController(
         val keys = keys()
         val from = keys.indexOf(key)
         if (from < 0 || keys.size < 2) return
-        drag = DragState(key, keys, from, owner)
+        drag = DragState(key, keys, from, owner, lock)
         lock.holder = this
+        lock.liftedIn = parentSlot()
         onPickUp(from)
     }
 
@@ -344,8 +372,12 @@ private class ReorderController(
     private fun finish(owner: Any, drop: Boolean) {
         val current = drag?.takeIf { it.owner === owner } ?: return
         drag = null
-        val lock = lock()
-        if (lock.holder === this) lock.holder = null
+        // The lock taken at pick-up, even if the column has moved under another one since.
+        val lock = current.lock
+        if (lock.holder === this) {
+            lock.holder = null
+            lock.liftedIn = null
+        }
         if (drop && current.target != current.from) onDrop(current.from, current.target)
     }
 
