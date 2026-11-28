@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DragHandle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -105,6 +106,8 @@ object AppIcons {
     val Income: ImageVector get() = Icons.Outlined.ArrowDownward
     val Expense: ImageVector get() = Icons.Outlined.ArrowUpward
     val Transfer: ImageVector get() = Icons.Outlined.SwapHoriz
+    val Reorder: ImageVector get() = Icons.Outlined.SwapVert
+    val DragHandle: ImageVector get() = Icons.Outlined.DragHandle
     val TransferDirection: ImageVector get() = Icons.AutoMirrored.Rounded.ArrowRightAlt
     val Recurring: ImageVector get() = Icons.Outlined.Repeat
     val Pause: ImageVector get() = Icons.Outlined.Pause

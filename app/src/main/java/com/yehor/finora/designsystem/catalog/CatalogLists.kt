@@ -3,10 +3,13 @@ package com.yehor.finora.designsystem.catalog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,6 +29,8 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ReorderableColumn
+import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
@@ -35,7 +40,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
-/** List furniture: the hairline dividers between rows and between figures. */
+/** List furniture: the hairline dividers between rows and between figures, and the reorder list. */
 @Composable
 internal fun ListsSection(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
@@ -139,6 +144,29 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             )
             FinoraDivider(end = 14.dp)
             SelectableRow("Cash", true, {}, locked = true, disabledReason = "Used by an account")
+        }
+        Text("Reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        var order by remember { mutableStateOf(listOf("Monobank", "Cash", "Savings")) }
+        GroupedCard {
+            ReorderableColumn(
+                items = order,
+                key = { it },
+                onMove = { from, to -> order = order.moved(from, to) },
+                moveUpLabel = "Move up",
+                moveDownLabel = "Move down",
+            ) { name, index, _ ->
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Account, scheme.primary) },
+                    title = name,
+                    subtitle = null,
+                    trailing = {
+                        Box(Modifier.size(48.dp).dragHandle(), contentAlignment = Alignment.Center) {
+                            Icon(AppIcons.DragHandle, contentDescription = null, tint = scheme.onSurfaceVariant)
+                        }
+                    },
+                )
+                if (index < order.lastIndex) FinoraDivider(start = 62.dp, end = 14.dp)
+            }
         }
         Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {

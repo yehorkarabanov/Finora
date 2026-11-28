@@ -1,0 +1,239 @@
+package com.yehor.finora.designsystem.component.list
+
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.zIndex
+import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
+
+/** Receiver of [ReorderableColumn]'s row content. */
+interface ReorderableItemScope {
+    /** Put on the trailing handle icon: drags without a long press when `handleDrag` is true. */
+    fun Modifier.dragHandle(): Modifier
+}
+
+private const val LIFT_SCALE = 1.03f
+
+/**
+ * A non-lazy column whose rows are reordered by dragging. A long press anywhere on a row lifts it;
+ * with [handleDrag] the [ReorderableItemScope.dragHandle] also drags right away. During a drag the
+ * list does not change: the lifted row follows the finger and the rows it passes slide by its
+ * height. [onMove] fires once on release (only when the slot changed) and for each a11y action.
+ * Dividers belong inside [content] so they move with their row.
+ */
+@Composable
+fun <T> ReorderableColumn(
+    items: List<T>,
+    key: (T) -> Any,
+    onMove: (from: Int, to: Int) -> Unit,
+    modifier: Modifier = Modifier,
+    handleDrag: Boolean = true,
+    moveUpLabel: String? = null,
+    moveDownLabel: String? = null,
+    onDragStart: (index: Int) -> Unit = {},
+    content: @Composable ReorderableItemScope.(item: T, index: Int, lifted: Boolean) -> Unit,
+) {
+    val haptic by rememberUpdatedState(LocalHapticFeedback.current)
+    val reduceMotion = rememberReduceMotion()
+    val currentItems by rememberUpdatedState(items)
+    val currentKey by rememberUpdatedState(key)
+    val currentOnMove by rememberUpdatedState(onMove)
+    val currentOnDragStart by rememberUpdatedState(onDragStart)
+    val heights = remember { mutableStateMapOf<Any, Int>() }
+    val controller = remember {
+        ReorderController(
+            snapshot = { currentItems.map(currentKey).let { keys -> keys to keys.map { heights[it] ?: 0 } } },
+            onPickUp = { from ->
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                currentOnDragStart(from)
+            },
+            onSlotChange = { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) },
+            onDrop = { from, to -> currentOnMove(from, to) },
+        )
+    }
+
+    Column(modifier) {
+        items.forEachIndexed { index, item ->
+            val itemKey = key(item)
+            key(itemKey) {
+                val drag = controller.drag
+                val liftedDrag = drag?.takeIf { it.key == itemKey }
+                val lifted = liftedDrag != null
+                val shiftTarget = if (drag == null || liftedDrag != null) {
+                    0
+                } else {
+                    reorderShift(drag.keys.indexOf(itemKey), drag.from, drag.target, drag.heights[drag.from])
+                }
+                // Snap back on drop: the new order already puts the rows in place.
+                val shift by animateIntAsState(
+                    targetValue = shiftTarget,
+                    animationSpec = if (reduceMotion || drag == null) snap() else FinoraMotion.settle(),
+                    label = "reorderShift",
+                )
+                val scope = remember(itemKey, handleDrag) { ItemScope(itemKey, handleDrag, controller) }
+                val lastIndex = items.lastIndex
+                Column(
+                    Modifier
+                        .zIndex(if (lifted) 1f else 0f)
+                        .graphicsLayer {
+                            if (liftedDrag != null) {
+                                translationY = liftedDrag.delta
+                                val scale = if (reduceMotion) 1f else LIFT_SCALE
+                                scaleX = scale
+                                scaleY = scale
+                            } else {
+                                translationY = shift.toFloat()
+                            }
+                        }
+                        .onSizeChanged { heights[itemKey] = it.height }
+                        .pointerInput(itemKey) {
+                            controller.detect(this, itemKey) { start, move, end, cancel ->
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { start() },
+                                    onDrag = { change, amount -> change.consume(); move(amount.y) },
+                                    onDragEnd = end,
+                                    onDragCancel = cancel,
+                                )
+                            }
+                        }
+                        .then(
+                            if (moveUpLabel != null || moveDownLabel != null) {
+                                Modifier.semantics {
+                                    customActions = listOfNotNull(
+                                        moveUpLabel?.takeIf { index > 0 }?.let {
+                                            CustomAccessibilityAction(it) { currentOnMove(index, index - 1); true }
+                                        },
+                                        moveDownLabel?.takeIf { index < lastIndex }?.let {
+                                            CustomAccessibilityAction(it) { currentOnMove(index, index + 1); true }
+                                        },
+                                    )
+                                }
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
+                    scope.content(item, index, lifted)
+                }
+            }
+        }
+    }
+}
+
+/** Per-drag state: the order and heights captured at pick-up, the finger delta and the target slot. */
+private class DragState(val key: Any, val keys: List<Any>, val heights: List<Int>, val from: Int, var owner: Any) {
+    var delta by mutableFloatStateOf(0f)
+    var target by mutableIntStateOf(from)
+}
+
+/**
+ * Owns the one active drag. Each gesture detector (row long press, handle) is an owner; only the
+ * owner moves or ends the drag. A handle drag that starts while the row's long press already lifted
+ * the same row takes the drag over, so the row detector's cancel is ignored.
+ */
+private class ReorderController(
+    private val snapshot: () -> Pair<List<Any>, List<Int>>,
+    private val onPickUp: (from: Int) -> Unit,
+    private val onSlotChange: () -> Unit,
+    private val onDrop: (from: Int, to: Int) -> Unit,
+) {
+    var drag by mutableStateOf<DragState?>(null)
+        private set
+
+    private fun start(owner: Any, key: Any) {
+        val current = drag
+        if (current != null) {
+            if (current.key == key) current.owner = owner
+            return
+        }
+        val (keys, heights) = snapshot()
+        val from = keys.indexOf(key)
+        if (from < 0 || heights.isEmpty()) return
+        drag = DragState(key, keys, heights, from, owner)
+        onPickUp(from)
+    }
+
+    private fun move(owner: Any, deltaPx: Float) {
+        val current = drag?.takeIf { it.owner === owner } ?: return
+        current.delta += deltaPx
+        val target = reorderTarget(current.from, current.delta, current.heights)
+        if (target != current.target) {
+            current.target = target
+            onSlotChange()
+        }
+    }
+
+    private fun finish(owner: Any, drop: Boolean) {
+        val current = drag?.takeIf { it.owner === owner } ?: return
+        drag = null
+        if (drop && current.target != current.from) onDrop(current.from, current.target)
+    }
+
+    /** Runs [gesture] with callbacks bound to this detector; a detector removed mid-drag cancels it. */
+    suspend fun detect(
+        scope: PointerInputScope,
+        key: Any,
+        gesture: suspend PointerInputScope.(
+            start: () -> Unit,
+            move: (Float) -> Unit,
+            end: () -> Unit,
+            cancel: () -> Unit,
+        ) -> Unit,
+    ) {
+        val owner = Any()
+        try {
+            scope.gesture(
+                { start(owner, key) },
+                { move(owner, it) },
+                { finish(owner, drop = true) },
+                { finish(owner, drop = false) },
+            )
+        } finally {
+            finish(owner, drop = false)
+        }
+    }
+}
+
+private class ItemScope(
+    private val key: Any,
+    private val handleDrag: Boolean,
+    private val controller: ReorderController,
+) : ReorderableItemScope {
+    override fun Modifier.dragHandle(): Modifier = if (!handleDrag) {
+        this
+    } else {
+        pointerInput(key) {
+            controller.detect(this, key) { start, move, end, cancel ->
+                detectDragGestures(
+                    onDragStart = { start() },
+                    onDrag = { change, amount -> change.consume(); move(amount.y) },
+                    onDragEnd = end,
+                    onDragCancel = cancel,
+                )
+            }
+        }
+    }
+}
