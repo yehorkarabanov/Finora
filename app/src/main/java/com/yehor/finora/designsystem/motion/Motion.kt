@@ -41,7 +41,7 @@ object FinoraMotion {
     /** Keypad key wash fading out after release. */
     fun <T> keyWash(): FiniteAnimationSpec<T> = tween(220)
 
-    /** Bars (ranking, split, waterfall) growing to a new value from their start edge. */
+    /** Bars (ranking, split) growing to a new value from their start edge. */
     fun <T> grow(): FiniteAnimationSpec<T> = tween(450)
 
     /** Drill-down slide and fade. */
