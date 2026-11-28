@@ -10,6 +10,11 @@ class DomainDataIoCleanlinessTest {
     private val floating = Regex("""\b(Float|Double)\b|\d[fF]\b|toDouble|toFloat|\.double\b""")
     private val systemClock = Regex("""System\.(currentTimeMillis|nanoTime)|Instant\.now|LocalDate\.now|LocalDateTime\.now|Clock\.system""")
 
+    private val stringLiteral = Regex(""""(?:[^"\\]|\\.)*"""")
+
+    /** Blanks out simple string literals so hash-like text such as "8d0b...7f" is not read as code. */
+    private fun stripStrings(code: String) = code.replace(stringLiteral, "\"\"")
+
     private fun appDir(): File {
         var appDir = File(".")
         if (!File(appDir, "src").exists() && File(appDir, "app").exists()) {
@@ -33,11 +38,19 @@ class DomainDataIoCleanlinessTest {
             assertFalse("${file.name} imports room", text.contains("androidx.room"))
 
             file.readLines().forEachIndexed { i, line ->
-                val code = line.substringBefore("//").trim()
+                val code = stripStrings(line.substringBefore("//")).trim()
                 if (code.startsWith("*") || code.startsWith("/*")) return@forEachIndexed
                 assertFalse("${file.name}:${i + 1} uses floating point: $line", floating.containsMatchIn(code))
                 assertFalse("${file.name}:${i + 1} reads the system clock: $line", systemClock.containsMatchIn(code))
             }
         }
+    }
+
+    @Test
+    fun `string literals are ignored but real float literals are still caught`() {
+        val hashLine = stripStrings("""7 to "8d0b6fc37973460c02f4ea601713557f",""")
+        assertFalse(floating.containsMatchIn(hashLine))
+        assertTrue(floating.containsMatchIn(stripStrings("val x = 1f")))
+        assertTrue(floating.containsMatchIn(stripStrings("""val x = 2.0f + "a"""")))
     }
 }
