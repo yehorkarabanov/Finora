@@ -180,6 +180,7 @@ internal fun SettingsContent(
         CurrencyPickerSheet(
             currencies = state.availableCurrencies,
             selected = state.displayCurrency,
+            recent = state.recentCurrencies,
             title = stringResource(R.string.settings_display_currency_choose),
             onSelect = {
                 onCurrencySelected(it)
