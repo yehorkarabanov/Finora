@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -19,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
@@ -37,10 +39,25 @@ import androidx.compose.ui.zIndex
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 
+/** Where [ReorderableColumn] puts each item's long-press drag and a11y node. */
+enum class ReorderDragArea {
+    /** The whole slot (everything the item's content draws). */
+    Slot,
+
+    /** Only the row the content marks with [ReorderableItemScope.reorderRow]; for nesting. */
+    Row,
+}
+
 /** Receiver of [ReorderableColumn]'s row content. */
 interface ReorderableItemScope {
     /** Put on the trailing handle icon: drags without a long press when `handleDrag` is true. */
     fun Modifier.dragHandle(): Modifier
+
+    /**
+     * With [ReorderDragArea.Row]: put on the row (not the slot). Long-press drag, merged a11y node,
+     * move actions plus [extraActions]. A no-op with [ReorderDragArea.Slot].
+     */
+    fun Modifier.reorderRow(extraActions: List<CustomAccessibilityAction> = emptyList()): Modifier
 }
 
 private const val LIFT_SCALE = 1.03f
@@ -55,6 +72,12 @@ private val LIFT_ELEVATION = 8.dp
  * changed) and for each a11y action. Dividers belong inside [content] so they move with their row. With [moveUpLabel] or
  * [moveDownLabel], the slot merges its content into one a11y node that carries the move actions;
  * without labels the column adds no semantics.
+ *
+ * [dragArea] [ReorderDragArea.Row] moves the long press and the a11y node from the slot to the row
+ * the content marks with [ReorderableItemScope.reorderRow]. Nest that way, on both levels: the
+ * nested column sits in the slot beside the row, so a long press on a child never reaches the
+ * parent's detector and the lifted parent carries its open subtree. A nested drag stays among its
+ * siblings, and only one row lifts at a time across a column and the columns nested in it.
  *
  * With [scrollState] (the host `LazyList`'s state; pass it to every column in that list, nested
  * ones too), holding the lifted row's centre within [AUTO_SCROLL_EDGE] of the list's visible top
@@ -72,6 +95,7 @@ fun <T> ReorderableColumn(
     moveUpLabel: String? = null,
     moveDownLabel: String? = null,
     onDragStart: (index: Int) -> Unit = {},
+    dragArea: ReorderDragArea = ReorderDragArea.Slot,
     scrollState: LazyListState? = null,
     content: @Composable ReorderableItemScope.(item: T, index: Int, lifted: Boolean) -> Unit,
 ) {
@@ -84,8 +108,13 @@ fun <T> ReorderableColumn(
     val heights = remember { mutableStateMapOf<Any, Int>() }
     val liftFill = MaterialTheme.colorScheme.surfaceContainerHigh
     val liftShape = MaterialTheme.shapes.small
+    // The outermost column's lock, shared with the columns nested in it: one lift at a time.
+    val ownLock = remember { ReorderLock() }
+    val lock = LocalReorderLock.current ?: ownLock
+    val currentLock by rememberUpdatedState(lock)
     val controller = remember {
         ReorderController(
+            lock = { currentLock },
             keys = { currentItems.map(currentKey) },
             heightsOf = { keys -> keys.map { heights[it] ?: 0 } },
             onPickUp = { from ->
@@ -125,92 +154,123 @@ fun <T> ReorderableColumn(
             }
         },
     ) {
-        items.forEachIndexed { index, item ->
-            val itemKey = key(item)
-            key(itemKey) {
-                val drag = controller.drag
-                val liftedDrag = drag?.takeIf { it.key == itemKey }
-                val lifted = liftedDrag != null
-                val shiftTarget = if (drag == null || liftedDrag != null) {
-                    0
-                } else {
-                    // Live height: the rows may change height after pick-up (normal to compact).
-                    reorderShift(drag.keys.indexOf(itemKey), drag.from, drag.target, heights[drag.key] ?: 0)
-                }
-                val animatedShift by animateIntAsState(
-                    targetValue = shiftTarget,
-                    animationSpec = if (reduceMotion || drag == null) snap() else FinoraMotion.settle(),
-                    label = "reorderShift",
-                )
-                // No drag: 0 at once, not the animated value, which lags a frame behind. The drop
-                // frame already lays out the new order, so a stale shift would draw rows a slot off.
-                val dragging = drag != null
-                val liftScale = if (reduceMotion) 1f else LIFT_SCALE
-                val scope = remember(itemKey, handleDrag, liftScale) {
-                    ItemScope(itemKey, handleDrag, liftScale, controller)
-                }
-                val lastIndex = items.lastIndex
-                Column(
-                    Modifier
-                        .zIndex(if (lifted) 1f else 0f)
-                        // Before the lift scale, so a slot drag reads screen-space deltas. One row
-                        // cannot move, so it keeps no long-press detector (its own taps stay intact).
-                        .then(
-                            if (items.size < 2) {
-                                Modifier
-                            } else {
-                                Modifier.pointerInput(itemKey) {
-                                    controller.detect(this, itemKey) { start, move, end, cancel ->
-                                        detectDragGesturesAfterLongPress(
-                                            onDragStart = { start() },
-                                            onDrag = { change, amount -> change.consume(); move(amount.y) },
-                                            onDragEnd = end,
-                                            onDragCancel = cancel,
-                                        )
-                                    }
-                                }
-                            },
-                        )
-                        .graphicsLayer {
-                            if (liftedDrag != null) {
-                                translationY = liftedDrag.delta
-                                scaleX = liftScale
-                                scaleY = liftScale
-                                shadowElevation = LIFT_ELEVATION.toPx()
-                                shape = liftShape
-                                clip = true
-                            } else {
-                                translationY = if (dragging) animatedShift.toFloat() else 0f
-                            }
+        CompositionLocalProvider(LocalReorderLock provides lock) {
+            items.forEachIndexed { index, item ->
+                val itemKey = key(item)
+                key(itemKey) {
+                    val drag = controller.drag
+                    val liftedDrag = drag?.takeIf { it.key == itemKey }
+                    val lifted = liftedDrag != null
+                    val shiftTarget = if (drag == null || liftedDrag != null) {
+                        0
+                    } else {
+                        // Live height: the rows may change height after pick-up (normal to compact).
+                        reorderShift(drag.keys.indexOf(itemKey), drag.from, drag.target, heights[drag.key] ?: 0)
+                    }
+                    val animatedShift by animateIntAsState(
+                        targetValue = shiftTarget,
+                        animationSpec = if (reduceMotion || drag == null) snap() else FinoraMotion.settle(),
+                        label = "reorderShift",
+                    )
+                    // No drag: 0 at once, not the animated value, which lags a frame behind. The drop
+                    // frame already lays out the new order, so a stale shift would draw rows a slot off.
+                    val dragging = drag != null
+                    val liftScale = if (reduceMotion) 1f else LIFT_SCALE
+                    val lastIndex = items.lastIndex
+                    val canDrag = items.size >= 2
+                    val slotArea = dragArea == ReorderDragArea.Slot
+                    val scope = remember(itemKey, handleDrag, liftScale, slotArea, canDrag, index, lastIndex, moveUpLabel, moveDownLabel) {
+                        val rowArea = if (slotArea) {
+                            null
+                        } else {
+                            RowArea(canDrag, moveActions(index, lastIndex, moveUpLabel, moveDownLabel) { from, to -> currentOnMove(from, to) })
                         }
-                        // Rows have no fill of their own (the card paints it): the lifted row gets
-                        // one, so it hides the row it crosses. Kept under reduce motion.
-                        .then(if (lifted) Modifier.background(liftFill, liftShape) else Modifier)
-                        .onSizeChanged { heights[itemKey] = it.height }
-                        .then(
-                            if (moveUpLabel != null || moveDownLabel != null) {
-                                // One a11y node per row, so the focused node carries the actions.
-                                Modifier.semantics(mergeDescendants = true) {
-                                    customActions = listOfNotNull(
-                                        moveUpLabel?.takeIf { index > 0 }?.let {
-                                            CustomAccessibilityAction(it) { currentOnMove(index, index - 1); true }
-                                        },
-                                        moveDownLabel?.takeIf { index < lastIndex }?.let {
-                                            CustomAccessibilityAction(it) { currentOnMove(index, index + 1); true }
-                                        },
-                                    )
+                        ItemScope(itemKey, handleDrag, liftScale, controller, rowArea)
+                    }
+                    Column(
+                        Modifier
+                            .zIndex(if (lifted) 1f else 0f)
+                            // Before the lift scale, so a slot drag reads screen-space deltas. One row
+                            // cannot move, so it keeps no long-press detector (its own taps stay intact).
+                            // With ReorderDragArea.Row the detector sits on the row instead (reorderRow).
+                            .then(
+                                if (!canDrag || !slotArea) {
+                                    Modifier
+                                } else {
+                                    Modifier.pointerInput(itemKey) {
+                                        controller.detect(this, itemKey) { start, move, end, cancel ->
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = { start() },
+                                                onDrag = { change, amount -> change.consume(); move(amount.y) },
+                                                onDragEnd = end,
+                                                onDragCancel = cancel,
+                                            )
+                                        }
+                                    }
+                                },
+                            )
+                            .graphicsLayer {
+                                if (liftedDrag != null) {
+                                    translationY = liftedDrag.delta
+                                    scaleX = liftScale
+                                    scaleY = liftScale
+                                    shadowElevation = LIFT_ELEVATION.toPx()
+                                    shape = liftShape
+                                    clip = true
+                                } else {
+                                    translationY = if (dragging) animatedShift.toFloat() else 0f
                                 }
-                            } else {
-                                Modifier
-                            },
-                        ),
-                ) {
-                    scope.content(item, index, lifted)
+                            }
+                            // Rows have no fill of their own (the card paints it): the lifted row gets
+                            // one, so it hides the row it crosses. Kept under reduce motion.
+                            .then(if (lifted) Modifier.background(liftFill, liftShape) else Modifier)
+                            .onSizeChanged { heights[itemKey] = it.height }
+                            .then(
+                                if (slotArea && (moveUpLabel != null || moveDownLabel != null)) {
+                                    // One a11y node per row, so the focused node carries the actions.
+                                    Modifier.semantics(mergeDescendants = true) {
+                                        customActions = moveActions(index, lastIndex, moveUpLabel, moveDownLabel) { from, to ->
+                                            currentOnMove(from, to)
+                                        }
+                                    }
+                                } else {
+                                    Modifier
+                                },
+                            ),
+                    ) {
+                        scope.content(item, index, lifted)
+                    }
                 }
-            }
+        }
         }
     }
 }
+
+/**
+ * Who holds the one lift among a column and the columns nested in it. Two lifts in one host would
+ * each run an auto-scroll loop on it, and a second finger on another level would move both lists.
+ */
+private class ReorderLock {
+    var holder: Any? = null
+}
+
+private val LocalReorderLock = staticCompositionLocalOf<ReorderLock?> { null }
+
+/** The a11y move actions for the row at [index]: no "up" on the first row, no "down" on the last. */
+private fun moveActions(
+    index: Int,
+    lastIndex: Int,
+    moveUpLabel: String?,
+    moveDownLabel: String?,
+    onMove: (from: Int, to: Int) -> Unit,
+): List<CustomAccessibilityAction> = listOfNotNull(
+    moveUpLabel?.takeIf { index > 0 }?.let {
+        CustomAccessibilityAction(it) { onMove(index, index - 1); true }
+    },
+    moveDownLabel?.takeIf { index < lastIndex }?.let {
+        CustomAccessibilityAction(it) { onMove(index, index + 1); true }
+    },
+)
 
 /**
  * Per-drag state: the order captured at pick-up, the finger delta and the target slot. Heights are
@@ -227,6 +287,7 @@ private class DragState(val key: Any, val keys: List<Any>, val from: Int, var ow
  * the same row takes the drag over, so the row detector's cancel is ignored.
  */
 private class ReorderController(
+    private val lock: () -> ReorderLock,
     private val keys: () -> List<Any>,
     private val heightsOf: (keys: List<Any>) -> List<Int>,
     private val onPickUp: (from: Int) -> Unit,
@@ -242,10 +303,13 @@ private class ReorderController(
             if (current.key == key) current.owner = owner
             return
         }
+        val lock = lock()
+        if (lock.holder != null) return // a row of another level is lifted
         val keys = keys()
         val from = keys.indexOf(key)
         if (from < 0 || keys.size < 2) return
         drag = DragState(key, keys, from, owner)
+        lock.holder = this
         onPickUp(from)
     }
 
@@ -280,6 +344,8 @@ private class ReorderController(
     private fun finish(owner: Any, drop: Boolean) {
         val current = drag?.takeIf { it.owner === owner } ?: return
         drag = null
+        val lock = lock()
+        if (lock.holder === this) lock.holder = null
         if (drop && current.target != current.from) onDrop(current.from, current.target)
     }
 
@@ -308,12 +374,20 @@ private class ReorderController(
     }
 }
 
+/** What [ReorderableItemScope.reorderRow] attaches with [ReorderDragArea.Row]. */
+private class RowArea(val canDrag: Boolean, val moveActions: List<CustomAccessibilityAction>)
+
+/** [rowArea] null: [ReorderDragArea.Slot], so the slot holds the long press and the a11y node. */
 private class ItemScope(
     private val key: Any,
     private val handleDrag: Boolean,
     private val liftScale: Float,
     private val controller: ReorderController,
+    private val rowArea: RowArea?,
 ) : ReorderableItemScope {
+    /** A pointer delta read inside the lifted slot's scaled layer, back in screen space. */
+    private fun unscaled(dy: Float): Float = if (controller.drag?.key == key) dy * liftScale else dy
+
     override fun Modifier.dragHandle(): Modifier = if (!handleDrag) {
         this
     } else {
@@ -324,13 +398,39 @@ private class ItemScope(
                     onDrag = { change, amount ->
                         change.consume()
                         // The handle sits inside the lifted row's scaled layer: undo the scale.
-                        val scale = if (controller.drag?.key == key) liftScale else 1f
-                        move(amount.y * scale)
+                        move(unscaled(amount.y))
                     },
                     onDragEnd = end,
                     onDragCancel = cancel,
                 )
             }
+        }
+    }
+
+    override fun Modifier.reorderRow(extraActions: List<CustomAccessibilityAction>): Modifier {
+        val area = rowArea ?: return this
+        // One row cannot move, so it keeps no long-press detector (its own taps stay intact).
+        val withDrag = if (!area.canDrag) {
+            this
+        } else {
+            pointerInput(key, liftScale) {
+                controller.detect(this, key) { start, move, end, cancel ->
+                    detectDragGesturesAfterLongPress(
+                        onDragStart = { start() },
+                        // Unlike the slot's detector, the row sits inside the scaled layer.
+                        onDrag = { change, amount -> change.consume(); move(unscaled(amount.y)) },
+                        onDragEnd = end,
+                        onDragCancel = cancel,
+                    )
+                }
+            }
+        }
+        val actions = area.moveActions + extraActions
+        return if (actions.isEmpty()) {
+            withDrag
+        } else {
+            // One a11y node per row, so the focused node carries the actions.
+            withDrag.semantics(mergeDescendants = true) { customActions = actions }
         }
     }
 }

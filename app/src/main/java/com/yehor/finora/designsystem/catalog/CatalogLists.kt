@@ -29,6 +29,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -166,6 +167,54 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     },
                 )
                 if (index < order.lastIndex) FinoraDivider(start = 62.dp, end = 14.dp)
+            }
+        }
+        Text("Nested reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        var parents by remember { mutableStateOf(listOf("Food", "Transport")) }
+        var children by remember {
+            mutableStateOf(mapOf("Food" to listOf("Groceries", "Cafes"), "Transport" to listOf("Fuel", "Taxi")))
+        }
+        val handle = @Composable { modifier: Modifier ->
+            Box(Modifier.size(48.dp).then(modifier), contentAlignment = Alignment.Center) {
+                Icon(AppIcons.DragHandle, contentDescription = null, tint = scheme.onSurfaceVariant)
+            }
+        }
+        GroupedCard {
+            ReorderableColumn(
+                items = parents,
+                key = { it },
+                onMove = { from, to -> parents = parents.moved(from, to) },
+                moveUpLabel = "Move up",
+                moveDownLabel = "Move down",
+                dragArea = ReorderDragArea.Row,
+            ) { parent, index, _ ->
+                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
+                    title = parent,
+                    subtitle = null,
+                    trailing = { handle(Modifier.dragHandle()) },
+                    modifier = Modifier.reorderRow(),
+                )
+                val kids = children.getValue(parent)
+                // Beside the parent's row, inside its slot: the lifted parent carries its subtree.
+                ReorderableColumn(
+                    items = kids,
+                    key = { it },
+                    onMove = { from, to -> children = children + (parent to kids.moved(from, to)) },
+                    moveUpLabel = "Move up",
+                    moveDownLabel = "Move down",
+                    dragArea = ReorderDragArea.Row,
+                ) { child, _, _ ->
+                    FinoraDivider(start = 62.dp, end = 14.dp)
+                    ListRow(
+                        icon = { RoundIcon(AppIcons.Receipt, scheme.secondary) },
+                        title = child,
+                        subtitle = null,
+                        trailing = { handle(Modifier.dragHandle()) },
+                        modifier = Modifier.reorderRow().padding(start = 24.dp),
+                    )
+                }
             }
         }
         Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)

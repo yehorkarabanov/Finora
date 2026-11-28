@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -24,21 +25,25 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertTopPositionInRootIsEqualTo
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -62,6 +67,7 @@ class ReorderableColumnTest {
     /**
      * [editOnDragStart]: like the Accounts tab, a pick-up switches `handleDrag` on mid-drag.
      * [compactOnDragStart]: rows are 80dp until a pick-up, then 56dp (normal row to compact row).
+     * [overscroll] false: the parent scroll has no overscroll effect (see [handleDragDisabledNeedsLongPress]).
      */
     private fun setList(
         handleDrag: Boolean = true,
@@ -70,6 +76,7 @@ class ReorderableColumnTest {
         editOnDragStart: Boolean = false,
         compactOnDragStart: Boolean = false,
         initial: List<String> = listOf("A", "B", "C"),
+        overscroll: Boolean = true,
     ) {
         val items = mutableStateListOf(*initial.toTypedArray())
         var edit by mutableStateOf(handleDrag)
@@ -78,7 +85,9 @@ class ReorderableColumnTest {
             PreviewTheme(dark = false) {
                 scroll = rememberScrollState()
                 liftFill = MaterialTheme.colorScheme.surfaceContainerHigh
-                Column(Modifier.verticalScroll(scroll)) {
+                Column(
+                    if (overscroll) Modifier.verticalScroll(scroll) else Modifier.verticalScroll(scroll, overscrollEffect = null),
+                ) {
                     ReorderableColumn(
                         items = items,
                         key = { it },
@@ -214,7 +223,11 @@ class ReorderableColumnTest {
 
     @Test
     fun handleDragDisabledNeedsLongPress() {
-        setList(handleDrag = false)
+        // The first swipe is not a reorder, so the parent scroll takes it and, at the top, stretches
+        // (overscroll). The stretch runs on the platform's real-time clock, so whether it has settled
+        // when the second gesture lands depends on device speed: still active, the scroll claims the
+        // second gesture (the row lifts, then drops in place) or keeps the test from ever idling.
+        setList(handleDrag = false, overscroll = false)
         rule.onNodeWithTag("handle-A").swipeDown(2.2f)
         rule.waitForIdle()
         assertTrue(moves.isEmpty())
@@ -359,5 +372,223 @@ class ReorderableColumnTest {
         handle.performTouchInput { up() }
         rule.waitForIdle()
         assertTrue(moves.isEmpty())
+    }
+
+    // --- Nested columns: P1 { P1a, P1b }, P2 { P2a, P2b }, every row 56dp, both levels ReorderDragArea.Row.
+
+    private val outerMoves = mutableListOf<Pair<Int, Int>>()
+    private val outerStarts = mutableListOf<Int>()
+    private val innerMoves = mapOf("P1" to mutableListOf<Pair<Int, Int>>(), "P2" to mutableListOf())
+    private val innerStarts = mapOf("P1" to mutableListOf<Int>(), "P2" to mutableListOf())
+
+    /** [hosted]: inside a 300dp `LazyColumn` after a 600dp spacer item, its state passed to both levels. */
+    private fun setNested(labels: Boolean = false, hosted: Boolean = false) {
+        val parents = mutableStateListOf("P1", "P2")
+        val children = mapOf("P1" to mutableStateListOf("P1a", "P1b"), "P2" to mutableStateListOf("P2a", "P2b"))
+        val upLabel = if (labels) "Move up" else null
+        val downLabel = if (labels) "Move down" else null
+        val extra = if (labels) listOf(CustomAccessibilityAction("Expand") { true }) else emptyList()
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                listState = rememberLazyListState()
+                val tree = @Composable { host: LazyListState? ->
+                    ReorderableColumn(
+                        items = parents,
+                        key = { it },
+                        onMove = { from, to ->
+                            outerMoves += from to to
+                            parents.add(to, parents.removeAt(from))
+                        },
+                        moveUpLabel = upLabel,
+                        moveDownLabel = downLabel,
+                        onDragStart = { outerStarts += it },
+                        dragArea = ReorderDragArea.Row,
+                        scrollState = host,
+                    ) { parent, _, _ ->
+                        Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$parent").reorderRow()) {
+                            Text(parent, Modifier.weight(1f))
+                            Box(Modifier.size(48.dp).testTag("handle-$parent").dragHandle())
+                        }
+                        val list = children.getValue(parent)
+                        ReorderableColumn(
+                            items = list,
+                            key = { it },
+                            onMove = { from, to ->
+                                innerMoves.getValue(parent) += from to to
+                                list.add(to, list.removeAt(from))
+                            },
+                            moveUpLabel = upLabel,
+                            moveDownLabel = downLabel,
+                            onDragStart = { innerStarts.getValue(parent) += it },
+                            dragArea = ReorderDragArea.Row,
+                            scrollState = host,
+                        ) { child, _, _ ->
+                            Row(Modifier.fillMaxWidth().height(56.dp).testTag("row-$child").reorderRow(extra)) {
+                                Text(child, Modifier.weight(1f))
+                                Box(Modifier.size(48.dp).testTag("handle-$child").dragHandle())
+                            }
+                        }
+                    }
+                }
+                if (hosted) {
+                    LazyColumn(Modifier.height(300.dp).fillMaxWidth(), state = listState) {
+                        item { Spacer(Modifier.height(600.dp)) }
+                        item { tree(listState) }
+                    }
+                } else {
+                    Column { tree(null) }
+                }
+            }
+        }
+    }
+
+    private fun actions(text: String) = rule.onNodeWithText(text)
+        .fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty().map { it.label }
+
+    @Test
+    fun nestedHandleDragMovesChildOnly() {
+        setNested()
+        rule.onNodeWithTag("handle-P1a").swipeDown(1.2f)
+        rule.waitForIdle()
+        assertEquals(listOf(0 to 1), innerMoves.getValue("P1"))
+        assertTrue(outerMoves.isEmpty())
+        assertTrue(outerStarts.isEmpty())
+    }
+
+    @Test
+    fun innerLongPressDoesNotLiftOuter() {
+        setNested()
+        rule.onNodeWithTag("row-P1a").performTouchInput {
+            down(center)
+            advanceEventTime(1000)
+            moveBy(Offset(0f, 3 * 56.dp.toPx()))
+            up()
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(0), innerStarts.getValue("P1"))
+        assertEquals(listOf(0 to 1), innerMoves.getValue("P1")) // clamped to its own last slot
+        assertTrue(outerStarts.isEmpty())
+        assertTrue(outerMoves.isEmpty())
+    }
+
+    @Test
+    fun nestedDragStaysAmongSiblings() {
+        setNested()
+        rule.onNodeWithTag("handle-P1b").swipeDown(5f) // far past P2's rows
+        rule.waitForIdle()
+        assertEquals(listOf(1), innerStarts.getValue("P1"))
+        assertTrue(innerMoves.getValue("P1").isEmpty()) // target clamps to lastIndex 1 = from
+        assertTrue(innerMoves.getValue("P2").isEmpty())
+        assertTrue(outerMoves.isEmpty())
+    }
+
+    @Test
+    fun outerDragCarriesSubtree() {
+        setNested()
+        val childTop = rule.onNodeWithTag("row-P1a").getBoundsInRoot().top
+        val handle = rule.onNodeWithTag("handle-P1")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 2.5f * 56.dp.toPx()))
+        }
+        rule.waitForIdle()
+        // The lifted parent's slot holds its children: they follow the finger with it.
+        assertTrue(rule.onNodeWithTag("row-P1a").getBoundsInRoot().top > childTop + 100.dp)
+        handle.performTouchInput { up() }
+        rule.waitForIdle()
+        assertEquals(listOf(0 to 1), outerMoves) // P1's slot is 3 rows tall: centre 84 + 140 = 224dp
+        assertTrue(innerMoves.values.all { it.isEmpty() })
+    }
+
+    @Test
+    fun rowAreaPutsActionsOnRow() {
+        setNested(labels = true)
+        val child = actions("P1a")
+        assertTrue("Move down" in child)
+        assertTrue("Expand" in child)
+        assertFalse("Move up" in child)
+        // The parent's node is its row, not the slot: it holds neither the children nor their actions.
+        val parent = actions("P1")
+        assertEquals(listOf("Move down"), parent)
+        rule.onNodeWithText("P1").assertHeightIsEqualTo(56.dp)
+    }
+
+    private fun hostPosition() = rule.runOnIdle {
+        listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset
+    }
+
+    @Test
+    fun nestedDragAutoScrollsHost() {
+        setNested(hosted = true)
+        // 600 + 336 = 936dp of content: scrolled to the end (636dp), P2b sits at 244..300dp of the list.
+        rule.runOnIdle { listState.dispatchRawDelta(with(rule.density) { 1000.dp.toPx() }) }
+        rule.waitForIdle()
+        val before = hostPosition()
+        // Frames by hand: an idle wait would run the scroll to the top, taking the card item (and
+        // the lifted row) out of the lazy list behind the 600dp spacer.
+        rule.mainClock.autoAdvance = false
+        val handle = rule.onNodeWithTag("handle-P2b")
+        handle.performTouchInput {
+            down(center)
+            moveBy(Offset(0f, -230.dp.toPx())) // the row's centre to 42dp: inside the 64dp top zone
+        }
+        handle.hold(160)
+        val after = hostPosition()
+        handle.performTouchInput { up() }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertEquals(listOf(1), innerStarts.getValue("P2"))
+        assertTrue(
+            "host did not scroll back: $before -> $after",
+            after.first < before.first || (after.first == before.first && after.second < before.second),
+        )
+        assertTrue(outerMoves.isEmpty())
+    }
+
+    // Only one lift per host: two would each run an auto-scroll loop on the same list.
+
+    private fun SemanticsNodeInteraction.centreInRoot(): Offset {
+        val bounds = fetchSemanticsNode().boundsInRoot
+        return bounds.center
+    }
+
+    @Test
+    fun innerLiftBlocksOuterDrag() {
+        setNested()
+        rule.onNodeWithTag("row-P1a").longPressDown()
+        assertEquals(listOf(0), innerStarts.getValue("P1"))
+        val outerHandle = rule.onNodeWithTag("handle-P1").centreInRoot()
+        rule.onRoot().performTouchInput {
+            down(1, outerHandle)
+            moveBy(1, Offset(0f, 1.2f * 56.dp.toPx()))
+            up(1)
+        }
+        rule.waitForIdle()
+        assertTrue(outerStarts.isEmpty())
+        rule.onRoot().performTouchInput { up(0) }
+        rule.waitForIdle()
+        assertTrue(outerMoves.isEmpty())
+    }
+
+    @Test
+    fun outerLiftBlocksInnerDrag() {
+        setNested()
+        rule.onNodeWithTag("handle-P2").performTouchInput {
+            down(center)
+            moveBy(Offset(0f, 0.3f * 56.dp.toPx()))
+        }
+        rule.waitForIdle()
+        assertEquals(listOf(1), outerStarts)
+        val innerHandle = rule.onNodeWithTag("handle-P1a").centreInRoot()
+        rule.onRoot().performTouchInput {
+            down(1, innerHandle)
+            moveBy(1, Offset(0f, 1.2f * 56.dp.toPx()))
+            up(1)
+        }
+        rule.waitForIdle()
+        assertTrue(innerStarts.values.all { it.isEmpty() })
+        assertTrue(innerMoves.values.all { it.isEmpty() })
+        rule.onRoot().performTouchInput { up(0) }
+        rule.waitForIdle()
     }
 }
