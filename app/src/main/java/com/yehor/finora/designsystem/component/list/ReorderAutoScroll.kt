@@ -16,6 +16,9 @@ internal val AUTO_SCROLL_EDGE = 64.dp
 /** Scroll speed per second at the zone's outer edge (and beyond). */
 internal val AUTO_SCROLL_MAX_SPEED = 1200.dp
 
+/** Longest frame step the scroll uses, so a dropped frame can't produce one huge jump. */
+private const val MAX_FRAME_NANOS = 50_000_000L
+
 /**
  * Signed scroll speed in px/s for a lifted row whose centre is at [probe], in a window
  * `top..bottom` with zones [edgePx] deep: negative scrolls back (towards the top), positive
@@ -33,6 +36,8 @@ internal fun autoScrollSpeed(probe: Float, top: Float, bottom: Float, edgePx: Fl
 /**
  * The lazy list's own layout node above these coordinates: the innermost ancestor sized like its
  * [viewport] (`LazyListLayoutInfo.viewportSize` is the list's layout size, paddings included).
+ * It matches the nearest ancestor of exactly that size, so a node between the column and the list
+ * with the viewport's size (e.g. an item using `fillParentMaxSize`) would be taken for the list.
  */
 internal fun LayoutCoordinates.findLazyListHost(viewport: IntSize): LayoutCoordinates? {
     var node = parentLayoutCoordinates
@@ -77,7 +82,7 @@ internal suspend fun autoScrollWhileLifted(
             val now = withFrameNanos { it }
             val speed = speed()
             if (speed == 0f) break
-            val consumed = state.scrollBy(speed * (now - last) / 1_000_000_000f)
+            val consumed = state.scrollBy(speed * minOf(now - last, MAX_FRAME_NANOS) / 1_000_000_000f)
             last = now
             if (consumed == 0f) {
                 // Stuck though it claims it can scroll: wait for the finger to leave the zone.

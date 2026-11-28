@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
@@ -30,6 +31,7 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.ui.navigation.LocalShellBottomPadding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -225,5 +227,51 @@ class AccountsReorderModeTest {
             assertEquals(0, listState.firstVisibleItemScrollOffset)
         }
         assertEquals(listOf(14 to 0), moves)
+    }
+
+    /**
+     * A row held 80dp above the content's bottom (bar 80dp + 8dp padding) is outside the 64dp zone:
+     * no scroll. With the FAB clearance (72dp) kept in reorder mode it would sit inside the zone.
+     */
+    @Test
+    fun rowHeldJustAboveBottomBarDoesNotScroll() {
+        val many = state(reordering = true).copy(active = List(15) { account(it + 1L, "Acc$it") })
+        lateinit var listState: LazyListState
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                listState = rememberLazyListState()
+                CompositionLocalProvider(LocalShellBottomPadding provides 80.dp) {
+                    Box(Modifier.height(400.dp)) {
+                        AccountsContent(
+                            many,
+                            onOpen = {},
+                            onAdd = {},
+                            onAddTransfer = {},
+                            onRestore = {},
+                            onMove = { from, to -> moves += from to to },
+                            listState = listState,
+                        )
+                    }
+                }
+            }
+        }
+        val row = rule.onNodeWithText("Acc1 · USD")
+        val centre = row.fetchSemanticsNode().boundsInRoot.center.y
+        val target = with(rule.density) { (400 - 80 - 8 - 80).dp.toPx() } // the list ends at the Box bottom
+        row.performTouchInput {
+            down(Offset(width - 24.dp.toPx(), height / 2f))
+            moveBy(Offset(0f, target - centre))
+        }
+        rule.waitForIdle()
+        repeat(1_000 / 16) {
+            row.performTouchInput { advanceEventTime(16) }
+            rule.mainClock.advanceTimeBy(16)
+        }
+        rule.runOnIdle {
+            assertEquals(0, listState.firstVisibleItemIndex)
+            assertEquals(0, listState.firstVisibleItemScrollOffset)
+        }
+        row.performTouchInput { up() }
+        rule.waitForIdle()
     }
 }

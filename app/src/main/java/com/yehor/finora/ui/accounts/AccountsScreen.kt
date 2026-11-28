@@ -211,7 +211,8 @@ fun AccountsContent(
             LazyColumn(
                 Modifier.fillMaxSize(),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance),
+                // No FAB in reorder mode, so no clearance: it would raise the auto-scroll bottom zone.
+                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + if (state.reordering) 0.dp else ShellFabClearance),
             ) {
                 if (!state.reordering) {
                     state.valuation?.let { valuation ->
