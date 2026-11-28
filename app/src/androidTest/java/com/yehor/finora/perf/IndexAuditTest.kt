@@ -295,6 +295,18 @@ class IndexAuditTest {
             ),
         )
 
+        // Mirrors TagDao.observeTagUsage verbatim (keep in sync).
+        add(
+            "tag usage",
+            SimpleSQLiteQuery(
+                """SELECT ot.tag_id, o.category_id, le.account_id, MAX(o.occurred_at) AS last_used
+                   FROM operation_tag ot
+                   JOIN operation o     ON o.id = ot.operation_id
+                   JOIN ledger_entry le ON le.operation_id = o.id
+                   GROUP BY ot.tag_id, o.category_id, le.account_id""",
+            ),
+        )
+
         // Paging: Room's LimitOffsetPagingSource wraps the source query in a COUNT and a LIMIT/OFFSET page.
         fun paging(
             name: String,

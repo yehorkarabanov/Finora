@@ -38,6 +38,14 @@ data class CurrencyUsageRow(
     @ColumnInfo(name = "last_used") val lastUsed: Long,
 )
 
+/** Raw row of [TagDao.observeTagUsage]. */
+data class TagUsageRow(
+    @ColumnInfo(name = "tag_id") val tagId: Long,
+    @ColumnInfo(name = "category_id") val categoryId: Long?,
+    @ColumnInfo(name = "account_id") val accountId: Long,
+    @ColumnInfo(name = "last_used") val lastUsed: Long,
+)
+
 /** The ledger amount of one operation, used to show what a schedule actually generated. */
 data class OperationAmountRow(
     @ColumnInfo(name = "operation_id") val operationId: Long,
@@ -232,6 +240,15 @@ interface TagDao {
 
     @Query("SELECT COUNT(*) FROM operation_tag WHERE tag_id = :id")
     suspend fun usageCount(id: Long): Int
+
+    @Query("""
+        SELECT ot.tag_id, o.category_id, le.account_id, MAX(o.occurred_at) AS last_used
+        FROM operation_tag ot
+        JOIN operation o     ON o.id = ot.operation_id
+        JOIN ledger_entry le ON le.operation_id = o.id
+        GROUP BY ot.tag_id, o.category_id, le.account_id
+    """)
+    fun observeTagUsage(): Flow<List<TagUsageRow>>
 }
 
 @Dao

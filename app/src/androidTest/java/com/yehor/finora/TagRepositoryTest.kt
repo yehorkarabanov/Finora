@@ -3,6 +3,7 @@ package com.yehor.finora
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.db.AccountEntity
+import com.yehor.finora.data.db.CategoryEntity
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.db.InvariantChecker
@@ -12,7 +13,10 @@ import com.yehor.finora.data.repo.InvalidTagNameException
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.operation.TransferDraft
+import com.yehor.finora.domain.tag.TagUsage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CoroutineScope
@@ -125,5 +129,67 @@ class TagRepositoryTest {
         val tags = db.operationTagDao().tagIdsOf(opId)
         assertTrue(tags.isEmpty())
         assertTrue(InvariantChecker.check(db.openHelper.writableDatabase).isEmpty())
+    }
+
+    private suspend fun account(name: String): Long = db.accountDao().insert(
+        AccountEntity(name = name, currencyCode = "USD", type = "CASH", icon = null, color = null, description = null, status = AccountStatus.ACTIVE, createdAt = 0L)
+    )
+
+    @Test
+    fun usageGroupsByCategoryAndAccountWithLatestTime() = runBlocking {
+        val acc = account("A")
+        val cat = db.categoryDao().insert(
+            CategoryEntity(name = "Food", icon = null, color = null, type = CategoryType.EXPENSE, parentId = null, createdAt = 0L)
+        )
+        val tag = tagRepo.create("T", null)
+        for (at in listOf(100L, 200L)) {
+            opRepo.insertOperation(
+                type = OperationType.EXPENSE,
+                occurredAt = at,
+                entries = listOf(EntryDraft(acc, -100L)),
+                categoryId = cat,
+                tagIds = setOf(tag),
+                now = 1000L,
+            )
+        }
+
+        assertEquals(listOf(TagUsage(tag, cat, acc, 200L)), tagRepo.observeUsage().first())
+    }
+
+    @Test
+    fun transferYieldsOneRowPerAccount() = runBlocking {
+        val a = account("A")
+        val b = account("B")
+        val tag = tagRepo.create("T", null)
+        opRepo.insertTransfer(
+            TransferDraft(
+                sourceAccountId = a,
+                destAccountId = b,
+                sentAmountMinor = 100L,
+                receivedAmountMinor = 100L,
+                categoryId = null,
+                occurredAt = 300L,
+                description = null,
+                tagIds = setOf(tag),
+            ),
+            now = 1000L,
+        )
+
+        val rows = tagRepo.observeUsage().first().toSet()
+        // The draft's category is stored as-is: null here.
+        assertEquals(setOf(TagUsage(tag, null, a, 300L), TagUsage(tag, null, b, 300L)), rows)
+    }
+
+    @Test
+    fun untaggedOperationsYieldNothing() = runBlocking {
+        val acc = account("A")
+        opRepo.insertOperation(
+            type = OperationType.EXPENSE,
+            occurredAt = 100L,
+            entries = listOf(EntryDraft(acc, -100L)),
+            now = 1000L,
+        )
+
+        assertTrue(tagRepo.observeUsage().first().isEmpty())
     }
 }

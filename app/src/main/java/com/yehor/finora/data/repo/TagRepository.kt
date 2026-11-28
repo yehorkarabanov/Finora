@@ -5,6 +5,7 @@ import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.TagEntity
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
+import com.yehor.finora.domain.tag.TagUsage
 import com.yehor.finora.domain.tag.TagWithUsage
 import com.yehor.finora.di.ApplicationScope
 import com.yehor.finora.di.SHARED_FLOW_STOP_MS
@@ -53,6 +54,15 @@ class TagRepository @Inject constructor(
             .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
 
     fun observeAllWithUsage(): Flow<List<TagWithUsage>> = allWithUsage
+
+    private val usage: Flow<List<TagUsage>> =
+        db.tagDao().observeTagUsage().map { rows ->
+            rows.map { TagUsage(it.tagId, it.categoryId, it.accountId, it.lastUsed) }
+        }
+            .distinctUntilChanged()
+            .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
+
+    fun observeUsage(): Flow<List<TagUsage>> = usage
 
     suspend fun create(name: String, color: Long?, now: Long = System.currentTimeMillis()): Long =
         db.withTransaction {
