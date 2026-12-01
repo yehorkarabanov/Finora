@@ -171,14 +171,17 @@ internal fun ExpenseIncomeEditor(
 ) {
     val pickers = rememberExpenseIncomePickerState()
     val caret = rememberAmountCaret(state.amountText)
+    val calculator = rememberAmountCalculator()
     val ctaLabel = expenseIncomeCtaLabel(state)
 
     EditorScaffold(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
-        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, onAccountClick = { pickers.account = true }) },
-        keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret) },
+        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, onAccountClick = { pickers.account = true }) },
+        keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret, calculator) },
+        ctaEnabled = !calculator.hasError,
+        onBeforeNext = { calculator.close() },
         shelfScroll = shelfScroll,
         shelfContent = {
             ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule)
@@ -213,11 +216,12 @@ internal fun ExpenseIncomeAmount(
     state: TransactionEditUiState,
     layout: EditorLayout,
     caret: AmountCaret,
+    calculator: AmountCalculatorState,
     onAccountClick: () -> Unit,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val selectedAccount = state.selectedAccount
-    val amountError = expenseIncomeAmountError(state)
+    val amountError = calculatorErrorText(calculator) ?: expenseIncomeAmountError(state)
     EditorAmount(
         sign = if (state.kind == TransactionKind.INCOME) "+" else FORM_MINUS,
         amountText = state.amountText,
@@ -225,7 +229,8 @@ internal fun ExpenseIncomeAmount(
         symbols = symbols,
         isError = amountError != null,
         maxFontSize = layout.amountMaxFontSize,
-        caret = caret,
+        caret = caret.takeUnless { calculator.active },
+        expression = calculatorExpressionText(calculator, symbols),
     )
     if (amountError != null) {
         Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -240,15 +245,16 @@ internal fun ExpenseIncomeKeypad(
     onAmountChange: (String) -> Unit,
     layout: EditorLayout,
     caret: AmountCaret,
+    calculator: AmountCalculatorState,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
-    val currency = state.currency
-    if (layout.showQuickAmounts) QuickAmountRow(state.amountText, currency.symbol, onAmountChange)
-    NumberPad(
-        decimalLabel = symbols.decimalSeparator.toString(),
-        decimalEnabled = currency.scale > 0,
-        onKey = { onAmountChange(caret.applyKey(state.amountText, it, currency.scale)) },
-        onClear = { onAmountChange("") },
+    AmountEntryPad(
+        amountText = state.amountText,
+        scale = state.currency.scale,
+        currencySymbol = state.currency.symbol,
+        caret = caret,
+        calculator = calculator,
+        onAmountChange = onAmountChange,
+        showQuickAmounts = layout.showQuickAmounts,
         keyHeight = layout.keyHeight,
     )
 }

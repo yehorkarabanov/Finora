@@ -87,6 +87,10 @@ internal fun EditorScaffold(
     shelfFooter: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     overlay: @Composable () -> Unit = {},
+    /** False while the amount cannot be taken on (e.g. the calculator shows a division by zero). */
+    ctaEnabled: Boolean = true,
+    /** Runs when Next is pressed, before the shelf opens (e.g. to close the calculator). */
+    onBeforeNext: () -> Unit = {},
 ) {
     val open = stage == EditorStage.DETAILS
     val reduceMotion = rememberReduceMotion()
@@ -112,8 +116,11 @@ internal fun EditorScaffold(
                 amount = amount,
                 keypad = keypad,
                 ctaLabel = stringResource(R.string.editor_next),
-                ctaEnabled = true,
-                onCta = { onStageChange(EditorStage.DETAILS) },
+                ctaEnabled = ctaEnabled,
+                onCta = {
+                    onBeforeNext()
+                    onStageChange(EditorStage.DETAILS)
+                },
                 amountProgress = { progress },
                 // The same scrim dims the status bar and top bar band behind ✕, the kind pill and the ⋯ menu,
                 // so the screen is one even tone while those controls stay bright and usable.

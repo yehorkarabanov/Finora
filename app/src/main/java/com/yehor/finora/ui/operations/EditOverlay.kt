@@ -260,13 +260,17 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
         body = { ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule) },
         keypadScreen = {
             val caret = rememberAmountCaret(state.amountText)
+            val calculator = rememberAmountCalculator()
             KeypadScreen(
                 topBar = overlay.topBar,
-                amount = { layout -> ExpenseIncomeAmount(state, layout, caret, onAccountClick = { pickers.account = true }) },
-                keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret) },
+                amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, onAccountClick = { pickers.account = true }) },
+                keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret, calculator) },
                 ctaLabel = ctaLabel,
-                ctaEnabled = state.canSave,
-                onCta = controller::save,
+                ctaEnabled = state.canSave && !calculator.hasError,
+                onCta = {
+                    calculator.close()
+                    controller.save()
+                },
             )
         },
     )
