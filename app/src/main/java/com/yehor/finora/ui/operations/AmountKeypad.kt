@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -290,7 +291,8 @@ internal fun NumberPad(
 private val DigitKeys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", AmountKeypad.DECIMAL, "0", AmountKeypad.BACKSPACE)
 
 /** The glyph and spoken description of a calculator key (operators, parentheses, `%`, `=`), or null for digits, decimal and backspace. */
-private data class OperatorKey(val glyph: String, @StringRes val description: Int)
+/** [lift] is an optical correction: brackets reach below the baseline, so centred text sits visibly low. */
+private data class OperatorKey(val glyph: String, @StringRes val description: Int, val lift: Dp = 0.dp)
 
 private val OperatorKeys = mapOf(
     AmountExpression.PLUS to OperatorKey("+", R.string.calculator_key_plus),
@@ -298,7 +300,7 @@ private val OperatorKeys = mapOf(
     AmountExpression.TIMES to OperatorKey("×", R.string.calculator_key_times),
     AmountExpression.DIVIDE to OperatorKey("÷", R.string.calculator_key_divide),
     AmountExpression.CLEAR to OperatorKey("AC", R.string.calculator_key_clear),
-    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens),
+    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = 2.dp),
     AmountExpression.PERCENT to OperatorKey("%", R.string.calculator_key_percent),
     AmountExpression.EQUALS to OperatorKey("=", R.string.calculator_key_equals),
 )
@@ -385,6 +387,7 @@ private fun KeypadKey(
                     operator.glyph,
                     style = KeypadNumStyle,
                     color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else DisabledGlyphAlpha),
+                    modifier = Modifier.offset(y = -operator.lift),
                 )
                 else -> Text(
                     if (isDecimal) decimalLabel else key,

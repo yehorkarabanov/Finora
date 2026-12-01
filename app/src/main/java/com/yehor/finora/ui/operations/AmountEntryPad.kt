@@ -51,13 +51,14 @@ internal fun AmountEntryPad(
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val reduceMotion = rememberReduceMotion()
     BackHandler(enabled = calculator.active) { calculator.close()?.let(onAmountChange) }
-    // The 5-row calculator pad takes the quick row's place (AC replaces its clear pill); the toggle then sits beside
-    // the account pill ([AccountPillRow]), so the screen keeps about the same height.
-    if (showQuickAmounts && !calculator.active) {
+    // The calculator toggle keeps its place in the row; while the calculator is open the amount pills step aside
+    // (AC replaces the clear pill).
+    if (showQuickAmounts) {
         QuickAmountRow(
             amountText = amountText,
             currencySymbol = currencySymbol,
             onAmountChange = onAmountChange,
+            showAmountPills = !calculator.active,
             trailing = { CalculatorToggle(calculator, amountText, onAmountChange) },
         )
     }
@@ -98,9 +99,8 @@ internal fun CalculatorToggle(calculator: AmountCalculatorState, amountText: Str
 }
 
 /**
- * The account pill of an amount block. Whenever [AmountEntryPad] shows no quick row (short screens, where
- * [quickRowHidden], or while the calculator is open) the [CalculatorToggle] sits beside it. Both are 48dp tall, so
- * the row adds no height.
+ * The account pill of an amount block. On short screens, where [AmountEntryPad] shows no quick row
+ * ([quickRowHidden]), the [CalculatorToggle] sits beside it. Both are 48dp tall, so the row adds no height.
  */
 @Composable
 internal fun AccountPillRow(
@@ -110,7 +110,7 @@ internal fun AccountPillRow(
     onAmountChange: (String) -> Unit,
     accountPill: @Composable (Modifier) -> Unit,
 ) {
-    if (!quickRowHidden && !calculator.active) {
+    if (!quickRowHidden) {
         accountPill(Modifier)
         return
     }

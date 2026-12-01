@@ -20,7 +20,6 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.AmountCalculatorState
-import com.yehor.finora.ui.operations.AccountPillRow
 import com.yehor.finora.ui.operations.AmountEntryPad
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.calculatorErrorText
@@ -86,9 +85,7 @@ internal fun FormAmountSection(
         if (shownError != null) {
             Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        AccountPillRow(quickRowHidden = false, calculator = calculator, amountText = amountText, onAmountChange = onAmountChange) { modifier ->
-            AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick, modifier = modifier)
-        }
+        AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
         if (archivedNote != null) {
             Text(
                 archivedNote,
