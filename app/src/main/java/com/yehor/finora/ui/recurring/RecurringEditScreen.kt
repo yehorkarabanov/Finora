@@ -74,6 +74,7 @@ import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
 import com.yehor.finora.ui.operations.TagsShelfRow
+import com.yehor.finora.ui.operations.rememberAmountCalculator
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 
@@ -154,6 +155,7 @@ fun RecurringEditScreen(
 fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     var pickAccount by rememberSaveable { mutableStateOf(false) }
     var pickCategory by rememberSaveable { mutableStateOf(false) }
+    val calculator = rememberAmountCalculator()
 
     val form = state.form
     val isIncome = form.kind == TransactionKind.INCOME
@@ -204,8 +206,11 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                     cta = cta,
                     amountSuffix = form.amountText.takeIf { it.isNotEmpty() }?.let { "$formattedAmount ${currency.symbol}" },
                 ),
-                enabled = cta is RecurringCta.Ready,
-                onClick = callbacks.onSave,
+                enabled = cta is RecurringCta.Ready && !calculator.hasError,
+                onClick = {
+                    calculator.close()
+                    callbacks.onSave()
+                },
             )
         },
     ) {
@@ -220,6 +225,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             symbols = symbols,
             onAccountClick = { pickAccount = true },
             onAmountChange = callbacks.onAmountChange,
+            calculator = calculator,
         )
 
         // Name → category → tags: one card.

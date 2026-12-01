@@ -19,9 +19,11 @@ import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.operations.AccountSelectorPill
+import com.yehor.finora.ui.operations.AmountCalculatorState
+import com.yehor.finora.ui.operations.AmountEntryPad
 import com.yehor.finora.ui.operations.EditorAmount
-import com.yehor.finora.ui.operations.NumberPad
-import com.yehor.finora.ui.operations.QuickAmountRow
+import com.yehor.finora.ui.operations.calculatorErrorText
+import com.yehor.finora.ui.operations.calculatorExpressionText
 import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -63,8 +65,10 @@ internal fun FormAmountSection(
     symbols: DecimalFormatSymbols,
     onAccountClick: () -> Unit,
     onAmountChange: (String) -> Unit,
+    calculator: AmountCalculatorState,
 ) {
     val caret = rememberAmountCaret(amountText)
+    val shownError = calculatorErrorText(calculator) ?: errorText
     Column(
         Modifier.padding(top = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -75,11 +79,12 @@ internal fun FormAmountSection(
             amountText = amountText,
             currencySymbol = currencySymbol,
             symbols = symbols,
-            isError = errorText != null,
-            caret = caret,
+            isError = shownError != null,
+            caret = caret.takeUnless { calculator.active },
+            expression = calculatorExpressionText(calculator, symbols),
         )
-        if (errorText != null) {
-            Text(errorText, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (shownError != null) {
+            Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
         if (archivedNote != null) {
@@ -89,12 +94,14 @@ internal fun FormAmountSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        QuickAmountRow(amountText, currencySymbol, onAmountChange)
-        NumberPad(
-            decimalLabel = symbols.decimalSeparator.toString(),
-            decimalEnabled = currencyScale > 0,
-            onKey = { onAmountChange(caret.applyKey(amountText, it, currencyScale)) },
-            onClear = { onAmountChange("") },
+        AmountEntryPad(
+            amountText = amountText,
+            scale = currencyScale,
+            currencySymbol = currencySymbol,
+            caret = caret,
+            calculator = calculator,
+            onAmountChange = onAmountChange,
+            showQuickAmounts = true,
         )
     }
 }
