@@ -178,7 +178,7 @@ internal fun ExpenseIncomeEditor(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
-        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, onAccountClick = { pickers.account = true }) },
+        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, actions.onAmountChange, onAccountClick = { pickers.account = true }) },
         keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret, calculator) },
         ctaEnabled = !calculator.hasError,
         onBeforeNext = { calculator.close() },
@@ -217,6 +217,7 @@ internal fun ExpenseIncomeAmount(
     layout: EditorLayout,
     caret: AmountCaret,
     calculator: AmountCalculatorState,
+    onAmountChange: (String) -> Unit,
     onAccountClick: () -> Unit,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
@@ -235,7 +236,9 @@ internal fun ExpenseIncomeAmount(
     if (amountError != null) {
         Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
-    AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick)
+    AccountPillRow(!layout.showQuickAmounts, calculator, state.amountText, onAmountChange) { modifier ->
+        AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick, modifier = modifier)
+    }
 }
 
 /** Quick amounts (when they fit) and the number pad of an Expense / Income. */

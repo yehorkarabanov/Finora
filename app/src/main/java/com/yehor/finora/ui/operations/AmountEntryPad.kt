@@ -24,12 +24,18 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.icon.AppIcons
 
 /**
  * The amount keypad every editor shares: the quick-amount row (with the calculator toggle) over the [NumberPad],
  * which switches to the calculator pad while [calculator] is open. Digits edit the amount at the [caret]; in
  * calculator mode every key goes through [calculator] and the live result is written to the amount. Back closes
- * the calculator first. [showQuickAmounts] only governs the +10/+25/+50 pills: the row stays for the toggle.
+ * the calculator first. When [showQuickAmounts] is false (short screens) the whole row is left out so Next keeps
+ * its room, and the amount block shows the [CalculatorToggle] beside the account pill instead ([AccountPillRow]).
  */
 @Composable
 internal fun AmountEntryPad(
@@ -43,23 +49,19 @@ internal fun AmountEntryPad(
     keyHeight: Dp = DefaultKeyHeight,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
-    val haptics = LocalHapticFeedback.current
     val reduceMotion = rememberReduceMotion()
-    val closeCalculator: () -> Unit = { calculator.close()?.let(onAmountChange) }
-    BackHandler(enabled = calculator.active, onBack = closeCalculator)
-    QuickAmountRow(
-        amountText = amountText,
-        currencySymbol = currencySymbol,
-        onAmountChange = onAmountChange,
-        showIncrements = showQuickAmounts && !calculator.active,
-        clearVisible = if (calculator.active) calculator.expression.isNotEmpty() else amountText.isNotEmpty(),
-        onClear = { onAmountChange(if (calculator.active) calculator.clear() else "") },
-        calculatorActive = calculator.active,
-        onCalculatorToggle = {
-            haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
-            if (calculator.active) closeCalculator() else calculator.open(amountText)
-        },
-    )
+    BackHandler(enabled = calculator.active) { calculator.close()?.let(onAmountChange) }
+    if (showQuickAmounts) {
+        QuickAmountRow(
+            amountText = amountText,
+            currencySymbol = currencySymbol,
+            onAmountChange = onAmountChange,
+            showIncrements = !calculator.active,
+            clearVisible = if (calculator.active) calculator.expression.isNotEmpty() else amountText.isNotEmpty(),
+            onClear = { onAmountChange(if (calculator.active) calculator.clear() else "") },
+            trailing = { CalculatorToggle(calculator, amountText, onAmountChange) },
+        )
+    }
     val fade: FiniteAnimationSpec<Float> = if (reduceMotion) snap() else FinoraMotion.fade()
     Crossfade(targetState = calculator.active, animationSpec = fade, label = "amountPad") { calculatorPad ->
         NumberPad(
@@ -77,6 +79,44 @@ internal fun AmountEntryPad(
             calculator = calculatorPad,
             equalsEnabled = !calculator.hasError,
         )
+    }
+}
+
+/** The icon-only pill that opens the calculator (seeded from [amountText]) and closes it again. */
+@Composable
+internal fun CalculatorToggle(calculator: AmountCalculatorState, amountText: String, onAmountChange: (String) -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val description = stringResource(if (calculator.active) R.string.calculator_close else R.string.calculator_open)
+    SmallPill(
+        label = null,
+        onClick = {
+            haptics.performHapticFeedback(HapticFeedbackType.KeyboardTap)
+            if (calculator.active) calculator.close()?.let(onAmountChange) else calculator.open(amountText)
+        },
+        modifier = Modifier.semantics { contentDescription = description },
+        icon = AppIcons.Calculator,
+    )
+}
+
+/**
+ * The account pill of a keypad screen's amount block; with [withCalculator] (short screens, where [AmountEntryPad]
+ * drops its quick row) the [CalculatorToggle] sits beside it. Both are 48dp tall, so the row adds no height.
+ */
+@Composable
+internal fun AccountPillRow(
+    withCalculator: Boolean,
+    calculator: AmountCalculatorState,
+    amountText: String,
+    onAmountChange: (String) -> Unit,
+    accountPill: @Composable (Modifier) -> Unit,
+) {
+    if (!withCalculator) {
+        accountPill(Modifier)
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        accountPill(Modifier.weight(1f, fill = false))
+        CalculatorToggle(calculator, amountText, onAmountChange)
     }
 }
 

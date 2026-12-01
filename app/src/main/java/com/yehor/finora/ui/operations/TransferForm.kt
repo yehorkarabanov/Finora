@@ -202,12 +202,15 @@ internal fun TransferAmount(
     if (activeError != null) {
         Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
     }
-    AccountSelectorPill(
-        account = if (editingSent) source else dest,
-        balance = (if (editingSent) source else dest)?.let { state.balances[it.id] },
-        symbols = symbols,
-        onClick = { onAccountClick(if (editingSent) AccountSide.SOURCE else AccountSide.DEST) },
-    )
+    AccountPillRow(!layout.showQuickAmounts, calculator, activeText, onActiveChange) { modifier ->
+        AccountSelectorPill(
+            account = if (editingSent) source else dest,
+            balance = (if (editingSent) source else dest)?.let { state.balances[it.id] },
+            symbols = symbols,
+            onClick = { onAccountClick(if (editingSent) AccountSide.SOURCE else AccountSide.DEST) },
+            modifier = modifier,
+        )
+    }
     // Switches the keypad between the two amounts (also the way back after choosing "Different amount").
     if (showReceiveRow || !editingSent) {
         SmallPill(

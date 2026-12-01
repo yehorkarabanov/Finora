@@ -312,14 +312,20 @@ private val CaretWidth = 2.dp
 
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker. */
 @Composable
-internal fun AccountSelectorPill(account: Account?, balance: Money?, symbols: DecimalFormatSymbols, onClick: () -> Unit) {
+internal fun AccountSelectorPill(
+    account: Account?,
+    balance: Money?,
+    symbols: DecimalFormatSymbols,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val name = account?.name ?: stringResource(R.string.transaction_form_account)
     val changeAccount = stringResource(R.string.transaction_form_change_account)
     val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
-        modifier = Modifier
+        modifier = modifier
             .heightIn(min = 48.dp)
             .pressScale(interaction)
             .clip(PillShape)
@@ -363,8 +369,7 @@ internal fun QuickAmountRow(
     showIncrements: Boolean = true,
     clearVisible: Boolean = amountText.isNotEmpty(),
     onClear: () -> Unit = { onAmountChange("") },
-    calculatorActive: Boolean? = null,
-    onCalculatorToggle: () -> Unit = {},
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showIncrements) {
@@ -376,10 +381,7 @@ internal fun QuickAmountRow(
             val clear = stringResource(R.string.transaction_form_clear_amount)
             SmallPill(label = null, onClick = onClear, modifier = Modifier.semantics { contentDescription = clear }, icon = AppIcons.Close)
         }
-        if (calculatorActive != null) {
-            val toggle = stringResource(if (calculatorActive) R.string.calculator_close else R.string.calculator_open)
-            SmallPill(label = null, onClick = onCalculatorToggle, modifier = Modifier.semantics { contentDescription = toggle }, icon = AppIcons.Calculator)
-        }
+        trailing?.invoke()
     }
 }
 
