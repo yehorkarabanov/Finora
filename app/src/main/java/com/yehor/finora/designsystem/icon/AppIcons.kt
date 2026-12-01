@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
@@ -84,6 +85,7 @@ object AppIcons {
     val More: ImageVector get() = Icons.Outlined.MoreVert
     val Export: ImageVector get() = Icons.Outlined.FileDownload
     val Backspace: ImageVector get() = Icons.AutoMirrored.Outlined.Backspace
+    val Calculator: ImageVector get() = Icons.Outlined.Calculate
 
     // Search, filter, sort
     val Search: ImageVector get() = Icons.Outlined.Search

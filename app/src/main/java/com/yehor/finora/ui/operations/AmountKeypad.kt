@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -242,11 +243,13 @@ internal fun rememberAmountCaret(amountText: String, vararg inputs: Any?): Amoun
     return caret
 }
 
-private val DefaultKeyHeight = 58.dp
+internal val DefaultKeyHeight = 58.dp
 
 /**
  * The borderless 3×4 amount keypad: digits, the decimal key bottom-left and backspace bottom-right.
  * A press shows a circular wash and a slight springy shrink; long-pressing backspace clears the amount.
+ * With [calculator] it becomes the 4×5 calculator pad ([AmountExpression.PAD_KEYS]) of the same height, where the
+ * decimal key is always enabled and `=` follows [equalsEnabled].
  */
 @Composable
 internal fun NumberPad(
@@ -257,16 +260,22 @@ internal fun NumberPad(
     modifier: Modifier = Modifier,
     /** Row height; short screens pass less, never below the 48dp touch target. */
     keyHeight: Dp = DefaultKeyHeight,
+    calculator: Boolean = false,
+    equalsEnabled: Boolean = true,
 ) {
-    val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", AmountKeypad.DECIMAL, "0", AmountKeypad.BACKSPACE)
+    val keys = if (calculator) AmountExpression.PAD_KEYS else DigitKeys
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        keys.chunked(3).forEach { row ->
+        keys.chunked(if (calculator) 5 else 3).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { key ->
                     KeypadKey(
                         key = key,
                         decimalLabel = decimalLabel,
-                        enabled = key != AmountKeypad.DECIMAL || decimalEnabled,
+                        enabled = when (key) {
+                            AmountKeypad.DECIMAL -> decimalEnabled || calculator
+                            AmountExpression.EQUALS -> equalsEnabled
+                            else -> true
+                        },
                         onKey = onKey,
                         onClear = onClear,
                         keyHeight = keyHeight.coerceAtLeast(48.dp),
@@ -277,6 +286,22 @@ internal fun NumberPad(
         }
     }
 }
+
+private val DigitKeys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", AmountKeypad.DECIMAL, "0", AmountKeypad.BACKSPACE)
+
+/** The glyph and spoken description of a calculator key (operators, parentheses, `%`, `=`), or null for digits, decimal and backspace. */
+private data class OperatorKey(val glyph: String, @StringRes val description: Int)
+
+private val OperatorKeys = mapOf(
+    AmountExpression.PLUS to OperatorKey("+", R.string.calculator_key_plus),
+    AmountExpression.MINUS to OperatorKey("−", R.string.calculator_key_minus),
+    AmountExpression.TIMES to OperatorKey("×", R.string.calculator_key_times),
+    AmountExpression.DIVIDE to OperatorKey("÷", R.string.calculator_key_divide),
+    AmountExpression.OPEN to OperatorKey("(", R.string.calculator_key_open),
+    AmountExpression.CLOSE to OperatorKey(")", R.string.calculator_key_close),
+    AmountExpression.PERCENT to OperatorKey("%", R.string.calculator_key_percent),
+    AmountExpression.EQUALS to OperatorKey("=", R.string.calculator_key_equals),
+)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -293,6 +318,8 @@ private fun KeypadKey(
     val backspaceLabel = stringResource(R.string.transaction_form_backspace)
     val isBackspace = key == AmountKeypad.BACKSPACE
     val isDecimal = key == AmountKeypad.DECIMAL
+    val operator = OperatorKeys[key]
+    val operatorLabel = operator?.let { stringResource(it.description) }
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val reduceMotion = rememberReduceMotion()
@@ -331,7 +358,10 @@ private fun KeypadKey(
                     null
                 },
             )
-            .semantics { if (isBackspace) contentDescription = backspaceLabel },
+            .semantics {
+                if (isBackspace) contentDescription = backspaceLabel
+                if (operatorLabel != null) contentDescription = operatorLabel
+            },
     ) {
         Box(
             contentAlignment = Alignment.Center,
@@ -351,6 +381,11 @@ private fun KeypadKey(
                     modifier = Modifier.size(24.dp),
                 )
                 isDecimal && !enabled -> Unit
+                operator != null -> Text(
+                    operator.glyph,
+                    style = KeypadNumStyle,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else DisabledGlyphAlpha),
+                )
                 else -> Text(
                     if (isDecimal) decimalLabel else key,
                     style = KeypadNumStyle,
@@ -360,3 +395,5 @@ private fun KeypadKey(
         }
     }
 }
+
+private const val DisabledGlyphAlpha = 0.38f

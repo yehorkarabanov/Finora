@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -192,7 +195,8 @@ private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
 /**
  * The huge amount: a muted sign, the typed number with its decimals dimmed, then the symbol ("−1 234.50 $").
  * [label] is an optional caption above it (the transfer's "They receive"). With a [caret] (the keypad screen),
- * tapping the number places the keypad's caret at the nearest character boundary and draws it there.
+ * tapping the number places the keypad's caret at the nearest character boundary and draws it there. While the
+ * calculator is open, [expression] is shown on one line above the amount and the caret is off.
  */
 @Composable
 internal fun EditorAmount(
@@ -204,6 +208,7 @@ internal fun EditorAmount(
     label: String? = null,
     maxFontSize: TextUnit = 56.sp,
     caret: AmountCaret? = null,
+    expression: String? = null,
 ) {
     val formatted = editorAmountDisplay(amountText, currencySymbol, symbols)
     // The space before the symbol does not count towards the size steps.
@@ -218,12 +223,22 @@ internal fun EditorAmount(
         if (label != null) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (expression != null) {
+            Text(
+                expression,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.endClipped(),
+            )
+        }
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
             if (sign.isNotEmpty()) Text(sign, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (caret == null) {
+            if (caret == null || expression != null) {
                 AmountText(formatted, style = style, color = color, animate = false)
             } else {
                 var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -239,6 +254,15 @@ internal fun EditorAmount(
         }
     }
 }
+
+/** One-line content that stays centred while it fits and shows its end (clipping the start) once it does not. */
+private fun Modifier.endClipped(): Modifier = this
+    .clipToBounds()
+    .layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity))
+        val width = placeable.width.coerceAtMost(constraints.maxWidth)
+        layout(width, placeable.height) { placeable.place(width - placeable.width, 0) }
+    }
 
 /**
  * Tap-to-place and drawing of the keypad [caret] on the amount's text. Offsets of the laid-out text are
@@ -326,16 +350,35 @@ internal fun AccountSelectorPill(account: Account?, balance: Money?, symbols: De
     }
 }
 
-/** The +10/+25/+50 quick-add pills and, while an amount is typed, the clear pill. */
+/**
+ * The +10/+25/+50 quick-add pills (when [showIncrements]), the clear pill while there is something to clear
+ * ([clearVisible], by default a typed amount; the calculator passes its expression) and, when
+ * [calculatorActive] is not null, the calculator toggle as the last pill.
+ */
 @Composable
-internal fun QuickAmountRow(amountText: String, currencySymbol: String, onAmountChange: (String) -> Unit) {
+internal fun QuickAmountRow(
+    amountText: String,
+    currencySymbol: String,
+    onAmountChange: (String) -> Unit,
+    showIncrements: Boolean = true,
+    clearVisible: Boolean = amountText.isNotEmpty(),
+    onClear: () -> Unit = { onAmountChange("") },
+    calculatorActive: Boolean? = null,
+    onCalculatorToggle: () -> Unit = {},
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        listOf(10, 25, 50).forEach { inc ->
-            SmallPill(label = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
+        if (showIncrements) {
+            listOf(10, 25, 50).forEach { inc ->
+                SmallPill(label = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
+            }
         }
-        if (amountText.isNotEmpty()) {
+        if (clearVisible) {
             val clear = stringResource(R.string.transaction_form_clear_amount)
-            SmallPill(label = null, onClick = { onAmountChange("") }, modifier = Modifier.semantics { contentDescription = clear }, icon = AppIcons.Close)
+            SmallPill(label = null, onClick = onClear, modifier = Modifier.semantics { contentDescription = clear }, icon = AppIcons.Close)
+        }
+        if (calculatorActive != null) {
+            val toggle = stringResource(if (calculatorActive) R.string.calculator_close else R.string.calculator_open)
+            SmallPill(label = null, onClick = onCalculatorToggle, modifier = Modifier.semantics { contentDescription = toggle }, icon = AppIcons.Calculator)
         }
     }
 }

@@ -411,6 +411,17 @@
     <string name="txn_error_received_empty">Enter the received amount</string>
     <string name="transaction_form_clear_amount">Clear amount</string>
     <string name="transaction_form_backspace">Delete last digit</string>
+    <string name="calculator_open">Calculator</string>
+    <string name="calculator_close">Close calculator</string>
+    <string name="calculator_error_divide_by_zero">Can’t divide by zero</string>
+    <string name="calculator_key_plus">Plus</string>
+    <string name="calculator_key_minus">Minus</string>
+    <string name="calculator_key_times">Multiply</string>
+    <string name="calculator_key_divide">Divide</string>
+    <string name="calculator_key_open">Open parenthesis</string>
+    <string name="calculator_key_close">Close parenthesis</string>
+    <string name="calculator_key_percent">Percent of</string>
+    <string name="calculator_key_equals">Equals</string>
     <string name="transaction_form_change_account">Change account</string>
     <string name="transaction_form_error_amount_empty">Enter an amount</string>
     <string name="transaction_form_error_amount_invalid">Enter a valid amount</string>

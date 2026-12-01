@@ -416,6 +416,17 @@
     <string name="txn_error_received_empty">Введите полученную сумму</string>
     <string name="transaction_form_clear_amount">Очистить сумму</string>
     <string name="transaction_form_backspace">Удалить последнюю цифру</string>
+    <string name="calculator_open">Калькулятор</string>
+    <string name="calculator_close">Закрыть калькулятор</string>
+    <string name="calculator_error_divide_by_zero">Делить на ноль нельзя</string>
+    <string name="calculator_key_plus">Плюс</string>
+    <string name="calculator_key_minus">Минус</string>
+    <string name="calculator_key_times">Умножить</string>
+    <string name="calculator_key_divide">Разделить</string>
+    <string name="calculator_key_open">Открыть скобку</string>
+    <string name="calculator_key_close">Закрыть скобку</string>
+    <string name="calculator_key_percent">Процент от</string>
+    <string name="calculator_key_equals">Равно</string>
     <string name="transaction_form_change_account">Сменить счёт</string>
     <string name="transaction_form_error_amount_empty">Введите сумму</string>
     <string name="transaction_form_error_amount_invalid">Введите корректную сумму</string>
