@@ -325,4 +325,9 @@ class AmountKeypadTest {
         assertEquals(0, AmountKeypad.rawToDisplay("123", -5))
         assertEquals(3, AmountKeypad.rawToDisplay("123", 999))
     }
+
+    @Test
+    fun `pad keys are the phone layout`() {
+        assertEquals(listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", "0", ".", "⌫"), AmountKeypad.PAD_KEYS)
+    }
 }

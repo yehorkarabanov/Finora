@@ -57,6 +57,9 @@ object AmountKeypad {
     const val BACKSPACE = "⌫"
     const val DECIMAL = "."
 
+    /** The amount pad, row-major, 4 rows of 3 keys (the phone-calculator order, like the calculator pad). */
+    val PAD_KEYS: List<String> = listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", "0", DECIMAL, BACKSPACE)
+
     /** Integer digits accepted from the keypad; larger amounts are out of range anyway. */
     const val MAX_INTEGER_DIGITS = 12
 
@@ -247,7 +250,7 @@ internal fun rememberAmountCaret(amountText: String, vararg inputs: Any?): Amoun
 internal val DefaultKeyHeight = 58.dp
 
 /**
- * The borderless 3×4 amount keypad: digits, the decimal key bottom-left and backspace bottom-right.
+ * The borderless 3×4 amount keypad ([AmountKeypad.PAD_KEYS]): 7 8 9 on top, then 0, the decimal key and backspace.
  * A press shows a circular wash and a slight springy shrink; long-pressing backspace clears the amount.
  * With [calculator] it becomes the 5-row calculator pad ([AmountExpression.PAD_KEYS], 4 keys a row), where the
  * decimal key is always enabled and `=` follows [equalsEnabled].
@@ -264,7 +267,7 @@ internal fun NumberPad(
     calculator: Boolean = false,
     equalsEnabled: Boolean = true,
 ) {
-    val keys = if (calculator) AmountExpression.PAD_KEYS else DigitKeys
+    val keys = if (calculator) AmountExpression.PAD_KEYS else AmountKeypad.PAD_KEYS
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         keys.chunked(if (calculator) AmountExpression.PAD_COLUMNS else 3).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
@@ -288,10 +291,10 @@ internal fun NumberPad(
     }
 }
 
-private val DigitKeys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", AmountKeypad.DECIMAL, "0", AmountKeypad.BACKSPACE)
-
-/** The glyph and spoken description of a calculator key (operators, parentheses, `%`, `=`), or null for digits, decimal and backspace. */
-/** [lift] is an optical correction: brackets reach below the baseline, so centred text sits visibly low. */
+/**
+ * The glyph and spoken description of a calculator key (operators, brackets, `%`, `AC`, `=`); digits, decimal and
+ * backspace have none. [lift] is an optical correction: brackets reach below the baseline, so centred text sits low.
+ */
 private data class OperatorKey(val glyph: String, @StringRes val description: Int, val lift: Dp = 0.dp)
 
 private val OperatorKeys = mapOf(
