@@ -1,7 +1,11 @@
 package com.yehor.finora.ui.operations
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +22,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -62,8 +67,19 @@ internal fun AmountEntryPad(
             trailing = { CalculatorToggle(calculator, amountText, onAmountChange) },
         )
     }
-    val fade: FiniteAnimationSpec<Float> = if (reduceMotion) snap() else FinoraMotion.fade()
-    Crossfade(targetState = calculator.active, animationSpec = fade, label = "amountPad") { calculatorPad ->
+    // The calculator pad has a fifth row: the pad fades between layouts while its height grows or shrinks smoothly
+    // (anchored at the bottom, clipped so the new top row is revealed, not drawn over the row above), and the amount
+    // block above, which takes the remaining height, follows it.
+    AnimatedContent(
+        targetState = calculator.active,
+        contentAlignment = Alignment.BottomCenter,
+        transitionSpec = {
+            val fade: FiniteAnimationSpec<Float> = if (reduceMotion) snap() else FinoraMotion.fade()
+            val size: FiniteAnimationSpec<IntSize> = if (reduceMotion) snap() else FinoraMotion.fade()
+            fadeIn(fade) togetherWith fadeOut(fade) using SizeTransform(clip = true) { _, _ -> size }
+        },
+        label = "amountPad",
+    ) { calculatorPad ->
         NumberPad(
             decimalLabel = symbols.decimalSeparator.toString(),
             decimalEnabled = scale > 0,
