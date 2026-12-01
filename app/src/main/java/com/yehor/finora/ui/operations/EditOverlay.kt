@@ -324,15 +324,19 @@ private fun AnimatedVisibilityScope.TransferOverlay(
         keypadScreen = {
             // One caret per side: switching sides starts at the end of the other amount.
             val caret = rememberAmountCaret(state.textFor(target), target)
+            val calculator = rememberAmountCalculator(target)
             KeypadScreen(
                 topBar = overlay.topBar,
                 amount = { layout ->
-                    TransferAmount(state, target, onTargetChange, layout, caret, onAccountClick = { pickers.side = it })
+                    TransferAmount(state, target, onTargetChange, layout, caret, calculator, actions, onAccountClick = { pickers.side = it })
                 },
-                keypad = { layout -> TransferKeypad(state, target, actions, layout, caret) },
+                keypad = { layout -> TransferKeypad(state, target, actions, layout, caret, calculator) },
                 ctaLabel = transferCtaLabel(TransferFormLogic.blocker(state.errors)),
-                ctaEnabled = state.canSave,
-                onCta = controller::save,
+                ctaEnabled = state.canSave && !calculator.hasError,
+                onCta = {
+                    calculator.close()
+                    controller.save()
+                },
             )
         },
     )

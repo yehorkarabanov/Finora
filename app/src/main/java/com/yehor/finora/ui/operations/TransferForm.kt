@@ -129,15 +129,18 @@ internal fun TransferEditor(
     val pickers = rememberTransferPickerState()
     // One caret per side: switching sides starts at the end of the other amount.
     val caret = rememberAmountCaret(state.textFor(target), target)
+    val calculator = rememberAmountCalculator(target)
 
     EditorScaffold(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
         amount = { layout ->
-            TransferAmount(state, target, onTargetChange, layout, caret, onAccountClick = { pickers.side = it })
+            TransferAmount(state, target, onTargetChange, layout, caret, calculator, actions, onAccountClick = { pickers.side = it })
         },
-        keypad = { layout -> TransferKeypad(state, target, actions, layout, caret) },
+        keypad = { layout -> TransferKeypad(state, target, actions, layout, caret, calculator) },
+        ctaEnabled = !calculator.hasError,
+        onBeforeNext = { calculator.close() },
         shelfScroll = shelfScroll,
         shelfContent = {
             TransferDetailsBody(
@@ -168,6 +171,8 @@ internal fun TransferAmount(
     onTargetChange: (TransferTarget) -> Unit,
     layout: EditorLayout,
     caret: AmountCaret,
+    calculator: AmountCalculatorState,
+    actions: TransferFormActions,
     onAccountClick: (AccountSide) -> Unit,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
@@ -178,7 +183,8 @@ internal fun TransferAmount(
     val editingSent = target == TransferTarget.SENT
     val activeCurrency = if (editingSent) sentCurrency else receivedCurrency
     val activeText = if (editingSent) state.sentText else state.receivedText
-    val activeError = transferAmountError(state, sent = editingSent, editingSent = editingSent)
+    val activeError = calculatorErrorText(calculator) ?: transferAmountError(state, sent = editingSent, editingSent = editingSent)
+    val onActiveChange = if (editingSent) actions.onSentChange else actions.onReceivedChange
     val showReceiveRow = TransferFormLogic.showReceivedRow(source?.currency, dest?.currency, state.receivedLinked)
     val theyReceive = stringResource(R.string.editor_they_receive)
 
@@ -190,7 +196,8 @@ internal fun TransferAmount(
         isError = activeError != null,
         label = if (editingSent) null else theyReceive,
         maxFontSize = layout.amountMaxFontSize,
-        caret = caret,
+        caret = caret.takeUnless { calculator.active },
+        expression = calculatorExpressionText(calculator, symbols),
     )
     if (activeError != null) {
         Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -210,7 +217,10 @@ internal fun TransferAmount(
                 stringResource(R.string.transfer_form_from) + "  " + FORM_MINUS +
                     transferAmountDisplay(state.sentText, sentCurrency, symbols)
             },
-            onClick = { onTargetChange(if (editingSent) TransferTarget.RECEIVED else TransferTarget.SENT) },
+            onClick = {
+                calculator.close()?.let(onActiveChange)
+                onTargetChange(if (editingSent) TransferTarget.RECEIVED else TransferTarget.SENT)
+            },
         )
     }
 }
@@ -223,18 +233,18 @@ internal fun TransferKeypad(
     actions: TransferFormActions,
     layout: EditorLayout,
     caret: AmountCaret,
+    calculator: AmountCalculatorState,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
     val editingSent = target == TransferTarget.SENT
     val activeCurrency = if (editingSent) state.sentCurrency() else state.receivedCurrency()
-    val activeText = if (editingSent) state.sentText else state.receivedText
-    val onActiveChange = if (editingSent) actions.onSentChange else actions.onReceivedChange
-    if (layout.showQuickAmounts) QuickAmountRow(activeText, activeCurrency.symbol, onActiveChange)
-    NumberPad(
-        decimalLabel = symbols.decimalSeparator.toString(),
-        decimalEnabled = activeCurrency.scale > 0,
-        onKey = { onActiveChange(caret.applyKey(activeText, it, activeCurrency.scale)) },
-        onClear = { onActiveChange("") },
+    AmountEntryPad(
+        amountText = if (editingSent) state.sentText else state.receivedText,
+        scale = activeCurrency.scale,
+        currencySymbol = activeCurrency.symbol,
+        caret = caret,
+        calculator = calculator,
+        onAmountChange = if (editingSent) actions.onSentChange else actions.onReceivedChange,
+        showQuickAmounts = layout.showQuickAmounts,
         keyHeight = layout.keyHeight,
     )
 }
