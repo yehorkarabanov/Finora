@@ -34,6 +34,11 @@ class AmountCalculatorStateTest {
         assertNull(s.key("⌫", 2)); assertEquals("+3", s.expression); assertTrue(s.hasError); assertEquals("2+3", s.close())
     }
 
+    @Test fun `AC clears expression and amount`() {
+        val s = opened("12"); s.key("+", 2)
+        assertEquals("", s.key("AC", 2)); assertEquals("", s.expression); assertEquals(0, s.caret); assertTrue(s.active)
+    }
+
     @Test fun `empty expression writes empty amount`() { val s = opened("5"); assertEquals("", s.key("⌫", 2)) }
 
     @Test fun `division by zero keeps amount and flags error`() {

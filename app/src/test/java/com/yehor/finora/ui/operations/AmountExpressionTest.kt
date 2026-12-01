@@ -218,9 +218,35 @@ class AmountExpressionTest {
     }
 
     @Test
+    fun `parens key opens when nothing is open`() {
+        assertEquals("(", type(listOf("()")))
+        assertEquals("2+(", type(listOf("2", "+", "()")))
+    }
+
+    @Test
+    fun `parens key opens with multiply after a value when nothing is open`() {
+        assertEquals("2·(", type(listOf("2", "()")))
+    }
+
+    @Test
+    fun `parens key closes after a value when one is open`() {
+        assertEquals("(2+3)", type(listOf("()", "2", "+", "3", "()")))
+    }
+
+    @Test
+    fun `parens key nests after an operator inside an open paren`() {
+        assertEquals("(2+(", type(listOf("()", "2", "+", "()")))
+    }
+
+    @Test
+    fun `parens key decides from the text before the caret`() {
+        assertEquals(AmountExpression.Edit("(2)·3", 4), AmountExpression.applyKey("(23", 2, "()"))
+    }
+
+    @Test
     fun `pad keys are the 4x5 layout`() {
         assertEquals(
-            listOf("1", "2", "3", "/", "(", "4", "5", "6", "*", ")", "7", "8", "9", "-", "%", ".", "0", "⌫", "+", "="),
+            listOf("AC", "()", "%", "/", "7", "8", "9", "*", "4", "5", "6", "-", "1", "2", "3", "+", "0", ".", "⌫", "="),
             AmountExpression.PAD_KEYS,
         )
     }

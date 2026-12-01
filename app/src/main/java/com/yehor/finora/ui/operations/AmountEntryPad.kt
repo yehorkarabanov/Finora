@@ -51,14 +51,13 @@ internal fun AmountEntryPad(
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val reduceMotion = rememberReduceMotion()
     BackHandler(enabled = calculator.active) { calculator.close()?.let(onAmountChange) }
-    if (showQuickAmounts) {
+    // The 5-row calculator pad takes the quick row's place (AC replaces its clear pill); the toggle then sits beside
+    // the account pill ([AccountPillRow]), so the screen keeps about the same height.
+    if (showQuickAmounts && !calculator.active) {
         QuickAmountRow(
             amountText = amountText,
             currencySymbol = currencySymbol,
             onAmountChange = onAmountChange,
-            showIncrements = !calculator.active,
-            clearVisible = if (calculator.active) calculator.expression.isNotEmpty() else amountText.isNotEmpty(),
-            onClear = { onAmountChange(if (calculator.active) calculator.clear() else "") },
             trailing = { CalculatorToggle(calculator, amountText, onAmountChange) },
         )
     }
@@ -99,18 +98,19 @@ internal fun CalculatorToggle(calculator: AmountCalculatorState, amountText: Str
 }
 
 /**
- * The account pill of a keypad screen's amount block; with [withCalculator] (short screens, where [AmountEntryPad]
- * drops its quick row) the [CalculatorToggle] sits beside it. Both are 48dp tall, so the row adds no height.
+ * The account pill of an amount block. Whenever [AmountEntryPad] shows no quick row (short screens, where
+ * [quickRowHidden], or while the calculator is open) the [CalculatorToggle] sits beside it. Both are 48dp tall, so
+ * the row adds no height.
  */
 @Composable
 internal fun AccountPillRow(
-    withCalculator: Boolean,
+    quickRowHidden: Boolean,
     calculator: AmountCalculatorState,
     amountText: String,
     onAmountChange: (String) -> Unit,
     accountPill: @Composable (Modifier) -> Unit,
 ) {
-    if (!withCalculator) {
+    if (!quickRowHidden && !calculator.active) {
         accountPill(Modifier)
         return
     }

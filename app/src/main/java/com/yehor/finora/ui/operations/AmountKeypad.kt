@@ -248,7 +248,7 @@ internal val DefaultKeyHeight = 58.dp
 /**
  * The borderless 3×4 amount keypad: digits, the decimal key bottom-left and backspace bottom-right.
  * A press shows a circular wash and a slight springy shrink; long-pressing backspace clears the amount.
- * With [calculator] it becomes the 4×5 calculator pad ([AmountExpression.PAD_KEYS]) of the same height, where the
+ * With [calculator] it becomes the 5-row calculator pad ([AmountExpression.PAD_KEYS], 4 keys a row), where the
  * decimal key is always enabled and `=` follows [equalsEnabled].
  */
 @Composable
@@ -265,7 +265,7 @@ internal fun NumberPad(
 ) {
     val keys = if (calculator) AmountExpression.PAD_KEYS else DigitKeys
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        keys.chunked(if (calculator) 5 else 3).forEach { row ->
+        keys.chunked(if (calculator) AmountExpression.PAD_COLUMNS else 3).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { key ->
                     KeypadKey(
@@ -297,8 +297,8 @@ private val OperatorKeys = mapOf(
     AmountExpression.MINUS to OperatorKey("−", R.string.calculator_key_minus),
     AmountExpression.TIMES to OperatorKey("×", R.string.calculator_key_times),
     AmountExpression.DIVIDE to OperatorKey("÷", R.string.calculator_key_divide),
-    AmountExpression.OPEN to OperatorKey("(", R.string.calculator_key_open),
-    AmountExpression.CLOSE to OperatorKey(")", R.string.calculator_key_close),
+    AmountExpression.CLEAR to OperatorKey("AC", R.string.calculator_key_clear),
+    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens),
     AmountExpression.PERCENT to OperatorKey("%", R.string.calculator_key_percent),
     AmountExpression.EQUALS to OperatorKey("=", R.string.calculator_key_equals),
 )

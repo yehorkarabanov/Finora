@@ -419,8 +419,8 @@
     <string name="calculator_key_minus">Minus</string>
     <string name="calculator_key_times">Multiply</string>
     <string name="calculator_key_divide">Divide</string>
-    <string name="calculator_key_open">Open parenthesis</string>
-    <string name="calculator_key_close">Close parenthesis</string>
+    <string name="calculator_key_parens">Parentheses</string>
+    <string name="calculator_key_clear">Clear</string>
     <string name="calculator_key_percent">Percent of</string>
     <string name="calculator_key_equals">Equals</string>
     <string name="transaction_form_change_account">Change account</string>

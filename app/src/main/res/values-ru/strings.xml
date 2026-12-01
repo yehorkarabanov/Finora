@@ -424,8 +424,8 @@
     <string name="calculator_key_minus">Минус</string>
     <string name="calculator_key_times">Умножить</string>
     <string name="calculator_key_divide">Разделить</string>
-    <string name="calculator_key_open">Открыть скобку</string>
-    <string name="calculator_key_close">Закрыть скобку</string>
+    <string name="calculator_key_parens">Скобки</string>
+    <string name="calculator_key_clear">Очистить</string>
     <string name="calculator_key_percent">Процент от</string>
     <string name="calculator_key_equals">Равно</string>
     <string name="transaction_form_change_account">Сменить счёт</string>

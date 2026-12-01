@@ -20,6 +20,12 @@ object AmountExpression {
     const val CLOSE = ")"
     const val EQUALS = "="
 
+    /** The one bracket key: closes an open parenthesis after a value, otherwise opens one. */
+    const val PARENS = "()"
+
+    /** Clears the whole expression. */
+    const val CLEAR = "AC"
+
     /** Fraction digits accepted in one operand; the result is rounded to the currency scale anyway. */
     const val MAX_FRACTION_DIGITS = 4
 
@@ -27,13 +33,17 @@ object AmountExpression {
     private const val OPERATORS = "+-*/%"
     private const val THIN_SPACE = ' '
 
-    /** The calculator pad, row-major, 4 rows of 5 keys. */
+    /** The calculator pad, row-major, 5 rows of 4 keys (the usual phone-calculator layout). */
     val PAD_KEYS: List<String> = listOf(
-        "1", "2", "3", DIVIDE, OPEN,
-        "4", "5", "6", TIMES, CLOSE,
-        "7", "8", "9", MINUS, PERCENT,
-        AmountKeypad.DECIMAL, "0", AmountKeypad.BACKSPACE, PLUS, EQUALS,
+        CLEAR, PARENS, PERCENT, DIVIDE,
+        "7", "8", "9", TIMES,
+        "4", "5", "6", MINUS,
+        "1", "2", "3", PLUS,
+        "0", AmountKeypad.DECIMAL, AmountKeypad.BACKSPACE, EQUALS,
     )
+
+    /** How many keys a row of [PAD_KEYS] has. */
+    const val PAD_COLUMNS = 4
 
     sealed interface Evaluation {
         data object Empty : Evaluation
@@ -63,6 +73,11 @@ object AmountExpression {
         val unchanged = Edit(expression, at)
         fun insert(text: String, head: String = before) = Edit(head + text + after, head.length + text.length)
         return when {
+            key == CLEAR -> Edit("", 0)
+            key == PARENS -> {
+                val open = before.count { it == '(' } - before.count { it == ')' }
+                applyKey(expression, at, if (open > 0 && prev != null && isValueEnd(prev)) CLOSE else OPEN)
+            }
             key == AmountKeypad.BACKSPACE -> {
                 if (at == 0) return unchanged
                 // An auto-inserted multiply goes together with the key that caused it.

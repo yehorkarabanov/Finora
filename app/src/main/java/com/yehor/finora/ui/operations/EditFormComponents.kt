@@ -370,30 +370,21 @@ internal fun AccountSelectorPill(
     }
 }
 
-/**
- * The +10/+25/+50 quick-add pills (when [showIncrements]), the clear pill while there is something to clear
- * ([clearVisible], by default a typed amount; the calculator passes its expression) and, when
- * [calculatorActive] is not null, the calculator toggle as the last pill.
- */
+/** The +10/+25/+50 quick-add pills, the clear pill while an amount is typed and an optional [trailing] pill (the calculator toggle). */
 @Composable
 internal fun QuickAmountRow(
     amountText: String,
     currencySymbol: String,
     onAmountChange: (String) -> Unit,
-    showIncrements: Boolean = true,
-    clearVisible: Boolean = amountText.isNotEmpty(),
-    onClear: () -> Unit = { onAmountChange("") },
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (showIncrements) {
-            listOf(10, 25, 50).forEach { inc ->
-                SmallPill(label = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
-            }
+        listOf(10, 25, 50).forEach { inc ->
+            SmallPill(label = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
         }
-        if (clearVisible) {
+        if (amountText.isNotEmpty()) {
             val clear = stringResource(R.string.transaction_form_clear_amount)
-            SmallPill(label = null, onClick = onClear, modifier = Modifier.semantics { contentDescription = clear }, icon = AppIcons.Close)
+            SmallPill(label = null, onClick = { onAmountChange("") }, modifier = Modifier.semantics { contentDescription = clear }, icon = AppIcons.Close)
         }
         trailing?.invoke()
     }
