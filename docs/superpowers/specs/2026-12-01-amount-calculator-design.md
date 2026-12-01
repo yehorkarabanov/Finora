@@ -70,7 +70,7 @@ calculator widget.
   `onAmountChange` / `onSentChange` / `onReceivedChange`, as plain amount text. So the ViewModel's validation, the
   CTA's enabled state and label, the linked "They receive" conversion and the unsaved-changes guard all keep
   working unchanged, and `=` only formalises the result and closes the mode. A zero or negative result is written
-  like any amount and the existing "must be positive" error shows.
+  as "0" (negative text cannot be shown by the amount formatter) and the existing "must be positive" error shows.
 - **While the expression has an error that has no amount** (division by zero), the amount is not updated and the
   keypad CTA (Next, or Save in the edit overlay; Save on the recurring form) is disabled with the calculator error
   shown under the amount. Nothing is ever saved from an expression that shows an error.
