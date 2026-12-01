@@ -414,6 +414,7 @@
     <string name="calculator_open">Calculator</string>
     <string name="calculator_close">Close calculator</string>
     <string name="calculator_error_divide_by_zero">Can’t divide by zero</string>
+    <string name="calculator_error_invalid">Check the expression</string>
     <string name="calculator_key_plus">Plus</string>
     <string name="calculator_key_minus">Minus</string>
     <string name="calculator_key_times">Multiply</string>

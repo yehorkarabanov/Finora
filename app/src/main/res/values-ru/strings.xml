@@ -419,6 +419,7 @@
     <string name="calculator_open">Калькулятор</string>
     <string name="calculator_close">Закрыть калькулятор</string>
     <string name="calculator_error_divide_by_zero">Делить на ноль нельзя</string>
+    <string name="calculator_error_invalid">Проверьте выражение</string>
     <string name="calculator_key_plus">Плюс</string>
     <string name="calculator_key_minus">Минус</string>
     <string name="calculator_key_times">Умножить</string>

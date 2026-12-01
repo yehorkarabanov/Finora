@@ -196,8 +196,8 @@ internal fun TransferAmount(
         isError = activeError != null,
         label = if (editingSent) null else theyReceive,
         maxFontSize = layout.amountMaxFontSize,
-        caret = caret.takeUnless { calculator.active },
-        expression = calculatorExpressionText(calculator, symbols),
+        caret = caret,
+        calculator = calculator,
     )
     if (activeError != null) {
         Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

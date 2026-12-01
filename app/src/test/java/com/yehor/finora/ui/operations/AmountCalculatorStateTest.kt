@@ -19,6 +19,21 @@ class AmountCalculatorStateTest {
         assertEquals("45", s.key("+", 2)); assertEquals("48", s.key("3", 2)); assertEquals("75", s.key("0", 2))
     }
 
+    @Test fun `keys go in at the placed caret`() {
+        val s = opened("13"); s.place(1)
+        assertEquals("123", s.key("2", 2)); assertEquals("123", s.expression); assertEquals(2, s.caret); assertTrue(s.caretShown)
+    }
+
+    @Test fun `caret follows typing at the end until placed`() {
+        val s = opened("12"); assertEquals(2, s.caret); assertFalse(s.caretShown)
+        s.key("+", 2); assertEquals(3, s.caret)
+    }
+
+    @Test fun `malformed expression keeps amount and flags error`() {
+        val s = opened("2+3"); s.place(1)
+        assertNull(s.key("⌫", 2)); assertEquals("+3", s.expression); assertTrue(s.hasError); assertEquals("2+3", s.close())
+    }
+
     @Test fun `empty expression writes empty amount`() { val s = opened("5"); assertEquals("", s.key("⌫", 2)) }
 
     @Test fun `division by zero keeps amount and flags error`() {

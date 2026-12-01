@@ -230,8 +230,8 @@ internal fun ExpenseIncomeAmount(
         symbols = symbols,
         isError = amountError != null,
         maxFontSize = layout.amountMaxFontSize,
-        caret = caret.takeUnless { calculator.active },
-        expression = calculatorExpressionText(calculator, symbols),
+        caret = caret,
+        calculator = calculator,
     )
     if (amountError != null) {
         Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

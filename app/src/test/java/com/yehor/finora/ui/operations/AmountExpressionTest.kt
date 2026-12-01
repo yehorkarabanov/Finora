@@ -138,6 +138,85 @@ class AmountExpressionTest {
         assertEquals("1 234,5", AmountExpression.format("1234.5", ' ', ','))
     }
 
+    // --- Editing at a caret ---------------------------------------------------------------------------------------
+
+    private fun at(expression: String, caret: Int, key: String) = AmountExpression.applyKey(expression, caret, key)
+
+    @Test
+    fun `digit inserts at caret and moves it`() {
+        assertEquals(AmountExpression.Edit("12+3", 2), at("1+3", 1, "2"))
+    }
+
+    @Test
+    fun `operator inserts at caret between numbers`() {
+        assertEquals(AmountExpression.Edit("1+23", 2), at("123", 1, "+"))
+    }
+
+    @Test
+    fun `operator next to an operator replaces it`() {
+        assertEquals(AmountExpression.Edit("1*3", 2), at("1+3", 2, "*"))
+        assertEquals(AmountExpression.Edit("1*3", 2), at("1+3", 1, "*"))
+    }
+
+    @Test
+    fun `operator at start is ignored`() {
+        assertEquals(AmountExpression.Edit("12", 0), at("12", 0, "+"))
+    }
+
+    @Test
+    fun `backspace deletes before caret`() {
+        assertEquals(AmountExpression.Edit("1+3", 1), at("12+3", 2, "⌫"))
+        assertEquals(AmountExpression.Edit("12", 0), at("12", 0, "⌫"))
+    }
+
+    @Test
+    fun `operand limits apply to the number around the caret`() {
+        assertEquals(AmountExpression.Edit("1.2345+1", 6), at("1.2345+1", 6, "6"))
+        assertEquals(AmountExpression.Edit("5+1", 0), at("5+1", 0, "0"))
+        assertEquals(AmountExpression.Edit("1.5+2", 3), at("1.5+2", 3, "."))
+    }
+
+    @Test
+    fun `decimal in front of a number starts with zero`() {
+        assertEquals(AmountExpression.Edit("1+0.5", 4), at("1+5", 2, "."))
+    }
+
+    @Test
+    fun `open paren before a number`() {
+        assertEquals(AmountExpression.Edit("2·(3", 3), at("23", 1, "("))
+    }
+
+    @Test
+    fun `close paren before a number inserts multiply`() {
+        assertEquals(AmountExpression.Edit("(2)·3", 4), at("(23", 2, ")"))
+    }
+
+    @Test
+    fun `trailing separator is dropped before an operator`() {
+        assertEquals("5+", type(listOf("5", ".", "+")))
+    }
+
+    @Test
+    fun `malformed expression is invalid, not a wrong number`() {
+        assertEquals(AmountExpression.Evaluation.Invalid, AmountExpression.evaluate("+3"))
+        assertEquals(AmountExpression.Evaluation.Invalid, AmountExpression.evaluate("2+*4"))
+        assertEquals(AmountExpression.Evaluation.Invalid, AmountExpression.evaluate("2)+3"))
+        assertEquals(AmountExpression.Evaluation.Invalid, AmountExpression.evaluate("(+2)"))
+    }
+
+    @Test
+    fun `raw and display offsets map through grouping and operator spacing`() {
+        // "1000+2" → "1,000 + 2" (thin spaces around +)
+        assertEquals(0, AmountExpression.rawToDisplay("1000+2", 0, ','))
+        assertEquals(3, AmountExpression.rawToDisplay("1000+2", 2, ','))
+        assertEquals(5, AmountExpression.rawToDisplay("1000+2", 4, ','))
+        assertEquals(8, AmountExpression.rawToDisplay("1000+2", 5, ','))
+        assertEquals(9, AmountExpression.rawToDisplay("1000+2", 6, ','))
+        assertEquals(4, AmountExpression.displayToRaw("1000+2", 6, ','))
+        assertEquals(5, AmountExpression.displayToRaw("1000+2", 8, ','))
+        assertEquals(6, AmountExpression.displayToRaw("1000+2", 20, ','))
+    }
+
     @Test
     fun `pad keys are the 4x5 layout`() {
         assertEquals(

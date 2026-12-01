@@ -23,7 +23,6 @@ import com.yehor.finora.ui.operations.AmountCalculatorState
 import com.yehor.finora.ui.operations.AmountEntryPad
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.calculatorErrorText
-import com.yehor.finora.ui.operations.calculatorExpressionText
 import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -80,8 +79,8 @@ internal fun FormAmountSection(
             currencySymbol = currencySymbol,
             symbols = symbols,
             isError = shownError != null,
-            caret = caret.takeUnless { calculator.active },
-            expression = calculatorExpressionText(calculator, symbols),
+            caret = caret,
+            calculator = calculator,
         )
         if (shownError != null) {
             Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)

@@ -196,7 +196,8 @@ private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
  * The huge amount: a muted sign, the typed number with its decimals dimmed, then the symbol ("−1 234.50 $").
  * [label] is an optional caption above it (the transfer's "They receive"). With a [caret] (the keypad screen),
  * tapping the number places the keypad's caret at the nearest character boundary and draws it there. While the
- * calculator is open, [expression] is shown on one line above the amount and the caret is off.
+ * [calculator] is open, its expression is shown on one line above the amount and carries the caret instead
+ * (tap to place, same look); the amount then only shows the live result.
  */
 @Composable
 internal fun EditorAmount(
@@ -208,7 +209,7 @@ internal fun EditorAmount(
     label: String? = null,
     maxFontSize: TextUnit = 56.sp,
     caret: AmountCaret? = null,
-    expression: String? = null,
+    calculator: AmountCalculatorState? = null,
 ) {
     val formatted = editorAmountDisplay(amountText, currencySymbol, symbols)
     // The space before the symbol does not count towards the size steps.
@@ -223,14 +224,24 @@ internal fun EditorAmount(
         if (label != null) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (expression != null) {
+        val calculating = calculator?.active == true
+        if (calculator != null && calculating) {
+            val expression = calculator.expression
+            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
             Text(
-                expression,
+                AmountExpression.format(expression, symbols.groupingSeparator, symbols.decimalSeparator),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.endClipped(),
+                onTextLayout = { layout = it },
+                modifier = Modifier
+                    .endClipped()
+                    .textCaret(
+                        shown = calculator.caretShown,
+                        displayOffset = AmountExpression.rawToDisplay(expression, calculator.caret, symbols.groupingSeparator),
+                        onTap = { calculator.place(AmountExpression.displayToRaw(expression, it, symbols.groupingSeparator)) },
+                    ) { layout },
             )
         }
         Row(
@@ -238,7 +249,7 @@ internal fun EditorAmount(
             modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         ) {
             if (sign.isNotEmpty()) Text(sign, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (caret == null || expression != null) {
+            if (caret == null || calculating) {
                 AmountText(formatted, style = style, color = color, animate = false)
             } else {
                 var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -248,7 +259,11 @@ internal fun EditorAmount(
                     color = color,
                     animate = false,
                     onTextLayout = { layout = it },
-                    modifier = Modifier.amountCaret(caret, amountText) { layout },
+                    modifier = Modifier.textCaret(
+                        shown = caret.shown,
+                        displayOffset = AmountKeypad.rawToDisplay(amountText, caret.indexIn(amountText)),
+                        onTap = { caret.place(amountText, AmountKeypad.displayToRaw(amountText, it)) },
+                    ) { layout },
                 )
             }
         }
@@ -265,24 +280,24 @@ private fun Modifier.endClipped(): Modifier = this
     }
 
 /**
- * Tap-to-place and drawing of the keypad [caret] on the amount's text. Offsets of the laid-out text are
- * display offsets; [AmountKeypad.displayToRaw] / [AmountKeypad.rawToDisplay] convert them, and a tap on the
- * space or symbol after the number lands at its end. The caret is a 2dp primary bar that blinks
+ * Tap-to-place and drawing of a keypad caret on one line of text (the amount, or the calculator's expression).
+ * [displayOffset] is the caret's offset in the laid-out text; [onTap] gets the display offset nearest to a tap and
+ * maps it back to the caller's raw text. The caret is a 2dp primary bar, drawn only while [shown], that blinks
  * (static with reduce motion) and stays solid for a moment after each move.
  */
 @Composable
-private fun Modifier.amountCaret(
-    caret: AmountCaret,
-    amountText: String,
+private fun Modifier.textCaret(
+    shown: Boolean,
+    displayOffset: Int,
+    onTap: (Int) -> Unit,
     layout: () -> TextLayoutResult?,
 ): Modifier {
-    val text by rememberUpdatedState(amountText)
-    val displayOffset = AmountKeypad.rawToDisplay(amountText, caret.indexIn(amountText))
+    val tap by rememberUpdatedState(onTap)
     val reduceMotion = rememberReduceMotion()
     var visible by remember { mutableStateOf(true) }
-    LaunchedEffect(caret.shown, reduceMotion, displayOffset, amountText) {
+    LaunchedEffect(shown, reduceMotion, displayOffset) {
         visible = true
-        if (!caret.shown || reduceMotion) return@LaunchedEffect
+        if (!shown || reduceMotion) return@LaunchedEffect
         while (true) {
             delay(CaretBlinkMillis)
             visible = !visible
@@ -290,17 +305,16 @@ private fun Modifier.amountCaret(
     }
     val color = MaterialTheme.colorScheme.primary
     return this
-        .pointerInput(caret) {
+        .pointerInput(Unit) {
             detectTapGestures { position ->
                 val result = layout() ?: return@detectTapGestures
-                val offset = result.getOffsetForPosition(position)
-                caret.place(text, AmountKeypad.displayToRaw(text, offset))
+                tap(result.getOffsetForPosition(position))
             }
         }
         .drawWithContent {
             drawContent()
             val result = layout()
-            if (!caret.shown || !visible || result == null) return@drawWithContent
+            if (!shown || !visible || result == null) return@drawWithContent
             val rect = result.getCursorRect(displayOffset.coerceIn(0, result.layoutInput.text.length))
             val width = CaretWidth.toPx()
             drawRect(color, topLeft = Offset(rect.left - width / 2, rect.top), size = Size(width, rect.height))

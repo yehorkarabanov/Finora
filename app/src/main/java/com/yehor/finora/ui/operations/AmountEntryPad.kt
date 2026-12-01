@@ -120,15 +120,13 @@ internal fun AccountPillRow(
     }
 }
 
-/** The calculator's expression as shown above the amount, or null while the calculator is closed. */
+/** The calculator's error message ("can't divide by zero", "check the expression"), or null. */
 @Composable
-internal fun calculatorExpressionText(calculator: AmountCalculatorState, symbols: DecimalFormatSymbols): String? =
-    if (calculator.active) AmountExpression.format(calculator.expression, symbols.groupingSeparator, symbols.decimalSeparator) else null
-
-/** The "can't divide by zero" message while the calculator is in that state, otherwise null. */
-@Composable
-internal fun calculatorErrorText(calculator: AmountCalculatorState): String? =
-    if (calculator.hasError) stringResource(R.string.calculator_error_divide_by_zero) else null
+internal fun calculatorErrorText(calculator: AmountCalculatorState): String? = when (calculator.error) {
+    AmountExpression.Evaluation.DivisionByZero -> stringResource(R.string.calculator_error_divide_by_zero)
+    AmountExpression.Evaluation.Invalid -> stringResource(R.string.calculator_error_invalid)
+    else -> null
+}
 
 @Composable
 private fun CalculatorPreview(dark: Boolean) {

@@ -39,55 +39,97 @@ object AmountExpression {
         data object Empty : Evaluation
         data class Value(val value: BigDecimal) : Evaluation
         data object DivisionByZero : Evaluation
+
+        /** Not a well-formed expression, e.g. after deleting a number between two operators. */
+        data object Invalid : Evaluation
     }
 
-    /** The expression after one key press; a key that would make it invalid is ignored. */
-    fun applyKey(expression: String, key: String): String {
-        val last = expression.lastOrNull()
+    /** The expression after one key press at its end; a key that would make it invalid is ignored. */
+    fun applyKey(expression: String, key: String): String = applyKey(expression, expression.length, key).text
+
+    /** The text after a key press and the caret (a raw index into [text]) after it. */
+    data class Edit(val text: String, val caret: Int)
+
+    /**
+     * Applies one key press at [caret] (a raw index into [expression], clamped): keys insert there, backspace deletes
+     * the character before it. A key that would break the operand rules is ignored (text and caret unchanged).
+     */
+    fun applyKey(expression: String, caret: Int, key: String): Edit {
+        val at = caret.coerceIn(0, expression.length)
+        val before = expression.substring(0, at)
+        val after = expression.substring(at)
+        val prev = before.lastOrNull()
+        val next = after.firstOrNull()
+        val unchanged = Edit(expression, at)
+        fun insert(text: String, head: String = before) = Edit(head + text + after, head.length + text.length)
         return when {
-            key == AmountKeypad.BACKSPACE -> expression.dropLast(1).removeSuffix(AUTO_TIMES.toString())
-            key.length == 1 && key[0].isDigit() -> digit(expression, key[0])
-            key == AmountKeypad.DECIMAL -> decimal(expression)
+            key == AmountKeypad.BACKSPACE -> {
+                if (at == 0) return unchanged
+                // An auto-inserted multiply goes together with the key that caused it.
+                val head = before.dropLast(1).removeSuffix(AUTO_TIMES.toString())
+                Edit(head + after, head.length)
+            }
+            key.length == 1 && key[0].isDigit() -> digit(before, after, key[0]) ?: unchanged
+            key == AmountKeypad.DECIMAL -> decimal(before, after) ?: unchanged
             key.length == 1 && key[0] in OPERATORS -> when {
-                last == null || last == '(' -> expression
-                last in OPERATORS -> expression.dropLast(1) + key
-                else -> expression + key
+                prev == null || prev == '(' -> unchanged
+                prev in OPERATORS || prev == AUTO_TIMES -> insert(key, before.dropLast(1))
+                next != null && (next in OPERATORS || next == AUTO_TIMES) -> Edit(before + key + after.drop(1), at + 1)
+                // A dangling separator ("5.") is dropped in front of the operator.
+                else -> insert(key, before.removeSuffix("."))
             }
-            key == OPEN -> if (last != null && (last.isDigit() || last == '.' || last == ')')) "$expression$AUTO_TIMES(" else "$expression("
+            key == OPEN -> if (prev != null && isValueEnd(prev)) insert("$AUTO_TIMES(") else insert("(")
             key == CLOSE -> {
-                val open = expression.count { it == '(' } - expression.count { it == ')' }
-                if (open > 0 && last != null && (last.isDigit() || last == '.' || last == ')')) "$expression)" else expression
+                val open = before.count { it == '(' } - before.count { it == ')' }
+                when {
+                    open <= 0 || prev == null || !isValueEnd(prev) -> unchanged
+                    next != null && (next.isDigit() || next == '.' || next == '(') -> insert(")$AUTO_TIMES", before.removeSuffix("."))
+                    else -> insert(")", before.removeSuffix("."))
+                }
             }
-            else -> expression
+            else -> unchanged
         }
     }
 
-    private fun currentNumber(expression: String): String = expression.takeLastWhile { it.isDigit() || it == '.' }
+    private fun isValueEnd(c: Char) = c.isDigit() || c == '.' || c == ')'
 
-    private fun digit(expression: String, key: Char): String {
-        if (expression.lastOrNull() == ')') return "$expression$AUTO_TIMES$key"
-        val number = currentNumber(expression)
+    private fun isNumberChar(c: Char) = c.isDigit() || c == '.'
+
+    private fun digit(before: String, after: String, key: Char): Edit? {
+        if (before.lastOrNull() == ')') return Edit("$before$AUTO_TIMES$key$after", before.length + 2)
+        val head = before.takeLastWhile(::isNumberChar)
+        val tail = after.takeWhile(::isNumberChar)
         // A lone leading "0" is replaced by the digit typed right after it.
-        if (number == "0") return expression.dropLast(1) + key
-        val dot = number.indexOf('.')
-        if (dot >= 0 && number.length - dot - 1 >= MAX_FRACTION_DIGITS) return expression
-        if (dot < 0 && number.length >= AmountKeypad.MAX_INTEGER_DIGITS) return expression
-        return expression + key
+        if (head == "0" && '.' !in tail) {
+            val text = before.dropLast(1) + key + after
+            return Edit(text, before.length).takeIf { isValidNumber("$key$tail") }
+        }
+        if (!isValidNumber("$head$key$tail")) return null
+        return Edit(before + key + after, before.length + 1)
     }
 
-    private fun decimal(expression: String): String {
-        if (expression.lastOrNull() == ')') return "$expression${AUTO_TIMES}0."
-        val number = currentNumber(expression)
-        return when {
-            '.' in number -> expression
-            number.isEmpty() -> "${expression}0."
-            else -> "$expression."
-        }
+    private fun decimal(before: String, after: String): Edit? {
+        if (before.lastOrNull() == ')') return Edit("$before${AUTO_TIMES}0.$after", before.length + 3)
+        val head = before.takeLastWhile(::isNumberChar)
+        val tail = after.takeWhile(::isNumberChar)
+        if ('.' in head || '.' in tail || tail.length > MAX_FRACTION_DIGITS) return null
+        val insert = if (head.isEmpty()) "0." else "."
+        return Edit(before + insert + after, before.length + insert.length)
+    }
+
+    /** One operand: one separator, the integer and fraction digit limits, no leading zero ("05"). */
+    private fun isValidNumber(number: String): Boolean {
+        val dot = number.indexOf('.')
+        val integer = if (dot >= 0) number.substring(0, dot) else number
+        if (dot >= 0 && (number.indexOf('.', dot + 1) >= 0 || number.length - dot - 1 > MAX_FRACTION_DIGITS)) return false
+        if (integer.length > AmountKeypad.MAX_INTEGER_DIGITS) return false
+        return !(integer.length > 1 && integer[0] == '0')
     }
 
     /**
-     * Evaluates [expression]. While it is incomplete, trailing operators and open parentheses are dropped and the
-     * unclosed ones are closed, so the result is that of its longest valid prefix.
+     * Evaluates [expression]. While it is incomplete at its end, trailing operators and open parentheses are dropped
+     * and the unclosed ones are closed, so the result is that of its longest valid prefix. A malformed middle (left
+     * by editing at the caret: "+3", "2+*4", a stray ")") is [Evaluation.Invalid], never a silently wrong number.
      */
     fun evaluate(expression: String): Evaluation {
         var source = expression
@@ -100,6 +142,8 @@ object AmountExpression {
             Evaluation.Value(Parser(source).parse())
         } catch (_: ArithmeticException) {
             Evaluation.DivisionByZero
+        } catch (_: MalformedExpression) {
+            Evaluation.Invalid
         }
     }
 
@@ -113,32 +157,55 @@ object AmountExpression {
     fun seed(amountText: String): String = amountText.removeSuffix(".")
 
     /** [expression] for display: grouped numbers, the locale separator, `× ÷ −` glyphs with thin spaces around operators. */
-    fun format(expression: String, groupingSeparator: Char, decimalSeparator: Char): String = buildString {
+    fun format(expression: String, groupingSeparator: Char, decimalSeparator: Char): String =
+        display(expression, groupingSeparator, decimalSeparator).first
+
+    /** Maps a raw caret index in [expression] to an offset in [format]'s output. */
+    fun rawToDisplay(expression: String, caret: Int, groupingSeparator: Char): Int =
+        display(expression, groupingSeparator, '.').second[caret.coerceIn(0, expression.length)]
+
+    /** Maps an offset in [format]'s output (a tap) to the raw caret before it. */
+    fun displayToRaw(expression: String, offset: Int, groupingSeparator: Char): Int {
+        val map = display(expression, groupingSeparator, '.').second
+        return (expression.length downTo 0).firstOrNull { map[it] <= offset } ?: 0
+    }
+
+    /** The display text and, for every raw caret index 0..length, its display offset. */
+    private fun display(expression: String, groupingSeparator: Char, decimalSeparator: Char): Pair<String, IntArray> {
+        val map = IntArray(expression.length + 1)
+        val out = StringBuilder()
         var i = 0
         while (i < expression.length) {
             val c = expression[i]
-            if (c.isDigit() || c == '.') {
-                val end = (i until expression.length).firstOrNull { !expression[it].isDigit() && expression[it] != '.' } ?: expression.length
-                append(AmountKeypad.format(expression.substring(i, end), groupingSeparator, decimalSeparator))
+            if (isNumberChar(c)) {
+                val end = (i until expression.length).firstOrNull { !isNumberChar(expression[it]) } ?: expression.length
+                val number = expression.substring(i, end)
+                for (k in 0..number.length) map[i + k] = out.length + AmountKeypad.rawToDisplay(number, k)
+                out.append(AmountKeypad.format(number, groupingSeparator, decimalSeparator))
                 i = end
                 continue
             }
+            map[i] = out.length
             when (c) {
-                '*', AUTO_TIMES -> append("$THIN_SPACE×$THIN_SPACE")
-                '/' -> append("$THIN_SPACE÷$THIN_SPACE")
-                '-' -> append("$THIN_SPACE−$THIN_SPACE")
-                '+', '%' -> append("$THIN_SPACE$c$THIN_SPACE")
-                else -> append(c)
+                '*', AUTO_TIMES -> out.append("$THIN_SPACE×$THIN_SPACE")
+                '/' -> out.append("$THIN_SPACE÷$THIN_SPACE")
+                '-' -> out.append("$THIN_SPACE−$THIN_SPACE")
+                '+', '%' -> out.append("$THIN_SPACE$c$THIN_SPACE")
+                else -> out.append(c)
             }
             i++
+            map[i] = out.length
         }
+        return out.toString() to map
     }
+
+    private class MalformedExpression : Exception()
 
     /** Recursive descent over a complete expression: `expr := term (+|- term)*`, `term := factor (*|/|%|· factor)*`. */
     private class Parser(private val s: String) {
         private var pos = 0
 
-        fun parse(): BigDecimal = expression()
+        fun parse(): BigDecimal = expression().also { if (pos != s.length) throw MalformedExpression() }
 
         private fun expression(): BigDecimal {
             var value = term()
@@ -165,15 +232,19 @@ object AmountExpression {
         }
 
         private fun factor(): BigDecimal {
+            if (pos >= s.length) throw MalformedExpression()
             if (s[pos] == '(') {
                 pos++
                 val value = expression()
-                pos++ // ')'
+                if (pos >= s.length || s[pos] != ')') throw MalformedExpression()
+                pos++
                 return value
             }
             val start = pos
-            while (pos < s.length && (s[pos].isDigit() || s[pos] == '.')) pos++
-            return BigDecimal(s.substring(start, pos).removeSuffix("."))
+            while (pos < s.length && isNumberChar(s[pos])) pos++
+            val number = s.substring(start, pos).removeSuffix(".")
+            if (number.isEmpty() || number.count { it == '.' } > 1) throw MalformedExpression()
+            return BigDecimal(number)
         }
     }
 }
