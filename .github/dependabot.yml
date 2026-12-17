@@ -18,9 +18,13 @@ updates:
         patterns:
           - "com.android*"
       # The Kotlin compiler, its plugins (compose, serialization) and KSP.
+      # Not "org.jetbrains.kotlin*": that also matches org.jetbrains.kotlinx, and since the first
+      # matching group wins, the kotlinx group below would never get anything.
+      # kotlin-metadata-jvm (Hilt's metadata reader) shares the kotlin version, so it moves here too.
       kotlin:
         patterns:
-          - "org.jetbrains.kotlin*"
+          - "org.jetbrains.kotlin:*"
+          - "org.jetbrains.kotlin.*"
           - "com.google.devtools.ksp*"
       kotlinx:
         patterns:

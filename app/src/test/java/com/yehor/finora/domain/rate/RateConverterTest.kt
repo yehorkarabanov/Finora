@@ -127,7 +127,7 @@ class RateConverterTest {
     fun valuationAllInTarget() {
         val v = RateConverter(RateTable.EMPTY, now).value(listOf(Money(100, pln), Money(250, pln)), pln)
         assertEquals(350L, v.total!!.amountMinor)
-        assertFalse(v.total!!.basis.usesConversion)
+        assertFalse(v.total.basis.usesConversion)
         assertTrue(v.excluded.isEmpty())
         assertNull(v.oldestFetchedAt)
     }
@@ -138,7 +138,7 @@ class RateConverterTest {
         // Each 0.01 USD converts to 0.00 PLN (0.004999 rounds to 0); three of them still total 0.
         val v = RateConverter(t, now).value(listOf(Money(1, usd), Money(1, usd), Money(1, usd), Money(10, pln)), pln)
         assertEquals(10L, v.total!!.amountMinor)
-        assertTrue(v.total!!.basis.usesConversion)
+        assertTrue(v.total.basis.usesConversion)
     }
 
     @Test

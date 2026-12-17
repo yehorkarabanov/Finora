@@ -1,7 +1,7 @@
 [versions]
 agp = "9.5.3"
 kotlin = "2.5.0"
-ksp = "2.3.15"
+ksp = "2.3.16"
 hilt = "2.61"
 hiltLifecycleViewModelCompose = "1.4.0"
 composeBom = "2026.12.00"
@@ -11,7 +11,7 @@ navigation3 = "1.2.2"
 room = "2.8.5"
 paging = "3.5.3"
 work = "2.12.0"
-coreKtx = "1.19.1"
+coreKtx = "1.20.0"
 coroutines = "1.11.0"
 serialization = "1.13.0"
 turbine = "1.2.1"
@@ -59,6 +59,9 @@ androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "a
 androidx-test-runner = { group = "androidx.test", name = "runner", version.ref = "androidxTestRunner" }
 
 kotlin-gradle-plugin = { group = "org.jetbrains.kotlin", name = "kotlin-gradle-plugin", version.ref = "kotlin" }
+# Hilt's compiler reads Kotlin metadata with this library and can only read metadata up to one
+# Kotlin version past its own. Pinned to the Kotlin version so a Kotlin bump does not break Hilt.
+kotlin-metadata-jvm = { group = "org.jetbrains.kotlin", name = "kotlin-metadata-jvm", version.ref = "kotlin" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
