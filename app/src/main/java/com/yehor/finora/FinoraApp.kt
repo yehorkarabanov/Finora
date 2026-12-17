@@ -21,6 +21,9 @@ class FinoraApp : Application() {
     lateinit var recurring: com.yehor.finora.data.repo.RecurringRepository
 
     @Inject
+    lateinit var updates: com.yehor.finora.data.update.UpdateRepository
+
+    @Inject
     @ApplicationScope
     lateinit var appScope: CoroutineScope
 
@@ -38,6 +41,7 @@ class FinoraApp : Application() {
         if (getProcessName() == packageName) {
             rates.start(appScope)
             recurring.start(appScope)
+            updates.start(appScope)
         }
     }
 }

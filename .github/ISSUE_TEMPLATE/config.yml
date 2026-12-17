@@ -1,0 +1,6 @@
+# Keep "Open a blank issue" on the template chooser for anything the forms don't fit.
+blank_issues_enabled: true
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/yehorkarabanov/Finora/security/advisories/new
+    about: Please report security issues privately, not as a public issue (see SECURITY.md).

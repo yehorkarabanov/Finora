@@ -57,6 +57,12 @@ import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.CurrencyExchange
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.FilterList
@@ -142,6 +148,12 @@ object AppIcons {
     val Settings: ImageVector get() = Icons.Outlined.Settings
     val Data: ImageVector get() = Icons.Outlined.Storage
     val Info: ImageVector get() = Icons.Outlined.Info
+    val Update: ImageVector get() = Icons.Outlined.SystemUpdate
+    val Refresh: ImageVector get() = Icons.Outlined.Refresh
+    val Feedback: ImageVector get() = Icons.Outlined.ChatBubbleOutline
+    val Bug: ImageVector get() = Icons.Outlined.BugReport
+    val Idea: ImageVector get() = Icons.Outlined.Lightbulb
+    val OpenExternal: ImageVector get() = Icons.AutoMirrored.Outlined.OpenInNew
 
     // Bottom navigation: unselected Outlined, selected Filled
     val NavDashboard: ImageVector get() = Icons.Outlined.Dashboard

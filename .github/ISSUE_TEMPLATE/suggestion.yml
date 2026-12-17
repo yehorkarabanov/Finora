@@ -1,0 +1,31 @@
+name: Suggestion
+description: An idea for a new feature or an improvement to an existing one.
+title: "[Suggestion] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What would you like to do?
+      description: Describe the situation or the problem, not only the solution. "I want to see how much I spent on coffee this month" helps more than "add a coffee chart".
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: How could Finora help? Sketches, screenshots of other apps, anything goes.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Part of the app
+      options:
+        - Home
+        - Transactions
+        - Accounts
+        - Statistics
+        - Recurring
+        - Categories and tags
+        - Backup, restore and export
+        - Settings
+        - Something else

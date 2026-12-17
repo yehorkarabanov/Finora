@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.update.UpdateRepository
+import com.yehor.finora.data.update.UpdateStatus
+import com.yehor.finora.BuildConfig
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -25,6 +28,7 @@ data class SettingsUiState(
     val availableCurrencies: List<Currency> = CurrencyRegistry.all,
     val language: AppLanguage = AppLanguage.SYSTEM,
     val recentCurrencies: List<Currency> = emptyList(),
+    val update: UpdateStatus = UpdateStatus(current = BuildConfig.VERSION_NAME),
 )
 
 @HiltViewModel
@@ -32,6 +36,7 @@ class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val accounts: AccountRepository,
     private val localeController: AppLocaleController,
+    private val updates: UpdateRepository,
 ) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(
@@ -39,7 +44,8 @@ class SettingsViewModel @Inject constructor(
         repository.displayCurrency,
         localeController.language,
         accounts.observeCurrencyUsage(),
-    ) { theme, display, language, usage ->
+        updates.status,
+    ) { theme, display, language, usage, update ->
         SettingsUiState(
             themeMode = theme,
             displayCurrency = display.currency,
@@ -50,6 +56,7 @@ class SettingsViewModel @Inject constructor(
                 repository.regionCurrencyCode(),
                 nowUsedCode = display.currency.code,
             ),
+            update = update,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -59,6 +66,10 @@ class SettingsViewModel @Inject constructor(
 
     fun onLanguageSelected(lang: AppLanguage) {
         localeController.setLanguage(lang)
+    }
+
+    fun onCheckForUpdates() {
+        viewModelScope.launch { updates.checkNow() }
     }
 
     fun onDisplayCurrencySelected(currency: Currency) {

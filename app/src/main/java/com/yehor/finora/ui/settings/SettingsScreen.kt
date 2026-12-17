@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -33,6 +35,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
+import com.yehor.finora.data.update.ProjectLinks
+import com.yehor.finora.data.update.UpdateStatus
+import android.os.Build
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -69,6 +74,7 @@ fun SettingsScreen(
         onThemeSelected = viewModel::onThemeSelected,
         onCurrencySelected = viewModel::onDisplayCurrencySelected,
         onLanguageSelected = viewModel::onLanguageSelected,
+        onCheckForUpdates = viewModel::onCheckForUpdates,
     )
 }
 
@@ -81,9 +87,12 @@ internal fun SettingsContent(
     onThemeSelected: (ThemeMode) -> Unit,
     onCurrencySelected: (Currency) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
+    onCheckForUpdates: () -> Unit,
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
+    var showFeedbackSheet by rememberSaveable { mutableStateOf(false) }
+    val openUrl = rememberUrlOpener()
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -155,10 +164,33 @@ internal fun SettingsContent(
 
             SettingsSection(R.string.settings_section_about) {
                 GroupedCard(Modifier.fillMaxWidth()) {
+                    val latest = state.update.latest
+                    if (state.update.updateAvailable && latest != null) {
+                        SettingsRow(
+                            icon = AppIcons.Update,
+                            title = stringResource(R.string.settings_update_title),
+                            value = stringResource(R.string.settings_update_subtitle, latest.toString()),
+                            onClick = { openUrl(ProjectLinks.releasePage(latest.toString())) },
+                            onClickLabel = stringResource(R.string.settings_update_action),
+                            trailingIcon = AppIcons.OpenExternal,
+                        )
+                        FinoraDivider(start = 14.dp, end = 14.dp)
+                    }
                     SettingsRow(
                         icon = AppIcons.Info,
                         title = stringResource(R.string.settings_app_version),
-                        value = appVersion.ifEmpty { null },
+                        value = versionLine(appVersion, state.update),
+                        onClick = onCheckForUpdates,
+                        onClickLabel = stringResource(R.string.settings_version_check_action),
+                        trailingIcon = AppIcons.Refresh,
+                    )
+                    FinoraDivider(start = 14.dp, end = 14.dp)
+                    SettingsRow(
+                        icon = AppIcons.Feedback,
+                        title = stringResource(R.string.settings_feedback_title),
+                        value = stringResource(R.string.settings_feedback_subtitle),
+                        onClick = { showFeedbackSheet = true },
+                        onClickLabel = stringResource(R.string.settings_feedback_action),
                     )
                 }
             }
@@ -173,6 +205,17 @@ internal fun SettingsContent(
                 showLanguageSheet = false
             },
             onDismiss = { showLanguageSheet = false },
+        )
+    }
+
+    if (showFeedbackSheet) {
+        FeedbackSheet(
+            onOpen = { url ->
+                showFeedbackSheet = false
+                openUrl(url)
+            },
+            appVersion = appVersion,
+            onDismiss = { showFeedbackSheet = false },
         )
     }
 
@@ -205,6 +248,9 @@ private fun SettingsRow(
     title: String,
     value: String? = null,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
+    /** Shown only for a tappable row: a chevron opens a screen or sheet, `OpenExternal` the browser. */
+    trailingIcon: ImageVector = AppIcons.Next,
 ) {
     ListRow(
         icon = { RoundIcon(icon, MaterialTheme.colorScheme.primary) },
@@ -212,12 +258,89 @@ private fun SettingsRow(
         subtitle = value,
         trailing = {
             if (onClick != null) {
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(trailingIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         modifier = Modifier.heightIn(min = 64.dp),
         onClick = onClick,
+        onClickLabel = onClickLabel,
+        role = if (onClick != null) Role.Button else null,
     )
+}
+
+/** "1.3.0 · Latest version", "1.3.0 · Couldn't check for updates", ... */
+@Composable
+private fun versionLine(appVersion: String, update: UpdateStatus): String {
+    val latest = update.latest?.toString()
+    return when {
+        update.checking -> stringResource(R.string.settings_version_checking, appVersion)
+        !update.isReleaseBuild && latest != null -> stringResource(R.string.settings_version_dev, appVersion, latest)
+        update.updateAvailable -> appVersion // the "Update available" row above says the rest
+        update.lastCheckFailed -> stringResource(R.string.settings_version_failed, appVersion)
+        latest != null -> stringResource(R.string.settings_version_latest, appVersion)
+        else -> stringResource(R.string.settings_version_unchecked, appVersion)
+    }
+}
+
+/** Opens a URL in the browser; does nothing if the device has no app for it. */
+@Composable
+private fun rememberUrlOpener(): (String) -> Unit {
+    val handler = LocalUriHandler.current
+    return { url -> runCatching { handler.openUri(url) } }
+}
+
+@Composable
+private fun FeedbackSheet(
+    appVersion: String,
+    onOpen: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val openLabel = stringResource(R.string.feedback_open_action)
+    FinoraSheet(onDismiss = onDismiss) {
+        SheetHeader(stringResource(R.string.feedback_sheet_title))
+        GroupedCard(Modifier.fillMaxWidth()) {
+            SettingsRow(
+                icon = AppIcons.Bug,
+                title = stringResource(R.string.feedback_bug_title),
+                value = stringResource(R.string.feedback_bug_subtitle),
+                onClick = {
+                    onOpen(
+                        ProjectLinks.bugReport(
+                            appVersion = appVersion,
+                            android = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+                            device = "${Build.MANUFACTURER} ${Build.MODEL}",
+                        ),
+                    )
+                },
+                onClickLabel = openLabel,
+                trailingIcon = AppIcons.OpenExternal,
+            )
+            FinoraDivider(start = 14.dp, end = 14.dp)
+            SettingsRow(
+                icon = AppIcons.Idea,
+                title = stringResource(R.string.feedback_idea_title),
+                value = stringResource(R.string.feedback_idea_subtitle),
+                onClick = { onOpen(ProjectLinks.suggestion()) },
+                onClickLabel = openLabel,
+                trailingIcon = AppIcons.OpenExternal,
+            )
+            FinoraDivider(start = 14.dp, end = 14.dp)
+            SettingsRow(
+                icon = AppIcons.Feedback,
+                title = stringResource(R.string.feedback_other_title),
+                value = stringResource(R.string.feedback_other_subtitle),
+                onClick = { onOpen(ProjectLinks.chooseIssue()) },
+                onClickLabel = openLabel,
+                trailingIcon = AppIcons.OpenExternal,
+            )
+        }
+        Text(
+            stringResource(R.string.feedback_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 16.dp),
+        )
+    }
 }
 
 @Composable
@@ -284,6 +407,7 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
                 onThemeSelected = {},
                 onCurrencySelected = {},
                 onLanguageSelected = {},
+                onCheckForUpdates = {},
             )
         }
     }
