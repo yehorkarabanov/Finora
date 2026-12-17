@@ -55,7 +55,7 @@ ___
 | **Tags**         | Free-form labels across categories. Tag ranking and tag statistics.                                                       |
 | **Recurring**    | Daily, weekly, monthly, yearly, custom. Pause, skip, edit future. Missed runs caught up exactly once.                     |
 | **Statistics**   | Expenses, income, tags, accounts. Week, month, year. Daily curve, category split, drill-down.                             |
-| **Data**         | Full `.db` backup and restore. Filtered CSV export. Android backup disabled.                                              |
+| **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). Android backup disabled. |
 | **Rates**        | Frankfurter (ECB) rates, cached offline. Used only for transfers and `≈` totals.                                          |
 | **Updates**      | Once a day (or on tap in Settings) asks GitHub for the latest release tag. Sends nothing about you or your data.         |
 

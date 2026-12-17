@@ -9,6 +9,8 @@ import com.yehor.finora.data.dataio.CsvExportResult
 import com.yehor.finora.data.dataio.CsvExporter
 import com.yehor.finora.data.dataio.DataSummaryReader
 import com.yehor.finora.data.dataio.ImportOutcomeStore
+import com.yehor.finora.data.dataio.PendingImportApplier
+import com.yehor.finora.data.dataio.ProcessRestarter
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.settings.DefaultCategoryNames
 import com.yehor.finora.domain.dataio.DataSummary
@@ -69,6 +71,30 @@ class BackupRepository @Inject constructor(
         operationLock.withLock {
             runCatching {
                 CsvExporter(context, db, categoryRepository).export(filter, destination, fileName, zone)
+            }
+        }
+
+    /**
+     * Deletes everything: leaves a wipe marker and restarts the process, and
+     * [PendingImportApplier.run] deletes the database before Room opens it again. The new database
+     * is seeded like a fresh install. Returns only on failure (the restart ends the process).
+     */
+    suspend fun wipeAllData(): Result<Unit> =
+        operationLock.withLock {
+            runCatching {
+                val marker = withContext(Dispatchers.IO) {
+                    val dbDir = context.getDatabasePath(FinoraDatabase.FILE_NAME).parentFile
+                        ?: File(context.applicationInfo.dataDir, "databases")
+                    dbDir.mkdirs()
+                    File(dbDir, PendingImportApplier.WIPE_MARKER_FILE_NAME).apply { writeText("1") }
+                }
+                try {
+                    ProcessRestarter.restart(context)
+                } catch (e: Exception) {
+                    // Reported as failed, so it must not happen later on its own at the next cold start.
+                    marker.delete()
+                    throw e
+                }
             }
         }
 

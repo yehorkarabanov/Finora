@@ -225,4 +225,41 @@ class PendingImportApplierTest {
         PendingImportApplier.run(dbDir)
         assertNull(ImportOutcomeStore.consume(dbDir))
     }
+
+    @Test
+    fun `wipe marker deletes the live database and any pending import, then records the outcome`() {
+        val dbDir = tempFolder.newFolder("databases")
+        val names = listOf(
+            PendingImportApplier.LIVE_DB_NAME,
+            "${PendingImportApplier.LIVE_DB_NAME}-wal",
+            "${PendingImportApplier.LIVE_DB_NAME}-shm",
+            PendingImportApplier.STAGING_DB_NAME,
+            PendingImportApplier.MARKER_FILE_NAME,
+        )
+        names.forEach { File(dbDir, it).writeText("x") }
+        val wipe = File(dbDir, PendingImportApplier.WIPE_MARKER_FILE_NAME).apply { writeText("1") }
+        val unrelated = File(dbDir, "other.db").apply { writeText("keep") }
+
+        PendingImportApplier.run(dbDir)
+
+        names.forEach { assertFalse(it, File(dbDir, it).exists()) }
+        assertFalse(wipe.exists())
+        assertTrue(unrelated.exists())
+        val outcome = ImportOutcomeStore.consume(dbDir)
+        assertNotNull(outcome)
+        assertTrue(outcome!!.success)
+        assertEquals(com.yehor.finora.domain.dataio.ImportOutcome.REASON_WIPED, outcome.reason)
+    }
+
+    @Test
+    fun `wipe is idempotent when the database is already gone`() {
+        val dbDir = tempFolder.newFolder("databases")
+        File(dbDir, PendingImportApplier.WIPE_MARKER_FILE_NAME).writeText("1")
+
+        PendingImportApplier.run(dbDir)
+        PendingImportApplier.run(dbDir)
+
+        assertFalse(File(dbDir, PendingImportApplier.WIPE_MARKER_FILE_NAME).exists())
+        assertEquals(0, dbDir.listFiles()!!.count { it.name.startsWith(PendingImportApplier.LIVE_DB_NAME) })
+    }
 }

@@ -12,6 +12,7 @@ import com.yehor.finora.domain.dataio.ImportProblem
 import com.yehor.finora.domain.dataio.StagingResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -42,12 +43,26 @@ sealed interface RestoreState {
     data object Restarting : RestoreState
 }
 
+/**
+ * "Delete all data" asks twice: a first dialog whose Delete stays disabled for [WIPE_WAIT_SECONDS],
+ * then a final "Are you sure?" without a timer. Only the second confirm deletes anything.
+ */
+sealed interface WipeState {
+    data object Idle : WipeState
+    /** First dialog; Delete is enabled once [secondsLeft] reaches 0. */
+    data class Warning(val secondsLeft: Int) : WipeState
+    data object FinalConfirm : WipeState
+    data object Wiping : WipeState
+    data object Failed : WipeState
+}
+
 data class DataUiState(
     val summary: DataSummary? = null,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val isBusy: Boolean = false,
     val exportState: ExportState = ExportState.Idle,
     val restoreState: RestoreState = RestoreState.Idle,
+    val wipeState: WipeState = WipeState.Idle,
 )
 
 @HiltViewModel
@@ -59,6 +74,7 @@ class DataViewModel @Inject constructor(
     val state: StateFlow<DataUiState> = _state.asStateFlow()
 
     private var activeJob: Job? = null
+    private var wipeJob: Job? = null
 
     init {
         refresh()
@@ -167,6 +183,41 @@ class DataViewModel @Inject constructor(
         }
     }
 
+    fun requestWipe() {
+        if (_state.value.isBusy || _state.value.wipeState != WipeState.Idle) return
+        wipeJob = viewModelScope.launch {
+            for (left in WIPE_WAIT_SECONDS downTo 1) {
+                _state.update { it.copy(wipeState = WipeState.Warning(left)) }
+                delay(1_000)
+            }
+            _state.update { it.copy(wipeState = WipeState.Warning(0)) }
+        }
+    }
+
+    /** First dialog's Delete: ignored until the wait is over. */
+    fun continueWipe() {
+        if (_state.value.wipeState != WipeState.Warning(0)) return
+        _state.update { it.copy(wipeState = WipeState.FinalConfirm) }
+    }
+
+    /** Second dialog's Delete: nothing is deleted before this. */
+    fun confirmWipe() {
+        if (_state.value.wipeState != WipeState.FinalConfirm) return
+        _state.update { it.copy(isBusy = true, wipeState = WipeState.Wiping) }
+        wipeJob = viewModelScope.launch {
+            backupRepository.wipeAllData().onFailure {
+                _state.update { it.copy(isBusy = false, wipeState = WipeState.Failed) }
+            }
+        }
+    }
+
+    /** Cancel on either dialog, or acknowledging a failure. Too late once wiping has started. */
+    fun dismissWipe() {
+        if (_state.value.wipeState == WipeState.Wiping) return
+        wipeJob?.cancel()
+        _state.update { it.copy(wipeState = WipeState.Idle) }
+    }
+
     fun confirmRestore() {
         val ready = (_state.value.restoreState as? RestoreState.Preview)?.ready ?: return
         _state.update { it.copy(isBusy = true, restoreState = RestoreState.Restarting) }
@@ -183,3 +234,5 @@ class DataViewModel @Inject constructor(
         }
     }
 }
+
+const val WIPE_WAIT_SECONDS = 10
