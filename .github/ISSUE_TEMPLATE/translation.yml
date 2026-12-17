@@ -1,0 +1,29 @@
+name: Translation problem
+description: Wrong, untranslated or awkward text in the app.
+title: "[Translation] "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - Русский
+        - English
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: Where is it?
+      description: The screen, and a screenshot if you can.
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: Current text
+  - type: input
+    id: suggested
+    attributes:
+      label: Suggested text

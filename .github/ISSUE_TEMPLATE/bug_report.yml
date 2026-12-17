@@ -1,0 +1,58 @@
+name: Bug report
+description: Something in Finora doesn't work as expected.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't include real account names, amounts or backup files: describe the problem with made-up data.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: |
+        1. Open Transactions
+        2. Filter by a tag
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or screen recording
+      description: Drag files here. Optional, but very helpful for UI problems.
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Settings → About → App version. Filled in when you report from the app.
+      placeholder: "1.3.0"
+    validations:
+      required: true
+  - type: input
+    id: android-version
+    attributes:
+      label: Android version
+      placeholder: "Android 16 (API 36)"
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      placeholder: "Google Pixel 8"
+  - type: dropdown
+    id: language
+    attributes:
+      label: App language
+      options:
+        - English
+        - Русский
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Once

@@ -48,6 +48,27 @@
     <string name="currency_picker_all">Все</string>
     <string name="settings_data_title">Резервная копия и восстановление</string>
     <string name="settings_app_version">Версия приложения</string>
+    <string name="settings_version_checking">%1$s · Проверяем обновления…</string>
+    <string name="settings_version_latest">%1$s · Последняя версия</string>
+    <string name="settings_version_failed">%1$s · Не удалось проверить</string>
+    <string name="settings_version_unchecked">%1$s · Проверить обновления</string>
+    <string name="settings_version_dev">%1$s · Последний релиз %2$s</string>
+    <string name="settings_version_check_action">Проверить обновления</string>
+    <string name="settings_update_title">Доступно обновление</string>
+    <string name="settings_update_subtitle">Finora %1$s · открыть страницу релиза</string>
+    <string name="settings_update_action">Открыть страницу релиза</string>
+    <string name="settings_feedback_title">Обратная связь</string>
+    <string name="settings_feedback_subtitle">Сообщить об ошибке или предложить идею</string>
+    <string name="settings_feedback_action">Выбрать тип обращения</string>
+    <string name="feedback_sheet_title">Обратная связь</string>
+    <string name="feedback_bug_title">Сообщить об ошибке</string>
+    <string name="feedback_bug_subtitle">Что-то работает не так, как ожидалось</string>
+    <string name="feedback_idea_title">Предложить идею</string>
+    <string name="feedback_idea_subtitle">Новая функция или улучшение</string>
+    <string name="feedback_other_title">Другое</string>
+    <string name="feedback_other_subtitle">Другие шаблоны или пустое обращение</string>
+    <string name="feedback_open_action">Открыть на GitHub</string>
+    <string name="feedback_note">Откроет новое обращение (issue) на GitHub в браузере. Нужен аккаунт GitHub. Ничего не отправляется, пока вы сами не отправите его там.</string>
 
     <!-- Common -->
     <string name="action_save">Сохранить</string>
