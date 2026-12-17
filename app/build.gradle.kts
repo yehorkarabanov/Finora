@@ -109,7 +109,7 @@ room {
 
 // Room looks up schema JSON in a folder named after the database class. Copy the production
 // v1 schema into the ScratchDatabase folder so the scratch migration starts from the real v1.
-val copyScratchSchema by tasks.registering(Copy::class) {
+val copyScratchSchema = tasks.register<Copy>("copyScratchSchema") {
     from("$projectDir/schemas/com.yehor.finora.data.db.FinoraDatabase/1.json")
     into("$projectDir/schemas-test/com.yehor.finora.scratch.ScratchDatabase")
 }
@@ -138,6 +138,8 @@ dependencies {
     implementation(libs.androidx.room.paging)
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    // Newer than the one hilt-compiler brings, so Hilt can read the metadata of the Kotlin we use.
+    ksp(libs.kotlin.metadata.jvm)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.work.runtime.ktx)
     // Pinned so the app APK and the androidTest APK resolve the same runtime. Room's schema bundle

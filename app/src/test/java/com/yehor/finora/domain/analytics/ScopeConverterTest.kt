@@ -34,7 +34,7 @@ class ScopeConverterTest {
     fun sameCurrencyStaysNative() {
         val cell = ScopeConverter(CurrencyScope.Display(pln), table, now).cell(listOf(amount(1000, pln, 2)))
         assertEquals(1000L, cell.estimate!!.amountMinor)
-        assertFalse(cell.estimate!!.basis.usesConversion)
+        assertFalse(cell.estimate.basis.usesConversion)
         assertEquals(2, cell.operationCount)
     }
 
@@ -42,7 +42,7 @@ class ScopeConverterTest {
     fun directPairConverts() {
         val cell = ScopeConverter(CurrencyScope.Display(pln), table, now).cell(listOf(amount(1000, usd)))
         assertEquals(4000L, cell.estimate!!.amountMinor)
-        assertTrue(cell.estimate!!.basis.usesConversion)
+        assertTrue(cell.estimate.basis.usesConversion)
         assertEquals(now, cell.oldestFetchedAt)
     }
 
@@ -90,8 +90,8 @@ class ScopeConverterTest {
         val cell = ScopeConverter(CurrencyScope.Native(usd), exploding, now)
             .cell(listOf(amount(700, usd, 2), amount(300, usd, 1)))
         assertEquals(1000L, cell.estimate!!.amountMinor)
-        assertFalse(cell.estimate!!.basis.usesConversion)
-        assertFalse(cell.estimate!!.basis.hasOutdatedRate)
+        assertFalse(cell.estimate.basis.usesConversion)
+        assertFalse(cell.estimate.basis.hasOutdatedRate)
         assertEquals(3, cell.operationCount)
         assertTrue(cell.excluded.isEmpty())
         assertNull(cell.oldestFetchedAt)

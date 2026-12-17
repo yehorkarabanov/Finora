@@ -204,7 +204,7 @@ class ReportBuilderTest {
         val report = report(current = listOf(row(3, 150)), previous = emptyList())
         val line = report.lines.single()
         assertNull(line.delta!!.percentTimesTen)
-        assertEquals(150L, line.delta!!.amount.amountMinor)
+        assertEquals(150L, line.delta.amount.amountMinor)
         assertEquals(0L, report.previousTotal!!.estimate!!.amountMinor)
     }
 
@@ -215,7 +215,7 @@ class ReportBuilderTest {
         assertNull(gone.row.cell.estimate)
         assertEquals(80L, gone.previous!!.estimate!!.amountMinor)
         assertEquals(-80L, gone.delta!!.amount.amountMinor)
-        assertEquals(-1000, gone.delta!!.percentTimesTen)
+        assertEquals(-1000, gone.delta.percentTimesTen)
     }
 
     @Test

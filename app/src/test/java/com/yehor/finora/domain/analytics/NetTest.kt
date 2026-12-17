@@ -95,7 +95,7 @@ class NetTest {
         val zero = Cell.NONE.orZero(pln)
         assertNotNull(zero.estimate)
         assertEquals(0L, zero.estimate!!.amountMinor)
-        assertFalse(zero.estimate!!.basis.usesConversion)
+        assertFalse(zero.estimate.basis.usesConversion)
     }
 
     @Test

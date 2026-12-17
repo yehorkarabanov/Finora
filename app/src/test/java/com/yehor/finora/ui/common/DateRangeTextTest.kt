@@ -53,7 +53,7 @@ class DateRangeTextTest {
     @Test
     fun `range wraps only after the dash`() {
         val label =
-            compactRangeLabel(LocalDate.of(2025, 10, 13), LocalDate.of(2026, 11, 5), Locale("ru"))
+            compactRangeLabel(LocalDate.of(2025, 10, 13), LocalDate.of(2026, 11, 5), Locale.forLanguageTag("ru"))
         assertEquals(1, label.count { it == ' ' })
         assertEquals(' ', label[label.indexOf('–') + 1])
     }
