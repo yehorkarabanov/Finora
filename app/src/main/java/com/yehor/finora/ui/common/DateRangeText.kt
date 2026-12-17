@@ -4,6 +4,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.util.Locale
 
 private const val NBSP = ' '
@@ -16,6 +17,16 @@ fun String.unbreakable(): String = replace(' ', NBSP)
  * "13 окт. 2025 г. –" / "5 нояб. 2025 г.".
  */
 fun dateRange(from: String, to: String): String = "${from.unbreakable()}$NBSP– ${to.unbreakable()}"
+
+/**
+ * Full localized range in the medium date style: "14 дек. 2026 г." for one day,
+ * "13 окт. 2025 г. – 5 нояб. 2026 г." otherwise. Never a hardcoded word like "to" between the dates.
+ */
+fun mediumRangeLabel(from: LocalDate, to: LocalDate, locale: Locale = Locale.getDefault()): String {
+    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
+    return if (from == to) from.format(formatter).unbreakable()
+    else dateRange(from.format(formatter), to.format(formatter))
+}
 
 /** The Material date picker worked in UTC-midnight millis; the account opening date still stores that form. */
 internal fun utcMillis(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
