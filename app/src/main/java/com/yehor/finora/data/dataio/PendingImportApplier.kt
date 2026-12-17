@@ -18,6 +18,9 @@ object PendingImportApplier {
     const val MARKER_TMP_FILE_NAME = "finora-pending-import.json.tmp"
     const val OUTCOME_FILE_NAME = "finora-import-outcome.json"
 
+    /** Written by "Delete all data"; its presence alone means "start from an empty database". */
+    const val WIPE_MARKER_FILE_NAME = "finora-pending-wipe"
+
     private val json = Json { ignoreUnknownKeys = true }
 
     fun run(databasesDir: File, cacheDir: File? = null) {
@@ -41,6 +44,18 @@ object PendingImportApplier {
         val markerFile = File(databasesDir, MARKER_FILE_NAME)
         val markerTmpFile = File(databasesDir, MARKER_TMP_FILE_NAME)
         val outcomeFile = File(databasesDir, OUTCOME_FILE_NAME)
+
+        // A pending wipe wins over a pending import: the user asked for it last (an import restarts
+        // at once, so both can only coexist after a crash). Every step is idempotent; the marker
+        // goes last, so a crash part-way repeats the wipe on the next start.
+        val wipeMarker = File(databasesDir, WIPE_MARKER_FILE_NAME)
+        if (wipeMarker.exists()) {
+            listOf(liveFile, liveWal, liveShm, File(databasesDir, "$LIVE_DB_NAME-journal"),
+                stagingFile, stagingWal, stagingShm, markerFile, markerTmpFile).forEach { it.delete() }
+            writeOutcome(outcomeFile, ImportOutcome(format = 1, success = true, reason = ImportOutcome.REASON_WIPED))
+            wipeMarker.delete()
+            return
+        }
 
         // Delete any leftover temp marker file
         if (markerTmpFile.exists()) {

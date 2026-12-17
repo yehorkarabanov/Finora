@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -59,6 +60,7 @@ internal fun DataContent(
     onBackup: () -> Unit,
     onRestore: () -> Unit,
     onOpenCsvExport: () -> Unit,
+    onDeleteAll: () -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -140,6 +142,19 @@ internal fun DataContent(
                     )
                 }
             }
+
+            DataSection(R.string.data_wipe_title) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    DataActionRow(
+                        icon = AppIcons.Delete,
+                        title = stringResource(R.string.data_wipe_button),
+                        subtitle = stringResource(R.string.data_wipe_subtitle),
+                        tint = MaterialTheme.colorScheme.error,
+                        enabled = !state.isBusy,
+                        onClick = onDeleteAll,
+                    )
+                }
+            }
         }
     }
 }
@@ -153,11 +168,19 @@ private fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun DataActionRow(icon: ImageVector, title: String, enabled: Boolean, onClick: () -> Unit) {
+private fun DataActionRow(
+    icon: ImageVector,
+    title: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    /** `error` for the destructive row; `primary` otherwise. */
+    tint: Color = MaterialTheme.colorScheme.primary,
+) {
     ListRow(
-        icon = { RoundIcon(icon, MaterialTheme.colorScheme.primary) },
+        icon = { RoundIcon(icon, tint) },
         title = title,
-        subtitle = null,
+        subtitle = subtitle,
         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
         modifier = Modifier
             .heightIn(min = 64.dp)
@@ -243,6 +266,7 @@ private fun DataPreviewBody(dark: Boolean) {
             onBackup = {},
             onRestore = {},
             onOpenCsvExport = {},
+            onDeleteAll = {},
         )
     }
 }

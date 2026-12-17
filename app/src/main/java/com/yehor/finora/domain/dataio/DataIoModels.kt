@@ -72,7 +72,12 @@ data class ImportOutcome(
     val success: Boolean,
     val reason: String? = null,
     val summary: DataSummary? = null,
-)
+) {
+    companion object {
+        /** "Delete all data" ran: the app started from an empty database. */
+        const val REASON_WIPED = "WIPED"
+    }
+}
 
 object KnownSchemas {
     val identityHashes: Map<Int, String> = mapOf(

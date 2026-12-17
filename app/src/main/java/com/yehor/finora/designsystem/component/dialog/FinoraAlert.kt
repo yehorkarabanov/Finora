@@ -40,9 +40,11 @@ fun FinoraAlert(
     destructive: Boolean = false,
     icon: ImageVector? = null,
     body: (@Composable () -> Unit)? = null,
+    /** False keeps the confirm action visible but inert (e.g. while a "wait before deleting" timer runs). */
+    confirmEnabled: Boolean = true,
 ) {
     FinoraDialogFrame(onDismiss = onDismiss, modifier = modifier) {
-        FinoraAlertContent(title, onConfirm, onDismiss, confirmLabel, Modifier, text, dismissLabel, destructive, icon, body)
+        FinoraAlertContent(title, onConfirm, onDismiss, confirmLabel, Modifier, text, dismissLabel, destructive, icon, body, confirmEnabled)
     }
 }
 
@@ -59,6 +61,8 @@ internal fun FinoraAlertContent(
     destructive: Boolean = false,
     icon: ImageVector? = null,
     body: (@Composable () -> Unit)? = null,
+    /** False keeps the confirm action visible but inert (e.g. while a "wait before deleting" timer runs). */
+    confirmEnabled: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
@@ -88,7 +92,7 @@ internal fun FinoraAlertContent(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (dismissLabel != null) TextAction(dismissLabel, onDismiss)
-            TextAction(confirmLabel, onConfirm, destructive = destructive)
+            TextAction(confirmLabel, onConfirm, destructive = destructive, enabled = confirmEnabled)
         }
     }
 }
