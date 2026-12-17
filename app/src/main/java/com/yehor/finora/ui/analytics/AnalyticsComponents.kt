@@ -58,11 +58,11 @@ import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.compactRangeLabel
 import com.yehor.finora.ui.common.dateRange
+import com.yehor.finora.ui.common.mediumRangeLabel
 import com.yehor.finora.ui.common.unbreakable
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 // ---- Text helpers ----
 
@@ -102,15 +102,7 @@ fun deltaText(delta: Delta?): String {
 }
 
 @Composable
-fun rangeLabel(period: ResolvedPeriod): String {
-    val formatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-    val from = period.fromDate.format(formatter)
-    return if (period.fromDate == period.toDateInclusive) {
-        from.unbreakable()
-    } else {
-        dateRange(from, period.toDateInclusive.format(formatter))
-    }
-}
+fun rangeLabel(period: ResolvedPeriod): String = mediumRangeLabel(period.fromDate, period.toDateInclusive)
 
 /** Short human label: "Today", "3 – 9 Nov", "November 2026", "2026", or a custom range. */
 @Composable

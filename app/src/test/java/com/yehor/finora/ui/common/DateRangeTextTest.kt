@@ -51,6 +51,22 @@ class DateRangeTextTest {
     }
 
     @Test
+    fun `medium range label is localized and has no hardcoded word`() {
+        val ru = Locale.forLanguageTag("ru")
+        val day = LocalDate.of(2026, 12, 14)
+        val single = mediumRangeLabel(day, day, ru)
+        assertEquals(single, single.trim())
+        assertEquals(false, single.contains('–'))
+        assertEquals(false, single.contains(' '))
+
+        val range = mediumRangeLabel(LocalDate.of(2025, 10, 13), day, ru)
+        assertEquals(false, range.contains(" to "))
+        assertEquals(1, range.count { it == ' ' })
+        assertEquals(' ', range[range.indexOf('–') + 1])
+        assertEquals(true, range.startsWith(mediumRangeLabel(LocalDate.of(2025, 10, 13), LocalDate.of(2025, 10, 13), ru)))
+    }
+
+    @Test
     fun `range wraps only after the dash`() {
         val label =
             compactRangeLabel(LocalDate.of(2025, 10, 13), LocalDate.of(2026, 11, 5), Locale.forLanguageTag("ru"))

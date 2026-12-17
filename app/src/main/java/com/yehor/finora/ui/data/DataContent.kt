@@ -47,8 +47,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
 import java.time.Instant
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
+import com.yehor.finora.ui.common.mediumRangeLabel
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
@@ -193,10 +192,9 @@ private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
                     SummaryRow(stringResource(R.string.data_schedules), summary.schedules.toString())
 
                     val periodText = if (summary.firstOperationAt != null && summary.lastOperationAt != null) {
-                        val fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                         val first = Instant.ofEpochMilli(summary.firstOperationAt).atZone(ZoneId.systemDefault()).toLocalDate()
                         val last = Instant.ofEpochMilli(summary.lastOperationAt).atZone(ZoneId.systemDefault()).toLocalDate()
-                        "${first.format(fmt)} to ${last.format(fmt)}"
+                        mediumRangeLabel(first, last)
                     } else {
                         stringResource(R.string.data_period_empty)
                     }
