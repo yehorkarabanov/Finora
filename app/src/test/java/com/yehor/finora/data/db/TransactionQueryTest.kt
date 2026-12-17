@@ -41,11 +41,11 @@ class TransactionQueryTest {
     fun tagFilterAnyVersusAll() {
         val anyFilter = TransactionFilter(tagIds = setOf(1, 2), tagMode = TagMatchMode.ANY)
         val anyQuery = TransactionQuery.build(anyFilter, TransactionSort.DATE_DESC, emptySet())
-        assertTrue(anyQuery.sql.contains("EXISTS (SELECT 1 FROM operation_tag"))
+        assertTrue(anyQuery.sql.contains("o.id IN (SELECT t.operation_id FROM operation_tag t WHERE t.tag_id IN (?,?))"))
 
         val allFilter = TransactionFilter(tagIds = setOf(1, 2), tagMode = TagMatchMode.ALL)
         val allQuery = TransactionQuery.build(allFilter, TransactionSort.DATE_DESC, emptySet())
-        assertTrue(allQuery.sql.contains("COUNT(DISTINCT t.tag_id)"))
+        assertTrue(allQuery.sql.contains("GROUP BY t.operation_id HAVING COUNT(DISTINCT t.tag_id) = ?)"))
     }
 
     @Test
