@@ -24,33 +24,7 @@ Baseline to beat (`c5-cache` = `a98ab75`, release, seed DB hash `80EA0FC6F1`, me
 
 Run the old and new APK in both orders: on this emulator, whichever APK runs second gets slower.
 
-### 2. Query shape: account and tag filters
-
-`TransactionQuery.buildWhereClauses` writes the account and tag filters as correlated subqueries,
-so SQLite walks every operation by date and probes per row. On a 10-year seed (v4): page count
-with an account filter 5.9 ms, summary 8.3 ms, 2-tag ALL 7.2 ms. Rewrite as:
-
-```sql
-o.id IN (SELECT operation_id FROM ledger_entry WHERE account_id IN (...))
-o.id IN (SELECT operation_id FROM operation_tag WHERE tag_id IN (...))
-o.id IN (SELECT operation_id FROM operation_tag WHERE tag_id IN (...)
-         GROUP BY operation_id HAVING COUNT(DISTINCT tag_id) = ?)   -- ALL
-```
-
-Risk: a broad filter with the default date sort may get an extra sort and a slower page 1 (the app
-has no `ANALYZE` stats). Measure before and after with `perf/IndexAuditTest` on both seeds:
-
-```powershell
-.\gradlew.bat :app:installDebug :app:installDebugAndroidTest
-adb push scripts/seed-db/out/Finora-backup-large.db /data/local/tmp/a-3y.db
-adb shell "run-as com.yehor.finora sh -c 'mkdir -p files/audit && cp /data/local/tmp/a-3y.db files/audit/'"
-adb shell am instrument -w -e indexAudit 1 -e label now -e class com.yehor.finora.perf.IndexAuditTest com.yehor.finora.test/androidx.test.runner.AndroidJUnitRunner
-adb exec-out run-as com.yehor.finora cat files/audit/report-now.txt
-```
-
-10-year seed: `node scripts/seed-db/generate-seed-db.mjs scripts/seed-db/out/Finora-backup-10y.db 10`.
-
-### 3. Not measured or not checked yet
+### 2. Not measured or not checked yet
 
 - Re-tap time on a tab already in its default state (expected ~0).
 - An atrace of a warm Dashboard <-> Transactions switch.
@@ -77,6 +51,12 @@ Measured on the 10-year seed. All of these run off the main thread on Room's exe
 
 ## Keep (rules from the finished work)
 
+- Tag filters use `o.id IN (SELECT operation_id FROM operation_tag ...)` (ALL: `GROUP BY ...
+  HAVING COUNT(DISTINCT tag_id) = ?`): roughly 10-30x faster page count and pages on both seeds. The
+  account filter stays a correlated `EXISTS`: as `IN` it was up to 35x slower on page 1 (0.16 ->
+  5.8 ms), because one account matches most operations and the id set is built before the
+  date-ordered walk can stop. Re-audit with `perf/IndexAuditTest` (recipe below) before changing
+  either.
 - Keep the tab cross-fade, the WaveChart "today" pulse and all chart gestures.
 - Do not keep every tab composed (rejected "variant B"). `NavDisplay` composes only the top scene.
 - Repository reference flows use `distinctUntilChanged().shareIn(@ApplicationScope,
@@ -91,3 +71,15 @@ Measured on the 10-year seed. All of these run off the main thread on Room's exe
   the ViewModel's life once Transactions has been visited.
 - `ledger_entry` indexes (v4) are written by hand in `MIGRATION_3_4`: Room's auto-migration would
   copy the whole table for an index change.
+
+## Index audit recipe
+
+```powershell
+.\gradlew.bat :app:installDebug :app:installDebugAndroidTest
+adb push scripts/seed-db/out/Finora-backup-large.db /data/local/tmp/a-3y.db
+adb shell "run-as com.yehor.finora sh -c 'mkdir -p files/audit && cp /data/local/tmp/a-3y.db files/audit/'"
+adb shell am instrument -w -e indexAudit 1 -e label now -e class com.yehor.finora.perf.IndexAuditTest com.yehor.finora.test/androidx.test.runner.AndroidJUnitRunner
+adb exec-out run-as com.yehor.finora cat files/audit/report-now.txt
+```
+
+10-year seed: `node scripts/seed-db/generate-seed-db.mjs scripts/seed-db/out/Finora-backup-10y.db 10`.

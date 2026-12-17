@@ -191,6 +191,9 @@ object TransactionQuery {
 
         if (filter.accountIds.isNotEmpty()) {
             val placeholders = filter.accountIds.joinToString(",") { "?" }
+            // Stays correlated: an account matches a large share of operations, and IN (SELECT ...) then
+            // builds the whole id set before the date-ordered walk can stop at the first page
+            // (page 1 on the 10-year seed: 0.16 ms -> 5.8 ms). Tags are selective, so they use IN below.
             clauses += "EXISTS (SELECT 1 FROM ledger_entry e WHERE e.operation_id = o.id AND e.account_id IN ($placeholders))"
             args.addAll(filter.accountIds)
         }
@@ -199,12 +202,13 @@ object TransactionQuery {
             when (filter.tagMode) {
                 TagMatchMode.ANY -> {
                     val placeholders = filter.tagIds.joinToString(",") { "?" }
-                    clauses += "EXISTS (SELECT 1 FROM operation_tag t WHERE t.operation_id = o.id AND t.tag_id IN ($placeholders))"
+                    clauses += "o.id IN (SELECT t.operation_id FROM operation_tag t WHERE t.tag_id IN ($placeholders))"
                     args.addAll(filter.tagIds)
                 }
                 TagMatchMode.ALL -> {
                     val placeholders = filter.tagIds.joinToString(",") { "?" }
-                    clauses += "(SELECT COUNT(DISTINCT t.tag_id) FROM operation_tag t WHERE t.operation_id = o.id AND t.tag_id IN ($placeholders)) = ?"
+                    clauses += "o.id IN (SELECT t.operation_id FROM operation_tag t WHERE t.tag_id IN ($placeholders) " +
+                        "GROUP BY t.operation_id HAVING COUNT(DISTINCT t.tag_id) = ?)"
                     args.addAll(filter.tagIds)
                     args.add(filter.tagIds.size)
                 }

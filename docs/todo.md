@@ -8,7 +8,6 @@ add backup to google drive
 performance leftovers: @docs/performance/overview.md
 
 1. baseline profile (cold start, first visits)
-2. account/tag filters: correlated `EXISTS` -> `IN (SELECT ...)`, measure with `IndexAuditTest`
 
 try https://github.com/emilkowalski/skills
 
