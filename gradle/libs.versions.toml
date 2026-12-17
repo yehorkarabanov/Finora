@@ -1,6 +1,8 @@
 [versions]
 agp = "9.5.3"
-kotlin = "2.5.0"
+# Held below 2.5: GitHub code scanning (CodeQL 2.27.7, Dec 2026) only extracts Kotlin < 2.4.30, so
+# the Analyze (java-kotlin) check fails on 2.5. Move to 2.5 once a CodeQL release supports it.
+kotlin = "2.4.21"
 ksp = "2.3.16"
 hilt = "2.61"
 hiltLifecycleViewModelCompose = "1.4.0"
