@@ -100,6 +100,6 @@ class SelectableRowTest {
     @Test
     fun titleStartsAtTheRowPaddingWhenThereIsNoLeadingSlot() {
         rule.setContent { PreviewTheme(dark = false) { SelectableRow("Food", false, {}) } }
-        rule.onNodeWithText("Food", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(14.dp)
+        rule.onNodeWithText("Food", useUnmergedTree = true).assertLeftPositionInRootIsEqualTo(ListRowInset)
     }
 }
