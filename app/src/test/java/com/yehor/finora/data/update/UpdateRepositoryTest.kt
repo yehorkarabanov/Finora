@@ -35,11 +35,21 @@ class UpdateRepositoryTest {
         }
     }
 
+    private class MemoryPreferences(var value: Boolean = true) : UpdateCheckPreferences {
+        override fun isEnabled() = value
+        override fun setEnabled(enabled: Boolean) {
+            value = enabled
+        }
+    }
+
     private var clock = 10 * DAY
     private val client = FakeClient()
 
-    private fun repo(store: MemoryStore = MemoryStore(), current: String = "1.3.0") =
-        UpdateRepository(client, store, current) { clock }
+    private fun repo(
+        store: MemoryStore = MemoryStore(),
+        current: String = "1.3.0",
+        preferences: MemoryPreferences = MemoryPreferences(),
+    ) = UpdateRepository(client, store, preferences, current) { clock }
 
     @Test
     fun `first launch checks and caches the answer`() = runTest {
@@ -69,6 +79,37 @@ class UpdateRepositoryTest {
         repo.start(this)
         advanceUntilIdle()
         assertEquals(1, client.calls)
+    }
+
+    @Test
+    fun `disabled automatic checks stay off on launch but manual checks still work`() = runTest {
+        val preferences = MemoryPreferences(value = false)
+        val repo = repo(preferences = preferences)
+        repo.start(this)
+        advanceUntilIdle()
+        assertEquals(0, client.calls)
+
+        repo.checkNow()
+        assertEquals(1, client.calls)
+        assertTrue(repo.status.value.manualCheckRequested)
+
+        repo.setAutomaticChecksEnabled(true)
+        advanceUntilIdle()
+        assertTrue(preferences.value)
+        assertEquals(1, client.calls)
+    }
+
+    @Test
+    fun `disabled automatic checks persist across repository instances`() = runTest {
+        val preferences = MemoryPreferences()
+        repo(preferences = preferences).setAutomaticChecksEnabled(false)
+
+        val relaunched = repo(preferences = preferences)
+        relaunched.start(this)
+        advanceUntilIdle()
+
+        assertFalse(relaunched.automaticChecksEnabled.value)
+        assertEquals(0, client.calls)
     }
 
     @Test

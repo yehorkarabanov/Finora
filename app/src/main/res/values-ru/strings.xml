@@ -57,6 +57,8 @@
     <string name="settings_update_title">Доступно обновление</string>
     <string name="settings_update_subtitle">Finora %1$s · открыть страницу релиза</string>
     <string name="settings_update_action">Открыть страницу релиза</string>
+    <string name="settings_update_auto_check">Автоматически проверять обновления</string>
+    <string name="settings_update_auto_check_help">Проверять раз в день и показывать напоминания. Ручная проверка останется доступна.</string>
     <string name="settings_feedback_title">Обратная связь</string>
     <string name="settings_feedback_subtitle">Сообщить об ошибке или предложить идею</string>
     <string name="settings_feedback_action">Выбрать тип обращения</string>

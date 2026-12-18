@@ -24,6 +24,8 @@ data class UpdateStatus(
     val checking: Boolean = false,
     /** The last check failed; [latest] may still hold an older answer. */
     val lastCheckFailed: Boolean = false,
+    /** True after the user explicitly checks, so disabling automatic reminders doesn't hide that result. */
+    val manualCheckRequested: Boolean = false,
 ) {
     /** A dev or otherwise untagged build: it is never "out of date". */
     val isReleaseBuild: Boolean get() = AppVersion.parse(current) != null
@@ -34,6 +36,11 @@ data class UpdateStatus(
 interface UpdateCacheStore {
     fun read(): Pair<AppVersion?, Long?>
     fun write(latest: AppVersion, checkedAt: Long)
+}
+
+interface UpdateCheckPreferences {
+    fun isEnabled(): Boolean
+    fun setEnabled(enabled: Boolean)
 }
 
 private class PrefsUpdateCacheStore(context: Context) : UpdateCacheStore {
@@ -56,23 +63,46 @@ private class PrefsUpdateCacheStore(context: Context) : UpdateCacheStore {
     }
 }
 
+private class PrefsUpdateCheckPreferences(context: Context) : UpdateCheckPreferences {
+    private val prefs = context.getSharedPreferences("update_check", Context.MODE_PRIVATE)
+
+    override fun isEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, true)
+
+    override fun setEnabled(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_ENABLED, enabled) }
+    }
+
+    private companion object {
+        const val KEY_ENABLED = "automatic_checks_enabled"
+    }
+}
+
 /**
- * Checks GitHub for a newer release: once a day on launch (release builds only), and whenever the
- * user taps the version row. Failures are silent apart from [UpdateStatus.lastCheckFailed].
+ * Checks GitHub for a newer release once a day on launch (release builds only) when enabled, and
+ * whenever the user taps the version row. Failures are silent apart from [UpdateStatus.lastCheckFailed].
  */
 @Singleton
 class UpdateRepository internal constructor(
     private val client: GitHubReleaseClient,
     private val store: UpdateCacheStore,
+    private val preferences: UpdateCheckPreferences,
     currentVersion: String,
     private val now: () -> Long,
 ) {
     @Inject
     constructor(client: GitHubReleaseClient, @ApplicationContext context: Context) :
-        this(client, PrefsUpdateCacheStore(context), BuildConfig.VERSION_NAME, System::currentTimeMillis)
+        this(
+            client,
+            PrefsUpdateCacheStore(context),
+            PrefsUpdateCheckPreferences(context),
+            BuildConfig.VERSION_NAME,
+            System::currentTimeMillis,
+        )
 
     private val mutex = Mutex()
     private val _status: MutableStateFlow<UpdateStatus>
+    private val _automaticChecksEnabled = MutableStateFlow(preferences.isEnabled())
+    private var applicationScope: CoroutineScope? = null
     private var checkedAt: Long?
 
     init {
@@ -82,15 +112,31 @@ class UpdateRepository internal constructor(
     }
 
     val status: StateFlow<UpdateStatus> = _status.asStateFlow()
+    val automaticChecksEnabled: StateFlow<Boolean> = _automaticChecksEnabled.asStateFlow()
 
     /** Launch hook: checks if the cached answer is older than [MAX_AGE_MS] (or there is none). */
     fun start(scope: CoroutineScope) {
-        if (!_status.value.isReleaseBuild) return
+        applicationScope = scope
+        if (!_automaticChecksEnabled.value || !_status.value.isReleaseBuild) return
         scope.launch { check(force = false) }
     }
 
     /** Ignores the cache. */
-    suspend fun checkNow() = check(force = true)
+    suspend fun checkNow() {
+        _status.update { it.copy(manualCheckRequested = true) }
+        check(force = true)
+    }
+
+    fun setAutomaticChecksEnabled(enabled: Boolean) {
+        if (_automaticChecksEnabled.value == enabled) return
+        preferences.setEnabled(enabled)
+        _automaticChecksEnabled.value = enabled
+        if (!enabled) {
+            _status.update { it.copy(manualCheckRequested = false) }
+        } else if (_status.value.isReleaseBuild) {
+            applicationScope?.launch { check(force = false) }
+        }
+    }
 
     private suspend fun check(force: Boolean) {
         if (!mutex.tryLock()) return // a check is already running; its result covers this one
