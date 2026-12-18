@@ -16,7 +16,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -59,6 +58,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.GrainBrush
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.drawGrain
@@ -345,7 +347,7 @@ fun WaveChart(
                         val y = markerY()
                         val c = colorAt(y, splitY, lineColor, below)
                         drawLine(
-                            scheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            scheme.onSurfaceVariant.copy(alpha = FinoraAlpha.MUTED),
                             Offset(x, padTop),
                             Offset(x, h),
                             strokeWidth = 1.dp.toPx(),
@@ -360,7 +362,7 @@ fun WaveChart(
         }
         val sel = selectedIndex
         if (showSelection && w > 0f) {
-            val shape = RoundedCornerShape(12.dp)
+            val shape = FinoraShape.md
             Text(
                 label(sel),
                 style = MaterialTheme.typography.labelLarge.copy(fontFamily = SpaceGrotesk, fontFeatureSettings = "tnum"),
@@ -377,7 +379,7 @@ fun WaveChart(
                     }
                     .background(scheme.surfaceContainerHighest, shape)
                     .border(hairline(finance.isDark), shape)
-                    .padding(horizontal = 10.dp, vertical = 4.dp),
+                    .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
             )
         }
     }

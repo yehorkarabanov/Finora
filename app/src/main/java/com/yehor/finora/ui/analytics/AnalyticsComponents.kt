@@ -45,6 +45,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Cell
@@ -147,7 +148,7 @@ fun CellAmount(
                 contentDescription = stringResource(R.string.analytics_partial_warning),
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier
-                    .padding(start = 4.dp)
+                    .padding(start = FinoraSpacing.xs)
                     .size(16.dp),
             )
         }
@@ -209,7 +210,7 @@ fun PeriodSelector(
                         role = Role.Button,
                         onClickLabel = stringResource(R.string.period_sheet_title)
                     ) { showSheet = true }
-                    .padding(start = if (arrows) 0.dp else 16.dp, end = if (arrows) 0.dp else 8.dp),
+                    .padding(start = if (arrows) 0.dp else FinoraSpacing.lg, end = if (arrows) 0.dp else FinoraSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center,
             ) {
@@ -237,7 +238,7 @@ fun PeriodSelector(
     if (showSheet) {
         FinoraSheet(onDismiss = { showSheet = false }) {
             SheetHeader(stringResource(R.string.period_sheet_title))
-            Column(Modifier.padding(bottom = 8.dp)) {
+            Column(Modifier.padding(bottom = FinoraSpacing.sm)) {
                 PeriodKind.entries.forEach { kind ->
                     val selected = state.kind == kind
                     SelectableRow(
@@ -298,7 +299,7 @@ private fun PeriodKind.sheetLabelRes(): Int = when (this) {
  */
 @Composable
 fun ConversionNote(info: ConversionInfo, scope: CurrencyScope, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         when (scope) {
             is CurrencyScope.Native ->
                 Text(

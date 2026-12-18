@@ -13,7 +13,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -21,6 +20,8 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.ui.common.ColorPalette
@@ -47,7 +48,7 @@ internal fun LazyListScope.accountItems(rows: List<AccountPeriodView>, actions: 
         item(key = "accounts_archived") {
             Column {
                 SectionHeader(stringResource(R.string.accounts_archived_section, archived.size))
-                AccountPeriodCard(archived, onOpen = actions.onOpenAccountAnalytics, Modifier.alpha(0.6f))
+                AccountPeriodCard(archived, onOpen = actions.onOpenAccountAnalytics, Modifier.alpha(FinoraAlpha.MUTED))
             }
         }
     }
@@ -86,7 +87,7 @@ internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) ->
                             AppIcons.Next,
                             contentDescription = null,
                             tint = scheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp),
+                            modifier = Modifier.padding(start = FinoraSpacing.xs),
                         )
                     }
                 },

@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +56,9 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
@@ -122,10 +124,10 @@ internal fun TagRankingSection(
     Column(modifier.fillMaxWidth()) {
         Row(Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier
                 .weight(1f)
-                .padding(end = 8.dp)) {
+                .padding(end = FinoraSpacing.sm)) {
                 val style = MaterialTheme.typography.titleMedium.copy(
                     fontFamily = SpaceGrotesk,
                     fontWeight = FontWeight.Bold
@@ -166,13 +168,13 @@ internal fun TagRankingSection(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 24.dp),
+                    .padding(vertical = FinoraSpacing.xxl),
             )
             return@Column
         }
         GroupedCard(Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)) {
+            .padding(top = FinoraSpacing.md)) {
             rows.forEach { row ->
                 val id = row.tag.id
                 TagRankItem(
@@ -187,9 +189,9 @@ internal fun TagRankingSection(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
+                    .padding(top = FinoraSpacing.md),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 val interaction = remember { MutableInteractionSource() }
                 Box(
@@ -202,7 +204,7 @@ internal fun TagRankingSection(
                             indication = LocalIndication.current,
                             role = Role.Button
                         ) { picked = longArrayOf() }
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = FinoraSpacing.lg),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
@@ -228,7 +230,7 @@ internal fun TagRankingSection(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
+                    .padding(top = FinoraSpacing.md),
             )
         }
     }
@@ -252,7 +254,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
         Modifier
             .fillMaxWidth()
             .pressScale(interaction, PressScale.ROW)
-            .background(if (selected) scheme.primary.copy(alpha = 0.08f) else Color.Transparent)
+            .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SUBTLE) else Color.Transparent)
             .combinedClickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -261,16 +263,16 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                 onLongClickLabel = stringResource(R.string.stats_tags_pick),
             )
             .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         Box(
             Modifier
                 .size(38.dp)
                 .background(
-                    if (selected) scheme.primary.copy(alpha = 0.16f) else scheme.surfaceContainerHighest,
-                    RoundedCornerShape(12.dp)
+                    if (selected) scheme.primary.copy(alpha = FinoraAlpha.TINT) else scheme.surfaceContainerHighest,
+                    FinoraShape.md
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -295,13 +297,13 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f)
-                        .padding(end = 8.dp),
+                        .padding(end = FinoraSpacing.sm),
                 )
                 CellAmount(row.cell, color = scheme.onSurface)
             }
             Box(
                 Modifier
-                    .padding(top = 6.dp)
+                    .padding(top = FinoraSpacing.sm)
                     .fillMaxWidth()
                     .height(4.dp)
                     .clip(PillShape)
@@ -321,7 +323,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                 pluralStringResource(R.plurals.analytics_operations, row.cell.operationCount, row.cell.operationCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = FinoraSpacing.xs),
             )
         }
     }

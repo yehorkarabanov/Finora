@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -61,6 +62,7 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
@@ -150,7 +152,7 @@ fun CategoriesScreen(
                         id?.let { viewModel.onTarget(ReassignTarget.To(it)) }
                         pickOther = false
                     },
-                    modifier = Modifier.padding(bottom = 16.dp),
+                    modifier = Modifier.padding(bottom = FinoraSpacing.lg),
                 )
             }
         }
@@ -205,8 +207,8 @@ internal fun CategoriesContent(
                 .fillMaxSize()
                 .padding(padding),
             state = listState,
-            contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             item(key = "tabs") {
                 SegmentedPill(
@@ -398,9 +400,9 @@ private fun CategoryReorderRow(
             .padding(start = (level * LEVEL_INDENT).dp)
             .heightIn(min = 64.dp)
             .fillMaxWidth()
-            .padding(start = 14.dp, end = 4.dp),
+            .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(level))
         Text(
@@ -485,12 +487,12 @@ internal fun DeleteDialogBody(
 ) {
     val impact = state.impact
     val selected = DeleteDialogLogic.selectedOption(state)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = 44)
             Text(state.categoryName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
             if (DeleteDialogLogic.nothingToMove(impact)) {
                 ImpactLine(AppIcons.Success, stringResource(R.string.category_delete_nothing))
             }
@@ -552,7 +554,7 @@ internal fun DeleteDialogBody(
                     }
                 }
                 options.forEachIndexed { index, option ->
-                    if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                    if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                     option()
                 }
             }
@@ -574,13 +576,13 @@ internal fun DeleteDialogBody(
 
 @Composable
 private fun ImpactLine(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         Icon(
             icon,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .padding(top = 2.dp)
+                .offset(y = 2.dp)
                 .size(IconSize.Small),
         )
         Text(text, style = MaterialTheme.typography.bodyMedium)

@@ -33,6 +33,7 @@ import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionItem
@@ -99,9 +100,9 @@ fun TransactionRow(
                 onClick = onClick
             )
             .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 14.dp, vertical = 11.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         val category = item.category
         when {
@@ -129,7 +130,7 @@ fun TransactionRow(
                         AppIcons.Recurring,
                         contentDescription = stringResource(R.string.recurring_marker),
                         modifier = Modifier
-                            .padding(start = 6.dp)
+                            .padding(start = FinoraSpacing.xs)
                             .size(16.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -146,9 +147,9 @@ fun TransactionRow(
             }
             if (item.tags.isNotEmpty()) {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
+                    verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
+                    modifier = Modifier.padding(top = FinoraSpacing.xs),
                 ) {
                     item.tags.take(2).forEach { tag -> FinoraBadge("#${tag.name}") }
                     if (item.tags.size > 2) FinoraBadge("+${item.tags.size - 2}")

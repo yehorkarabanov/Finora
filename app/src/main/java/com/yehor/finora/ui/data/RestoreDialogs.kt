@@ -47,12 +47,14 @@ import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -78,7 +80,7 @@ private fun RestoreDialog(
     FinoraDialogFrame(
         onDismiss = onDismiss,
         modifier = Modifier
-            .padding(horizontal = FinoraSpacing.screen, vertical = 24.dp)
+            .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xxl)
             .widthIn(max = 420.dp)
             .fillMaxWidth(),
         properties = DialogProperties(
@@ -94,7 +96,7 @@ private fun RestoreDialog(
 @Composable
 private fun DialogHeader(icon: ImageVector, tint: Color, title: String) {
     RoundIcon(icon, tint, size = 44.dp)
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(FinoraSpacing.lg))
     Text(
         title,
         style = MaterialTheme.typography.headlineSmall,
@@ -118,11 +120,11 @@ private fun ColumnScope.RestoreProgressBody(title: String, note: String?, onCanc
     ) {
         CircularProgressIndicator(
             color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = FinoraAlpha.SOFT),
             strokeWidth = 3.dp,
             modifier = Modifier.size(40.dp),
         )
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(FinoraSpacing.xl))
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
@@ -130,7 +132,7 @@ private fun ColumnScope.RestoreProgressBody(title: String, note: String?, onCanc
             textAlign = TextAlign.Center,
         )
         if (note != null) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(FinoraSpacing.sm))
             Text(
                 note,
                 style = MaterialTheme.typography.bodyMedium,
@@ -139,7 +141,7 @@ private fun ColumnScope.RestoreProgressBody(title: String, note: String?, onCanc
             )
         }
         if (onCancel != null) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(FinoraSpacing.lg))
             TextAction(stringResource(R.string.action_cancel), onCancel)
         }
     }
@@ -170,15 +172,15 @@ private fun ColumnScope.RestoreRejectedBody(
             .verticalScroll(rememberScrollState()),
     ) {
         DialogHeader(AppIcons.Error, MaterialTheme.colorScheme.error, stringResource(R.string.data_restore_reject_title))
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(FinoraSpacing.sm))
         Text(headline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (problems.isNotEmpty()) {
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(FinoraSpacing.lg))
             GroupedCard(Modifier.fillMaxWidth()) {
                 SelectionContainer {
                     Column(
-                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                        Modifier.padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
+                        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
                     ) {
                         problems.forEach { line ->
                             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
@@ -188,9 +190,9 @@ private fun ColumnScope.RestoreRejectedBody(
             }
         }
     }
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(FinoraSpacing.xxl))
     PrimaryButton(stringResource(R.string.data_restore_reject_choose_another), onChooseAnother)
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(FinoraSpacing.xs))
     DialogTextButton(stringResource(R.string.data_restore_reject_close), onClose)
 }
 
@@ -225,17 +227,17 @@ private fun ColumnScope.RestorePreviewBody(
             .verticalScroll(rememberScrollState()),
     ) {
         DialogHeader(AppIcons.Warning, MaterialTheme.colorScheme.error, stringResource(R.string.data_restore_preview_title))
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(FinoraSpacing.sm))
         Text(
             stringResource(R.string.data_restore_preview_warning),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (upgradedFrom != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(FinoraSpacing.md))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppIcons.Info, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(FinoraSpacing.sm))
                 Text(
                     stringResource(R.string.data_restore_preview_upgrade_note),
                     style = MaterialTheme.typography.bodySmall,
@@ -243,11 +245,11 @@ private fun ColumnScope.RestorePreviewBody(
                 )
             }
         }
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(FinoraSpacing.xl))
         ComparisonTable(current, incoming, upgradedFrom)
     }
 
-    Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.height(FinoraSpacing.xxl))
     if (backedUpFirst) {
         StatusBanner(stringResource(R.string.data_restore_action_backed_up), icon = AppIcons.Success)
     } else {
@@ -270,7 +272,7 @@ private fun ColumnScope.RestorePreviewBody(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(AppIcons.Export, null, modifier = Modifier.size(IconSize.Small), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(FinoraSpacing.sm))
             Text(
                 stringResource(R.string.data_restore_action_backup_first),
                 style = MaterialTheme.typography.labelLarge,
@@ -278,9 +280,9 @@ private fun ColumnScope.RestorePreviewBody(
             )
         }
     }
-    Spacer(Modifier.height(12.dp))
+    Spacer(Modifier.height(FinoraSpacing.md))
     PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, destructive = true)
-    Spacer(Modifier.height(4.dp))
+    Spacer(Modifier.height(FinoraSpacing.xs))
     DialogTextButton(stringResource(R.string.action_cancel), onCancel)
 }
 
@@ -310,7 +312,7 @@ private fun ComparisonTable(current: DataSummary?, incoming: DataSummary, upgrad
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
+                .padding(start = FinoraSpacing.md, end = FinoraSpacing.md, top = FinoraSpacing.md, bottom = FinoraSpacing.sm),
             verticalAlignment = Alignment.Bottom,
         ) {
             Spacer(Modifier.weight(LabelWeight))
@@ -318,7 +320,7 @@ private fun ComparisonTable(current: DataSummary?, incoming: DataSummary, upgrad
             ColumnLabel(stringResource(R.string.data_restore_preview_backup_col), Modifier.weight(ValueWeight))
         }
         rows.forEach { (label, now, backup) ->
-            FinoraDivider(start = 14.dp, end = 14.dp)
+            FinoraDivider(start = ListRowInset, end = ListRowInset)
             ComparisonRow(label, now, backup)
         }
     }
@@ -344,7 +346,7 @@ private fun ComparisonRow(label: String, current: String, incoming: String) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -388,7 +390,7 @@ private fun RestorePreviewSample(dark: Boolean, backedUp: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
             .background(MaterialTheme.colorScheme.background)
-            .padding(20.dp)) {
+            .padding(FinoraSpacing.xl)) {
             DialogSurface {
                 RestorePreviewBody(PreviewCurrent, PreviewIncoming, upgradedFrom = if (backedUp) null else 2, backedUp, {}, {}, {})
             }
@@ -409,7 +411,7 @@ private fun RestoreRejectedSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
             .background(MaterialTheme.colorScheme.background)
-            .padding(20.dp)) {
+            .padding(FinoraSpacing.xl)) {
             DialogSurface {
                 RestoreRejectedBody(
                     "This file is not a Finora backup.",
@@ -435,7 +437,7 @@ private fun RestoreProgressSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
             .background(MaterialTheme.colorScheme.background)
-            .padding(20.dp)) {
+            .padding(FinoraSpacing.xl)) {
             DialogSurface { RestoreProgressBody("Checking structure", null, onCancel = {}) }
         }
     }

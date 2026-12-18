@@ -59,6 +59,7 @@ import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -136,9 +137,9 @@ fun RecurringDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FinoraSpacing.screen, vertical = 8.dp)
+                .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm)
                 .padding(bottom = shellBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }
             RecurringHero(schedule)
@@ -161,9 +162,9 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
+                .padding(FinoraSpacing.xl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         ) {
             RecurringScheduleBadge(schedule, 56)
             Text(schedule.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
@@ -175,8 +176,8 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
             )
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
                 FinoraBadge(ruleText(schedule.rule), icon = AppIcons.Recurring)
                 FinoraBadge(
@@ -206,7 +207,7 @@ private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: Recurring
     val paused = displayState == ScheduleDisplayState.PAUSED
     Row(Modifier
         .fillMaxWidth()
-        .height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        .height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         ActionTile(
             icon = if (paused) AppIcons.Resume else AppIcons.Pause,
             label = stringResource(if (paused) R.string.recurring_action_resume else R.string.recurring_action_pause),
@@ -266,15 +267,15 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
         }
         if (schedule.tags.isNotEmpty()) {
             add {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                     RoundIcon(AppIcons.Tag, MaterialTheme.colorScheme.onSurfaceVariant, size = 44.dp)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                         Text(
                             stringResource(R.string.recurring_label_tags),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                             schedule.tags.forEach { TagChip(it) }
                         }
                     }
@@ -284,8 +285,8 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
     }
     GroupedCard(Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, content ->
-            if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
-            Box(Modifier.padding(14.dp)) { content() }
+            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+            Box(Modifier.padding(FinoraSpacing.lg)) { content() }
         }
     }
 }
@@ -297,7 +298,7 @@ private fun UpcomingCard(
     displayState: ScheduleDisplayState,
 ) {
     GroupedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             SectionHeader(stringResource(R.string.recurring_detail_upcoming), Modifier.semantics { heading() })
             if (displayState == ScheduleDisplayState.PAUSED) {
                 Text(
@@ -319,7 +320,7 @@ private fun UpcomingCard(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp),
+                            .padding(vertical = FinoraSpacing.xs),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
@@ -340,7 +341,7 @@ private fun UpcomingCard(
 @Composable
 private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
     GroupedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             SectionHeader(stringResource(R.string.recurring_detail_history), Modifier.semantics { heading() })
             if (history.rows.isEmpty()) {
                 Text(
@@ -351,7 +352,7 @@ private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit)
             } else {
                 Column {
                     history.rows.forEachIndexed { index, row ->
-                        if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                        if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                         HistoryItem(row, onOpenTransaction)
                     }
                 }
@@ -419,9 +420,9 @@ private fun HistoryLine(onClick: (() -> Unit)? = null, content: @Composable RowS
                 }
             }
             .heightIn(min = 48.dp)
-            .padding(vertical = 8.dp),
+            .padding(vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         content = content,
     )
 }
@@ -457,7 +458,7 @@ private fun IssueBanner(
         icon = AppIcons.Warning,
         action = if (issue == GenerationIssue.BEFORE_OPENING_BALANCE) {
             {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                     PrimaryButton(stringResource(R.string.recurring_issue_move_back), viewModel::onMoveBackRequest)
                     SecondaryButton(stringResource(R.string.recurring_issue_skip), viewModel::onSkipBlocked)
                 }
@@ -488,13 +489,13 @@ private fun DetailDialogs(dialog: DetailDialog?, viewModel: RecurringDetailViewM
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(FinoraSpacing.md))
                 Text(
                     pluralStringResource(R.plurals.recurring_resume_body, info.count, info.count, rangeText(info.first, info.last)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Spacer(Modifier.height(24.dp))
+                Spacer(Modifier.height(FinoraSpacing.xxl))
                 DialogActionsColumn(
                     primaryLabel = stringResource(R.string.recurring_resume_create),
                     onPrimary = { viewModel.onResumeCreate() },
@@ -544,7 +545,7 @@ private fun DialogActionsColumn(
     tertiaryLabel: String,
     onTertiary: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         PrimaryButton(primaryLabel, onPrimary)
         SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
         TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
@@ -557,7 +558,7 @@ private fun DialogActionsColumn(
 private fun RecurringHeroPreviewContent(dark: Boolean) {
     PreviewTheme(dark) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                 RecurringHero(previewSchedule())
                 RecurringHero(previewSchedule(2, "Gym", status = ScheduleStatus.PAUSED))
             }

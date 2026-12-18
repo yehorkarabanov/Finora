@@ -128,10 +128,10 @@ internal fun TransactionsList(
     // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
     val sections = remember(source) { buildSections(source) }
     val reduceMotion = rememberReduceMotion()
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = 4.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance)) {
+    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
         if (state.filter.isActive && state.summary.isNotEmpty()) {
             item(key = "summary", contentType = "summary") {
-                SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.screen, vertical = 8.dp))
+                SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm))
             }
         }
         sections.forEach { section ->
@@ -154,8 +154,8 @@ internal fun TransactionsList(
                     // a paged placeholder that loads gets a new key without being a new row.
                     modifier = listItemMotion(reduceMotion, fadeIn = false)
                         .fillMaxWidth()
-                        .padding(horizontal = FinoraSpacing.screen)
-                        .padding(top = if (i > 0) 2.dp else if (section.group == null) 8.dp else 0.dp),
+                        .padding(horizontal = FinoraSpacing.xl)
+                        .padding(top = if (i > 0) FinoraSpacing.xs else if (section.group == null) FinoraSpacing.sm else 0.dp),
                 ) {
                     TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
                 }
@@ -197,7 +197,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
         Modifier
             .fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
-            .padding(start = 22.dp, end = 22.dp, top = 14.dp, bottom = 8.dp),
+            .padding(start = FinoraSpacing.xxl, end = FinoraSpacing.xxl, top = FinoraSpacing.lg, bottom = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -238,13 +238,13 @@ private fun DayHeader(group: DayGroup, net: Money?) {
 internal fun SummaryCard(state: TransactionsUiState, modifier: Modifier = Modifier) {
     val count = state.summary.sumOf { it.operationCount }
     GroupedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(horizontal = 4.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             Text(
                 pluralStringResource(R.plurals.analytics_operations, count, count),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
-                    .padding(horizontal = 14.dp)
+                    .padding(horizontal = FinoraSpacing.md)
                     .semantics { heading() },
             )
             val multiCurrency = state.summary.size > 1
@@ -261,7 +261,7 @@ internal fun SummaryCard(state: TransactionsUiState, modifier: Modifier = Modifi
                         net = converted.net?.amountMinor,
                     )
                 }
-                Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.padding(horizontal = FinoraSpacing.md), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                     if (display == null) {
                         Text(
                             stringResource(R.string.valuation_unavailable),
@@ -308,13 +308,13 @@ private fun SummaryFigures(label: String?, currency: Currency, income: Long?, ex
         net > 0 -> MaterialTheme.finance.income
         else -> MaterialTheme.finance.expense
     }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         if (label != null) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 14.dp),
+                modifier = Modifier.padding(horizontal = FinoraSpacing.md),
             )
         }
         Row(Modifier.fillMaxWidth()) {
@@ -342,7 +342,7 @@ private const val DASH = "—"
 
 @Composable
 private fun SummaryFigure(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier.padding(horizontal = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             label.uppercase(),
             style = MaterialTheme.typography.labelSmall,

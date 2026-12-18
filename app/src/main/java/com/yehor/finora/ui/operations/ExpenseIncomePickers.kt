@@ -7,8 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionKind
@@ -76,7 +76,7 @@ internal fun ExpenseIncomePickers(
                     actions.onAccountChange(it)
                     pickers.account = false
                 },
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
     }
@@ -93,7 +93,7 @@ internal fun ExpenseIncomePickers(
                     actions.onCategoryChange(it)
                     pickers.category = false
                 },
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
     }

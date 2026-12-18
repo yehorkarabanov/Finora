@@ -48,6 +48,8 @@ import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
@@ -69,7 +71,7 @@ import java.util.Locale
 internal fun HomeTopBar(modifier: Modifier = Modifier) {
     Row(modifier
         .fillMaxWidth()
-        .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.app_name).uppercase(),
             style = MaterialTheme.typography.headlineSmall,
@@ -98,7 +100,7 @@ internal fun HomePeriodControls(
 ) {
     var showRange by rememberSaveable { mutableStateOf(false) }
     var showAccounts by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         SegmentedPill(
             options = listOf(stringResource(R.string.home_days), stringResource(R.string.home_months)),
             selected = period.mode.ordinal,
@@ -108,7 +110,7 @@ internal fun HomePeriodControls(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             HomeChip(homeChipLabel(period), onClick = { showRange = true }, clickLabel = stringResource(R.string.range_title))
@@ -169,7 +171,7 @@ private fun HomeChip(label: String, onClick: () -> Unit, clickLabel: String) {
                 .background(scheme.surfaceContainerHigh, PillShape)
                 .border(hairline(MaterialTheme.finance.isDark), PillShape)
                 .indication(interaction, LocalIndication.current)
-                .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                .padding(start = FinoraSpacing.md, end = FinoraSpacing.sm, top = FinoraSpacing.xs, bottom = FinoraSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = scheme.onSurface, maxLines = 1)
@@ -198,17 +200,17 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                 cellText(net),
                 style = HeroStyle,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
+                modifier = Modifier.padding(top = FinoraSpacing.xs),
             )
         } else {
             val color = if (estimate.amountMinor >= 0) finance.income else finance.negative
-            Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.Bottom) {
                 AmountText(heroNumber(estimate, chart.currencyApprox), style = HeroStyle, color = color)
                 Text(
                     " ${estimate.currency.symbol}",
                     style = HeroStyle.copy(fontSize = HeroStyle.fontSize * 0.6f),
                     color = color,
-                    modifier = Modifier.padding(bottom = 6.dp),
+                    modifier = Modifier.padding(bottom = FinoraSpacing.sm),
                 )
             }
         }
@@ -226,7 +228,7 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
             val inOutInteraction = remember { MutableInteractionSource() }
             Box(
                 Modifier
-                    .padding(top = 2.dp)
+                    .padding(top = FinoraSpacing.xs)
                     .heightIn(min = 48.dp)
                     .clickable(
                         interactionSource = inOutInteraction,
@@ -246,9 +248,9 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                     modifier = Modifier
                         .pressScale(inOutInteraction)
                         .clip(PillShape)
-                        .background(scheme.primary.copy(alpha = 0.10f), PillShape)
+                        .background(scheme.primary.copy(alpha = FinoraAlpha.SOFT), PillShape)
                         .indication(inOutInteraction, LocalIndication.current)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                        .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
                 )
             }
         }

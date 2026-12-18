@@ -23,6 +23,7 @@ import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -78,7 +79,7 @@ fun AccountChecklist(
             control = RowControl.TriState(allState),
             icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 36.dp) },
         )
-        FinoraDivider(start = 16.dp, end = 16.dp)
+        FinoraDivider(start = FinoraSpacing.lg, end = FinoraSpacing.lg)
         accounts.forEach { account ->
             val included = AccountSelection.isIncluded(account.id, AccountSelection.normalize(excluded, universe))
             SelectableRow(
@@ -111,7 +112,7 @@ fun AccountsSheet(
             onChange = onChange,
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 8.dp),
+                .padding(bottom = FinoraSpacing.sm),
         )
     }
 }
@@ -128,7 +129,7 @@ private val sampleAccounts = listOf(
 @Composable
 private fun AccountFilterPreviewContent(dark: Boolean) {
     PreviewTheme(dark) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             AccountsPill(sampleAccounts.take(1), emptySet(), {})
             AccountsPill(sampleAccounts, emptySet(), {})
             AccountsPill(sampleAccounts, setOf(3L), {})

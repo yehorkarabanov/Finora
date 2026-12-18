@@ -60,6 +60,7 @@ import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -69,7 +70,7 @@ import com.yehor.finora.designsystem.theme.hairline
 @Composable
 fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Int = 40) {
     val tint = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
-    RoundIcon(IconCatalog.get(icon), tint, modifier, size.dp, container = tint.copy(alpha = 0.18f))
+    RoundIcon(IconCatalog.get(icon), tint, modifier, size.dp, container = tint.copy(alpha = FinoraAlpha.TINT))
 }
 
 @StringRes
@@ -143,9 +144,9 @@ internal fun IconPickerRow(
                 onClick = onClick
             )
             .heightIn(min = 48.dp)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         IconBadge(selected, color, fallbackColor, size = 40)
         Column(Modifier.weight(1f)) {
@@ -195,29 +196,29 @@ internal fun IconPickerSheetContent(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(R.string.picker_icon_search),
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier.padding(bottom = FinoraSpacing.sm),
         )
         if (visible.isEmpty()) {
             Text(
                 stringResource(R.string.picker_no_results),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(16.dp),
+                modifier = Modifier.padding(FinoraSpacing.lg),
             )
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(56.dp),
             modifier = Modifier.weight(1f, fill = false),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+            contentPadding = PaddingValues(vertical = FinoraSpacing.sm),
         ) {
             visible.forEach { group ->
                 item(key = "header-${group.id}", span = { GridItemSpan(maxLineSpan) }) {
                     SectionHeader(
                         stringResource(groupLabel(group.id)),
                         modifier = Modifier
-                            .padding(top = 8.dp)
+                            .padding(top = FinoraSpacing.sm)
                             .semantics { heading() },
                     )
                 }
@@ -236,7 +237,7 @@ private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Co
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Surface(
             shape = CircleShape,
-            color = if (isSelected) tint.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
             border = if (isSelected) BorderStroke(2.dp, tint) else hairline(MaterialTheme.finance.isDark),
             modifier = Modifier
                 .size(48.dp)
@@ -279,7 +280,7 @@ fun ColorPicker(
                     .clip(CircleShape)
                     .semantics { contentDescription = description; this.selected = isSelected }
                     .clickable(role = Role.RadioButton) { onSelect(argb) }
-                    .padding(4.dp)
+                    .padding(FinoraSpacing.xs)
                     .clip(CircleShape)
                     .background(Color(argb))
                     .then(
@@ -295,7 +296,7 @@ fun ColorPicker(
                     AppIcons.Check,
                     contentDescription = null,
                     tint = MaterialTheme.finance.inkOn(Color(argb)),
-                    modifier = Modifier.padding(4.dp)
+                    modifier = Modifier.padding(FinoraSpacing.xs)
                 )
             }
         }
@@ -314,11 +315,11 @@ private fun IconRowPreviewDark() = IconRowPreview(dark = true)
 private fun IconRowPreview(dark: Boolean) {
     PreviewTheme(dark) {
         Surface(color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
                 GroupedCard {
                     IconPickerRow("restaurant", 0xFFEA6A0CL, ColorPalette.ACCOUNT_DEFAULT, {})
                     IconPickerRow("legacy-garbage", null, ColorPalette.ACCOUNT_DEFAULT, {})
-                    ColorPicker(0xFFEA6A0CL, {}, Modifier.padding(14.dp))
+                    ColorPicker(0xFFEA6A0CL, {}, Modifier.padding(FinoraSpacing.lg))
                 }
             }
         }
@@ -345,7 +346,7 @@ private fun IconSheetPreview(dark: Boolean) {
                 onSelect = {},
                 modifier = Modifier
                     .fillMaxHeight()
-                    .padding(horizontal = FinoraSpacing.screen),
+                    .padding(horizontal = FinoraSpacing.xl),
             )
         }
     }

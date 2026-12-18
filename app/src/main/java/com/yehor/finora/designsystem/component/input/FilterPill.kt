@@ -35,9 +35,10 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
-import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -45,7 +46,7 @@ import com.yehor.finora.designsystem.theme.hairline
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
  * [onClear] is given, a clear glyph (a separate 48dp target). [leadingIcon] / [trailingIcon] are 16dp and
  * tinted like the label. Press scale and ripple are drawn on the visible pill, not on the touch target.
- * Disabled ([enabled] = false) dims the pill to [DISABLED_ALPHA] and never shows the active tint or the clear glyph;
+ * Disabled ([enabled] = false) dims the pill to [FinoraAlpha.DISABLED] and never shows the active tint or the clear glyph;
  * it still calls [onClick] so the caller can explain why, and [disabledReason] is exposed as the state description.
  */
 @Composable
@@ -67,10 +68,10 @@ fun FilterPill(
     val interaction = remember { MutableInteractionSource() }
     var pill = Modifier
         .height(32.dp)
-        .alpha(if (enabled) 1f else DISABLED_ALPHA)
+        .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
-        .background(if (isActive) scheme.primary.copy(alpha = SOFT_TINT_ALPHA) else scheme.surfaceContainer, PillShape)
+        .background(if (isActive) scheme.primary.copy(alpha = FinoraAlpha.SOFT) else scheme.surfaceContainer, PillShape)
     if (!isActive) pill = pill.border(hairline(MaterialTheme.finance.isDark), PillShape)
     Box(
         modifier
@@ -85,16 +86,16 @@ fun FilterPill(
         Row(
             modifier = pill
                 .indication(interaction, ripple())
-                .padding(start = 12.dp, end = if (showClear) 0.dp else 12.dp),
+                .padding(start = FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(FinoraSpacing.xs))
             }
             Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (trailingIcon != null) {
-                Spacer(Modifier.width(4.dp))
+                Spacer(Modifier.width(FinoraSpacing.xs))
                 Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
             }
             if (showClear) Spacer(Modifier.width(48.dp))

@@ -18,7 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 
 /**
@@ -55,13 +56,13 @@ fun TextAction(
                 .pressScale(interaction)
                 .clip(PillShape)
                 .indication(interaction, ripple())
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = FinoraSpacing.lg),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 label,
                 style = MaterialTheme.typography.labelLarge,
-                color = if (enabled) base else base.copy(alpha = DISABLED_ALPHA),
+                color = if (enabled) base else base.copy(alpha = FinoraAlpha.DISABLED),
             )
         }
     }

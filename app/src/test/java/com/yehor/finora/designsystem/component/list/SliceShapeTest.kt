@@ -12,11 +12,11 @@ class SliceShapeTest {
 
     @Test
     fun `single slice is fully rounded`() =
-        assertEquals(listOf(22f, 22f, 22f, 22f), sliceShape(0, 1).px())
+        assertEquals(listOf(24f, 24f, 24f, 24f), sliceShape(0, 1).px())
 
     @Test
     fun `first slice rounds only the top`() =
-        assertEquals(listOf(22f, 22f, 4f, 4f), sliceShape(0, 3).px())
+        assertEquals(listOf(24f, 24f, 4f, 4f), sliceShape(0, 3).px())
 
     @Test
     fun `middle slice uses inner corners`() =
@@ -24,5 +24,5 @@ class SliceShapeTest {
 
     @Test
     fun `last slice rounds only the bottom`() =
-        assertEquals(listOf(4f, 4f, 22f, 22f), sliceShape(2, 3).px())
+        assertEquals(listOf(4f, 4f, 24f, 24f), sliceShape(2, 3).px())
 }

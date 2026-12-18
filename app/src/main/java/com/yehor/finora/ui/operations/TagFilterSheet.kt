@@ -36,6 +36,8 @@ import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -75,7 +77,7 @@ fun TagFilterSheet(
                     ),
                     selected = if (filter.tagMode == TagMatchMode.ANY) 0 else 1,
                     onSelect = { onFilterChange(filter.copy(tagMode = if (it == 0) TagMatchMode.ANY else TagMatchMode.ALL)) },
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier.padding(vertical = FinoraSpacing.xs),
                 )
                 Text(
                     stringResource(
@@ -83,7 +85,7 @@ fun TagFilterSheet(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = FinoraSpacing.sm, vertical = FinoraSpacing.xs),
                 )
             }
             if (tags.size > FILTER_SEARCH_THRESHOLD) {
@@ -91,14 +93,14 @@ fun TagFilterSheet(
                     query,
                     { query = it },
                     stringResource(R.string.filter_tags_search),
-                    Modifier.padding(vertical = 8.dp),
+                    Modifier.padding(vertical = FinoraSpacing.sm),
                 )
             }
 
             LazyColumn(
                 modifier = Modifier.weight(1f, fill = false),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 itemsIndexed(rows, key = { _, tag -> tag.id }) { index, tag ->
                     TagRow(
@@ -139,14 +141,14 @@ private fun TagRow(tag: Tag, usage: Int, checked: Boolean, shape: Shape, onToggl
                 Box(
                     Modifier
                         .size(36.dp)
-                        .background(tint.copy(alpha = 0.18f), CircleShape),
+                        .background(tint.copy(alpha = FinoraAlpha.TINT), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
                         "#",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.textAccent(tint, MaterialTheme.colorScheme.surfaceContainerHigh, 0.18f),
+                        color = MaterialTheme.textAccent(tint, MaterialTheme.colorScheme.surfaceContainerHigh, FinoraAlpha.TINT),
                     )
                 }
             },

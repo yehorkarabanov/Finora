@@ -31,6 +31,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -93,7 +94,7 @@ internal fun SortSheet(
         SheetHeader(stringResource(R.string.sort_title))
         GroupedCard(Modifier.fillMaxWidth()) {
             TransactionSort.entries.forEachIndexed { index, option ->
-                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                 SelectableRow(
                     title = stringResource(option.labelRes()),
                     selected = option == sort,
@@ -155,8 +156,8 @@ internal fun FilterBar(
     Column(modifier) {
     LazyRow(
         state = rowState,
-        contentPadding = PaddingValues(horizontal = FinoraSpacing.screen, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        contentPadding = PaddingValues(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showAccountsPill) {
@@ -248,7 +249,7 @@ internal fun FilterBar(
             stringResource(R.string.filter_amount_disabled_hint),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs),
         )
     }
     }
@@ -378,14 +379,14 @@ internal fun DateFilterSheet(
                     onDismiss()
                 }
                 DatePreset.entries.forEach { preset ->
-                    FinoraDivider(start = 14.dp, end = 14.dp)
+                    FinoraDivider(start = ListRowInset, end = ListRowInset)
                     DateOption(stringResource(preset.labelRes), selected = preset == selectedPreset) {
                         val (from, to) = preset.range(today)
                         onApply(from, to)
                         onDismiss()
                     }
                 }
-                FinoraDivider(start = 14.dp, end = 14.dp)
+                FinoraDivider(start = ListRowInset, end = ListRowInset)
                 val customSelected = !isAny && selectedPreset == null
                 DateOption(
                     stringResource(R.string.period_custom_range),

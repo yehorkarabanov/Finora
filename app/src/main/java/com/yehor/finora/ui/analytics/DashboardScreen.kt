@@ -120,8 +120,8 @@ fun DashboardContent(
             !state.hasAccounts -> Column(
                 Modifier
                     .padding(padding)
-                    .padding(horizontal = FinoraSpacing.screen),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                    .padding(horizontal = FinoraSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
             ) {
                 HomeTopBar()
                 FirstAccountCard(actions.onAddAccount)
@@ -131,8 +131,8 @@ fun DashboardContent(
                     .fillMaxSize()
                     .padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
                 item(key = "period") {
@@ -153,7 +153,7 @@ fun DashboardContent(
                     }
                 }
                 item(key = "chart") {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                         HomeChartPager(period, today, state.display, chartFor, onShow)
                         val chart = state.chart
                         val display = state.display
@@ -161,7 +161,7 @@ fun DashboardContent(
                             ConversionNote(
                                 chart.conversion,
                                 resolveScope(state.accountFilterIds, state.accounts, display),
-                                Modifier.padding(horizontal = 4.dp),
+                                Modifier.padding(horizontal = FinoraSpacing.xs),
                             )
                         }
                     }
@@ -195,9 +195,9 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(FinoraSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 64.dp)
             Text(
@@ -212,7 +212,7 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(stringResource(R.string.dashboard_first_account_action), onAdd, Modifier.padding(top = 4.dp))
+            PrimaryButton(stringResource(R.string.dashboard_first_account_action), onAdd, Modifier.padding(top = FinoraSpacing.xs))
         }
     }
 }
@@ -224,8 +224,8 @@ private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
+            .padding(vertical = FinoraSpacing.xs),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)
     ) {
         QuickAction(
             stringResource(R.string.transaction_kind_expense),
@@ -266,7 +266,7 @@ private fun UpcomingSection(upcoming: UpcomingState, actions: DashboardActions) 
             actionLabel = stringResource(R.string.dashboard_see_all),
             onAction = actions.onOpenRecurring,
         )
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             if (upcoming.attentionCount > 0 || upcoming.items.isNotEmpty()) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     if (upcoming.attentionCount > 0) {

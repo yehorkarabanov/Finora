@@ -59,9 +59,9 @@ internal fun KeypadScreen(
                     .fillMaxSize()
                     .statusBarsPadding()
                     .navigationBarsPadding()
-                    .padding(horizontal = FinoraSpacing.screen),
+                    .padding(horizontal = FinoraSpacing.xl),
             ) {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(FinoraSpacing.sm))
                 topBar()
                 // The amount takes what is left after the keypad and Next, so on short screens it is the amount
                 // area that gives way, never the CTA.
@@ -85,9 +85,9 @@ internal fun KeypadScreen(
                     Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) { keypad(layout) }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(FinoraSpacing.md))
                 PrimaryButton(ctaLabel, onClick = onCta, enabled = ctaEnabled)
-                Spacer(Modifier.height(16.dp))
+                Spacer(Modifier.height(FinoraSpacing.lg))
             }
         }
     }

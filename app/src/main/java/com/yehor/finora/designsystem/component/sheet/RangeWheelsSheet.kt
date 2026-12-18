@@ -45,6 +45,8 @@ import com.yehor.finora.designsystem.component.input.Wheel
 import com.yehor.finora.designsystem.component.input.WheelGroup
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import java.time.LocalDate
@@ -125,7 +127,7 @@ internal fun RangeWheelsContent(
         calendar = false
     }
 
-    Column(modifier.padding(bottom = 22.dp)) {
+    Column(modifier.padding(bottom = FinoraSpacing.xxl)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(R.string.range_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             if (calendar) {
@@ -138,9 +140,9 @@ internal fun RangeWheelsContent(
         if (quickOptions.isNotEmpty()) {
             Row(
                 Modifier
-                    .padding(top = 12.dp)
+                    .padding(top = FinoraSpacing.md)
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
                 quickOptions.forEach { (text, action) -> FilterPill(label = text, active = false, onClick = action) }
             }
@@ -158,7 +160,7 @@ internal fun RangeWheelsContent(
                     TextAction(
                         stringResource(if (inCalendar) R.string.range_by_months else R.string.range_exact_dates),
                         onClick = { if (inCalendar) toWheels() else toCalendar() },
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = FinoraSpacing.xs),
                     )
                 }
                 if (inCalendar) {
@@ -206,7 +208,7 @@ private fun CalendarBody(
             onChange = { (it as? CalendarMode.Range)?.let(onRange) },
             maxDate = today,
             today = today,
-            modifier = Modifier.padding(top = 8.dp),
+            modifier = Modifier.padding(top = FinoraSpacing.sm),
         )
         val end = range.end
         PrimaryButton(
@@ -218,7 +220,7 @@ private fun CalendarBody(
             },
             onClick = { if (end != null) onConfirm(DateRangeResult.Days(range.start, end)) },
             enabled = end != null,
-            modifier = Modifier.padding(top = 12.dp),
+            modifier = Modifier.padding(top = FinoraSpacing.md),
         )
     }
 }
@@ -243,12 +245,12 @@ private fun WheelsBody(
     Column {
         Row(Modifier
             .fillMaxWidth()
-            .padding(top = 18.dp)) {
+            .padding(top = FinoraSpacing.lg)) {
             WheelHeading(stringResource(R.string.range_from), Modifier.weight(1f))
             Box(Modifier.width(24.dp))
             WheelHeading(stringResource(R.string.range_to), Modifier.weight(1f))
         }
-        WheelGroup(Modifier.padding(top = 8.dp)) {
+        WheelGroup(Modifier.padding(top = FinoraSpacing.sm)) {
             Wheel(
                 items = monthNames,
                 selected = from.monthValue - 1,
@@ -295,7 +297,7 @@ private fun WheelsBody(
             },
             onClick = { onConfirm(DateRangeResult.Months(from, to)) },
             enabled = validity is RangeValidity.Valid,
-            modifier = Modifier.padding(top = 22.dp),
+            modifier = Modifier.padding(top = FinoraSpacing.xxl),
         )
     }
 }
@@ -329,7 +331,7 @@ private fun CountChip(text: String, valid: Boolean) {
         style = MaterialTheme.typography.labelMedium,
         color = color,
         modifier = Modifier
-            .background(color.copy(alpha = 0.12f), PillShape)
-            .padding(horizontal = 10.dp, vertical = 5.dp),
+            .background(color.copy(alpha = FinoraAlpha.SOFT), PillShape)
+            .padding(horizontal = FinoraSpacing.sm, vertical = FinoraSpacing.xs),
     )
 }

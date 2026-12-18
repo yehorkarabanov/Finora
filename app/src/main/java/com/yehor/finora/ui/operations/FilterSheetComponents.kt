@@ -8,14 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // Shared pieces of the per-dimension filter sheets (categories, tags).
-
-internal val FilterRowRadius = 20.dp
 
 /** Show a search field once a list is longer than this. */
 internal const val FILTER_SEARCH_THRESHOLD = 10
@@ -29,8 +27,8 @@ internal fun FilterSheetFooter(onReset: () -> Unit, resetEnabled: Boolean, onDon
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp, bottom = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TextAction(stringResource(R.string.filter_reset), onClick = onReset, enabled = resetEnabled)

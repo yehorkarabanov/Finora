@@ -28,6 +28,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -61,8 +62,8 @@ class FinoraNavBarTest {
                 }
             }
         }
-        // The tagged node includes the 14dp bottom margin and the system navigation-bar inset.
-        rule.onNodeWithTag("bar").assertHeightIsEqualTo(56.dp + 14.dp + insetBottom)
+        // The tagged node includes the 16dp bottom margin and the system navigation-bar inset.
+        rule.onNodeWithTag("bar").assertHeightIsEqualTo(56.dp + FinoraSpacing.lg + insetBottom)
     }
 
     @Test

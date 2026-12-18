@@ -14,8 +14,11 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +52,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -80,6 +84,8 @@ import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -226,6 +232,11 @@ internal fun EditorAmount(
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         val calculating = calculator?.active == true
+        if (calculator != null && !calculating) {
+            // The expression line keeps its height while the calculator is closed, so opening it never moves the
+            // amount or the account pill below it (#96).
+            ExpressionLineSpacer()
+        }
         if (calculator != null && calculating) {
             val expression = calculator.expression
             var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
@@ -357,7 +368,7 @@ internal fun AccountSelectorPill(
     val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         modifier = modifier
             .heightIn(min = 48.dp)
             .pressScale(interaction)
@@ -371,7 +382,7 @@ internal fun AccountSelectorPill(
                 onClickLabel = changeAccount,
                 onClick = onClick,
             )
-            .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
+            .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
         IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = 32)
         Text(
@@ -401,7 +412,7 @@ internal fun QuickAmountRow(
     showAmountPills: Boolean = true,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
         if (showAmountPills) {
             listOf(10, 25, 50).forEach { inc ->
                 SmallPill(label = quickAmountLabel(inc, currencySymbol), onClick = { onAmountChange(AmountKeypad.add(amountText, inc)) })
@@ -450,20 +461,20 @@ internal fun ShelfRow(
         Modifier
             .fillMaxWidth()
             .then(clickModifier)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
     ) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 36.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             icon()
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Row(
                 Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
                 content = trailing,
             )
@@ -473,7 +484,7 @@ internal fun ShelfRow(
                 supporting,
                 style = MaterialTheme.typography.bodySmall,
                 color = if (supportingIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 48.dp, top = 2.dp),
+                modifier = Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.xs),
             )
         }
         below?.invoke()
@@ -495,13 +506,25 @@ internal fun RowScope.ShelfValue(text: String, muted: Boolean = false, color: Co
     )
 }
 
+private val ShelfIconSize = 34.dp
+
+/** Start inset of content under a field row's label: the shelf icon plus the icon ↔ label gap. */
+internal val ShelfContentInset = ShelfIconSize + FinoraSpacing.md
+
+/** Empty stand-in for the calculator's expression line: one `bodyLarge` line tall. */
+@Composable
+private fun ExpressionLineSpacer() {
+    val lineHeight = with(LocalDensity.current) { MaterialTheme.typography.bodyLarge.lineHeight.toDp() }
+    Spacer(Modifier.height(lineHeight))
+}
+
 /** Neutral 34dp round icon for the field rows. */
 @Composable
 internal fun ShelfIcon(icon: ImageVector) {
     RoundIcon(
         icon,
         MaterialTheme.colorScheme.onSurfaceVariant,
-        size = 34.dp,
+        size = ShelfIconSize,
         container = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 }
@@ -615,20 +638,20 @@ internal fun RecentCategoriesRow(
     if (recents.isEmpty() && !offerCreate) return
     Column(Modifier
         .fillMaxWidth()
-        .padding(top = 12.dp)) {
+        .padding(top = FinoraSpacing.md)) {
         if (recents.isNotEmpty()) {
             Text(
                 stringResource(R.string.transaction_form_recent),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, bottom = 6.dp),
+                modifier = Modifier.padding(start = FinoraSpacing.xs, bottom = FinoraSpacing.sm),
             )
         }
         Row(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             recents.forEach { recent ->
@@ -639,17 +662,17 @@ internal fun RecentCategoriesRow(
                     modifier = Modifier
                         .width(68.dp)
                         .pressScale(interaction)
-                        .clip(MaterialTheme.shapes.small)
+                        .clip(FinoraShape.lg)
                         .clickable(
                             interactionSource = interaction,
                             indication = LocalIndication.current,
                             role = Role.Button
                         ) { onSelectRecent(recent.id) }
-                        .padding(vertical = 6.dp)
+                        .padding(vertical = FinoraSpacing.sm)
                         .semantics(mergeDescendants = true) { this.selected = selected },
                 ) {
                     val ring = if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
-                    Box(ring.padding(3.dp)) {
+                    Box(ring.padding(FinoraSpacing.xs)) {
                         IconBadge(recent.icon, recent.color, ColorPalette.defaultFor(categoryType), size = 40)
                     }
                     Text(
@@ -658,7 +681,7 @@ internal fun RecentCategoriesRow(
                         color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = FinoraSpacing.xs),
                     )
                 }
             }
@@ -692,7 +715,7 @@ internal fun DateShelfRow(
         supportingIsError = isFuture,
         trailing = { ShelfValue(value, color = if (isFuture) MaterialTheme.colorScheme.error else null) },
         below = {
-            Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.padding(start = ShelfContentInset), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 listOf(
                     today to R.string.transactions_day_today,
                     today.minusDays(1) to R.string.transactions_day_yesterday,
@@ -726,11 +749,11 @@ internal fun NoteShelfRow(
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         verticalAlignment = Alignment.Top,
     ) {
-        Box(Modifier.padding(top = 1.dp)) { ShelfIcon(AppIcons.Edit) }
+        Box(Modifier.offset(y = 1.dp)) { ShelfIcon(AppIcons.Edit) }
         Column(Modifier.weight(1f)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             BasicTextField(
@@ -748,7 +771,7 @@ internal fun NoteShelfRow(
                 maxLines = 3,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 2.dp),
+                    .padding(top = FinoraSpacing.xs),
                 decorationBox = { inner ->
                     Box {
                         if (description.isEmpty()) {
@@ -812,12 +835,12 @@ internal fun TagsShelfRow(
                     onRemovePendingTag = onRemovePendingTag,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
+                        .padding(top = FinoraSpacing.sm),
                 )
             } else if (selected.isNotEmpty() || pendingTagNames.isNotEmpty()) {
                 FlowRow(
-                    Modifier.padding(start = 48.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    Modifier.padding(start = ShelfContentInset),
+                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
                 ) {
                     selected.forEach { tag -> TagChip(tag = tag, onRemove = { onToggleTag(tag.id) }) }
                     pendingTagNames.forEach { name ->

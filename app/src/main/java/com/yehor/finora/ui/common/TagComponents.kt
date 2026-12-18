@@ -24,6 +24,7 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.tag.Tag
@@ -82,11 +83,11 @@ fun TagPicker(
     val exactMatchExists = allTags.any { TagNameRules.key(it.name) == queryKey } ||
         pendingTagNames.any { TagNameRules.key(it) == queryKey }
 
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         if (selectedTags.isNotEmpty() || pendingTagNames.isNotEmpty()) {
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 selectedTags.forEach { tag ->
                     TagChip(tag = tag, onRemove = { onToggleTag(tag.id) })
@@ -104,7 +105,7 @@ fun TagPicker(
         )
 
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             matchingTags.take(10).forEach { tag ->
@@ -141,7 +142,7 @@ fun TagFilterPicker(
     onModeChange: (TagMatchMode) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         if (selectedTagIds.size >= 2) {
             SegmentedPill(
                 options = listOf(
@@ -154,7 +155,7 @@ fun TagFilterPicker(
         }
 
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(0.dp),
         ) {
             allTags.forEach { tag ->
@@ -183,7 +184,7 @@ private val PreviewTags = listOf(
 private fun TagPickerPreview(dark: Boolean) {
     PreviewTheme(dark) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
                 TagPicker(PreviewTags, setOf(1L), listOf("holiday"), {}, {}, {})
                 TagFilterPicker(PreviewTags, setOf(1L, 3L), TagMatchMode.ANY, {}, {})
             }

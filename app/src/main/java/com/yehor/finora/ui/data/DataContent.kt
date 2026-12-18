@@ -71,8 +71,8 @@ internal fun DataContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.xxl),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             DataSummaryCard(state.summary, state.appVersion)
 
@@ -87,14 +87,14 @@ internal fun DataContent(
                     when (val exp = state.exportState) {
                         is ExportState.Exporting -> DataStatus {
                             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(FinoraSpacing.sm))
                             Text(stringResource(R.string.data_backup_exporting))
                         }
                         is ExportState.Done -> DataStatus {
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Icon(AppIcons.Success, null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(8.dp))
+                                    Spacer(Modifier.width(FinoraSpacing.sm))
                                     Text(
                                         stringResource(R.string.data_backup_done_title) + " (${exp.fileName})",
                                         fontWeight = FontWeight.Bold,
@@ -109,7 +109,7 @@ internal fun DataContent(
                         }
                         is ExportState.Failed -> DataStatus {
                             Icon(AppIcons.Error, null, tint = MaterialTheme.colorScheme.error)
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(FinoraSpacing.sm))
                             Text(
                                 stringResource(R.string.data_backup_failed, exp.message),
                                 color = MaterialTheme.colorScheme.error,
@@ -160,7 +160,7 @@ internal fun DataContent(
 
 @Composable
 private fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
     }
@@ -194,7 +194,7 @@ private fun DataStatus(content: @Composable RowScope.() -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
@@ -205,7 +205,7 @@ private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
     val context = LocalContext.current
     DataSection(R.string.data_summary_title) {
         GroupedCard(Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 if (summary != null) {
                     SummaryRow(stringResource(R.string.data_accounts), "${summary.accounts} (${summary.activeAccounts})")
                     SummaryRow(stringResource(R.string.data_transactions), summary.transactions.toString())

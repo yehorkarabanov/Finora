@@ -25,7 +25,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -48,7 +50,7 @@ fun QuickAction(
     Column(
         modifier
             .pressScale(interaction)
-            .clip(MaterialTheme.shapes.medium)
+            .clip(FinoraShape.xl)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -56,10 +58,10 @@ fun QuickAction(
                 role = Role.Button,
                 onClick = onClick,
             )
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .padding(vertical = 4.dp),
+            .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
+            .padding(vertical = FinoraSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         Box(contentAlignment = Alignment.Center) {
             RoundIcon(

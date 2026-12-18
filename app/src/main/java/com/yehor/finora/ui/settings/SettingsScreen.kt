@@ -42,6 +42,7 @@ import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -103,17 +104,17 @@ internal fun SettingsContent(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = FinoraSpacing.screen,
-                    end = FinoraSpacing.screen,
-                    top = 4.dp,
-                    bottom = shellBottomPadding + 24.dp
+                    start = FinoraSpacing.xl,
+                    end = FinoraSpacing.xl,
+                    top = FinoraSpacing.xs,
+                    bottom = shellBottomPadding + FinoraSpacing.xxl
                 ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             SettingsSection(R.string.settings_section_appearance) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     SettingsThemeBlock(state.themeMode, onThemeSelected)
-                    FinoraDivider(start = 14.dp, end = 14.dp)
+                    FinoraDivider(start = ListRowInset, end = ListRowInset)
                     SettingsRow(
                         icon = AppIcons.Language,
                         title = stringResource(R.string.settings_language),
@@ -147,7 +148,7 @@ internal fun SettingsContent(
                     stringResource(R.string.settings_display_currency_help),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 4.dp),
+                    modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
                 )
             }
 
@@ -174,7 +175,7 @@ internal fun SettingsContent(
                             onClickLabel = stringResource(R.string.settings_update_action),
                             trailingIcon = AppIcons.OpenExternal,
                         )
-                        FinoraDivider(start = 14.dp, end = 14.dp)
+                        FinoraDivider(start = ListRowInset, end = ListRowInset)
                     }
                     SettingsRow(
                         icon = AppIcons.Info,
@@ -184,7 +185,7 @@ internal fun SettingsContent(
                         onClickLabel = stringResource(R.string.settings_version_check_action),
                         trailingIcon = AppIcons.Refresh,
                     )
-                    FinoraDivider(start = 14.dp, end = 14.dp)
+                    FinoraDivider(start = ListRowInset, end = ListRowInset)
                     SettingsRow(
                         icon = AppIcons.Feedback,
                         title = stringResource(R.string.settings_feedback_title),
@@ -236,7 +237,7 @@ internal fun SettingsContent(
 
 @Composable
 private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
     }
@@ -315,7 +316,7 @@ private fun FeedbackSheet(
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,
             )
-            FinoraDivider(start = 14.dp, end = 14.dp)
+            FinoraDivider(start = ListRowInset, end = ListRowInset)
             SettingsRow(
                 icon = AppIcons.Idea,
                 title = stringResource(R.string.feedback_idea_title),
@@ -324,7 +325,7 @@ private fun FeedbackSheet(
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,
             )
-            FinoraDivider(start = 14.dp, end = 14.dp)
+            FinoraDivider(start = ListRowInset, end = ListRowInset)
             SettingsRow(
                 icon = AppIcons.Feedback,
                 title = stringResource(R.string.feedback_other_title),
@@ -338,7 +339,7 @@ private fun FeedbackSheet(
             stringResource(R.string.feedback_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 16.dp),
+            modifier = Modifier.padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
         )
     }
 }
@@ -351,8 +352,8 @@ private fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> U
         stringResource(R.string.settings_theme_light),
         stringResource(R.string.settings_theme_dark),
     )
-    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             RoundIcon(AppIcons.Theme, MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
         }
@@ -381,7 +382,7 @@ private fun SettingsLanguageSheet(
         SheetHeader(stringResource(R.string.settings_language_choose))
         GroupedCard(Modifier.fillMaxWidth()) {
             AppLanguage.entries.forEachIndexed { index, lang ->
-                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                 SelectableRow(
                     title = stringResource(lang.labelRes()),
                     selected = lang == selected,

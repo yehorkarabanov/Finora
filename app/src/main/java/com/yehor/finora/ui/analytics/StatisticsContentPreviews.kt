@@ -156,7 +156,7 @@ private object Sample {
 @Composable
 private fun ContentPreview(dark: Boolean, content: @Composable () -> Unit) = PreviewTheme(dark) {
     Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.screen),
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.xl),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) { content() }
 }

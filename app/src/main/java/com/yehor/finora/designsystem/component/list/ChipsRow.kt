@@ -29,6 +29,7 @@ import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** One removable value shown in a [ChipsRow]; [color] null is the neutral chip. */
 data class RowChip(
@@ -85,11 +86,11 @@ fun ChipsRow(
                 onClick = { if (enabled) onClick() },
             )
             .semantics { if (state != null) stateDescription = state }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         RoundIcon(icon, tint = scheme.onSurfaceVariant, size = 36.dp, container = scheme.surfaceContainerHighest)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
             Text(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
@@ -100,8 +101,8 @@ fun ChipsRow(
                 Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             } else {
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
                     chips.take(shown).forEach { chip ->

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -58,8 +57,10 @@ import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameError
@@ -194,7 +195,7 @@ private fun TagsList(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 24.dp),
+        contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.xxl),
     ) {
         if (showSearch) {
             item(key = "search") {
@@ -202,13 +203,13 @@ private fun TagsList(
                     query = query,
                     onQueryChange = onQueryChange,
                     placeholder = stringResource(R.string.tag_search_hint),
-                    modifier = Modifier.padding(bottom = 10.dp),
+                    modifier = Modifier.padding(bottom = FinoraSpacing.md),
                 )
             }
         }
         item(key = "header") {
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -230,7 +231,7 @@ private fun TagsList(
             item(key = "tags") {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     visible.forEachIndexed { index, item ->
-                        if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                        if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                         TagRow(
                             item = item,
                             onClick = { onShowTransactions(item.tag.id) },
@@ -264,9 +265,9 @@ private fun SortPill(sortOrder: TagSortOrder, onSortChange: (TagSortOrder) -> Un
                 .background(MaterialTheme.colorScheme.surfaceContainer, PillShape)
                 .border(hairline(isDark), PillShape)
                 .indication(interaction, LocalIndication.current)
-                .padding(horizontal = 12.dp, vertical = 7.dp),
+                .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         ) {
             Icon(AppIcons.Sort, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
             Text(
@@ -374,8 +375,8 @@ internal fun TagEditSheetContent(
 
     // The fields scroll; the button stays under them, so it sits right above the keyboard when it is open.
     Column(
-        modifier = modifier.padding(bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = modifier.padding(bottom = FinoraSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         SheetHeader(stringResource(if (state.isEdit) R.string.tag_form_edit_title else R.string.tag_form_new_title))
 
@@ -383,11 +384,11 @@ internal fun TagEditSheetContent(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             GroupedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                         TagBadge(color = color)
                         val trimmed = name.trim()
                         Text(
@@ -411,7 +412,7 @@ internal fun TagEditSheetContent(
                         label = { Text(stringResource(R.string.tag_form_name)) },
                         singleLine = true,
                         isError = hasError,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = FinoraShape.lg,
                         supportingText = {
                             when {
                                 state.isDuplicate -> Text(stringResource(R.string.tag_form_error_duplicate))
@@ -433,7 +434,7 @@ internal fun TagEditSheetContent(
                 }
             }
             GroupedCard(Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             stringResource(R.string.picker_color),
@@ -530,7 +531,7 @@ private fun PreviewSheet(dark: Boolean) {
     PreviewTheme(dark) {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
             TagEditSheetContent(
-                modifier = Modifier.padding(horizontal = FinoraSpacing.screen),
+                modifier = Modifier.padding(horizontal = FinoraSpacing.xl),
                 state = TagDialogState(isEdit = true, tagId = 1, name = "Vacation", color = 0xFF2563EB),
                 name = "Vacation",
                 color = 0xFF2563EB,

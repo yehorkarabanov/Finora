@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -75,7 +77,7 @@ fun SegmentedPill(
             .fillMaxWidth()
             .background(scheme.surfaceContainerLow, PillShape)
             .border(hairline(isDark), PillShape)
-            .padding(horizontal = 4.dp),
+            .padding(horizontal = FinoraSpacing.xs),
     ) {
         val segment = maxWidth / options.size.coerceAtLeast(1)
         if (options.isNotEmpty()) {
@@ -84,7 +86,7 @@ fun SegmentedPill(
                     .offset { IntOffset((segment.toPx() * position).roundToInt(), 0) }
                     .width(segment)
                     .height(48.dp)
-                    .padding(vertical = 5.dp)
+                    .padding(vertical = FinoraSpacing.xs)
                     .graphicsLayer { alpha = indicatorAlpha }
                     .background(selectedFill, PillShape)
                     .then(if (isDark) Modifier else Modifier.border(hairline(false), PillShape)),
@@ -97,7 +99,7 @@ fun SegmentedPill(
                     when {
                         isSelected -> scheme.onSurface
                         enabled -> scheme.onSurfaceVariant
-                        else -> scheme.onSurfaceVariant.copy(alpha = 0.38f)
+                        else -> scheme.onSurfaceVariant.copy(alpha = FinoraAlpha.DISABLED)
                     },
                     animationSpec = if (reduce) snap() else FinoraMotion.fade(),
                     label = "segmentText",
@@ -116,7 +118,7 @@ fun SegmentedPill(
                             role = Role.Tab,
                             onClick = { onSelect(index) },
                         )
-                        .padding(vertical = 5.dp),
+                        .padding(vertical = FinoraSpacing.xs),
                     contentAlignment = Alignment.Center,
                 ) {
                     Box(

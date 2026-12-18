@@ -19,7 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -55,11 +56,11 @@ fun SecondaryButton(
         Box(
             Modifier
                 .pressScale(interaction)
-                .alpha(if (enabled) 1f else DISABLED_ALPHA)
+                .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
                 .clip(PillShape)
                 .border(hairline(MaterialTheme.finance.isDark), PillShape)
                 .indication(interaction, ripple())
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = FinoraSpacing.xxl),
             contentAlignment = Alignment.Center,
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)

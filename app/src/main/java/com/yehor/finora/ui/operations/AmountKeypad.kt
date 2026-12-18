@@ -45,6 +45,8 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.KeypadNumStyle
 import java.math.BigDecimal
 
@@ -268,7 +270,7 @@ internal fun NumberPad(
     equalsEnabled: Boolean = true,
 ) {
     val keys = if (calculator) AmountExpression.PAD_KEYS else AmountKeypad.PAD_KEYS
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         keys.chunked(if (calculator) AmountExpression.PAD_COLUMNS else 3).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { key ->
@@ -389,7 +391,7 @@ private fun KeypadKey(
                 operator != null -> Text(
                     operator.glyph,
                     style = KeypadNumStyle,
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else DisabledGlyphAlpha),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = if (enabled) 1f else FinoraAlpha.DISABLED),
                     modifier = Modifier.offset(y = -operator.lift),
                 )
                 else -> Text(
@@ -401,5 +403,3 @@ private fun KeypadKey(
         }
     }
 }
-
-private const val DisabledGlyphAlpha = 0.38f

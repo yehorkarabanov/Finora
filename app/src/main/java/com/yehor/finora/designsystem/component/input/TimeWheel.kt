@@ -6,8 +6,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 private val Hours = (0..23).map { "%02d".format(it) }
 private val Minutes = (0..59).map { "%02d".format(it) }
@@ -32,7 +32,7 @@ fun TimeWheel(
             ":",
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(horizontal = 4.dp),
+            modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
         )
         Wheel(
             items = Minutes,

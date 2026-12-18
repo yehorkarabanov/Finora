@@ -13,10 +13,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * Top bar of the screens reached from the More sheet: round back button, Space Grotesk title, round [actions].
@@ -31,7 +31,7 @@ fun TopBar(
 ) {
     Row(
         // Scaffold leaves the top inset to its topBar (edge-to-edge), so the bar clears the status bar itself.
-        modifier.statusBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp),
+        modifier.statusBarsPadding().padding(start = FinoraSpacing.md, end = FinoraSpacing.md, top = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
@@ -41,7 +41,7 @@ fun TopBar(
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+            modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm).semantics { heading() },
         )
         actions()
     }

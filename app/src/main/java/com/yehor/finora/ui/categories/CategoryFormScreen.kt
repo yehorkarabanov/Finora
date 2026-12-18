@@ -25,16 +25,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
@@ -87,7 +89,7 @@ fun CategoryEditScreen(
                 mode = PickerMode.Parent(movingId = state.categoryId),
                 selectedId = state.parentId,
                 onSelect = { viewModel.onParent(it); pickParent = false },
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
     }
@@ -130,7 +132,7 @@ internal fun CategoryFormContent(
     ) {
         NameGroup(state, onName)
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(FinoraSpacing.xs))
         GroupedCard(Modifier.fillMaxWidth().errorOutline(rejection != null)) {
             val parent = state.parentId?.let { state.tree.category(it) }
             ShelfRow(
@@ -162,16 +164,16 @@ internal fun CategoryFormContent(
             )
         }
 
-        SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = 8.dp))
+        SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm))
         GroupedCard(Modifier.fillMaxWidth()) {
             IconPicker(IconKeys.categoryGroups, state.icon, state.color, ColorPalette.defaultFor(state.type), onIcon)
-            FinoraDivider(start = 62.dp, end = 14.dp)
-            Column(Modifier.padding(14.dp)) {
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            Column(Modifier.padding(FinoraSpacing.lg)) {
                 Text(
                     stringResource(R.string.picker_color),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 10.dp).semantics { heading() },
+                    modifier = Modifier.padding(bottom = FinoraSpacing.md).semantics { heading() },
                 )
                 ColorPicker(state.color, onColor)
             }
@@ -212,7 +214,7 @@ private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
                 }
             },
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         ShelfRow(
             icon = { ShelfIcon(AppIcons.Tag) },
             label = stringResource(R.string.account_form_type),

@@ -39,9 +39,9 @@ fun EmptyState(
     onAction: (() -> Unit)? = null,
 ) {
     Column(
-        modifier.fillMaxSize().padding(FinoraSpacing.screen),
+        modifier.fillMaxSize().padding(FinoraSpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md, Alignment.CenterVertically),
     ) {
         RoundIcon(icon, MaterialTheme.colorScheme.primary, size = 64.dp)
         Text(
@@ -76,8 +76,8 @@ fun EmptyCard(
     onAction: (() -> Unit)? = null,
 ) {
     GroupedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(FinoraSpacing.card), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                 if (icon != null) {
                     Icon(
                         icon,

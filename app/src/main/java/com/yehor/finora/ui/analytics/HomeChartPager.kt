@@ -38,6 +38,7 @@ import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
@@ -78,7 +79,7 @@ internal fun HomeChartPager(
     val reduceMotion = rememberReduceMotion()
 
     GroupedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(bottom = 12.dp)) {
+        Column(Modifier.padding(bottom = FinoraSpacing.md)) {
             // Re-created only when the chain changes (mode, length or alignment), not on every settle.
             key(period.mode, anchor) {
                 val pagerState = rememberPagerState(initialPage = page) { HOME_PAGE_COUNT }
@@ -109,7 +110,7 @@ internal fun HomeChartPager(
                     // Only the settled page of a visible Home breathes; the pre-composed neighbours stay idle.
                     HomeChartPage(anchor.shifted(-index), today, display, chartFor, live = screenLive && pagerState.settledPage == index)
                 }
-                PageDots(pagerState.currentPage, Modifier.fillMaxWidth().padding(top = 4.dp))
+                PageDots(pagerState.currentPage, Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs))
             }
         }
     }
@@ -130,7 +131,7 @@ private fun HomeChartPage(
     val locale = LocalConfiguration.current.locales[0]
     val none = stringResource(R.string.analytics_none)
 
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp)) {
+    Column(Modifier.fillMaxWidth().padding(start = FinoraSpacing.lg, end = FinoraSpacing.lg, top = FinoraSpacing.lg)) {
         Box(Modifier.fillMaxWidth().height(150.dp)) {
             val c = chart
             if (c != null) {
@@ -150,7 +151,7 @@ private fun HomeChartPage(
         val todayIndex = period.lastElapsedIndex(today)
         val n = c?.buckets?.size ?: 0
         val showsToday = c != null && todayIndex in 0 until n && !today.isAfter(period.to.atEndOfMonth())
-        Box(Modifier.fillMaxWidth().height(18.dp).padding(top = 2.dp)) {
+        Box(Modifier.fillMaxWidth().height(18.dp).padding(top = FinoraSpacing.xs)) {
             if (showsToday) {
                 val fraction = if (n <= 1) 0.5f else todayIndex.toFloat() / (n - 1)
                 Text(
@@ -214,7 +215,7 @@ private fun bubbleLabel(chart: HomeChart, index: Int, currency: Currency?, local
 private fun PageDots(page: Int, modifier: Modifier = Modifier) {
     val active = page.coerceIn(0, DOT_COUNT - 1)
     val reduce = rememberReduceMotion()
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(5.dp, androidx.compose.ui.Alignment.CenterHorizontally)) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs, androidx.compose.ui.Alignment.CenterHorizontally)) {
         for (i in DOT_COUNT - 1 downTo 0) {
             val on = i == active
             val width = animateDpAsState(

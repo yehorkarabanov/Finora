@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Bucket
@@ -234,8 +235,8 @@ internal fun StatsTrendCard(
 
     val data = shown
     GroupedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(top = 14.dp, bottom = 12.dp)) {
-            TrendHeader(data, Modifier.padding(horizontal = 16.dp))
+        Column(Modifier.padding(top = FinoraSpacing.md, bottom = FinoraSpacing.md)) {
+            TrendHeader(data, Modifier.padding(horizontal = FinoraSpacing.lg))
             val reduceMotion = rememberReduceMotion()
             // A bucket-unit switch fades the one chart back in (no second instance, no lost gesture).
             val unitAlpha = remember { Animatable(1f) }
@@ -271,8 +272,8 @@ internal fun StatsTrendCard(
                             size.height * 2
                         ) { this@drawWithContent.drawContent() }
                     }
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 6.dp)
+                    .padding(horizontal = FinoraSpacing.lg)
+                    .padding(top = FinoraSpacing.sm)
                     .height(150.dp)
                     .graphicsLayer { alpha = unitAlpha.value },
             ) {
@@ -300,7 +301,7 @@ internal fun StatsTrendCard(
                     data,
                     today,
                     Modifier
-                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs)
                         .graphicsLayer { alpha = unitAlpha.value },
                 )
             }
@@ -311,13 +312,13 @@ internal fun StatsTrendCard(
                     label = stringResource(R.string.stats_open_bucket, bucketName(pick, data.unit, today, locale)),
                     active = false,
                     onClick = { onOpenBucket(data, pick) },
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    modifier = Modifier.padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs),
                 )
             }
             if (data?.compare != null && previousName != null) {
                 TrendLegend(currentName, previousName, Modifier
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 6.dp))
+                    .padding(horizontal = FinoraSpacing.lg)
+                    .padding(top = FinoraSpacing.sm))
             }
         }
     }
@@ -354,7 +355,7 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
     FlowRow(
         modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -362,7 +363,7 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(end = 8.dp),
+            modifier = Modifier.padding(end = FinoraSpacing.sm),
         )
         val average = trend?.average
         if (average != null) {
@@ -413,10 +414,10 @@ private fun TrendLegend(current: String, previous: String, modifier: Modifier = 
     val line = MaterialTheme.finance.income
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         LegendSwatch(line, dashed = false)
-        Text(current, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = 6.dp))
-        Spacer(Modifier.width(14.dp))
+        Text(current, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = FinoraSpacing.xs))
+        Spacer(Modifier.width(FinoraSpacing.md))
         LegendSwatch(variant, dashed = true)
-        Text(previous, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = 6.dp))
+        Text(previous, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = FinoraSpacing.xs))
     }
 }
 
