@@ -27,14 +27,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 import com.yehor.finora.designsystem.theme.finance
 
 /**
  * A removable value (a selected tag): one 32dp pill in a 48dp touch target with the label and a 14dp ✕ inside it.
  * Tapping anywhere on it calls [onRemove]; [removeLabel] is the spoken action ("Remove"). [color] tints it like
- * `TintedBadge` (fill at `SOFT_TINT_ALPHA`, readable text); null is the neutral `FinoraBadge` look. Press scale
+ * `TintedBadge` (fill at `FinoraAlpha.SOFT`, readable text); null is the neutral `FinoraBadge` look. Press scale
  * and ripple are drawn on the pill.
  */
 @Composable
@@ -46,7 +48,7 @@ fun RemovableChip(
     color: Color? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val fill = color?.copy(alpha = SOFT_TINT_ALPHA) ?: scheme.surfaceContainerHighest
+    val fill = color?.copy(alpha = FinoraAlpha.SOFT) ?: scheme.surfaceContainerHighest
     val content = if (color == null) {
         scheme.onSurfaceVariant
     } else {
@@ -54,7 +56,7 @@ fun RemovableChip(
             color,
             base = scheme.surfaceContainer,
             onSurface = scheme.onSurface,
-            tintAlpha = SOFT_TINT_ALPHA
+            tintAlpha = FinoraAlpha.SOFT
         )
     }
     val interaction = remember { MutableInteractionSource() }
@@ -77,7 +79,7 @@ fun RemovableChip(
                 .clip(PillShape)
                 .background(fill)
                 .indication(interaction, ripple())
-                .padding(start = 12.dp, end = 10.dp),
+                .padding(start = FinoraSpacing.md, end = FinoraSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -88,7 +90,7 @@ fun RemovableChip(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(FinoraSpacing.xs))
             Icon(
                 AppIcons.Close,
                 contentDescription = null,

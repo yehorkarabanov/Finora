@@ -25,8 +25,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 
 /**
  * Small tinted action (restore, resume): a 36dp pill of `primary` at the soft tint inside a 48dp touch
@@ -53,10 +55,10 @@ fun SoftButton(
                 .heightIn(min = 36.dp)
                 .pressScale(interaction)
                 .clip(PillShape)
-                .background(primary.copy(alpha = SOFT_TINT_ALPHA))
+                .background(primary.copy(alpha = FinoraAlpha.SOFT))
                 .indication(interaction, ripple())
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(horizontal = FinoraSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {

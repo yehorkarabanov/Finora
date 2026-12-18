@@ -75,7 +75,7 @@ private fun StatisticsPreview(dark: Boolean, state: PeriodState) {
     val total = cell(142_050L)
     PreviewTheme(dark) {
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.screen),
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = FinoraSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             StatsTopBar(onOptions = {})

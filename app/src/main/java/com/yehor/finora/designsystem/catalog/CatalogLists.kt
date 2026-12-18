@@ -21,6 +21,8 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ChipsRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
@@ -53,7 +55,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                 trailing = {},
                 onClick = {},
             )
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ListRow(
                 icon = { RoundIcon(AppIcons.Income, MaterialTheme.finance.income) },
                 title = "Salary",
@@ -61,7 +63,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                 trailing = {},
                 onClick = {},
             )
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ListRow(
                 icon = { RoundIcon(AppIcons.Account, scheme.onSurfaceVariant) },
                 title = "Transfer",
@@ -87,13 +89,13 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         val tints = listOf(scheme.primary, MaterialTheme.finance.income, MaterialTheme.finance.expense)
         GroupedCard {
             ChipsRow(AppIcons.Tag, "Tags", "Any tag", emptyList(), onClick = {})
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ChipsRow(
                 AppIcons.Account, "Accounts", "All accounts",
                 listOf("Monobank", "Cash").map { RowChip(it, "Remove", {}) },
                 onClick = {},
             )
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ChipsRow(
                 AppIcons.Tag, "Tags", "Any tag",
                 List(8) { RowChip("Tag ${it + 1}", "Remove", {}, tints[it % tints.size]) },
@@ -107,7 +109,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         var another by remember { mutableStateOf(false) }
         GroupedCard {
             SwitchRow("Compare", compare, { compare = it }, subtitle = "with the previous period")
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SwitchRow("Add another after saving", another, { another = it })
         }
         Text("Selectable rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
@@ -117,22 +119,22 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         var tag by remember { mutableStateOf(true) }
         GroupedCard {
             SelectableRow("Food", food, { food = !food }, icon = { RoundIcon(AppIcons.Receipt, scheme.primary) })
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow("Rent", rent, { rent = !rent }, controlAtStart = true, subtitle = "Check at the start")
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow(
                 "All categories",
                 true,
                 {},
                 control = RowControl.TriState(ToggleableState.Indeterminate),
             )
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow("Weekly", period == 0, { period = 0 }, control = RowControl.Radio)
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow("Monthly", period == 1, { period = 1 }, control = RowControl.Radio)
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow("Holiday", tag, { tag = !tag }, control = RowControl.None)
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow(
                 "By amount",
                 false,
@@ -141,7 +143,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                 enabled = false,
                 disabledReason = "Needs one currency",
             )
-            FinoraDivider(end = 14.dp)
+            FinoraDivider(end = ListRowInset)
             SelectableRow("Cash", true, {}, locked = true, disabledReason = "Used by an account")
         }
         Text("Reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
@@ -160,7 +162,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     subtitle = null,
                     trailing = { ReorderHandle(Modifier.dragHandle()) },
                 )
-                if (index < order.lastIndex) FinoraDivider(start = 62.dp, end = 14.dp)
+                if (index < order.lastIndex) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             }
         }
         Text("Nested reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
@@ -177,7 +179,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                 moveDownLabel = "Move down",
                 dragArea = ReorderDragArea.Row,
             ) { parent, index, _ ->
-                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                 ListRow(
                     icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
                     title = parent,
@@ -195,7 +197,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     moveDownLabel = "Move down",
                     dragArea = ReorderDragArea.Row,
                 ) { child, _, _ ->
-                    FinoraDivider(start = 62.dp, end = 14.dp)
+                    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     ListRow(
                         icon = { RoundIcon(AppIcons.Receipt, scheme.secondary) },
                         title = child,

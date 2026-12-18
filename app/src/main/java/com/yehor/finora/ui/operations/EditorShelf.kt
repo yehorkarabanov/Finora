@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // The keypad screen and the details shelf that rises over it, shared by every mode of the editor.
 
@@ -62,11 +63,12 @@ internal data class EditorLayout(
 /**
  * Tall screens get the full layout; shorter ones shrink the keys (never below the 48dp touch target), the amount
  * and its spacing, and the shortest drop the quick-amount pills so Next always fits (e.g. 360×640 with 3-button nav).
+ * [EditorLayout.amountTopPadding] sits above the calculator's expression line, which `EditorAmount` always reserves.
  */
 internal fun editorLayoutFor(available: Dp): EditorLayout = when {
-    available >= 660.dp -> EditorLayout(58.dp, true, 56.sp, 28.dp, 14.dp)
-    available >= 600.dp -> EditorLayout(52.dp, true, 48.sp, 16.dp, 10.dp)
-    else -> EditorLayout(48.dp, false, 44.sp, 8.dp, 8.dp)
+    available >= 660.dp -> EditorLayout(58.dp, true, 56.sp, FinoraSpacing.xs, FinoraSpacing.md)
+    available >= 600.dp -> EditorLayout(52.dp, true, 48.sp, 0.dp, FinoraSpacing.sm)
+    else -> EditorLayout(48.dp, false, 44.sp, 0.dp, FinoraSpacing.sm)
 }
 
 /** Room kept above the shelf for the shrunken top bar, amount and account pill. */
@@ -189,7 +191,7 @@ internal fun EditorScaffold(
                         Row(
                             Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 4.dp),
+                                .padding(bottom = FinoraSpacing.xs),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(

@@ -45,6 +45,8 @@ import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -55,6 +57,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -148,9 +151,9 @@ private fun AccountAnalyticsContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FinoraSpacing.screen, vertical = 12.dp)
+                .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.md)
                 .padding(bottom = shellBottomPadding),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {
                 StatusBanner(stringResource(R.string.stats_account_archived))
@@ -252,8 +255,8 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                     onClickLabel = stringResource(R.string.action_show_transactions),
                     onClick = { onShowAll(loaded.filter) },
                 ),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (figures == null) {
@@ -297,7 +300,7 @@ private fun AccountFlowList(
     val rows = accountFlowRows(figures)
     GroupedCard(Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, row ->
-            if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
             AccountFlowItem(row, loaded, onShowAll, onOpenCategories)
         }
     }
@@ -374,7 +377,7 @@ private fun AccountFlowItem(
                 report = report,
                 measure = measure,
                 categories = env.categories,
-                modifier = Modifier.padding(start = 62.dp, end = 14.dp, bottom = 14.dp),
+                modifier = Modifier.padding(start = ListRowIconInset, end = FinoraSpacing.md, bottom = FinoraSpacing.md),
                 legend = 3,
             )
         }
@@ -394,7 +397,7 @@ private fun AccountFlowItem(
 /** A transfer flow: the transfer glyph in the flow's colour, lighter than the income / expense icon. */
 @Composable
 private fun TransferIcon(tint: Color) {
-    RoundIcon(AppIcons.Transfer, tint.copy(alpha = 0.7f), size = 36.dp, container = tint.copy(alpha = 0.10f))
+    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), size = 36.dp, container = tint.copy(alpha = FinoraAlpha.SOFT))
 }
 
 /**
@@ -431,7 +434,7 @@ private fun AccountCategorySheet(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(top = 8.dp, bottom = 16.dp),
+                .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
         ) {
             CategoryCard(
                 report = sheet.report,

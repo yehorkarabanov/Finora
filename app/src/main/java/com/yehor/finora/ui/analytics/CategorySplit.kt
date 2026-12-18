@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.category.Category
 
@@ -55,13 +56,13 @@ internal fun CategorySplit(
         val entries = if (legend > 0) splitLegend(report, legend) else null
         if (entries != null && entries.top.isNotEmpty()) {
             FlowRow(
-                Modifier.padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.padding(top = FinoraSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 entries.top.forEachIndexed { at, line ->
                     val index = entries.indices[at]
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                         Box(Modifier.size(8.dp).background(rowTint(line.row, index, type, byId), CircleShape))
                         val share = line.share?.let { " " + percentLabel(it) }.orEmpty()
                         Text(

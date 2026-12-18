@@ -46,6 +46,7 @@ import androidx.compose.ui.zIndex
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraShape
 
 /** Where [ReorderableColumn] puts each item's long-press drag and a11y node. */
 enum class ReorderDragArea {
@@ -83,7 +84,7 @@ private val LIFT_ELEVATION = 8.dp
  * A non-lazy column whose rows are reordered by dragging. A long press anywhere on a row lifts it;
  * with [handleDrag] the [ReorderableItemScope.dragHandle] also drags right away. During a drag the
  * list does not change: the lifted row follows the finger and the rows it passes slide by its
- * height. The lifted row draws on a `surfaceContainerHigh` fill (`shapes.small`, 8dp shadow) over
+ * height. The lifted row draws on a `surfaceContainerHigh` fill (`FinoraShape.lg`, 8dp shadow) over
  * its neighbours. One item never lifts. [onMove] fires once on release (only when the slot
  * changed) and for each a11y action. Dividers belong inside [content] so they move with their row. With [moveUpLabel] or
  * [moveDownLabel], the slot merges its content into one a11y node that carries the move actions;
@@ -124,7 +125,7 @@ fun <T> ReorderableColumn(
     val currentOnDragStart by rememberUpdatedState(onDragStart)
     val heights = remember { mutableStateMapOf<Any, Int>() }
     val liftFill = MaterialTheme.colorScheme.surfaceContainerHigh
-    val liftShape = MaterialTheme.shapes.small
+    val liftShape = FinoraShape.lg
     // The outermost column's lock, shared with the columns nested in it: one lift at a time.
     val ownLock = remember { ReorderLock() }
     val lock = LocalReorderLock.current ?: ownLock

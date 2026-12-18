@@ -33,9 +33,11 @@ import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -123,8 +125,8 @@ fun RecurringContent(
             LazyColumn(
                 Modifier.fillMaxSize().padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + ShellFabClearance),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
             ) {
                 if (blocked > 0) {
                     item(key = "attention") { Box(listItemMotion(reduceMotion)) { RecurringAttentionBanner(blocked) } }
@@ -159,10 +161,10 @@ private const val UPCOMING_LIMIT = 1000
 private fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
     val finance = MaterialTheme.finance
     GroupedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             SectionHeader(stringResource(R.string.recurring_next30_title), Modifier.padding(0.dp))
             totals.forEach { total ->
-                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
                     NextThirtyDaysFigure(R.string.recurring_next30_out, "−" + total.out.format(), finance.expense, Modifier.weight(1f))
                     NextThirtyDaysFigure(R.string.recurring_next30_in, "+" + total.income.format(), finance.income, Modifier.weight(1f))
                 }
@@ -173,7 +175,7 @@ private fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
 
 @Composable
 private fun NextThirtyDaysFigure(labelRes: Int, amount: String, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         Text(
             stringResource(labelRes),
             style = MaterialTheme.typography.bodySmall,
@@ -206,7 +208,7 @@ private fun RecurringGroup(
         SectionHeader(stringResource(titleRes))
         GroupedCard(Modifier.fillMaxWidth()) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                 RecurringListRow(row, today, onOpen)
             }
         }
@@ -242,7 +244,7 @@ internal fun RecurringListRow(
         subtitle = subtitle,
         titleWeight = FontWeight.SemiBold,
         trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 Column(horizontalAlignment = Alignment.End) {
                     AmountText(
                         signed,
@@ -275,7 +277,7 @@ internal fun RecurringListRow(
         },
         modifier = Modifier
             .weight(1f)
-            .alpha(if (faded) 0.6f else 1f)
+            .alpha(if (faded) FinoraAlpha.MUTED else 1f)
             .semantics(mergeDescendants = true) {},
         onClick = { onOpen(schedule.id) },
     )
@@ -284,7 +286,7 @@ internal fun RecurringListRow(
         SoftButton(
             stringResource(R.string.recurring_action_resume),
             onClick = { onOpen(schedule.id) },
-            modifier = Modifier.padding(end = 10.dp),
+            modifier = Modifier.padding(end = FinoraSpacing.md),
         )
     }
     }

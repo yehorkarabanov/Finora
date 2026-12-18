@@ -49,6 +49,8 @@ import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -375,7 +377,7 @@ private fun ListSection(modifier: Modifier = Modifier) {
                 Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                 iconSize = 36.dp,
             )
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             DetailRow(
                 AppIcons.Currency,
                 "Currencies",

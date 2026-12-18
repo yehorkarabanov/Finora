@@ -36,8 +36,11 @@ import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
@@ -97,13 +100,13 @@ fun AccountPickerContent(
         accounts.forEachIndexed { index, pickable ->
             val a = pickable.account
             val isSelected = a.id == selectedAccountId
-            if (index > 0) FinoraDivider(start = 62.dp, end = 14.dp)
+            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ListRow(
                 icon = { IconBadge(a.icon, a.color, ColorPalette.ACCOUNT_DEFAULT, size = 38) },
                 title = a.name,
                 subtitle = a.currency.code,
                 trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                         if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
                         if (isSelected) SelectedMark()
                     }
@@ -166,7 +169,7 @@ fun CategoryTreePickerContent(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(R.string.action_search),
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier.padding(bottom = FinoraSpacing.sm),
         )
         GroupedCard(Modifier.fillMaxWidth().weight(1f, fill = false)) {
             LazyColumn {
@@ -188,13 +191,13 @@ fun CategoryTreePickerContent(
                             stringResource(R.string.picker_no_results),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp),
+                            modifier = Modifier.padding(FinoraSpacing.lg),
                         )
                     }
                 }
                 itemsIndexed(rows, key = { _, row -> row.category.id }) { index, row ->
                     val c = row.category
-                    if (index > 0 || showNoParent) FinoraDivider(start = 62.dp, end = 14.dp)
+                    if (index > 0 || showNoParent) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     ListRow(
                         icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = PICKER_ICON_SIZE) },
                         title = if (query.isBlank()) c.name else row.path,
@@ -219,7 +222,7 @@ fun CategoryTreePickerContent(
                 }
                 if (onCreate != null) {
                     item(key = "create-category") {
-                        if (rows.isNotEmpty() || showNoParent) FinoraDivider(start = 62.dp, end = 14.dp)
+                        if (rows.isNotEmpty() || showNoParent) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                         ListRow(
                             icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary, size = PICKER_ICON_SIZE.dp) },
                             title = stringResource(R.string.transaction_form_create_category),
@@ -263,7 +266,7 @@ private fun previewTree() = CategoryTree(
 private fun PickerSheetPreview(dark: Boolean) {
     com.yehor.finora.designsystem.theme.PreviewTheme(dark) {
         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl)) {
                 AccountPickerContent(previewAccounts(), selectedAccountId = 1L, onSelect = {})
                 CategoryTreePickerContent(
                     tree = previewTree(),

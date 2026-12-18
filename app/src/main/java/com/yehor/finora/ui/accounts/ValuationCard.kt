@@ -12,8 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -28,9 +28,9 @@ fun ValuationNotes(state: ValuationCardState, modifier: Modifier = Modifier) {
     Column(modifier) {
         if (state.outdated) {
             Row(
-                Modifier.padding(top = 6.dp),
+                Modifier.padding(top = FinoraSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
                 Icon(
                     AppIcons.Warning,
@@ -56,7 +56,7 @@ fun NotIncludedLine(excluded: List<Currency>) {
         stringResource(R.string.valuation_not_included, excluded.joinToString(", ") { it.code }),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 4.dp),
+        modifier = Modifier.padding(top = FinoraSpacing.xs),
     )
 }
 

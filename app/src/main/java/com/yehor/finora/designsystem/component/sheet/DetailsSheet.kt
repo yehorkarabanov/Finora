@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -48,7 +47,10 @@ import com.yehor.finora.designsystem.gesture.rubberBandInverse
 import com.yehor.finora.designsystem.gesture.rubberBandSlope
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -59,9 +61,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-private val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+private val SheetShape = FinoraShape.sheetTop
 private val DragDismissDistance = 80.dp
-private const val SCRIM_ALPHA = 0.45f
 
 /** A downward fling at least this fast (per second) dismisses from anywhere. In dp, so it feels the same on any screen. */
 private val DragDismissVelocity = 440.dp
@@ -247,7 +248,7 @@ fun DetailsSheet(
         Column(
             Modifier
                 .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                .padding(horizontal = FinoraSpacing.screen),
+                .padding(horizontal = FinoraSpacing.xl),
         ) {
             // Handle + header: tap or drag down to dismiss.
             Column(
@@ -281,7 +282,7 @@ fun DetailsSheet(
                             .size(width = 36.dp, height = 4.dp)
                             .background(
                                 MaterialTheme.colorScheme.outlineVariant,
-                                RoundedCornerShape(50)
+                                PillShape
                             ),
                     )
                 }
@@ -292,10 +293,10 @@ fun DetailsSheet(
                     .weight(1f, fill = false)
                     .nestedScroll(contentDrag)
                     .verticalScroll(scroll)
-                    .padding(top = 8.dp),
+                    .padding(top = FinoraSpacing.sm),
                 content = content,
             )
-            Column(Modifier.padding(top = 8.dp, bottom = 16.dp), content = footer)
+            Column(Modifier.padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg), content = footer)
         }
     }
 }
@@ -310,7 +311,7 @@ fun SheetScrim(onClick: () -> Unit, modifier: Modifier = Modifier, drag: SheetDr
         modifier
             .fillMaxSize()
             .graphicsLayer { alpha = 1f - (drag?.dismissFraction ?: 0f) }
-            .background(MaterialTheme.colorScheme.scrim.copy(alpha = SCRIM_ALPHA))
+            .background(MaterialTheme.colorScheme.scrim.copy(alpha = FinoraAlpha.SCRIM))
             .clickable(interactionSource = null, indication = null, onClick = onClick),
     )
 }

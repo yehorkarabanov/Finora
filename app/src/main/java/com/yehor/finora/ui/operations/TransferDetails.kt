@@ -8,13 +8,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -102,7 +103,7 @@ internal fun ColumnScope.TransferDetailsBody(
             supportingIsError = sameAccounts || sourceNoteIsError,
             onClick = { pickers.side = AccountSide.SOURCE },
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         val (destNote, destNoteIsError) = accountSupporting(
             archived = dest?.status == AccountStatus.ARCHIVED,
             balance = destBalance,
@@ -129,7 +130,7 @@ internal fun ColumnScope.TransferDetailsBody(
                             onTargetChange(TransferTarget.RECEIVED)
                             onStageChange(EditorStage.AMOUNT)
                         },
-                        modifier = Modifier.padding(start = 48.dp),
+                        modifier = Modifier.padding(start = ShelfContentInset),
                     )
                 }
             } else {
@@ -137,7 +138,7 @@ internal fun ColumnScope.TransferDetailsBody(
             },
         )
         if (showReceiveRow) {
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ShelfRow(
                 icon = { ShelfIcon(AppIcons.Currency) },
                 label = theyReceive,
@@ -165,7 +166,7 @@ internal fun ColumnScope.TransferDetailsBody(
                 },
             )
         }
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         CategoryShelfRow(
             tree = tree,
             categoryType = CategoryType.TRANSFER,
@@ -174,7 +175,7 @@ internal fun ColumnScope.TransferDetailsBody(
             showError = TransferDraftError.CATEGORY_MISSING in state.errors && state.sentText.isNotBlank(),
             onClick = { pickers.category = true },
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         DateShelfRow(
             date = state.date,
             time = state.time,
@@ -183,7 +184,7 @@ internal fun ColumnScope.TransferDetailsBody(
             onDateChange = actions.onDateChange,
             onTimeChange = actions.onTimeChange,
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         NoteShelfRow(
             label = stringResource(R.string.transaction_form_description),
             hint = stringResource(R.string.txn_transfer_note_hint),
@@ -191,7 +192,7 @@ internal fun ColumnScope.TransferDetailsBody(
             isTooLong = TransferDraftError.DESCRIPTION_TOO_LONG in state.errors,
             onChange = actions.onDescriptionChange,
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         TagsShelfRow(
             allTags = state.allTags,
             selectedTagIds = state.selectedTagIds,

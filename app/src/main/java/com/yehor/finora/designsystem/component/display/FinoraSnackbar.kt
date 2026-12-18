@@ -11,7 +11,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -45,10 +46,10 @@ fun FinoraSnackbar(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = MaterialTheme.shapes.small
+    val shape = FinoraShape.lg
     Snackbar(
         modifier = modifier
-            .padding(12.dp)
+            .padding(FinoraSpacing.md)
             .border(hairline(MaterialTheme.finance.isDark), shape),
         action = actionLabel?.let { label ->
             {

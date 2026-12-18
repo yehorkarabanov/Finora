@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -85,8 +84,8 @@ private fun StatisticsBody(
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
-            contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = shellBottomPadding + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null, onBack = onBack) }
             item(key = "tabs") { StatsTabs(controls.tab, vm::selectTab) }

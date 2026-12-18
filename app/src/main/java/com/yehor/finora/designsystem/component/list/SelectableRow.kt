@@ -45,7 +45,8 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.DISABLED_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** The selection mark of a [SelectableRow]. */
 sealed interface RowControl {
@@ -59,8 +60,8 @@ sealed interface RowControl {
 internal data class RowLook(val titleAlpha: Float, val controlAlpha: Float, val toggles: Boolean)
 
 internal fun rowLook(enabled: Boolean, locked: Boolean): RowLook = when {
-    !enabled -> RowLook(DISABLED_ALPHA, DISABLED_ALPHA, false)
-    locked -> RowLook(1f, DISABLED_ALPHA, false)
+    !enabled -> RowLook(FinoraAlpha.DISABLED, FinoraAlpha.DISABLED, false)
+    locked -> RowLook(1f, FinoraAlpha.DISABLED, false)
     else -> RowLook(1f, 1f, true)
 }
 
@@ -95,7 +96,7 @@ fun SelectableRow(
     // Width of the leading slot (0 when empty), so the reason lines up with the title.
     var leadingWidthPx by remember { mutableIntStateOf(0) }
     val hasLeading = controlAtStart || icon != null
-    val reasonStart = 14.dp + if (hasLeading) with(LocalDensity.current) { leadingWidthPx.toDp() } + 12.dp else 0.dp
+    val reasonStart = ListRowInset + if (hasLeading) with(LocalDensity.current) { leadingWidthPx.toDp() } + FinoraSpacing.md else 0.dp
     val controlSlot: @Composable () -> Unit = {
         Box(Modifier
             .size(24.dp)
@@ -108,7 +109,7 @@ fun SelectableRow(
                     Row(
                         modifier = Modifier.onSizeChanged { leadingWidthPx = it.width },
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
                     ) {
                         if (controlAtStart) controlSlot()
                         icon?.invoke()
@@ -143,7 +144,7 @@ fun SelectableRow(
                     disabledReason,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = reasonStart, end = 14.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = reasonStart, end = ListRowInset, bottom = FinoraSpacing.md),
                 )
             }
         }

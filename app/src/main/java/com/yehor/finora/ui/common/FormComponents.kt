@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
@@ -38,7 +39,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 // ShelfRow / ShelfIcon / FinoraDivider so every form reads like the transaction editor.
 
 /**
- * Scaffold of an edit form: [TopBar], the scrolling [content] with `FinoraSpacing.screen` margins and [bottomBar]
+ * Scaffold of an edit form: [TopBar], the scrolling [content] with `FinoraSpacing.xl` margins and [bottomBar]
  * (normally a [FormCtaBar], which owns the bottom insets). Form routes hide the floating nav bar.
  */
 @Composable
@@ -70,7 +71,7 @@ internal fun FormScreen(
                 Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp),
+                    .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm),
             ) { topBar() }
         },
         bottomBar = bottomBar,
@@ -97,8 +98,8 @@ private fun FormScaffold(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 4.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             content = content,
         )
     }
@@ -117,8 +118,8 @@ internal fun FormCtaBar(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.md),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         if (error != null) {
             Text(
@@ -172,8 +173,8 @@ internal fun FormTextRow(
     notes: @Composable ColumnScope.() -> Unit = {},
 ) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         icon()
@@ -189,11 +190,11 @@ internal fun FormTextRow(
                 textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
                 cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
                 keyboardOptions = keyboardOptions,
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs),
                 decorationBox = { inner ->
                     Box {
                         if (value.isEmpty()) {
-                            Text(hint, style = textStyle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+                            Text(hint, style = textStyle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = FinoraAlpha.MUTED))
                         }
                         inner()
                     }

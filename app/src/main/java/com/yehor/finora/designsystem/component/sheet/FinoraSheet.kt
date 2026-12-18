@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -13,21 +12,21 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
-internal val FinoraSheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+internal val FinoraSheetShape = FinoraShape.sheetTop
 
 /** The padded content column of [FinoraSheet]; the catalog draws it without the modal window. */
 @Composable
 internal fun FinoraSheetBody(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier
         .navigationBarsPadding()
-        .padding(horizontal = FinoraSpacing.screen), content = content)
+        .padding(horizontal = FinoraSpacing.xl), content = content)
 }
 
-/** Obsidian bottom sheet: 28dp top corners, grab handle, 55% black scrim. */
+/** Obsidian bottom sheet: 28dp top corners, grab handle, [FinoraAlpha.SCRIM] scrim. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FinoraSheet(
@@ -45,7 +44,7 @@ fun FinoraSheet(
         shape = FinoraSheetShape,
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = Color.Black.copy(alpha = 0.55f),
+        scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = FinoraAlpha.SCRIM),
         dragHandle = { BottomSheetDefaults.DragHandle() },
     ) {
         FinoraSheetBody(content)

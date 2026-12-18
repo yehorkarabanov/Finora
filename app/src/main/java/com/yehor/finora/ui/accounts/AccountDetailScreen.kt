@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -51,6 +50,8 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
@@ -169,7 +170,7 @@ internal fun AccountDetailContent(
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
-                Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp),
+                Modifier.padding(start = FinoraSpacing.md, end = FinoraSpacing.md, top = FinoraSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
@@ -180,7 +181,7 @@ internal fun AccountDetailContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
+                    modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm).semantics { heading() },
                 )
                 Box {
                     RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
@@ -210,8 +211,8 @@ internal fun AccountDetailContent(
                 }
             }
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.screen, vertical = 12.dp).padding(bottom = shellBottomPadding),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.md).padding(bottom = shellBottomPadding),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
             ) {
                 AccountHeaderCard(detail, archived, state.trend)
 
@@ -223,7 +224,7 @@ internal fun AccountDetailContent(
                 }
 
                 // Same actions row as the Dashboard's.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                     QuickAction(
                         stringResource(R.string.transaction_kind_expense),
                         AppIcons.Expense,
@@ -285,7 +286,7 @@ internal fun AccountDetailContent(
             confirmLabel = stringResource(R.string.action_delete),
             destructive = true,
             body = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                     if (state.transactionCount == 0) {
                         AlertParagraph(stringResource(R.string.account_delete_body))
                     } else {
@@ -317,7 +318,7 @@ internal fun AccountDetailContent(
             onDismiss = { confirmArchive = false },
             confirmLabel = stringResource(R.string.action_archive),
             body = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                     AlertParagraph(stringResource(R.string.account_archive_body, balanceText))
                     if (state.scheduleCount > 0) {
                         AlertParagraph(stringResource(R.string.account_archive_schedules_note))
@@ -334,21 +335,21 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
     val account = detail.account
     val scheme = MaterialTheme.colorScheme
     val tint = accountTint(account)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = FinoraShape.xl
     Column(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .grainyBackground(Brush.verticalGradient(listOf(tint.copy(alpha = 0.25f), scheme.surfaceContainerLow)), shape)
+            .grainyBackground(Brush.verticalGradient(listOf(tint.copy(alpha = FinoraAlpha.GRADIENT), scheme.surfaceContainerLow)), shape)
             .border(hairline(MaterialTheme.finance.isDark), shape)
-            .padding(20.dp),
+            .padding(FinoraSpacing.xl),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             RoundIcon(
                 IconCatalog.get(account.icon),
                 tint,
                 size = 36.dp,
-                container = tint.copy(alpha = 0.18f),
+                container = tint.copy(alpha = FinoraAlpha.TINT),
                 shape = TileIconShape,
             )
             Text(
@@ -363,7 +364,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             stringResource(R.string.account_detail_balance),
             style = MaterialTheme.typography.labelMedium,
             color = scheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 20.dp),
+            modifier = Modifier.padding(top = FinoraSpacing.xl),
         )
         AccountBalanceAmount(
             detail.balance,
@@ -372,12 +373,12 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
         if (trend.sparkline.size >= 2) {
             WaveChart(
                 values = trend.sparkline,
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(56.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(56.dp),
                 color = tint,
                 label = { Money(trend.sparkline[it], account.currency).format() },
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.Top) {
             val opening = detail.openingBalance
             Text(
                 if (opening == null) {
@@ -387,7 +388,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                modifier = Modifier.weight(1f).padding(end = FinoraSpacing.sm),
             )
             trend.monthChange?.takeIf { it != 0L }?.let { change ->
                 val color = if (change > 0) MaterialTheme.finance.income else MaterialTheme.finance.negative
@@ -402,7 +403,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             Text(
                 it,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 12.dp),
+                modifier = Modifier.padding(top = FinoraSpacing.md),
             )
         }
     }

@@ -18,9 +18,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+
+/** Horizontal padding of a [ListRow]; dividers between rows are inset by the same amount. */
+val ListRowInset: Dp = FinoraSpacing.md
+
+/** A row's leading icon (`RoundIcon` / `IconBadge` at 36dp). */
+private val ListRowIconSize = 36.dp
+
+/** Start inset of whatever lines up with a row's title after its 36dp icon: row padding + icon + gap (60dp). */
+val ListRowIconInset: Dp = ListRowInset + ListRowIconSize + FinoraSpacing.md
 
 /**
  * Standard list row: leading [icon], title/subtitle, [trailing]; tappable and long-pressable when handlers are given.
@@ -60,9 +71,9 @@ fun ListRow(
         modifier = modifier
             .fillMaxWidth()
             .then(clickable)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         icon()
         Column(Modifier.weight(1f)) {

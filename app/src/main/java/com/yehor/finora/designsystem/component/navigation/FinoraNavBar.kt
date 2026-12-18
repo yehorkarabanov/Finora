@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -69,14 +70,14 @@ data class NavBarItem(
 )
 
 private const val ActiveWeight = 2.1f
-private val BarSidePadding = 18.dp
-private val BarInnerPadding = 7.dp
-private val ItemSpacing = 2.dp
-private val InactiveLabelPadding = 6.dp
+private val BarSidePadding = FinoraSpacing.lg
+private val BarInnerPadding = FinoraSpacing.sm
+private val ItemSpacing = FinoraSpacing.xs
+private val InactiveLabelPadding = FinoraSpacing.xs
 private val MinLabelSize = 9.sp
-private val ActivePillPadding = 12.dp
+private val ActivePillPadding = FinoraSpacing.md
 private val ActiveIconSize = 20.dp
-private val ActiveLabelGap = 6.dp
+private val ActiveLabelGap = FinoraSpacing.xs
 
 /**
  * Floating 56dp pill nav bar. Inactive items show a 20dp icon with a one-line `labelSmall` label
@@ -98,7 +99,7 @@ fun FinoraNavBar(
     BoxWithConstraints(
         modifier
             .navigationBarsPadding()
-            .padding(start = BarSidePadding, end = BarSidePadding, bottom = 14.dp)
+            .padding(start = BarSidePadding, end = BarSidePadding, bottom = FinoraSpacing.lg)
             .fillMaxWidth(),
     ) {
         val inactiveStyle = MaterialTheme.typography.labelSmall

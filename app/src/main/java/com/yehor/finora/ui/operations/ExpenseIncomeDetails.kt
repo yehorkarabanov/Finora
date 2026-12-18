@@ -26,8 +26,11 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -95,9 +98,9 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
                     role = Role.Button,
                     onClick = { onOpenSchedule(scheduleId) },
                 )
-                .padding(horizontal = 16.dp),
+                .padding(horizontal = FinoraSpacing.lg),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         ) {
             Icon(AppIcons.Recurring, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(
@@ -123,7 +126,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             supportingIsError = accountNoteIsError,
             onClick = { pickers.account = true },
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         CategoryShelfRow(
             tree = tree,
             categoryType = categoryType,
@@ -132,7 +135,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             showError = TransactionDraftError.CATEGORY_MISSING in state.errors && state.amountText.isNotBlank(),
             onClick = { pickers.category = true },
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         DateShelfRow(
             date = state.date,
             time = state.time,
@@ -141,7 +144,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             onDateChange = actions.onDateChange,
             onTimeChange = actions.onTimeChange,
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         NoteShelfRow(
             label = stringResource(R.string.transaction_form_merchant_description),
             hint = stringResource(R.string.transaction_form_description_hint),
@@ -149,7 +152,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             isTooLong = TransactionDraftError.DESCRIPTION_TOO_LONG in state.errors,
             onChange = actions.onDescriptionChange,
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         TagsShelfRow(
             allTags = state.allTags,
             selectedTagIds = state.selectedTagIds,
@@ -179,6 +182,6 @@ internal fun ColumnScope.ExpenseIncomeDetailsFooter(
     onAddAnotherChange: (Boolean) -> Unit,
 ) {
     if (!state.isEdit) AddAnotherRow(addAnother, onAddAnotherChange)
-    Spacer(Modifier.height(8.dp))
+    Spacer(Modifier.height(FinoraSpacing.sm))
     PrimaryButton(ctaLabel, onClick = onSave, enabled = state.canSave)
 }

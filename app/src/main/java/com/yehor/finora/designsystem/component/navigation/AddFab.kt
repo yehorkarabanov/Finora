@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -51,6 +50,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import kotlinx.coroutines.delay
@@ -59,7 +60,7 @@ data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: 
 
 private const val STAGGER_MS = 50L
 
-/** The FAB sits this far above the system nav inset (clear of the floating nav bar). */
+/** The FAB sits this far above the system nav inset: the nav bar (16dp margin + 56dp) and a 12dp gap. */
 const val AddFabBottomOffsetDp = 84
 
 /** Minimum height of the FAB pill. */
@@ -103,7 +104,7 @@ fun AddFab(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = scrim.value }
-                    .background(Color.Black.copy(alpha = 0.55f))
+                    .background(MaterialTheme.colorScheme.scrim.copy(alpha = FinoraAlpha.SCRIM))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -116,9 +117,9 @@ fun AddFab(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = 22.dp, bottom = AddFabBottomOffsetDp.dp),
+                .padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp),
             horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             speedDial?.forEachIndexed { index, item ->
                 DialRow(item, visible = open, delayMs = (speedDial.lastIndex - index) * STAGGER_MS, reduce = reduce) {
@@ -193,7 +194,7 @@ private fun Fab(
                 onLongClick = onLongClick.takeIf { !open },
                 onClick = onClick,
             )
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -213,7 +214,7 @@ private fun Fab(
                 FinoraMotion.settle()
             ),
         ) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content, modifier = Modifier.padding(start = 6.dp, end = 4.dp))
+            Text(label, style = MaterialTheme.typography.labelLarge, color = content, modifier = Modifier.padding(start = FinoraSpacing.sm, end = FinoraSpacing.xs))
         }
     }
 }
@@ -258,7 +259,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
                 onClick = onClick
             ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         Text(
             item.label,
@@ -266,7 +267,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
             color = scheme.onSurface,
             modifier = Modifier
                 .background(scheme.surfaceContainerHigh, PillShape)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
+                .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
         )
         Box(
             modifier = Modifier

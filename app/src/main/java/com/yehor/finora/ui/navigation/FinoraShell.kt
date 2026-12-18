@@ -36,6 +36,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.AddFab
@@ -204,15 +205,13 @@ private fun BottomFade(modifier: Modifier = Modifier) {
                 Brush.verticalGradient(
                     listOf(
                         Color.Transparent,
-                        background.copy(alpha = BottomFadeAlpha)
+                        background.copy(alpha = FinoraAlpha.MUTED)
                     )
                 )
             ),
     )
 }
 
-/** Strength of [BottomFade] at the screen edge. */
-private const val BottomFadeAlpha = 0.6f
 
 /** How long a left tab's FAB stays shown while the new tab's screen may still bind its own. */
 private const val BIND_GRACE_MS = 150L

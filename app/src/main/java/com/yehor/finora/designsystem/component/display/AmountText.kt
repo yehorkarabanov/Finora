@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 
 /** Formatted amount with the decimals in the amount colour at 70% alpha and 60% size; a changed value slides in vertically. */
 @Composable
@@ -94,7 +95,7 @@ private fun styledAmount(text: String, style: TextStyle, color: Color): Annotate
     append(whole)
     if (fraction.isNotEmpty()) {
         val size = if (style.fontSize.isSpecified) style.fontSize * 0.6f else TextUnit.Unspecified
-        withStyle(SpanStyle(color = color.copy(alpha = color.alpha * 0.7f), fontSize = size)) { append(fraction) }
+        withStyle(SpanStyle(color = color.copy(alpha = color.alpha * FinoraAlpha.MUTED), fontSize = size)) { append(fraction) }
     }
     append(suffix)
 }

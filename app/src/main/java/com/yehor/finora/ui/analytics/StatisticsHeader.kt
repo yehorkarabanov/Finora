@@ -77,6 +77,9 @@ import com.yehor.finora.designsystem.gesture.rubberBandSlope
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -103,10 +106,10 @@ import java.time.YearMonth
 internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     Row(modifier
         .fillMaxWidth()
-        .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
             RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(FinoraSpacing.sm))
         }
         Text(
             stringResource(R.string.nav_statistics),
@@ -184,7 +187,7 @@ internal fun StatsPeriodBlock(
         lastShift = name to step
         onShift(step)
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SegmentedPill(
             options = listOf(
                 stringResource(R.string.period_week),
@@ -252,14 +255,14 @@ internal fun StatsPeriodBlock(
                         .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
                         .pressScale(interaction)
                         // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
-                        .clip(MaterialTheme.shapes.medium)
+                        .clip(FinoraShape.xl)
                         .clickable(
                             interactionSource = interaction,
                             indication = LocalIndication.current,
                             role = Role.Button,
                             onClickLabel = stringResource(R.string.range_title)
                         ) { onOpenPicker() }
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = FinoraSpacing.md),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     AnimatedContent(
@@ -365,8 +368,8 @@ internal fun StatsOptionsSheet(
 ) {
     FinoraSheet(onDismiss = onDismiss) {
         Column(Modifier
-            .padding(horizontal = 18.dp)
-            .padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            .padding(horizontal = FinoraSpacing.xl)
+            .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             if (onFilter != null) {
                 GroupedCard {
                     ListRow(
@@ -415,7 +418,7 @@ internal fun StatsHero(
     val locale = LocalConfiguration.current.locales[0]
     Column(modifier
         .fillMaxWidth()
-        .padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        .padding(top = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             heroLabel(measure, state, period, today).uppercase(locale),
             style = MaterialTheme.typography.labelSmall,
@@ -424,7 +427,7 @@ internal fun StatsHero(
             color = scheme.onSurfaceVariant,
             modifier = Modifier.semantics { heading() },
         )
-        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             AmountText(
                 (if (converted) "≈ " else "") + cellText(total),
@@ -437,7 +440,7 @@ internal fun StatsHero(
                     contentDescription = stringResource(R.string.analytics_partial_warning),
                     tint = scheme.error,
                     modifier = Modifier
-                        .padding(start = 6.dp)
+                        .padding(start = FinoraSpacing.xs)
                         .size(20.dp),
                 )
             }
@@ -448,12 +451,12 @@ internal fun StatsHero(
                 text,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.textAccent(tint, scheme.surface, 0.10f),
+                color = MaterialTheme.textAccent(tint, scheme.surface, FinoraAlpha.SOFT),
                 modifier = Modifier
-                    .padding(top = 8.dp)
-                    .background(tint.copy(alpha = 0.10f), PillShape)
+                    .padding(top = FinoraSpacing.sm)
+                    .background(tint.copy(alpha = FinoraAlpha.SOFT), PillShape)
                     .border(hairline(finance.isDark), PillShape)
-                    .padding(horizontal = 12.dp, vertical = 5.dp),
+                    .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
             )
         }
     }

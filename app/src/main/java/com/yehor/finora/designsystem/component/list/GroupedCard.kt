@@ -10,18 +10,19 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraRadius
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /** Corner shape shared by [GroupedCard] and anything outlining it. */
-val GroupedCardShape = RoundedCornerShape(22.dp)
+val GroupedCardShape = FinoraShape.xl
 
 /** Outer corner of a stack of slices; equals [GroupedCardShape]'s radius. */
-val SliceOuterRadius = 22.dp
+val SliceOuterRadius = FinoraRadius.xl
 
 /** Corner facing a neighbouring slice. */
-val SliceInnerRadius = 4.dp
+val SliceInnerRadius = FinoraRadius.xs
 
 /**
  * Shape of slice [index] of [count] stacked rows: the first slice's top and the last slice's bottom corners are

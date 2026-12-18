@@ -37,6 +37,7 @@ import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
@@ -124,8 +125,8 @@ fun TransactionFilterSheet(
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(bottom = FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             val single = sections.singleOrNull()
             Text(
@@ -139,7 +140,7 @@ fun TransactionFilterSheet(
                     stringResource(R.string.filter_type),
                     style = MaterialTheme.typography.labelLarge
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                     listOf(OperationType.EXPENSE, OperationType.INCOME, OperationType.TRANSFER).forEach { type ->
                         val selected = type in current.types
                         FilterPill(
@@ -284,8 +285,8 @@ fun TransactionFilterSheet(
         Row(
             Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp, bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             TextAction(stringResource(R.string.filter_reset), onClick = { current = current.resetSections(sections) })
@@ -331,7 +332,7 @@ private fun AmountRangeFields(
         onChange(if (minMinor == null && maxMinor == null) null else AmountRange(currency, minMinor, maxMinor))
     }
 
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         OutlinedTextField(
             value = minText,
             onValueChange = {

@@ -22,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -31,6 +30,7 @@ import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 
@@ -76,21 +76,21 @@ internal fun CurrencyPickerContent(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(R.string.account_form_currency_search),
-            modifier = Modifier.padding(vertical = 12.dp),
+            modifier = Modifier.padding(vertical = FinoraSpacing.md),
         )
         if (matches.isEmpty()) {
             EmptyCard(stringResource(R.string.settings_currency_no_results), icon = AppIcons.SearchEmpty)
         } else {
             LazyColumn(
                 Modifier.selectableGroup(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(bottom = FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 if (current != null) {
                     item(key = "current") {
                         CurrencyRow(current, nameOf(current), selected = true, shape = sliceShape(0, 1), onClick = { onSelect(current) })
                     }
-                    item(key = "gap") { Spacer(Modifier.height(10.dp)) }
+                    item(key = "gap") { Spacer(Modifier.height(FinoraSpacing.md)) }
                 }
                 if (sections.recent.isNotEmpty()) {
                     item(key = "recent-header") { SectionHeader(stringResource(R.string.currency_picker_recent)) }

@@ -45,6 +45,8 @@ import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -141,8 +143,8 @@ internal fun CsvExportContent(
                 modifier = Modifier
                     // Zero while the shell bar is shown (the shell consumes the inset); the system inset otherwise.
                     .navigationBarsPadding()
-                    .padding(horizontal = FinoraSpacing.screen)
-                    .padding(top = 8.dp, bottom = 12.dp + shellBottomPadding),
+                    .padding(horizontal = FinoraSpacing.xl)
+                    .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.md + shellBottomPadding),
             )
         },
     ) { padding ->
@@ -152,12 +154,12 @@ internal fun CsvExportContent(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = FinoraSpacing.screen,
-                    end = FinoraSpacing.screen,
-                    top = 4.dp,
-                    bottom = 24.dp
+                    start = FinoraSpacing.xl,
+                    end = FinoraSpacing.xl,
+                    top = FinoraSpacing.xs,
+                    bottom = FinoraSpacing.xxl
                 ),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             SectionHeader(
                 stringResource(R.string.csv_export_type),
@@ -168,8 +170,8 @@ internal fun CsvExportContent(
 
             val lockedText = stringResource(R.string.csv_export_type_locked)
             FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
                 ExportTypes.forEach { type ->
                     val active = isTypeOn(filter.types, type)
@@ -310,7 +312,7 @@ private fun FilterRows(
         onClick = onOpenDate,
         enabled = enabled,
     )
-    FinoraDivider(start = 62.dp, end = 14.dp)
+    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
 
     val noAccounts = filter.accountIds == TransactionFilter.NO_ACCOUNT
     ChipsRow(
@@ -331,7 +333,7 @@ private fun FilterRows(
         onClick = onOpenAccounts,
         enabled = enabled,
     )
-    FinoraDivider(start = 62.dp, end = 14.dp)
+    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
 
     val categoryChips = buildList {
         filter.categoryIds.forEach { id ->
@@ -356,7 +358,7 @@ private fun FilterRows(
         onClick = onOpenCategories,
         enabled = enabled,
     )
-    FinoraDivider(start = 62.dp, end = 14.dp)
+    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
 
     // Tinted the way TagChip tints a tag.
     val tagChips = state.tags.filter { it.id in filter.tagIds }.map { tag ->
@@ -416,14 +418,14 @@ private fun ExportDetailsCard(summary: ExportSummary, zone: ZoneId) {
     }
     GroupedCard(Modifier
         .fillMaxWidth()
-        .padding(bottom = 16.dp)) {
+        .padding(bottom = FinoraSpacing.lg)) {
         rows.forEachIndexed { index, (icon, label, value) ->
-            if (index > 0) FinoraDivider(start = 62.dp, end = 14.dp)
+            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             DetailRow(
                 icon,
                 label,
                 value,
-                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                Modifier.padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
                 iconSize = 36.dp
             )
         }
@@ -534,7 +536,7 @@ private val previewLongSummary = ExportSummary(
 @Composable
 private fun ExportDetailsPreviewBody(dark: Boolean) {
     PreviewTheme(dark = dark) {
-        Column(Modifier.padding(FinoraSpacing.screen)) {
+        Column(Modifier.padding(FinoraSpacing.xl)) {
             SheetHeader(stringResource(R.string.csv_export_in_file))
             ExportDetailsCard(previewLongSummary, previewZone)
         }

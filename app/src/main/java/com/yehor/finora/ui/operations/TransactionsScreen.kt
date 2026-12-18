@@ -36,7 +36,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
@@ -275,7 +274,7 @@ internal fun TransactionsContent(
             onQueryChange = onSearchInput,
             placeholder = stringResource(R.string.transactions_search_hint),
             modifier = Modifier
-                .padding(horizontal = FinoraSpacing.screen, vertical = 4.dp)
+                .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs)
                 .focusRequester(searchFocus),
         )
         FilterBar(
@@ -306,12 +305,12 @@ private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: ((
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         // With a back button the row starts like TopBar: 12dp, then the button's own hit area.
-        Modifier.padding(start = if (onBack != null) 12.dp else FinoraSpacing.screen, end = 12.dp, top = 8.dp),
+        Modifier.padding(start = if (onBack != null) FinoraSpacing.md else FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onBack != null) {
             RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(FinoraSpacing.sm))
         }
         Text(
             stringResource(R.string.transactions_title),

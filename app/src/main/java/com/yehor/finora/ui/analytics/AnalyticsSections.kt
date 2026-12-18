@@ -71,6 +71,8 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
@@ -205,7 +207,7 @@ internal fun StatsSectionTitle(
 ) {
     Row(modifier
         .fillMaxWidth()
-        .padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
@@ -238,7 +240,7 @@ internal fun StatsSectionTitle(
                         .pressScale(interaction)
                         .clip(PillShape)
                         .indication(interaction, LocalIndication.current)
-                        .padding(horizontal = 4.dp),
+                        .padding(horizontal = FinoraSpacing.xs),
                 )
             }
         }
@@ -272,7 +274,7 @@ internal fun StatRow(
     Row(
         modifier
             .fillMaxWidth()
-            .alpha(if (muted) 0.6f else 1f)
+            .alpha(if (muted) FinoraAlpha.MUTED else 1f)
             .then(
                 if (onClick != null) {
                     Modifier
@@ -287,9 +289,9 @@ internal fun StatRow(
                 },
             )
             .heightIn(min = 56.dp)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         icon()
         Column(Modifier.weight(1f)) {
@@ -311,7 +313,7 @@ internal fun StatRow(
                 )
             }
         }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
             CellAmount(cell, color = scheme.onSurface)
             if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
         }
@@ -407,7 +409,7 @@ internal fun CategoryCard(
                     )
                 }
                 if (!level.showsAllDirect()) {
-                    CategorySplit(level, measure, categories, Modifier.padding(top = 12.dp))
+                    CategorySplit(level, measure, categories, Modifier.padding(top = FinoraSpacing.md))
                 }
                 when {
                     owner != null && level.showsAllDirect() ->
@@ -418,11 +420,11 @@ internal fun CategoryCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 16.dp),
+                            .padding(vertical = FinoraSpacing.lg),
                     )
                     else -> GroupedCard(Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp)) {
+                        .padding(top = FinoraSpacing.md)) {
                         val openRow = { row: DrillRow ->
                             if (row.categoryId != null && row.hasChildren && !row.isDirect) {
                                 onEnter(row.categoryId)
@@ -493,9 +495,9 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(top = 4.dp),
+            .padding(top = FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         RoundIcon(IconCatalog.get(category.icon), tint, size = 44.dp)
         Column(Modifier.weight(1f)) {
@@ -609,7 +611,7 @@ private fun EmptyChildrenFold(
             ) { expanded = !expanded }
             .semantics { stateDescription = state }
             .heightIn(min = 48.dp)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -627,7 +629,7 @@ private fun AllDirectNote(owner: Category, children: List<DrillRow>, income: Boo
     }
     EmptyCard(
         text = text,
-        modifier = Modifier.padding(top = 12.dp),
+        modifier = Modifier.padding(top = FinoraSpacing.md),
         icon = AppIcons.Info,
         actionLabel = stringResource(R.string.stats_show_transactions),
         onAction = onShow,
@@ -655,10 +657,10 @@ internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: 
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, Modifier.padding(top = 12.dp))
+        AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, Modifier.padding(top = FinoraSpacing.md))
         GroupedCard(Modifier
             .fillMaxWidth()
-            .padding(top = 12.dp)) {
+            .padding(top = FinoraSpacing.md)) {
             items.forEach { item ->
                 StatRow(
                     icon = { RoundIcon(item.icon, item.tint) },

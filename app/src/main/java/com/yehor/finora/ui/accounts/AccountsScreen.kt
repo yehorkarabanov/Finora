@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -67,6 +66,7 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -77,6 +77,8 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -174,7 +176,7 @@ fun AccountsContent(
         .fillMaxSize()
         .statusBarsPadding()) {
         Row(
-            Modifier.padding(start = FinoraSpacing.screen, end = 12.dp, top = 8.dp),
+            Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -204,7 +206,7 @@ fun AccountsContent(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .padding(horizontal = FinoraSpacing.screen, vertical = 18.dp)
+                    .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg)
                     .padding(bottom = shellBottomPadding),
                 verticalArrangement = Arrangement.Center,
             ) {
@@ -221,7 +223,7 @@ fun AccountsContent(
                 Modifier.fillMaxSize(),
                 state = listState,
                 // No FAB in reorder mode, so no clearance: it would raise the auto-scroll bottom zone.
-                contentPadding = PaddingValues(start = FinoraSpacing.screen, end = FinoraSpacing.screen, top = 8.dp, bottom = shellBottomPadding + 8.dp + if (state.reordering) 0.dp else ShellFabClearance),
+                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.sm + if (state.reordering) 0.dp else ShellFabClearance),
             ) {
                 if (!state.reordering) {
                     state.valuation?.let { valuation ->
@@ -243,7 +245,7 @@ fun AccountsContent(
                                 onDragStart = { if (!reordering) onStartReorder() },
                                 scrollState = listState,
                             ) { item, index, _ ->
-                                if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                                 if (reordering) {
                                     AccountReorderRow(item, Modifier.dragHandle())
                                 } else {
@@ -256,9 +258,9 @@ fun AccountsContent(
                     item(key = "no-active") {
                         GroupedCard(Modifier.fillMaxWidth()) {
                             Row(
-                                Modifier.padding(14.dp),
+                                Modifier.padding(FinoraSpacing.md),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
                             ) {
                                 Icon(
                                     AppIcons.Account,
@@ -299,7 +301,7 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
     val currencyCode = total?.currency?.code ?: state.displayCurrency?.code.orEmpty()
     Column(Modifier
         .fillMaxWidth()
-        .padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 16.dp)) {
+        .padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Column(Modifier.weight(1f)) {
                 Text(
@@ -311,13 +313,13 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
                 if (total != null) {
                     val number = (if (valuation.estimated) "≈ " else "") +
                         BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
-                    Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+                    Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.Bottom) {
                         AmountText(number, style, scheme.onSurface)
                         Text(
                             " ${total.currency.symbol}",
                             style = style.copy(fontSize = style.fontSize * 0.6f),
                             color = scheme.onSurface,
-                            modifier = Modifier.padding(bottom = 4.dp),
+                            modifier = Modifier.padding(bottom = FinoraSpacing.xs),
                         )
                     }
                 } else {
@@ -325,7 +327,7 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
                         stringResource(R.string.valuation_unavailable),
                         style = style,
                         color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
+                        modifier = Modifier.padding(top = FinoraSpacing.xs),
                     )
                 }
             }
@@ -333,7 +335,7 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
                 pluralStringResource(R.plurals.accounts_count, state.active.size, state.active.size),
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = 6.dp),
+                modifier = Modifier.padding(bottom = FinoraSpacing.sm),
             )
         }
         ValuationNotes(valuation)
@@ -343,7 +345,7 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
                 val colors = state.active.associate { it.account.id to finance.accent(ColorPalette.resolve(it.account.color, ColorPalette.ACCOUNT_DEFAULT)) }
                 state.shares.mapNotNull { (id, share) -> colors[id]?.let { share to it } }
             }
-            SplitBar(parts = parts, modifier = Modifier.padding(top = 14.dp))
+            SplitBar(parts = parts, modifier = Modifier.padding(top = FinoraSpacing.md))
         }
     }
 }
@@ -362,7 +364,7 @@ private fun AccountRow(
     val a = item.account
     val archived = onRestore != null
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
-    val dim = if (archived) Modifier.alpha(0.6f) else Modifier
+    val dim = if (archived) Modifier.alpha(FinoraAlpha.MUTED) else Modifier
     val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
@@ -374,16 +376,16 @@ private fun AccountRow(
                 role = Role.Button
             ) { onOpen(a.id) }
             .heightIn(min = AccountRowMinHeight)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         RoundIcon(
             IconCatalog.get(a.icon),
             tint,
             dim,
             size = 36.dp,
-            container = tint.copy(alpha = 0.14f),
+            container = tint.copy(alpha = FinoraAlpha.TINT),
             shape = TileIconShape,
         )
         Column(dim.weight(1f)) {
@@ -421,7 +423,7 @@ private fun AccountRow(
         val balanceStyle = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
         if (onRestore != null) {
             // Beside the balance, so an archived row is no taller than an active one.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 AccountBalanceAmount(item.balance, balanceStyle, dim.widthIn(min = 64.dp))
                 SoftButton(stringResource(R.string.accounts_restore), onClick = { onRestore(a.id) })
             }
@@ -443,15 +445,15 @@ private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier
         Modifier
             .fillMaxWidth()
             .heightIn(min = AccountRowMinHeight)
-            .padding(start = 14.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+            .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         RoundIcon(
             IconCatalog.get(a.icon),
             tint,
             size = 36.dp,
-            container = tint.copy(alpha = 0.14f),
+            container = tint.copy(alpha = FinoraAlpha.TINT),
             shape = TileIconShape,
         )
         Text(
@@ -486,11 +488,11 @@ private fun ArchivedSection(
         if (expanded) R.string.account_list_archived_expanded else R.string.account_list_archived_collapsed,
     )
     val scheme = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
+    val shape = FinoraShape.xl
     val interaction = remember { MutableInteractionSource() }
     Column(Modifier
         .fillMaxWidth()
-        .padding(top = 18.dp)) {
+        .padding(top = FinoraSpacing.lg)) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -504,9 +506,9 @@ private fun ArchivedSection(
                     role = Role.Button,
                     onClick = onToggle
                 )
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             RoundIcon(
                 AppIcons.Archive,
@@ -542,9 +544,9 @@ private fun ArchivedSection(
         ) {
             GroupedCard(Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)) {
+                .padding(top = FinoraSpacing.sm)) {
                 archived.forEachIndexed { index, item ->
-                    if (index > 0) FinoraDivider(start = 14.dp, end = 14.dp)
+                    if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                     AccountRow(item, trend = null, onOpen = onOpen, onRestore = onRestore)
                 }
             }

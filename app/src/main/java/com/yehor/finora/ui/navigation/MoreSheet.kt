@@ -24,6 +24,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 
 private data class MoreEntry(val icon: ImageVector, val title: Int, val subtitle: Int, val route: FinoraRoute)
@@ -48,7 +49,7 @@ fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
 @Composable
 private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         OrganizeEntries.forEach { entry ->
             ActionTile(
                 icon = entry.icon,
@@ -58,7 +59,7 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
             )
         }
     }
-    Spacer(Modifier.height(10.dp))
+    Spacer(Modifier.height(FinoraSpacing.md))
     SectionHeader(stringResource(R.string.more_section_app))
     GroupedCard(Modifier.fillMaxWidth()) {
         AppEntries.forEach { entry ->
@@ -73,17 +74,17 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
             )
         }
     }
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(FinoraSpacing.lg))
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MoreSheetLightPreview() {
-    PreviewTheme(dark = false) { Column(Modifier.padding(20.dp)) { MoreSheetContent {} } }
+    PreviewTheme(dark = false) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent {} } }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MoreSheetDarkPreview() {
-    PreviewTheme(dark = true) { Column(Modifier.padding(20.dp)) { MoreSheetContent {} } }
+    PreviewTheme(dark = true) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent {} } }
 }

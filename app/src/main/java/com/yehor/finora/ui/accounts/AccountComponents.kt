@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -27,6 +26,9 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
@@ -47,21 +49,21 @@ internal fun AccountsEmptyState(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
+        shape = FinoraShape.xl,
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
+                .padding(FinoraSpacing.xxl),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             RoundIcon(
                 icon,
                 MaterialTheme.finance.onMint,
                 size = 64.dp,
-                container = MaterialTheme.finance.onMint.copy(alpha = 0.12f),
+                container = MaterialTheme.finance.onMint.copy(alpha = FinoraAlpha.SOFT),
             )
             Text(
                 title,
@@ -73,7 +75,7 @@ internal fun AccountsEmptyState(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.finance.onMint.copy(alpha = 0.8f),
+                color = MaterialTheme.finance.onMint.copy(alpha = FinoraAlpha.MUTED),
             )
             PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, inverted = true)
         }
@@ -133,7 +135,7 @@ private fun AccountEmptyDarkPreview() = AccountEmptyPreviewContent(dark = true)
 @Composable
 private fun AccountEmptyPreviewContent(dark: Boolean) {
     PreviewTheme(dark) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             AccountsEmptyState(
                 icon = AppIcons.Account,
                 title = "Add your first account",

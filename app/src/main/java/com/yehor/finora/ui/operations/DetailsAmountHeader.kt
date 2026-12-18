@@ -18,11 +18,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
@@ -56,14 +56,14 @@ internal fun DetailsAmountHeader(
         }
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
+            modifier = Modifier.padding(top = FinoraSpacing.sm),
         ) {
             val interaction = remember { MutableInteractionSource() }
             Column(
                 Modifier
                     .pressScale(interaction)
-                    .clip(MaterialTheme.shapes.medium)
+                    .clip(FinoraShape.xl)
                     .clickable(
                         interactionSource = interaction,
                         indication = LocalIndication.current,
@@ -71,7 +71,7 @@ internal fun DetailsAmountHeader(
                         onClickLabel = editAmount,
                         onClick = onEditAmount,
                     )
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                    .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
             ) {
                 EditorAmount(
                     sign = sign,
@@ -99,7 +99,7 @@ private fun HeaderPreview(dark: Boolean, sign: String, amount: String, symbol: S
                 onEditAmount = {},
                 onDuplicate = {},
                 onDelete = {},
-                modifier = Modifier.padding(horizontal = FinoraSpacing.screen, vertical = 12.dp),
+                modifier = Modifier.padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.md),
             )
         }
     }

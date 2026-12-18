@@ -42,10 +42,13 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -232,9 +235,9 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
         val nameTooLong = ScheduleDraftError.NAME_TOO_LONG in state.errors
         val nameEmpty = ScheduleDraftError.NAME_EMPTY in state.errors && form.amountText.isNotBlank()
         val categoryMissing = ScheduleDraftError.CATEGORY_MISSING in state.errors && form.amountText.isNotBlank()
-        GroupedCard(Modifier.fillMaxWidth().padding(top = 8.dp).errorOutline(nameTooLong || nameEmpty || categoryMissing)) {
+        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).errorOutline(nameTooLong || nameEmpty || categoryMissing)) {
             NameRow(state, callbacks.onNameChange)
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             CategoryShelfRow(
                 tree = tree,
                 categoryType = categoryType,
@@ -243,7 +246,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                 showError = categoryMissing,
                 onClick = { pickCategory = true },
             )
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             TagsShelfRow(
                 allTags = state.allTags,
                 selectedTagIds = form.selectedTagIds,
@@ -262,7 +265,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             onCreateCategory = callbacks.onNavigateCreateCategory?.let { nav -> { nav(categoryType.name) } },
         )
 
-        SectionHeader(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = 8.dp).semantics { heading() })
+        SectionHeader(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm).semantics { heading() })
         val rangeError = ScheduleDraftError.DATE_OUT_OF_RANGE in state.errors
         val tooMany = ScheduleDraftError.TOO_MANY_PAST_OCCURRENCES in state.errors
         val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
@@ -273,9 +276,9 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             ),
         ) {
             RepeatsRow(state, callbacks)
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             StartDateRow(state, callbacks)
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             EndDateRow(state, callbacks)
         }
         PreviewRow(state)
@@ -290,7 +293,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                     callbacks.onAccountChange(it)
                     pickAccount = false
                 },
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
     }
@@ -306,7 +309,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                     callbacks.onCategoryChange(it)
                     pickCategory = false
                 },
-                modifier = Modifier.padding(bottom = 16.dp),
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
     }
@@ -353,8 +356,8 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
         supportingIsError = intervalError,
         trailing = { if (!intervalError) ShelfValue(ruleText(frequency.rule())) },
         below = {
-            Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.padding(top = FinoraSpacing.sm), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                     FrequencyPreset.entries.forEach { preset ->
                         FilterPill(
                             label = presetLabel(preset),
@@ -368,7 +371,7 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
                         text = frequency.customIntervalText,
                         onChange = callbacks.onCustomIntervalChange,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                         RecurrenceUnit.entries.forEach { unit ->
                             FilterPill(
                                 label = unitLabel(unit),
@@ -387,12 +390,12 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 @Composable
 private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
     val current = text.trim().toIntOrNull()
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         Text(
             stringResource(R.string.recurring_form_every),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 4.dp),
+            modifier = Modifier.padding(end = FinoraSpacing.xs),
         )
         FormStepButton(
             icon = AppIcons.Remove,
@@ -507,9 +510,9 @@ private fun PreviewRow(state: RecurringEditUiState) {
         )
     }
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         Icon(
             icon,

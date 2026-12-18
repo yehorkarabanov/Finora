@@ -11,11 +11,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.operations.AccountSelectorPill
@@ -69,9 +69,9 @@ internal fun FormAmountSection(
     val caret = rememberAmountCaret(amountText)
     val shownError = calculatorErrorText(calculator) ?: errorText
     Column(
-        Modifier.padding(top = 4.dp),
+        Modifier.padding(top = FinoraSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         EditorAmount(
             sign = sign,

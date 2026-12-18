@@ -14,6 +14,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * The header row shared by the transaction editor and the recurring form: ✕, the kind pill over [tabs]
@@ -36,7 +37,7 @@ internal fun EditorHeaderRow(
             selected = selected,
             onSelect = { if (!locked) onSelect(it) },
             enabled = !locked,
-            modifier = Modifier.weight(1f).padding(horizontal = 6.dp),
+            modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm),
         )
         if (menu != null) menu() else Spacer(Modifier.size(48.dp))
     }

@@ -15,8 +15,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.SOFT_TINT_ALPHA
+import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 import com.yehor.finora.designsystem.theme.finance
 
 /** Neutral read-only badge: muted text on `surfaceContainerHighest`. One size for every site. */
@@ -33,9 +35,9 @@ fun TintedBadge(text: String, color: Color, modifier: Modifier = Modifier, icon:
         color,
         base = MaterialTheme.colorScheme.surfaceContainer,
         onSurface = MaterialTheme.colorScheme.onSurface,
-        tintAlpha = SOFT_TINT_ALPHA,
+        tintAlpha = FinoraAlpha.SOFT,
     )
-    BadgeContent(text, textColor, color.copy(alpha = SOFT_TINT_ALPHA), modifier, icon)
+    BadgeContent(text, textColor, color.copy(alpha = FinoraAlpha.SOFT), modifier, icon)
 }
 
 @Composable
@@ -43,9 +45,9 @@ private fun BadgeContent(text: String, textColor: Color, fill: Color, modifier: 
     Row(
         modifier
             .background(fill, PillShape)
-            .padding(horizontal = 8.dp, vertical = 3.dp),
+            .padding(horizontal = FinoraSpacing.sm, vertical = FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = textColor, modifier = Modifier.size(12.dp))
         Text(text, style = MaterialTheme.typography.labelSmall, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)

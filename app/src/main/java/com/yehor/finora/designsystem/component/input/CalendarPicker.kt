@@ -65,6 +65,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import kotlinx.coroutines.launch
@@ -80,8 +82,6 @@ private val CellHeight = 48.dp
 private val MarkSize = 40.dp
 private val WeekdayRowHeight = 32.dp
 private const val MAX_WEEKS = 6
-private const val DISABLED_ALPHA = 0.38f
-private const val BAND_ALPHA = 0.12f
 
 /** Which part of a cell the range band covers. */
 private enum class Band { None, Full, Leading, Trailing }
@@ -223,7 +223,7 @@ private fun CalendarHeader(
                     .clip(PillShape)
                     .clickable(interactionSource = titleInteraction, indication = ripple(), role = Role.Button, onClick = onTitle)
                     .semantics { contentDescription = "$title, $chooseMonth" }
-                    .padding(start = 12.dp, end = 4.dp),
+                    .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -347,13 +347,13 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val bandColor = scheme.primary.copy(alpha = BAND_ALPHA)
+    val bandColor = scheme.primary.copy(alpha = FinoraAlpha.SOFT)
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(CellHeight)
             .drawBehind { drawBand(band, bandColor) }
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
                 contentDescription = description
@@ -475,14 +475,14 @@ private fun MonthCell(
     Box(
         modifier = modifier
             .height(CellHeight)
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {
         Box(
             Modifier
-                .padding(horizontal = 6.dp)
+                .padding(horizontal = FinoraSpacing.xs)
                 .fillMaxWidth()
                 .height(MarkSize)
                 .pressScale(interaction)

@@ -20,6 +20,6 @@ class ShellFabLayoutTest {
     @Test
     fun shellSnackbarSitsAboveTheFabOnlyWhenOneIsBound() {
         assertTrue(shellSnackbarBottom(fabBound = true) >= fabTop + 8.dp)
-        assertEquals(76.dp, shellSnackbarBottom(fabBound = false))
+        assertEquals(80.dp, shellSnackbarBottom(fabBound = false))
     }
 }

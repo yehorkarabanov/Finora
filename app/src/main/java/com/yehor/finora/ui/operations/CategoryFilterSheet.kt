@@ -2,9 +2,12 @@ package com.yehor.finora.ui.operations
 
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -24,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -131,7 +133,7 @@ fun CategoryFilterSheet(
                     expenseCount = filter.categoryIds.count { tree.category(it)?.type == CategoryType.EXPENSE },
                     incomeCount = filter.categoryIds.count { tree.category(it)?.type == CategoryType.INCOME },
                     onSelect = { tab = it },
-                    modifier = Modifier.padding(vertical = 4.dp),
+                    modifier = Modifier.padding(vertical = FinoraSpacing.xs),
                 )
             }
             if (categories.size > FILTER_SEARCH_THRESHOLD) {
@@ -139,15 +141,15 @@ fun CategoryFilterSheet(
                     query,
                     { query = it },
                     stringResource(R.string.filter_categories_search),
-                    Modifier.padding(vertical = 8.dp),
+                    Modifier.padding(vertical = FinoraSpacing.sm),
                 )
             }
 
             val rows = remember(tree, tab, query, expanded.toList()) { visibleRows(tree, tab, query, expanded) }
             LazyColumn(
                 modifier = Modifier.weight(1f, fill = false),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
+                contentPadding = PaddingValues(top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 rows.forEachIndexed { index, row ->
                     item(key = row.node.category.id) {
@@ -247,7 +249,7 @@ private fun KindTabs(
 
 @Composable
 private fun UncategorizedRow(checked: Boolean, onToggle: () -> Unit) {
-    Surface(shape = RoundedCornerShape(FilterRowRadius), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = FinoraShape.xl, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         SelectableRow(
             title = stringResource(R.string.picker_uncategorized),
             selected = checked,
@@ -320,12 +322,12 @@ private fun CategoryTreeRow(
                 locked = coveredBy != null,
                 disabledReason = coveredBy?.let { stringResource(R.string.filter_category_covered, it) },
             )
-            // Under the name, aligned with it (row padding + checkbox + badge), so long names keep the width.
+            // Under the name, aligned with it (row padding + 24dp checkbox + gap + badge), so long names keep the width.
             if (hasChildren && selected && parentName == null) {
                 ScopePill(
                     directOnly = directOnly,
                     onClick = onToggleDirectOnly,
-                    modifier = Modifier.padding(start = 14.dp + 24.dp + 12.dp + 36.dp + 12.dp, bottom = 12.dp),
+                    modifier = Modifier.padding(start = ListRowIconInset + 24.dp + FinoraSpacing.md, bottom = FinoraSpacing.md),
                 )
             }
             }
@@ -334,7 +336,7 @@ private fun CategoryTreeRow(
                     if (expanded) AppIcons.Collapse else AppIcons.Expand,
                     stringResource(if (expanded) R.string.filter_categories_collapse else R.string.filter_categories_expand),
                     onToggleExpanded,
-                    modifier = Modifier.padding(end = 6.dp),
+                    modifier = Modifier.padding(end = FinoraSpacing.sm),
                 )
             } else {
                 Box(Modifier.width(12.dp))
@@ -353,7 +355,7 @@ private fun ScopePill(directOnly: Boolean, onClick: () -> Unit, modifier: Modifi
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         modifier = modifier.height(28.dp),
     ) {
-        Row(Modifier.padding(start = 10.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(start = FinoraSpacing.md, end = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(if (directOnly) R.string.filter_category_stage_direct else R.string.filter_category_stage_recursive),
                 style = MaterialTheme.typography.labelMedium,

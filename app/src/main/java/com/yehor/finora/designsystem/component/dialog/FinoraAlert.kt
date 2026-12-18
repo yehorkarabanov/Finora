@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * Confirmation dialog on [FinoraDialogFrame]. [text] and/or [body] scroll between the title and the
@@ -68,7 +68,7 @@ internal fun FinoraAlertContent(
     Column(modifier) {
         if (icon != null) {
             RoundIcon(icon, if (destructive) scheme.error else scheme.primary)
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(FinoraSpacing.lg))
         }
         Text(
             title,
@@ -77,7 +77,7 @@ internal fun FinoraAlertContent(
             modifier = Modifier.semantics { heading() },
         )
         if (text != null || body != null) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(FinoraSpacing.md))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 if (text != null) {
                     Text(text, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -85,10 +85,10 @@ internal fun FinoraAlertContent(
                 body?.invoke()
             }
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(FinoraSpacing.xxl))
         Row(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.End),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (dismissLabel != null) TextAction(dismissLabel, onDismiss)

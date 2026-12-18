@@ -15,7 +15,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -42,12 +41,12 @@ fun StatusBanner(
     GroupedCard(modifier.fillMaxWidth(), color = container) {
         CompositionLocalProvider(LocalContentColor provides onContainer) {
             FlowRow(
-                Modifier.fillMaxWidth().padding(FinoraSpacing.card),
+                Modifier.fillMaxWidth().padding(FinoraSpacing.lg),
                 horizontalArrangement = Arrangement.SpaceBetween,
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                     if (icon != null) Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize.Medium))
                     Text(text, style = MaterialTheme.typography.bodyMedium)
                 }

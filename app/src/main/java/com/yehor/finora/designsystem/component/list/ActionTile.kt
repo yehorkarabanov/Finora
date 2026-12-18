@@ -19,8 +19,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -36,7 +37,7 @@ fun ActionTile(
     modifier: Modifier = Modifier,
 ) {
     val interaction = remember { MutableInteractionSource() }
-    val shape = MaterialTheme.shapes.small
+    val shape = FinoraShape.lg
     Column(
         modifier = modifier
             .pressScale(interaction)
@@ -44,9 +45,9 @@ fun ActionTile(
             .background(MaterialTheme.colorScheme.surfaceContainer, shape)
             .border(hairline(MaterialTheme.finance.isDark), shape)
             .clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)
-            .padding(vertical = 14.dp, horizontal = 6.dp),
+            .padding(vertical = FinoraSpacing.md, horizontal = FinoraSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         RoundIcon(icon, MaterialTheme.colorScheme.primary)
         Text(

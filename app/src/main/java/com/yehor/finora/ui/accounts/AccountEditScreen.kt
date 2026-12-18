@@ -30,10 +30,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.sheet.DateSheet
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.ui.common.utcDate
 import com.yehor.finora.ui.common.utcMillis
 import com.yehor.finora.designsystem.component.input.FilterPill
@@ -142,10 +144,10 @@ internal fun AccountEditContent(
             onCurrencyClick = { showCurrencies = true },
         )
 
-        SectionHeader(stringResource(R.string.account_form_type), Modifier.padding(top = 8.dp))
+        SectionHeader(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm))
         TypeTrack(selected = state.type, onSelect = onType)
 
-        SectionHeader(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = 8.dp))
+        SectionHeader(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm))
         OpeningGroup(
             state = state,
             enabled = openingEnabled,
@@ -155,22 +157,22 @@ internal fun AccountEditContent(
             onDateClick = { showDatePicker = true },
         )
 
-        SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = 8.dp))
+        SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm))
         GroupedCard(Modifier.fillMaxWidth()) {
             IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
-            FinoraDivider(start = 62.dp, end = 14.dp)
-            Column(Modifier.padding(14.dp)) {
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            Column(Modifier.padding(FinoraSpacing.lg)) {
                 Text(
                     stringResource(R.string.picker_color),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 10.dp),
+                    modifier = Modifier.padding(bottom = FinoraSpacing.md),
                 )
                 ColorPicker(state.color, onColor)
             }
         }
 
-        SectionHeader(stringResource(R.string.account_form_description), Modifier.padding(top = 8.dp))
+        SectionHeader(stringResource(R.string.account_form_description), Modifier.padding(top = FinoraSpacing.sm))
         DescriptionCard(
             value = state.description,
             isError = AccountDraftError.DESCRIPTION_TOO_LONG in errors,
@@ -234,7 +236,7 @@ private fun NameGroup(
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
         )
-        FinoraDivider(start = 62.dp, end = 14.dp)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         ShelfRow(
             icon = { ShelfIcon(if (state.isEdit) AppIcons.Lock else AppIcons.Currency) },
             label = stringResource(R.string.account_form_currency),
@@ -255,7 +257,7 @@ private fun NameGroup(
 private fun TypeTrack(selected: AccountType, onSelect: (AccountType) -> Unit) {
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         AccountType.entries.forEach { type ->
             FilterPill(
@@ -279,9 +281,9 @@ private fun OpeningGroup(
     if (!enabled) {
         GroupedCard(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().padding(14.dp),
+                Modifier.fillMaxWidth().padding(FinoraSpacing.lg),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 ShelfIcon(AppIcons.Income)
                 Text(
@@ -340,7 +342,7 @@ private fun OpeningGroup(
             },
         )
         if (showDate) {
-            FinoraDivider(start = 62.dp, end = 14.dp)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ShelfRow(
                 icon = { ShelfIcon(AppIcons.Calendar) },
                 label = stringResource(R.string.account_form_initial_date),

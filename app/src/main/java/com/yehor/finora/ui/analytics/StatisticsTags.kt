@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +46,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Bucket
@@ -153,7 +154,7 @@ internal fun LazyListScope.tagDetailItems(
                 )
                 GroupedCard(Modifier
                     .fillMaxWidth()
-                    .padding(top = 4.dp)) {
+                    .padding(top = FinoraSpacing.xs)) {
                     tab.recent.forEach { item -> TransactionRow(item, onClick = { actions.onOpenTransaction(item) }) }
                 }
             }
@@ -180,7 +181,7 @@ internal fun TagChips(
             Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         ) {
             on.forEach { tag ->
                 FilterPill(label = "# ${tag.name}", active = true, onClick = { onToggle(tag.id) }, onClear = { onToggle(tag.id) })
@@ -190,7 +191,7 @@ internal fun TagChips(
             }
         }
         if (on.size >= 2) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                 Text(
                     stringResource(R.string.stats_tags_match),
                     style = MaterialTheme.typography.labelMedium,
@@ -225,11 +226,11 @@ internal fun TagFigures(
     val scheme = MaterialTheme.colorScheme
     Column(modifier
         .fillMaxWidth()
-        .padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        .padding(top = FinoraSpacing.xs), horizontalAlignment = Alignment.CenterHorizontally) {
         GroupedCard(Modifier.fillMaxWidth()) {
             Row(Modifier
                 .fillMaxWidth()
-                .padding(vertical = 6.dp)) {
+                .padding(vertical = FinoraSpacing.sm)) {
                 Figure(R.string.stats_total_income, figures.income, finance.income, signed = false) { onOpen(setOf(OperationType.INCOME)) }
                 FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
                 Figure(R.string.stats_total_expense, figures.expense, scheme.onSurface, signed = false) { onOpen(setOf(OperationType.EXPENSE)) }
@@ -256,7 +257,7 @@ internal fun TagFigures(
                             indication = LocalIndication.current
                         ) { onOpen(setOf(OperationType.TRANSFER)) }
                         .heightIn(min = 48.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                        .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -271,7 +272,7 @@ internal fun TagFigures(
         }
         val count = figures.operationCount
         val compare = if (delta != null && previous != null) comparison(measure, delta, previous, today) else null
-        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             Text(pluralStringResource(R.plurals.analytics_operations, count, count), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             if (compare != null) {
                 Text(
@@ -292,7 +293,7 @@ private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boole
         Modifier
             .weight(1f)
             .pressScale(interaction)
-            .clip(RoundedCornerShape(16.dp))
+            .clip(FinoraShape.lg)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
@@ -300,7 +301,7 @@ private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boole
                 onClick = onClick
             )
             .heightIn(min = 56.dp)
-            .padding(horizontal = 4.dp, vertical = 8.dp),
+            .padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -348,12 +349,12 @@ internal fun OverTimeCard(
         val amounts = points.map { cellText(it.cell) }
         GroupedCard(Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp)) {
+            .padding(top = FinoraSpacing.sm)) {
             // The 16dp padding leaves room for the wave's glow, which the card clips.
             Box(Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 14.dp)
+                .padding(horizontal = FinoraSpacing.lg)
+                .padding(top = FinoraSpacing.md)
                 .height(110.dp)) {
                 WaveChart(
                     values = values,
@@ -368,7 +369,7 @@ internal fun OverTimeCard(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
+                    .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.sm),
                 horizontalArrangement = if (picks.size == 1) Arrangement.Center else Arrangement.SpaceBetween,
             ) {
                 picks.forEach { i ->
@@ -386,8 +387,8 @@ internal fun OverTimeCard(
                     active = false,
                     onClick = { onOpenBucket(pick.bucket) },
                     modifier = Modifier
-                        .padding(horizontal = 16.dp)
-                        .padding(bottom = 8.dp),
+                        .padding(horizontal = FinoraSpacing.lg)
+                        .padding(bottom = FinoraSpacing.sm),
                 )
             }
         }

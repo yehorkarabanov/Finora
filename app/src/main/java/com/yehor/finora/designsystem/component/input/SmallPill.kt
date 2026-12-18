@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -61,7 +62,7 @@ fun SmallPill(
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
                 .border(hairline(MaterialTheme.finance.isDark), PillShape)
                 .indication(interaction, ripple())
-                .padding(horizontal = 14.dp),
+                .padding(horizontal = FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (label != null) {
