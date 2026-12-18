@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/doting212/Finora/releases/latest) gets security
+Only the [latest release](https://github.com/yehorkarabanov/Finora/releases/latest) gets security
 fixes. Older versions are not patched; update to the latest APK.
 
 ## Reporting a vulnerability
@@ -10,7 +10,7 @@ fixes. Older versions are not patched; update to the latest APK.
 Please do not open a public issue for a security problem.
 
 Report it privately through
-[GitHub private vulnerability reporting](https://github.com/doting212/Finora/security/advisories/new)
+[GitHub private vulnerability reporting](https://github.com/yehorkarabanov/Finora/security/advisories/new)
 (the **Security** tab → **Report a vulnerability**). Only the maintainer sees the report.
 
 Helpful details:
