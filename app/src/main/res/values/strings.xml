@@ -58,6 +58,8 @@
     <string name="settings_update_title">Update available</string>
     <string name="settings_update_subtitle">Finora %1$s · open the release page</string>
     <string name="settings_update_action">Open release page</string>
+    <string name="settings_update_auto_check">Automatically check for updates</string>
+    <string name="settings_update_auto_check_help">Check once a day and show update reminders. Manual checks stay available.</string>
     <string name="settings_feedback_title">Send feedback</string>
     <string name="settings_feedback_subtitle">Report a bug or suggest an idea</string>
     <string name="settings_feedback_action">Choose feedback type</string>

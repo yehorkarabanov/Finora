@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -76,6 +77,7 @@ fun SettingsScreen(
         onCurrencySelected = viewModel::onDisplayCurrencySelected,
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
+        onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
     )
 }
 
@@ -89,6 +91,7 @@ internal fun SettingsContent(
     onCurrencySelected: (Currency) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
+    onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
@@ -166,7 +169,11 @@ internal fun SettingsContent(
             SettingsSection(R.string.settings_section_about) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     val latest = state.update.latest
-                    if (state.update.updateAvailable && latest != null) {
+                    if (
+                        state.update.updateAvailable &&
+                        latest != null &&
+                        (state.automaticUpdateChecksEnabled || state.update.manualCheckRequested)
+                    ) {
                         SettingsRow(
                             icon = AppIcons.Update,
                             title = stringResource(R.string.settings_update_title),
@@ -184,6 +191,13 @@ internal fun SettingsContent(
                         onClick = onCheckForUpdates,
                         onClickLabel = stringResource(R.string.settings_version_check_action),
                         trailingIcon = AppIcons.Refresh,
+                    )
+                    FinoraDivider(start = ListRowInset, end = ListRowInset)
+                    SwitchRow(
+                        title = stringResource(R.string.settings_update_auto_check),
+                        subtitle = stringResource(R.string.settings_update_auto_check_help),
+                        checked = state.automaticUpdateChecksEnabled,
+                        onCheckedChange = onAutomaticUpdateChecksChanged,
                     )
                     FinoraDivider(start = ListRowInset, end = ListRowInset)
                     SettingsRow(
@@ -409,6 +423,7 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
                 onCurrencySelected = {},
                 onLanguageSelected = {},
                 onCheckForUpdates = {},
+                onAutomaticUpdateChecksChanged = {},
             )
         }
     }

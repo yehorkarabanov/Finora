@@ -57,7 +57,7 @@ ___
 | **Statistics**   | Expenses, income, tags, accounts. Week, month, year. Daily curve, category split, drill-down.                             |
 | **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). Android backup disabled. |
 | **Rates**        | Frankfurter (ECB) rates, cached offline. Used only for transfers and `≈` totals.                                          |
-| **Updates**      | Once a day (or on tap in Settings) asks GitHub for the latest release tag. Sends nothing about you or your data.         |
+| **Updates**      | Checks GitHub for the latest release tag once a day by default; automatic checks can be disabled in Settings. Manual checks remain available. Sends nothing about you or your data. |
 
 Privacy rule: Home shows no total-wealth figure. The valuation lives on the Accounts tab.
 
