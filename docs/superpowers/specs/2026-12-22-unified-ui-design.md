@@ -1,6 +1,7 @@
 # Unified UI: size and type scales, missing components, accessibility
 
-Issues: #94 (raw Material components), #95 (tiny text, content descriptions). Size: project, delivered as **one PR**
+Issues: #94 (raw Material components), #95 (tiny text, content descriptions), and leftovers of #96 (jumping amount
+block, already closed). Size: project, delivered as **one PR**
 from `feat/unified-ui`.
 
 Items marked *(my call)* were not decided by the owner; they are proposals to check while reading.
@@ -18,6 +19,8 @@ a test that stops new random values.
 - No raw `DropdownMenu`, `TextField`, `OutlinedTextField`, `CircularProgressIndicator` or `BasicTextField` in `ui/`.
 - No text below 11sp at font scale 1.0; text contrast at least 4.5:1 in both themes; main screens usable at 2.0x.
 - A unit test fails when someone adds a raw size, text override, alpha or radius.
+- In the editors, typing, errors, the calculator and switching sides never move the amount or the account pill.
+- No deprecated API in `src/main`, except the documented touch-feedback setting in `Haptics.kt`.
 
 ## Non-goals and anti-goals
 
@@ -150,7 +153,40 @@ they are and take tokens where one fits.
 - **Font scale.** Dashboard, Transactions, Accounts, Statistics, the editor and Settings at 1.3x and 2.0x: nothing
   overlaps, actions stay reachable. Fixed heights around text become minimum heights.
 
-## 4. Guard test
+## 4. Stable amount block (#96)
+
+#106 fixed the reported case: `EditorAmount` reserves the calculator's expression line, in Expense, Income, Transfer and
+the recurring form. Nothing tests it, and three other things still move the account pill in the same block:
+
+| Cause | Where | Shift |
+|---|---|---|
+| The error line appears between the amount and the pill | all editors | 24-28dp |
+| The "They receive" caption appears above the amount | Transfer, received side | 18dp |
+| The amount's font steps down (56, 46, 38, 30sp) as digits are typed | all editors | 9-11dp per step |
+
+Fix *(my call)*: one `AmountBlock` used by all four editors, with fixed slots.
+- Line above the amount: the caption, or the expression while the calculator is open.
+- Amount: always as tall as the layout's largest size; smaller text is centered in it.
+- Line below the amount: the error. It is always reserved and replaces the gap that is there now.
+
+An instrumented test compares the pill's position across empty, long amount, error, calculator and received side, for
+each editor. The Statistics hero (its comparison pill appears only when there is a previous period) and the Home hero
+(its "In / Out" pill appears once data loads) follow the same pattern; confirm on the emulator and reserve their line
+too if the content below jumps.
+
+## 5. Deprecated APIs
+
+A full recompile on Compose 1.13.1 reports one deprecation in `src/main`: the three `BasicTextField(value,
+onValueChange)` calls that `InlineTextField` replaces anyway. The new `InlineTextField` and `FinoraTextField`, and
+`SearchField`, are built on `TextFieldState`. View models keep plain strings: one helper inside `component/input/` syncs
+the state with the string, and has tests for typing, cursor position and outside resets *(my call)*.
+
+`activity-compose` goes from 1.13.0 to 1.13.1, the only library behind its latest stable version. The comment in
+`libs.versions.toml` that says Kotlin is held below 2.5 is removed, because Kotlin is already 2.5.0.
+
+Not in this PR: the v2 Compose test rule, Room 3, and replacing `material-icons-extended` with Material Symbols.
+
+## 6. Guard test
 
 `DesignSystemBoundaryTest` gains checks over `ui/` and `designsystem/component/`:
 
@@ -173,12 +209,13 @@ tests, as the existing ones do.
 - Short nav bar labels at a readable size.
 - All "⋯" menus look the same: icons on every item, red Delete.
 - Clearer hints and archived rows; caps labels with one spacing.
+- The amount and account pill stay still while typing, on errors and when switching sides of a transfer.
 
 ## Testing and verification
 
 - JVM tests: the guard and its matchers, contrast, amount decimals floor.
 - Instrumented tests, like the other components have: `FinoraMenu`, `FinoraTextField`, `FinoraProgress`, `FilterPill`
-  label, `SecondaryButton` icon, nav bar at 360dp and at 2.0x.
+  label, `SecondaryButton` icon, nav bar at 360dp and at 2.0x, the amount block (section 4).
 - Emulator screenshots before and after: main screens, light and dark, EN and RU, font scale 1.0, 1.3 and 2.0.
 - CI green (unit and instrumented). The final TalkBack pass is done by the owner on a real phone; the semantics are
   covered by tests before that.
