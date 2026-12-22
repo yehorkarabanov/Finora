@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -231,7 +230,7 @@ private fun NameGroup(
             value = state.name,
             onValueChange = onName,
             hint = stringResource(R.string.account_form_name_placeholder),
-            textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            textStyle = MaterialTheme.typography.titleMedium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             notes = { if (nameError != null) FieldNote(stringResource(nameError), isError = true) },
         )
@@ -308,7 +307,7 @@ private fun OpeningGroup(
             value = state.amountText,
             onValueChange = onAmount,
             hint = "0",
-            textStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+            textStyle = MaterialTheme.typography.titleLarge,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
             trailing = {
                 Text(state.currency?.symbol.orEmpty(), style = MaterialTheme.typography.titleMedium)

@@ -84,7 +84,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
-import com.yehor.finora.ui.accounts.BalanceText
+import com.yehor.finora.ui.accounts.AccountBalanceAmount
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -261,7 +261,7 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (figures == null) {
-                BalanceText(loaded.detail.balance, large = true)
+                AccountBalanceAmount(loaded.detail.balance, MaterialTheme.typography.headlineLarge)
             } else {
                 val end = figures.balanceAtEnd
                 val endText = end.format()

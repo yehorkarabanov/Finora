@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -24,6 +23,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -58,7 +58,7 @@ internal fun AccountsEmptyState(
             RoundIcon(
                 icon,
                 MaterialTheme.finance.onMint,
-                size = 64.dp,
+                size = FinoraSize.badgeXl,
                 container = MaterialTheme.finance.onMint.copy(alpha = FinoraAlpha.SOFT),
             )
             Text(
@@ -71,7 +71,7 @@ internal fun AccountsEmptyState(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.finance.onMint.copy(alpha = FinoraAlpha.MUTED),
+                color = MaterialTheme.finance.onMint,
             )
             PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, inverted = true)
         }
@@ -83,9 +83,9 @@ internal fun AccountsEmptyState(
 internal fun accountTint(account: Account): Color =
     MaterialTheme.finance.accent(ColorPalette.resolve(account.color, ColorPalette.ACCOUNT_DEFAULT))
 
-/** A balance with the decimals and the currency symbol small; negative in the negative color. */
+/** A balance with the decimals and the currency symbol small; negative in the negative color, all grey when [muted]. */
 @Composable
-internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: Modifier = Modifier) {
+internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: Modifier = Modifier, muted: Boolean = false) {
     when (balance) {
         Balance.Overflow -> Text(
             stringResource(R.string.accounts_balance_overflow),
@@ -95,7 +95,11 @@ internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: 
         )
         is Balance.Value -> {
             val money = balance.money
-            val color = if (money.amountMinor < 0) MaterialTheme.finance.negative else MaterialTheme.colorScheme.onSurface
+            val color = when {
+                muted -> MaterialTheme.colorScheme.onSurfaceVariant
+                money.amountMinor < 0 -> MaterialTheme.finance.negative
+                else -> MaterialTheme.colorScheme.onSurface
+            }
             AmountText(money.toPlainString(), style, color, modifier, animate = false, symbol = money.currency.symbol)
         }
     }

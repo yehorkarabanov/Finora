@@ -13,11 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -34,7 +30,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -44,11 +39,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.FinoraProgress
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
-import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -74,7 +72,6 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.analytics.signedMoney
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DateFormat
@@ -131,7 +128,7 @@ private fun AccountDetailLoading(onBack: () -> Unit) {
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).padding(bottom = shellBottomPadding), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator()
+            FinoraProgress()
         }
     }
 }
@@ -153,7 +150,6 @@ internal fun AccountDetailContent(
 ) {
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmArchive by rememberSaveable { mutableStateOf(false) }
-    var menuOpen by rememberSaveable { mutableStateOf(false) }
 
     val detail = state.detail
     val account = detail.account
@@ -183,32 +179,17 @@ internal fun AccountDetailContent(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm).semantics { heading() },
                 )
-                Box {
-                    RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_edit)) },
-                            leadingIcon = { Icon(AppIcons.Edit, contentDescription = null) },
-                            onClick = { menuOpen = false; onEdit(account.id) },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(if (archived) R.string.action_unarchive else R.string.action_archive))
-                            },
-                            leadingIcon = { Icon(AppIcons.Archive, contentDescription = null) },
-                            onClick = { menuOpen = false; toggleArchive() },
-                        )
-                        DropdownMenuItem(
-                            text = {
-                                Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                            },
-                            leadingIcon = {
-                                Icon(AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                            },
-                            onClick = { menuOpen = false; confirmDelete = true },
-                        )
-                    }
-                }
+                MoreMenuButton(
+                    listOf(
+                        MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, { onEdit(account.id) }),
+                        MenuAction(
+                            stringResource(if (archived) R.string.action_unarchive else R.string.action_archive),
+                            AppIcons.Archive,
+                            toggleArchive,
+                        ),
+                        MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, { confirmDelete = true }, destructive = true),
+                    ),
+                )
             }
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.md).padding(bottom = shellBottomPadding),
@@ -348,15 +329,12 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             RoundIcon(
                 IconCatalog.get(account.icon),
                 tint,
-                size = 36.dp,
                 container = tint.copy(alpha = FinoraAlpha.TINT),
                 shape = TileIconShape,
             )
-            Text(
-                "${stringResource(account.type.labelRes())} · ${account.currency.code}".uppercase(),
-                style = MaterialTheme.typography.labelSmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f, fill = false),
+            Overline(
+                "${stringResource(account.type.labelRes())} · ${account.currency.code}",
+                Modifier.weight(1f, fill = false),
             )
             if (archived) FinoraBadge(stringResource(R.string.account_status_archived))
         }
@@ -366,14 +344,11 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = FinoraSpacing.xl),
         )
-        AccountBalanceAmount(
-            detail.balance,
-            MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp, lineHeight = 42.sp, fontFeatureSettings = "tnum"),
-        )
+        AccountBalanceAmount(detail.balance, MaterialTheme.typography.headlineLarge)
         if (trend.sparkline.size >= 2) {
             WaveChart(
                 values = trend.sparkline,
-                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(56.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(TrendHeight),
                 color = tint,
                 label = { Money(trend.sparkline[it], account.currency).format() },
             )
@@ -408,6 +383,9 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
         }
     }
 }
+
+/** The balance trend at the bottom of the header card. */
+private val TrendHeight = 56.dp
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
