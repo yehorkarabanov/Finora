@@ -311,7 +311,6 @@ private fun CategoryTreeRow(
                         icon = category.icon,
                         color = category.color,
                         fallbackColor = ColorPalette.defaultFor(category.type),
-                        size = 36,
                     )
                 },
                 subtitle = when {

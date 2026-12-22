@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -61,6 +62,7 @@ import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -68,9 +70,9 @@ import com.yehor.finora.designsystem.theme.hairline
 
 /** A round colored badge with an icon, used for accounts and categories. */
 @Composable
-fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Int = 40) {
+fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Dp = FinoraSize.badge) {
     val tint = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
-    RoundIcon(IconCatalog.get(icon), tint, modifier, size.dp, container = tint.copy(alpha = FinoraAlpha.TINT))
+    RoundIcon(IconCatalog.get(icon), tint, modifier, size, container = tint.copy(alpha = FinoraAlpha.TINT))
 }
 
 @StringRes
@@ -148,7 +150,7 @@ internal fun IconPickerRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        IconBadge(selected, color, fallbackColor, size = 40)
+        IconBadge(selected, color, fallbackColor)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.picker_icon),

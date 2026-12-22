@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
@@ -304,13 +305,7 @@ private fun WheelsBody(
 
 @Composable
 private fun WheelHeading(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = modifier,
-    )
+    Box(modifier, contentAlignment = Alignment.Center) { Overline(text) }
 }
 
 @Composable

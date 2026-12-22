@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -74,6 +75,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -438,10 +440,10 @@ private fun ExpandChevron(expanded: Boolean, onToggle: () -> Unit, modifier: Mod
     )
 }
 
-private fun badgeSize(level: Int): Int = when (level) {
-    0 -> 44
-    1 -> 36
-    else -> 32
+private fun badgeSize(level: Int): Dp = when (level) {
+    0 -> FinoraSize.badgeLg
+    1 -> FinoraSize.badge
+    else -> FinoraSize.badgeSm
 }
 
 private const val LEVEL_INDENT = 20
@@ -489,7 +491,7 @@ internal fun DeleteDialogBody(
     val selected = DeleteDialogLogic.selectedOption(state)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = 44)
+            IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = FinoraSize.badgeLg)
             Text(state.categoryName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {

@@ -280,9 +280,9 @@ private fun SortPill(sortOrder: TagSortOrder, onSortChange: (TagSortOrder) -> Un
 }
 
 @Composable
-private fun TagBadge(color: Long?, size: Int = 44, modifier: Modifier = Modifier) {
+private fun TagBadge(color: Long?, modifier: Modifier = Modifier) {
     val tint = color?.let { MaterialTheme.finance.accent(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
-    RoundIcon(AppIcons.Tag, tint, modifier, size.dp)
+    RoundIcon(AppIcons.Tag, tint, modifier)
 }
 
 @Composable

@@ -5,13 +5,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
@@ -32,11 +31,7 @@ fun SectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        Overline(title)
         if (actionLabel != null && onAction != null) {
             TextAction(actionLabel, onAction, Modifier.offset(x = TextActionInnerPadding))
         } else {

@@ -426,7 +426,6 @@ private fun ExportDetailsCard(summary: ExportSummary, zone: ZoneId) {
                 label,
                 value,
                 Modifier.padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-                iconSize = 36.dp
             )
         }
     }

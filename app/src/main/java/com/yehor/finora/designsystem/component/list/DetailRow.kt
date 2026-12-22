@@ -11,8 +11,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
@@ -26,7 +24,6 @@ fun DetailRow(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    iconSize: Dp = 44.dp,
 ) {
     Row(
         modifier
@@ -35,7 +32,7 @@ fun DetailRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        RoundIcon(icon, MaterialTheme.colorScheme.onSurfaceVariant, size = iconSize)
+        RoundIcon(icon, MaterialTheme.colorScheme.onSurfaceVariant)
         Column(Modifier.weight(1f)) {
             Text(
                 label,

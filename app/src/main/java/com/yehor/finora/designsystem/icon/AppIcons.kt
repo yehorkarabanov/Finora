@@ -170,8 +170,11 @@ object AppIcons {
 
 /** Icon size scale. */
 object IconSize {
-    /** Inside pills, chips, small buttons. */
-    val Small: Dp = 18.dp
+    /** Inside badges. */
+    val Tiny: Dp = 12.dp
+
+    /** Inside pills, chips, small buttons and next to small text. */
+    val Small: Dp = 16.dp
 
     /** Trailing dropdown carets in selector pills. */
     val Medium: Dp = 20.dp

@@ -12,7 +12,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
@@ -77,7 +76,7 @@ fun AccountChecklist(
                 onChange(if (allState == ToggleableState.On) AccountSelection.NONE else emptySet())
             },
             control = RowControl.TriState(allState),
-            icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 36.dp) },
+            icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
         )
         FinoraDivider(start = FinoraSpacing.lg, end = FinoraSpacing.lg)
         accounts.forEach { account ->
@@ -86,7 +85,7 @@ fun AccountChecklist(
                 title = account.name,
                 selected = included,
                 onClick = { onChange(AccountSelection.toggle(account.id, excluded, universe)) },
-                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 36) },
+                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
                 subtitle = account.currency.code,
             )
         }

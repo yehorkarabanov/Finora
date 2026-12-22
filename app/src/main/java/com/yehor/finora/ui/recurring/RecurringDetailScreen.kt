@@ -68,6 +68,7 @@ import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -166,7 +167,7 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         ) {
-            RecurringScheduleBadge(schedule, 56)
+            RecurringScheduleBadge(schedule, FinoraSize.badgeXl)
             Text(schedule.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             AmountText(
                 RecurringListLogic.signedAmount(schedule.kind, schedule.money),
@@ -268,7 +269,7 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
         if (schedule.tags.isNotEmpty()) {
             add {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-                    RoundIcon(AppIcons.Tag, MaterialTheme.colorScheme.onSurfaceVariant, size = 44.dp)
+                    RoundIcon(AppIcons.Tag, MaterialTheme.colorScheme.onSurfaceVariant)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                         Text(
                             stringResource(R.string.recurring_label_tags),

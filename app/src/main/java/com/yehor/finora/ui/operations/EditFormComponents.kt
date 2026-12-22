@@ -85,6 +85,7 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -384,7 +385,7 @@ internal fun AccountSelectorPill(
             )
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
-        IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = 32)
+        IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
         Text(
             name,
             style = MaterialTheme.typography.labelLarge,
@@ -506,10 +507,8 @@ internal fun RowScope.ShelfValue(text: String, muted: Boolean = false, color: Co
     )
 }
 
-private val ShelfIconSize = 34.dp
-
 /** Start inset of content under a field row's label: the shelf icon plus the icon ↔ label gap. */
-internal val ShelfContentInset = ShelfIconSize + FinoraSpacing.md
+internal val ShelfContentInset = FinoraSize.badge + FinoraSpacing.md
 
 /** Empty stand-in for the calculator's expression line: one `bodyLarge` line tall. */
 @Composable
@@ -518,13 +517,12 @@ private fun ExpressionLineSpacer() {
     Spacer(Modifier.height(lineHeight))
 }
 
-/** Neutral 34dp round icon for the field rows. */
+/** Neutral round icon for the field rows. */
 @Composable
 internal fun ShelfIcon(icon: ImageVector) {
     RoundIcon(
         icon,
         MaterialTheme.colorScheme.onSurfaceVariant,
-        size = ShelfIconSize,
         container = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 }
@@ -543,7 +541,7 @@ internal fun AccountShelfRow(
     below: (@Composable () -> Unit)? = null,
 ) {
     ShelfRow(
-        icon = { IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = 34) },
+        icon = { IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT) },
         label = label,
         onClick = onClick,
         supporting = supporting,
@@ -604,7 +602,7 @@ internal fun CategoryShelfRow(
     val errorText = stringResource(R.string.transaction_form_error_category_missing)
     val parentText = parentPath?.let { stringResource(R.string.transaction_form_in_parent, it) }
     ShelfRow(
-        icon = { IconBadge(category?.icon, category?.color, ColorPalette.defaultFor(categoryType), size = 34) },
+        icon = { IconBadge(category?.icon, category?.color, ColorPalette.defaultFor(categoryType)) },
         label = stringResource(R.string.transaction_form_category),
         onClick = onClick,
         supporting = if (showError) errorText else parentText,
@@ -673,7 +671,7 @@ internal fun RecentCategoriesRow(
                 ) {
                     val ring = if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
                     Box(ring.padding(FinoraSpacing.xs)) {
-                        IconBadge(recent.icon, recent.color, ColorPalette.defaultFor(categoryType), size = 40)
+                        IconBadge(recent.icon, recent.color, ColorPalette.defaultFor(categoryType))
                     }
                     Text(
                         recent.name,

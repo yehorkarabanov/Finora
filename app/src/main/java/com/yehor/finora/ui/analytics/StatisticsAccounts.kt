@@ -65,7 +65,7 @@ internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) ->
             val row = view.row
             val net = row.netChange.amountMinor
             ListRow(
-                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = 38) },
+                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
                 title = account.name,
                 subtitle = stringResource(R.string.stats_account_income) + " " + row.income.format() + " · " +
                     stringResource(R.string.stats_account_expense) + " " + row.expense.format(),

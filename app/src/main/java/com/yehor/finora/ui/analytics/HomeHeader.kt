@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
@@ -198,17 +199,17 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
         if (estimate == null) {
             Text(
                 cellText(net),
-                style = HeroStyle,
+                style = AmountHeroStyle,
                 color = scheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = FinoraSpacing.xs),
             )
         } else {
             val color = if (estimate.amountMinor >= 0) finance.income else finance.negative
             Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.Bottom) {
-                AmountText(heroNumber(estimate, chart.currencyApprox), style = HeroStyle, color = color)
+                AmountText(heroNumber(estimate, chart.currencyApprox), style = AmountHeroStyle, color = color)
                 Text(
                     " ${estimate.currency.symbol}",
-                    style = HeroStyle.copy(fontSize = HeroStyle.fontSize * 0.6f),
+                    style = AmountHeroStyle.copy(fontSize = AmountHeroStyle.fontSize * 0.6f),
                     color = color,
                     modifier = Modifier.padding(bottom = FinoraSpacing.sm),
                 )
@@ -256,10 +257,6 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
         }
     }
 }
-
-/** The big number of the Home, Statistics and account heroes. */
-internal val HeroStyle
-    @Composable get() = MaterialTheme.typography.displaySmall.copy(fontSize = 40.sp, lineHeight = 48.sp)
 
 /** "+1240.00" / "−310.50", prefixed "≈ " when converted. The currency symbol is drawn separately. */
 internal fun heroNumber(estimate: Estimate, approx: Boolean): String {

@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -266,7 +267,7 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                 val endText = end.format()
                 // An amount wider than the whole row steps down a size rather than being clipped.
                 var shrink by remember(endText) { mutableStateOf(false) }
-                val heroStyle = HeroStyle
+                val heroStyle = AmountHeroStyle
                 AmountText(
                     endText,
                     style = if (shrink) heroStyle.copy(fontSize = heroStyle.fontSize * 0.75f, lineHeight = heroStyle.lineHeight * 0.75f) else heroStyle,
@@ -327,10 +328,10 @@ private fun AccountFlowItem(
     }
     val icon: @Composable () -> Unit = {
         when (row.flow) {
-            AccountFlow.START -> RoundIcon(AppIcons.Time, scheme.onSurfaceVariant, size = 36.dp, container = neutral)
-            AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, size = 36.dp, container = neutral)
-            AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income, size = 36.dp)
-            AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense, size = 36.dp)
+            AccountFlow.START -> RoundIcon(AppIcons.Time, scheme.onSurfaceVariant, container = neutral)
+            AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, container = neutral)
+            AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income)
+            AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense)
             AccountFlow.TRANSFERS_IN -> TransferIcon(finance.income)
             AccountFlow.TRANSFERS_OUT -> TransferIcon(finance.expense)
         }
@@ -397,7 +398,7 @@ private fun AccountFlowItem(
 /** A transfer flow: the transfer glyph in the flow's colour, lighter than the income / expense icon. */
 @Composable
 private fun TransferIcon(tint: Color) {
-    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), size = 36.dp, container = tint.copy(alpha = FinoraAlpha.SOFT))
+    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), container = tint.copy(alpha = FinoraAlpha.SOFT))
 }
 
 /**

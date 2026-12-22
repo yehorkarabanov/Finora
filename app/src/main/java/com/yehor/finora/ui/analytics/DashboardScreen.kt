@@ -290,7 +290,7 @@ private fun UpcomingSection(upcoming: UpcomingState, actions: DashboardActions) 
 private fun UpcomingRow(item: UpcomingItem, onOpen: (Long) -> Unit) {
     val schedule = item.schedule
     ListRow(
-        icon = { RecurringScheduleBadge(schedule, 40) },
+        icon = { RecurringScheduleBadge(schedule) },
         title = schedule.name,
         subtitle = "${formatScheduleDate(item.date)} · ${schedule.account.name}",
         trailing = {

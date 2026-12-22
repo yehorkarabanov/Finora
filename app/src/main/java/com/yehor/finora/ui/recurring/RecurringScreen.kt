@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +39,7 @@ import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -239,7 +241,7 @@ internal fun RecurringListRow(
     val signed = RecurringListLogic.signedAmount(schedule.kind, schedule.money)
     Row(verticalAlignment = Alignment.CenterVertically) {
     ListRow(
-        icon = { RecurringScheduleBadge(schedule, 40) },
+        icon = { RecurringScheduleBadge(schedule) },
         title = schedule.name,
         subtitle = subtitle,
         titleWeight = FontWeight.SemiBold,
@@ -305,7 +307,7 @@ private fun dueText(date: LocalDate, today: LocalDate): String {
 
 /** Category badge when the schedule has a category, otherwise the Income / Expense kind badge. */
 @Composable
-internal fun RecurringScheduleBadge(schedule: RecurringSchedule, size: Int) {
+internal fun RecurringScheduleBadge(schedule: RecurringSchedule, size: Dp = FinoraSize.badge) {
     val category = schedule.category
     if (category != null) {
         IconBadge(
@@ -315,7 +317,7 @@ internal fun RecurringScheduleBadge(schedule: RecurringSchedule, size: Int) {
             size = size,
         )
     } else {
-        RecurringKindBadge(schedule.kind, size.dp)
+        RecurringKindBadge(schedule.kind, size)
     }
 }
 

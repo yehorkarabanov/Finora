@@ -73,3 +73,15 @@ val KeypadNumStyle = grotesk(26, 32, FontWeight.Medium)
 
 /** Money in list rows and tiles: Space Grotesk with tabular figures, sized like titleMedium. */
 val AmountStyle = grotesk(16, 22, FontWeight.SemiBold)
+
+/** Small money: account list balances, balances inside pickers. */
+val AmountSmallStyle = grotesk(14, 18, FontWeight.SemiBold)
+
+/** The one big number of a screen: Home, Statistics and account analytics. */
+val AmountHeroStyle = grotesk(40, 48, FontWeight.Bold, -0.25f)
+
+/** Small caps label above a figure or a section; draw it with `Overline`, which does the uppercasing. */
+val OverlineStyle = manrope(11, 14, FontWeight.Bold, 1f)
+
+/** The "FINORA" wordmark on Home. */
+val WordmarkStyle = grotesk(20, 28, FontWeight.Bold, 0.5f)

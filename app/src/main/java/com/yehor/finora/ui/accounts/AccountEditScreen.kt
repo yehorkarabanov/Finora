@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
@@ -227,7 +226,7 @@ private fun NameGroup(
     val currencyText = currency?.let(currencyLabel) ?: stringResource(R.string.account_form_currency_choose)
     GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
         FormTextRow(
-            icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, size = 40) },
+            icon = { IconBadge(state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT) },
             label = stringResource(R.string.account_form_name),
             value = state.name,
             onValueChange = onName,

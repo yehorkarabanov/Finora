@@ -77,6 +77,7 @@ import com.yehor.finora.designsystem.gesture.rubberBandSlope
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -373,7 +374,7 @@ internal fun StatsOptionsSheet(
             if (onFilter != null) {
                 GroupedCard {
                     ListRow(
-                        icon = { RoundIcon(AppIcons.Filter, MaterialTheme.colorScheme.primary, size = 36.dp) },
+                        icon = { RoundIcon(AppIcons.Filter, MaterialTheme.colorScheme.primary) },
                         title = stringResource(R.string.stats_filter),
                         subtitle = stringResource(R.string.stats_tags_filter_hint),
                         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -431,7 +432,7 @@ internal fun StatsHero(
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             AmountText(
                 (if (converted) "≈ " else "") + cellText(total),
-                style = HeroStyle,
+                style = AmountHeroStyle,
                 color = scheme.onSurface,
             )
             if (total.partial) {

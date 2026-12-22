@@ -138,7 +138,7 @@ internal fun CategoryFormContent(
             ShelfRow(
                 icon = {
                     if (parent != null) {
-                        IconBadge(parent.icon, parent.color, ColorPalette.defaultFor(parent.type), size = 34)
+                        IconBadge(parent.icon, parent.color, ColorPalette.defaultFor(parent.type))
                     } else {
                         ShelfIcon(AppIcons.Category)
                     }
@@ -189,7 +189,7 @@ private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
         (error == CategoryFormLogic.NameError.EMPTY && state.name.isNotEmpty())
     GroupedCard(Modifier.fillMaxWidth().errorOutline(showError)) {
         FormTextRow(
-            icon = { IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = 40) },
+            icon = { IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type)) },
             label = stringResource(R.string.category_form_name),
             value = state.name,
             onValueChange = onName,

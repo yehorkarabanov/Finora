@@ -249,7 +249,7 @@ fun TransactionFilterSheet(
                 Text(stringResource(R.string.filter_date), style = MaterialTheme.typography.labelLarge)
                 GroupedCard(Modifier.fillMaxWidth()) {
                     ListRow(
-                        icon = { RoundIcon(AppIcons.Calendar, MaterialTheme.colorScheme.primary, size = 36.dp) },
+                        icon = { RoundIcon(AppIcons.Calendar, MaterialTheme.colorScheme.primary) },
                         title = stringResource(R.string.filter_period),
                         subtitle = dateLabel(current) ?: stringResource(R.string.filter_date_any),
                         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
