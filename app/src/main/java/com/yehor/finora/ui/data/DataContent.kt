@@ -8,13 +8,11 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -24,22 +22,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
+import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -78,7 +72,7 @@ internal fun DataContent(
 
             DataSection(R.string.data_backup_title) {
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    DataActionRow(
+                    NavigationRow(
                         icon = AppIcons.Data,
                         title = stringResource(R.string.data_backup_button),
                         enabled = !state.isBusy,
@@ -86,7 +80,7 @@ internal fun DataContent(
                     )
                     when (val exp = state.exportState) {
                         is ExportState.Exporting -> DataStatus {
-                            CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
+                            FinoraProgress(size = ProgressSize.Small)
                             Spacer(Modifier.width(FinoraSpacing.sm))
                             Text(stringResource(R.string.data_backup_exporting))
                         }
@@ -97,7 +91,7 @@ internal fun DataContent(
                                     Spacer(Modifier.width(FinoraSpacing.sm))
                                     Text(
                                         stringResource(R.string.data_backup_done_title) + " (${exp.fileName})",
-                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleSmall,
                                     )
                                 }
                                 Text(
@@ -122,7 +116,7 @@ internal fun DataContent(
 
             DataSection(R.string.data_restore_title) {
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    DataActionRow(
+                    NavigationRow(
                         icon = AppIcons.Archive,
                         title = stringResource(R.string.data_restore_button),
                         enabled = !state.isBusy,
@@ -133,7 +127,7 @@ internal fun DataContent(
 
             DataSection(R.string.data_export_csv_title) {
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    DataActionRow(
+                    NavigationRow(
                         icon = AppIcons.Export,
                         title = stringResource(R.string.data_export_csv_button),
                         enabled = !state.isBusy,
@@ -144,7 +138,7 @@ internal fun DataContent(
 
             DataSection(R.string.data_wipe_title) {
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    DataActionRow(
+                    NavigationRow(
                         icon = AppIcons.Delete,
                         title = stringResource(R.string.data_wipe_button),
                         subtitle = stringResource(R.string.data_wipe_subtitle),
@@ -164,28 +158,6 @@ private fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
     }
-}
-
-@Composable
-private fun DataActionRow(
-    icon: ImageVector,
-    title: String,
-    enabled: Boolean,
-    onClick: () -> Unit,
-    subtitle: String? = null,
-    /** `error` for the destructive row; `primary` otherwise. */
-    tint: Color = MaterialTheme.colorScheme.primary,
-) {
-    ListRow(
-        icon = { RoundIcon(icon, tint) },
-        title = title,
-        subtitle = subtitle,
-        trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = Modifier
-            .heightIn(min = 64.dp)
-            .alpha(if (enabled) 1f else 0.38f),
-        onClick = if (enabled) onClick else null,
-    )
 }
 
 @Composable
@@ -235,7 +207,7 @@ private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
 private fun SummaryRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

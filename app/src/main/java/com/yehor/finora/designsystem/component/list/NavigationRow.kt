@@ -16,8 +16,8 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 
 /**
- * A [ListRow] that opens something: an icon, [title] with an optional [subtitle], and a chevron ([trailing] replaces
- * it, e.g. with `OpenExternal` for the browser). A disabled row is dimmed and ignores taps.
+ * A [ListRow] that opens something: an icon, [title] with an optional [subtitle], and [trailingIcon]: a chevron
+ * for a screen or sheet, `OpenExternal` for the browser. A disabled row is dimmed and ignores taps.
  */
 @Composable
 fun NavigationRow(
@@ -30,14 +30,14 @@ fun NavigationRow(
     onClickLabel: String? = null,
     /** Unspecified is `primary`; `error` for a destructive row. */
     tint: Color = Color.Unspecified,
-    trailing: (@Composable () -> Unit)? = null,
+    trailingIcon: ImageVector = AppIcons.Next,
 ) {
     ListRow(
         icon = { RoundIcon(icon, tint.takeOrElse { MaterialTheme.colorScheme.primary }) },
         title = title,
         subtitle = subtitle,
-        trailing = trailing ?: {
-            Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        trailing = {
+            Icon(trailingIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         },
         modifier = if (enabled) {
             modifier

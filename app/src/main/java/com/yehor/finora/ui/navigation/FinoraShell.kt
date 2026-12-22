@@ -189,6 +189,9 @@ private fun finoraEntries(
         moreEntries(navigator)
     }
 
+/** The scrim starts just above the floating bar. */
+private val FadeHeight = 96.dp
+
 /**
  * A light scrim under the floating bar: content scrolling behind it dims a little, so the bar's edge
  * stays readable over a busy row, while the page stays visible around the pill.
@@ -200,7 +203,7 @@ private fun BottomFade(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(96.dp + inset)
+            .height(FadeHeight + inset)
             .background(
                 Brush.verticalGradient(
                     listOf(
