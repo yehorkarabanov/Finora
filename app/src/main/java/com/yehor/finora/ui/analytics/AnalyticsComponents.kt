@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -33,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -146,7 +149,11 @@ fun CellAmount(
     val estimate = cell?.estimate
     val text = if (signed && estimate != null && cell.isShowable()) signedText(estimate) else cellText(cell)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = style, color = color)
+        if (cell?.isShowable() == true) {
+            AmountText(text, style, color.takeOrElse { LocalContentColor.current }, animate = false)
+        } else {
+            Text(text, style = style, color = color)
+        }
         if (cell != null && cell.partial) {
             Icon(
                 AppIcons.Warning,

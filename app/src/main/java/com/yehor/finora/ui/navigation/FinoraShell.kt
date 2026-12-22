@@ -134,6 +134,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                 BottomFade(Modifier.align(Alignment.BottomCenter))
                 val items = Tab.entries.map {
                     NavBarItem(
+                        stringResource(it.shortLabel),
                         stringResource(it.label),
                         it.icon,
                         it.selectedIcon,

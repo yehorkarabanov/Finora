@@ -138,7 +138,7 @@ class AmountBlockTest {
         rule.setContent { Block() }
         val amount = rule.onNodeWithText("₴", substring = true, useUnmergedTree = true)
         val results = mutableListOf<TextLayoutResult>()
-        amount.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(results) }
+        amount.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> assertTrue(action(results)) }
         assertEquals(1, results.single().lineCount)
         val bounds = amount.fetchSemanticsNode().layoutInfo.coordinates.boundsInRoot()
         val density = amount.fetchSemanticsNode().layoutInfo.density.density
@@ -154,7 +154,7 @@ class AmountBlockTest {
         shown = Shown(error = error)
         rule.setContent { DeviceConfigurationOverride(DeviceConfigurationOverride.Locales(LocaleList("ru"))) { Block() } }
         val results = mutableListOf<TextLayoutResult>()
-        rule.onNodeWithText(error).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(results) }
+        rule.onNodeWithText(error).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> assertTrue(action(results)) }
         assertFalse(results.single().hasVisualOverflow)
         assertTrue(rule.onNodeWithText(error).getUnclippedBoundsInRoot().bottom.value <= pillTop() + 0.5f)
     }

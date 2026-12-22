@@ -405,10 +405,10 @@ private fun ListSection(modifier: Modifier = Modifier) {
 @Composable
 private fun NavigationSection(modifier: Modifier = Modifier) {
     val items = listOf(
-        NavBarItem("Home", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
-        NavBarItem("List", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
-        NavBarItem("Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
-        NavBarItem("Stats", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
+        NavBarItem("Home", "Dashboard", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
+        NavBarItem("History", "Transactions", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
+        NavBarItem("Accounts", "Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
+        NavBarItem("Stats", "Statistics", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
     )
     val dial = listOf(
         SpeedDialItem("Transfer", AppIcons.Transfer, {}),

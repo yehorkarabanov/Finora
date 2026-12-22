@@ -419,10 +419,12 @@ internal fun StatsHero(
         Overline(heroLabel(measure, state, period, today), heading = true)
         Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
+            val shown = total.estimate?.takeIf { !total.overflowed }
             AmountText(
-                (if (converted) "≈ " else "") + cellText(total),
+                (if (converted) "≈ " else "") + (shown?.toPlainString() ?: cellText(total)),
                 style = AmountHeroStyle,
                 color = scheme.onSurface,
+                symbol = shown?.currency?.symbol,
             )
             if (total.partial) {
                 Icon(

@@ -6,6 +6,10 @@
     <string name="nav_transactions">Операции</string>
     <string name="nav_accounts">Счета</string>
     <string name="nav_statistics">Статистика</string>
+    <string name="nav_short_dashboard">Обзор</string>
+    <string name="nav_short_transactions">Операции</string>
+    <string name="nav_short_accounts">Счета</string>
+    <string name="nav_short_statistics">Отчёты</string>
     <string name="nav_more">Ещё</string>
     <string name="nav_quick_add_expense">Добавить расход</string>
     <string name="nav_quick_search">Искать операции</string>

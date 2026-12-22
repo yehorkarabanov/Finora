@@ -39,5 +39,5 @@ fun SectionHeader(
     }
 }
 
-/** The horizontal padding inside a [TextAction]'s pill. */
-private val TextActionInnerPadding = FinoraSpacing.lg
+/** The horizontal padding inside a [TextAction]'s pill; a row that ends with one shifts it by this, so its text meets the edge. */
+internal val TextActionInnerPadding = FinoraSpacing.lg

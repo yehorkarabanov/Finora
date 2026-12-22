@@ -5,6 +5,10 @@
     <string name="nav_transactions">Transactions</string>
     <string name="nav_accounts">Accounts</string>
     <string name="nav_statistics">Statistics</string>
+    <string name="nav_short_dashboard">Home</string>
+    <string name="nav_short_transactions">History</string>
+    <string name="nav_short_accounts">Accounts</string>
+    <string name="nav_short_statistics">Stats</string>
     <string name="nav_more">More</string>
     <string name="nav_quick_add_expense">Add expense</string>
     <string name="nav_quick_search">Search transactions</string>

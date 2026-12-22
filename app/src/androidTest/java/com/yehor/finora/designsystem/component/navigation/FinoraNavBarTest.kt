@@ -4,8 +4,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
@@ -14,6 +22,8 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
@@ -21,16 +31,21 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.FinoraTypography
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,14 +56,76 @@ class FinoraNavBarTest {
     @get:Rule
     val rule = createComposeRule()
 
-    private val ru = listOf("Обзор", "Транзакции", "Счета", "Статистика").map {
-        NavBarItem(it, AppIcons.NavDashboard, AppIcons.NavDashboardSelected)
+    private fun items(vararg names: Pair<String, String>) = names.map { (label, description) ->
+        NavBarItem(label, description, AppIcons.NavDashboard, AppIcons.NavDashboardSelected)
+    }
+
+    private val ru = items("Обзор" to "Обзор", "Операции" to "Операции", "Счета" to "Счета", "Отчёты" to "Статистика")
+    private val en = items("Home" to "Dashboard", "History" to "Transactions", "Accounts" to "Accounts", "Stats" to "Statistics")
+
+    private fun tab(description: String) = rule.onNode(hasContentDescription(description) and hasRole(Role.Tab))
+
+    private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
+
+    @Composable
+    private fun Bar(items: List<NavBarItem>, selected: Int, fontScale: Float = 1f) {
+        PreviewTheme(dark = false) {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                Box(Modifier.requiredWidth(360.dp)) { FinoraNavBar(items, selected, onSelect = {}) }
+            }
+        }
+    }
+
+    private lateinit var measurer: TextMeasurer
+
+    /** Widths of the labels on screen, left to right. */
+    private fun drawnWidths(): List<Int> =
+        rule.onAllNodesWithTag(NAV_LABEL_TAG, useUnmergedTree = true).fetchSemanticsNodes()
+            .sortedBy { it.positionInRoot.x }.map { it.size.width }
+
+    private fun fullWidth(label: String, style: TextStyle) = measurer.measure(label, style, softWrap = false).size.width
+
+    @Test
+    fun labelsAre11spAndWholeAt360dp() {
+        var shown by mutableStateOf(en to 0)
+        rule.setContent {
+            measurer = rememberTextMeasurer()
+            Bar(shown.first, shown.second)
+        }
+        assertEquals(11.sp, FinoraTypography.labelSmall.fontSize)
+        listOf(en, ru).forEach { items ->
+            items.indices.forEach { selected ->
+                shown = items to selected
+                rule.waitForIdle()
+                val whole = items.mapIndexed { i, item ->
+                    fullWidth(item.label, if (i == selected) FinoraTypography.labelMedium else FinoraTypography.labelSmall)
+                }
+                assertEquals("${items[selected].label} selected", whole, drawnWidths())
+            }
+        }
     }
 
     @Test
-    fun everyTabShowsItsLabel() {
-        rule.setContent { PreviewTheme(dark = false) { FinoraNavBar(ru, selectedIndex = 0, onSelect = {}) } }
-        ru.forEach { rule.onNodeWithText(it.label).assertIsDisplayed() }
+    fun largeFontScaleHidesAllInactiveLabels() {
+        rule.setContent {
+            Bar(ru, selected = 1, fontScale = 2f)
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { measurer = rememberTextMeasurer() }
+        }
+        val active = drawnWidths()
+        assertTrue("$active", active.isEmpty() || active == listOf(fullWidth("Операции", FinoraTypography.labelMedium)))
+        rule.onAllNodes(hasRole(Role.Tab)).assertCountEquals(4)
+    }
+
+    @Test
+    fun everyTabIsReadByItsFullNameOnce() {
+        var scale by mutableFloatStateOf(1f)
+        rule.setContent { Bar(en, selected = 0, fontScale = scale) }
+        listOf(1f, 2f).forEach {
+            scale = it
+            rule.waitForIdle()
+            en.forEach { item -> tab(item.description).assertIsDisplayed() }
+            assertNull(tab("Statistics").fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text))
+        }
     }
 
     @Test
@@ -67,13 +144,6 @@ class FinoraNavBarTest {
     }
 
     @Test
-    fun inactiveLabelIsReadOnce() {
-        rule.setContent { PreviewTheme(dark = false) { FinoraNavBar(ru, 0, {}) } }
-        rule.onAllNodesWithText("Счета").assertCountEquals(1)
-        rule.onAllNodesWithContentDescription("Счета").assertCountEquals(0)
-    }
-
-    @Test
     fun longPressReportsTheIndex() {
         val longs = mutableListOf<Int>()
         val taps = mutableListOf<Int>()
@@ -82,7 +152,7 @@ class FinoraNavBarTest {
                 FinoraNavBar(ru, 0, onSelect = { taps += it }, onLongSelect = { longs += it })
             }
         }
-        rule.onNodeWithText("Счета").performTouchInput { longClick() }
+        tab("Счета").performTouchInput { longClick() }
         rule.runOnIdle {
             assertEquals(listOf(2), longs)
             assertEquals(emptyList<Int>(), taps)
@@ -95,14 +165,14 @@ class FinoraNavBarTest {
         rule.setContent {
             PreviewTheme(dark = false) { FinoraNavBar(ru, 0, onSelect = { taps += it }, onLongSelect = {}) }
         }
-        rule.onNodeWithText("Счета").performClick()
+        tab("Счета").performClick()
         rule.runOnIdle { assertEquals(listOf(2), taps) }
     }
 
     @Test
     fun itemsKeepTabRoleAndSelection() {
         rule.setContent { PreviewTheme(dark = false) { FinoraNavBar(ru, 0, onSelect = {}) } }
-        rule.onNodeWithText("Обзор")
+        tab("Обзор")
             .assertIsSelected()
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab))
     }
@@ -113,7 +183,7 @@ class FinoraNavBarTest {
         rule.setContent {
             PreviewTheme(dark = false) { FinoraNavBar(items, 0, onSelect = {}, onLongSelect = {}) }
         }
-        rule.onNodeWithText("Транзакции").assert(
+        tab("Операции").assert(
             SemanticsMatcher("OnLongClick labelled Найти") {
                 it.config.getOrNull(SemanticsActions.OnLongClick)?.label == "Найти"
             },
