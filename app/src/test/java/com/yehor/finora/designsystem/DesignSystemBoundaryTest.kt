@@ -17,6 +17,17 @@ private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedBut
     "TimePicker", "rememberTimePickerState",
     "DatePicker", "DateRangePicker", "DatePickerDialog", "rememberDatePickerState", "rememberDateRangePickerState")
 
+// Same, but folders in PENDING may still use them.
+private val BANNED_M3_NEW = listOf("DropdownMenu", "DropdownMenuItem", "TextField", "OutlinedTextField",
+    "CircularProgressIndicator", "LinearProgressIndicator")
+
+// Folders not moved to the shared sizes, text styles and components yet. Remove one to get its list of violations.
+private val PENDING = setOf(
+    "$DS/component",
+    "$UI/accounts", "$UI/analytics", "$UI/categories", "$UI/common", "$UI/data", "$UI/navigation", "$UI/operations",
+    "$UI/recurring", "$UI/settings", "$UI/tags",
+)
+
 // Private recipes that moved into designsystem; none may be declared under ui/ again.
 private val RETIRED_RECIPES = listOf(
     "SmallPill", "RecurringCard", "RecurringAlert",
@@ -173,4 +184,38 @@ class DesignSystemBoundaryTest {
         assertEquals(
             emptyList<String>(),
             motionFiles().filter { Regex("""\bSizeTransform\([^)]*\)(?!\s*\{)""").containsMatchIn(it.readText()) }.map { it.name })
+
+    /** Screen and shared component files that are already on the shared scales; preview files are not checked. */
+    private fun scaledFiles(vararg roots: String): List<File> =
+        roots.flatMap { root -> kt(root).also { assertTrue("no files scanned in $root", it.isNotEmpty()) } }
+            .filterNot { f -> f.name.endsWith("Previews.kt") || PENDING.any { f.invariantSeparatorsPath.startsWith("$it/") } }
+
+    private fun scaleViolations(files: List<File>, matcher: (String) -> List<String>): List<String> =
+        files.flatMap { f -> matcher(withoutPreviews(f.readText())).map { "${f.name}:$it" } }
+
+    private fun assertNone(violations: List<String>) = assertEquals("", violations.joinToString("\n"))
+
+    @Test
+    fun `sizes come from tokens or commented constants`() =
+        assertNone(scaleViolations(scaledFiles(UI, "$DS/component"), ::rawSizes))
+
+    @Test
+    fun `radii come from FinoraShape`() =
+        assertNone(scaleViolations(scaledFiles(UI, "$DS/component")) { rawRadii(withoutFunctions(it, "sliceShape")) })
+
+    // EditorAmount steps its font size down as digits are typed.
+    @Test
+    fun `screens override no text style`() =
+        assertNone(scaleViolations(scaledFiles(UI)) { textOverrides(withoutFunctions(it, "EditorAmount")) })
+
+    @Test
+    fun `screens use FinoraAlpha`() = assertNone(scaleViolations(scaledFiles(UI), ::rawAlphas))
+
+    @Test
+    fun `screens use the shared menu, fields and progress`() =
+        assertNone(scaledFiles(UI).flatMap { f ->
+            val source = f.readText()
+            BANNED_M3_NEW.filter { usesBannedM3(source, it) }.map { "${f.name}: $it" } +
+                listOf("BasicTextField").filter { "import androidx.compose.foundation.text.$it" in source }.map { "${f.name}: $it" }
+        })
 }
