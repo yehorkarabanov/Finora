@@ -22,10 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
@@ -45,14 +45,14 @@ fun SoftButton(
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .widthIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
+            .widthIn(min = FinoraSize.touch)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier
-                .heightIn(min = 36.dp)
+                .heightIn(min = FinoraSize.buttonSm)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .background(primary.copy(alpha = FinoraAlpha.SOFT))

@@ -66,6 +66,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -78,9 +79,16 @@ import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
 
-private val CellHeight = 48.dp
+private val CellHeight = FinoraSize.touch
+
+/** Circle of the selected day and height of the range band, inside a [CellHeight] cell. */
 private val MarkSize = 40.dp
+
+/** The row of weekday letters above the grid. */
 private val WeekdayRowHeight = 32.dp
+
+/** Outline of today: heavier than a hairline, lighter than a selection ring. */
+private val TodayRing = 1.5.dp
 private const val MAX_WEEKS = 6
 
 /** Which part of a cell the range band covers. */
@@ -213,12 +221,12 @@ private fun CalendarHeader(
         if (showArrows) {
             RoundIconButton(AppIcons.Previous, stringResource(R.string.calendar_prev_month), onPrev, enabled = prevEnabled)
         } else {
-            Spacer(Modifier.size(48.dp))
+            Spacer(Modifier.size(FinoraSize.touch))
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Row(
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = FinoraSize.touch)
                     .pressScale(titleInteraction)
                     .clip(PillShape)
                     .clickable(interactionSource = titleInteraction, indication = ripple(), role = Role.Button, onClick = onTitle)
@@ -239,7 +247,7 @@ private fun CalendarHeader(
         if (showArrows) {
             RoundIconButton(AppIcons.Next, stringResource(R.string.calendar_next_month), onNext, enabled = nextEnabled)
         } else {
-            Spacer(Modifier.size(48.dp))
+            Spacer(Modifier.size(FinoraSize.touch))
         }
     }
 }
@@ -369,7 +377,7 @@ private fun DayCell(
             .let {
                 when {
                     selected -> it.background(scheme.primaryContainer, CircleShape)
-                    today -> it.border(1.5.dp, scheme.primary, CircleShape)
+                    today -> it.border(TodayRing, scheme.primary, CircleShape)
                     else -> it
                 }
             }

@@ -33,7 +33,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -248,7 +247,7 @@ private fun WheelsBody(
             .fillMaxWidth()
             .padding(top = FinoraSpacing.lg)) {
             WheelHeading(stringResource(R.string.range_from), Modifier.weight(1f))
-            Box(Modifier.width(24.dp))
+            Box(Modifier.width(ArrowWidth))
             WheelHeading(stringResource(R.string.range_to), Modifier.weight(1f))
         }
         WheelGroup(Modifier.padding(top = FinoraSpacing.sm)) {
@@ -268,7 +267,7 @@ private fun WheelsBody(
                 isDisabled = { from.withYear(years[it]).isAfter(current) },
                 modifier = Modifier.weight(1f),
             )
-            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, fontSize = 16.sp, modifier = Modifier.width(24.dp))
+            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(ArrowWidth))
             Wheel(
                 items = monthNames,
                 selected = to.monthValue - 1,
@@ -302,6 +301,9 @@ private fun WheelsBody(
         )
     }
 }
+
+/** Column of the arrow between the two month wheels, and of the gap above it. */
+private val ArrowWidth = 24.dp
 
 @Composable
 private fun WheelHeading(text: String, modifier: Modifier = Modifier) {

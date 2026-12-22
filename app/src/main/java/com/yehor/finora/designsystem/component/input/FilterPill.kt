@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,8 +33,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
@@ -60,6 +61,7 @@ fun FilterPill(
     trailingIcon: ImageVector? = null,
     enabled: Boolean = true,
     disabledReason: String? = null,
+    onClickLabel: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = active && enabled
@@ -67,7 +69,7 @@ fun FilterPill(
     val content = if (isActive) scheme.primary else scheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
     var pill = Modifier
-        .height(32.dp)
+        .heightIn(min = FinoraSize.pill)
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
@@ -75,12 +77,12 @@ fun FilterPill(
     if (!isActive) pill = pill.border(hairline(MaterialTheme.finance.isDark), PillShape)
     Box(
         modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
             .semantics {
                 selected = isActive
                 if (!enabled && disabledReason != null) stateDescription = disabledReason
             }
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
@@ -90,29 +92,29 @@ fun FilterPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
                 Spacer(Modifier.width(FinoraSpacing.xs))
             }
             Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (trailingIcon != null) {
                 Spacer(Modifier.width(FinoraSpacing.xs))
-                Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
             }
-            if (showClear) Spacer(Modifier.width(48.dp))
+            if (showClear) Spacer(Modifier.width(FinoraSize.touch))
         }
         if (onClear != null && showClear) {
             val clearInteraction = remember { MutableInteractionSource() }
             // 48dp inert target; press scale and ripple are drawn on the 32dp circle inside the pill.
             Box(
-                Modifier.align(Alignment.CenterEnd).size(48.dp)
+                Modifier.align(Alignment.CenterEnd).size(FinoraSize.touch)
                     .clickable(interactionSource = clearInteraction, indication = null, role = Role.Button, onClick = onClear),
                 contentAlignment = Alignment.Center,
             ) {
                 Box(
-                    Modifier.size(32.dp).pressScale(clearInteraction).clip(CircleShape).indication(clearInteraction, ripple()),
+                    Modifier.size(FinoraSize.pill).pressScale(clearInteraction).clip(CircleShape).indication(clearInteraction, ripple()),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.filter_clear), tint = content, modifier = Modifier.size(14.dp))
+                    Icon(AppIcons.Close, contentDescription = stringResource(R.string.filter_clear), tint = content, modifier = Modifier.size(IconSize.Small))
                 }
             }
         }

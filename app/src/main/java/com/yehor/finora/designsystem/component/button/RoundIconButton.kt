@@ -20,7 +20,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -41,8 +44,8 @@ fun RoundIconButton(
     // 48dp hit area around the 40dp visual circle; press scale and ripple are drawn on the circle.
     Box(
         modifier = modifier
-            .size(48.dp)
-            .alpha(if (enabled) 1f else 0.38f)
+            .size(FinoraSize.touch)
+            .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -54,7 +57,7 @@ fun RoundIconButton(
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(VisualCircle)
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .then(
@@ -69,7 +72,10 @@ fun RoundIconButton(
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Medium))
         }
     }
 }
+
+/** Visible circle inside the touch target. */
+private val VisualCircle = 40.dp

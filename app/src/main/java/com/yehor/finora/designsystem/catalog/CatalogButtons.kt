@@ -34,5 +34,6 @@ internal fun ButtonsSection(modifier: Modifier = Modifier) {
             SoftButton("Restore", onClick = {}, icon = AppIcons.Resume)
             SoftButton("Add", onClick = {})
         }
+        SecondaryButton("Back up first", onClick = {}, modifier = Modifier.fillMaxWidth(), icon = AppIcons.Export)
     }
 }

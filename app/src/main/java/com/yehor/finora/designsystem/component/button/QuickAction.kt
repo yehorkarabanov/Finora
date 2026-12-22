@@ -67,11 +67,11 @@ fun QuickAction(
             RoundIcon(
                 icon,
                 if (primary) MaterialTheme.finance.onMint else scheme.onSurface,
-                size = 56.dp,
+                size = QuickCircle,
                 container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
             )
             // Hairline drawn over the fill.
-            if (!primary) Box(Modifier.size(56.dp).border(hairline(MaterialTheme.finance.isDark), CircleShape))
+            if (!primary) Box(Modifier.size(QuickCircle).border(hairline(MaterialTheme.finance.isDark), CircleShape))
         }
         Text(
             label,
@@ -83,3 +83,6 @@ fun QuickAction(
         )
     }
 }
+
+/** Circle of a quick action: bigger than a row icon, it is the target itself. */
+private val QuickCircle = 56.dp

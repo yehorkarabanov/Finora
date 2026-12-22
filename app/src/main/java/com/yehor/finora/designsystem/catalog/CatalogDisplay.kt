@@ -11,10 +11,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.FinoraProgress
+import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.menu.MenuAction
@@ -44,6 +48,12 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
                 MenuAction("Delete", AppIcons.Delete, {}, destructive = true),
             ),
         )
+        Text("Progress and figures", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Row(horizontalArrangement = Arrangement.spacedBy(24.dp), verticalAlignment = Alignment.CenterVertically) {
+            FinoraProgress()
+            FinoraProgress(size = ProgressSize.Small)
+            LabeledFigure("Spent", { AmountText("1 234.50", MaterialTheme.typography.titleMedium, finance.expense) })
+        }
         Text("Status banners", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         StatusBanner("This account is archived. It is read-only.", icon = AppIcons.Archive)
         StatusBanner(

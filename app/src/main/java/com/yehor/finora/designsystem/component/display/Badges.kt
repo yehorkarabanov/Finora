@@ -14,7 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
@@ -49,7 +49,7 @@ private fun BadgeContent(text: String, textColor: Color, fill: Color, modifier: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = textColor, modifier = Modifier.size(12.dp))
+        if (icon != null) Icon(icon, contentDescription = null, tint = textColor, modifier = Modifier.size(IconSize.Tiny))
         Text(text, style = MaterialTheme.typography.labelSmall, color = textColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

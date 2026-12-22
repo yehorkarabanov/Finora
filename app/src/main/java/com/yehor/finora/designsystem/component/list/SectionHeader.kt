@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -41,4 +40,4 @@ fun SectionHeader(
 }
 
 /** The horizontal padding inside a [TextAction]'s pill. */
-private val TextActionInnerPadding = 16.dp
+private val TextActionInnerPadding = FinoraSpacing.lg

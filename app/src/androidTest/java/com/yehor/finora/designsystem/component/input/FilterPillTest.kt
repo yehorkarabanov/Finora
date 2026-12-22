@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.component.input
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotSelected
@@ -65,5 +66,14 @@ class FilterPillTest {
         }
         rule.onNodeWithText("On").assertIsSelected()
         rule.onNodeWithText("Off").assertIsNotSelected()
+    }
+
+    @Test
+    fun filterPillClickLabelIsAnnounced() {
+        rule.setContent {
+            PreviewTheme(dark = false) { FilterPill("November", active = false, onClick = {}, onClickLabel = "Change period") }
+        }
+        val action = rule.onNodeWithText("November").fetchSemanticsNode().config[SemanticsActions.OnClick]
+        assertEquals("Change period", action.label)
     }
 }

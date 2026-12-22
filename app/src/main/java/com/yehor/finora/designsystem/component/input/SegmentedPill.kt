@@ -30,11 +30,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -85,7 +85,7 @@ fun SegmentedPill(
                 Modifier
                     .offset { IntOffset((segment.toPx() * position).roundToInt(), 0) }
                     .width(segment)
-                    .height(48.dp)
+                    .height(FinoraSize.touch)
                     .padding(vertical = FinoraSpacing.xs)
                     .graphicsLayer { alpha = indicatorAlpha }
                     .background(selectedFill, PillShape)
@@ -109,7 +109,7 @@ fun SegmentedPill(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .height(FinoraSize.touch)
                         .selectable(
                             selected = isSelected,
                             enabled = enabled,

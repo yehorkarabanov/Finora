@@ -16,9 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 
@@ -39,8 +39,8 @@ fun TextAction(
     val base = if (destructive) scheme.error else scheme.primary
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .widthIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
+            .widthIn(min = FinoraSize.touch)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -52,7 +52,7 @@ fun TextAction(
     ) {
         Box(
             Modifier
-                .heightIn(min = 36.dp)
+                .heightIn(min = FinoraSize.buttonSm)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .indication(interaction, ripple())

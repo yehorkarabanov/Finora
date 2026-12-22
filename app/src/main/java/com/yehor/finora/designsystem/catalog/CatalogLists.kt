@@ -23,6 +23,7 @@ import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
@@ -46,6 +47,12 @@ import com.yehor.finora.designsystem.theme.hairline
 internal fun ListsSection(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Navigation rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        GroupedCard {
+            NavigationRow(AppIcons.Data, "Data", onClick = {}, subtitle = "Backup, restore, export")
+            NavigationRow(AppIcons.Delete, "Delete all data", onClick = {}, tint = scheme.error)
+            NavigationRow(AppIcons.Export, "Disabled", onClick = {}, enabled = false)
+        }
         Text("Dividers", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         GroupedCard {
             ListRow(

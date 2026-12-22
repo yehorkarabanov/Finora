@@ -5,8 +5,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -66,5 +70,14 @@ class ButtonsTest {
     fun secondaryButtonFillsTheWidthFromModifier() {
         rule.setContent { PreviewTheme(false) { Box(Modifier.width(300.dp)) { SecondaryButton("Skip", {}, Modifier.fillMaxWidth()) } } }
         rule.onNodeWithText("Skip").assertWidthIsEqualTo(300.dp)
+    }
+
+    @Test
+    fun secondaryButtonIconIsDecorative() {
+        rule.setContent { PreviewTheme(false) { SecondaryButton("Back up", {}, icon = AppIcons.Export) } }
+        rule.onNodeWithText("Back up")
+            .assertTextEquals("Back up")
+            .assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.ContentDescription))
+            .assertHeightIsAtLeast(52.dp)
     }
 }

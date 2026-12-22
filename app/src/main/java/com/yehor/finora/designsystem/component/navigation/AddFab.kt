@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -170,13 +171,13 @@ private fun Fab(
             .pressScale(interaction)
             .graphicsLayer {
                 val coerced = hidden.value.coerceIn(0f, 1f)
-                translationY = coerced * 80.dp.toPx()
+                translationY = coerced * HideDistance.toPx()
                 alpha = 1f - coerced
                 scaleX = 1f - 0.1f * coerced
                 scaleY = 1f - 0.1f * coerced
             }
             .shadow(
-                if (open) 0.dp else 8.dp,
+                if (open) 0.dp else FabElevation,
                 PillShape,
                 spotColor = MaterialTheme.finance.accentGlow
             )
@@ -202,7 +203,7 @@ private fun Fab(
             contentDescription = if (mode == FabMode.EXTENDED) null else label,
             tint = content,
             modifier = Modifier
-                .size(24.dp)
+                .size(IconSize.Default)
                 .graphicsLayer { rotationZ = rotation.value },
         )
         AnimatedVisibility(
@@ -245,7 +246,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
             .pressScale(interaction)
             .graphicsLayer {
                 val progress = animated.value
-                translationY = (1f - progress) * 20.dp.toPx()
+                translationY = (1f - progress) * DialRise.toPx()
                 alpha = progress.coerceIn(0f, 1f)
                 scaleX = 0.9f + 0.1f * progress
                 scaleY = 0.9f + 0.1f * progress
@@ -271,7 +272,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
         )
         Box(
             modifier = Modifier
-                .size(46.dp)
+                .size(DialCircle)
                 .background(scheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -279,8 +280,20 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
                 item.icon,
                 contentDescription = null,
                 tint = scheme.onSurface,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(IconSize.Medium),
             )
         }
     }
 }
+
+/** How far the button slides down while it hides. */
+private val HideDistance = 80.dp
+
+/** Shadow of the closed button. */
+private val FabElevation = 8.dp
+
+/** How far a speed dial row rises into place. */
+private val DialRise = 20.dp
+
+/** Circle of a speed dial row: a little smaller than the button it grows from. */
+private val DialCircle = 46.dp

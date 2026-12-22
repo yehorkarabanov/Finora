@@ -23,7 +23,6 @@ private val BANNED_M3_NEW = listOf("DropdownMenu", "DropdownMenuItem", "TextFiel
 
 // Folders not moved to the shared sizes, text styles and components yet. Remove one to get its list of violations.
 private val PENDING = setOf(
-    "$DS/component",
     "$UI/accounts", "$UI/analytics", "$UI/categories", "$UI/common", "$UI/data", "$UI/navigation", "$UI/operations",
     "$UI/recurring", "$UI/settings", "$UI/tags",
 )

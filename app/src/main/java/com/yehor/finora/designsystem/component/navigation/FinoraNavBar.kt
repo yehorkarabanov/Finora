@@ -53,9 +53,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -69,14 +71,21 @@ data class NavBarItem(
     val longClickLabel: String? = null,
 )
 
+/** The whole floating bar. */
+private val BarHeight = 56.dp
+
+/** Pill of the active tab, inside its touch target. */
+private val PillHeight = 42.dp
+
 private const val ActiveWeight = 2.1f
 private val BarSidePadding = FinoraSpacing.lg
 private val BarInnerPadding = FinoraSpacing.sm
 private val ItemSpacing = FinoraSpacing.xs
 private val InactiveLabelPadding = FinoraSpacing.xs
+/** Smallest label the bar shrinks to. */
 private val MinLabelSize = 9.sp
 private val ActivePillPadding = FinoraSpacing.md
-private val ActiveIconSize = 20.dp
+private val ActiveIconSize = IconSize.Medium
 private val ActiveLabelGap = FinoraSpacing.xs
 
 /**
@@ -120,7 +129,7 @@ fun FinoraNavBar(
             weights = weights,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(BarHeight)
                 .clip(PillShape)
                 .background(scheme.surfaceContainer, PillShape)
                 .border(hairline(MaterialTheme.finance.isDark), PillShape)
@@ -143,7 +152,7 @@ fun FinoraNavBar(
                 // SegmentedPill), so the touch feedback is pill-shaped, not the rectangular hit box.
                 Box(
                     modifier = Modifier
-                        .height(48.dp)
+                        .height(FinoraSize.touch)
                         .semantics { selected = active }
                         .combinedClickable(
                             interactionSource = interaction,
@@ -158,7 +167,7 @@ fun FinoraNavBar(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(42.dp)
+                            .height(PillHeight)
                             .pressScale(interaction)
                             .clip(PillShape)
                             .drawBehind { drawRect(container.value) }
