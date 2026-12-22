@@ -1,8 +1,6 @@
 package com.yehor.finora.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.NavigationRow
@@ -44,13 +43,12 @@ fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
 @Composable
 private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+    EqualColumns(FinoraSpacing.md) {
         OrganizeEntries.forEach { entry ->
             ActionTile(
                 icon = entry.icon,
                 label = stringResource(entry.title),
                 onClick = { onNavigate(entry.route) },
-                modifier = Modifier.weight(1f),
             )
         }
     }

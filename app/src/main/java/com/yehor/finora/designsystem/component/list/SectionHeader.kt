@@ -1,7 +1,7 @@
 package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -25,17 +25,31 @@ fun SectionHeader(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+    TitleRow(
+        title = { Overline(title, it) },
+        modifier = modifier.padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
     ) {
-        Overline(title)
         if (actionLabel != null && onAction != null) {
             TextAction(actionLabel, onAction, Modifier.offset(x = TextActionInnerPadding))
         } else {
             trailing?.invoke()
         }
+    }
+}
+
+/**
+ * A title with [end] at the right edge. When a word of the title would not fit beside [end] (a large font scale),
+ * [end] moves to its own line instead of breaking the word. [title] must apply the modifier it gets.
+ */
+@Composable
+fun TitleRow(title: @Composable (Modifier) -> Unit, modifier: Modifier = Modifier, end: @Composable () -> Unit) {
+    FlowRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        title(Modifier.weight(1f))
+        end()
     }
 }
 

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.lineHeight
@@ -236,19 +237,6 @@ internal fun EditorAmount(
                     onTap = { caret.place(amountText, AmountKeypad.displayToRaw(amountText, it)) },
                 ) { layout },
             )
-        }
-    }
-}
-
-/** One-line content that is scaled down, never wrapped, when it is wider than the room it gets. */
-private fun Modifier.shrinkToFit(): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(Constraints())
-    val width = placeable.width.coerceAtMost(constraints.maxWidth)
-    val fit = if (placeable.width == 0) 1f else width.toFloat() / placeable.width
-    layout(width, placeable.height) {
-        placeable.placeWithLayer((width - placeable.width) / 2, 0) {
-            scaleX = fit
-            scaleY = fit
         }
     }
 }

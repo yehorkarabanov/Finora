@@ -33,13 +33,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -160,7 +160,7 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
     val finance = MaterialTheme.finance
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Overline(homeHeroLabel(period, today), heading = true)
+        Overline(homeHeroLabel(period, today), Modifier.shrinkToFit(), heading = true)
         val net = chart?.net
         val estimate = net?.estimate?.takeIf { !net.overflowed }
         if (estimate == null) {
@@ -176,7 +176,7 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                 heroNumber(estimate, chart.currencyApprox),
                 style = AmountHeroStyle,
                 color = color,
-                modifier = Modifier.padding(top = FinoraSpacing.xs),
+                modifier = Modifier.padding(top = FinoraSpacing.xs).shrinkToFit(),
                 symbol = estimate.currency.symbol,
             )
         }
@@ -212,8 +212,8 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                         style = MaterialTheme.typography.labelMedium,
                         color = scheme.onSurfaceVariant,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
+                            .shrinkToFit()
                             .pressScale(inOutInteraction)
                             .clip(PillShape)
                             .background(scheme.primary.copy(alpha = FinoraAlpha.SOFT), PillShape)

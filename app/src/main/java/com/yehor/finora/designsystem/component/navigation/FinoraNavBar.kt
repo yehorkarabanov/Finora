@@ -168,14 +168,21 @@ fun FinoraNavBar(
                         ),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Column(
-                        modifier = Modifier
+                    // A layer of its own: clipping the label too would let the round ends cut its first and last letters.
+                    Box(
+                        Modifier
                             .fillMaxWidth()
                             .height(PillHeight)
                             .pressScale(interaction)
                             .clip(PillShape)
                             .drawBehind { drawRect(container.value) }
                             .indication(interaction, ripple()),
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(PillHeight)
+                            .pressScale(interaction),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {

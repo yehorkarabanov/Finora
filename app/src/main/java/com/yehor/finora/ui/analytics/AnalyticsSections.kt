@@ -63,6 +63,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
+import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -202,17 +203,17 @@ internal fun StatsSectionTitle(
     onLink: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(modifier
-        .fillMaxWidth()
-        .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
+    TitleRow(
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = it.semantics { heading() },
+            )
+        },
+        modifier = modifier.padding(top = FinoraSpacing.sm),
+    ) {
         if (link != null && onLink != null) {
             TextAction(link, onLink, Modifier.offset(x = TextActionInnerPadding))
         }

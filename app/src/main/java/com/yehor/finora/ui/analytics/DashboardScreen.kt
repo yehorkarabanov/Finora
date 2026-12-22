@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,21 +21,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.QuickAction
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.UpcomingItem
@@ -44,15 +46,13 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.common.TransactionRow
-import com.yehor.finora.ui.recurring.formatScheduleDate
-import kotlinx.coroutines.flow.SharedFlow
-import java.time.YearMonth
 import com.yehor.finora.ui.navigation.shellBottomPadding
-import androidx.compose.ui.text.font.FontWeight
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.ui.recurring.RecurringListLogic
 import com.yehor.finora.ui.recurring.RecurringScheduleBadge
+import com.yehor.finora.ui.recurring.formatScheduleDate
 import com.yehor.finora.ui.recurring.recurringSignedAmountColor
+import java.time.YearMonth
+import kotlinx.coroutines.flow.SharedFlow
 
 /** Where Home can send the user. */
 data class DashboardActions(
@@ -208,37 +208,28 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
 
 @Composable
 private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = FinoraSpacing.xs),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)
-    ) {
+    EqualColumns(FinoraSpacing.xs, Modifier.padding(vertical = FinoraSpacing.xs)) {
         QuickAction(
             stringResource(R.string.transaction_kind_expense),
             AppIcons.Expense,
             onClick = actions.onAddTransaction,
-            modifier = Modifier.weight(1f),
             primary = true,
         )
         QuickAction(
             stringResource(R.string.transaction_kind_income),
             AppIcons.Income,
             onClick = actions.onAddIncome,
-            modifier = Modifier.weight(1f),
         )
         QuickAction(
             stringResource(R.string.transaction_kind_transfer),
             AppIcons.Transfer,
             onClick = actions.onAddTransfer,
-            modifier = Modifier.weight(1f),
             enabled = canTransfer,
         )
         QuickAction(
             stringResource(R.string.quick_recurring),
             AppIcons.Recurring,
             onClick = actions.onOpenRecurring,
-            modifier = Modifier.weight(1f),
         )
     }
 }

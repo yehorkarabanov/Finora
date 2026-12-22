@@ -12,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -40,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,6 +62,7 @@ import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -273,15 +276,20 @@ fun AccountsContent(
 
 /** "TOTAL · USD", the total, the account count and the split bar. No card behind it. */
 @Composable
-private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCardState) {
+internal fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCardState) {
     val scheme = MaterialTheme.colorScheme
     val total = valuation.total
     val currencyCode = total?.currency?.code ?: state.displayCurrency?.code.orEmpty()
     Column(Modifier
         .fillMaxWidth()
         .padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
+        // The count moves under the total when both do not fit one line.
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.Bottom,
+        ) {
+            Column {
                 Overline(stringResource(R.string.accounts_total, currencyCode))
                 val style = MaterialTheme.typography.headlineLarge
                 if (total != null) {
@@ -291,7 +299,7 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
                         number,
                         style,
                         scheme.onSurface,
-                        Modifier.padding(top = FinoraSpacing.xs),
+                        Modifier.padding(top = FinoraSpacing.xs).shrinkToFit(),
                         symbol = total.currency.symbol,
                     )
                 } else {
@@ -328,6 +336,9 @@ private val SparklineWidth = 52.dp
 /** Height of a row's sparkline: as tall as the balance beside it. */
 private val SparklineHeight = 22.dp
 
+/** From this font scale on a row drops its sparkline and wraps the account's name, or only "Mai…" would be left of it. */
+private const val LARGE_TEXT_SCALE = 1.5f
+
 /** Column of the balance and its change, so the sparklines of all rows line up. */
 private val BalanceMinWidth = 78.dp
 
@@ -335,7 +346,7 @@ private val BalanceMinWidth = 78.dp
 private val ArchivedBalanceMinWidth = 64.dp
 
 @Composable
-private fun AccountRow(
+internal fun AccountRow(
     item: AccountWithBalance,
     trend: AccountTrend?,
     onOpen: (Long) -> Unit,
@@ -345,6 +356,7 @@ private fun AccountRow(
     val a = item.account
     val archived = onRestore != null
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
     val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
@@ -373,18 +385,18 @@ private fun AccountRow(
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 "${stringResource(a.type.labelRes())} · ${a.currency.code}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (!archived) {
+        if (!archived && !largeText) {
             val points = trend?.sparkline.orEmpty()
             // Fixed slot so rows don't jump when the series arrives. The wave's 16dp bleed holds only line caps.
             Box(Modifier.size(SparklineWidth, SparklineHeight)) {

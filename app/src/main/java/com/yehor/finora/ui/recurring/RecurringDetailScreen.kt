@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -51,6 +50,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -69,6 +69,7 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
@@ -76,7 +77,6 @@ import com.yehor.finora.domain.recurring.ScheduleStatus
 import com.yehor.finora.domain.recurring.displayState
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.ui.navigation.shellBottomPadding
-import com.yehor.finora.designsystem.theme.finance
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -191,24 +191,16 @@ private fun statusText(schedule: RecurringSchedule): String = statusLineText(
 @Composable
 private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: RecurringDetailViewModel) {
     val paused = displayState == ScheduleDisplayState.PAUSED
-    Row(Modifier
-        .fillMaxWidth()
-        .height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+    EqualColumns(FinoraSpacing.sm) {
         ActionTile(
             icon = if (paused) AppIcons.Resume else AppIcons.Pause,
             label = stringResource(if (paused) R.string.recurring_action_resume else R.string.recurring_action_pause),
             onClick = if (paused) viewModel::onResumeRequest else viewModel::onPause,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxSize(),
         )
         ActionTile(
             icon = AppIcons.SkipNext,
             label = stringResource(R.string.recurring_action_skip_next),
             onClick = viewModel::onSkipNextRequest,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxSize(),
         )
     }
 }

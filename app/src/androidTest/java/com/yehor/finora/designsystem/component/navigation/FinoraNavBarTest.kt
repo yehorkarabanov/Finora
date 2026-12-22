@@ -13,6 +13,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -22,6 +24,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.performClick
@@ -71,6 +74,7 @@ class FinoraNavBarTest {
     private fun Bar(items: List<NavBarItem>, selected: Int, fontScale: Float = 1f) {
         PreviewTheme(dark = false) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                measurer = rememberTextMeasurer()
                 Box(Modifier.requiredWidth(360.dp)) { FinoraNavBar(items, selected, onSelect = {}) }
             }
         }
@@ -89,7 +93,6 @@ class FinoraNavBarTest {
     fun labelsAre11spAndWholeAt360dp() {
         var shown by mutableStateOf(en to 0)
         rule.setContent {
-            measurer = rememberTextMeasurer()
             Bar(shown.first, shown.second)
         }
         assertEquals(11.sp, FinoraTypography.labelSmall.fontSize)
@@ -105,11 +108,26 @@ class FinoraNavBarTest {
         }
     }
 
+    /** The round ends of the pill must not cut the first and last letters of a label as wide as its tab. */
+    @Test
+    fun aLabelAsWideAsItsTabIsDrawnWhole() {
+        var wide by mutableStateOf("I")
+        rule.setContent { Bar(items("A" to "A", wide to "wide", "C" to "C"), selected = 0, fontScale = 1.3f) }
+        val room = tab("wide").fetchSemanticsNode().size.width
+        while (fullWidth("I$wide", FinoraTypography.labelSmall) <= room) wide = "I$wide"
+        rule.waitForIdle()
+        val image = rule.onAllNodesWithTag(NAV_LABEL_TAG, useUnmergedTree = true)[1].captureToImage().toPixelMap()
+        fun ink(x: Int) = (0 until image.height).count { image[x, it].luminance() < 0.4f }
+        // The left stem of the first letter is as tall as those in the middle.
+        val stem = (0 until image.width / wide.length).maxOf(::ink)
+        val middle = (image.width * 3 / 8 until image.width * 5 / 8).maxOf(::ink)
+        assertEquals(middle.toFloat(), stem.toFloat(), 1f)
+    }
+
     @Test
     fun largeFontScaleHidesAllInactiveLabels() {
         rule.setContent {
             Bar(ru, selected = 1, fontScale = 2f)
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { measurer = rememberTextMeasurer() }
         }
         val active = drawnWidths()
         assertTrue("$active", active.isEmpty() || active == listOf(fullWidth("Операции", FinoraTypography.labelMedium)))

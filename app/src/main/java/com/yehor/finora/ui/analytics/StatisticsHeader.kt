@@ -57,6 +57,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -65,12 +66,12 @@ import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.gesture.SWIPE_MIN_FLING_VELOCITY
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.gesture.rubberBandInverse
 import com.yehor.finora.designsystem.gesture.rubberBandSlope
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -92,10 +93,10 @@ import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.ui.common.AccountChecklist
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 /**
  * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its
@@ -416,7 +417,7 @@ internal fun StatsHero(
     Column(modifier
         .fillMaxWidth()
         .padding(top = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Overline(heroLabel(measure, state, period, today), heading = true)
+        Overline(heroLabel(measure, state, period, today), Modifier.shrinkToFit(), heading = true)
         Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             val shown = total.estimate?.takeIf { !total.overflowed }
@@ -424,6 +425,7 @@ internal fun StatsHero(
                 (if (converted) "≈ " else "") + (shown?.toPlainString() ?: cellText(total)),
                 style = AmountHeroStyle,
                 color = scheme.onSurface,
+                modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
                 symbol = shown?.currency?.symbol,
             )
             if (total.partial) {
