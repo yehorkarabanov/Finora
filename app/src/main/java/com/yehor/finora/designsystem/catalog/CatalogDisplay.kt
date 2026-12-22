@@ -17,6 +17,8 @@ import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.finance
 
@@ -35,6 +37,13 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             TintedBadge("Expense", finance.expense)
             TintedBadge("Savings", MaterialTheme.colorScheme.primary, icon = AppIcons.Calendar)
         }
+        Text("Menu", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        MoreMenuButton(
+            listOf(
+                MenuAction("Edit", AppIcons.Edit, {}),
+                MenuAction("Delete", AppIcons.Delete, {}, destructive = true),
+            ),
+        )
         Text("Status banners", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         StatusBanner("This account is archived. It is read-only.", icon = AppIcons.Archive)
         StatusBanner(
