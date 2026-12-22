@@ -2,8 +2,8 @@ package com.yehor.finora.designsystem.component.input
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,8 +38,7 @@ fun SearchField(
     val scheme = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
     TextField(
-        value = query,
-        onValueChange = onQueryChange,
+        state = rememberSyncedTextFieldState(query, onQueryChange),
         modifier = modifier
             .fillMaxWidth()
             .border(hairline(MaterialTheme.finance.isDark), PillShape),
@@ -50,10 +49,10 @@ fun SearchField(
         } else {
             null
         },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         shape = PillShape,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { if (onSearch != null) onSearch() else focusManager.clearFocus() }),
+        onKeyboardAction = imeAction(onSearch ?: { focusManager.clearFocus() }),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = scheme.surfaceContainer,
             unfocusedContainerColor = scheme.surfaceContainer,

@@ -39,6 +39,8 @@ import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FinoraTextField
+import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
@@ -278,6 +280,9 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
             RemovableChip("Steam", onRemove = {}, removeLabel = "Remove", color = Color(0xFFC4A0FF))
         }
         SearchField(query, { query = it }, "Search")
+        FinoraTextField(query, { query = it }, "Name")
+        FinoraTextField(query, { query = it }, "Name", error = "Too long")
+        InlineTextField(query, { query = it }, "Hint")
         PrimaryButton("Save", onClick = {})
         PrimaryButton("Disabled", onClick = {}, enabled = false)
         PrimaryButton("Replace data", onClick = {}, destructive = true)
