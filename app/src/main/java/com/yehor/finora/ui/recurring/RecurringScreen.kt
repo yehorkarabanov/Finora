@@ -36,6 +36,7 @@ import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -241,10 +242,11 @@ internal fun RecurringListRow(
     val signed = RecurringListLogic.signedAmount(schedule.kind, schedule.money)
     Row(verticalAlignment = Alignment.CenterVertically) {
     ListRow(
-        icon = { RecurringScheduleBadge(schedule) },
+        icon = { Box(if (faded) Modifier.alpha(FinoraAlpha.MUTED) else Modifier) { RecurringScheduleBadge(schedule) } },
         title = schedule.name,
         subtitle = subtitle,
         titleWeight = FontWeight.SemiBold,
+        titleColor = if (faded) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 Column(horizontalAlignment = Alignment.End) {
@@ -264,7 +266,7 @@ internal fun RecurringListRow(
                             AppIcons.Warning,
                             contentDescription = statusLineText(line),
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(IconSize.Small),
                         )
                     } else if (date != null) {
                         Text(
@@ -279,7 +281,6 @@ internal fun RecurringListRow(
         },
         modifier = Modifier
             .weight(1f)
-            .alpha(if (faded) FinoraAlpha.MUTED else 1f)
             .semantics(mergeDescendants = true) {},
         onClick = { onOpen(schedule.id) },
     )

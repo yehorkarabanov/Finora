@@ -642,7 +642,6 @@
         <item quantity="many">%d расписаний требуют внимания</item>
         <item quantity="other">%d расписания требуют внимания</item>
     </plurals>
-    <string name="recurring_detail_more">Дополнительные действия</string>
     <string name="recurring_label_account">Счёт</string>
     <string name="recurring_label_category">Категория</string>
     <string name="recurring_label_repeats">Повтор</string>

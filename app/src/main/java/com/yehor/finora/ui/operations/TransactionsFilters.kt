@@ -2,13 +2,9 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -26,7 +22,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -112,7 +107,7 @@ internal fun SortSheet(
                 )
             }
         }
-        Box(Modifier.height(16.dp))
+        Spacer(Modifier.height(FinoraSpacing.lg))
     }
 }
 
@@ -394,7 +389,7 @@ internal fun DateFilterSheet(
                     supporting = if (customSelected) dateLabel(filter) else null,
                 ) { showPicker = true }
             }
-            Box(Modifier.height(16.dp))
+            Spacer(Modifier.height(FinoraSpacing.lg))
         }
     } else {
         // Local day <-> filter instants: `from` is the start of the first day, `toExclusive` the start of the day

@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // The keypad screen and the details shelf that rises over it, shared by every mode of the editor.
@@ -66,15 +67,37 @@ internal data class EditorLayout(
  * [EditorLayout.amountTopPadding] sits above the calculator's expression line, which `EditorAmount` always reserves.
  */
 internal fun editorLayoutFor(available: Dp): EditorLayout = when {
-    available >= 660.dp -> EditorLayout(58.dp, true, 56.sp, FinoraSpacing.xs, FinoraSpacing.md)
-    available >= 600.dp -> EditorLayout(52.dp, true, 48.sp, 0.dp, FinoraSpacing.sm)
-    else -> EditorLayout(48.dp, false, 44.sp, 0.dp, FinoraSpacing.sm)
+    available >= TallScreen -> EditorLayout(DefaultKeyHeight, true, LargeAmountSize, FinoraSpacing.xs, FinoraSpacing.md)
+    available >= MediumScreen -> EditorLayout(MediumKeyHeight, true, MediumAmountSize, 0.dp, FinoraSpacing.sm)
+    else -> EditorLayout(FinoraSize.touch, false, SmallAmountSize, 0.dp, FinoraSpacing.sm)
 }
+
+/** Room from which the full layout fits. */
+private val TallScreen = 660.dp
+
+/** Room from which the quick-amount pills still fit, over smaller keys. */
+private val MediumScreen = 600.dp
+
+/** Key height between the tall layout and the touch minimum. */
+private val MediumKeyHeight = 52.dp
+
+/** The editor's amount on a tall screen; long numbers step down from it, see `EditorAmount`. */
+internal val LargeAmountSize = 56.sp
+
+/** The amount on a medium screen. */
+internal val MediumAmountSize = 48.sp
+
+/** The amount on the shortest screens and in the details header. */
+internal val SmallAmountSize = 44.sp
+
+/** The shelf never gets shorter than this, however little room is left. */
+private val ShelfMinHeight = 240.dp
 
 /** Room kept above the shelf for the shrunken top bar, amount and account pill. */
 private val ShelfTopClearance = 190.dp
+
 /** Top spacer + 48dp top bar: the area the scrim leaves uncovered. */
-private val TopBarClearance = 56.dp
+internal val TopBarClearance = 56.dp
 
 /**
  * Stage [EditorStage.AMOUNT]: top bar, [amount] block, [keypad] and the Next CTA.
@@ -127,7 +150,7 @@ internal fun EditorScaffold(
     Surface(modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val shelfMaxHeight = (maxHeight - statusTop - ShelfTopClearance).coerceAtLeast(240.dp)
+            val shelfMaxHeight = (maxHeight - statusTop - ShelfTopClearance).coerceAtLeast(ShelfMinHeight)
 
             KeypadScreen(
                 topBar = topBar,

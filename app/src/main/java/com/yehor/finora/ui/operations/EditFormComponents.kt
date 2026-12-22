@@ -25,10 +25,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,7 +44,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
@@ -61,9 +56,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -71,19 +63,20 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -97,6 +90,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftValidator
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.common.ColorPalette
+import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.PendingTagChip
 import com.yehor.finora.ui.common.TagChip
@@ -161,41 +155,34 @@ internal fun EditorTopBar(
 /** The ⋯ button with its Duplicate / Delete menu. */
 @Composable
 internal fun EditorMoreMenu(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Box {
-        RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            if (onDuplicate != null) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.transaction_form_duplicate)) },
-                    onClick = {
-                        menuOpen = false
-                        onDuplicate()
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.action_delete)) },
-                onClick = {
-                    menuOpen = false
-                    onDelete()
-                },
-            )
-        }
-    }
+    MoreMenuButton(
+        listOfNotNull(
+            onDuplicate?.let { MenuAction(stringResource(R.string.transaction_form_duplicate), AppIcons.Duplicate, it) },
+            MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true),
+        ),
+    )
 }
 
 // ---------------------------------------------------------------------------
 // Amount block
 // ---------------------------------------------------------------------------
 
+/** Step for up to 11 characters ("−12 345.67 $"). */
+private val LongAmountSize = 46.sp
+
+/** Step for up to 14 characters. */
+private val LongerAmountSize = 38.sp
+
+/** The last step, for the longest numbers. */
+private val LongestAmountSize = 30.sp
+
 /** Big-amount size that keeps long numbers on one line, capped at [max]. */
 private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
     val step = when {
-        length <= 8 -> 56.sp
-        length <= 11 -> 46.sp
-        length <= 14 -> 38.sp
-        else -> 30.sp
+        length <= 8 -> LargeAmountSize
+        length <= 11 -> LongAmountSize
+        length <= 14 -> LongerAmountSize
+        else -> LongestAmountSize
     }
     return if (step.value > max.value) max else step
 }
@@ -215,7 +202,7 @@ internal fun EditorAmount(
     symbols: DecimalFormatSymbols,
     isError: Boolean,
     label: String? = null,
-    maxFontSize: TextUnit = 56.sp,
+    maxFontSize: TextUnit = LargeAmountSize,
     caret: AmountCaret? = null,
     calculator: AmountCalculatorState? = null,
 ) {
@@ -353,7 +340,15 @@ private fun Modifier.textCaret(
 }
 
 private const val CaretBlinkMillis = 530L
+
+/** Width of the keypad caret. */
 private val CaretWidth = 2.dp
+
+/** A longer account name is cut, so the balance beside it always fits. */
+private val PillNameMaxWidth = 180.dp
+
+/** Column of one recent category: its badge and a one-line name. */
+private val RecentCategoryWidth = 68.dp
 
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker. */
 @Composable
@@ -371,7 +366,7 @@ internal fun AccountSelectorPill(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         modifier = modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
             .pressScale(interaction)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
@@ -392,12 +387,12 @@ internal fun AccountSelectorPill(
             color = if (account == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = 180.dp),
+            modifier = Modifier.widthIn(max = PillNameMaxWidth),
         )
         if (balance != null) {
-            Text(formatMoney(balance, symbols), style = AmountStyle.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(formatMoney(balance, symbols), style = AmountSmallStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
-        Icon(AppIcons.SwapVertical, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+        Icon(AppIcons.SwapVertical, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(IconSize.Small))
     }
 }
 
@@ -467,7 +462,7 @@ internal fun ShelfRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .heightIn(min = 36.dp),
+                .heightIn(min = FinoraSize.badge),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
@@ -497,8 +492,7 @@ internal fun ShelfRow(
 internal fun RowScope.ShelfValue(text: String, muted: Boolean = false, color: Color? = null) {
     Text(
         text,
-        style = MaterialTheme.typography.bodyMedium,
-        fontWeight = if (muted) FontWeight.Medium else FontWeight.SemiBold,
+        style = MaterialTheme.typography.titleSmall,
         color = color ?: if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
@@ -554,7 +548,7 @@ internal fun AccountShelfRow(
                 if (balance != null) {
                     Text(
                         "· " + formatMoney(balance, symbols),
-                        style = AmountStyle.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                        style = AmountSmallStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
@@ -658,7 +652,7 @@ internal fun RecentCategoriesRow(
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
-                        .width(68.dp)
+                        .width(RecentCategoryWidth)
                         .pressScale(interaction)
                         .clip(FinoraShape.lg)
                         .clickable(
@@ -669,7 +663,7 @@ internal fun RecentCategoriesRow(
                         .padding(vertical = FinoraSpacing.sm)
                         .semantics(mergeDescendants = true) { this.selected = selected },
                 ) {
-                    val ring = if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
+                    val ring = if (selected) Modifier.border(FinoraSize.ring, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
                     Box(ring.padding(FinoraSpacing.xs)) {
                         IconBadge(recent.icon, recent.color, ColorPalette.defaultFor(categoryType))
                     }
@@ -744,41 +738,16 @@ internal fun NoteShelfRow(
     isTooLong: Boolean,
     onChange: (String) -> Unit,
 ) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Box(Modifier.offset(y = 1.dp)) { ShelfIcon(AppIcons.Edit) }
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            BasicTextField(
-                value = description,
-                onValueChange = onChange,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                ),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                keyboardOptions = KeyboardOptions(
-                    capitalization = KeyboardCapitalization.Sentences,
-                    imeAction = ImeAction.Done,
-                ),
-                maxLines = 3,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = FinoraSpacing.xs),
-                decorationBox = { inner ->
-                    Box {
-                        if (description.isEmpty()) {
-                            Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        inner()
-                    }
-                },
-            )
+    FormTextRow(
+        icon = { ShelfIcon(AppIcons.Edit) },
+        label = label,
+        value = description,
+        onValueChange = onChange,
+        hint = hint,
+        singleLine = false,
+        maxLines = 3,
+        textStyle = MaterialTheme.typography.titleSmall,
+        notes = {
             // The counter only appears when the limit is getting close.
             if (isTooLong) {
                 Text(
@@ -793,8 +762,8 @@ internal fun NoteShelfRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-        }
-    }
+        },
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

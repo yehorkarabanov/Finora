@@ -36,7 +36,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
@@ -379,7 +378,7 @@ private fun AnimatedVisibilityScope.OverlayStages(
                 confirmDismiss = confirmDismiss,
                 drag = drag,
                 handleLabel = stringResource(R.string.editor_details),
-                maxHeight = maxHeight - statusTop - 56.dp,
+                maxHeight = maxHeight - statusTop - TopBarClearance,
                 scroll = scroll,
                 header = header,
                 footer = footer,

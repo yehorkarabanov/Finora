@@ -15,17 +15,8 @@ private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedBut
     "OutlinedCard", "ElevatedCard", "ElevatedButton", "FilledTonalButton", "FilledIconButton", "FilledTonalIconButton",
     "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold",
     "TimePicker", "rememberTimePickerState",
-    "DatePicker", "DateRangePicker", "DatePickerDialog", "rememberDatePickerState", "rememberDateRangePickerState")
-
-// Same, but folders in PENDING may still use them.
-private val BANNED_M3_NEW = listOf("DropdownMenu", "DropdownMenuItem", "TextField", "OutlinedTextField",
-    "CircularProgressIndicator", "LinearProgressIndicator")
-
-// Folders not moved to the shared sizes, text styles and components yet. Remove one to get its list of violations.
-private val PENDING = setOf(
-    "$UI/operations",
-    "$UI/recurring", 
-)
+    "DatePicker", "DateRangePicker", "DatePickerDialog", "rememberDatePickerState", "rememberDateRangePickerState",
+    "DropdownMenu", "DropdownMenuItem", "TextField", "OutlinedTextField", "CircularProgressIndicator", "LinearProgressIndicator")
 
 // Private recipes that moved into designsystem; none may be declared under ui/ again.
 private val RETIRED_RECIPES = listOf(
@@ -42,7 +33,7 @@ private val RETIRED_RECIPES = listOf(
     "SettingsPickerRow",
     "SingleDateDialog", "DateTimePickerDialog", "TimeSelectDialog", "FormDatePickerDialog",
     "DateRangePickerDialog", "obsidianDatePickerColors", "DateField",
-    "DataActionRow", "SettingsRow", "HomeChip", "SortPill",
+    "ScopePill", "DataActionRow", "SettingsRow", "HomeChip", "SortPill",
 )
 
 private const val M3 = "androidx.compose.material3"
@@ -188,7 +179,7 @@ class DesignSystemBoundaryTest {
     /** Screen and shared component files that are already on the shared scales; preview files are not checked. */
     private fun scaledFiles(vararg roots: String): List<File> =
         roots.flatMap { root -> kt(root).also { assertTrue("no files scanned in $root", it.isNotEmpty()) } }
-            .filterNot { f -> f.name.endsWith("Previews.kt") || PENDING.any { f.invariantSeparatorsPath.startsWith("$it/") } }
+            .filterNot { f -> f.name.endsWith("Previews.kt") }
 
     private fun scaleViolations(files: List<File>, matcher: (String) -> List<String>): List<String> =
         files.flatMap { f -> matcher(withoutPreviews(f.readText())).map { "${f.name}:$it" } }
@@ -212,10 +203,6 @@ class DesignSystemBoundaryTest {
     fun `screens use FinoraAlpha`() = assertNone(scaleViolations(scaledFiles(UI), ::rawAlphas))
 
     @Test
-    fun `screens use the shared menu, fields and progress`() =
-        assertNone(scaledFiles(UI).flatMap { f ->
-            val source = f.readText()
-            BANNED_M3_NEW.filter { usesBannedM3(source, it) }.map { "${f.name}: $it" } +
-                listOf("BasicTextField").filter { "import androidx.compose.foundation.text.$it" in source }.map { "${f.name}: $it" }
-        })
+    fun `screens use the shared text fields`() =
+        assertNone(uiFiles().filter { "import androidx.compose.foundation.text.BasicTextField" in it.readText() }.map { it.name })
 }

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DragHandle
@@ -88,6 +89,7 @@ object AppIcons {
     val AddCircle: ImageVector get() = Icons.Outlined.AddCircleOutline
     val Edit: ImageVector get() = Icons.Outlined.Edit
     val Delete: ImageVector get() = Icons.Outlined.Delete
+    val Duplicate: ImageVector get() = Icons.Outlined.ContentCopy
     val More: ImageVector get() = Icons.Outlined.MoreVert
     val Export: ImageVector get() = Icons.Outlined.FileDownload
     val Backspace: ImageVector get() = Icons.AutoMirrored.Outlined.Backspace

@@ -20,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,7 +39,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
@@ -62,6 +58,8 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -102,24 +100,11 @@ fun RecurringDetailScreen(
                 val schedule = state.schedule
                 if (schedule != null) {
                     RoundIconButton(AppIcons.Edit, stringResource(R.string.action_edit), { onEdit(schedule.id) })
-                    var menuOpen by remember { mutableStateOf(false) }
-                    Box {
-                        RoundIconButton(AppIcons.More, stringResource(R.string.recurring_detail_more), { menuOpen = true })
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
-                                },
-                                leadingIcon = {
-                                    Icon(AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                                },
-                                onClick = {
-                                    menuOpen = false
-                                    viewModel.onDeleteRequest()
-                                },
-                            )
-                        }
-                    }
+                    MoreMenuButton(
+                        listOf(
+                            MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, viewModel::onDeleteRequest, destructive = true),
+                        ),
+                    )
                 }
             }
         },
@@ -420,7 +405,7 @@ private fun HistoryLine(onClick: (() -> Unit)? = null, content: @Composable RowS
                     it
                 }
             }
-            .heightIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
             .padding(vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),

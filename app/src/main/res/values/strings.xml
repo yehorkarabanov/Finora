@@ -637,7 +637,6 @@
         <item quantity="one">%d schedule needs attention</item>
         <item quantity="other">%d schedules need attention</item>
     </plurals>
-    <string name="recurring_detail_more">More options</string>
     <string name="recurring_label_account">Account</string>
     <string name="recurring_label_category">Category</string>
     <string name="recurring_label_repeats">Repeats</string>

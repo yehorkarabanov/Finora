@@ -43,9 +43,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.KeypadNumStyle
 import java.math.BigDecimal
@@ -249,6 +251,7 @@ internal fun rememberAmountCaret(amountText: String, vararg inputs: Any?): Amoun
     return caret
 }
 
+/** Key height on a tall screen. */
 internal val DefaultKeyHeight = 58.dp
 
 /**
@@ -284,7 +287,7 @@ internal fun NumberPad(
                         },
                         onKey = onKey,
                         onClear = onClear,
-                        keyHeight = keyHeight.coerceAtLeast(48.dp),
+                        keyHeight = keyHeight.coerceAtLeast(FinoraSize.touch),
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -299,13 +302,16 @@ internal fun NumberPad(
  */
 private data class OperatorKey(val glyph: String, @StringRes val description: Int, val lift: Dp = 0.dp)
 
+/** Brings the brackets up to the optical middle of the key. */
+private val BracketLift = 2.dp
+
 private val OperatorKeys = mapOf(
     AmountExpression.PLUS to OperatorKey("+", R.string.calculator_key_plus),
     AmountExpression.MINUS to OperatorKey("−", R.string.calculator_key_minus),
     AmountExpression.TIMES to OperatorKey("×", R.string.calculator_key_times),
     AmountExpression.DIVIDE to OperatorKey("÷", R.string.calculator_key_divide),
     AmountExpression.CLEAR to OperatorKey("AC", R.string.calculator_key_clear),
-    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = 2.dp),
+    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = BracketLift),
     AmountExpression.PERCENT to OperatorKey("%", R.string.calculator_key_percent),
     AmountExpression.EQUALS to OperatorKey("=", R.string.calculator_key_equals),
 )
@@ -385,7 +391,7 @@ private fun KeypadKey(
                     AppIcons.Backspace,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(IconSize.Default),
                 )
                 isDecimal && !enabled -> Unit
                 operator != null -> Text(
