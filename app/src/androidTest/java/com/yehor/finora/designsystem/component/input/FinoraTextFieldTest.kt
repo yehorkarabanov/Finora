@@ -7,13 +7,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.height
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
@@ -29,15 +32,17 @@ class FinoraTextFieldTest {
 
     private var value by mutableStateOf("")
     private var done = 0
+    private var lateError by mutableStateOf<String?>(null)
 
-    private fun show(error: String? = null) {
+    private fun show(error: String? = null, reserveErrorLine: Boolean = false) {
         rule.setContent {
             PreviewTheme(dark = false) {
                 FinoraTextField(
                     value = value,
                     onValueChange = { value = it },
                     label = "Name",
-                    error = error,
+                    error = error ?: lateError,
+                    reserveErrorLine = reserveErrorLine,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     onImeAction = { done++ },
                 )
@@ -66,5 +71,15 @@ class FinoraTextFieldTest {
         assertEquals("Food", value)
         rule.onNode(hasSetTextAction()).performImeAction()
         assertEquals(1, done)
+    }
+
+    @Test
+    fun reservedErrorLineKeepsTheHeight() {
+        show(reserveErrorLine = true)
+        val before = rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot().height
+        lateError = "Too long"
+        rule.waitForIdle()
+        rule.onNodeWithText("Too long", useUnmergedTree = true).assertIsDisplayed()
+        rule.onNode(hasSetTextAction()).assertHeightIsEqualTo(before)
     }
 }

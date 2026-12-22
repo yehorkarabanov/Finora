@@ -23,13 +23,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -111,7 +111,6 @@ fun TransactionRow(
             else -> RoundIcon(
                 icon = IconCatalog.get(category.icon),
                 tint = MaterialTheme.finance.accent(ColorPalette.resolve(category.color, ColorPalette.defaultFor(category.type))),
-                size = 40.dp,
             )
         }
         Column(Modifier.weight(1f)) {
@@ -131,7 +130,7 @@ fun TransactionRow(
                         contentDescription = stringResource(R.string.recurring_marker),
                         modifier = Modifier
                             .padding(start = FinoraSpacing.xs)
-                            .size(16.dp),
+                            .size(IconSize.Small),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -187,7 +186,6 @@ private fun NeutralBadge(icon: ImageVector) {
     RoundIcon(
         icon,
         MaterialTheme.colorScheme.onSurfaceVariant,
-        size = 40.dp,
         container = MaterialTheme.colorScheme.surfaceContainerHigh,
     )
 }

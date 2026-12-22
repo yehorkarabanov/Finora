@@ -392,6 +392,7 @@
     <string name="tag_no_results">Нет тегов по запросу «%1$s»</string>
     <string name="tag_sort_most_used">Чаще используемые</string>
     <string name="tag_sort_name">А–Я</string>
+    <string name="tag_sort_change">Изменить сортировку</string>
     <string name="tag_form_create">Создать тег</string>
     <string name="tag_form_preview_placeholder">Название тега</string>
     <string name="action_show_transactions">Показать операции</string>

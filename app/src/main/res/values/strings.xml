@@ -382,6 +382,7 @@
     <string name="tag_no_results">No tags match “%1$s”</string>
     <string name="tag_sort_most_used">Most used</string>
     <string name="tag_sort_name">A–Z</string>
+    <string name="tag_sort_change">Change sort order</string>
     <string name="tag_form_create">Create tag</string>
     <string name="tag_form_preview_placeholder">Tag name</string>
     <string name="action_show_transactions">Show transactions</string>

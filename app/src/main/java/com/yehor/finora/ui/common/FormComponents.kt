@@ -2,7 +2,6 @@ package com.yehor.finora.ui.common
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -22,16 +20,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
@@ -137,7 +134,7 @@ internal fun FormCtaBar(
 /** Red outline over a [com.yehor.finora.designsystem.component.list.GroupedCard] holding an invalid field. */
 @Composable
 internal fun Modifier.errorOutline(isError: Boolean): Modifier =
-    if (isError) border(1.dp, MaterialTheme.colorScheme.error, GroupedCardShape) else this
+    if (isError) border(FinoraSize.hairline, MaterialTheme.colorScheme.error, GroupedCardShape) else this
 
 /** A validation or helper line under a field. */
 @Composable
@@ -182,23 +179,15 @@ internal fun FormTextRow(
             if (label != null) {
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            BasicTextField(
+            InlineTextField(
                 value = value,
                 onValueChange = onValueChange,
+                hint = hint,
                 singleLine = singleLine,
                 maxLines = maxLines,
-                textStyle = textStyle.copy(color = MaterialTheme.colorScheme.onSurface),
-                cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                textStyle = textStyle,
                 keyboardOptions = keyboardOptions,
                 modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs),
-                decorationBox = { inner ->
-                    Box {
-                        if (value.isEmpty()) {
-                            Text(hint, style = textStyle, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = FinoraAlpha.MUTED))
-                        }
-                        inner()
-                    }
-                },
             )
             notes()
         }

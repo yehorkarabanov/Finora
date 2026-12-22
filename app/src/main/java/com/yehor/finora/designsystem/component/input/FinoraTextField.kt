@@ -16,7 +16,7 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 
 /**
  * Boxed text field with a floating [label], for a field that stands on its own (a filter range, a name in a sheet).
- * [error] turns it red and is shown under it. Inside a form row use [InlineTextField].
+ * [error] turns it red and is shown under it; [reserveErrorLine] keeps that line empty, so what follows never jumps. Inside a form row use [InlineTextField].
  */
 @Composable
 fun FinoraTextField(
@@ -25,6 +25,7 @@ fun FinoraTextField(
     label: String,
     modifier: Modifier = Modifier,
     error: String? = null,
+    reserveErrorLine: Boolean = false,
     singleLine: Boolean = true,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onImeAction: (() -> Unit)? = null,
@@ -35,7 +36,7 @@ fun FinoraTextField(
         state = rememberSyncedTextFieldState(value, onValueChange),
         modifier = if (error != null) modifier.semantics { error(error) } else modifier,
         label = { Text(label) },
-        supportingText = error?.let { { Text(it) } },
+        supportingText = if (error != null || reserveErrorLine) ({ Text(error.orEmpty()) }) else null,
         isError = error != null,
         inputTransformation = inputTransformation,
         keyboardOptions = keyboardOptions,
