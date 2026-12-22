@@ -82,6 +82,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.Cell
@@ -434,18 +435,23 @@ internal fun StatsHero(
                 )
             }
         }
-        if (delta != null && previous != null) {
-            val (text, tint) = comparison(measure, delta, previous, today)
-            Text(
-                text,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.textAccent(tint, scheme.surface, FinoraAlpha.SOFT),
-                modifier = Modifier
-                    .padding(top = FinoraSpacing.sm)
-                    .background(tint.copy(alpha = FinoraAlpha.SOFT), PillShape)
-                    .border(hairline(finance.isDark), PillShape)
-                    .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
-            )
+        if (previous != null) {
+            // Keeps its line when there is nothing to compare, so stepping through periods never moves the chart.
+            val pillHeight = lineHeight(MaterialTheme.typography.labelMedium) + FinoraSpacing.xs * 2
+            Box(Modifier.padding(top = FinoraSpacing.sm).heightIn(min = pillHeight)) {
+                if (delta != null) {
+                    val (text, tint) = comparison(measure, delta, previous, today)
+                    Text(
+                        text,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.textAccent(tint, scheme.surface, FinoraAlpha.SOFT),
+                        modifier = Modifier
+                            .background(tint.copy(alpha = FinoraAlpha.SOFT), PillShape)
+                            .border(hairline(finance.isDark), PillShape)
+                            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
+                    )
+                }
+            }
         }
     }
 }

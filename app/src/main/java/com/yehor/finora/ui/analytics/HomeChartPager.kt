@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
@@ -41,6 +40,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.money.Currency
@@ -159,7 +159,7 @@ private fun HomeChartPage(
         val n = c?.buckets?.size ?: 0
         val showsToday = c != null && todayIndex in 0 until n && !today.isAfter(period.to.atEndOfMonth())
         // One label line is always reserved, so the axis stays put on pages without "Today".
-        val todayLine = with(LocalDensity.current) { MaterialTheme.typography.labelSmall.lineHeight.toDp() }
+        val todayLine = lineHeight(MaterialTheme.typography.labelSmall)
         Box(Modifier.fillMaxWidth().height(todayLine + FinoraSpacing.xs).padding(top = FinoraSpacing.xs)) {
             if (showsToday) {
                 val fraction = if (n <= 1) 0.5f else todayIndex.toFloat() / (n - 1)

@@ -26,7 +26,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -44,6 +43,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.lineHeight
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.delay
 
@@ -84,8 +84,7 @@ internal fun AmountBlock(
     pill: @Composable () -> Unit,
 ) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        val expressionStyle = MaterialTheme.typography.bodyLarge
-        Box(Modifier.height(lineHeight(expressionStyle.fontSize, expressionStyle.lineHeight.value / expressionStyle.fontSize.value)), Alignment.Center) {
+        Box(Modifier.height(lineHeight(MaterialTheme.typography.bodyLarge)), Alignment.Center) {
             if (calculator.active) {
                 ExpressionLine(calculator, symbols)
             } else if (caption != null) {
@@ -114,10 +113,6 @@ internal fun AmountBlock(
         pill()
     }
 }
-
-/** Height of one line of [fontSize]. Large font scales grow big text less, so the font size is what gets scaled. */
-@Composable
-private fun lineHeight(fontSize: TextUnit, ratio: Float): Dp = with(LocalDensity.current) { fontSize.toDp() * ratio }
 
 /** [error] in a place as tall as the tallest of [AmountErrors] at this width and font scale, at least [minHeight]. */
 @Composable

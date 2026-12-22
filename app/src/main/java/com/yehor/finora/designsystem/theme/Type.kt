@@ -1,12 +1,16 @@
 package com.yehor.finora.designsystem.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 
@@ -85,3 +89,11 @@ val OverlineStyle = manrope(11, 14, FontWeight.Bold, 1f)
 
 /** The "FINORA" wordmark on Home. */
 val WordmarkStyle = grotesk(20, 28, FontWeight.Bold, 0.5f)
+
+/** Height of one line of [style] at the current font scale, to keep room for text that is not there yet. */
+@Composable
+fun lineHeight(style: TextStyle): Dp = lineHeight(style.fontSize, style.lineHeight.value / style.fontSize.value)
+
+/** The same for a [fontSize] whose line is [ratio] times as tall. Large font scales grow big text less, so the font size is what gets scaled. */
+@Composable
+fun lineHeight(fontSize: TextUnit, ratio: Float): Dp = with(LocalDensity.current) { fontSize.toDp() * ratio }

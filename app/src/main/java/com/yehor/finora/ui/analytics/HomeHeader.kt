@@ -180,44 +180,47 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
                 symbol = estimate.currency.symbol,
             )
         }
-        if (chart != null) {
-            val inText = cellText(chart.income)
-            val outText = cellText(chart.expense)
-            val line = stringResource(R.string.home_in_out, inText, outText)
-            val styled = buildAnnotatedString {
-                append(line)
-                val inAt = line.indexOf(inText)
-                if (inAt >= 0) addStyle(SpanStyle(color = finance.income), inAt, inAt + inText.length)
-                val outAt = line.lastIndexOf(outText)
-                if (outAt >= 0) addStyle(SpanStyle(color = finance.negative), outAt, outAt + outText.length)
-            }
-            val inOutInteraction = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .padding(top = FinoraSpacing.xs)
-                    .heightIn(min = FinoraSize.touch)
-                    .clickable(
-                        interactionSource = inOutInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.home_open_transactions),
-                        onClick = onOpenTransactions
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    styled,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .pressScale(inOutInteraction)
-                        .clip(PillShape)
-                        .background(scheme.primary.copy(alpha = FinoraAlpha.SOFT), PillShape)
-                        .indication(inOutInteraction, LocalIndication.current)
-                        .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
-                )
+        // Always there, so the chart below does not jump when the figures arrive.
+        Box(Modifier.heightIn(min = FinoraSpacing.xs + FinoraSize.touch)) {
+            if (chart != null) {
+                val inText = cellText(chart.income)
+                val outText = cellText(chart.expense)
+                val line = stringResource(R.string.home_in_out, inText, outText)
+                val styled = buildAnnotatedString {
+                    append(line)
+                    val inAt = line.indexOf(inText)
+                    if (inAt >= 0) addStyle(SpanStyle(color = finance.income), inAt, inAt + inText.length)
+                    val outAt = line.lastIndexOf(outText)
+                    if (outAt >= 0) addStyle(SpanStyle(color = finance.negative), outAt, outAt + outText.length)
+                }
+                val inOutInteraction = remember { MutableInteractionSource() }
+                Box(
+                    Modifier
+                        .padding(top = FinoraSpacing.xs)
+                        .heightIn(min = FinoraSize.touch)
+                        .clickable(
+                            interactionSource = inOutInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClickLabel = stringResource(R.string.home_open_transactions),
+                            onClick = onOpenTransactions
+                        ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        styled,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .pressScale(inOutInteraction)
+                            .clip(PillShape)
+                            .background(scheme.primary.copy(alpha = FinoraAlpha.SOFT), PillShape)
+                            .indication(inOutInteraction, LocalIndication.current)
+                            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
+                    )
+                }
             }
         }
     }
