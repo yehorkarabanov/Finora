@@ -267,10 +267,9 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                 val endText = end.format()
                 // An amount wider than the whole row steps down a size rather than being clipped.
                 var shrink by remember(endText) { mutableStateOf(false) }
-                val heroStyle = AmountHeroStyle
                 AmountText(
                     endText,
-                    style = if (shrink) heroStyle.copy(fontSize = heroStyle.fontSize * 0.75f, lineHeight = heroStyle.lineHeight * 0.75f) else heroStyle,
+                    style = if (shrink) MaterialTheme.typography.headlineLarge else AmountHeroStyle,
                     color = if (end.amountMinor < 0) finance.negative else scheme.onSurface,
                     onTextLayout = { if (it.hasVisualOverflow) shrink = true },
                 )

@@ -7,12 +7,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -21,11 +19,15 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.FinoraAlpha
+import kotlin.math.max
 
-/** Formatted amount with the decimals in the amount colour at 70% alpha and 60% size; a changed value slides in vertically. */
+/**
+ * Formatted amount on one line, with the decimals small (see [smallAmountSize]) in the amount's own colour; a changed
+ * value slides in vertically. Pass [symbol] to draw the currency symbol after the amount at the same small size.
+ */
 @Composable
 fun AmountText(
     text: String,
@@ -33,14 +35,13 @@ fun AmountText(
     color: Color,
     modifier: Modifier = Modifier,
     animate: Boolean = true,
+    symbol: String? = null,
     /** The text layout, e.g. to place a caret; only reliable with `animate = false` (a roll lays out two values). */
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
-    // Text resolves an unspecified colour from the style, then LocalContentColor; the fraction tint needs the real one.
-    val tint = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
     val reduce = rememberReduceMotion()
     if (!animate || reduce) {
-        Text(styledAmount(text, style, tint), style = style, color = color, maxLines = 1, modifier = modifier, onTextLayout = onTextLayout)
+        Text(styledAmount(text, style, color, symbol), style = style, color = color, maxLines = 1, modifier = modifier, onTextLayout = onTextLayout)
         return
     }
     AnimatedContent(
@@ -57,7 +58,7 @@ fun AmountText(
         },
         label = "amount",
     ) { value ->
-        Text(styledAmount(value, style, tint), style = style, color = color, maxLines = 1, onTextLayout = onTextLayout)
+        Text(styledAmount(value, style, color, symbol), style = style, color = color, maxLines = 1, onTextLayout = onTextLayout)
     }
 }
 
@@ -72,7 +73,7 @@ private fun String.numericValue(): Double? {
     return normalized.toDoubleOrNull()
 }
 
-/** A formatted amount split for styling: [whole] and [suffix] at full size, [fraction] dimmed. */
+/** A formatted amount split for styling: [whole] and [suffix] at full size, [fraction] small. */
 internal data class AmountParts(val whole: String, val fraction: String, val suffix: String)
 
 // Whole part, then a separator with one or two digits, then an optional non-digit currency suffix ("48.20 $").
@@ -89,13 +90,20 @@ internal fun splitAmount(text: String): AmountParts {
     return AmountParts(whole, fraction, suffix)
 }
 
-/** The fraction tail (see [splitAmount]) keeps the amount colour at 70% alpha and 60% size; the suffix stays full. */
-private fun styledAmount(text: String, style: TextStyle, color: Color): AnnotatedString = buildAnnotatedString {
-    val (whole, fraction, suffix) = splitAmount(text)
-    append(whole)
-    if (fraction.isNotEmpty()) {
-        val size = if (style.fontSize.isSpecified) style.fontSize * 0.6f else TextUnit.Unspecified
-        withStyle(SpanStyle(color = color.copy(alpha = color.alpha * FinoraAlpha.MUTED), fontSize = size)) { append(fraction) }
+/** Size of the decimals and the small currency symbol of an amount drawn at [base]: 60% of it, never below 11sp. */
+internal fun smallAmountSize(base: TextUnit): TextUnit =
+    if (base.isSpecified) max(base.value * SMALL_PART, MIN_TEXT_SP).sp else base
+
+private const val SMALL_PART = 0.6f
+private const val MIN_TEXT_SP = 11f
+
+/** The fraction tail (see [splitAmount]) and [symbol] are small; the size alone sets them apart, the colour stays. */
+internal fun styledAmount(text: String, style: TextStyle, color: Color, symbol: String? = null): AnnotatedString =
+    buildAnnotatedString {
+        val small = SpanStyle(color = color, fontSize = smallAmountSize(style.fontSize))
+        val (whole, fraction, suffix) = splitAmount(text)
+        append(whole)
+        if (fraction.isNotEmpty()) withStyle(small) { append(fraction) }
+        append(suffix)
+        if (symbol != null) withStyle(small) { append(" $symbol") }
     }
-    append(suffix)
-}

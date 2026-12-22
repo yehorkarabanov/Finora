@@ -1,6 +1,11 @@
 package com.yehor.finora.designsystem.component.display
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
+import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AmountTextTest {
@@ -34,4 +39,27 @@ class AmountTextTest {
         assertEquals(AmountParts("12.", "", ""), splitAmount("12."))
         assertEquals(AmountParts("", "", ""), splitAmount(""))
     }
+
+    @Test
+    fun `small part is 60 percent but never below 11sp`() {
+        assertEquals(24.sp, smallAmountSize(40.sp))
+        assertEquals(11.sp, smallAmountSize(16.sp))
+        assertEquals(11.sp, smallAmountSize(14.sp))
+        assertEquals(TextUnit.Unspecified, smallAmountSize(TextUnit.Unspecified))
+    }
+
+    @Test
+    fun `decimals and symbol are small and keep the amount color`() {
+        val s = styledAmount("1 234.50", AmountHeroStyle, Color.Red, symbol = "$")
+        assertEquals("1 234.50 $", s.text)
+        assertEquals(listOf(".50", " $"), s.spanStyles.map { s.text.substring(it.start, it.end) })
+        s.spanStyles.forEach {
+            assertEquals(24.sp, it.item.fontSize)
+            assertTrue(it.item.color == Color.Unspecified || it.item.color == Color.Red)
+        }
+    }
+
+    @Test
+    fun `without a symbol nothing is appended`() =
+        assertEquals("48.20 $", styledAmount("48.20 $", AmountHeroStyle, Color.Red).text)
 }

@@ -2,7 +2,6 @@ package com.yehor.finora.ui.accounts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -14,15 +13,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -87,7 +83,7 @@ internal fun AccountsEmptyState(
 internal fun accountTint(account: Account): Color =
     MaterialTheme.finance.accent(ColorPalette.resolve(account.color, ColorPalette.ACCOUNT_DEFAULT))
 
-/** A balance with the decimals dimmed and the currency symbol small; negative in the negative color. */
+/** A balance with the decimals and the currency symbol small; negative in the negative color. */
 @Composable
 internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: Modifier = Modifier) {
     when (balance) {
@@ -100,10 +96,7 @@ internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: 
         is Balance.Value -> {
             val money = balance.money
             val color = if (money.amountMinor < 0) MaterialTheme.finance.negative else MaterialTheme.colorScheme.onSurface
-            Row(modifier, verticalAlignment = Alignment.Bottom) {
-                AmountText(money.toPlainString(), style, color, animate = false)
-                Text(" ${money.currency.symbol}", style = style.copy(fontSize = style.fontSize * 0.6f), color = color, maxLines = 1)
-            }
+            AmountText(money.toPlainString(), style, color, modifier, animate = false, symbol = money.currency.symbol)
         }
     }
 }

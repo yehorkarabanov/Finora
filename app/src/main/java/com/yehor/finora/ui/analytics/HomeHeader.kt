@@ -205,15 +205,13 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
             )
         } else {
             val color = if (estimate.amountMinor >= 0) finance.income else finance.negative
-            Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.Bottom) {
-                AmountText(heroNumber(estimate, chart.currencyApprox), style = AmountHeroStyle, color = color)
-                Text(
-                    " ${estimate.currency.symbol}",
-                    style = AmountHeroStyle.copy(fontSize = AmountHeroStyle.fontSize * 0.6f),
-                    color = color,
-                    modifier = Modifier.padding(bottom = FinoraSpacing.sm),
-                )
-            }
+            AmountText(
+                heroNumber(estimate, chart.currencyApprox),
+                style = AmountHeroStyle,
+                color = color,
+                modifier = Modifier.padding(top = FinoraSpacing.xs),
+                symbol = estimate.currency.symbol,
+            )
         }
         if (chart != null) {
             val inText = cellText(chart.income)

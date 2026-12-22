@@ -72,7 +72,7 @@ private val SwatchInkLight = Color(0xFFFFFFFF)
 private val SwatchInkDark = Color(0xFF121314)
 
 /** WCAG contrast ratio. */
-private fun contrastRatio(foreground: Color, background: Color): Float {
+internal fun contrastRatio(foreground: Color, background: Color): Float {
     val a = foreground.compositeOver(background).luminance() + 0.05f
     val b = background.luminance() + 0.05f
     return maxOf(a, b) / minOf(a, b)

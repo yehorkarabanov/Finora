@@ -5,10 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -313,15 +309,13 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
                 if (total != null) {
                     val number = (if (valuation.estimated) "≈ " else "") +
                         BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
-                    Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.Bottom) {
-                        AmountText(number, style, scheme.onSurface)
-                        Text(
-                            " ${total.currency.symbol}",
-                            style = style.copy(fontSize = style.fontSize * 0.6f),
-                            color = scheme.onSurface,
-                            modifier = Modifier.padding(bottom = FinoraSpacing.xs),
-                        )
-                    }
+                    AmountText(
+                        number,
+                        style,
+                        scheme.onSurface,
+                        Modifier.padding(top = FinoraSpacing.xs),
+                        symbol = total.currency.symbol,
+                    )
                 } else {
                     Text(
                         stringResource(R.string.valuation_unavailable),
