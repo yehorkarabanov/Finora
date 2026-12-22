@@ -44,21 +44,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -80,6 +77,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -100,7 +98,7 @@ import java.time.YearMonth
 
 /**
  * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its
- * 48dp room empty). [onBack] adds the
+ * room empty). [onBack] adds the
  * back button of a preset sub-screen before the title.
  */
 @Composable
@@ -115,17 +113,16 @@ internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier
         Text(
             stringResource(R.string.nav_statistics),
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
         )
-        // Without options an empty 48dp box keeps the row as tall as with the button, so tabs do not shift.
+        // Without options an empty box keeps the row as tall as with the button, so tabs do not shift.
         if (onOptions != null) {
             RoundIconButton(AppIcons.Filter, stringResource(R.string.stats_options), onOptions)
         } else {
-            Spacer(Modifier.size(48.dp))
+            Spacer(Modifier.size(FinoraSize.touch))
         }
     }
 }
@@ -204,7 +201,7 @@ internal fun StatsPeriodBlock(
                 val interaction = remember { MutableInteractionSource() }
                 Row(
                     Modifier
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = FinoraSize.touch)
                         // Outside the graphicsLayer, so the drag is measured in coordinates that do not follow the
                         // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
                         .draggable(
@@ -284,8 +281,7 @@ internal fun StatsPeriodBlock(
                     ) { title ->
                         Text(
                             title,
-                            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
-                            fontWeight = FontWeight.Bold,
+                            style = MaterialTheme.typography.titleLarge,
                             color = MaterialTheme.colorScheme.onSurface,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
@@ -416,18 +412,10 @@ internal fun StatsHero(
 ) {
     val scheme = MaterialTheme.colorScheme
     val finance = MaterialTheme.finance
-    val locale = LocalConfiguration.current.locales[0]
     Column(modifier
         .fillMaxWidth()
         .padding(top = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            heroLabel(measure, state, period, today).uppercase(locale),
-            style = MaterialTheme.typography.labelSmall,
-            letterSpacing = 1.4.sp,
-            fontWeight = FontWeight.Bold,
-            color = scheme.onSurfaceVariant,
-            modifier = Modifier.semantics { heading() },
-        )
+        Overline(heroLabel(measure, state, period, today), heading = true)
         Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             AmountText(
@@ -442,7 +430,7 @@ internal fun StatsHero(
                     tint = scheme.error,
                     modifier = Modifier
                         .padding(start = FinoraSpacing.xs)
-                        .size(20.dp),
+                        .size(IconSize.Medium),
                 )
             }
         }
@@ -451,7 +439,6 @@ internal fun StatsHero(
             Text(
                 text,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.textAccent(tint, scheme.surface, FinoraAlpha.SOFT),
                 modifier = Modifier
                     .padding(top = FinoraSpacing.sm)

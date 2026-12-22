@@ -1,10 +1,6 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,24 +13,16 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
@@ -46,12 +34,11 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -199,7 +186,7 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
-            RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = 64.dp)
+            RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeXl)
             Text(
                 stringResource(R.string.dashboard_first_account_title),
                 style = MaterialTheme.typography.titleMedium,

@@ -59,6 +59,7 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -247,7 +248,7 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
         // instead of being squeezed off screen.
         FlowRow(
             Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = FinoraSize.touch)
                 .pressScale(press)
                 .clickable(
                     interactionSource = press,
@@ -454,6 +455,9 @@ private fun AccountCategorySheet(
     }
 }
 
+/** Height of the small balance wave. */
+private val BalanceWaveHeight = 72.dp
+
 /** A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". */
 @Composable
 private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
@@ -466,7 +470,7 @@ private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
         values = series.map { it.balance.amountMinor },
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(BalanceWaveHeight)
             .semantics { contentDescription = summary },
         label = { i -> "${pointLabel(series[i].bucket.fromDate, unit)}, ${series[i].balance.format()}" },
         live = false,

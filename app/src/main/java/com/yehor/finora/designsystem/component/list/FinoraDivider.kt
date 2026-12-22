@@ -29,7 +29,7 @@ fun FinoraDivider(modifier: Modifier = Modifier, start: Dp = 0.dp, end: Dp = 0.d
 
 /** A 1dp-wide `hairline` line of [height], for figures side by side. */
 @Composable
-fun FinoraVerticalDivider(modifier: Modifier = Modifier, height: Dp) {
+fun FinoraVerticalDivider(modifier: Modifier = Modifier, height: Dp = FinoraSize.badge) {
     Box(
         modifier
             .width(FinoraSize.hairline)

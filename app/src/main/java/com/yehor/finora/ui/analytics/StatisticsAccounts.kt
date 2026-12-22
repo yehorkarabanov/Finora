@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
@@ -48,15 +49,15 @@ internal fun LazyListScope.accountItems(rows: List<AccountPeriodView>, actions: 
         item(key = "accounts_archived") {
             Column {
                 SectionHeader(stringResource(R.string.accounts_archived_section, archived.size))
-                AccountPeriodCard(archived, onOpen = actions.onOpenAccountAnalytics, Modifier.alpha(FinoraAlpha.MUTED))
+                AccountPeriodCard(archived, onOpen = actions.onOpenAccountAnalytics, muted = true)
             }
         }
     }
 }
 
-/** Grouped rows: icon, name, "Income +x · Expenses −y", and the net change; a row opens account analytics. */
+/** Grouped rows: icon, name, "Income +x · Expenses −y", and the net change; a row opens account analytics. [muted] for archived accounts: faded icons, grey text. */
 @Composable
-internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, muted: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     val finance = MaterialTheme.finance
     GroupedCard(modifier.fillMaxWidth()) {
@@ -65,7 +66,7 @@ internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) ->
             val row = view.row
             val net = row.netChange.amountMinor
             ListRow(
-                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
+                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, if (muted) Modifier.alpha(FinoraAlpha.MUTED) else Modifier) },
                 title = account.name,
                 subtitle = stringResource(R.string.stats_account_income) + " " + row.income.format() + " · " +
                     stringResource(R.string.stats_account_expense) + " " + row.expense.format(),
@@ -76,6 +77,7 @@ internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) ->
                                 signedMoney(row.netChange),
                                 style = AmountStyle,
                                 color = when {
+                                    muted -> scheme.onSurfaceVariant
                                     net > 0 -> finance.income
                                     net < 0 -> finance.negative
                                     else -> scheme.onSurface
@@ -92,6 +94,7 @@ internal fun AccountPeriodCard(views: List<AccountPeriodView>, onOpen: (Long) ->
                     }
                 },
                 onClick = { onOpen(account.id) },
+                titleColor = if (muted) scheme.onSurfaceVariant else Color.Unspecified,
             )
         }
     }

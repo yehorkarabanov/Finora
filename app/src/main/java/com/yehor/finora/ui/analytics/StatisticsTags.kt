@@ -32,12 +32,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
@@ -47,6 +45,7 @@ import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
@@ -204,12 +203,21 @@ internal fun TagChips(
                     ),
                     selected = TagMatchMode.entries.indexOf(mode),
                     onSelect = { onMode(TagMatchMode.entries[it]) },
-                    modifier = Modifier.width(220.dp),
+                    modifier = Modifier.width(MatchModeWidth),
                 )
             }
         }
     }
 }
+
+/** Width of the Any | All switch beside its label. */
+private val MatchModeWidth = 220.dp
+
+/** Width of the Spent | Earned | Moved switch beside a title. */
+private val ThreeMeasuresWidth = 232.dp
+
+/** Height of the "Over time" wave, smaller than the tab's main chart. */
+private val OverTimeChartHeight = 110.dp
 
 /** In / Out / Net, each opening its transactions, then Transferred, the count and the comparison. */
 @Composable
@@ -232,9 +240,9 @@ internal fun TagFigures(
                 .fillMaxWidth()
                 .padding(vertical = FinoraSpacing.sm)) {
                 Figure(R.string.stats_total_income, figures.income, finance.income, signed = false) { onOpen(setOf(OperationType.INCOME)) }
-                FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
+                FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically))
                 Figure(R.string.stats_total_expense, figures.expense, scheme.onSurface, signed = false) { onOpen(setOf(OperationType.EXPENSE)) }
-                FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
+                FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically))
                 val net = figures.net?.estimate?.amountMinor ?: 0L
                 val netTint = when {
                     net > 0 -> finance.income
@@ -256,7 +264,7 @@ internal fun TagFigures(
                             interactionSource = interaction,
                             indication = LocalIndication.current
                         ) { onOpen(setOf(OperationType.TRANSFER)) }
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = FinoraSize.touch)
                         .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -278,7 +286,6 @@ internal fun TagFigures(
                 Text(
                     " · " + compare.first,
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = compare.second,
                 )
             }
@@ -289,8 +296,10 @@ internal fun TagFigures(
 @Composable
 private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boolean, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    Column(
-        Modifier
+    LabeledFigure(
+        stringResource(label),
+        value = { CellAmount(cell, color = color, signed = signed) },
+        modifier = Modifier
             .weight(1f)
             .pressScale(interaction)
             .clip(FinoraShape.lg)
@@ -300,21 +309,9 @@ private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boole
                 enabled = cell != null,
                 onClick = onClick
             )
-            .heightIn(min = 56.dp)
+            .heightIn(min = FinoraSize.touch)
             .padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            stringResource(label).uppercase(LocalConfiguration.current.locales[0]),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        CellAmount(cell, color = color, signed = signed)
-    }
+    )
 }
 
 /** "Over time" with the Spent / Earned / Moved switch, and a wave of the period's buckets. */
@@ -342,7 +339,7 @@ internal fun OverTimeCard(
                 selected = Measure.entries.indexOf(measure),
                 onSelect = { onMeasure(Measure.entries[it]) },
                 enabled = measureEnabled,
-                modifier = Modifier.width(232.dp),
+                modifier = Modifier.width(ThreeMeasuresWidth),
             )
         }
         val values = trendValues(points, today)
@@ -355,7 +352,7 @@ internal fun OverTimeCard(
                 .fillMaxWidth()
                 .padding(horizontal = FinoraSpacing.lg)
                 .padding(top = FinoraSpacing.md)
-                .height(110.dp)) {
+                .height(OverTimeChartHeight)) {
                 WaveChart(
                     values = values,
                     modifier = Modifier.fillMaxSize(),

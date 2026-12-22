@@ -24,7 +24,7 @@ private val BANNED_M3_NEW = listOf("DropdownMenu", "DropdownMenuItem", "TextFiel
 // Folders not moved to the shared sizes, text styles and components yet. Remove one to get its list of violations.
 private val PENDING = setOf(
     "$UI/data", "$UI/navigation", "$UI/operations",
-    "$UI/recurring", "$UI/settings", "$UI/analytics",
+    "$UI/recurring", "$UI/settings",
 )
 
 // Private recipes that moved into designsystem; none may be declared under ui/ again.
@@ -42,7 +42,7 @@ private val RETIRED_RECIPES = listOf(
     "SettingsPickerRow",
     "SingleDateDialog", "DateTimePickerDialog", "TimeSelectDialog", "FormDatePickerDialog",
     "DateRangePickerDialog", "obsidianDatePickerColors", "DateField",
-    "SortPill",
+    "HomeChip", "SortPill",
 )
 
 private const val M3 = "androidx.compose.material3"

@@ -81,9 +81,9 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             DividerFigure("Spent", "1 240", Modifier.weight(1f))
-            FinoraVerticalDivider(height = 36.dp)
+            FinoraVerticalDivider()
             DividerFigure("Earned", "2 400", Modifier.weight(1f))
-            FinoraVerticalDivider(height = 36.dp)
+            FinoraVerticalDivider()
             DividerFigure("Moved", "300", Modifier.weight(1f))
         }
         Text("Action tiles", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
