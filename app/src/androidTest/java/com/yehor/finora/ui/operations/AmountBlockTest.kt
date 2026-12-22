@@ -1,0 +1,281 @@
+package com.yehor.finora.ui.operations
+
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.DeviceConfigurationOverride
+import androidx.compose.ui.test.Locales
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.operation.TransactionDraftError
+import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.domain.operation.TransferDraftError
+import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.ui.recurring.FormAmountSection
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.text.DecimalFormatSymbols
+import java.util.Locale
+
+/** Nothing the user types, opens or gets wrong moves the account pill of an amount block (#96). */
+@RunWith(AndroidJUnit4::class)
+class AmountBlockTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private data class Frame(val width: Int, val fontScale: Float, val maxFontSize: TextUnit)
+
+    private data class Shown(val amount: String = "12.50", val error: String? = null, val calculator: AmountCalculatorState = closed(), val caption: String? = null)
+
+    private val frames = listOf(360, 412).flatMap { w -> listOf(1f, 2f).flatMap { s -> listOf(56.sp, 48.sp, 44.sp).map { Frame(w, s, it) } } }
+
+    private var frame by mutableStateOf(frames.first())
+    private var shown by mutableStateOf(Shown())
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val symbols = DecimalFormatSymbols(Locale.US)
+
+    @Composable
+    private fun Framed(content: @Composable () -> Unit) {
+        val density = LocalDensity.current.density
+        PreviewTheme(dark = false) {
+            CompositionLocalProvider(LocalDensity provides Density(density, frame.fontScale)) {
+                Box(Modifier.requiredWidth(frame.width.dp), contentAlignment = Alignment.TopCenter) { content() }
+            }
+        }
+    }
+
+    @Composable
+    private fun Block() = Framed {
+        AmountBlock(
+            sign = "−",
+            amountText = shown.amount,
+            currencySymbol = "₴",
+            symbols = symbols,
+            error = shown.error,
+            maxFontSize = frame.maxFontSize,
+            caret = key(frame) { rememberAmountCaret(shown.amount) },
+            calculator = shown.calculator,
+            caption = shown.caption,
+        ) { Box(Modifier.testTag("pill").requiredSize(100.dp, 48.dp)) }
+    }
+
+    private fun pillTop() = rule.onNodeWithTag("pill").getUnclippedBoundsInRoot().top.value
+
+    /** Every one of [cases] leaves the pill where the first one put it, on every frame. */
+    private fun assertPillStays(vararg cases: Shown) {
+        rule.setContent { Block() }
+        frames.forEach { f ->
+            frame = f
+            val tops = cases.map { shown = it; rule.waitForIdle(); pillTop() }
+            tops.forEachIndexed { i, top -> assertEquals("$f, ${cases[i]}", tops.first(), top, 0.5f) }
+        }
+    }
+
+    @Test
+    fun pillStaysForLongAmounts() =
+        assertPillStays(Shown(""), Shown("1"), Shown("12345678.90"), Shown("123456789012.34"))
+
+    @Test
+    fun pillStaysForErrors() = assertPillStays(
+        Shown(),
+        Shown(error = "Enter an amount"),
+        Shown(error = context.getString(R.string.transaction_form_error_amount_precise)),
+    )
+
+    @Test
+    fun pillStaysWithCalculatorOpen() = assertPillStays(Shown(), Shown(calculator = open("12+3")))
+
+    @Test
+    fun pillStaysOnTheReceivedSide() = assertPillStays(Shown(), Shown(caption = "They receive"))
+
+    @Test
+    fun longestAmountStaysOnOneLine() {
+        frame = Frame(360, 2f, 56.sp)
+        shown = Shown("123456789012.34")
+        rule.setContent { Block() }
+        val amount = rule.onNodeWithText("₴", substring = true, useUnmergedTree = true)
+        val results = mutableListOf<TextLayoutResult>()
+        amount.performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(results) }
+        assertEquals(1, results.single().lineCount)
+        val bounds = amount.fetchSemanticsNode().layoutInfo.coordinates.boundsInRoot()
+        val density = amount.fetchSemanticsNode().layoutInfo.density.density
+        assertTrue("$bounds", bounds.width <= 360 * density)
+        assertFalse(results.single().hasVisualOverflow)
+    }
+
+    @Test
+    fun longErrorIsReadableInRussian() {
+        val ru = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ru")) })
+        val error = ru.getString(R.string.transaction_form_error_amount_precise)
+        frame = Frame(360, 2f, 44.sp)
+        shown = Shown(error = error)
+        rule.setContent { DeviceConfigurationOverride(DeviceConfigurationOverride.Locales(LocaleList("ru"))) { Block() } }
+        val results = mutableListOf<TextLayoutResult>()
+        rule.onNodeWithText(error).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { action -> action(results) }
+        assertFalse(results.single().hasVisualOverflow)
+        assertTrue(rule.onNodeWithText(error).getUnclippedBoundsInRoot().bottom.value <= pillTop() + 0.5f)
+    }
+
+    // The real blocks, so their wiring is covered too.
+
+    private fun account(id: Long, name: String, currency: String) =
+        Account(id, name, CurrencyRegistry.get(currency), AccountType.BANK, null, null, null, AccountStatus.ACTIVE, 0)
+
+    private val card = account(1, "Main card", "UAH")
+    private val savings = account(2, "Savings", "USD")
+
+    private fun accountTop(name: String) =
+        rule.onNode(hasText(name, substring = true) and hasClickAction()).getUnclippedBoundsInRoot().top.value
+
+    private fun transaction(text: String = "", errors: Set<TransactionDraftError> = emptySet()) =
+        TransactionEditUiState(amountText = text, selectedAccountId = card.id, accounts = listOf(PickableAccount(card, false)), errors = errors)
+
+    @Test
+    fun expenseIncomeAmountPillStays() {
+        var state by mutableStateOf(transaction())
+        var calculator by mutableStateOf(closed())
+        rule.setContent {
+            Framed {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    ExpenseIncomeAmount(state, editorLayoutFor(700.dp), rememberAmountCaret(state.amountText), calculator, {}, {})
+                }
+            }
+        }
+        val top = accountTop(card.name)
+        state = transaction("123456789012.34")
+        rule.waitForIdle()
+        assertEquals(top, accountTop(card.name), 0.5f)
+        state = transaction("1.234", setOf(TransactionDraftError.AMOUNT_TOO_PRECISE)).copy(kind = TransactionKind.INCOME)
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(R.string.transaction_form_error_amount_precise)).assertIsDisplayed()
+        assertEquals(top, accountTop(card.name), 0.5f)
+        calculator = open("1/0")
+        rule.waitForIdle()
+        rule.onNodeWithText(context.getString(R.string.calculator_error_divide_by_zero)).assertIsDisplayed()
+        assertEquals(top, accountTop(card.name), 0.5f)
+    }
+
+    @Test
+    fun transferPillStaysWhenSwitchingSides() {
+        var target by mutableStateOf(TransferTarget.SENT)
+        var state by mutableStateOf(
+            TransferEditUiState(
+                sourceAccountId = card.id, destAccountId = savings.id, sentText = "1000", receivedText = "24.10",
+                receivedLinked = false, allAccounts = listOf(card, savings),
+            ),
+        )
+        rule.setContent {
+            Framed {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    TransferAmount(
+                        state, target, { target = it }, editorLayoutFor(700.dp), rememberAmountCaret(state.textFor(target), target),
+                        closed(), TransferFormActions(), {},
+                    )
+                }
+            }
+        }
+        val top = accountTop(card.name)
+        target = TransferTarget.RECEIVED
+        rule.waitForIdle()
+        assertEquals(top, accountTop(savings.name), 0.5f)
+        state = state.copy(errors = setOf(TransferDraftError.RECEIVED_AMOUNT_TOO_PRECISE))
+        rule.waitForIdle()
+        assertEquals(top, accountTop(savings.name), 0.5f)
+    }
+
+    @Test
+    fun recurringFormPillStays() {
+        var amount by mutableStateOf("")
+        var error by mutableStateOf<String?>(null)
+        rule.setContent {
+            Framed {
+                FormAmountSection(amount, "−", 2, "₴", card, null, error, symbols, {}, {}, closed())
+            }
+        }
+        val top = accountTop(card.name)
+        amount = "123456789012.34"
+        error = context.getString(R.string.transaction_form_error_amount_range)
+        rule.waitForIdle()
+        assertEquals(top, accountTop(card.name), 0.5f)
+    }
+
+    @Test
+    fun smallestScreenKeepsPillAndNext() {
+        val calculator = open("12/0")
+        val state = transaction("12")
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                Box(Modifier.requiredSize(360.dp, 640.dp)) {
+                    EditorScaffold(
+                        stage = EditorStage.AMOUNT,
+                        onStageChange = {},
+                        topBar = { Box(Modifier.height(48.dp)) },
+                        amount = { layout -> ExpenseIncomeAmount(state, layout, rememberAmountCaret("12"), calculator, {}, {}) },
+                        keypad = { layout ->
+                            Box(Modifier.testTag("keypad")) { ExpenseIncomeKeypad(state, {}, layout, rememberAmountCaret("12"), calculator) }
+                        },
+                        shelfScroll = rememberScrollState(),
+                        shelfContent = {},
+                        shelfFooter = {},
+                    )
+                }
+            }
+        }
+        val pill = rule.onNode(hasText(card.name, substring = true) and hasClickAction())
+        pill.assertHeightIsAtLeast(48.dp).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.editor_next)).assertIsDisplayed()
+        assertTrue(pill.getUnclippedBoundsInRoot().bottom <= rule.onNodeWithTag("keypad").getUnclippedBoundsInRoot().top)
+    }
+
+    private companion object {
+        fun closed() = AmountCalculatorState.initial()
+
+        fun open(keys: String) = closed().apply {
+            open("")
+            keys.forEach { key(it.toString(), 2) }
+        }
+    }
+}

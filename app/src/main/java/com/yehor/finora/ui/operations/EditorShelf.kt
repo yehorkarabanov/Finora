@@ -64,7 +64,7 @@ internal data class EditorLayout(
 /**
  * Tall screens get the full layout; shorter ones shrink the keys (never below the 48dp touch target), the amount
  * and its spacing, and the shortest drop the quick-amount pills so Next always fits (e.g. 360×640 with 3-button nav).
- * [EditorLayout.amountTopPadding] sits above the calculator's expression line, which `EditorAmount` always reserves.
+ * [EditorLayout.amountTopPadding] sits above the calculator's expression line, which `AmountBlock` always reserves.
  */
 internal fun editorLayoutFor(available: Dp): EditorLayout = when {
     available >= TallScreen -> EditorLayout(DefaultKeyHeight, true, LargeAmountSize, FinoraSpacing.xs, FinoraSpacing.md)

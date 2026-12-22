@@ -2,8 +2,6 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -261,21 +259,20 @@ internal fun ExpenseIncomeAmount(
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val selectedAccount = state.selectedAccount
     val amountError = calculatorErrorText(calculator) ?: expenseIncomeAmountError(state)
-    EditorAmount(
+    AmountBlock(
         sign = if (state.kind == TransactionKind.INCOME) "+" else FORM_MINUS,
         amountText = state.amountText,
         currencySymbol = state.currency.symbol,
         symbols = symbols,
-        isError = amountError != null,
+        error = amountError,
         maxFontSize = layout.amountMaxFontSize,
         caret = caret,
         calculator = calculator,
-    )
-    if (amountError != null) {
-        Text(amountError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-    }
-    AccountPillRow(!layout.showQuickAmounts, calculator, state.amountText, onAmountChange) { modifier ->
-        AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick, modifier = modifier)
+        spacing = layout.amountSpacing,
+    ) {
+        AccountPillRow(!layout.showQuickAmounts, calculator, state.amountText, onAmountChange) { modifier ->
+            AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick, modifier = modifier)
+        }
     }
 }
 
