@@ -53,6 +53,8 @@ import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 
 /** A person typed in the editor before they exist: real view models and [EditorController] over a tiny in-memory store. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -262,6 +264,20 @@ class NewDebtFormTest {
         e.controller.save()
         assertEquals(listOf(3L, 3L), transactionsSaved.map { it.accountId })
         assertEquals(listOf("Bank", "Cash", "Igor"), names())
+    }
+
+    /** Here the shown state always follows a change later, as it may on a busy device. */
+    @Test fun saveAndAnotherDoesNotCloseTheFormWhenTheStateLags() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val e = editor(backgroundScope)
+        advanceUntilIdle()
+        e.fillExpense()
+        advanceUntilIdle()
+        e.vm.save(createAnother = true)
+        advanceUntilIdle()
+        assertEquals(1, transactionsSaved.size)
+        assertFalse("it was a plain save", e.controller.state.saved)
+        assertEquals(1, e.controller.state.savedAnotherCount)
     }
 
     @Test fun theNextEntryCanBeTypedAndSavedWhileRecentCategoriesLoad() = runTest {

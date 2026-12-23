@@ -391,6 +391,8 @@ class TransactionEditViewModel @AssistedInject constructor(
             newTagNames = current.pendingTagNames,
         )
 
+        // From the source, not from [state]: save() has only just set it, and [state] may not have followed yet.
+        val createAnother = _state.value.createAnother
         saving = true
         viewModelScope.launch {
             try {
@@ -408,7 +410,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                     }
                     current.newDebts.associate { it.id to resolve(it.id) }
                 }
-                if (current.createAnother) {
+                if (createAnother) {
                     continueWith(storedDebts)
                     resetForNextEntry()
                 } else {
