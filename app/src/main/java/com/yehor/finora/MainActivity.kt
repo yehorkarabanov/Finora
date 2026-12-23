@@ -11,6 +11,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.ui.navigation.FinoraShell
 import com.yehor.finora.ui.settings.SettingsViewModel
+import com.yehor.finora.ui.update.UpdatePrompt
 import com.yehor.finora.designsystem.theme.FinoraTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
             val state by settingsViewModel.state.collectAsStateWithLifecycle()
             FinoraTheme(themeMode = state.themeMode) {
                 FinoraShell()
+                UpdatePrompt()
             }
         }
     }

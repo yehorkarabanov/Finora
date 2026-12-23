@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +53,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.settings.AppLanguage
+import com.yehor.finora.ui.common.rememberUrlOpener
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
@@ -164,11 +164,7 @@ internal fun SettingsContent(
             SettingsSection(R.string.settings_section_about) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     val latest = state.update.latest
-                    if (
-                        state.update.updateAvailable &&
-                        latest != null &&
-                        (state.automaticUpdateChecksEnabled || state.update.manualCheckRequested)
-                    ) {
+                    if (state.update.showUpdate && latest != null) {
                         NavigationRow(
                             icon = AppIcons.Update,
                             title = stringResource(R.string.settings_update_title),
@@ -191,7 +187,7 @@ internal fun SettingsContent(
                     SwitchRow(
                         title = stringResource(R.string.settings_update_auto_check),
                         subtitle = stringResource(R.string.settings_update_auto_check_help),
-                        checked = state.automaticUpdateChecksEnabled,
+                        checked = state.update.automaticChecksEnabled,
                         onCheckedChange = onAutomaticUpdateChecksChanged,
                     )
                     FinoraDivider(start = ListRowInset, end = ListRowInset)
@@ -259,18 +255,12 @@ private fun versionLine(appVersion: String, update: UpdateStatus): String {
     return when {
         update.checking -> stringResource(R.string.settings_version_checking, appVersion)
         !update.isReleaseBuild && latest != null -> stringResource(R.string.settings_version_dev, appVersion, latest)
-        update.updateAvailable -> appVersion // the "Update available" row above says the rest
+        !update.showResult -> stringResource(R.string.settings_version_unchecked, appVersion)
+        update.showUpdate -> appVersion // the "Update available" row above says the rest
         update.lastCheckFailed -> stringResource(R.string.settings_version_failed, appVersion)
         latest != null -> stringResource(R.string.settings_version_latest, appVersion)
         else -> stringResource(R.string.settings_version_unchecked, appVersion)
     }
-}
-
-/** Opens a URL in the browser; does nothing if the device has no app for it. */
-@Composable
-private fun rememberUrlOpener(): (String) -> Unit {
-    val handler = LocalUriHandler.current
-    return { url -> runCatching { handler.openUri(url) } }
 }
 
 @Composable

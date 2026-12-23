@@ -29,7 +29,6 @@ data class SettingsUiState(
     val language: AppLanguage = AppLanguage.SYSTEM,
     val recentCurrencies: List<Currency> = emptyList(),
     val update: UpdateStatus = UpdateStatus(current = BuildConfig.VERSION_NAME),
-    val automaticUpdateChecksEnabled: Boolean = true,
 )
 
 @HiltViewModel
@@ -40,17 +39,13 @@ class SettingsViewModel @Inject constructor(
     private val updates: UpdateRepository,
 ) : ViewModel() {
 
-    private val updateSettings = combine(updates.status, updates.automaticChecksEnabled) { update, enabled ->
-        update to enabled
-    }
-
     val state: StateFlow<SettingsUiState> = combine(
         repository.themeMode,
         repository.displayCurrency,
         localeController.language,
         accounts.observeCurrencyUsage(),
-        updateSettings,
-    ) { theme, display, language, usage, (update, automaticChecksEnabled) ->
+        updates.status,
+    ) { theme, display, language, usage, update ->
         SettingsUiState(
             themeMode = theme,
             displayCurrency = display.currency,
@@ -62,7 +57,6 @@ class SettingsViewModel @Inject constructor(
                 nowUsedCode = display.currency.code,
             ),
             update = update,
-            automaticUpdateChecksEnabled = automaticChecksEnabled,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
@@ -79,7 +73,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun onAutomaticUpdateChecksChanged(enabled: Boolean) {
-        updates.setAutomaticChecksEnabled(enabled)
+        viewModelScope.launch { updates.setAutomaticChecksEnabled(enabled) }
     }
 
     fun onDisplayCurrencySelected(currency: Currency) {

@@ -24,31 +24,46 @@ data class UpdateStatus(
     val checking: Boolean = false,
     /** The last check failed; [latest] may still hold an older answer. */
     val lastCheckFailed: Boolean = false,
-    /** True after the user explicitly checks, so disabling automatic reminders doesn't hide that result. */
+    /** The user's choice. Off: no request on launch, and nothing about updates shows unless they ask. */
+    val automaticChecksEnabled: Boolean = true,
+    /** The user tapped "check" since launch and since the last change of [automaticChecksEnabled]. */
     val manualCheckRequested: Boolean = false,
 ) {
     /** A dev or otherwise untagged build: it is never "out of date". */
     val isReleaseBuild: Boolean get() = AppVersion.parse(current) != null
     val updateAvailable: Boolean get() = AppVersion.isNewer(latest?.toString(), current)
+
+    /** With automatic checks off, a cached [latest] is stale and unasked for: only a manual check shows it. */
+    val showResult: Boolean get() = automaticChecksEnabled || manualCheckRequested
+    val showUpdate: Boolean get() = showResult && updateAvailable
 }
 
-/** The last answer, kept on the device. Not user data: it is in no backup and a restore keeps it. */
-interface UpdateCacheStore {
+/**
+ * The last answer, the automatic-check choice and the last prompt, kept on the device: they are in no backup, and a
+ * restore or a data wipe keeps them.
+ */
+interface UpdateStore {
+    var automaticChecksEnabled: Boolean
+
+    /** When a launch last prompted for an update. */
+    var promptedAt: Long?
     fun read(): Pair<AppVersion?, Long?>
     fun write(latest: AppVersion, checkedAt: Long)
 }
 
-interface UpdateCheckPreferences {
-    fun isEnabled(): Boolean
-    fun setEnabled(enabled: Boolean)
-}
-
-private class PrefsUpdateCacheStore(context: Context) : UpdateCacheStore {
+private class PrefsUpdateStore(context: Context) : UpdateStore {
     private val prefs = context.getSharedPreferences("update_check", Context.MODE_PRIVATE)
 
+    override var automaticChecksEnabled: Boolean
+        get() = prefs.getBoolean(KEY_AUTOMATIC_CHECKS, true)
+        set(value) = prefs.edit { putBoolean(KEY_AUTOMATIC_CHECKS, value) }
+
+    override var promptedAt: Long?
+        get() = readTime(KEY_PROMPTED_AT)
+        set(value) = prefs.edit { if (value == null) remove(KEY_PROMPTED_AT) else putLong(KEY_PROMPTED_AT, value) }
+
     override fun read(): Pair<AppVersion?, Long?> =
-        prefs.getString(KEY_LATEST, null)?.let(AppVersion::parse) to
-            prefs.getLong(KEY_CHECKED_AT, -1L).takeIf { it >= 0 }
+        prefs.getString(KEY_LATEST, null)?.let(AppVersion::parse) to readTime(KEY_CHECKED_AT)
 
     override fun write(latest: AppVersion, checkedAt: Long) {
         prefs.edit {
@@ -57,68 +72,65 @@ private class PrefsUpdateCacheStore(context: Context) : UpdateCacheStore {
         }
     }
 
+    private fun readTime(key: String): Long? = prefs.getLong(key, -1L).takeIf { it >= 0 }
+
     private companion object {
         const val KEY_LATEST = "latest"
         const val KEY_CHECKED_AT = "checked_at"
-    }
-}
-
-private class PrefsUpdateCheckPreferences(context: Context) : UpdateCheckPreferences {
-    private val prefs = context.getSharedPreferences("update_check", Context.MODE_PRIVATE)
-
-    override fun isEnabled(): Boolean = prefs.getBoolean(KEY_ENABLED, true)
-
-    override fun setEnabled(enabled: Boolean) {
-        prefs.edit { putBoolean(KEY_ENABLED, enabled) }
-    }
-
-    private companion object {
-        const val KEY_ENABLED = "automatic_checks_enabled"
+        const val KEY_AUTOMATIC_CHECKS = "automatic_checks_enabled"
+        const val KEY_PROMPTED_AT = "prompted_at"
     }
 }
 
 /**
  * Checks GitHub for a newer release once a day on launch (release builds only) when enabled, and
- * whenever the user taps the version row. Failures are silent apart from [UpdateStatus.lastCheckFailed].
+ * whenever the user taps the version row. A launch that knows of a newer release also raises [prompt],
+ * at most once a day. Failures are silent apart from [UpdateStatus.lastCheckFailed].
  */
 @Singleton
 class UpdateRepository internal constructor(
     private val client: GitHubReleaseClient,
-    private val store: UpdateCacheStore,
-    private val preferences: UpdateCheckPreferences,
+    private val store: UpdateStore,
     currentVersion: String,
     private val now: () -> Long,
 ) {
     @Inject
     constructor(client: GitHubReleaseClient, @ApplicationContext context: Context) :
-        this(
-            client,
-            PrefsUpdateCacheStore(context),
-            PrefsUpdateCheckPreferences(context),
-            BuildConfig.VERSION_NAME,
-            System::currentTimeMillis,
-        )
+        this(client, PrefsUpdateStore(context), BuildConfig.VERSION_NAME, System::currentTimeMillis)
 
     private val mutex = Mutex()
     private val _status: MutableStateFlow<UpdateStatus>
-    private val _automaticChecksEnabled = MutableStateFlow(preferences.isEnabled())
-    private var applicationScope: CoroutineScope? = null
+    private val _prompt = MutableStateFlow<AppVersion?>(null)
     private var checkedAt: Long?
 
     init {
         val (latest, at) = store.read()
         checkedAt = at
-        _status = MutableStateFlow(UpdateStatus(current = currentVersion, latest = latest))
+        _status = MutableStateFlow(
+            UpdateStatus(
+                current = currentVersion,
+                latest = latest,
+                automaticChecksEnabled = store.automaticChecksEnabled,
+            ),
+        )
     }
 
     val status: StateFlow<UpdateStatus> = _status.asStateFlow()
-    val automaticChecksEnabled: StateFlow<Boolean> = _automaticChecksEnabled.asStateFlow()
 
-    /** Launch hook: checks if the cached answer is older than [MAX_AGE_MS] (or there is none). */
+    /** The release to offer in a dialog now, or null. */
+    val prompt: StateFlow<AppVersion?> = _prompt.asStateFlow()
+
+    /** Launch hook: checks if the cached answer is older than [MAX_AGE_MS] (or there is none), then prompts. */
     fun start(scope: CoroutineScope) {
-        applicationScope = scope
-        if (!_automaticChecksEnabled.value || !_status.value.isReleaseBuild) return
-        scope.launch { check(force = false) }
+        scope.launch {
+            checkAutomatically()
+            promptIfDue()
+        }
+    }
+
+    /** "Later": the next prompt is a day after this one. */
+    fun dismissPrompt() {
+        _prompt.value = null
     }
 
     /** Ignores the cache. */
@@ -127,22 +139,32 @@ class UpdateRepository internal constructor(
         check(force = true)
     }
 
-    fun setAutomaticChecksEnabled(enabled: Boolean) {
-        if (_automaticChecksEnabled.value == enabled) return
-        preferences.setEnabled(enabled)
-        _automaticChecksEnabled.value = enabled
-        if (!enabled) {
-            _status.update { it.copy(manualCheckRequested = false) }
-        } else if (_status.value.isReleaseBuild) {
-            applicationScope?.launch { check(force = false) }
-        }
+    /** Off hides a found update at once, even one from a manual check. On checks now if the cache is old. */
+    suspend fun setAutomaticChecksEnabled(enabled: Boolean) {
+        store.automaticChecksEnabled = enabled
+        _status.update { it.copy(automaticChecksEnabled = enabled, manualCheckRequested = false) }
+        if (!enabled) dismissPrompt()
+        checkAutomatically()
     }
+
+    private suspend fun checkAutomatically() {
+        val status = _status.value
+        if (status.automaticChecksEnabled && status.isReleaseBuild) check(force = false)
+    }
+
+    private fun promptIfDue() {
+        val status = _status.value
+        if (!status.automaticChecksEnabled || !status.updateAvailable || isWithinADay(store.promptedAt)) return
+        store.promptedAt = now()
+        _prompt.value = status.latest
+    }
+
+    private fun isWithinADay(at: Long?): Boolean = at != null && now() - at in 0 until MAX_AGE_MS
 
     private suspend fun check(force: Boolean) {
         if (!mutex.tryLock()) return // a check is already running; its result covers this one
         try {
-            val at = checkedAt
-            if (!force && at != null && now() - at in 0 until MAX_AGE_MS) return
+            if (!force && isWithinADay(checkedAt)) return
             _status.update { it.copy(checking = true) }
             val result = try {
                 Result.success(client.latestVersion())

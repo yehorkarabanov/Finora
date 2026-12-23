@@ -62,7 +62,11 @@
     <string name="settings_update_subtitle">Finora %1$s · открыть страницу релиза</string>
     <string name="settings_update_action">Открыть страницу релиза</string>
     <string name="settings_update_auto_check">Автоматически проверять обновления</string>
-    <string name="settings_update_auto_check_help">Проверять раз в день и показывать напоминания. Ручная проверка останется доступна.</string>
+    <string name="settings_update_auto_check_help">Раз в день, с напоминанием о новой версии</string>
+    <string name="update_prompt_title">Вышла Finora %1$s</string>
+    <string name="update_prompt_body">Сейчас установлена %1$s. Новую версию можно скачать на GitHub.</string>
+    <string name="update_prompt_later">Позже</string>
+    <string name="update_prompt_never">Больше не показывать</string>
     <string name="settings_feedback_title">Обратная связь</string>
     <string name="settings_feedback_subtitle">Сообщить об ошибке или предложить идею</string>
     <string name="settings_feedback_action">Выбрать тип обращения</string>
