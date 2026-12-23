@@ -109,6 +109,9 @@ object FinoraMotion {
      */
     fun <T> tabSlide(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
 
+    /** A nav bar icon filling in after its pill turned green: slower than the pill's [settle], so it reads as second. */
+    fun <T> navFill(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
+
     /** Chevrons and other rotating indicators: a barely-there overshoot (damping 0.8). */
     fun <T> rotate(): SpringSpec<T> = SpringSpec(0.8f, Spring.StiffnessMediumLow)
 

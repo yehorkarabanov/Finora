@@ -39,6 +39,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -71,11 +72,11 @@ class FinoraNavBarTest {
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
     @Composable
-    private fun Bar(items: List<NavBarItem>, selected: Int, fontScale: Float = 1f, density: Float = LocalDensity.current.density) {
+    private fun Bar(items: List<NavBarItem>, selected: Int, fontScale: Float = 1f, density: Float = LocalDensity.current.density, width: Dp = 360.dp) {
         PreviewTheme(dark = false) {
             CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 measurer = rememberTextMeasurer()
-                Box(Modifier.requiredWidth(360.dp)) { FinoraNavBar(items, selected, onSelect = {}) }
+                Box(Modifier.requiredWidth(width)) { FinoraNavBar(items, selected, onSelect = {}) }
             }
         }
     }
@@ -123,6 +124,41 @@ class FinoraNavBarTest {
         val stem = (0 until image.width / wide.length).maxOf(::ink)
         val middle = (image.width * 3 / 8 until image.width * 5 / 8).maxOf(::ink)
         assertEquals(middle.toFloat(), stem.toFloat(), 1f)
+    }
+
+    /** A tapped tab turns green first; only then its icon fills in. A tab left behind loses the fill before the green. */
+    @Test
+    fun iconIsFilledOnlyOnAGreenPill() {
+        var selected by mutableStateOf(0)
+        // No labels, so the icon is the only dark thing in a tab. The bar is 304px wide, to fit the CI emulator's screen.
+        rule.setContent { Bar(items("" to "A", "" to "B"), selected, density = 1.6f, width = 190.dp) }
+
+        /** How green the pill is (0..1), read above the icon, and how many dark pixels the icon has. */
+        fun look(description: String): Pair<Float, Int> {
+            val image = tab(description).captureToImage().toPixelMap()
+            val grey = 0xEC / 255f
+            val mint = 0x4D / 255f
+            val green = (grey - image[image.width / 2, image.height / 6].red) / (grey - mint)
+            val ink = (0 until image.width).sumOf { x -> (0 until image.height).count { y -> image[x, y].luminance() < 0.3f } }
+            return green to ink
+        }
+        val filled = look("A").second
+        val outlined = look("B").second
+        assertTrue("$outlined, $filled", filled > outlined * 1.3f)
+        val half = (filled + outlined) / 2
+
+        rule.mainClock.autoAdvance = false
+        selected = 1
+        val frames = (1..40).map {
+            rule.mainClock.advanceTimeByFrame()
+            look("A") to look("B")
+        }
+        frames.forEachIndexed { i, (left, tapped) ->
+            assertTrue("frame $i, tapped: $tapped", tapped.second < half || tapped.first > 0.7f)
+            assertTrue("frame $i, left: $left", left.second < half || left.first > 0.5f)
+        }
+        assertEquals(filled.toFloat(), frames.last().second.second.toFloat(), filled * 0.05f)
+        assertEquals(outlined.toFloat(), frames.last().first.second.toFloat(), outlined * 0.05f)
     }
 
     @Test

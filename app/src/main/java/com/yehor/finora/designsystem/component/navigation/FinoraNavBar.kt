@@ -22,13 +22,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -44,7 +44,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
@@ -91,12 +94,16 @@ private val ActivePillPadding = FinoraSpacing.md
 private val ActiveIconSize = IconSize.Medium
 private val ActiveLabelGap = FinoraSpacing.xs
 
+/** The icon starts to fill in once its animation is this far, when most of the green is already there. */
+private const val FillStart = 0.3f
+
 /**
  * Floating 56dp pill nav bar. Inactive items show a 20dp icon with a one-line `labelSmall` label
  * under it; the active one grows into a primaryContainer pill with its label beside the icon (item weights
  * spring with [FinoraMotion.settle], no overshoot). Labels are never shrunk: when the longest inactive one does not
  * fit its tab (a large font scale) no inactive tab draws its label, and an active label that does not fit is left
- * out too. Screen readers always get [NavBarItem.description].
+ * out too. A tapped tab turns green first and its icon fills in on the green; a tab left behind loses the fill first.
+ * Screen readers always get [NavBarItem.description].
  */
 @Composable
 fun FinoraNavBar(
@@ -147,7 +154,21 @@ fun FinoraNavBar(
                     animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                     label = "navPill",
                 )
-                val content = if (active) MaterialTheme.finance.onMint else scheme.onSurfaceVariant
+                // The icon and label colour goes with the green, so it never sits dark on the dark bar.
+                val content = animateColorAsState(
+                    if (active) MaterialTheme.finance.onMint else scheme.onSurfaceVariant,
+                    animationSpec = if (reduce) snap() else FinoraMotion.settle(),
+                    label = "navContent",
+                )
+                val fill = animateFloatAsState(
+                    targetValue = if (active) 1f else 0f,
+                    animationSpec = when {
+                        reduce -> snap()
+                        active -> FinoraMotion.navFill()
+                        else -> FinoraMotion.settle()
+                    },
+                    label = "navFill",
+                )
                 val interaction = remember { MutableInteractionSource() }
                 // 48dp hit area around the 42dp visual pill; press scale and ripple are drawn on the pill (as in
                 // SegmentedPill), so the touch feedback is pill-shaped, not the rectangular hit box.
@@ -187,11 +208,10 @@ fun FinoraNavBar(
                         verticalArrangement = Arrangement.Center,
                     ) {
                         Row(Modifier.padding(horizontal = ActivePillPadding), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = if (active) item.selectedIcon else item.icon,
-                                contentDescription = null,
-                                tint = content,
-                                modifier = Modifier.size(ActiveIconSize),
+                            NavIcon(
+                                item,
+                                fill = { ((fill.value - FillStart) / (1f - FillStart)).coerceIn(0f, 1f) },
+                                tint = { content.value },
                             )
                             AnimatedVisibility(
                                 visible = active && activeLabelFits,
@@ -205,7 +225,8 @@ fun FinoraNavBar(
                             ) {
                                 BasicText(
                                     item.label,
-                                    style = activeStyle.copy(color = content),
+                                    style = activeStyle,
+                                    color = { content.value },
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.padding(start = ActiveLabelGap).clearAndSetSemantics { testTag = NAV_LABEL_TAG },
@@ -223,7 +244,8 @@ fun FinoraNavBar(
                         ) {
                             BasicText(
                                 item.label,
-                                style = inactiveStyle.copy(color = content),
+                                style = inactiveStyle,
+                                color = { content.value },
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.clearAndSetSemantics { testTag = NAV_LABEL_TAG },
@@ -234,6 +256,24 @@ fun FinoraNavBar(
             }
         }
     }
+}
+
+/**
+ * The outlined icon turning into the filled one as [fill] goes from 0 to 1. The outline stays until the fill is half
+ * there, so the glyph never looks faded. [fill] and [tint] are read only while drawing.
+ */
+@Composable
+private fun NavIcon(item: NavBarItem, fill: () -> Float, tint: () -> Color) {
+    val outlined = rememberVectorPainter(item.icon)
+    val filled = rememberVectorPainter(item.selectedIcon)
+    Spacer(
+        Modifier.size(ActiveIconSize).drawBehind {
+            val progress = fill()
+            val filter = ColorFilter.tint(tint())
+            with(outlined) { draw(size, alpha = (2f * (1f - progress)).coerceAtMost(1f), colorFilter = filter) }
+            with(filled) { draw(size, alpha = progress, colorFilter = filter) }
+        },
+    )
 }
 
 /** Width the active tab's label gets beside its icon once the pill has grown, for a bar [barWidth] wide. */
