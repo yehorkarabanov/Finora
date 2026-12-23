@@ -318,7 +318,7 @@
     <string name="account_form_description">Description</string>
     <string name="account_form_initial_balance">Initial balance</string>
     <string name="account_form_initial_date">Initial balance date</string>
-    <string name="account_form_earliest_helper">Earliest transaction: %1$s. The initial balance must be dated on or before it.</string>
+    <string name="account_form_earliest_helper">The initial balance must be dated on or before the earliest transaction (%1$s).</string>
     <string name="account_form_delta_warning">Changing the initial balance changes the current balance by %1$s.</string>
     <string name="account_form_unarchive_to_add">Unarchive the account to add an initial balance.</string>
     <string name="account_form_pick_date">Choose date</string>

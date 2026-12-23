@@ -324,7 +324,7 @@
     <string name="account_form_description">Описание</string>
     <string name="account_form_initial_balance">Начальный баланс</string>
     <string name="account_form_initial_date">Дата начального баланса</string>
-    <string name="account_form_earliest_helper">Самая ранняя операция: %1$s. Начальный баланс должен быть датирован не позже неё.</string>
+    <string name="account_form_earliest_helper">Начальный баланс должен быть датирован не позже самой ранней операции (%1$s).</string>
     <string name="account_form_delta_warning">Изменение начального баланса изменит текущий баланс на %1$s.</string>
     <string name="account_form_unarchive_to_add">Верните счёт из архива, чтобы добавить начальный баланс.</string>
     <string name="account_form_pick_date">Выбрать дату</string>

@@ -342,7 +342,7 @@ private fun OpeningGroup(
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ShelfRow(
                 icon = { ShelfIcon(AppIcons.Calendar) },
-                label = stringResource(R.string.account_form_initial_date),
+                label = stringResource(R.string.transaction_form_date),
                 onClick = onDateClick,
                 supporting = when {
                     dateError -> stringResource(R.string.account_form_error_date_order)
