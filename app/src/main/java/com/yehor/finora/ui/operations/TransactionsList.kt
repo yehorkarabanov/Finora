@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -26,19 +25,20 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -192,7 +192,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
         DayGroup.Yesterday -> stringResource(R.string.transactions_day_yesterday) + " · " + today.minusDays(1).format(format)
         is DayGroup.Date ->
             group.localDate.format(if (group.localDate.year == today.year) format else yearFormat)
-    }.uppercase(locale)
+    }
     Row(
         Modifier
             .fillMaxWidth()
@@ -200,16 +200,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
             .padding(start = FinoraSpacing.xxl, end = FinoraSpacing.xxl, top = FinoraSpacing.lg, bottom = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 0.5.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
+        Overline(text, Modifier.weight(1f), heading = true)
         if (net != null) {
             val minor = net.amountMinor
             val amount = when {
@@ -219,7 +210,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
             }
             AmountText(
                 amount,
-                MaterialTheme.typography.labelLarge,
+                AmountSmallStyle,
                 when {
                     minor > 0 -> MaterialTheme.finance.income
                     minor < 0 -> MaterialTheme.finance.expense
@@ -324,14 +315,14 @@ private fun SummaryFigures(label: String?, currency: Currency, income: Long?, ex
                 MaterialTheme.finance.income,
                 Modifier.weight(1f),
             )
-            FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
+            FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically))
             SummaryFigure(
                 stringResource(R.string.transactions_summary_expense_label),
                 expense?.let { MINUS + Money(it, currency).format() } ?: DASH,
                 MaterialTheme.colorScheme.onSurface,
                 Modifier.weight(1f),
             )
-            FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically), height = 36.dp)
+            FinoraVerticalDivider(Modifier.align(Alignment.CenterVertically))
             SummaryFigure(stringResource(R.string.dashboard_net), netText, netColor, Modifier.weight(1f))
         }
     }
@@ -342,18 +333,11 @@ private const val DASH = "—"
 
 @Composable
 private fun SummaryFigure(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            label.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        AmountText(value, MaterialTheme.typography.titleMedium, color, animate = false)
-    }
+    LabeledFigure(
+        label,
+        value = { AmountText(value, AmountStyle, color, animate = false) },
+        modifier = modifier.padding(horizontal = FinoraSpacing.sm),
+    )
 }
 
 // ---- Empty ----

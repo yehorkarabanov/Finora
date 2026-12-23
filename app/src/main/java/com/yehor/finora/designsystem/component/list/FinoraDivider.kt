@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -21,17 +22,17 @@ fun FinoraDivider(modifier: Modifier = Modifier, start: Dp = 0.dp, end: Dp = 0.d
         modifier
             .fillMaxWidth()
             .padding(start = start, end = end)
-            .height(1.dp)
+            .height(FinoraSize.hairline)
             .background(hairline(MaterialTheme.finance.isDark).brush),
     )
 }
 
 /** A 1dp-wide `hairline` line of [height], for figures side by side. */
 @Composable
-fun FinoraVerticalDivider(modifier: Modifier = Modifier, height: Dp) {
+fun FinoraVerticalDivider(modifier: Modifier = Modifier, height: Dp = FinoraSize.badge) {
     Box(
         modifier
-            .width(1.dp)
+            .width(FinoraSize.hairline)
             .height(height)
             .background(hairline(MaterialTheme.finance.isDark).brush),
     )

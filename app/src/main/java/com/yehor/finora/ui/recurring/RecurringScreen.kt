@@ -24,6 +24,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,9 +36,11 @@ import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -239,10 +242,11 @@ internal fun RecurringListRow(
     val signed = RecurringListLogic.signedAmount(schedule.kind, schedule.money)
     Row(verticalAlignment = Alignment.CenterVertically) {
     ListRow(
-        icon = { RecurringScheduleBadge(schedule, 40) },
+        icon = { Box(if (faded) Modifier.alpha(FinoraAlpha.MUTED) else Modifier) { RecurringScheduleBadge(schedule) } },
         title = schedule.name,
         subtitle = subtitle,
         titleWeight = FontWeight.SemiBold,
+        titleColor = if (faded) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 Column(horizontalAlignment = Alignment.End) {
@@ -262,7 +266,7 @@ internal fun RecurringListRow(
                             AppIcons.Warning,
                             contentDescription = statusLineText(line),
                             tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(16.dp),
+                            modifier = Modifier.size(IconSize.Small),
                         )
                     } else if (date != null) {
                         Text(
@@ -277,7 +281,6 @@ internal fun RecurringListRow(
         },
         modifier = Modifier
             .weight(1f)
-            .alpha(if (faded) FinoraAlpha.MUTED else 1f)
             .semantics(mergeDescendants = true) {},
         onClick = { onOpen(schedule.id) },
     )
@@ -305,7 +308,7 @@ private fun dueText(date: LocalDate, today: LocalDate): String {
 
 /** Category badge when the schedule has a category, otherwise the Income / Expense kind badge. */
 @Composable
-internal fun RecurringScheduleBadge(schedule: RecurringSchedule, size: Int) {
+internal fun RecurringScheduleBadge(schedule: RecurringSchedule, size: Dp = FinoraSize.badge) {
     val category = schedule.category
     if (category != null) {
         IconBadge(
@@ -315,7 +318,7 @@ internal fun RecurringScheduleBadge(schedule: RecurringSchedule, size: Int) {
             size = size,
         )
     } else {
-        RecurringKindBadge(schedule.kind, size.dp)
+        RecurringKindBadge(schedule.kind, size)
     }
 }
 

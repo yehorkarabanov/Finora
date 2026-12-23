@@ -11,7 +11,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +29,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -249,7 +249,7 @@ fun TransactionFilterSheet(
                 Text(stringResource(R.string.filter_date), style = MaterialTheme.typography.labelLarge)
                 GroupedCard(Modifier.fillMaxWidth()) {
                     ListRow(
-                        icon = { RoundIcon(AppIcons.Calendar, MaterialTheme.colorScheme.primary, size = 36.dp) },
+                        icon = { RoundIcon(AppIcons.Calendar, MaterialTheme.colorScheme.primary) },
                         title = stringResource(R.string.filter_period),
                         subtitle = dateLabel(current) ?: stringResource(R.string.filter_date_any),
                         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -333,26 +333,24 @@ private fun AmountRangeFields(
     }
 
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-        OutlinedTextField(
+        FinoraTextField(
             value = minText,
             onValueChange = {
                 minText = it
                 publish(it, maxText)
             },
-            label = { Text("${stringResource(R.string.filter_amount_min)} (${currency.symbol})") },
+            label = "${stringResource(R.string.filter_amount_min)} (${currency.symbol})",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
             modifier = Modifier.weight(1f),
         )
-        OutlinedTextField(
+        FinoraTextField(
             value = maxText,
             onValueChange = {
                 maxText = it
                 publish(minText, it)
             },
-            label = { Text("${stringResource(R.string.filter_amount_max)} (${currency.symbol})") },
+            label = "${stringResource(R.string.filter_amount_max)} (${currency.symbol})",
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-            singleLine = true,
             modifier = Modifier.weight(1f),
         )
     }

@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.money.Currency
@@ -54,6 +55,12 @@ import kotlin.math.roundToInt
 /** Far enough back for any real history; page 0 is the latest period, higher pages go back in time. */
 private const val HOME_PAGE_COUNT = 1200
 private const val DOT_COUNT = 5
+
+/** Page dot. */
+private val DotSize = 6.dp
+
+/** The current page's dot, stretched to a pill. */
+private val DotActiveWidth = 18.dp
 
 /**
  * The swipeable net wave. Page 0 is the latest period of [period]'s chain (never after today); swiping
@@ -132,7 +139,7 @@ private fun HomeChartPage(
     val none = stringResource(R.string.analytics_none)
 
     Column(Modifier.fillMaxWidth().padding(start = FinoraSpacing.lg, end = FinoraSpacing.lg, top = FinoraSpacing.lg)) {
-        Box(Modifier.fillMaxWidth().height(150.dp)) {
+        Box(Modifier.fillMaxWidth().height(WaveChartHeight)) {
             val c = chart
             if (c != null) {
                 val currency = c.net.estimate?.currency ?: c.income.estimate?.currency ?: display
@@ -151,7 +158,9 @@ private fun HomeChartPage(
         val todayIndex = period.lastElapsedIndex(today)
         val n = c?.buckets?.size ?: 0
         val showsToday = c != null && todayIndex in 0 until n && !today.isAfter(period.to.atEndOfMonth())
-        Box(Modifier.fillMaxWidth().height(18.dp).padding(top = FinoraSpacing.xs)) {
+        // One label line is always reserved, so the axis stays put on pages without "Today".
+        val todayLine = lineHeight(MaterialTheme.typography.labelSmall)
+        Box(Modifier.fillMaxWidth().height(todayLine + FinoraSpacing.xs).padding(top = FinoraSpacing.xs)) {
             if (showsToday) {
                 val fraction = if (n <= 1) 0.5f else todayIndex.toFloat() / (n - 1)
                 Text(
@@ -219,7 +228,7 @@ private fun PageDots(page: Int, modifier: Modifier = Modifier) {
         for (i in DOT_COUNT - 1 downTo 0) {
             val on = i == active
             val width = animateDpAsState(
-                if (on) 18.dp else 6.dp,
+                if (on) DotActiveWidth else DotSize,
                 animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                 label = "dot",
             )
@@ -228,7 +237,7 @@ private fun PageDots(page: Int, modifier: Modifier = Modifier) {
                     // Width read in layout only: the spring re-measures the dot, never recomposes it.
                     .layout { measurable, _ ->
                         val px = width.value.roundToPx()
-                        val p = measurable.measure(Constraints.fixed(px, 6.dp.roundToPx()))
+                        val p = measurable.measure(Constraints.fixed(px, DotSize.roundToPx()))
                         layout(p.width, p.height) { p.place(0, 0) }
                     }
                     .background(

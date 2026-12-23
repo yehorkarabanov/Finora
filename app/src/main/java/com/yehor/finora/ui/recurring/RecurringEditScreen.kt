@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,7 +24,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -39,7 +37,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.input.digitsOnly
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -386,6 +386,12 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
     )
 }
 
+/** Digits of the longest interval, 365. */
+private const val INTERVAL_DIGITS = 3
+
+/** Room for [INTERVAL_DIGITS] digits between the step buttons. */
+private val IntervalFieldWidth = 56.dp
+
 /** "Every  [-]  N  [+]": the number can also be typed; all changes go through [onChange] as text. */
 @Composable
 private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
@@ -403,17 +409,14 @@ private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
             enabled = (current ?: 2) > 1,
             onClick = { onChange(((current ?: 2) - 1).coerceAtLeast(1).toString()) },
         )
-        BasicTextField(
+        InlineTextField(
             value = text,
             onValueChange = onChange,
-            singleLine = true,
-            textStyle = MaterialTheme.typography.titleLarge.copy(
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            ),
-            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            hint = "",
+            textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            modifier = Modifier.width(56.dp),
+            inputTransformation = digitsOnly(INTERVAL_DIGITS),
+            modifier = Modifier.width(IntervalFieldWidth),
         )
         FormStepButton(
             icon = AppIcons.Add,

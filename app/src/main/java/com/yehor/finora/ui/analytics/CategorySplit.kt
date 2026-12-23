@@ -22,6 +22,9 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.category.Category
 
+/** Color dot before a legend entry. */
+private val LegendDotSize = 8.dp
+
 /** The first [top] legend lines of a split and how many more there are. */
 data class SplitLegend(val top: List<CategoryLine>, val more: Int, val indices: List<Int> = emptyList())
 
@@ -63,7 +66,7 @@ internal fun CategorySplit(
                 entries.top.forEachIndexed { at, line ->
                     val index = entries.indices[at]
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        Box(Modifier.size(8.dp).background(rowTint(line.row, index, type, byId), CircleShape))
+                        Box(Modifier.size(LegendDotSize).background(rowTint(line.row, index, type, byId), CircleShape))
                         val share = line.share?.let { " " + percentLabel(it) }.orEmpty()
                         Text(
                             rowLabel(line.row) + share,

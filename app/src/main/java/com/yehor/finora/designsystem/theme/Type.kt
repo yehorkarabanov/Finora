@@ -1,12 +1,16 @@
 package com.yehor.finora.designsystem.theme
 
 import androidx.compose.material3.Typography
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 
@@ -73,3 +77,23 @@ val KeypadNumStyle = grotesk(26, 32, FontWeight.Medium)
 
 /** Money in list rows and tiles: Space Grotesk with tabular figures, sized like titleMedium. */
 val AmountStyle = grotesk(16, 22, FontWeight.SemiBold)
+
+/** Small money: account list balances, balances inside pickers. */
+val AmountSmallStyle = grotesk(14, 18, FontWeight.SemiBold)
+
+/** The one big number of a screen: Home, Statistics and account analytics. */
+val AmountHeroStyle = grotesk(40, 48, FontWeight.Bold, -0.25f)
+
+/** Small caps label above a figure or a section; draw it with `Overline`, which does the uppercasing. */
+val OverlineStyle = manrope(11, 14, FontWeight.Bold, 1f)
+
+/** The "FINORA" wordmark on Home. */
+val WordmarkStyle = grotesk(20, 28, FontWeight.Bold, 0.5f)
+
+/** Height of one line of [style] at the current font scale, to keep room for text that is not there yet. */
+@Composable
+fun lineHeight(style: TextStyle): Dp = lineHeight(style.fontSize, style.lineHeight.value / style.fontSize.value)
+
+/** The same for a [fontSize] whose line is [ratio] times as tall. Large font scales grow big text less, so the font size is what gets scaled. */
+@Composable
+fun lineHeight(fontSize: TextUnit, ratio: Float): Dp = with(LocalDensity.current) { fontSize.toDp() * ratio }

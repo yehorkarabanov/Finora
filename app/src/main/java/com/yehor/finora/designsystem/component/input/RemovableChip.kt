@@ -7,7 +7,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -24,10 +23,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
@@ -62,7 +62,7 @@ fun RemovableChip(
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier
-            .heightIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
             .clickable(
                 interactionSource = interaction,
                 indication = null,
@@ -74,7 +74,7 @@ fun RemovableChip(
     ) {
         Row(
             Modifier
-                .height(32.dp)
+                .heightIn(min = FinoraSize.pill)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .background(fill)
@@ -95,7 +95,7 @@ fun RemovableChip(
                 AppIcons.Close,
                 contentDescription = null,
                 tint = content,
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(IconSize.Small)
             )
         }
     }

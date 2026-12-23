@@ -22,11 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -49,14 +48,14 @@ fun SmallPill(
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .widthIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
+            .widthIn(min = FinoraSize.touch)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Row(
             Modifier
-                .heightIn(min = 32.dp)
+                .heightIn(min = FinoraSize.pill)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
@@ -66,7 +65,7 @@ fun SmallPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (label != null) {
-                Text(label, style = AmountStyle.copy(fontSize = 14.sp), color = MaterialTheme.colorScheme.onSurface)
+                Text(label, style = AmountSmallStyle, color = MaterialTheme.colorScheme.onSurface)
             }
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(IconSize.Small))

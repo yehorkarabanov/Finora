@@ -1,7 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -20,13 +17,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -36,13 +30,12 @@ import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
-import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagMatchMode
+import com.yehor.finora.ui.common.TagBadge
 
 /** Most used first, then by name. The order is fixed while the sheet is open, so rows never jump on tap. */
 internal fun orderTags(tags: List<Tag>, usage: Map<Long, Int>): List<Tag> =
@@ -131,27 +124,12 @@ fun TagFilterSheet(
 
 @Composable
 private fun TagRow(tag: Tag, usage: Int, checked: Boolean, shape: Shape, onToggle: () -> Unit) {
-    val tint = tag.color?.let { MaterialTheme.finance.accent(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         SelectableRow(
             title = tag.name,
             selected = checked,
             onClick = onToggle,
-            icon = {
-                Box(
-                    Modifier
-                        .size(36.dp)
-                        .background(tint.copy(alpha = FinoraAlpha.TINT), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "#",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.textAccent(tint, MaterialTheme.colorScheme.surfaceContainerHigh, FinoraAlpha.TINT),
-                    )
-                }
-            },
+            icon = { TagBadge(color = tag.color?.let { MaterialTheme.finance.accent(it) }) },
             subtitle = pluralStringResource(R.plurals.analytics_operations, usage, usage),
         )
     }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,26 +16,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** Horizontal padding of a [ListRow]; dividers between rows are inset by the same amount. */
 val ListRowInset: Dp = FinoraSpacing.md
 
-/** A row's leading icon (`RoundIcon` / `IconBadge` at 36dp). */
-private val ListRowIconSize = 36.dp
-
 /** Start inset of whatever lines up with a row's title after its 36dp icon: row padding + icon + gap (60dp). */
-val ListRowIconInset: Dp = ListRowInset + ListRowIconSize + FinoraSpacing.md
+val ListRowIconInset: Dp = ListRowInset + FinoraSize.badge + FinoraSpacing.md
 
 /**
- * Standard list row: leading [icon], title/subtitle, [trailing]; tappable and long-pressable when handlers are given.
+ * Standard list row, at least [FinoraSize.row] tall: leading [icon], title/subtitle, [trailing]; tappable and long-pressable when handlers are given.
  * [onClickLabel] and [role] describe the tap to accessibility services (e.g. "Show details", `Role.Button`).
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -51,6 +51,8 @@ fun ListRow(
     role: Role? = null,
     /** `FontWeight.SemiBold` for money rows (a transaction, a schedule), so they match `TransactionRow`. */
     titleWeight: FontWeight? = null,
+    /** Unspecified is `onSurface`; `onSurfaceVariant` for an archived or paused row. */
+    titleColor: Color = Color.Unspecified,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -71,6 +73,7 @@ fun ListRow(
         modifier = modifier
             .fillMaxWidth()
             .then(clickable)
+            .heightIn(min = FinoraSize.row)
             .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
@@ -81,7 +84,7 @@ fun ListRow(
                 title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = titleWeight,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )

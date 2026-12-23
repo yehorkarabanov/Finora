@@ -19,25 +19,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ChipsRow
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
-import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
@@ -46,6 +49,12 @@ import com.yehor.finora.designsystem.theme.hairline
 internal fun ListsSection(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Navigation rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        GroupedCard {
+            NavigationRow(AppIcons.Data, "Data", onClick = {}, subtitle = "Backup, restore, export")
+            NavigationRow(AppIcons.Delete, "Delete all data", onClick = {}, tint = scheme.error)
+            NavigationRow(AppIcons.Export, "Disabled", onClick = {}, enabled = false)
+        }
         Text("Dividers", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         GroupedCard {
             ListRow(
@@ -74,16 +83,16 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             DividerFigure("Spent", "1 240", Modifier.weight(1f))
-            FinoraVerticalDivider(height = 36.dp)
+            FinoraVerticalDivider()
             DividerFigure("Earned", "2 400", Modifier.weight(1f))
-            FinoraVerticalDivider(height = 36.dp)
+            FinoraVerticalDivider()
             DividerFigure("Moved", "300", Modifier.weight(1f))
         }
         Text("Action tiles", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ActionTile(AppIcons.Receipt, "Categories", {}, Modifier.weight(1f))
-            ActionTile(AppIcons.Income, "Income", {}, Modifier.weight(1f))
-            ActionTile(AppIcons.Account, "Accounts", {}, Modifier.weight(1f))
+        EqualColumns(FinoraSpacing.md) {
+            ActionTile(AppIcons.Receipt, "Categories", {})
+            ActionTile(AppIcons.Income, "Income", {})
+            ActionTile(AppIcons.Account, "Accounts", {})
         }
         Text("Chips rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         val tints = listOf(scheme.primary, MaterialTheme.finance.income, MaterialTheme.finance.expense)

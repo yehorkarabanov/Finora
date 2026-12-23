@@ -1,34 +1,23 @@
 package com.yehor.finora.ui.tags
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,7 +29,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -48,19 +36,19 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameError
@@ -70,19 +58,13 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.PillShape
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.common.ColorPicker
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.ui.common.TagBadge
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
@@ -219,7 +201,14 @@ private fun TagsList(
                     modifier = Modifier.weight(1f).semantics { heading() },
                 )
                 if (tags.size > 1) {
-                    SortPill(sortOrder = sortOrder, onSortChange = onSortChange)
+                    val byUse = sortOrder == TagSortOrder.MOST_USED
+                    FilterPill(
+                        label = stringResource(if (byUse) R.string.tag_sort_most_used else R.string.tag_sort_name),
+                        active = false,
+                        onClick = { onSortChange(if (byUse) TagSortOrder.NAME else TagSortOrder.MOST_USED) },
+                        leadingIcon = AppIcons.Sort,
+                        onClickLabel = stringResource(R.string.tag_sort_change),
+                    )
                 }
             }
         }
@@ -248,44 +237,6 @@ private fun TagsList(
 }
 
 @Composable
-private fun SortPill(sortOrder: TagSortOrder, onSortChange: (TagSortOrder) -> Unit) {
-    val next = if (sortOrder == TagSortOrder.MOST_USED) TagSortOrder.NAME else TagSortOrder.MOST_USED
-    val isDark = MaterialTheme.finance.isDark
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = 48.dp)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onSortChange(next) },
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .pressScale(interaction)
-                .clip(PillShape)
-                .background(MaterialTheme.colorScheme.surfaceContainer, PillShape)
-                .border(hairline(isDark), PillShape)
-                .indication(interaction, LocalIndication.current)
-                .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-        ) {
-            Icon(AppIcons.Sort, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-            Text(
-                stringResource(if (sortOrder == TagSortOrder.MOST_USED) R.string.tag_sort_most_used else R.string.tag_sort_name),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    }
-}
-
-@Composable
-private fun TagBadge(color: Long?, size: Int = 44, modifier: Modifier = Modifier) {
-    val tint = color?.let { MaterialTheme.finance.accent(it) } ?: MaterialTheme.colorScheme.onSurfaceVariant
-    RoundIcon(AppIcons.Tag, tint, modifier, size.dp)
-}
-
-@Composable
 private fun TagRow(
     item: TagWithUsage,
     onClick: () -> Unit,
@@ -294,41 +245,20 @@ private fun TagRow(
     onShowTransactions: () -> Unit,
     onAnalyze: () -> Unit,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
     ListRow(
-        icon = { TagBadge(color = item.tag.color) },
+        icon = { TagBadge(color = item.tag.color?.let { MaterialTheme.finance.accent(it) }) },
         title = item.tag.name,
         subtitle = pluralStringResource(R.plurals.tags_usage_count, item.usageCount, item.usageCount),
         trailing = {
-            Box {
-                RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_edit)) },
-                        leadingIcon = { Icon(AppIcons.Edit, contentDescription = null) },
-                        onClick = { menuOpen = false; onEdit() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_show_transactions)) },
-                        leadingIcon = { Icon(AppIcons.Next, contentDescription = null) },
-                        onClick = { menuOpen = false; onShowTransactions() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_analyze)) },
-                        leadingIcon = { Icon(AppIcons.Sort, contentDescription = null) },
-                        onClick = { menuOpen = false; onAnalyze() },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = {
-                            Icon(AppIcons.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error)
-                        },
-                        onClick = { menuOpen = false; onDelete() },
-                    )
-                }
-            }
+            MoreMenuButton(
+                listOf(
+                    MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, onEdit),
+                    MenuAction(stringResource(R.string.action_show_transactions), AppIcons.Next, onShowTransactions),
+                    MenuAction(stringResource(R.string.action_analyze), AppIcons.Sort, onAnalyze),
+                    MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true),
+                ),
+            )
         },
-        modifier = Modifier.heightIn(min = 56.dp),
         onClick = onClick,
     )
 }
@@ -371,7 +301,6 @@ internal fun TagEditSheetContent(
 ) {
     val action = TagFormLogic.action(name, state.isEdit)
     val enabled = TagFormLogic.isEnabled(action)
-    val hasError = state.error != null || state.isDuplicate
 
     // The fields scroll; the button stays under them, so it sits right above the keyboard when it is open.
     Column(
@@ -389,7 +318,7 @@ internal fun TagEditSheetContent(
             GroupedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-                        TagBadge(color = color)
+                        TagBadge(color = color?.let { MaterialTheme.finance.accent(it) })
                         val trimmed = name.trim()
                         Text(
                             text = trimmed.ifEmpty { stringResource(R.string.tag_form_preview_placeholder) },
@@ -403,33 +332,22 @@ internal fun TagEditSheetContent(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    TextField(
+                    FinoraTextField(
                         value = name,
                         onValueChange = onNameChange,
+                        label = stringResource(R.string.tag_form_name),
                         modifier = Modifier
                             .fillMaxWidth()
                             .let { if (nameFocusRequester != null) it.focusRequester(nameFocusRequester) else it },
-                        label = { Text(stringResource(R.string.tag_form_name)) },
-                        singleLine = true,
-                        isError = hasError,
-                        shape = FinoraShape.lg,
-                        supportingText = {
-                            when {
-                                state.isDuplicate -> Text(stringResource(R.string.tag_form_error_duplicate))
-                                state.error == TagNameError.EMPTY -> Text(stringResource(R.string.tag_form_error_empty))
-                                state.error == TagNameError.TOO_LONG -> Text(stringResource(R.string.tag_form_error_too_long))
-                            }
+                        error = when {
+                            state.isDuplicate -> stringResource(R.string.tag_form_error_duplicate)
+                            state.error == TagNameError.EMPTY -> stringResource(R.string.tag_form_error_empty)
+                            state.error == TagNameError.TOO_LONG -> stringResource(R.string.tag_form_error_too_long)
+                            else -> null
                         },
+                        reserveErrorLine = true,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { if (enabled) onSave() }),
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            errorContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent,
-                            errorIndicatorColor = Color.Transparent,
-                        ),
+                        onImeAction = { if (enabled) onSave() },
                     )
                 }
             }

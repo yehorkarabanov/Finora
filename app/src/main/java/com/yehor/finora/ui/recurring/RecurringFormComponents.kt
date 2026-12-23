@@ -19,9 +19,10 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.operations.AccountSelectorPill
+import com.yehor.finora.ui.operations.AmountBlock
 import com.yehor.finora.ui.operations.AmountCalculatorState
 import com.yehor.finora.ui.operations.AmountEntryPad
-import com.yehor.finora.ui.operations.EditorAmount
+import com.yehor.finora.ui.operations.LargeAmountSize
 import com.yehor.finora.ui.operations.calculatorErrorText
 import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
@@ -73,19 +74,19 @@ internal fun FormAmountSection(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
-        EditorAmount(
+        AmountBlock(
             sign = sign,
             amountText = amountText,
             currencySymbol = currencySymbol,
             symbols = symbols,
-            isError = shownError != null,
+            error = shownError,
+            maxFontSize = LargeAmountSize,
             caret = caret,
             calculator = calculator,
-        )
-        if (shownError != null) {
-            Text(shownError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            spacing = FinoraSpacing.sm,
+        ) {
+            AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
         }
-        AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
         if (archivedNote != null) {
             Text(
                 archivedNote,

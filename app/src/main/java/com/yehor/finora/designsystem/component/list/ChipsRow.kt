@@ -24,11 +24,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** One removable value shown in a [ChipsRow]; [color] null is the neutral chip. */
@@ -77,7 +77,7 @@ fun ChipsRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = FinoraSize.row)
             .pressScale(interaction)
             .clickable(
                 interactionSource = interaction,
@@ -89,7 +89,7 @@ fun ChipsRow(
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        RoundIcon(icon, tint = scheme.onSurfaceVariant, size = 36.dp, container = scheme.surfaceContainerHighest)
+        RoundIcon(icon, tint = scheme.onSurfaceVariant, container = scheme.surfaceContainerHighest)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
             Text(
                 title,

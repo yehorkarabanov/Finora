@@ -6,7 +6,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -16,12 +15,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +36,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -49,24 +45,30 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.ui.common.TagBadge
 
 // The Tags tab before any tag is picked: the ranking of the period's tags.
+
+/** Width of the Spent | Earned switch beside a title. */
+private val TwoMeasuresWidth = 184.dp
+
+/** Thickness of the bar under a tag's name. */
+private val TagBarHeight = 4.dp
 
 /** The tint of a tag: its own color, else the accent. */
 @Composable
@@ -128,10 +130,7 @@ internal fun TagRankingSection(
             BoxWithConstraints(Modifier
                 .weight(1f)
                 .padding(end = FinoraSpacing.sm)) {
-                val style = MaterialTheme.typography.titleMedium.copy(
-                    fontFamily = SpaceGrotesk,
-                    fontWeight = FontWeight.Bold
-                )
+                val style = MaterialTheme.typography.titleLarge
                 val measurer = rememberTextMeasurer()
                 // "Теги за 17 янв. – 9 февр." either fits on one line or moves the whole period to the next
                 // line, instead of breaking inside it.
@@ -157,7 +156,7 @@ internal fun TagRankingSection(
                 selected = flows.indexOf(measure),
                 onSelect = { onMeasure(flows[it]) },
                 enabled = measureEnabled,
-                modifier = Modifier.width(184.dp),
+                modifier = Modifier.width(TwoMeasuresWidth),
             )
         }
         if (rows.isEmpty()) {
@@ -193,26 +192,7 @@ internal fun TagRankingSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
-                val interaction = remember { MutableInteractionSource() }
-                Box(
-                    Modifier
-                        .heightIn(min = 48.dp)
-                        .pressScale(interaction)
-                        .clip(PillShape)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            role = Role.Button
-                        ) { picked = longArrayOf() }
-                        .padding(horizontal = FinoraSpacing.lg),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        stringResource(R.string.action_cancel),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                TextAction(stringResource(R.string.action_cancel), { picked = longArrayOf() })
                 PrimaryButton(
                     text = stringResource(R.string.stats_tags_combine, pickedIds.size),
                     onClick = {
@@ -236,7 +216,7 @@ internal fun TagRankingSection(
     }
 }
 
-/** "#" tile (a check while picked), name and amount, a bar relative to the largest tag, and the count. */
+/** Tag icon (a check while picked), name and amount, a bar relative to the largest tag, and the count. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
@@ -267,26 +247,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        Box(
-            Modifier
-                .size(38.dp)
-                .background(
-                    if (selected) scheme.primary.copy(alpha = FinoraAlpha.TINT) else scheme.surfaceContainerHighest,
-                    FinoraShape.md
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) {
-                Icon(AppIcons.Check, contentDescription = null, tint = scheme.primary, modifier = Modifier.size(20.dp))
-            } else {
-                Text(
-                    "#",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.textAccent(tint, scheme.surfaceContainerHighest)
-                )
-            }
-        }
+        if (selected) RoundIcon(AppIcons.Check, scheme.primary) else TagBadge(color = tint)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -305,7 +266,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
                 Modifier
                     .padding(top = FinoraSpacing.sm)
                     .fillMaxWidth()
-                    .height(4.dp)
+                    .height(TagBarHeight)
                     .clip(PillShape)
                     .background(scheme.surfaceContainerHighest)
                     .drawBehind {

@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
@@ -138,7 +137,7 @@ internal fun CategoryFormContent(
             ShelfRow(
                 icon = {
                     if (parent != null) {
-                        IconBadge(parent.icon, parent.color, ColorPalette.defaultFor(parent.type), size = 34)
+                        IconBadge(parent.icon, parent.color, ColorPalette.defaultFor(parent.type))
                     } else {
                         ShelfIcon(AppIcons.Category)
                     }
@@ -189,12 +188,12 @@ private fun NameGroup(state: CategoryFormState, onName: (String) -> Unit) {
         (error == CategoryFormLogic.NameError.EMPTY && state.name.isNotEmpty())
     GroupedCard(Modifier.fillMaxWidth().errorOutline(showError)) {
         FormTextRow(
-            icon = { IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = 40) },
+            icon = { IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type)) },
             label = stringResource(R.string.category_form_name),
             value = state.name,
             onValueChange = onName,
             hint = stringResource(R.string.category_form_name),
-            textStyle = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+            textStyle = MaterialTheme.typography.titleMedium,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             notes = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

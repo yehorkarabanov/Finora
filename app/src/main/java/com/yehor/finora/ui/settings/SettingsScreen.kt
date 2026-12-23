@@ -4,11 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -20,16 +18,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.BuildConfig
@@ -41,8 +36,8 @@ import android.os.Build
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -118,10 +113,10 @@ internal fun SettingsContent(
                 GroupedCard(Modifier.fillMaxWidth()) {
                     SettingsThemeBlock(state.themeMode, onThemeSelected)
                     FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    SettingsRow(
+                    NavigationRow(
                         icon = AppIcons.Language,
                         title = stringResource(R.string.settings_language),
-                        value = if (state.language == AppLanguage.SYSTEM) {
+                        subtitle = if (state.language == AppLanguage.SYSTEM) {
                             stringResource(R.string.settings_language_system) + " · " +
                                 stringResource(LocaleResolution.resolvedSystemLanguage(LocalContext.current).labelRes())
                         } else {
@@ -136,10 +131,10 @@ internal fun SettingsContent(
                 GroupedCard(Modifier.fillMaxWidth()) {
                     val label = rememberCurrencyLabel()(state.displayCurrency)
                     // "Automatic" goes in the value line: as a badge beside the title it wrapped the title.
-                    SettingsRow(
+                    NavigationRow(
                         icon = AppIcons.Currency,
                         title = stringResource(R.string.settings_display_currency),
-                        value = if (state.displayCurrencyIsAutomatic) {
+                        subtitle = if (state.displayCurrencyIsAutomatic) {
                             stringResource(R.string.settings_display_currency_automatic_value, label)
                         } else {
                             label
@@ -157,10 +152,10 @@ internal fun SettingsContent(
 
             SettingsSection(R.string.settings_section_data) {
                 GroupedCard(Modifier.fillMaxWidth()) {
-                    SettingsRow(
+                    NavigationRow(
                         icon = AppIcons.Data,
                         title = stringResource(R.string.settings_data_title),
-                        value = stringResource(R.string.settings_data_subtitle),
+                        subtitle = stringResource(R.string.settings_data_subtitle),
                         onClick = onOpenData,
                     )
                 }
@@ -174,20 +169,20 @@ internal fun SettingsContent(
                         latest != null &&
                         (state.automaticUpdateChecksEnabled || state.update.manualCheckRequested)
                     ) {
-                        SettingsRow(
+                        NavigationRow(
                             icon = AppIcons.Update,
                             title = stringResource(R.string.settings_update_title),
-                            value = stringResource(R.string.settings_update_subtitle, latest.toString()),
+                            subtitle = stringResource(R.string.settings_update_subtitle, latest.toString()),
                             onClick = { openUrl(ProjectLinks.releasePage(latest.toString())) },
                             onClickLabel = stringResource(R.string.settings_update_action),
                             trailingIcon = AppIcons.OpenExternal,
                         )
                         FinoraDivider(start = ListRowInset, end = ListRowInset)
                     }
-                    SettingsRow(
+                    NavigationRow(
                         icon = AppIcons.Info,
                         title = stringResource(R.string.settings_app_version),
-                        value = versionLine(appVersion, state.update),
+                        subtitle = versionLine(appVersion, state.update),
                         onClick = onCheckForUpdates,
                         onClickLabel = stringResource(R.string.settings_version_check_action),
                         trailingIcon = AppIcons.Refresh,
@@ -200,10 +195,10 @@ internal fun SettingsContent(
                         onCheckedChange = onAutomaticUpdateChecksChanged,
                     )
                     FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    SettingsRow(
+                    NavigationRow(
                         icon = AppIcons.Feedback,
                         title = stringResource(R.string.settings_feedback_title),
-                        value = stringResource(R.string.settings_feedback_subtitle),
+                        subtitle = stringResource(R.string.settings_feedback_subtitle),
                         onClick = { showFeedbackSheet = true },
                         onClickLabel = stringResource(R.string.settings_feedback_action),
                     )
@@ -257,32 +252,6 @@ private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
     }
 }
 
-@Composable
-private fun SettingsRow(
-    icon: ImageVector,
-    title: String,
-    value: String? = null,
-    onClick: (() -> Unit)? = null,
-    onClickLabel: String? = null,
-    /** Shown only for a tappable row: a chevron opens a screen or sheet, `OpenExternal` the browser. */
-    trailingIcon: ImageVector = AppIcons.Next,
-) {
-    ListRow(
-        icon = { RoundIcon(icon, MaterialTheme.colorScheme.primary) },
-        title = title,
-        subtitle = value,
-        trailing = {
-            if (onClick != null) {
-                Icon(trailingIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        modifier = Modifier.heightIn(min = 64.dp),
-        onClick = onClick,
-        onClickLabel = onClickLabel,
-        role = if (onClick != null) Role.Button else null,
-    )
-}
-
 /** "1.3.0 · Latest version", "1.3.0 · Couldn't check for updates", ... */
 @Composable
 private fun versionLine(appVersion: String, update: UpdateStatus): String {
@@ -314,10 +283,10 @@ private fun FeedbackSheet(
     FinoraSheet(onDismiss = onDismiss) {
         SheetHeader(stringResource(R.string.feedback_sheet_title))
         GroupedCard(Modifier.fillMaxWidth()) {
-            SettingsRow(
+            NavigationRow(
                 icon = AppIcons.Bug,
                 title = stringResource(R.string.feedback_bug_title),
-                value = stringResource(R.string.feedback_bug_subtitle),
+                subtitle = stringResource(R.string.feedback_bug_subtitle),
                 onClick = {
                     onOpen(
                         ProjectLinks.bugReport(
@@ -331,19 +300,19 @@ private fun FeedbackSheet(
                 trailingIcon = AppIcons.OpenExternal,
             )
             FinoraDivider(start = ListRowInset, end = ListRowInset)
-            SettingsRow(
+            NavigationRow(
                 icon = AppIcons.Idea,
                 title = stringResource(R.string.feedback_idea_title),
-                value = stringResource(R.string.feedback_idea_subtitle),
+                subtitle = stringResource(R.string.feedback_idea_subtitle),
                 onClick = { onOpen(ProjectLinks.suggestion()) },
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,
             )
             FinoraDivider(start = ListRowInset, end = ListRowInset)
-            SettingsRow(
+            NavigationRow(
                 icon = AppIcons.Feedback,
                 title = stringResource(R.string.feedback_other_title),
-                value = stringResource(R.string.feedback_other_subtitle),
+                subtitle = stringResource(R.string.feedback_other_subtitle),
                 onClick = { onOpen(ProjectLinks.chooseIssue()) },
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,

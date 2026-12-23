@@ -32,7 +32,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.dataio.CsvExportResult
@@ -205,7 +204,6 @@ internal fun CsvExportContent(
                         RoundIcon(
                             AppIcons.Export,
                             tint = scheme.onSurfaceVariant,
-                            size = 36.dp,
                             container = scheme.surfaceContainerHighest,
                         )
                     },
@@ -426,7 +424,6 @@ private fun ExportDetailsCard(summary: ExportSummary, zone: ZoneId) {
                 label,
                 value,
                 Modifier.padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-                iconSize = 36.dp
             )
         }
     }

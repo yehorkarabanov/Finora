@@ -15,8 +15,14 @@ import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import kotlinx.coroutines.DisposableHandle
 
-/** Bottom space that content must leave free for the floating nav bar: 56dp bar + 16dp bottom margin + 16dp breathing room. */
-val ShellContentBottomPaddingDp = 56 + 16 + 16
+/** Top edge of the floating nav bar above the nav inset: 56dp bar + 16dp bottom margin. */
+private const val NAV_BAR_TOP_DP = 56 + 16
+
+/** Bottom space that content must leave free for the floating nav bar: the bar and 16dp breathing room. */
+val ShellContentBottomPaddingDp = NAV_BAR_TOP_DP + 16
+
+/** Gap between a snackbar and the nav bar or FAB below it. */
+private const val SNACKBAR_GAP_DP = 8
 
 /** Gap between the last list row and the top of the shell FAB. */
 private const val FAB_GAP_DP = 24
@@ -30,7 +36,7 @@ val ShellFabClearance: Dp = (AddFabBottomOffsetDp + AddFabHeightDp + FAB_GAP_DP 
 
 /** Snackbar bottom offset above the nav inset: just over the nav bar, or over the FAB when a screen binds one. */
 fun shellSnackbarBottom(fabBound: Boolean): Dp =
-    if (fabBound) (AddFabBottomOffsetDp + AddFabHeightDp + 8).dp else 80.dp
+    ((if (fabBound) AddFabBottomOffsetDp + AddFabHeightDp else NAV_BAR_TOP_DP) + SNACKBAR_GAP_DP).dp
 
 /** A screen's FAB registration. */
 @Stable

@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -30,6 +29,7 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.category.CategoryTree
@@ -89,7 +89,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         val interaction = remember { MutableInteractionSource() }
         Row(
             Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = FinoraSize.touch)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .clickable(

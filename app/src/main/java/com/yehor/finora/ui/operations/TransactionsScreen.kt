@@ -11,8 +11,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -30,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.ui.navigation.QuickActionEffect
 import kotlinx.coroutines.channels.ReceiveChannel
 import androidx.compose.ui.res.stringResource
@@ -302,7 +302,6 @@ internal fun TransactionsContent(
 
 @Composable
 private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: (() -> Unit)?) {
-    var menuOpen by remember { mutableStateOf(false) }
     Row(
         // With a back button the row starts like TopBar: 12dp, then the button's own hit area.
         Modifier.padding(start = if (onBack != null) FinoraSpacing.md else FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
@@ -321,18 +320,9 @@ private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: ((
                 .semantics { heading() },
         )
         RoundIconButton(AppIcons.Sort, stringResource(R.string.sort_title), onOpenSort)
-        Box {
-            RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menuOpen = true })
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.transactions_export_csv)) },
-                    onClick = {
-                        menuOpen = false
-                        onExportCsv()
-                    },
-                )
-            }
-        }
+        MoreMenuButton(
+            listOf(MenuAction(stringResource(R.string.transactions_export_csv), AppIcons.Export, onExportCsv)),
+        )
     }
 }
 

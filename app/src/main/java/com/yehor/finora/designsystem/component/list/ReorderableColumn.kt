@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 
 /** Where [ReorderableColumn] puts each item's long-press drag and a11y node. */
 enum class ReorderDragArea {
@@ -72,13 +73,15 @@ interface ReorderableItemScope {
 /** The trailing handle of an edit-mode row: [AppIcons.DragHandle] in a 48dp box. Pass `Modifier.dragHandle()`. */
 @Composable
 fun ReorderHandle(modifier: Modifier = Modifier) {
-    Box(modifier.size(48.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.size(FinoraSize.touch), contentAlignment = Alignment.Center) {
         Icon(AppIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 private const val LIFT_SCALE = 1.03f
-private val LIFT_ELEVATION = 8.dp
+
+/** Shadow of the row being dragged. */
+private val LiftElevation = 8.dp
 
 /**
  * A non-lazy column whose rows are reordered by dragging. A long press anywhere on a row lifts it;
@@ -98,9 +101,9 @@ private val LIFT_ELEVATION = 8.dp
  *
  * With [scrollState] (the host `LazyList`'s state; pass it to every column in that list, nested
  * ones too), holding the finger (the point of the slot grabbed at pick-up, not the slot's centre:
- * a lifted parent's slot holds its open subtree) within [AUTO_SCROLL_EDGE] of the list's visible
+ * a lifted parent's slot holds its open subtree) within [AutoScrollEdge] of the list's visible
  * top or bottom edge (inside its content paddings) scrolls the list, faster the deeper it is, up to
- * [AUTO_SCROLL_MAX_SPEED]; it stops at the ends and on drop. The drag's travel counts the scrolled
+ * [AutoScrollMaxSpeed]; it stops at the ends and on drop. The drag's travel counts the scrolled
  * distance, so the row stays under the finger and the target slot follows. Null: no auto-scroll.
  */
 @Composable
@@ -162,8 +165,8 @@ fun <T> ReorderableColumn(
     val liveDrag = controller.drag
     if (scrollState != null && liveDrag != null) {
         val density = LocalDensity.current
-        val edgePx = with(density) { AUTO_SCROLL_EDGE.toPx() }
-        val maxSpeedPx = with(density) { AUTO_SCROLL_MAX_SPEED.toPx() }
+        val edgePx = with(density) { AutoScrollEdge.toPx() }
+        val maxSpeedPx = with(density) { AutoScrollMaxSpeed.toPx() }
         LaunchedEffect(liveDrag, scrollState, edgePx, maxSpeedPx) {
             autoScrollWhileLifted(
                 state = scrollState,
@@ -298,7 +301,7 @@ fun <T> ReorderableColumn(
                                 if (raised) {
                                     // Reduce motion keeps the lifted look (shadow, fill) without growing into it.
                                     shadowElevation =
-                                        LIFT_ELEVATION.toPx() * (if (reduceMotion) 1f else amount)
+                                        LiftElevation.toPx() * (if (reduceMotion) 1f else amount)
                                     shape = liftShape
                                     clip = true
                                 }

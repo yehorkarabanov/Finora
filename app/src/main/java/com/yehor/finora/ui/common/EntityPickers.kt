@@ -102,7 +102,7 @@ fun AccountPickerContent(
             val isSelected = a.id == selectedAccountId
             if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ListRow(
-                icon = { IconBadge(a.icon, a.color, ColorPalette.ACCOUNT_DEFAULT, size = 38) },
+                icon = { IconBadge(a.icon, a.color, ColorPalette.ACCOUNT_DEFAULT) },
                 title = a.name,
                 subtitle = a.currency.code,
                 trailing = {
@@ -176,7 +176,7 @@ fun CategoryTreePickerContent(
                 if (showNoParent) {
                     item(key = "no-parent") {
                         ListRow(
-                            icon = { RoundIcon(AppIcons.Category, MaterialTheme.colorScheme.onSurfaceVariant, size = 36.dp) },
+                            icon = { RoundIcon(AppIcons.Category, MaterialTheme.colorScheme.onSurfaceVariant) },
                             title = stringResource(R.string.picker_no_parent),
                             subtitle = null,
                             trailing = { if (selectedId == null) SelectedMark() },
@@ -199,7 +199,7 @@ fun CategoryTreePickerContent(
                     val c = row.category
                     if (index > 0 || showNoParent) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     ListRow(
-                        icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = PICKER_ICON_SIZE) },
+                        icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type)) },
                         title = if (query.isBlank()) c.name else row.path,
                         subtitle = null,
                         trailing = {
@@ -224,7 +224,7 @@ fun CategoryTreePickerContent(
                     item(key = "create-category") {
                         if (rows.isNotEmpty() || showNoParent) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                         ListRow(
-                            icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary, size = PICKER_ICON_SIZE.dp) },
+                            icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
                             title = stringResource(R.string.transaction_form_create_category),
                             subtitle = null,
                             trailing = {},
@@ -236,8 +236,6 @@ fun CategoryTreePickerContent(
         }
     }
 }
-
-private const val PICKER_ICON_SIZE = 36
 
 // ---- Previews ----
 

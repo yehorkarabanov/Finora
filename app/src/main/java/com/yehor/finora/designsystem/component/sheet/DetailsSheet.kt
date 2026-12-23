@@ -49,6 +49,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -62,6 +63,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private val SheetShape = FinoraShape.sheetTop
+
+/** Dragged down this far, the sheet closes when let go. */
 private val DragDismissDistance = 80.dp
 
 /** A downward fling at least this fast (per second) dismisses from anywhere. In dp, so it feels the same on any screen. */
@@ -75,6 +78,18 @@ private val OverscrollLimit = 32.dp
 
 /** A sheet dismissed by a slow drag still leaves at least this fast (per second), so it never crawls off. */
 private val MinFlyOutVelocity = 720.dp
+
+/** Shadow of the sheet over the keypad behind it. */
+private val SheetElevation = 16.dp
+
+/** Tappable strip around the drag handle. */
+private val HandleArea = 28.dp
+
+/** Length of the drag handle. */
+private val HandleWidth = 36.dp
+
+/** Thickness of the drag handle. */
+private val HandleThickness = 4.dp
 
 /**
  * Whether a drag released at [offset] px below rest, moving at [velocity] px/s (down is positive), dismisses the
@@ -224,7 +239,7 @@ fun DetailsSheet(
         shape = SheetShape,
         color = fill,
         border = hairline(MaterialTheme.finance.isDark),
-        shadowElevation = 16.dp,
+        shadowElevation = SheetElevation,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(max = maxHeight)
@@ -236,7 +251,7 @@ fun DetailsSheet(
                 drawContent()
                 val lift = -drag.offset.value
                 if (lift > 0f) {
-                    val seam = 1.dp.toPx()
+                    val seam = FinoraSize.hairline.toPx()
                     drawRect(
                         fill,
                         topLeft = Offset(0f, size.height - seam),
@@ -270,7 +285,7 @@ fun DetailsSheet(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .height(28.dp)
+                        .height(HandleArea)
                         .clickable(
                             role = Role.Button,
                             onClickLabel = handleLabel,
@@ -279,7 +294,7 @@ fun DetailsSheet(
                 ) {
                     Box(
                         Modifier
-                            .size(width = 36.dp, height = 4.dp)
+                            .size(HandleWidth, HandleThickness)
                             .background(
                                 MaterialTheme.colorScheme.outlineVariant,
                                 PillShape

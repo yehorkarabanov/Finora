@@ -11,7 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.FinoraSize
 
 /**
  * Sheet title with an optional trailing action ("Clear", "Done").
@@ -25,7 +25,7 @@ fun SheetHeader(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 48.dp),
+        modifier.fillMaxWidth().heightIn(min = FinoraSize.touch),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -34,6 +34,6 @@ fun SheetHeader(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        Box(Modifier.heightIn(min = 48.dp), contentAlignment = Alignment.Center) { trailing?.invoke() }
+        Box(Modifier.heightIn(min = FinoraSize.touch), contentAlignment = Alignment.Center) { trailing?.invoke() }
     }
 }

@@ -1,10 +1,6 @@
 package com.yehor.finora.ui.data
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -19,47 +15,34 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.dialog.DialogHeader
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.dataio.DataSummary
 import java.text.NumberFormat
 import java.time.Instant
@@ -67,9 +50,12 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
+/** The comparison table needs more room than a platform dialog; on a tablet it stops here. */
+private val DialogMaxWidth = 420.dp
+
 /**
  * Shared frame for every restore step. An outside tap never dismisses; Back dismisses only when
- * [dismissible]. Keeps the full-width card, capped at 420dp.
+ * [dismissible]. Keeps the full-width card, capped at [DialogMaxWidth].
  */
 @Composable
 private fun RestoreDialog(
@@ -81,7 +67,7 @@ private fun RestoreDialog(
         onDismiss = onDismiss,
         modifier = Modifier
             .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xxl)
-            .widthIn(max = 420.dp)
+            .widthIn(max = DialogMaxWidth)
             .fillMaxWidth(),
         properties = DialogProperties(
             dismissOnBackPress = dismissible,
@@ -89,19 +75,6 @@ private fun RestoreDialog(
             usePlatformDefaultWidth = false,
         ),
         content = content,
-    )
-}
-
-/** Icon + title header used by every restore dialog. */
-@Composable
-private fun DialogHeader(icon: ImageVector, tint: Color, title: String) {
-    RoundIcon(icon, tint, size = 44.dp)
-    Spacer(Modifier.height(FinoraSpacing.lg))
-    Text(
-        title,
-        style = MaterialTheme.typography.headlineSmall,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { heading() },
     )
 }
 
@@ -118,12 +91,7 @@ private fun ColumnScope.RestoreProgressBody(title: String, note: String?, onCanc
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        CircularProgressIndicator(
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.primary.copy(alpha = FinoraAlpha.SOFT),
-            strokeWidth = 3.dp,
-            modifier = Modifier.size(40.dp),
-        )
+        FinoraProgress()
         Spacer(Modifier.height(FinoraSpacing.xl))
         Text(
             title,
@@ -171,7 +139,7 @@ private fun ColumnScope.RestoreRejectedBody(
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState()),
     ) {
-        DialogHeader(AppIcons.Error, MaterialTheme.colorScheme.error, stringResource(R.string.data_restore_reject_title))
+        DialogHeader(stringResource(R.string.data_restore_reject_title), AppIcons.Error, destructive = true)
         Spacer(Modifier.height(FinoraSpacing.sm))
         Text(headline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (problems.isNotEmpty()) {
@@ -226,7 +194,7 @@ private fun ColumnScope.RestorePreviewBody(
             .weight(1f, fill = false)
             .verticalScroll(rememberScrollState()),
     ) {
-        DialogHeader(AppIcons.Warning, MaterialTheme.colorScheme.error, stringResource(R.string.data_restore_preview_title))
+        DialogHeader(stringResource(R.string.data_restore_preview_title), AppIcons.Warning, destructive = true)
         Spacer(Modifier.height(FinoraSpacing.sm))
         Text(
             stringResource(R.string.data_restore_preview_warning),
@@ -253,32 +221,12 @@ private fun ColumnScope.RestorePreviewBody(
     if (backedUpFirst) {
         StatusBanner(stringResource(R.string.data_restore_action_backed_up), icon = AppIcons.Success)
     } else {
-        // SecondaryButton has no icon slot and this is its only user, so the outlined pill is composed here.
-        val interaction = remember { MutableInteractionSource() }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .height(52.dp)
-                .pressScale(interaction, PressScale.ROW)
-                .clip(PillShape)
-                .border(hairline(MaterialTheme.finance.isDark), PillShape)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClick = onBackUpFirst
-                ),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(AppIcons.Export, null, modifier = Modifier.size(IconSize.Small), tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(FinoraSpacing.sm))
-            Text(
-                stringResource(R.string.data_restore_action_backup_first),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
+        SecondaryButton(
+            stringResource(R.string.data_restore_action_backup_first),
+            onBackUpFirst,
+            Modifier.fillMaxWidth(),
+            icon = AppIcons.Export,
+        )
     }
     Spacer(Modifier.height(FinoraSpacing.md))
     PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, destructive = true)
@@ -342,7 +290,6 @@ private fun ColumnLabel(text: String, modifier: Modifier) {
 
 @Composable
 private fun ComparisonRow(label: String, current: String, incoming: String) {
-    val valueStyle = AmountStyle.copy(fontSize = 14.sp, lineHeight = 18.sp, textAlign = TextAlign.End)
     Row(
         Modifier
             .fillMaxWidth()
@@ -355,11 +302,18 @@ private fun ComparisonRow(label: String, current: String, incoming: String) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Text(current, Modifier.weight(ValueWeight), style = valueStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            current,
+            Modifier.weight(ValueWeight),
+            style = AmountSmallStyle,
+            textAlign = TextAlign.End,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Text(
             incoming,
             Modifier.weight(ValueWeight),
-            style = valueStyle,
+            style = AmountSmallStyle,
+            textAlign = TextAlign.End,
             // What changes stands out; identical values stay quiet.
             color = if (incoming != current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         )

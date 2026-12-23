@@ -1,12 +1,6 @@
 package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -41,6 +35,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
@@ -99,7 +94,7 @@ fun SelectableRow(
     val reasonStart = ListRowInset + if (hasLeading) with(LocalDensity.current) { leadingWidthPx.toDp() } + FinoraSpacing.md else 0.dp
     val controlSlot: @Composable () -> Unit = {
         Box(Modifier
-            .size(24.dp)
+            .size(IconSize.Default)
             .alpha(controlAlpha), Alignment.Center) { RowControlMark(control, selected) }
     }
     Column(modifier) {

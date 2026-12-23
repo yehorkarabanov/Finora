@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -24,16 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -45,6 +47,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -128,6 +131,11 @@ fun periodTitle(state: PeriodState, period: ResolvedPeriod): String {
     }
 }
 
+// ---- Charts ----
+
+/** Height of the main wave on Home and Statistics. */
+internal val WaveChartHeight = 150.dp
+
 // ---- Amount ----
 
 @Composable
@@ -141,7 +149,11 @@ fun CellAmount(
     val estimate = cell?.estimate
     val text = if (signed && estimate != null && cell.isShowable()) signedText(estimate) else cellText(cell)
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = style, color = color, fontWeight = FontWeight.SemiBold)
+        if (cell?.isShowable() == true) {
+            AmountText(text, style, color.takeOrElse { LocalContentColor.current }, animate = false)
+        } else {
+            Text(text, style = style, color = color)
+        }
         if (cell != null && cell.partial) {
             Icon(
                 AppIcons.Warning,
@@ -149,7 +161,7 @@ fun CellAmount(
                 tint = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .padding(start = FinoraSpacing.xs)
-                    .size(16.dp),
+                    .size(IconSize.Small),
             )
         }
     }
@@ -191,7 +203,7 @@ fun PeriodSelector(
 
     val interaction = remember { MutableInteractionSource() }
     Surface(
-        modifier = modifier.heightIn(min = 44.dp),
+        modifier = modifier.heightIn(min = FinoraSize.touch),
         shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
     ) {
@@ -202,7 +214,7 @@ fun PeriodSelector(
             Row(
                 Modifier
                     .weight(1f, fill = arrows)
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = FinoraSize.touch)
                     .pressScale(interaction)
                     .clickable(
                         interactionSource = interaction,

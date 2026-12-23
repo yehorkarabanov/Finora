@@ -5,10 +5,6 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +12,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,7 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
@@ -64,6 +61,8 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -73,12 +72,15 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -105,27 +107,6 @@ fun AccountType.labelRes(): Int = when (this) {
     AccountType.SAVINGS -> R.string.account_type_savings
     AccountType.INVESTMENT -> R.string.account_type_investment
     AccountType.OTHER -> R.string.account_type_other
-}
-
-/** Balance text, negative in the error color. Overflow is an error text, never a number. */
-@Composable
-fun BalanceText(balance: Balance, modifier: Modifier = Modifier, large: Boolean = false) {
-    val style = if (large) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium
-    when (balance) {
-        Balance.Overflow -> Text(
-            stringResource(R.string.accounts_balance_overflow),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.error,
-            modifier = modifier,
-        )
-        is Balance.Value -> Text(
-            balance.money.format(),
-            style = style.copy(fontFeatureSettings = "tnum"),
-            fontWeight = FontWeight.SemiBold,
-            color = if (balance.money.amountMinor < 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-            modifier = modifier,
-        )
-    }
 }
 
 @Composable
@@ -266,7 +247,7 @@ fun AccountsContent(
                                     AppIcons.Account,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp),
+                                    modifier = Modifier.size(IconSize.Medium),
                                 )
                                 Text(
                                     stringResource(R.string.account_list_no_active_hint),
@@ -295,33 +276,32 @@ fun AccountsContent(
 
 /** "TOTAL · USD", the total, the account count and the split bar. No card behind it. */
 @Composable
-private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCardState) {
+internal fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCardState) {
     val scheme = MaterialTheme.colorScheme
     val total = valuation.total
     val currencyCode = total?.currency?.code ?: state.displayCurrency?.code.orEmpty()
     Column(Modifier
         .fillMaxWidth()
         .padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.accounts_total, currencyCode).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                )
-                val style = MaterialTheme.typography.displaySmall.copy(fontSize = 32.sp, lineHeight = 40.sp)
+        // The count moves under the total when both do not fit one line.
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.Bottom,
+        ) {
+            Column {
+                Overline(stringResource(R.string.accounts_total, currencyCode))
+                val style = MaterialTheme.typography.headlineLarge
                 if (total != null) {
                     val number = (if (valuation.estimated) "≈ " else "") +
                         BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
-                    Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.Bottom) {
-                        AmountText(number, style, scheme.onSurface)
-                        Text(
-                            " ${total.currency.symbol}",
-                            style = style.copy(fontSize = style.fontSize * 0.6f),
-                            color = scheme.onSurface,
-                            modifier = Modifier.padding(bottom = FinoraSpacing.xs),
-                        )
-                    }
+                    AmountText(
+                        number,
+                        style,
+                        scheme.onSurface,
+                        Modifier.padding(top = FinoraSpacing.xs).shrinkToFit(),
+                        symbol = total.currency.symbol,
+                    )
                 } else {
                     Text(
                         stringResource(R.string.valuation_unavailable),
@@ -350,21 +330,33 @@ private fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCard
     }
 }
 
-/** Same minimum height for active and archived rows: the 48dp Restore box plus 2 x 8dp padding = 64dp. */
-private val AccountRowMinHeight = 64.dp
+/** Fixed slot of a row's sparkline. */
+private val SparklineWidth = 52.dp
+
+/** Height of a row's sparkline: as tall as the balance beside it. */
+private val SparklineHeight = 22.dp
+
+/** From this font scale on a row drops its sparkline and wraps the account's name, or only "Mai…" would be left of it. */
+private const val LARGE_TEXT_SCALE = 1.5f
+
+/** Column of the balance and its change, so the sparklines of all rows line up. */
+private val BalanceMinWidth = 78.dp
+
+/** The same for an archived row, which has the Restore button beside its balance. */
+private val ArchivedBalanceMinWidth = 64.dp
 
 @Composable
-private fun AccountRow(
+internal fun AccountRow(
     item: AccountWithBalance,
     trend: AccountTrend?,
     onOpen: (Long) -> Unit,
-    /** Non-null for archived rows: they are greyed, have no sparkline and offer Restore. */
+    /** Non-null for archived rows: their icon is dimmed and their text is grey, they have no sparkline and offer Restore. */
     onRestore: ((Long) -> Unit)?,
 ) {
     val a = item.account
     val archived = onRestore != null
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
-    val dim = if (archived) Modifier.alpha(FinoraAlpha.MUTED) else Modifier
+    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
     val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
@@ -375,7 +367,7 @@ private fun AccountRow(
                 indication = LocalIndication.current,
                 role = Role.Button
             ) { onOpen(a.id) }
-            .heightIn(min = AccountRowMinHeight)
+            .heightIn(min = FinoraSize.row)
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
@@ -383,32 +375,31 @@ private fun AccountRow(
         RoundIcon(
             IconCatalog.get(a.icon),
             tint,
-            dim,
-            size = 36.dp,
+            if (archived) Modifier.alpha(FinoraAlpha.MUTED) else Modifier,
             container = tint.copy(alpha = FinoraAlpha.TINT),
             shape = TileIconShape,
         )
-        Column(dim.weight(1f)) {
+        Column(Modifier.weight(1f)) {
             Text(
                 a.name,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
+                color = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 "${stringResource(a.type.labelRes())} · ${a.currency.code}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
+                maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (!archived) {
+        if (!archived && !largeText) {
             val points = trend?.sparkline.orEmpty()
             // Fixed slot so rows don't jump when the series arrives. The wave's 16dp bleed holds only line caps.
-            Box(Modifier.size(width = 52.dp, height = 22.dp)) {
+            Box(Modifier.size(SparklineWidth, SparklineHeight)) {
                 if (points.size >= 2) {
                     WaveChart(
                         values = points,
@@ -420,16 +411,15 @@ private fun AccountRow(
                 }
             }
         }
-        val balanceStyle = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum")
         if (onRestore != null) {
             // Beside the balance, so an archived row is no taller than an active one.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                AccountBalanceAmount(item.balance, balanceStyle, dim.widthIn(min = 64.dp))
+                AccountBalanceAmount(item.balance, AmountSmallStyle, Modifier.widthIn(min = ArchivedBalanceMinWidth), muted = true)
                 SoftButton(stringResource(R.string.accounts_restore), onClick = { onRestore(a.id) })
             }
         } else {
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = 78.dp)) {
-                AccountBalanceAmount(item.balance, balanceStyle)
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = BalanceMinWidth)) {
+                AccountBalanceAmount(item.balance, AmountSmallStyle)
                 AccountChangeText(trend?.monthChange, a.currency)
             }
         }
@@ -444,7 +434,7 @@ private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = AccountRowMinHeight)
+            .heightIn(min = FinoraSize.row)
             .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
@@ -452,7 +442,6 @@ private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier
         RoundIcon(
             IconCatalog.get(a.icon),
             tint,
-            size = 36.dp,
             container = tint.copy(alpha = FinoraAlpha.TINT),
             shape = TileIconShape,
         )
@@ -513,7 +502,6 @@ private fun ArchivedSection(
             RoundIcon(
                 AppIcons.Archive,
                 scheme.onSurfaceVariant,
-                size = 36.dp,
                 container = scheme.surfaceContainer,
                 shape = TileIconShape,
             )

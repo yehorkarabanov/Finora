@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -56,8 +55,8 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
@@ -274,7 +273,7 @@ internal fun StatsTrendCard(
                     }
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm)
-                    .height(150.dp)
+                    .height(WaveChartHeight)
                     .graphicsLayer { alpha = unitAlpha.value },
             ) {
                 val t = data
@@ -361,7 +360,6 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(end = FinoraSpacing.sm),
         )
@@ -376,13 +374,13 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
                         append(line)
                     } else {
                         append(line.substring(0, at))
-                        withStyle(SpanStyle(color = scheme.onSurface, fontFamily = SpaceGrotesk, fontWeight = FontWeight.Bold)) {
+                        withStyle(SpanStyle(color = scheme.onSurface)) {
                             append(amount)
                         }
                         append(line.substring(at + amount.length))
                     }
                 },
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.labelMedium,
                 color = scheme.onSurfaceVariant,
                 maxLines = 1,
             )
@@ -421,15 +419,27 @@ private fun TrendLegend(current: String, previous: String, modifier: Modifier = 
     }
 }
 
+/** Length of the line sample in the legend. */
+private val LegendLineWidth = 14.dp
+
+/** Room for the line sample's stroke. */
+private val LegendLineHeight = 4.dp
+
+/** Dash of the "previous" sample; two and a half dashes fit its length. */
+private val LegendDash = 3.dp
+
+/** Gap between the dashes. */
+private val LegendGap = 2.dp
+
 @Composable
 private fun LegendSwatch(color: Color, dashed: Boolean) {
-    Canvas(Modifier.size(width = 14.dp, height = 4.dp)) {
+    Canvas(Modifier.size(LegendLineWidth, LegendLineHeight)) {
         drawLine(
             color,
             Offset(0f, size.height / 2),
             Offset(size.width, size.height / 2),
-            strokeWidth = 2.dp.toPx(),
-            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 2.dp.toPx())) else null,
+            strokeWidth = FinoraSize.ring.toPx(),
+            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(LegendDash.toPx(), LegendGap.toPx())) else null,
         )
     }
 }

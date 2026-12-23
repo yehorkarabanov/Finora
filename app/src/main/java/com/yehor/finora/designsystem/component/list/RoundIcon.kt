@@ -12,9 +12,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 
 /** Rounded-square shape for account tiles. */
 val TileIconShape = FinoraShape.md
@@ -28,7 +28,7 @@ fun RoundIcon(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
-    size: Dp = 38.dp,
+    size: Dp = FinoraSize.badge,
     container: Color = tint.copy(alpha = FinoraAlpha.TINT),
     shape: Shape = CircleShape,
 ) {

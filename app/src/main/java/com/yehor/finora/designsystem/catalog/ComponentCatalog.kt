@@ -35,9 +35,12 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FinoraTextField
+import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
@@ -61,7 +64,11 @@ import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.AmountHeroStyle
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
 import java.time.LocalDate
@@ -146,10 +153,15 @@ private fun TypeScale(modifier: Modifier = Modifier) {
         "bodyMedium" to type.bodyMedium,
         "labelLarge" to type.labelLarge,
         "labelSmall" to type.labelSmall,
+        "AmountHeroStyle" to AmountHeroStyle,
+        "AmountStyle" to AmountStyle,
+        "AmountSmallStyle" to AmountSmallStyle,
+        "WordmarkStyle" to WordmarkStyle,
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Type scale", style = type.titleMedium, color = onSurface)
         styles.forEach { (name, style) -> Text("$name 1 234,56", style = style, color = onSurface) }
+        Overline("Overline 1 234,56")
     }
 }
 
@@ -268,6 +280,9 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
             RemovableChip("Steam", onRemove = {}, removeLabel = "Remove", color = Color(0xFFC4A0FF))
         }
         SearchField(query, { query = it }, "Search")
+        FinoraTextField(query, { query = it }, "Name")
+        FinoraTextField(query, { query = it }, "Name", error = "Too long")
+        InlineTextField(query, { query = it }, "Hint")
         PrimaryButton("Save", onClick = {})
         PrimaryButton("Disabled", onClick = {}, enabled = false)
         PrimaryButton("Replace data", onClick = {}, destructive = true)
@@ -375,7 +390,6 @@ private fun ListSection(modifier: Modifier = Modifier) {
                 "Period",
                 "31 Jul 2023 – 21 Nov 2026",
                 Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                iconSize = 36.dp,
             )
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             DetailRow(
@@ -383,7 +397,6 @@ private fun ListSection(modifier: Modifier = Modifier) {
                 "Currencies",
                 "EUR, GBP, PLN, UAH, USD, CHF, CZK, JPY: a long value wraps instead of being cut",
                 Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                iconSize = 36.dp,
             )
         }
     }
@@ -392,10 +405,10 @@ private fun ListSection(modifier: Modifier = Modifier) {
 @Composable
 private fun NavigationSection(modifier: Modifier = Modifier) {
     val items = listOf(
-        NavBarItem("Home", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
-        NavBarItem("List", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
-        NavBarItem("Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
-        NavBarItem("Stats", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
+        NavBarItem("Home", "Dashboard", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
+        NavBarItem("History", "Transactions", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
+        NavBarItem("Accounts", "Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
+        NavBarItem("Stats", "Statistics", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
     )
     val dial = listOf(
         SpeedDialItem("Transfer", AppIcons.Transfer, {}),

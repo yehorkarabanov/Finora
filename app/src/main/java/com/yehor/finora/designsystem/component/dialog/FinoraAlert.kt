@@ -15,11 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
@@ -66,16 +63,7 @@ internal fun FinoraAlertContent(
 ) {
     val scheme = MaterialTheme.colorScheme
     Column(modifier) {
-        if (icon != null) {
-            RoundIcon(icon, if (destructive) scheme.error else scheme.primary)
-            Spacer(Modifier.height(FinoraSpacing.lg))
-        }
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = scheme.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
+        DialogHeader(title, icon, destructive)
         if (text != null || body != null) {
             Spacer(Modifier.height(FinoraSpacing.md))
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {

@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 private const val AMOUNT_SHRINK = 0.85f
+/** How far the amount block rises while the shelf covers the keypad. */
 private val AmountLift = 24.dp
 
 /**

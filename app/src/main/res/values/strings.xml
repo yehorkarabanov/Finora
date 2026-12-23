@@ -5,6 +5,10 @@
     <string name="nav_transactions">Transactions</string>
     <string name="nav_accounts">Accounts</string>
     <string name="nav_statistics">Statistics</string>
+    <string name="nav_short_dashboard">Home</string>
+    <string name="nav_short_transactions">History</string>
+    <string name="nav_short_accounts">Accounts</string>
+    <string name="nav_short_statistics">Stats</string>
     <string name="nav_more">More</string>
     <string name="nav_quick_add_expense">Add expense</string>
     <string name="nav_quick_search">Search transactions</string>
@@ -382,6 +386,7 @@
     <string name="tag_no_results">No tags match “%1$s”</string>
     <string name="tag_sort_most_used">Most used</string>
     <string name="tag_sort_name">A–Z</string>
+    <string name="tag_sort_change">Change sort order</string>
     <string name="tag_form_create">Create tag</string>
     <string name="tag_form_preview_placeholder">Tag name</string>
     <string name="action_show_transactions">Show transactions</string>
@@ -636,7 +641,6 @@
         <item quantity="one">%d schedule needs attention</item>
         <item quantity="other">%d schedules need attention</item>
     </plurals>
-    <string name="recurring_detail_more">More options</string>
     <string name="recurring_label_account">Account</string>
     <string name="recurring_label_category">Category</string>
     <string name="recurring_label_repeats">Repeats</string>

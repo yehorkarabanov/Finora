@@ -2,17 +2,13 @@ package com.yehor.finora.ui.analytics
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -26,6 +22,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,7 +53,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -64,7 +60,10 @@ import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
+import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -72,9 +71,8 @@ import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
@@ -205,44 +203,19 @@ internal fun StatsSectionTitle(
     onLink: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(modifier
-        .fillMaxWidth()
-        .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            fontFamily = SpaceGrotesk,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
+    TitleRow(
+        title = {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = it.semantics { heading() },
+            )
+        },
+        modifier = modifier.padding(top = FinoraSpacing.sm),
+    ) {
         if (link != null && onLink != null) {
-            val interaction = remember { MutableInteractionSource() }
-            Box(
-                Modifier
-                    .heightIn(min = 48.dp)
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onLink
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    link,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .pressScale(interaction)
-                        .clip(PillShape)
-                        .indication(interaction, LocalIndication.current)
-                        .padding(horizontal = FinoraSpacing.xs),
-                )
-            }
+            TextAction(link, onLink, Modifier.offset(x = TextActionInnerPadding))
         }
         trailing?.invoke()
     }
@@ -253,8 +226,8 @@ internal fun percentLabel(share: Share): String =
     if (share.permille in 1..4) "<1%" else "${(share.permille + 5) / 10}%"
 
 /**
- * One row of a statistics list: icon, name and details, the amount and its share as a badge in
- * [tint]. [dimTitle] greys the name (a "Directly in" row); [muted] fades the whole row.
+ * One row of a statistics list: a [ListRow] with the amount and its share as a badge in [tint].
+ * [dimTitle] greys the name (a "Directly in" row); [muted] also fades the icon and greys the amount.
  */
 @Composable
 internal fun StatRow(
@@ -270,54 +243,21 @@ internal fun StatRow(
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .alpha(if (muted) FinoraAlpha.MUTED else 1f)
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .pressScale(interaction, PressScale.ROW)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            onClick = onClick
-                        )
-                } else {
-                    Modifier
-                },
-            )
-            .heightIn(min = 56.dp)
-            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        icon()
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = if (dimTitle) scheme.onSurfaceVariant else scheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!subtitle.isNullOrEmpty()) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    ListRow(
+        icon = { Box(if (muted) Modifier.alpha(FinoraAlpha.MUTED) else Modifier) { icon() } },
+        title = title,
+        subtitle = subtitle?.ifEmpty { null },
+        trailing = {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                CellAmount(cell, color = if (muted) scheme.onSurfaceVariant else scheme.onSurface)
+                if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
             }
-        }
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-            CellAmount(cell, color = scheme.onSurface)
-            if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
-        }
-    }
+        },
+        modifier = modifier,
+        onClick = onClick,
+        titleWeight = FontWeight.SemiBold,
+        titleColor = if (dimTitle || muted) scheme.onSurfaceVariant else Color.Unspecified,
+    )
 }
 
 // ---- Categories ----
@@ -499,12 +439,11 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        RoundIcon(IconCatalog.get(category.icon), tint, size = 44.dp)
+        RoundIcon(IconCatalog.get(category.icon), tint, size = FinoraSize.badgeLg)
         Column(Modifier.weight(1f)) {
             Text(
                 category.name,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = scheme.onSurface,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -520,7 +459,7 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
         }
         CellAmount(
             report.levelTotal,
-            style = MaterialTheme.typography.titleLarge.copy(fontFamily = SpaceGrotesk),
+            style = MaterialTheme.typography.titleLarge,
             color = scheme.onSurface,
         )
     }
@@ -610,7 +549,7 @@ private fun EmptyChildrenFold(
                 role = Role.Button
             ) { expanded = !expanded }
             .semantics { stateDescription = state }
-            .heightIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
             .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {

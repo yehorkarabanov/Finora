@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -61,6 +62,7 @@ import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -68,9 +70,9 @@ import com.yehor.finora.designsystem.theme.hairline
 
 /** A round colored badge with an icon, used for accounts and categories. */
 @Composable
-fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Int = 40) {
+fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Dp = FinoraSize.badge) {
     val tint = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
-    RoundIcon(IconCatalog.get(icon), tint, modifier, size.dp, container = tint.copy(alpha = FinoraAlpha.TINT))
+    RoundIcon(IconCatalog.get(icon), tint, modifier, size, container = tint.copy(alpha = FinoraAlpha.TINT))
 }
 
 @StringRes
@@ -143,12 +145,12 @@ internal fun IconPickerRow(
                 onClickLabel = clickLabel,
                 onClick = onClick
             )
-            .heightIn(min = 48.dp)
+            .heightIn(min = FinoraSize.touch)
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        IconBadge(selected, color, fallbackColor, size = 40)
+        IconBadge(selected, color, fallbackColor)
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.picker_icon),
@@ -160,6 +162,9 @@ internal fun IconPickerRow(
         Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
+
+/** Column width of the icon grid: a touch target and some air. */
+private val IconCell = 56.dp
 
 /** Search field plus a grouped grid of 48dp circles. Selecting an icon calls [onSelect]. */
 @Composable
@@ -207,7 +212,7 @@ internal fun IconPickerSheetContent(
             )
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(56.dp),
+            columns = GridCells.Adaptive(IconCell),
             modifier = Modifier.weight(1f, fill = false),
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
@@ -238,9 +243,9 @@ private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Co
         Surface(
             shape = CircleShape,
             color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = if (isSelected) BorderStroke(2.dp, tint) else hairline(MaterialTheme.finance.isDark),
+            border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(MaterialTheme.finance.isDark),
             modifier = Modifier
-                .size(48.dp)
+                .size(FinoraSize.touch)
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .semantics { contentDescription = description; this.selected = isSelected }
@@ -276,7 +281,7 @@ fun ColorPicker(
             Box(
                 // 48dp hit area around the 40dp swatch.
                 Modifier
-                    .size(48.dp)
+                    .size(FinoraSize.touch)
                     .clip(CircleShape)
                     .semantics { contentDescription = description; this.selected = isSelected }
                     .clickable(role = Role.RadioButton) { onSelect(argb) }
@@ -285,7 +290,7 @@ fun ColorPicker(
                     .background(Color(argb))
                     .then(
                         if (isSelected) Modifier.border(
-                            2.dp,
+                            FinoraSize.ring,
                             MaterialTheme.colorScheme.onSurface,
                             CircleShape
                         ) else Modifier

@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -47,6 +44,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -68,12 +66,15 @@ import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -293,7 +294,6 @@ private fun CategoryListRow(
     onDelete: () -> Unit,
 ) {
     val c = row.category
-    var menu by rememberSaveable { mutableStateOf(false) }
     ListRow(
         icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(row.level)) },
         title = c.name,
@@ -305,33 +305,18 @@ private fun CategoryListRow(
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (row.hasChildren) ExpandChevron(row.expanded, onToggle)
-                Box {
-                    RoundIconButton(AppIcons.More, stringResource(R.string.action_more_options), { menu = true })
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                MoreMenuButton(
+                    buildList {
                         if (CategoryFormLogic.canAddSubcategory(row.level)) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.category_add_subcategory)) },
-                                leadingIcon = { Icon(AppIcons.Add, contentDescription = null) },
-                                onClick = { menu = false; onAddChild() },
-                            )
+                            add(MenuAction(stringResource(R.string.category_add_subcategory), AppIcons.Add, onAddChild))
                         }
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_edit)) },
-                            leadingIcon = { Icon(AppIcons.Edit, contentDescription = null) },
-                            onClick = { menu = false; onEdit() },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_delete)) },
-                            leadingIcon = { Icon(AppIcons.Delete, contentDescription = null) },
-                            onClick = { menu = false; onDelete() },
-                        )
-                    }
-                }
+                        add(MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, onEdit))
+                        add(MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true))
+                    },
+                )
             }
         },
-        modifier = Modifier
-            .padding(start = (row.level * LEVEL_INDENT).dp)
-            .heightIn(min = 64.dp),
+        modifier = Modifier.padding(start = LevelIndent * row.level),
         onClick = onEdit,
     )
 }
@@ -397,8 +382,8 @@ private fun CategoryReorderRow(
     val c = node.category
     Row(
         modifier
-            .padding(start = (level * LEVEL_INDENT).dp)
-            .heightIn(min = 64.dp)
+            .padding(start = LevelIndent * level)
+            .heightIn(min = FinoraSize.row)
             .fillMaxWidth()
             .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
@@ -438,13 +423,14 @@ private fun ExpandChevron(expanded: Boolean, onToggle: () -> Unit, modifier: Mod
     )
 }
 
-private fun badgeSize(level: Int): Int = when (level) {
-    0 -> 44
-    1 -> 36
-    else -> 32
+private fun badgeSize(level: Int): Dp = when (level) {
+    0 -> FinoraSize.badgeLg
+    1 -> FinoraSize.badge
+    else -> FinoraSize.badgeSm
 }
 
-private const val LEVEL_INDENT = 20
+/** How far each category level is shifted to the right. */
+private val LevelIndent = 20.dp
 
 // ---- Delete confirmation ----
 
@@ -489,7 +475,7 @@ internal fun DeleteDialogBody(
     val selected = DeleteDialogLogic.selectedOption(state)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = 44)
+            IconBadge(state.icon, state.color, ColorPalette.defaultFor(state.type), size = FinoraSize.badgeLg)
             Text(state.categoryName, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
@@ -574,6 +560,9 @@ internal fun DeleteDialogBody(
     }
 }
 
+/** Moves the icon down to the middle of the first text line. */
+private val ImpactIconDrop = 2.dp
+
 @Composable
 private fun ImpactLine(icon: ImageVector, text: String) {
     Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
@@ -582,7 +571,7 @@ private fun ImpactLine(icon: ImageVector, text: String) {
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .offset(y = 2.dp)
+                .offset(y = ImpactIconDrop)
                 .size(IconSize.Small),
         )
         Text(text, style = MaterialTheme.typography.bodyMedium)

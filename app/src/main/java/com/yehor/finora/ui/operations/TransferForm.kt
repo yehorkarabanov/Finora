@@ -2,8 +2,6 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
@@ -191,28 +189,27 @@ internal fun TransferAmount(
     val showReceiveRow = TransferFormLogic.showReceivedRow(source?.currency, dest?.currency, state.receivedLinked)
     val theyReceive = stringResource(R.string.editor_they_receive)
 
-    EditorAmount(
+    AmountBlock(
         sign = if (editingSent) FORM_MINUS else "+",
         amountText = activeText,
         currencySymbol = activeCurrency.symbol,
         symbols = symbols,
-        isError = activeError != null,
-        label = if (editingSent) null else theyReceive,
+        error = activeError,
         maxFontSize = layout.amountMaxFontSize,
         caret = caret,
         calculator = calculator,
-    )
-    if (activeError != null) {
-        Text(activeError, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-    }
-    AccountPillRow(!layout.showQuickAmounts, calculator, activeText, onActiveChange) { modifier ->
-        AccountSelectorPill(
-            account = if (editingSent) source else dest,
-            balance = (if (editingSent) source else dest)?.let { state.balances[it.id] },
-            symbols = symbols,
-            onClick = { onAccountClick(if (editingSent) AccountSide.SOURCE else AccountSide.DEST) },
-            modifier = modifier,
-        )
+        caption = if (editingSent) null else theyReceive,
+        spacing = layout.amountSpacing,
+    ) {
+        AccountPillRow(!layout.showQuickAmounts, calculator, activeText, onActiveChange) { modifier ->
+            AccountSelectorPill(
+                account = if (editingSent) source else dest,
+                balance = (if (editingSent) source else dest)?.let { state.balances[it.id] },
+                symbols = symbols,
+                onClick = { onAccountClick(if (editingSent) AccountSide.SOURCE else AccountSide.DEST) },
+                modifier = modifier,
+            )
+        }
     }
     // Switches the keypad between the two amounts (also the way back after choosing "Different amount").
     if (showReceiveRow || !editingSent) {

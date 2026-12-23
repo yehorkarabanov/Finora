@@ -56,8 +56,10 @@ import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -83,7 +85,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
-import com.yehor.finora.ui.accounts.BalanceText
+import com.yehor.finora.ui.accounts.AccountBalanceAmount
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -246,7 +248,7 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
         // instead of being squeezed off screen.
         FlowRow(
             Modifier
-                .heightIn(min = 48.dp)
+                .heightIn(min = FinoraSize.touch)
                 .pressScale(press)
                 .clickable(
                     interactionSource = press,
@@ -260,16 +262,15 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (figures == null) {
-                BalanceText(loaded.detail.balance, large = true)
+                AccountBalanceAmount(loaded.detail.balance, MaterialTheme.typography.headlineLarge)
             } else {
                 val end = figures.balanceAtEnd
                 val endText = end.format()
                 // An amount wider than the whole row steps down a size rather than being clipped.
                 var shrink by remember(endText) { mutableStateOf(false) }
-                val heroStyle = HeroStyle
                 AmountText(
                     endText,
-                    style = if (shrink) heroStyle.copy(fontSize = heroStyle.fontSize * 0.75f, lineHeight = heroStyle.lineHeight * 0.75f) else heroStyle,
+                    style = if (shrink) MaterialTheme.typography.headlineLarge else AmountHeroStyle,
                     color = if (end.amountMinor < 0) finance.negative else scheme.onSurface,
                     onTextLayout = { if (it.hasVisualOverflow) shrink = true },
                 )
@@ -327,10 +328,10 @@ private fun AccountFlowItem(
     }
     val icon: @Composable () -> Unit = {
         when (row.flow) {
-            AccountFlow.START -> RoundIcon(AppIcons.Time, scheme.onSurfaceVariant, size = 36.dp, container = neutral)
-            AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, size = 36.dp, container = neutral)
-            AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income, size = 36.dp)
-            AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense, size = 36.dp)
+            AccountFlow.START -> RoundIcon(AppIcons.Time, scheme.onSurfaceVariant, container = neutral)
+            AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, container = neutral)
+            AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income)
+            AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense)
             AccountFlow.TRANSFERS_IN -> TransferIcon(finance.income)
             AccountFlow.TRANSFERS_OUT -> TransferIcon(finance.expense)
         }
@@ -397,7 +398,7 @@ private fun AccountFlowItem(
 /** A transfer flow: the transfer glyph in the flow's colour, lighter than the income / expense icon. */
 @Composable
 private fun TransferIcon(tint: Color) {
-    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), size = 36.dp, container = tint.copy(alpha = FinoraAlpha.SOFT))
+    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), container = tint.copy(alpha = FinoraAlpha.SOFT))
 }
 
 /**
@@ -454,6 +455,9 @@ private fun AccountCategorySheet(
     }
 }
 
+/** Height of the small balance wave. */
+private val BalanceWaveHeight = 72.dp
+
 /** A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". */
 @Composable
 private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
@@ -466,7 +470,7 @@ private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
         values = series.map { it.balance.amountMinor },
         modifier = Modifier
             .fillMaxWidth()
-            .height(72.dp)
+            .height(BalanceWaveHeight)
             .semantics { contentDescription = summary },
         label = { i -> "${pointLabel(series[i].bucket.fromDate, unit)}, ${series[i].balance.format()}" },
         live = false,

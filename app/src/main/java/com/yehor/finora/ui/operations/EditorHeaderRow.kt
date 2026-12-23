@@ -9,16 +9,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * The header row shared by the transaction editor and the recurring form: ✕, the kind pill over [tabs]
- * and the optional [menu] (a 48dp spacer keeps the pill centred when there is none). A [locked] kind
+ * and the optional [menu] (a spacer of its size keeps the pill centred when there is none). A [locked] kind
  * ignores taps on the other segments.
  */
 @Composable
@@ -39,6 +39,6 @@ internal fun EditorHeaderRow(
             enabled = !locked,
             modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm),
         )
-        if (menu != null) menu() else Spacer(Modifier.size(48.dp))
+        if (menu != null) menu() else Spacer(Modifier.size(FinoraSize.touch))
     }
 }

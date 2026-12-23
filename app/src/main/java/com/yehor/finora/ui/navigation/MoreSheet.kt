@@ -1,26 +1,20 @@
 package com.yehor.finora.ui.navigation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -49,13 +43,12 @@ fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
 @Composable
 private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+    EqualColumns(FinoraSpacing.md) {
         OrganizeEntries.forEach { entry ->
             ActionTile(
                 icon = entry.icon,
                 label = stringResource(entry.title),
                 onClick = { onNavigate(entry.route) },
-                modifier = Modifier.weight(1f),
             )
         }
     }
@@ -63,13 +56,10 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_app))
     GroupedCard(Modifier.fillMaxWidth()) {
         AppEntries.forEach { entry ->
-            ListRow(
-                icon = { RoundIcon(entry.icon, MaterialTheme.colorScheme.primary) },
+            NavigationRow(
+                icon = entry.icon,
                 title = stringResource(entry.title),
                 subtitle = stringResource(entry.subtitle),
-                trailing = {
-                    Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                },
                 onClick = { onNavigate(entry.route) },
             )
         }

@@ -1,14 +1,16 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.foundation.layout.Spacer
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -27,10 +29,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
@@ -181,7 +180,7 @@ fun CategoryFilterSheet(
                 }
                 // Uncategorized is not tied to a type and always comes last.
                 if (query.isBlank()) {
-                    item(key = "gap") { Box(Modifier.height(10.dp)) }
+                    item(key = "gap") { Spacer(Modifier.height(FinoraSpacing.sm)) }
                     item(key = "uncategorized") {
                         UncategorizedRow(
                             checked = filter.includeUncategorized,
@@ -259,7 +258,6 @@ private fun UncategorizedRow(checked: Boolean, onToggle: () -> Unit) {
                 RoundIcon(
                     AppIcons.Help,
                     MaterialTheme.colorScheme.onSurfaceVariant,
-                    size = 36.dp,
                     container = MaterialTheme.colorScheme.surfaceContainer,
                 )
             },
@@ -291,10 +289,10 @@ private fun CategoryTreeRow(
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             if (row.depth > 0) {
-                Box(Modifier.width(16.dp * row.depth).fillMaxHeight()) {
+                Box(Modifier.width(FinoraSpacing.lg * row.depth).fillMaxHeight()) {
                     Box(
                         Modifier
-                            .width(1.dp)
+                            .width(FinoraSize.hairline)
                             .fillMaxHeight()
                             .background(hairline(MaterialTheme.finance.isDark).brush),
                     )
@@ -311,7 +309,6 @@ private fun CategoryTreeRow(
                         icon = category.icon,
                         color = category.color,
                         fallbackColor = ColorPalette.defaultFor(category.type),
-                        size = 36,
                     )
                 },
                 subtitle = when {
@@ -322,12 +319,15 @@ private fun CategoryTreeRow(
                 locked = coveredBy != null,
                 disabledReason = coveredBy?.let { stringResource(R.string.filter_category_covered, it) },
             )
-            // Under the name, aligned with it (row padding + 24dp checkbox + gap + badge), so long names keep the width.
+            // Under the name, aligned with it (row padding + checkbox + gap + badge), so long names keep the width.
             if (hasChildren && selected && parentName == null) {
-                ScopePill(
-                    directOnly = directOnly,
+                // One tap flips how a selected parent matches.
+                FilterPill(
+                    label = stringResource(if (directOnly) R.string.filter_category_stage_direct else R.string.filter_category_stage_recursive),
+                    active = directOnly,
                     onClick = onToggleDirectOnly,
-                    modifier = Modifier.padding(start = ListRowIconInset + 24.dp + FinoraSpacing.md, bottom = FinoraSpacing.md),
+                    trailingIcon = AppIcons.Expand,
+                    modifier = Modifier.padding(start = ListRowIconInset + IconSize.Default + FinoraSpacing.md, bottom = FinoraSpacing.md),
                 )
             }
             }
@@ -339,28 +339,8 @@ private fun CategoryTreeRow(
                     modifier = Modifier.padding(end = FinoraSpacing.sm),
                 )
             } else {
-                Box(Modifier.width(12.dp))
+                Spacer(Modifier.width(FinoraSpacing.md))
             }
-        }
-    }
-}
-
-/** "With subcategories ▾" / "Direct only ▾": one tap flips how a selected parent matches. */
-@Composable
-private fun ScopePill(directOnly: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(
-        onClick = onClick,
-        shape = PillShape,
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        modifier = modifier.height(28.dp),
-    ) {
-        Row(Modifier.padding(start = FinoraSpacing.md, end = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(if (directOnly) R.string.filter_category_stage_direct else R.string.filter_category_stage_recursive),
-                style = MaterialTheme.typography.labelMedium,
-            )
-            Icon(AppIcons.Expand, contentDescription = null, modifier = Modifier.size(IconSize.Small))
         }
     }
 }
