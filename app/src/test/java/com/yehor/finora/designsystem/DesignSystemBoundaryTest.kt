@@ -125,11 +125,11 @@ class DesignSystemBoundaryTest {
         assertFalse("TransactionRow.kt" in declaringFiles("TagChip"))
 
     @Test
-    fun `ui imports no material icons`() =
+    fun `ui takes icons only from AppIcons and IconCatalog`() =
         assertEquals(
             emptyList<String>(),
             uiFiles().filter { f ->
-                f.readLines().any { it.trim().startsWith("import androidx.compose.material.icons") }
+                Regex("""\bMaterialSymbols?\b|androidx\.compose\.material\.icons""").containsMatchIn(f.readText())
             }.map { it.name })
 
     @Test
