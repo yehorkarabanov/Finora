@@ -114,6 +114,9 @@ fun TransactionRow(
         else -> accountName
     }
 
+    // What is mine must not be cut to "My…" beside a large amount.
+    val subtitleBelow = isLargeText() && (split is SplitView.Shares || (split != null && !showShares))
+
     val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
@@ -162,7 +165,7 @@ fun TransactionRow(
                         )
                     }
                 }
-                if (subtitle.isNotBlank()) {
+                if (subtitle.isNotBlank() && !subtitleBelow) {
                     Text(
                         subtitle,
                         style = MaterialTheme.typography.bodySmall,
@@ -208,6 +211,14 @@ fun TransactionRow(
                 }
                 Text(time, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (subtitleBelow) {
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = FinoraSize.badge + FinoraSpacing.md),
+            )
         }
         if (showShares) {
             when (split) {

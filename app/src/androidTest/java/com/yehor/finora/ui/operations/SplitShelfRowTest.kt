@@ -147,6 +147,7 @@ class SplitShelfRowTest {
         val layout = mutableListOf<TextLayoutResult>().also {
             node(summary).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(it)
         }.single()
-        assertFalse(layout.hasVisualOverflow)
+        assertFalse((0 until layout.lineCount).any { layout.isLineEllipsized(it) })
+        assertEquals(summary.length, layout.getLineEnd(layout.lineCount - 1))
     }
 }

@@ -132,6 +132,12 @@ class SplitRowTest {
         }
     }
 
+    @Test
+    fun myShareIsWholeInTheShortFormWithLargeText() {
+        show(bill("Denys", "Anna"), lines = false, fontScale = 2f)
+        assertFalse(layoutOf("My share 60 · Denys, Anna").let { it.isLineEllipsized(it.lineCount - 1) })
+    }
+
     private fun summary(others: Long, debts: Long, vararg chosen: Long) = rule.setContent {
         PreviewTheme(dark = false) {
             SummaryCard(
