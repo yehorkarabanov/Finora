@@ -20,6 +20,7 @@ data class TransactionFields(
     val tagIds: Set<Long>,
     val pendingTagNames: List<String>,
     val split: SplitDraft?,
+    val eventId: Long?,
 )
 
 /** What a save of a transfer writes. */
@@ -46,6 +47,7 @@ internal fun TransactionEditUiState.savedFields() = TransactionFields(
     tagIds = selectedTagIds,
     pendingTagNames = pendingTagNames,
     split = split,
+    eventId = eventId,
 )
 
 internal fun TransferEditUiState.savedFields() = TransferFields(
@@ -124,7 +126,7 @@ internal fun TransferEditUiState.prefilled(
 internal fun rebaseOnSwitch(leavingHasChanges: Boolean, targetHasChanges: Boolean): Boolean =
     !leavingHasChanges && !targetHasChanges
 
-/** Keeps kind, account and date (batch entry usually shares them), clears the rest; the result is the new baseline. */
+/** Keeps kind, account, date and event (batch entry usually shares them), clears the rest; the result is the new baseline. */
 internal fun TransactionEditUiState.nextEntry(now: LocalTime): TransactionEditUiState = copy(
     amountText = "",
     selectedCategoryId = null,

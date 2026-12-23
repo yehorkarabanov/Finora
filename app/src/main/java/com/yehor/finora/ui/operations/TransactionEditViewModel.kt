@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.RateRepository
@@ -20,6 +21,7 @@ import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.rate.RateTable
@@ -117,6 +119,11 @@ data class TransactionEditUiState(
     /** Who a share can go to; the paying account is not among them. */
     val splitPeople: List<PickableAccount> = emptyList(),
     val rates: RateTable = RateTable.EMPTY,
+    /** The event this expense is my purchase of. */
+    val eventId: Long? = null,
+    /** The event whose split wrote this expense: my share of what someone else paid for. It can't be moved. */
+    val writtenByEventId: Long? = null,
+    val events: List<Event> = emptyList(),
     /** The saved fields once the form was ready; null until then. */
     val baseline: TransactionFields? = null,
 ) {
@@ -158,6 +165,21 @@ data class TransactionEditUiState(
             else -> resolvedSplit?.let { SplitRowState.Shared(it) } ?: SplitRowState.Empty
         }
 
+    val eventRow: EventRowState
+        get() {
+            fun named(id: Long?) = events.find { it.id == id }
+            val event = named(eventId)
+            return when {
+                kind != TransactionKind.EXPENSE -> EventRowState.Hidden
+                writtenByEventId != null -> named(writtenByEventId)?.let { EventRowState.WrittenBy(it.name) } ?: EventRowState.Hidden
+                selectedAccount?.type == AccountType.DEBT -> if (event == null) EventRowState.Hidden else EventRowState.FromDebt
+                event != null -> EventRowState.In(event.name)
+                // Someone who has no events is not asked about them.
+                events.isEmpty() -> EventRowState.Hidden
+                else -> EventRowState.None
+            }
+        }
+
     /** True when the "Split" row has a warning or an error, so the row should be seen before saving. */
     val splitNeedsLook: Boolean
         get() = (splitRow as? SplitRowState.Shared)?.split?.let { split ->
@@ -176,6 +198,15 @@ data class TransactionEditUiState(
     /** The people typed here who the form still refers to when [accountId] pays. */
     internal fun newDebtsWith(accountId: Long?, among: List<NewDebt> = newDebts): List<NewDebt> =
         among.keepOnly(accountId, *split?.people.orEmpty().map { it.accountId }.toTypedArray())
+}
+
+/** What the form's "Event" row shows. */
+sealed interface EventRowState {
+    data object Hidden : EventRowState
+    data object None : EventRowState
+    data class In(val name: String) : EventRowState
+    data class WrittenBy(val name: String) : EventRowState
+    data object FromDebt : EventRowState
 }
 
 /** What the form's "Split" row shows. */
@@ -215,6 +246,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     settingsRepository: SettingsRepository,
     pickerSource: AccountPickerSource,
     rateRepository: RateRepository,
+    private val eventRepository: EventRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransactionEditViewModel>
 
@@ -237,6 +269,7 @@ class TransactionEditViewModel @AssistedInject constructor(
             isEdit = operationId != null,
             operationId = operationId ?: 0,
             kind = initialKind,
+            eventId = args.eventId,
         ),
     )
 
@@ -245,8 +278,13 @@ class TransactionEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         combine(tagRepository.observeAllWithUsage(), tagRepository.observeUsage(), ::Pair),
-        combine(settingsRepository.displayCurrency, pickerSource.observe(), rateRepository.observeTable(), ::Triple),
-    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), (display, pickerData, rates) ->
+        combine(
+            combine(settingsRepository.displayCurrency, pickerSource.observe(), rateRepository.observeTable(), ::Triple),
+            eventRepository.observeAll(),
+            ::Pair,
+        ),
+    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), (shared, events) ->
+        val (display, pickerData, rates) = shared
         val originalId = current.originalAccountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -260,6 +298,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 .plus(newPeople)
                 .filter { it.account.id != current.selectedAccountId },
             rates = rates,
+            events = events,
             pickerData = pickerData,
             categories = categories,
             allTags = TagSuggestions.rank(
@@ -280,7 +319,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 currency = withAccounts.currency,
                 isEdit = current.isEdit,
                 hadCategoryBefore = current.hadCategoryBefore,
-            ) + withAccounts.splitErrors(),
+            ) + withAccounts.splitErrors() + setOfNotNull(TransactionDraftError.EVENT_FROM_DEBT.takeIf { withAccounts.eventRow == EventRowState.FromDebt }),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), _state.value)
 
@@ -315,6 +354,7 @@ class TransactionEditViewModel @AssistedInject constructor(
         if (source != null) {
             applySource(source)
             if (operationId != null) {
+                if (source.event == null) _state.value = _state.value.copy(writtenByEventId = eventRepository.eventOf(operationId))
                 source.recurringScheduleId?.let { scheduleId ->
                     val name = recurringRepository.observeSchedule(scheduleId).first()?.name
                     if (name != null) {
@@ -350,6 +390,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 deleteBalanceChanges = (listOf(entry) + (item.entries - entry)).map { BalanceChange(it.account, -it.money) },
                 split = item.split?.toDraft(),
                 savedSplitIds = item.split?.shares.orEmpty().map { it.account.id }.toSet(),
+                eventId = item.event?.eventId,
             )
         } else {
             // Duplicate: date and time default to now, and an archived account is not carried over.
@@ -398,6 +439,11 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     fun onRemoveSplit() = onSplitChange(null)
+
+    /** Puts the expense into an event, or out of it when [eventId] is null. */
+    fun onEventChange(eventId: Long?) {
+        _state.value = _state.value.copy(eventId = eventId)
+    }
 
     fun onCategoryChange(categoryId: Long?) {
         _state.value = _state.value.copy(selectedCategoryId = categoryId)
@@ -497,16 +543,19 @@ class TransactionEditViewModel @AssistedInject constructor(
                         accountId = resolve(draft.accountId),
                         split = draft.split?.let { split -> split.copy(shares = split.shares.map { it.copy(accountId = resolve(it.accountId)) }) },
                     )
-                    if (current.isEdit) {
+                    val id = if (current.isEdit) {
                         transactionRepository.update(
                             id = current.operationId,
                             draft = resolved,
                             moveOpeningBalanceBack = moveOpeningBalanceBack,
                             confirmCurrencyChange = confirmCurrencyChange,
                         )
+                        current.operationId
                     } else {
                         transactionRepository.create(resolved, moveOpeningBalanceBack)
                     }
+                    val event = current.eventId.takeIf { current.kind == TransactionKind.EXPENSE }
+                    if (event != current.baseline?.eventId.takeIf { current.isEdit }) eventRepository.setEvent(id, event)
                     newDebts.associate { it.id to resolve(it.id) }
                 }
                 if (createAnother) {

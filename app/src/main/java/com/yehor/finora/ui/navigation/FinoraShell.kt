@@ -33,6 +33,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.yehor.finora.R
@@ -48,6 +49,7 @@ import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.ui.navigation.entries.accountsEntries
 import com.yehor.finora.ui.navigation.entries.dashboardEntries
+import com.yehor.finora.ui.navigation.entries.eventsEntries
 import com.yehor.finora.ui.navigation.entries.moreEntries
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
 import com.yehor.finora.ui.navigation.entries.transactionsEntries
@@ -165,7 +167,9 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
         }
 
         if (showMore) {
+            val openEvents by shellViewModel.openEvents.collectAsStateWithLifecycle()
             MoreSheet(
+                openEvents = openEvents,
                 onDismiss = { showMore = false },
                 onNavigate = { target ->
                     showMore = false
@@ -188,6 +192,7 @@ private fun finoraEntries(
         accountsEntries(navigator, onTabReset)
         statisticsEntries(navigator)
         moreEntries(navigator)
+        eventsEntries(navigator)
     }
 
 /** The scrim starts just above the floating bar. */

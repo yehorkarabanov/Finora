@@ -42,10 +42,12 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.UpcomingItem
+import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.common.TransactionRow
+import com.yehor.finora.ui.events.EventGroup
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import com.yehor.finora.ui.recurring.RecurringListLogic
 import com.yehor.finora.ui.recurring.RecurringScheduleBadge
@@ -64,6 +66,8 @@ data class DashboardActions(
     val onOpenTransaction: (TransactionItem) -> Unit,
     val onOpenSchedule: (Long) -> Unit,
     val onOpenRecurring: () -> Unit,
+    val onOpenEvents: () -> Unit = {},
+    val onOpenEvent: (Long) -> Unit = {},
 )
 
 @Composable
@@ -155,6 +159,9 @@ fun DashboardContent(
                     }
                 }
                 item(key = "quick") { QuickActions(state.canTransfer, actions) }
+                if (state.openEvents.isNotEmpty()) {
+                    item(key = "events") { Box(listItemMotion(reduceMotion)) { EventsSection(state.openEvents, actions) } }
+                }
                 if (state.upcoming.hasActiveSchedules) {
                     item(key = "upcoming") { Box(listItemMotion(reduceMotion)) { UpcomingSection(state.upcoming, actions) } }
                 }
@@ -232,6 +239,24 @@ private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
             AppIcons.Recurring,
             onClick = actions.onOpenRecurring,
         )
+    }
+}
+
+// ---- Events ----
+
+/** Events shown on Home; the others are behind "See all". */
+private const val EVENTS_LIMIT = 3
+
+/** Purchases that wait to be split stay in sight until they are. */
+@Composable
+private fun EventsSection(events: List<Event>, actions: DashboardActions) {
+    Column {
+        SectionHeader(
+            stringResource(R.string.more_events),
+            actionLabel = stringResource(R.string.dashboard_see_all),
+            onAction = actions.onOpenEvents,
+        )
+        EventGroup(events.take(EVENTS_LIMIT), actions.onOpenEvent)
     }
 }
 

@@ -159,9 +159,11 @@ internal fun AccountSelectorPill(
     symbols: DecimalFormatSymbols,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shown while there is no [account]. */
+    placeholder: String = stringResource(R.string.transaction_form_account),
+    onClickLabel: String = stringResource(R.string.transaction_form_change_account),
 ) {
-    val name = account?.name ?: stringResource(R.string.transaction_form_account)
-    val changeAccount = stringResource(R.string.transaction_form_change_account)
+    val name = account?.name ?: placeholder
     val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -176,7 +178,7 @@ internal fun AccountSelectorPill(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 role = Role.Button,
-                onClickLabel = changeAccount,
+                onClickLabel = onClickLabel,
                 onClick = onClick,
             )
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),

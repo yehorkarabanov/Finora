@@ -54,6 +54,7 @@ internal fun expenseIncomeCtaLabel(state: TransactionEditUiState): String {
         TransactionDraftError.SPLIT_FROM_DEBT in state.errors -> R.string.split_from_debt
         TransactionDraftError.SPLIT_TOO_MUCH in state.errors -> R.string.split_too_much_short
         TransactionDraftError.SPLIT_AMOUNT_MISSING in state.errors -> R.string.split_enter_recorded_any
+        TransactionDraftError.EVENT_FROM_DEBT in state.errors -> R.string.event_from_debt
         else -> null
     }
     return stringResource(blocker ?: if (isIncome) R.string.editor_save_income else R.string.editor_save_expense)
@@ -167,6 +168,10 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         if (state.splitRow != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             SplitShelfRow(state.splitRow, state.splitPeople, onOpen = { pickers.split = true }, onRemove = actions.onRemoveSplit)
+        }
+        if (state.eventRow != EventRowState.Hidden) {
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            EventShelfRow(state.eventRow, onOpen = { pickers.event = true }, onRemove = { actions.onEventChange(null) })
         }
     }
     RecentCategoriesRow(

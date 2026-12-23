@@ -18,6 +18,7 @@ import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.PickerMode
+import com.yehor.finora.ui.events.EventPickerSheet
 import com.yehor.finora.ui.split.SplitSheet
 import java.time.LocalDate
 
@@ -27,6 +28,7 @@ internal class ExpenseIncomePickerState(
     private val categoryState: MutableState<Boolean>,
     private val dateTimeState: MutableState<Boolean>,
     private val splitState: MutableState<Boolean>,
+    private val eventState: MutableState<Boolean>,
 ) {
     var account: Boolean
         get() = accountState.value
@@ -40,6 +42,9 @@ internal class ExpenseIncomePickerState(
     var split: Boolean
         get() = splitState.value
         set(value) { splitState.value = value }
+    var event: Boolean
+        get() = eventState.value
+        set(value) { eventState.value = value }
 }
 
 @Composable
@@ -48,10 +53,11 @@ internal fun rememberExpenseIncomePickerState(): ExpenseIncomePickerState {
     val category = rememberSaveable { mutableStateOf(false) }
     val dateTime = rememberSaveable { mutableStateOf(false) }
     val split = rememberSaveable { mutableStateOf(false) }
-    return remember(account, category, dateTime, split) { ExpenseIncomePickerState(account, category, dateTime, split) }
+    val event = rememberSaveable { mutableStateOf(false) }
+    return remember(account, category, dateTime, split, event) { ExpenseIncomePickerState(account, category, dateTime, split, event) }
 }
 
-/** The account sheet, category sheet, split sheet and date/time flow of an Expense / Income. */
+/** The account sheet, category sheet, split sheet, event sheet and date/time flow of an Expense / Income. */
 @Composable
 internal fun ExpenseIncomePickers(
     state: TransactionEditUiState,
@@ -109,6 +115,18 @@ internal fun ExpenseIncomePickers(
                 pickers.split = false
             },
             onDismiss = { pickers.split = false },
+        )
+    }
+
+    if (pickers.event) {
+        EventPickerSheet(
+            events = state.events,
+            selectedId = state.eventId,
+            onSelect = {
+                actions.onEventChange(it)
+                pickers.event = false
+            },
+            onDismiss = { pickers.event = false },
         )
     }
 

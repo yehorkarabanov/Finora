@@ -23,6 +23,9 @@ enum class TransactionDraftError {
 
     /** There is no rate for a debt in another currency, so its amount has to be typed. */
     SPLIT_AMOUNT_MISSING,
+
+    /** What a debt paid for is not my purchase, so it can't be one of an event. */
+    EVENT_FROM_DEBT,
 }
 
 object TransactionDraftValidator {

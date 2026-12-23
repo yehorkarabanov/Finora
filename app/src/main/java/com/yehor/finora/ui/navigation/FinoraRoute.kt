@@ -50,6 +50,8 @@ data class TransactionNew(
     val kind: EditorMode = EditorMode.EXPENSE,
     val duplicateOf: Long? = null,
     val sourceAccountId: Long? = null,
+    /** The expense is a purchase of this event. */
+    val eventId: Long? = null,
 ) : FinoraRoute {
     override val showsBottomBar: Boolean get() = false
 }
@@ -118,6 +120,37 @@ data class RecurringEdit(val id: Long) : RecurringForm {
     override val showsBottomBar: Boolean get() = false
 }
 
+// Events: purchases of several people that are split later.
+
+@Serializable data object Events : FinoraRoute
+
+@Serializable data class EventDetail(val id: Long) : FinoraRoute
+
+/** The event form, name and people: [EventNew] or [EventEdit]. */
+@Serializable sealed interface EventForm : FinoraRoute
+
+@Serializable
+data object EventNew : EventForm {
+    override val showsBottomBar: Boolean get() = false
+}
+
+@Serializable
+data class EventEdit(val id: Long) : EventForm {
+    override val showsBottomBar: Boolean get() = false
+}
+
+/** Someone else's purchase, a new one when [purchaseId] is null. Mine is an expense: [TransactionNew] with its event. */
+@Serializable
+data class EventPurchaseForm(val eventId: Long, val purchaseId: Long? = null) : FinoraRoute {
+    override val showsBottomBar: Boolean get() = false
+}
+
+/** Splits what isn't split yet, or only [purchaseId], again if need be. [ai] opens the page with the AI sheet. */
+@Serializable
+data class EventSplit(val eventId: Long, val purchaseId: Long? = null, val ai: Boolean = false) : FinoraRoute {
+    override val showsBottomBar: Boolean get() = false
+}
+
 @Serializable data object Settings : FinoraRoute
 
 @Serializable data object Data : FinoraRoute
@@ -137,10 +170,11 @@ data class EditorArgs(
     val operationId: Long?,
     val duplicateOf: Long?,
     val sourceAccountId: Long?,
+    val eventId: Long? = null,
 )
 
 fun TransactionNew.toEditorArgs(): EditorArgs =
-    EditorArgs(mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId)
+    EditorArgs(mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId, eventId = eventId)
 
 fun TransactionEdit.toEditorArgs(): EditorArgs =
     EditorArgs(mode = kind ?: EditorMode.EXPENSE, operationId = id, duplicateOf = null, sourceAccountId = null)

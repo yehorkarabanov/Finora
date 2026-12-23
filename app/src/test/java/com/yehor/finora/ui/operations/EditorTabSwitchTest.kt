@@ -20,6 +20,7 @@ import com.yehor.finora.domain.operation.TransferItem
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.events.noEvents
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -95,7 +96,7 @@ class EditorTabSwitchTest {
         val expenseArgs = EditorArgs(EditorMode.EXPENSE, null, null, null)
         val transferArgs = EditorArgs(EditorMode.TRANSFER, null, duplicateOfTransfer, null)
         val rates = mockk<com.yehor.finora.data.repo.RateRepository> { every { observeTable() } returns flowOf(com.yehor.finora.domain.rate.RateTable.EMPTY) }
-        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker, rates)
+        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker, rates, noEvents())
         val transferVm = TransferEditViewModel(
             if (duplicateOfTransfer != null) transferArgs else expenseArgs,
             transfers, accounts, categories, tags, settings, picker,

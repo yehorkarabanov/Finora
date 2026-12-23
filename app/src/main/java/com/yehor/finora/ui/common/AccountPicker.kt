@@ -102,8 +102,11 @@ object AccountPickerModel {
     }
 }
 
-/** Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. */
-class NewDebtOption(val currency: Currency, val onAdd: (name: String, currency: Currency) -> Unit)
+/**
+ * Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. With [onlyName] the
+ * person gets no debt yet (someone new in an event), so there is no currency to choose.
+ */
+class NewDebtOption(val currency: Currency, val onlyName: Boolean = false, val onAdd: (name: String, currency: Currency) -> Unit)
 
 /**
  * The search field over the grouped accounts, the one place where a person is found or added by name. With [newDebt],
@@ -137,7 +140,8 @@ fun AccountSearchColumn(
             if (query.isBlank()) {
                 AccountSections(
                     sections = AccountPickerModel.sections(accounts, data, selectedId, canAdd = newDebt != null, showSettled),
-                    onNewDebt = newDebt?.let { { searchFocus.requestFocus() } },
+                    newDebt = newDebt,
+                    onNewDebt = { searchFocus.requestFocus() },
                     row = row,
                 )
             } else {
@@ -152,7 +156,8 @@ fun AccountSearchColumn(
 @Composable
 private fun AccountSections(
     sections: List<AccountSection<PickableAccount>>,
-    onNewDebt: (() -> Unit)?,
+    newDebt: NewDebtOption?,
+    onNewDebt: () -> Unit,
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
     val titled = sections.titled()
@@ -163,11 +168,11 @@ private fun AccountSections(
                 if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 row(item, item.account.currency.code)
             }
-            if (section.group == AccountGroup.DEBTS && onNewDebt != null) {
+            if (section.group == AccountGroup.DEBTS && newDebt != null) {
                 if (section.open.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 ListRow(
                     icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
-                    title = stringResource(R.string.account_picker_new_debt),
+                    title = stringResource(if (newDebt.onlyName) R.string.event_new_person else R.string.account_picker_new_debt),
                     subtitle = null,
                     trailing = {},
                     onClick = onNewDebt,
@@ -205,7 +210,7 @@ private fun Matches(
     }
 }
 
-/** `Add “Igor” / New debt / [PLN ▾]`; a name too long for an account says so and can't be added. */
+/** `Add “Igor” / New debt / [PLN ▾]`, without the pill for someone who is only a name; a name too long for an account says so and can't be added. */
 @Composable
 internal fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies: List<Currency>) {
     var chosenCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -227,13 +232,19 @@ internal fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies
     ListRow(
         icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
         title = stringResource(R.string.account_picker_add, name),
-        subtitle = stringResource(if (tooLong) R.string.account_form_error_name_long else R.string.account_picker_new_debt),
-        trailing = { if (!largeText) CurrencyPill() },
+        subtitle = stringResource(
+            when {
+                tooLong -> R.string.account_form_error_name_long
+                newDebt.onlyName -> R.string.event_new_person
+                else -> R.string.account_picker_new_debt
+            },
+        ),
+        trailing = { if (!largeText && !newDebt.onlyName) CurrencyPill() },
         onClick = if (tooLong) null else ({ newDebt.onAdd(name, currency) }),
         titleColor = if (tooLong) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
     )
     // Beside a large name there is no room for the pill.
-    if (largeText) CurrencyPill(Modifier.padding(start = ListRowIconInset, bottom = FinoraSpacing.sm))
+    if (largeText && !newDebt.onlyName) CurrencyPill(Modifier.padding(start = ListRowIconInset, bottom = FinoraSpacing.sm))
     if (pickCurrency) {
         CurrencyPickerSheet(
             selected = currency,

@@ -4,6 +4,13 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- AI chat apps an event's prompt can be shared to (ui/events/AiApps.kt). Android hides others' packages by default. -->
+    <queries>
+        <package android:name="com.anthropic.claude" />
+        <package android:name="com.openai.chatgpt" />
+        <package android:name="com.google.android.apps.bard" />
+    </queries>
+
     <application
         android:name=".FinoraApp"
         android:allowBackup="${allowBackup}"

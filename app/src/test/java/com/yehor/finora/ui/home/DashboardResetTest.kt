@@ -25,6 +25,7 @@ import com.yehor.finora.ui.analytics.AnalyticsEnvironment
 import com.yehor.finora.ui.analytics.DashboardViewModel
 import com.yehor.finora.ui.analytics.HomeMode
 import com.yehor.finora.ui.analytics.HomePeriod
+import com.yehor.finora.ui.events.noEvents
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -103,7 +104,7 @@ class DashboardResetTest {
             every { issues } returns MutableStateFlow(emptyMap())
         }
         val environment = AnalyticsEnvironment(clock, accounts, categories, tags, rates, settings)
-        return DashboardViewModel(environment, analytics, SavedStateHandle(), transactions, recurring)
+        return DashboardViewModel(environment, analytics, SavedStateHandle(), transactions, recurring, noEvents())
     }
 
     @Test

@@ -17,6 +17,7 @@ import com.yehor.finora.domain.tag.TagUsage
 import com.yehor.finora.domain.tag.TagWithUsage
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.events.noEvents
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -82,6 +83,7 @@ class TagSuggestionsWiringTest {
             EditorArgs(EditorMode.EXPENSE, null, null, null),
             transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, picker,
             mockk<com.yehor.finora.data.repo.RateRepository> { every { observeTable() } returns flowOf(com.yehor.finora.domain.rate.RateTable.EMPTY) },
+            noEvents(),
         ).also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }
 

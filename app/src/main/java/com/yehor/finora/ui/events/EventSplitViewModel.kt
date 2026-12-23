@@ -1,0 +1,256 @@
+package com.yehor.finora.ui.events
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.EventRepository
+import com.yehor.finora.data.repo.InvariantViolationException
+import com.yehor.finora.data.repo.OpeningBalanceOrderException
+import com.yehor.finora.data.repo.RateRepository
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.NewDebt
+import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.event.AnswerProblem
+import com.yehor.finora.domain.event.Event
+import com.yehor.finora.domain.event.EventAnswer
+import com.yehor.finora.domain.event.EventAnswerReader
+import com.yehor.finora.domain.event.EventNames
+import com.yehor.finora.domain.event.EventParty
+import com.yehor.finora.domain.event.EventPersonDraft
+import com.yehor.finora.domain.event.EventPurchase
+import com.yehor.finora.domain.event.EventSplitPlan
+import com.yehor.finora.domain.event.EventSplitPlanner
+import com.yehor.finora.domain.event.TheirPurchase
+import com.yehor.finora.domain.event.equalSplit
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.money.MoneyOverflowException
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.domain.split.SplitPerson
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.common.ColorPalette
+import com.yehor.finora.ui.navigation.EventSplit
+import com.yehor.finora.ui.navigation.KeyedFactory
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** What the page changes: nothing of it is written before "Split". */
+data class EventSplitInput(
+    /** How a purchase is shared, null when nobody shares it with its payer; without an entry it is shared equally. */
+    val drafts: Map<Long, SplitDraft?> = emptyMap(),
+    /** Purchases left for another time. */
+    val skipped: Set<Long> = emptySet(),
+    val categories: Map<Long, Long> = emptyMap(),
+    /** Set once an AI's answer filled the page, with what it got wrong. */
+    val answerProblems: List<AnswerProblem>? = null,
+    /** An answer with names the event doesn't know yet. */
+    val pendingAnswer: EventAnswer.Read? = null,
+    /** Why the pasted text is not an answer. */
+    val answerError: EventAnswer? = null,
+)
+
+/** Why nothing was written. */
+enum class EventSplitError { OVERFLOW, CHANGED }
+
+data class EventSplitUiState(
+    val loading: Boolean = true,
+    val event: Event? = null,
+    /** What this page can split, the oldest first. */
+    val purchases: List<EventPurchase> = emptyList(),
+    val input: EventSplitInput = EventSplitInput(),
+    /** The chosen purchases exactly as they will be written. */
+    val plan: EventSplitPlan = EventSplitPlan(emptyList(), emptyList(), emptyMap()),
+    val categories: List<Category> = emptyList(),
+    /** Debts of people who aren't in the event. */
+    val otherDebts: List<Account> = emptyList(),
+    val rates: RateTable = RateTable.EMPTY,
+    val pickerData: AccountPickerData = AccountPickerData(),
+    /** Purchases are split again one at a time, without an AI. */
+    val isAgain: Boolean = false,
+    val askMoveBalance: Boolean = false,
+    val error: EventSplitError? = null,
+    /** From the tap on "Split" until it is refused. */
+    val writing: Boolean = false,
+    /** Written, or there is nothing left to split: the page closes. */
+    val done: Boolean = false,
+) {
+    fun draftOf(purchase: EventPurchase): SplitDraft? =
+        if (purchase.id in input.drafts) input.drafts[purchase.id] else equalSplit(purchase, event?.people.orEmpty())
+}
+
+/** Splits purchases of an event: by hand, or filled in from an AI's answer. The page is the preview of the write. */
+@HiltViewModel(assistedFactory = EventSplitViewModel.Factory::class)
+class EventSplitViewModel @AssistedInject constructor(
+    @Assisted private val key: EventSplit,
+    private val events: EventRepository,
+    private val accounts: AccountRepository,
+    categories: CategoryRepository,
+    rates: RateRepository,
+    pickerSource: AccountPickerSource,
+) : ViewModel() {
+    @AssistedFactory interface Factory : KeyedFactory<EventSplit, EventSplitViewModel>
+
+    private val input = MutableStateFlow(EventSplitInput())
+
+    /** The parts of the state that a write changes. */
+    private val write = MutableStateFlow(EventSplitUiState(isAgain = key.purchaseId != null))
+
+    val state: StateFlow<EventSplitUiState> = combine(
+        input,
+        write,
+        events.observe(key.eventId),
+        combine(accounts.observeAll(), categories.observeAll(), ::Pair),
+        combine(rates.observeTable(), pickerSource.observe(), ::Pair),
+    ) { input, write, event, (accounts, categories), (rates, picker) ->
+        val purchases = event?.purchases.orEmpty()
+            .filter { if (key.purchaseId == null) !it.isSplit else it.id == key.purchaseId }
+            .sortedWith(compareBy({ it.occurredAt }, { it.id }))
+        val byId = categories.associateBy { it.id }
+        val inEvent = event?.people.orEmpty().mapNotNull { it.account?.id }.toSet()
+        write.copy(
+            loading = false,
+            event = event,
+            purchases = purchases,
+            input = input,
+            plan = EventSplitPlanner(event?.people.orEmpty(), rates).plan(
+                purchases.filter { it.id !in input.skipped }, input.drafts, input.categories.mapNotNull { (id, category) -> byId[category]?.let { id to it } }.toMap(),
+            ),
+            categories = categories,
+            otherDebts = accounts.map { it.account }.filter { it.type == AccountType.DEBT && it.status == AccountStatus.ACTIVE && it.id !in inEvent },
+            rates = rates,
+            pickerData = picker,
+            done = write.done || purchases.isEmpty(),
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), write.value)
+
+    init {
+        // A purchase that is split again starts as it was split.
+        key.purchaseId?.let { id ->
+            viewModelScope.launch {
+                val purchase = events.get(key.eventId)?.purchases?.find { it.id == id }
+                val split = (purchase as? TheirPurchase)?.split ?: return@launch
+                input.update { it.copy(drafts = it.drafts + (id to split.toDraft(purchase.payer).takeIf { draft -> draft.people.isNotEmpty() })) }
+            }
+        }
+    }
+
+    fun onToggle(purchaseId: Long) = input.update {
+        it.copy(skipped = if (purchaseId in it.skipped) it.skipped - purchaseId else it.skipped + purchaseId)
+    }
+
+    fun onCategory(purchaseId: Long, categoryId: Long?) = input.update {
+        it.copy(categories = if (categoryId == null) it.categories - purchaseId else it.categories + (purchaseId to categoryId))
+    }
+
+    /** The split sheet's result. People found or typed there join the event at once: until a split they are only names. */
+    fun onSplit(purchaseId: Long, draft: SplitDraft?, typed: List<NewDebt>) {
+        val current = state.value
+        viewModelScope.launch {
+            val joined = join(current, draft?.people.orEmpty().map { it.accountId }, typed)
+            val split = draft?.let { d -> d.copy(people = d.people.map { person -> SplitPerson(joined[person.accountId] ?: person.accountId, person.rule, person.recorded) }) }
+            input.update { it.copy(drafts = keep(current, it.drafts, joined) + (purchaseId to split)) }
+        }
+    }
+
+    // ---- The AI's answer ----
+
+    /** Reads a pasted [text]; [me] is what the prompt called me. */
+    fun onAnswer(text: String?, me: String) {
+        val event = state.value.event ?: return
+        when (val answer = reader(event, me).read(text.orEmpty())) {
+            is EventAnswer.Read ->
+                if (answer.unknownNames.isEmpty()) apply(answer, emptyMap(), emptyList(), me)
+                else input.update { it.copy(pendingAnswer = answer, answerError = null) }
+            else -> input.update { it.copy(answerError = answer, pendingAnswer = null) }
+        }
+    }
+
+    /** The unknown names are [people]: ids of [EventCandidate]s, [typed] ones among them. */
+    fun onNames(people: Map<String, Long>, typed: List<NewDebt>, me: String) {
+        val answer = input.value.pendingAnswer ?: return
+        apply(answer, people, typed, me)
+    }
+
+    fun onForgetAnswer() = input.update { it.copy(pendingAnswer = null, answerError = null) }
+
+    private fun apply(answer: EventAnswer.Read, people: Map<String, Long>, typed: List<NewDebt>, me: String) {
+        val current = state.value
+        val event = current.event ?: return
+        viewModelScope.launch {
+            val joined = join(current, people.values, typed)
+            val splits = reader(event, me).splits(answer, people.mapValues { (_, id) -> joined[id] ?: id })
+            val answered = splits.keys
+            input.update { before ->
+                before.copy(
+                    drafts = keep(current, before.drafts, joined) + splits,
+                    // What the answer leaves out, or got wrong, waits for another time.
+                    skipped = current.purchases.map { it.id }.toSet() - answered,
+                    answerProblems = answer.problems,
+                    pendingAnswer = null,
+                    answerError = null,
+                )
+            }
+        }
+    }
+
+    private fun reader(event: Event, me: String) = EventAnswerReader(event, EventNames(event.people, me))
+
+    /** Adds those of [ids] who aren't in the event to it; the result maps their ids to the ones they have there. */
+    private suspend fun join(current: EventSplitUiState, ids: Collection<Long>, typed: List<NewDebt>): Map<Long, Long> {
+        val strangers = ids.distinct().filter { it != EventParty.ME && EventParty.personId(it) == null }
+        if (strangers.isEmpty()) return emptyMap()
+        val drafts = strangers.mapNotNull { id ->
+            typed.find { it.id == id }?.let { id to EventPersonDraft(null, it.name, it.color, null) }
+                ?: current.otherDebts.find { it.id == id }?.let { id to EventPersonDraft(null, it.name, it.color ?: ColorPalette.ACCOUNT_DEFAULT, it.id) }
+        }
+        val added = events.addPeople(key.eventId, drafts.map { it.second })
+        return drafts.map { it.first }.zip(added) { id, personId -> id to EventParty.idOf(personId) }.toMap()
+    }
+
+    /** Someone who has just [joined] must not slip into purchases that are "equally among everybody" so far. */
+    private fun keep(current: EventSplitUiState, drafts: Map<Long, SplitDraft?>, joined: Map<Long, Long>): Map<Long, SplitDraft?> =
+        if (joined.isEmpty()) drafts else current.purchases.associate { it.id to current.draftOf(it) } + drafts
+
+    // ---- Writing ----
+
+    private var saving = false
+
+    fun save(moveOpeningBalanceBack: Boolean = false) {
+        val plan = state.value.plan
+        if (saving || !plan.isReady) return
+        saving = true
+        write.update { it.copy(askMoveBalance = false, error = null, writing = true) }
+        viewModelScope.launch {
+            try {
+                events.split(key.eventId, plan.writes(), plan.newDebts, moveOpeningBalanceBack)
+                write.update { it.copy(done = true) }
+            } catch (_: OpeningBalanceOrderException) {
+                refused { it.copy(askMoveBalance = true) }
+            } catch (_: MoneyOverflowException) {
+                refused { it.copy(error = EventSplitError.OVERFLOW) }
+            } catch (_: InvariantViolationException) {
+                // Something the plan was made from changed a moment ago; the page already shows the new state.
+                refused { it.copy(error = EventSplitError.CHANGED) }
+            }
+        }
+    }
+
+    private fun refused(change: (EventSplitUiState) -> EventSplitUiState) {
+        saving = false
+        write.update { change(it).copy(writing = false) }
+    }
+
+    fun onDismissMoveBalance() = write.update { it.copy(askMoveBalance = false) }
+}

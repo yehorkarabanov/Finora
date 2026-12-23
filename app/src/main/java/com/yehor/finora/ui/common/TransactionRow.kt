@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
@@ -60,7 +61,7 @@ import java.time.format.FormatStyle
  * Transfers read "A → B" with the sent / received pair. Place it inside a `GroupedCard`; it has no background.
  *
  * A shared expense shows the full amount, with who shared it: every share as a line when [showShares], else in one line
- * instead of the category and account. When only debts of it are among the chosen [accountIds], the row shows their shares.
+ * instead of the category and account. A purchase of an event that is not split yet has a mark with the event's name. When only debts of it are among the chosen [accountIds], the row shows their shares.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -174,12 +175,16 @@ fun TransactionRow(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (item.tags.isNotEmpty()) {
+                val unsplitIn = item.event?.takeIf { !it.isSplit }
+                if (item.tags.isNotEmpty() || unsplitIn != null) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
                         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
                         modifier = Modifier.padding(top = FinoraSpacing.xs),
                     ) {
+                        if (unsplitIn != null) {
+                            TintedBadge(stringResource(R.string.event_mark, unsplitIn.name), MaterialTheme.colorScheme.primary, icon = AppIcons.Event)
+                        }
                         item.tags.take(2).forEach { tag -> FinoraBadge("#${tag.name}") }
                         if (item.tags.size > 2) FinoraBadge("+${item.tags.size - 2}")
                     }

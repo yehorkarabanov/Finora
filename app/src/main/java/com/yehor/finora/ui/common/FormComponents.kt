@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -37,7 +38,8 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * Scaffold of an edit form: [TopBar], the scrolling [content] with `FinoraSpacing.xl` margins and [bottomBar]
- * (normally a [FormCtaBar], which owns the bottom insets). Form routes hide the floating nav bar.
+ * (normally a [FormCtaBar], which owns the bottom insets). [actions] are the bar's round buttons. Form routes hide the
+ * floating nav bar.
  */
 @Composable
 internal fun FormScreen(
@@ -45,10 +47,11 @@ internal fun FormScreen(
     onBack: () -> Unit,
     bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // TopBar applies the status-bar inset and its own margins.
-    FormScaffold(topBar = { TopBar(title, onBack) }, bottomBar = bottomBar, modifier = modifier, content = content)
+    FormScaffold(topBar = { TopBar(title, onBack, actions = actions) }, bottomBar = bottomBar, modifier = modifier, content = content)
 }
 
 /**

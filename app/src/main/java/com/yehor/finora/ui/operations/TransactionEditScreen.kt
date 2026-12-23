@@ -180,6 +180,7 @@ internal class ExpenseIncomeActions(
     val onRemovePendingTag: (String) -> Unit = {},
     val onSplitChange: (SplitDraft?, List<NewDebt>) -> Unit = { _, _ -> },
     val onRemoveSplit: () -> Unit = {},
+    val onEventChange: (eventId: Long?) -> Unit = {},
 )
 
 internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
@@ -195,6 +196,7 @@ internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
     onRemovePendingTag = ::onRemovePendingTag,
     onSplitChange = ::onSplitChange,
     onRemoveSplit = ::onRemoveSplit,
+    onEventChange = ::onEventChange,
 )
 
 /** Keypad screen + details shelf for Expense and Income, with the pickers that belong to them. */

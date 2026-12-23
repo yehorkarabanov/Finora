@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
@@ -27,6 +28,7 @@ private val OrganizeEntries = listOf(
     MoreEntry(AppIcons.Category, R.string.more_categories, R.string.more_categories_subtitle, Categories),
     MoreEntry(AppIcons.Tag, R.string.more_tags, R.string.more_tags_subtitle, Tags),
     MoreEntry(AppIcons.Recurring, R.string.more_recurring, R.string.more_recurring_subtitle, Recurring),
+    MoreEntry(AppIcons.Event, R.string.more_events, R.string.more_events_subtitle, Events),
 )
 
 private val AppEntries = listOf(
@@ -34,14 +36,17 @@ private val AppEntries = listOf(
     MoreEntry(AppIcons.Settings, R.string.more_settings, R.string.more_settings_subtitle, Settings),
 )
 
-/** Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen key. */
+/**
+ * Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen key. [openEvents] counts the
+ * events that still have something to split.
+ */
 @Composable
-fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
-    FinoraSheet(onDismiss = onDismiss) { MoreSheetContent(onNavigate) }
+fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit, openEvents: Int = 0) {
+    FinoraSheet(onDismiss = onDismiss) { MoreSheetContent(onNavigate, openEvents) }
 }
 
 @Composable
-private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
+private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit, openEvents: Int = 0) {
     SectionHeader(stringResource(R.string.more_section_organize))
     EqualColumns(FinoraSpacing.md) {
         OrganizeEntries.forEach { entry ->
@@ -49,6 +54,8 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
                 icon = entry.icon,
                 label = stringResource(entry.title),
                 onClick = { onNavigate(entry.route) },
+                badge = if (entry.route == Events) openEvents else 0,
+                badgeDescription = pluralStringResource(R.plurals.events_open_count, openEvents, openEvents),
             )
         }
     }
@@ -70,11 +77,11 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
 @Preview(showBackground = true)
 @Composable
 private fun MoreSheetLightPreview() {
-    PreviewTheme(dark = false) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent {} } }
+    PreviewTheme(dark = false) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun MoreSheetDarkPreview() {
-    PreviewTheme(dark = true) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent {} } }
+    PreviewTheme(dark = true) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } }
 }

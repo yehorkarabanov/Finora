@@ -11,6 +11,7 @@ import com.yehor.finora.data.db.InvariantChecker
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.EntryDraft
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.RecurringRepository
@@ -105,6 +106,7 @@ class QuickDebtTest {
             TransactionEditViewModel(
                 EditorArgs(mode, edit, null, null), transactions, accounts, recurring, categories, TagRepository(db, appScope), settings, source(),
                 RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
+                EventRepository(db, ops, accounts, categories, appScope),
             ).also {
                 forms += it
                 it.state.launchIn(uiScope)

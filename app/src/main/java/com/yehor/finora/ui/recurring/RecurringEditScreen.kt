@@ -67,11 +67,13 @@ import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.common.rememberCloseGuard
+import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.AmountKeypad
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMoreMenu
 import com.yehor.finora.ui.operations.FORM_MINUS
+import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.RecentCategoriesRow
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
@@ -220,16 +222,15 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
         FormAmountSection(
             amountText = form.amountText,
             sign = if (isIncome) "+" else FORM_MINUS,
-            currencyScale = currency.scale,
-            currencySymbol = currency.symbol,
-            account = selectedAccount,
-            archivedNote = archivedNote,
+            currency = currency,
+            note = archivedNote,
             errorText = amountErrorText,
             symbols = symbols,
-            onAccountClick = { pickAccount = true },
             onAmountChange = callbacks.onAmountChange,
             calculator = calculator,
-        )
+        ) {
+            AccountSelectorPill(selectedAccount, balance = null, symbols = symbols, onClick = { pickAccount = true })
+        }
 
         // Name → category → tags: one card.
         val nameTooLong = ScheduleDraftError.NAME_TOO_LONG in state.errors
