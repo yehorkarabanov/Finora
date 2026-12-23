@@ -67,7 +67,7 @@ dump: the bottom-most node whose text or content-desc is the tab label.
 
 ```powershell
 # Once. The seed DB lives in scripts/seed-db/out (git-ignored).
-node scripts/seed-db/generate-seed-db.mjs
+node scripts/seed-db/generate-seed-db.mjs --v3
 
 # Start the emulator: Medium_Phone_API_37.0, 1080x2400, 60 Hz. Close Gradle, other emulators and
 # heavy apps. Builds running in parallel distort the numbers.
@@ -105,8 +105,8 @@ Use the Android Studio MCP tools. **Do not** run benchmarks while a Gradle build
    `runInBackground = true`:
    `& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd Medium_Phone_API_37.0 -no-snapshot-save -no-boot-anim`.
    Then wait for `adb wait-for-device; adb shell getprop sys.boot_completed` to print `1`.
-2. Seed DB: if `scripts/seed-db/out/Finora-backup-large.db` is missing, run
-   `node scripts/seed-db/generate-seed-db.mjs`.
+2. Seed DB: if `scripts/seed-db/out/Finora-backup-v3.db` is missing, run
+   `node scripts/seed-db/generate-seed-db.mjs --v3`.
 3. Build: `run_shell_command` with
    `powershell -ExecutionPolicy Bypass -File scripts\perf\perf-build.ps1` and
    `runInBackground = true`. Poll with `interact_shell` (`action = "status"`,
@@ -133,6 +133,7 @@ Use the Android Studio MCP tools. **Do not** run benchmarks while a Gradle build
 - The seed DB has relative dates from its generation day. Use the same file for every
   checkpoint; the report prints its hash.
 - Across the default checkpoints, the database schema is v3 everywhere, so one seed file fits all.
+  Without `--v3` the generator writes the newest version, which these builds can't open.
   A future checkpoint with a migration still works, because Room migrates the seeded v3 file on
   the warm-up launch.
 - Measured: whole switch windows. Not measured: per-function traces. For a "where does the time

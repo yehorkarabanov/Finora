@@ -1,10 +1,13 @@
 // Generates a large, realistic Finora backup database for UI testing.
 //
-//   node scripts/seed-db/generate-seed-db.mjs [outPath] [years]
+//   node scripts/seed-db/generate-seed-db.mjs [outPath] [years] [--v3]
 //
-// Defaults: scripts/seed-db/out/Finora-backup-large.db, 3 years of history. The file matches Room schema
-// version 3 (tables from app/schemas/.../3.json, user_version, room_master_table identity hash), so
-// it can be restored through More > Data > Import. Deterministic: same output every run.
+// Defaults: scripts/seed-db/out/Finora-backup-large.db, 3 years of history. The file matches the newest
+// Room schema (tables from app/schemas/..., user_version, room_master_table identity hash), so it can be
+// restored through More > Data > Import. Deterministic: same output every run on the same day.
+//
+// --v3 writes schema version 3, without the shared expenses, to Finora-backup-v3.db. The performance
+// checkpoints need it: their old builds can't open a newer file.
 //
 // Debts (#112), printed with their balances at the end; each one is there to try something:
 //   Denys      open, used most: first in the pickers; type "Денис" to find him
@@ -16,15 +19,30 @@
 //              and brings him back. Boyko is in BGN, which has no rate: any new transaction on his
 //              account hides the sums of the title
 //   Old roommate   archived; "Petro debt" is an old-style account of the type Other: switch it to Debt
+//
+// Shared expenses (#113), all in the last two weeks unless noted:
+//   Dinner for three        180 in equal parts: 60 is mine, 60 went to Denys and to Anna
+//   Party groceries         100, Anna's 30 typed by hand, the rest in halves; change the total to see "!"
+//   Taxi from the airport   50 in three parts: the 2 cents that don't divide are mine
+//   Weekend house           400 as 1/2, 25 % and the rest
+//   Headphones for Denys    nothing in it is mine
+//   Bowling                 Vadym paid 90 for three: an ordinary expense of 30, nothing is split
+//   Museum in Berlin        paid in USD, Olga's part is in EUR at the saved rate; Souvenirs: her EUR typed
+//   Hotel in Warsaw         paid in PLN, Denys's part is in USD
+//   Moving van              600 days old, with the archived roommate; repeat it: he is not offered
 import { DatabaseSync } from 'node:sqlite';
-import { readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const outPath = resolve(process.argv[2] ?? `${root}/scripts/seed-db/out/Finora-backup-large.db`);
-const YEARS = Number(process.argv[3] ?? 3);
-const SCHEMA = JSON.parse(readFileSync(`${root}/app/schemas/com.yehor.finora.data.db.FinoraDatabase/3.json`, 'utf8')).database;
+const args = process.argv.slice(2).filter((a) => a !== '--v3');
+const V3 = process.argv.includes('--v3');
+const outPath = resolve(args[0] ?? `${root}/scripts/seed-db/out/Finora-backup-${V3 ? 'v3' : 'large'}.db`);
+const YEARS = Number(args[1] ?? 3);
+const SCHEMAS = `${root}/app/schemas/com.yehor.finora.data.db.FinoraDatabase`;
+const VERSION = V3 ? 3 : Math.max(...readdirSync(SCHEMAS).map((f) => parseInt(f, 10)));
+const SCHEMA = JSON.parse(readFileSync(`${SCHEMAS}/${VERSION}.json`, 'utf8')).database;
 
 // ---- deterministic PRNG -------------------------------------------------------------------
 let seed = 20261112;
@@ -72,6 +90,14 @@ for (const [type, list] of Object.entries(defaults)) {
     cat[`${type}:${name}`] = Number(pid);
     for (const [kn, ki, kc] of kids) cat[`${type}:${kn}`] = Number(run('INSERT INTO category (name,icon,color,type,parent_id,created_at) VALUES (?,?,?,?,?,?)', kn, ki, kc, type, pid, NOW));
   }
+}
+if (!V3) {
+  // Keys of DefaultCategories.kt, in the same order: the app translates the names by them.
+  const src = readFileSync(`${root}/app/src/main/java/com/yehor/finora/domain/category/DefaultCategories.kt`, 'utf8');
+  const keys = [...src.matchAll(/DefaultCategory\(\s*"([a-z_]+)", "([^"]+)"/g)];
+  const rows = db.prepare('SELECT id, name FROM category ORDER BY id').all();
+  if (keys.length !== rows.length || rows.some((c, i) => c.name !== keys[i][2])) throw new Error('categories differ from DefaultCategories.kt');
+  rows.forEach((c, i) => run('UPDATE category SET seed_key = ? WHERE id = ?', keys[i][1], c.id));
 }
 // a few extra user categories, incl. a 3-level chain (max depth allowed)
 const extra = (name, icon, color, type, parent) => (cat[`${type}:${name}`] = Number(run('INSERT INTO category (name,icon,color,type,parent_id,created_at) VALUES (?,?,?,?,?,?)', name, icon, color, type, parent ?? null, NOW)));
@@ -187,16 +213,6 @@ for (let day = firstDay; day <= lastDay; day += dayMs) {
   if (chance(0.006)) { const usd = pick([150, 250]); addOp('TRANSFER', clampAt(stamp(day)), 'TRANSFER:Currency Exchange', 'Trip money (PLN)', [[byName['Main card'], -usd], [byName['Zloty card'], rounded('PLN', usd * 4.0)]], 0); }
 }
 
-// keep the cash wallet from drifting hugely negative: top up in a final fixup if needed
-// (balances are not constrained by the app; this just keeps the UI sane)
-for (const a of accounts) {
-  const bal = Number(db.prepare('SELECT COALESCE(SUM(amount_minor),0) s FROM ledger_entry WHERE account_id=?').get(a.id).s);
-  if (bal < 0 && a.status === 'ACTIVE') {
-    const topUp = Math.ceil(-bal / 10 ** scaleOf[a.ccy]) + minor(a.ccy, 200) / 10 ** scaleOf[a.ccy];
-    addOp('INCOME', lastDay - dayMs * 20, 'INCOME:Other', 'Balance top-up', [[a, topUp]], 0);
-  }
-}
-
 // ---- recurring schedules + generated occurrences ------------------------------------------
 const toDay = (ms) => Math.floor(ms / dayMs);
 const today = toDay(lastDay);
@@ -231,6 +247,17 @@ for (const [name, kind, an, amt, ck, unit, n, status] of sched) {
     opCount++;
     run("INSERT INTO recurring_occurrence (schedule_id,occurrence_date,status,operation_id,handled_at) VALUES (?,?,'GENERATED',?,?)", sid, d, opId, at);
   });
+}
+
+// keep the cash wallet from drifting hugely negative: top up in a final fixup if needed
+// (balances are not constrained by the app; this just keeps the UI sane). After the schedules, which bring
+// the salary, and dated at the start, so that no recent month shows a huge income.
+for (const a of accounts) {
+  const bal = Number(db.prepare('SELECT COALESCE(SUM(amount_minor),0) s FROM ledger_entry WHERE account_id=?').get(a.id).s);
+  if (bal < 0 && a.status === 'ACTIVE') {
+    const topUp = Math.ceil(-bal / 10 ** scaleOf[a.ccy]) + minor(a.ccy, 2500) / 10 ** scaleOf[a.ccy];
+    addOp('INCOME', firstDay, 'INCOME:Other', 'Balance top-up', [[a, topUp]], 0);
+  }
 }
 
 // ---- debts --------------------------------------------------------------------------------
@@ -271,6 +298,42 @@ lend('Petro debt', 30, 50, 'Old way of tracking a debt');
 const localToday = new Date(NOW);
 const inThreeDays = toDay(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate())) + 3;
 run("INSERT INTO recurring_schedule (name,kind,account_id,amount_minor,category_id,unit,interval_count,start_date,end_date,next_date,status,created_at,updated_at) VALUES ('Family phone plan (Max pays)','EXPENSE',?,1000,?,'MONTH',1,?,NULL,?,'ACTIVE',?,?)", debts.Max.id, cat['EXPENSE:Mobile'], inThreeDays, inThreeDays, NOW, NOW);
+
+// ---- shared expenses ----------------------------------------------------------------------
+// The payer's entry is the whole bill and each person's entry is their part; `mine` counts as spending.
+// The parts are written out here, and the checks below compare them with the bill.
+if (!V3) {
+  const insSplit = db.prepare('INSERT INTO expense_split (operation_id,my_share_minor,my_rule) VALUES (?,?,?)');
+  const insShare = db.prepare('INSERT INTO expense_share (operation_id,account_id,share_minor,rule,rate,rate_date,position) VALUES (?,?,?,?,?,?,?)');
+  // people: [name, part in the bill's currency, rule, { got: what the debt gets, rate }]
+  const share = (payer, at, total, category, desc, [mine, myRule], people) => {
+    const legs = people.map(([who, part, , other]) => [debts[who], other?.got ?? part]);
+    const op = addOp('EXPENSE', at, `EXPENSE:${category}`, desc, [[payer, -total], ...legs], 0);
+    insSplit.run(op, minor(payer.ccy, mine), myRule);
+    people.forEach(([who, part, rule, other], i) => {
+      const date = other?.rate ? new Date(at).toISOString().slice(0, 10) : null;
+      insShare.run(op, debts[who].id, minor(payer.ccy, part), rule, other?.rate ?? null, date, i);
+      debts[who].expected += other?.got ?? part;
+    });
+  };
+  const back = (who, ago, amt) => { repay(who, ago, amt); debts[who].expected -= amt; };
+
+  share(card, daysAgo(600, 12), 60, 'Transport', 'Moving van', [30, 'EQUAL'], [['Old roommate', 30, 'EQUAL']]);
+  back('Old roommate', 590, 30);
+  share(card, daysAgo(14, 13), 54.34, 'Events', 'Museum in Berlin', [27.17, 'EQUAL'], [['Olga', 27.17, 'EQUAL', { got: 25, rate: '0.92' }]]);
+  share(card, daysAgo(13, 16), 30, 'Gifts', 'Souvenirs', [15, 'EQUAL'], [['Olga', 15, 'EQUAL', { got: 14 }]]);
+  share(card, daysAgo(9, 20), 400, 'Accommodation', 'Weekend house', [200, '1/2'], [['Anna', 100, '25%'], ['Denys', 100, 'EQUAL']]);
+  share(byName['Zloty card'], daysAgo(7, 11), 400, 'Accommodation', 'Hotel in Warsaw', [200, 'EQUAL'], [['Denys', 200, 'EQUAL', { got: 50, rate: '0.25' }]]);
+  share(card, daysAgo(5, 21), 50, 'Taxi', 'Taxi from the airport', [16.68, 'EQUAL'], [['Denys', 16.66, 'EQUAL'], ['Anna', 16.66, 'EQUAL']]);
+  back('Denys', 4, 150);
+  share(card, daysAgo(3, 17), 100, 'Groceries', 'Party groceries', [35, 'EQUAL'], [['Anna', 30, 'EXACT'], ['Denys', 35, 'EQUAL']]);
+  share(card, daysAgo(2, 12), 79, 'Electronics', 'Headphones for Denys', [0, null], [['Denys', 79, 'EQUAL']]);
+  paidBy('Vadym', daysAgo(2, 20), 30, 'Entertainment', 'Bowling, my part');
+  debts.Vadym.expected -= 30;
+  back('Anna', 2, 100);
+  share(card, daysAgo(1, 20), 180, 'Restaurants & Cafes', 'Dinner for three', [60, 'EQUAL'], [['Denys', 60, 'EQUAL'], ['Anna', 60, 'EQUAL']]);
+}
+
 // The latest expense of all: a new one must not start with Vadym.
 paidBy('Vadym', NOW - 30000, 40, 'Restaurants & Cafes', 'Vadym paid for dinner');
 
@@ -282,6 +345,12 @@ for (const [q, r] of Object.entries(rates)) {
   run('INSERT INTO exchange_rate VALUES (?,?,?,?,?,?)', q, 'USD', (1 / Number(r)).toFixed(6).replace(/0+$/, ''), 'seed', iso, NOW);
 }
 run("INSERT INTO app_setting VALUES ('display_currency','USD',?)", NOW);
+
+// The display order the app would give on an upgrade: by id, categories within their siblings.
+if (!V3) db.exec(`
+  UPDATE account SET position = (SELECT COUNT(*) FROM account a WHERE a.id < account.id);
+  UPDATE category SET position = (SELECT COUNT(*) FROM category c WHERE c.type = category.type AND c.parent_id IS category.parent_id AND c.id < category.id);
+`);
 
 db.exec('COMMIT');
 
@@ -295,8 +364,15 @@ const bad = db.prepare(`
   UNION ALL SELECT 'opening after entry' FROM operation o WHERE o.type='OPENING_BALANCE' AND EXISTS (SELECT 1 FROM ledger_entry e WHERE e.account_id=o.opening_account_id AND e.operation_id<>o.id AND e.occurred_at<o.occurred_at)
   UNION ALL SELECT 'transfer shape' FROM operation o LEFT JOIN ledger_entry e ON e.operation_id=o.id GROUP BY o.id HAVING o.type='TRANSFER' AND (COUNT(e.id)<>2 OR MIN(e.amount_minor)>=0 OR MAX(e.amount_minor)<=0)
   UNION ALL SELECT 'income not positive' FROM operation o JOIN ledger_entry e ON e.operation_id=o.id GROUP BY o.id HAVING o.type='INCOME' AND MIN(e.amount_minor)<=0
-  UNION ALL SELECT 'expense not negative' FROM operation o JOIN ledger_entry e ON e.operation_id=o.id GROUP BY o.id HAVING o.type='EXPENSE' AND MAX(e.amount_minor)>=0
+  UNION ALL SELECT 'expense without a payer' FROM operation o JOIN ledger_entry e ON e.operation_id=o.id GROUP BY o.id HAVING o.type='EXPENSE' AND MIN(e.amount_minor)>=0
 `).all();
+if (!V3) {
+  // The very checks a restore runs, so the app accepts the file.
+  const src = readFileSync(`${root}/app/src/main/java/com/yehor/finora/data/db/InvariantChecker.kt`, 'utf8');
+  const checks = [...src.matchAll(/"([^"\n]+)" to """([\s\S]*?)"""/g)];
+  if (checks.length < 30) throw new Error('invariant parse failed');
+  for (const [, name, sql] of checks) for (const row of db.prepare(sql).all()) bad.push({ w: `${name}: ${Object.values(row)[0]}` });
+}
 const balanceOf = (id) => Number(db.prepare('SELECT COALESCE(SUM(amount_minor),0) s FROM ledger_entry WHERE account_id=?').get(id).s);
 for (const [name, d] of Object.entries(debts)) if (balanceOf(d.id) !== minor(d.ccy, d.expected)) bad.push({ w: `balance of ${name}: ${balanceOf(d.id)}` });
 const latest = db.prepare("SELECT e.account_id a FROM operation o JOIN ledger_entry e ON e.operation_id=o.id WHERE o.type IN ('INCOME','EXPENSE') ORDER BY o.occurred_at DESC, o.id DESC LIMIT 1").get().a;
@@ -304,7 +380,8 @@ if (Number(latest) !== debts.Vadym.id) bad.push({ w: "Vadym's expense is not the
 if (fk.length || qc.quick_check !== 'ok' || bad.length) { console.error({ fk, qc, bad: bad.slice(0, 5) }); process.exit(1); }
 db.exec('VACUUM');
 const n = (t) => Number(db.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c);
-console.log(`Wrote ${outPath}`);
+console.log(`Wrote ${outPath} (schema ${VERSION})`);
 console.log(`  accounts ${n('account')}, categories ${n('category')}, tags ${n('tag')}, operations ${n('operation')}, ledger entries ${n('ledger_entry')}, schedules ${n('recurring_schedule')}, occurrences ${n('recurring_occurrence')}`);
-console.log(`  debts: ${Object.entries(debts).map(([name, d]) => `${name} ${d.expected} ${d.ccy}`).join(', ')}`);
+console.log(`  debts: ${Object.entries(debts).map(([name, d]) => `${name} ${rounded(d.ccy, d.expected)} ${d.ccy}`).join(', ')}`);
+if (!V3) console.log(`  shared expenses ${n('expense_split')}, with ${n('expense_share')} shares`);
 db.close();
