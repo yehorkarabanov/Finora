@@ -1,5 +1,7 @@
 package com.yehor.finora
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.yehor.finora.SplitFixture.Companion.EUR
 import com.yehor.finora.SplitFixture.Companion.PLN
 import com.yehor.finora.SplitFixture.Companion.pln
@@ -37,11 +39,15 @@ class SplitFormDeviceTest {
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val tags = TagRepository(fixture.db, uiScope)
 
+    /** A form keeps reading the database for a while after its last reader left; both must stop before it closes. */
+    private val forms = mutableListOf<ViewModel>()
+
     @Before
     fun setUp() = runBlocking { fixture.december(); Unit }
 
     @After
     fun tearDown() {
+        forms.forEach { it.viewModelScope.cancelAndJoinBlocking() }
         uiScope.cancelAndJoinBlocking()
         val problems = InvariantChecker.check(fixture.db.openHelper.readableDatabase)
         fixture.close()
@@ -53,7 +59,10 @@ class SplitFormDeviceTest {
             val source = AccountPickerSource(accounts, settings, IcuNameMatcher(Dispatchers.Default), Dispatchers.Default)
             val recurring = RecurringRepository(db, operations, accounts, categories, tags)
             TransactionEditViewModel(EditorArgs(EditorMode.EXPENSE, edit, null, null), transactions, accounts, recurring, categories, tags, settings, source, rates)
-                .also { it.state.launchIn(uiScope) }
+                .also {
+                    forms += it
+                    it.state.launchIn(uiScope)
+                }
         }
     }.also { it.until { s -> s.baseline != null && s.accounts.isNotEmpty() } }
 
