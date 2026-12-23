@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -47,6 +48,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.menu.MenuAction
@@ -178,18 +180,53 @@ internal fun AccountSelectorPill(
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
         IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
-        Text(
-            name,
-            style = MaterialTheme.typography.labelLarge,
-            color = if (account == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.widthIn(max = PillNameMaxWidth),
+        NameAndBalance(
+            name = {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (account == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = PillNameMaxWidth),
+                )
+            },
+            balance = {
+                if (balance != null) {
+                    Text(
+                        formatMoney(balance, symbols),
+                        style = AmountSmallStyle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.shrinkToFit(),
+                    )
+                }
+            },
+            // Measured last, in what the icons leave.
+            modifier = Modifier.weight(1f, fill = false),
         )
-        if (balance != null) {
-            Text(formatMoney(balance, symbols), style = AmountSmallStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-        }
         Icon(AppIcons.SwapVertical, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(IconSize.Small))
+    }
+}
+
+/**
+ * The pill's two texts. When both do not fit, the name is cut to what the balance leaves but keeps at least half of the
+ * width, and the balance is scaled down into the rest: the account stays recognizable and no digit is lost.
+ */
+@Composable
+private fun NameAndBalance(name: @Composable () -> Unit, balance: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    Layout(contents = listOf(name, balance), modifier = modifier) { (names, balances), constraints ->
+        val gap = if (balances.isEmpty()) 0 else FinoraSpacing.sm.roundToPx()
+        val room = (constraints.maxWidth - gap).coerceAtLeast(0)
+        val wanted = balances.sumOf { it.maxIntrinsicWidth(constraints.maxHeight) }
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val nameText = names.single().measure(loose.copy(maxWidth = if (wanted == 0) room else maxOf(room - wanted, room / 2)))
+        val balanceText = balances.singleOrNull()?.measure(loose.copy(maxWidth = room - nameText.width))
+        val height = maxOf(nameText.height, balanceText?.height ?: 0)
+        layout(nameText.width + gap + (balanceText?.width ?: 0), height) {
+            nameText.placeRelative(0, (height - nameText.height) / 2)
+            balanceText?.placeRelative(nameText.width + gap, (height - balanceText.height) / 2)
+        }
     }
 }
 

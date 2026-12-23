@@ -2,13 +2,12 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +24,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -67,7 +68,8 @@ private const val AMOUNT_LINE_HEIGHT = 1.1f
  * The amount of an editor's keypad screen: one line for the calculator's expression (or the [caption] while it is
  * closed, e.g. "They receive"), the big amount, one place for the [error] and the account [pill]. Every slot keeps
  * its height whatever it shows, so typing, an error or the calculator never moves the pill (#96). The error's place
- * also is the gap above the pill, at least [spacing].
+ * also is the gap above the pill, at least [spacing]. On a screen too short for all of it (a large font scale) the
+ * error's text gets smaller first, then the amount; the pill always keeps its full height.
  */
 @Composable
 internal fun AmountBlock(
@@ -84,58 +86,81 @@ internal fun AmountBlock(
     spacing: Dp = FinoraSpacing.md,
     pill: @Composable () -> Unit,
 ) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.height(lineHeight(MaterialTheme.typography.bodyLarge)), Alignment.Center) {
-            if (calculator.active) {
-                ExpressionLine(calculator, symbols)
-            } else if (caption != null) {
-                Text(
-                    caption,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    val expressionHeight = lineHeight(MaterialTheme.typography.bodyLarge)
+    val amountHeight = lineHeight(maxFontSize, AMOUNT_LINE_HEIGHT)
+    val errorStyle = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.Center)
+    val errors = AmountErrors.map { stringResource(it) }
+    val measurer = rememberTextMeasurer(cacheSize = errors.size)
+    Layout(
+        contents = listOf<@Composable () -> Unit>(
+            {
+                Box(contentAlignment = Alignment.Center) {
+                    if (calculator.active) {
+                        ExpressionLine(calculator, symbols)
+                    } else if (caption != null) {
+                        Text(
+                            caption,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            },
+            {
+                Box(contentAlignment = Alignment.Center) {
+                    EditorAmount(
+                        sign = sign,
+                        amountText = amountText,
+                        currencySymbol = currencySymbol,
+                        symbols = symbols,
+                        isError = error != null,
+                        maxFontSize = maxFontSize,
+                        // While the calculator is open its expression carries the caret and the amount is only the result.
+                        caret = caret.takeUnless { calculator.active },
+                    )
+                }
+            },
+            {
+                Box(contentAlignment = Alignment.Center) {
+                    if (error != null) {
+                        Text(
+                            error,
+                            style = errorStyle,
+                            color = MaterialTheme.colorScheme.error,
+                            autoSize = TextAutoSize.StepBased(MinErrorSize, errorStyle.fontSize),
+                        )
+                    }
+                }
+            },
+            { Box { pill() } },
+        ),
+        modifier = modifier,
+    ) { (expressionSlot, amountSlot, errorSlot, pillSlot), constraints ->
+        val width = constraints.maxWidth
+        fun measure(slot: List<Measurable>, height: Int) = slot.single().measure(Constraints.fixed(width, height))
+        // The slots are sized from what they may ever show, never from what they show now, so nothing moves.
+        val pillPlaceable = pillSlot.single().measure(Constraints(maxWidth = width))
+        val expression = measure(expressionSlot, expressionHeight.roundToPx())
+        val tallestError = errors.maxOf { measurer.measure(it, errorStyle, constraints = Constraints(maxWidth = width)).size.height }
+        val gap = spacing.roundToPx()
+        val room = if (constraints.hasBoundedHeight) constraints.maxHeight - pillPlaceable.height - expression.height else Constraints.Infinity
+        val amountPx = amountHeight.roundToPx().coerceAtMost(room - gap).coerceAtLeast(0)
+        val errorPx = maxOf(gap, tallestError).coerceAtMost(room - amountPx).coerceAtLeast(0)
+        val rows = listOf(expression, measure(amountSlot, amountPx), measure(errorSlot, errorPx), pillPlaceable)
+        layout(width, rows.sumOf { it.height }) {
+            var y = 0
+            rows.forEach {
+                it.placeRelative((width - it.width) / 2, y)
+                y += it.height
             }
         }
-        Box(Modifier.height(lineHeight(maxFontSize, AMOUNT_LINE_HEIGHT)), Alignment.Center) {
-            EditorAmount(
-                sign = sign,
-                amountText = amountText,
-                currencySymbol = currencySymbol,
-                symbols = symbols,
-                isError = error != null,
-                maxFontSize = maxFontSize,
-                // While the calculator is open its expression carries the caret and the amount is only the result.
-                caret = caret.takeUnless { calculator.active },
-            )
-        }
-        ErrorSlot(error, spacing)
-        pill()
     }
 }
 
-/** [error] in a place as tall as the tallest of [AmountErrors] at this width and font scale, at least [minHeight]. */
-@Composable
-private fun ErrorSlot(error: String?, minHeight: Dp) {
-    val style = MaterialTheme.typography.bodySmall.copy(textAlign = TextAlign.Center)
-    val errors = AmountErrors.map { stringResource(it) }
-    val measurer = rememberTextMeasurer(cacheSize = errors.size)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .layout { measurable, constraints ->
-                val width = Constraints(maxWidth = constraints.maxWidth)
-                val tallest = errors.maxOf { measurer.measure(it, style, constraints = width).size.height }
-                val height = maxOf(minHeight.roundToPx(), tallest)
-                val placeable = measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
-                layout(placeable.width, height) { placeable.place(0, 0) }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (error != null) Text(error, style = style, color = MaterialTheme.colorScheme.error)
-    }
-}
+/** Smallest error text, used only when a large font scale meets a short screen: still about 16dp there. */
+private val MinErrorSize = 8.sp
 
 /** The calculator's expression with its caret; tapping it places the caret. */
 @Composable

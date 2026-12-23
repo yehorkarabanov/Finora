@@ -1,19 +1,28 @@
 package com.yehor.finora.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -36,7 +45,10 @@ import com.yehor.finora.ui.analytics.HomeHero
 import com.yehor.finora.ui.analytics.HomeMode
 import com.yehor.finora.ui.analytics.HomePeriod
 import com.yehor.finora.ui.analytics.StatsSectionTitle
+import com.yehor.finora.ui.operations.AccountSelectorPill
+import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -91,6 +103,45 @@ class LargeFontScreensTest {
         val total = Estimate(18_528_086, uah, EstimateBasis.NATIVE)
         show { AccountsTotalHeader(AccountsUiState(active = List(8) { account }), ValuationCardState(total, emptyList(), null)) }
         assertWholeAmount("185280.86")
+    }
+
+    @Test
+    fun threeFiguresInARowAreWhole() {
+        val amounts = listOf("+1234.50 ₴", "−123456.78 ₴", "−122222.28 ₴")
+        show {
+            Row {
+                amounts.forEach { amount ->
+                    LabeledFigure(
+                        "Переводы",
+                        { AmountText(amount, AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false) },
+                        Modifier.weight(1f).testTag(amount),
+                    )
+                }
+            }
+        }
+        amounts.forEach { amount ->
+            val column = rule.onNodeWithTag(amount, useUnmergedTree = true).fetchSemanticsNode()
+            column.children.forEach { text ->
+                val node = text.layoutInfo.coordinates
+                val drawn = column.layoutInfo.coordinates.localBoundingBoxOf(node, clipBounds = false)
+                val whole = mutableListOf<TextLayoutResult>().also { text.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
+                assertTrue("$amount is cut", !whole.isLineEllipsized(0) && whole.size.width >= whole.multiParagraph.maxIntrinsicWidth - 1)
+                assertTrue("$amount $drawn", drawn.left >= -1f && drawn.right <= column.size.width + 1f)
+            }
+        }
+    }
+
+    @Test
+    fun accountPillShowsTheWholeBalanceAndARecognizableName() {
+        show {
+            // The calculator toggle takes 56dp of the row.
+            Box(Modifier.width(272.dp)) {
+                AccountSelectorPill(account.account, Money(11_469_625, uah), DecimalFormatSymbols(Locale.US), onClick = {})
+            }
+        }
+        val balance = layoutOf("696.25")
+        assertTrue("${balance.size.width}", balance.size.width >= balance.multiParagraph.maxIntrinsicWidth - 1)
+        assertTrue("the name is not recognizable", layoutOf("Main").getLineEnd(0, visibleEnd = true) >= "Main".length)
     }
 
     @Test
