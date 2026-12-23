@@ -1,173 +1,103 @@
 package com.yehor.finora.designsystem.icon
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Backspace
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.rounded.ArrowRightAlt
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.filled.AccountBalanceWallet as FilledWallet
-import androidx.compose.material.icons.filled.BarChart as FilledBarChart
-import androidx.compose.material.icons.filled.Dashboard as FilledDashboard
-import androidx.compose.material.icons.filled.MoreHoriz as FilledMoreHoriz
-import androidx.compose.material.icons.filled.Receipt as FilledReceipt
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.outlined.Archive
-import androidx.compose.material.icons.outlined.ArrowDownward
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.ArrowUpward
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Calculate
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.Category
-import androidx.compose.material.icons.outlined.Check
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Dashboard
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.DragHandle
-import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.ExpandLess
-import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.FileDownload
-import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.outlined.MoreHoriz
-import androidx.compose.material.icons.outlined.MoreVert
-import androidx.compose.material.icons.outlined.Receipt
-import androidx.compose.material.icons.outlined.Remove
-import androidx.compose.material.icons.outlined.Pause
-import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Repeat
-import androidx.compose.material.icons.outlined.SkipNext
-import androidx.compose.material.icons.outlined.Schedule
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.Sell
-import androidx.compose.material.icons.outlined.Storefront
-import androidx.compose.material.icons.outlined.SwapHoriz
-import androidx.compose.material.icons.outlined.SwapVert
-import androidx.compose.material.icons.outlined.Warning
-import androidx.compose.material.icons.outlined.BrightnessAuto
-import androidx.compose.material.icons.outlined.CurrencyExchange
-import androidx.compose.material.icons.outlined.DarkMode
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.BugReport
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
-import androidx.compose.material.icons.outlined.Lightbulb
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.LightMode
-import androidx.compose.material.icons.outlined.FilterList
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * The only source of UI-chrome icons. Call sites never import `Icons.*` directly.
+ * The only source of UI-chrome icons. Call sites never use [MaterialSymbols] directly.
  *
- * Rules: Outlined family; directional icons are AutoMirrored; one icon per concept.
- * User-content icons (categories, accounts) live in [IconCatalog] and use the Rounded family.
+ * Rules: line icons only, filled only for the selected tab; one icon per concept.
+ * User-content icons (categories, accounts) live in [IconCatalog] and have the same style.
  */
 object AppIcons {
     // Navigation and actions
-    val Back: ImageVector get() = Icons.AutoMirrored.Outlined.ArrowBack
-    val Close: ImageVector get() = Icons.Outlined.Close
-    val Add: ImageVector get() = Icons.Outlined.Add
-    val Remove: ImageVector get() = Icons.Outlined.Remove
-    val AddCircle: ImageVector get() = Icons.Outlined.AddCircleOutline
-    val Edit: ImageVector get() = Icons.Outlined.Edit
-    val Delete: ImageVector get() = Icons.Outlined.Delete
-    val Duplicate: ImageVector get() = Icons.Outlined.ContentCopy
-    val More: ImageVector get() = Icons.Outlined.MoreVert
-    val Export: ImageVector get() = Icons.Outlined.FileDownload
-    val Backspace: ImageVector get() = Icons.AutoMirrored.Outlined.Backspace
-    val Calculator: ImageVector get() = Icons.Outlined.Calculate
+    val Back: ImageVector get() = MaterialSymbols.ArrowBack.vector
+    val Close: ImageVector get() = MaterialSymbols.Close.vector
+    val Add: ImageVector get() = MaterialSymbols.Add.vector
+    val Remove: ImageVector get() = MaterialSymbols.Remove.vector
+    val AddCircle: ImageVector get() = MaterialSymbols.AddCircle.vector
+    val Edit: ImageVector get() = MaterialSymbols.Edit.vector
+    val Delete: ImageVector get() = MaterialSymbols.Delete.vector
+    val Duplicate: ImageVector get() = MaterialSymbols.ContentCopy.vector
+    val More: ImageVector get() = MaterialSymbols.MoreVert.vector
+    val Export: ImageVector get() = MaterialSymbols.Download.vector
+    val Backspace: ImageVector get() = MaterialSymbols.Backspace.vector
+    val Calculator: ImageVector get() = MaterialSymbols.Calculate.vector
 
     // Search, filter, sort
-    val Search: ImageVector get() = Icons.Outlined.Search
-    val SearchEmpty: ImageVector get() = Icons.Outlined.SearchOff
-    val Sort: ImageVector get() = Icons.Outlined.SwapVert
-    val Filter: ImageVector get() = Icons.Outlined.FilterList
-    val SwapVertical: ImageVector get() = Icons.Outlined.SwapVert
+    val Search: ImageVector get() = MaterialSymbols.Search.vector
+    val SearchEmpty: ImageVector get() = MaterialSymbols.SearchOff.vector
+    val Sort: ImageVector get() = MaterialSymbols.SwapVert.vector
+    val Filter: ImageVector get() = MaterialSymbols.FilterList.vector
+    val SwapVertical: ImageVector get() = MaterialSymbols.SwapVert.vector
 
     // Concepts
-    val Calendar: ImageVector get() = Icons.Outlined.CalendarMonth
-    val Time: ImageVector get() = Icons.Outlined.Schedule
-    val Account: ImageVector get() = Icons.Outlined.AccountBalanceWallet
-    val Archive: ImageVector get() = Icons.Outlined.Archive
-    val Category: ImageVector get() = Icons.Outlined.Category
-    val Tag: ImageVector get() = Icons.Outlined.Sell
-    val Merchant: ImageVector get() = Icons.Outlined.Storefront
-    val Receipt: ImageVector get() = Icons.AutoMirrored.Outlined.ReceiptLong
+    val Calendar: ImageVector get() = MaterialSymbols.CalendarMonth.vector
+    val Time: ImageVector get() = MaterialSymbols.Schedule.vector
+    val Account: ImageVector get() = MaterialSymbols.AccountBalanceWallet.vector
+    val Archive: ImageVector get() = MaterialSymbols.Archive.vector
+    val Category: ImageVector get() = MaterialSymbols.Category.vector
+    val Tag: ImageVector get() = MaterialSymbols.Sell.vector
+    val Merchant: ImageVector get() = MaterialSymbols.Storefront.vector
+    val Receipt: ImageVector get() = MaterialSymbols.ReceiptLong.vector
 
     // Transaction kinds: Income = money in (down), Expense = money out (up)
-    val Income: ImageVector get() = Icons.Outlined.ArrowDownward
-    val Expense: ImageVector get() = Icons.Outlined.ArrowUpward
-    val Transfer: ImageVector get() = Icons.Outlined.SwapHoriz
-    val Reorder: ImageVector get() = Icons.Outlined.SwapVert
-    val DragHandle: ImageVector get() = Icons.Outlined.DragHandle
-    val TransferDirection: ImageVector get() = Icons.AutoMirrored.Rounded.ArrowRightAlt
-    val Recurring: ImageVector get() = Icons.Outlined.Repeat
-    val Pause: ImageVector get() = Icons.Outlined.Pause
-    val Resume: ImageVector get() = Icons.Outlined.PlayArrow
-    val SkipNext: ImageVector get() = Icons.Outlined.SkipNext
+    val Income: ImageVector get() = MaterialSymbols.ArrowDownward.vector
+    val Expense: ImageVector get() = MaterialSymbols.ArrowUpward.vector
+    val Transfer: ImageVector get() = MaterialSymbols.SwapHoriz.vector
+    val Reorder: ImageVector get() = MaterialSymbols.SwapVert.vector
+    val DragHandle: ImageVector get() = MaterialSymbols.DragHandle.vector
+    val TransferDirection: ImageVector get() = MaterialSymbols.ArrowRightAlt.vector
+    val Recurring: ImageVector get() = MaterialSymbols.Repeat.vector
+    val Pause: ImageVector get() = MaterialSymbols.Pause.vector
+    val Resume: ImageVector get() = MaterialSymbols.PlayArrow.vector
+    val SkipNext: ImageVector get() = MaterialSymbols.SkipNext.vector
 
     // Disclosure
-    val Expand: ImageVector get() = Icons.Outlined.ExpandMore
-    val Collapse: ImageVector get() = Icons.Outlined.ExpandLess
-    val Dropdown: ImageVector get() = Icons.Outlined.ArrowDropDown
-    val Next: ImageVector get() = Icons.AutoMirrored.Outlined.KeyboardArrowRight
-    val Previous: ImageVector get() = Icons.AutoMirrored.Outlined.KeyboardArrowLeft
+    val Expand: ImageVector get() = MaterialSymbols.KeyboardArrowDown.vector
+    val Collapse: ImageVector get() = MaterialSymbols.KeyboardArrowUp.vector
+    val Dropdown: ImageVector get() = MaterialSymbols.ArrowDropDown.vector
+    val Next: ImageVector get() = MaterialSymbols.KeyboardArrowRight.vector
+    val Previous: ImageVector get() = MaterialSymbols.KeyboardArrowLeft.vector
 
     // Status
-    val Check: ImageVector get() = Icons.Outlined.Check
-    val Success: ImageVector get() = Icons.Outlined.CheckCircle
-    val Warning: ImageVector get() = Icons.Outlined.Warning
-    val Error: ImageVector get() = Icons.Outlined.ErrorOutline
-    val Help: ImageVector get() = Icons.AutoMirrored.Outlined.HelpOutline
-    val Lock: ImageVector get() = Icons.Outlined.Lock
-    val Unlock: ImageVector get() = Icons.Outlined.LockOpen
+    val Check: ImageVector get() = MaterialSymbols.Check.vector
+    val Success: ImageVector get() = MaterialSymbols.CheckCircle.vector
+    val Warning: ImageVector get() = MaterialSymbols.Warning.vector
+    val Error: ImageVector get() = MaterialSymbols.Error.vector
+    val Help: ImageVector get() = MaterialSymbols.Help.vector
+    val Lock: ImageVector get() = MaterialSymbols.Lock.vector
+    val Unlock: ImageVector get() = MaterialSymbols.LockOpen.vector
 
     // Settings
-    val Theme: ImageVector get() = Icons.Outlined.Palette
-    val ThemeSystem: ImageVector get() = Icons.Outlined.BrightnessAuto
-    val ThemeLight: ImageVector get() = Icons.Outlined.LightMode
-    val ThemeDark: ImageVector get() = Icons.Outlined.DarkMode
-    val Language: ImageVector get() = Icons.Outlined.Language
-    val Currency: ImageVector get() = Icons.Outlined.CurrencyExchange
-    val Settings: ImageVector get() = Icons.Outlined.Settings
-    val Data: ImageVector get() = Icons.Outlined.Storage
-    val Info: ImageVector get() = Icons.Outlined.Info
-    val Update: ImageVector get() = Icons.Outlined.SystemUpdate
-    val Refresh: ImageVector get() = Icons.Outlined.Refresh
-    val Feedback: ImageVector get() = Icons.Outlined.ChatBubbleOutline
-    val Bug: ImageVector get() = Icons.Outlined.BugReport
-    val Idea: ImageVector get() = Icons.Outlined.Lightbulb
-    val OpenExternal: ImageVector get() = Icons.AutoMirrored.Outlined.OpenInNew
+    val Theme: ImageVector get() = MaterialSymbols.Palette.vector
+    val ThemeSystem: ImageVector get() = MaterialSymbols.BrightnessAuto.vector
+    val ThemeLight: ImageVector get() = MaterialSymbols.LightMode.vector
+    val ThemeDark: ImageVector get() = MaterialSymbols.DarkMode.vector
+    val Language: ImageVector get() = MaterialSymbols.Language.vector
+    val Currency: ImageVector get() = MaterialSymbols.CurrencyExchange.vector
+    val Settings: ImageVector get() = MaterialSymbols.Settings.vector
+    val Data: ImageVector get() = MaterialSymbols.Storage.vector
+    val Info: ImageVector get() = MaterialSymbols.Info.vector
+    val Update: ImageVector get() = MaterialSymbols.MobileArrowDown.vector
+    val Refresh: ImageVector get() = MaterialSymbols.Refresh.vector
+    val Feedback: ImageVector get() = MaterialSymbols.ChatBubble.vector
+    val Bug: ImageVector get() = MaterialSymbols.BugReport.vector
+    val Idea: ImageVector get() = MaterialSymbols.Lightbulb.vector
+    val OpenExternal: ImageVector get() = MaterialSymbols.OpenInNew.vector
 
-    // Bottom navigation: unselected Outlined, selected Filled
-    val NavDashboard: ImageVector get() = Icons.Outlined.Dashboard
-    val NavDashboardSelected: ImageVector get() = Icons.Filled.FilledDashboard
-    val NavTransactions: ImageVector get() = Icons.Outlined.Receipt
-    val NavTransactionsSelected: ImageVector get() = Icons.Filled.FilledReceipt
-    val NavAccounts: ImageVector get() = Icons.Outlined.AccountBalanceWallet
-    val NavAccountsSelected: ImageVector get() = Icons.Filled.FilledWallet
-    val NavStatistics: ImageVector get() = Icons.Outlined.BarChart
-    val NavStatisticsSelected: ImageVector get() = Icons.Filled.FilledBarChart
-    val NavMore: ImageVector get() = Icons.Outlined.MoreHoriz
-    val NavMoreSelected: ImageVector get() = Icons.Filled.FilledMoreHoriz
+    // Bottom navigation: the selected tab is filled. Statistics and More have no separate filled shape.
+    val NavDashboard: ImageVector get() = MaterialSymbols.Dashboard.vector
+    val NavDashboardSelected: ImageVector get() = MaterialSymbols.DashboardFilled.vector
+    val NavTransactions: ImageVector get() = MaterialSymbols.Receipt.vector
+    val NavTransactionsSelected: ImageVector get() = MaterialSymbols.ReceiptFilled.vector
+    val NavAccounts: ImageVector get() = MaterialSymbols.AccountBalanceWallet.vector
+    val NavAccountsSelected: ImageVector get() = MaterialSymbols.AccountBalanceWalletFilled.vector
+    val NavStatistics: ImageVector get() = MaterialSymbols.BarChart.vector
+    val NavStatisticsSelected: ImageVector get() = MaterialSymbols.BarChart.vector
+    val NavMore: ImageVector get() = MaterialSymbols.MoreHoriz.vector
+    val NavMoreSelected: ImageVector get() = MaterialSymbols.MoreHoriz.vector
 }
 
 /** Icon size scale. */
