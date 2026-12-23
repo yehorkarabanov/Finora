@@ -69,12 +69,6 @@ internal fun TransferPickers(
     )
 
     pickers.side?.let { side ->
-        // A new person gets the other side's currency, or the one this side shows while there is no other.
-        val newDebtCurrency = if (side == AccountSide.SOURCE) {
-            state.destAccount?.currency ?: state.sentCurrency()
-        } else {
-            state.sourceAccount?.currency ?: state.receivedCurrency()
-        }
         FinoraSheet(onDismiss = { pickers.side = null }) {
             AccountPickerContent(
                 accounts = if (side == AccountSide.SOURCE) state.sourceChoices else state.destChoices,
@@ -84,7 +78,7 @@ internal fun TransferPickers(
                     if (side == AccountSide.SOURCE) actions.onSourceChange(it) else actions.onDestChange(it)
                     pickers.side = null
                 },
-                newDebt = NewDebtOption(newDebtCurrency) { name, currency ->
+                newDebt = NewDebtOption(state.newDebtCurrency(side)) { name, currency ->
                     actions.onNewDebt(side, name, currency)
                     pickers.side = null
                 },

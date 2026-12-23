@@ -277,7 +277,9 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     private suspend fun loadRecentCategories(kind: TransactionKind) {
-        _state.value = _state.value.copy(recentCategoryIds = transactionRepository.recentCategoryIds(kind))
+        // Queried first: a copy started before the query would undo what is typed meanwhile.
+        val recent = transactionRepository.recentCategoryIds(kind)
+        _state.value = _state.value.copy(recentCategoryIds = recent)
     }
 
     fun onKindChange(newKind: TransactionKind) {
@@ -450,9 +452,10 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     /** Keeps kind, account and date (batch entry usually shares them) and clears the rest. */
-    private suspend fun resetForNextEntry() {
+    private fun resetForNextEntry() {
         _state.value = _state.value.nextEntry(LocalTime.now())
-        loadRecentCategories(_state.value.kind)
+        // Not a part of the save: the next entry can be typed and saved meanwhile.
+        viewModelScope.launch { loadRecentCategories(_state.value.kind) }
     }
 
     fun onDismissReassignment() {

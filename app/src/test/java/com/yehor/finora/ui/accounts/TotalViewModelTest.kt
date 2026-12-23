@@ -27,6 +27,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
@@ -108,6 +109,15 @@ class TotalViewModelTest {
         vm.onTabVisit(6)
         assertEquals(3_000L, vm.total)
         assertFalse(vm.card.temporary)
+    }
+
+    @Test fun noTotalIsShownBeforeTheSavedChoiceIsRead() = runTest {
+        val late = MutableSharedFlow<Set<AccountType>>()
+        every { settings.totalTypes } returns late
+        val vm = newViewModel()
+        assertTrue("a total of the default types would jump", vm.state.value.loading)
+        late.emit(setOf(INVESTMENT))
+        assertEquals(500L, vm.total)
     }
 
     @Test fun byDefaultIsSavedAndStays() = runTest {

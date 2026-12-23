@@ -68,6 +68,9 @@ class NewDebtFormTest {
 
     /** Runs inside every save; a test may suspend or fail it. */
     private var onSave: suspend () -> Unit = {}
+
+    /** The query behind the form's recent categories; complete unless a test holds it back. */
+    private var recentCategories = CompletableDeferred(Unit)
     private val pickerData = AccountPickerData(AccountLayout(settledIds = setOf(2)))
 
     private fun accountOf(id: Long, name: String, type: AccountType) =
@@ -108,7 +111,7 @@ class NewDebtFormTest {
         }
         val settings = mockk<SettingsRepository> { every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(pln, true)) }
         val transactions = mockk<TransactionRepository> {
-            coEvery { recentCategoryIds(any()) } returns emptyList()
+            coEvery { recentCategoryIds(any()) } coAnswers { recentCategories.await(); emptyList() }
             coEvery { defaultAccountId() } returns 1L
             coEvery { create(capture(transactionsSaved), any()) } coAnswers { onSave(); 1L }
         }
@@ -214,6 +217,18 @@ class NewDebtFormTest {
         assertEquals("the first one is gone", 1, e.controller.transferState.newDebts.size)
     }
 
+    @Test fun aNewPersonGetsTheOtherSidesCurrency() {
+        val bank = accountOf(1, "Bank", AccountType.BANK).account
+        val euro = bank.copy(id = 2, currency = eur)
+        val both = TransferEditUiState(sourceAccountId = 1, destAccountId = 2, allAccounts = listOf(bank, euro))
+        assertEquals(eur, both.newDebtCurrency(AccountSide.SOURCE))
+        assertEquals(pln, both.newDebtCurrency(AccountSide.DEST))
+        val onlyFrom = TransferEditUiState(sourceAccountId = 2, allAccounts = listOf(bank, euro), displayCurrency = pln)
+        assertEquals(eur, onlyFrom.newDebtCurrency(AccountSide.DEST))
+        assertEquals("replacing From: the currency it shows", eur, onlyFrom.newDebtCurrency(AccountSide.SOURCE))
+        assertEquals(pln, TransferEditUiState(displayCurrency = pln).newDebtCurrency(AccountSide.DEST))
+    }
+
     @Test fun swappingKeepsBothSides() = runTest {
         val e = editor(backgroundScope, EditorMode.TRANSFER)
         e.transferVm.onSourceChange(1)
@@ -247,6 +262,21 @@ class NewDebtFormTest {
         e.controller.save()
         assertEquals(listOf(3L, 3L), transactionsSaved.map { it.accountId })
         assertEquals(listOf("Bank", "Cash", "Igor"), names())
+    }
+
+    @Test fun theNextEntryCanBeTypedAndSavedWhileRecentCategoriesLoad() = runTest {
+        val e = editor(backgroundScope)
+        e.fillExpense()
+        recentCategories = CompletableDeferred()
+        e.vm.save(createAnother = true)
+        e.fillExpense("20")
+        recentCategories.complete(Unit)
+        assertEquals("20", e.controller.state.amountText)
+        recentCategories = CompletableDeferred()
+        e.vm.save(createAnother = true)
+        e.fillExpense("30")
+        e.controller.save()
+        assertEquals(listOf(5_000L, 2_000L, 3_000L), transactionsSaved.map { it.amountMinor })
     }
 
     @Test fun theTransferTabLearnsThatThePersonIsSaved() = runTest {

@@ -278,6 +278,8 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                 figures.netChange?.let { net ->
                     when {
                         net.amountMinor == 0L -> FinoraBadge("±0")
+                        // Lending money is not income, and being repaid is not a loss.
+                        loaded.detail.account.type == AccountType.DEBT -> FinoraBadge(signedMoney(net))
                         else -> TintedBadge(signedMoney(net), if (net.amountMinor > 0) finance.income else finance.negative)
                     }
                 }
@@ -327,14 +329,16 @@ private fun AccountFlowItem(
         Measure.EXPENSE -> loaded.expense
         else -> null
     }
+    // Loans and repayments are not income or expenses, so their rows are plain.
+    val isDebt = loaded.detail.account.type == AccountType.DEBT
     val icon: @Composable () -> Unit = {
         when (row.flow) {
             AccountFlow.START -> RoundIcon(AppIcons.Time, scheme.onSurfaceVariant, container = neutral)
             AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, container = neutral)
             AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income)
             AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense)
-            AccountFlow.TRANSFERS_IN -> TransferIcon(finance.income)
-            AccountFlow.TRANSFERS_OUT -> TransferIcon(finance.expense)
+            AccountFlow.TRANSFERS_IN -> TransferIcon(if (isDebt) scheme.onSurfaceVariant else finance.income)
+            AccountFlow.TRANSFERS_OUT -> TransferIcon(if (isDebt) scheme.onSurfaceVariant else finance.expense)
         }
     }
     val title = when (row.flow) {
@@ -353,8 +357,10 @@ private fun AccountFlowItem(
     val amountColor = when (row.flow) {
         AccountFlow.START -> if (row.money.amountMinor < 0) finance.negative else scheme.onSurface
         AccountFlow.INITIAL -> scheme.onSurface
-        AccountFlow.INCOME, AccountFlow.TRANSFERS_IN -> finance.income
-        AccountFlow.EXPENSES, AccountFlow.TRANSFERS_OUT -> finance.expense
+        AccountFlow.INCOME -> finance.income
+        AccountFlow.EXPENSES -> finance.expense
+        AccountFlow.TRANSFERS_IN -> if (isDebt) scheme.onSurface else finance.income
+        AccountFlow.TRANSFERS_OUT -> if (isDebt) scheme.onSurface else finance.expense
     }
     val amount = if (row.flow == AccountFlow.START) row.money.format() else signedMoney(row.money)
     val trailing: @Composable () -> Unit = { AmountText(amount, AmountStyle, amountColor, animate = false) }

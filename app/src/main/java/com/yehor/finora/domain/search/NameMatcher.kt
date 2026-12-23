@@ -13,11 +13,11 @@ class NameMatcher(private val converters: List<(String) -> String> = emptyList()
     /** Converts [names] ahead of the first search; call it off the main thread. */
     fun prepare(names: Collection<String>) = names.forEach { versionsOfName(it) }
 
-    /** A blank [query] matches every name. */
-    fun matches(query: String, name: String): Boolean {
-        if (query.isBlank()) return true
+    /** Whether a name matches [query], which is converted once for all names; a blank one matches every name. */
+    fun search(query: String): (name: String) -> Boolean {
+        if (query.isBlank()) return { true }
         val wanted = versions(query)
-        return versionsOfName(name).any { version -> wanted.any { version.hasWordsStartingWith(it) } }
+        return { name -> versionsOfName(name).any { version -> wanted.any { version.hasWordsStartingWith(it) } } }
     }
 
     private fun versionsOfName(name: String): Set<String> = names.getOrPut(name) { versions(name) }

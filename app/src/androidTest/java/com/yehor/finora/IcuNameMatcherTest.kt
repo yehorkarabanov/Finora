@@ -36,16 +36,18 @@ class IcuNameMatcherTest {
             "lukasz" to "Łukasz",
             "jose" to "José",
             "ДЕН" to "Denys",
-        ).forEach { (query, name) -> assertTrue("$query should find $name", matcher.matches(query, name)) }
+        ).forEach { (query, name) -> assertTrue("$query should find $name", matches(query, name)) }
     }
 
     @Test
     fun differentNamesStayDifferent() {
-        assertFalse(matcher.matches("Денис", "Dennis"))
-        assertFalse(matcher.matches("Анна", "Hanna"))
-        assertFalse(matcher.matches("Igor", "Anna"))
+        assertFalse(matches("Денис", "Dennis"))
+        assertFalse(matches("Анна", "Hanna"))
+        assertFalse(matches("Igor", "Anna"))
     }
 
     @Test
     fun theMatcherIsBuiltOnce() = runBlocking { assertSame(matcher, source.get()) }
+
+    private fun matches(query: String, name: String) = matcher.search(query)(name)
 }

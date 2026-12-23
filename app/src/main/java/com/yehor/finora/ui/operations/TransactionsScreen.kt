@@ -129,7 +129,7 @@ fun TransactionsScreen(
     val latestAddExpense by rememberUpdatedState(onAddExpense)
     val latestAddIncome by rememberUpdatedState(onAddIncome)
     val latestAddTransfer by rememberUpdatedState(onAddTransfer)
-    // A transfer needs two different active accounts.
+    // One active account is enough for a transfer: the other side may be a new person.
     val canTransfer = state.accounts.any { it.status == AccountStatus.ACTIVE }
     val expenseLabel = stringResource(R.string.transaction_kind_expense)
     val incomeLabel = stringResource(R.string.transaction_kind_income)

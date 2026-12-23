@@ -1,5 +1,6 @@
 package com.yehor.finora.domain.search
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -67,15 +68,17 @@ class NameMatcherTest {
     }
 
     @Test
-    fun preparedNamesAreNotConvertedAgain() {
-        var calls = 0
-        val counting = NameMatcher(listOf { text: String -> calls++; text })
-        counting.prepare(listOf("Anna", "Denys"))
-        calls = 0
-        assertTrue(counting.matches("an", "Anna"))
-        assertFalse(counting.matches("an", "Denys"))
-        assertTrue("only the query was converted: $calls", calls <= 2)
+    fun aSearchOverPreparedNamesConvertsOnlyTheQueryAndOnce() {
+        val converted = mutableListOf<String>()
+        val counting = NameMatcher(listOf { text: String -> converted += text; text })
+        val names = listOf("Anna", "Denys", "Andrii")
+        counting.prepare(names)
+        converted.clear()
+        assertEquals(listOf("Anna", "Andrii"), names.filter(counting.search("an")))
+        assertEquals(listOf("an"), converted)
     }
+
+    private fun NameMatcher.matches(query: String, name: String) = search(query)(name)
 
     private companion object {
         val CYRILLIC = mapOf('д' to "d", 'е' to "e", 'н' to "n", 'и' to "i", 'с' to "s")

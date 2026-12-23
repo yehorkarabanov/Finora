@@ -15,7 +15,6 @@ import com.yehor.finora.domain.account.AccountSection
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.OpeningDatePolicy
-import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.account.moveAmongVisible
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.analytics.BalancePoint
@@ -43,6 +42,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.first
@@ -118,7 +118,8 @@ class AccountsViewModel @Inject constructor(
     /** The types chosen in the total's sheet: [temporary] ones last for this visit of the tab, the others are saved. */
     private data class TotalChoice(val types: Set<AccountType>, val temporary: Boolean)
 
-    private val savedTypes = settings.totalTypes.stateIn(viewModelScope, SharingStarted.Eagerly, TotalTypes.DEFAULT)
+    /** Null until the setting is read: a total of the default types would jump to the right one. */
+    private val savedTypes = settings.totalTypes.stateIn<Set<AccountType>?>(viewModelScope, SharingStarted.Eagerly, null)
     private val totalChoice = MutableStateFlow<TotalChoice?>(null)
     private var tabVisit: Int? = null
 
@@ -127,7 +128,7 @@ class AccountsViewModel @Inject constructor(
         rates.observeTable(),
         settings.displayCurrency,
         trends,
-        combine(draft, savedTypes, totalChoice, ::Triple),
+        combine(draft, savedTypes.filterNotNull(), totalChoice, ::Triple),
     ) { (list, groupOrder), table, display, trendMap, (draftOrder, saved, choice) ->
         val (liveActive, archived) = list.partition { it.account.status == AccountStatus.ACTIVE }
         val active = if (draftOrder != null) applyDraftOrder(liveActive, draftOrder.ids) else liveActive
@@ -178,7 +179,7 @@ class AccountsViewModel @Inject constructor(
     /** Counted types the sheet does not list, because no account has them now: they keep their state. */
     private fun unlistedTypes(): Set<AccountType> {
         val listed = state.value.valuation?.types.orEmpty().map { it.type }.toSet()
-        return savedTypes.value - listed
+        return savedTypes.value.orEmpty() - listed
     }
 
     fun startReorder() {

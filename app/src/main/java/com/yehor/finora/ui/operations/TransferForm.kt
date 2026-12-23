@@ -81,6 +81,10 @@ internal fun TransferEditUiState.sentCurrency(): Currency = sourceAccount?.curre
 
 internal fun TransferEditUiState.receivedCurrency(): Currency = destAccount?.currency ?: fallbackCurrency(this)
 
+/** The currency a new person on [side] starts with: the other side's, or what this side shows while there is no other. */
+internal fun TransferEditUiState.newDebtCurrency(side: AccountSide): Currency =
+    if (side == AccountSide.SOURCE) destAccount?.currency ?: sentCurrency() else sourceAccount?.currency ?: receivedCurrency()
+
 /** The amount text the keypad edits for [target]. */
 internal fun TransferEditUiState.textFor(target: TransferTarget): String =
     if (target == TransferTarget.SENT) sentText else receivedText

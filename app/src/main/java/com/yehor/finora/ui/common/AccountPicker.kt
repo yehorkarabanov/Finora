@@ -83,10 +83,12 @@ object AccountPickerModel {
     }
 
     /** Every account whose name matches [query], settled debts included, in the order of [sections]. */
-    fun matches(accounts: List<PickableAccount>, data: AccountPickerData, query: String): List<PickableAccount> =
-        sections(accounts, data, selectedId = null, canAdd = false, showSettled = true)
+    fun matches(accounts: List<PickableAccount>, data: AccountPickerData, query: String): List<PickableAccount> {
+        val matches = data.names.search(query)
+        return sections(accounts, data, selectedId = null, canAdd = false, showSettled = true)
             .flatMap { it.open }
-            .filter { data.names.matches(query, it.account.name) }
+            .filter { matches(it.account.name) }
+    }
 
     private fun ordered(group: AccountGroup, items: List<PickableAccount>, data: AccountPickerData): List<PickableAccount> {
         if (group != AccountGroup.DEBTS) return items
@@ -139,7 +141,9 @@ fun AccountSearchColumn(
                     row = row,
                 )
             } else {
-                Matches(AccountPickerModel.matches(accounts, data, query), query.trim(), newDebt, data.recentCurrencies, row)
+                // Remembered: the form's state changes while the sheet is open, the search does not.
+                val matches = remember(accounts, data, query) { AccountPickerModel.matches(accounts, data, query) }
+                Matches(matches, query.trim(), newDebt, data.recentCurrencies, row)
             }
         }
     }
