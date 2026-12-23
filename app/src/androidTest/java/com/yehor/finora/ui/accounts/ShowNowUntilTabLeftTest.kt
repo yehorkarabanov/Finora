@@ -75,7 +75,8 @@ class ShowNowUntilTabLeftTest {
 
     private fun countInvestments(button: String) {
         waitFor("3000.00")
-        rule.onNodeWithText("3000.00", substring = true).performClick()
+        // The total, above the bank's row with the same amount.
+        rule.onAllNodesWithText("3000.00", substring = true)[0].performClick()
         rule.onNodeWithText("Investments").performScrollTo().performClick()
         rule.onNodeWithText(button).performScrollTo().performClick()
         waitFor("3500.00")
@@ -86,8 +87,9 @@ class ShowNowUntilTabLeftTest {
         countInvestments("Show now")
         waitFor("Shown temporarily")
         tabVisit = 3
-        waitFor("3000.00")
         waitFor("Not included: Investments 500")
+        rule.onNodeWithText("3500.00", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Shown temporarily").assertDoesNotExist()
     }
 
     @Test
