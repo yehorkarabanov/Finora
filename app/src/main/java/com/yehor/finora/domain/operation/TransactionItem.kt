@@ -2,6 +2,7 @@ package com.yehor.finora.domain.operation
 
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.event.EventMark
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
@@ -27,6 +28,8 @@ data class TransactionItem(
     val recurringScheduleId: Long? = null,
     /** Set when the expense is shared with other people. */
     val split: ExpenseSplit? = null,
+    /** Set when the expense is a purchase of an event. */
+    val event: EventMark? = null,
 ) {
     /** The account an expense was paid from, or an income came to; a shared expense has the debts' entries besides. */
     val payer: TransactionEntryView
