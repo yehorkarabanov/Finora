@@ -21,6 +21,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.analytics.AnalyticsEnvironment
+import com.yehor.finora.ui.analytics.DashboardUiState
 import com.yehor.finora.ui.analytics.DashboardViewModel
 import io.mockk.every
 import io.mockk.mockk
@@ -115,6 +116,11 @@ class DashboardExcludedAccountsTest {
         assertEquals(setOf(2L), recentFilters.last().accountIds)
         assertEquals(setOf(2L), vm.state.value.accountFilterIds)
         assertEquals(setOf(1L), vm.state.value.excludedAccountIds)
+    }
+
+    @Test fun oneAccountIsEnoughForATransfer() {
+        assertEquals(false, DashboardUiState().canTransfer)
+        assertEquals(true, DashboardUiState(accounts = listOf(account(1, AccountStatus.ACTIVE).account)).canTransfer)
     }
 
     @Test fun archivingTheLastIncludedResetsToAll() = runTest {

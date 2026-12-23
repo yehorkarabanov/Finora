@@ -32,6 +32,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecurringEditDeleteTest {
@@ -53,7 +55,8 @@ class RecurringEditDeleteTest {
         val settings = mockk<SettingsRepository> {
             every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(CurrencyRegistry.get("USD"), true))
         }
-        return RecurringEditViewModel(RecurringEdit(5), repository, transactions, accounts, categories, tags, settings)
+        val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
+        return RecurringEditViewModel(RecurringEdit(5), repository, transactions, accounts, categories, tags, settings, picker)
     }
 
     @Test

@@ -16,7 +16,7 @@ import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.PickerMode
 import java.time.LocalDate
-import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.NewDebtOption
 
 internal enum class AccountSide { SOURCE, DEST }
 
@@ -69,13 +69,23 @@ internal fun TransferPickers(
     )
 
     pickers.side?.let { side ->
+        // A new person gets the other side's currency, or the one this side shows while there is no other.
+        val newDebtCurrency = if (side == AccountSide.SOURCE) {
+            state.destAccount?.currency ?: state.sentCurrency()
+        } else {
+            state.sourceAccount?.currency ?: state.receivedCurrency()
+        }
         FinoraSheet(onDismiss = { pickers.side = null }) {
             AccountPickerContent(
                 accounts = if (side == AccountSide.SOURCE) state.sourceChoices else state.destChoices,
-                data = AccountPickerData(),
+                data = state.pickerData,
                 selectedAccountId = if (side == AccountSide.SOURCE) state.sourceAccountId else state.destAccountId,
                 onSelect = {
                     if (side == AccountSide.SOURCE) actions.onSourceChange(it) else actions.onDestChange(it)
+                    pickers.side = null
+                },
+                newDebt = NewDebtOption(newDebtCurrency) { name, currency ->
+                    actions.onNewDebt(side, name, currency)
                     pickers.side = null
                 },
                 modifier = Modifier.padding(bottom = FinoraSpacing.lg),

@@ -1,5 +1,7 @@
 package com.yehor.finora.ui.operations
 
+import com.yehor.finora.domain.account.NewDebt
+import com.yehor.finora.domain.account.keepOnly
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -63,7 +65,8 @@ internal fun TransferEditUiState.withBaseline() = copy(baseline = savedFields())
 /**
  * Carries over what was typed on the Transfer tab. The amount and description only fill empty fields; the
  * account replaces the default one, and a date/time is passed only when the user deliberately picked it there.
- * With [rebase] the result becomes the new baseline (the tab it came from held nothing worth keeping).
+ * With [rebase] the result becomes the new baseline (the tab it came from held nothing worth keeping). [newDebts] are
+ * the other tab's people who don't exist yet; the one who becomes the account comes along.
  */
 internal fun TransactionEditUiState.prefilled(
     amountText: String,
@@ -72,10 +75,13 @@ internal fun TransactionEditUiState.prefilled(
     time: LocalTime?,
     description: String,
     rebase: Boolean,
+    newDebts: List<NewDebt> = emptyList(),
 ): TransactionEditUiState {
+    val account = accountId ?: selectedAccountId
     val next = copy(
         amountText = if (this.amountText.isEmpty()) amountText else this.amountText,
-        selectedAccountId = accountId ?: selectedAccountId,
+        selectedAccountId = account,
+        newDebts = this.newDebts.with(newDebts).keepOnly(account),
         date = date ?: this.date,
         time = time ?: this.time,
         description = if (this.description.isEmpty()) description else this.description,
@@ -93,14 +99,20 @@ internal fun TransferEditUiState.prefilled(
     date: LocalDate?,
     time: LocalTime?,
     description: String,
-): TransferEditUiState = copy(
-    sentText = if (sentText.isEmpty()) amountText else sentText,
-    sourceAccountId = accountId ?: sourceAccountId,
-    destAccountId = if (accountId != null && accountId == destAccountId) null else destAccountId,
-    date = date ?: this.date,
-    time = time ?: this.time,
-    description = if (this.description.isEmpty()) description else this.description,
-)
+    newDebts: List<NewDebt> = emptyList(),
+): TransferEditUiState {
+    val source = accountId ?: sourceAccountId
+    val dest = if (accountId != null && accountId == destAccountId) null else destAccountId
+    return copy(
+        sentText = if (sentText.isEmpty()) amountText else sentText,
+        sourceAccountId = source,
+        destAccountId = dest,
+        newDebts = this.newDebts.with(newDebts).keepOnly(source, dest),
+        date = date ?: this.date,
+        time = time ?: this.time,
+        description = if (this.description.isEmpty()) description else this.description,
+    )
+}
 
 /**
  * Whether a tab switch may take the target tab's state as its new baseline: only when neither tab holds changes.

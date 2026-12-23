@@ -39,6 +39,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 
 /** Drives the real tab switch: [EditorController.changeMode] with real view models over mocked repositories. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -89,12 +91,13 @@ class EditorTabSwitchTest {
             )
         }
         val recurring = mockk<RecurringRepository>()
+        val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
         val expenseArgs = EditorArgs(EditorMode.EXPENSE, null, null, null)
         val transferArgs = EditorArgs(EditorMode.TRANSFER, null, duplicateOfTransfer, null)
-        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings)
+        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker)
         val transferVm = TransferEditViewModel(
             if (duplicateOfTransfer != null) transferArgs else expenseArgs,
-            transfers, accounts, categories, tags, settings,
+            transfers, accounts, categories, tags, settings, picker,
         )
         vm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)
         transferVm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)

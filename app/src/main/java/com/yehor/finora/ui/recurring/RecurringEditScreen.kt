@@ -80,7 +80,6 @@ import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.rememberAmountCalculator
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
-import com.yehor.finora.ui.common.AccountPickerData
 
 /** Everything the stateless form content can ask for; defaults make previews trivial. */
 class RecurringEditCallbacks(
@@ -289,7 +288,8 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
         FinoraSheet(onDismiss = { pickAccount = false }) {
             AccountPickerContent(
                 accounts = state.accounts,
-                data = AccountPickerData(),
+                // No new person here: a schedule can only use an account that exists.
+                data = state.pickerData,
                 selectedAccountId = form.accountId,
                 onSelect = {
                     callbacks.onAccountChange(it)

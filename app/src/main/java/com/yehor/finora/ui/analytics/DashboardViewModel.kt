@@ -84,8 +84,8 @@ data class DashboardUiState(
     val recent: List<TransactionItem> = emptyList(),
     val upcoming: UpcomingState = UpcomingState(),
 ) {
-    /** A transfer needs two different active accounts. */
-    val canTransfer: Boolean get() = accounts.size >= 2
+    /** One active account is enough for a transfer: the other side may be a new person. */
+    val canTransfer: Boolean get() = accounts.isNotEmpty()
 }
 
 /** Home as it was before a re-tap reset: period and excluded accounts. */

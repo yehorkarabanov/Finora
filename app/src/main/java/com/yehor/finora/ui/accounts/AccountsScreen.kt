@@ -175,12 +175,12 @@ fun AccountsContent(
                 if (state.active.size >= 2) {
                     RoundIconButton(AppIcons.Reorder, stringResource(R.string.accounts_reorder), onStartReorder)
                 }
-                // A transfer needs two different active accounts.
+                // One active account is enough: the other side may be a new person.
                 RoundIconButton(
                     AppIcons.Transfer,
                     stringResource(R.string.accounts_add_transfer),
                     onAddTransfer,
-                    enabled = state.active.size >= 2,
+                    enabled = state.active.isNotEmpty(),
                 )
             }
         }

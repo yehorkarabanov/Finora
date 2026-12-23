@@ -29,6 +29,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 
 class RecurringUnsavedChangesTest {
     private val form = RecurringFormState(name = "Rent", amountText = "500", accountId = 1)
@@ -66,7 +68,8 @@ class RecurringEditBaselineTest {
         val settings = mockk<SettingsRepository> {
             every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(CurrencyRegistry.get("USD"), true))
         }
-        return RecurringEditViewModel(RecurringNew, repository, transactions, accounts, categories, tags, settings)
+        val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
+        return RecurringEditViewModel(RecurringNew, repository, transactions, accounts, categories, tags, settings, picker)
     }
 
     @Test

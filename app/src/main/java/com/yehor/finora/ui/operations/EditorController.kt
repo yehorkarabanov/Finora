@@ -62,9 +62,16 @@ internal class EditorController(
     val operationId: Long?
         get() = if (!isEdit) null else if (isTransfer) transferState.operationId else state.operationId
 
-    /** Whether the current tab holds changes a save would write. */
+    /**
+     * Whether closing would lose something: changes a save of the current tab would write, or a person typed on the
+     * other tab who does not exist yet.
+     */
     val hasUnsavedChanges: Boolean
-        get() = if (isTransfer) transferState.hasUnsavedChanges else state.hasUnsavedChanges
+        get() = if (isTransfer) {
+            transferState.hasUnsavedChanges || state.newDebts.isNotEmpty()
+        } else {
+            state.hasUnsavedChanges || transferState.newDebts.any { it.id !in state.storedDebts }
+        }
 
     /**
      * Switches the tab. The other tab's amount is only taken when this one's is empty; with [carryAmount] (the keypad
@@ -76,6 +83,7 @@ internal class EditorController(
         val carried = if (leavingTransfer) transferState.sentText else state.amountText
         when {
             new == EditorMode.TRANSFER -> {
+                transferViewModel.onDebtsStored(state.storedDebts)
                 // Decided before the prefill, which itself makes the transfer tab differ from its baseline.
                 val rebase = rebaseOnSwitch(state.hasUnsavedChanges, transferState.hasUnsavedChanges)
                 transferViewModel.prefill(
@@ -85,6 +93,7 @@ internal class EditorController(
                     time = state.time.takeIf { state.dateTouched },
                     description = state.description,
                     rebase = rebase,
+                    newDebts = state.newDebts,
                 )
                 transferTarget = TransferTarget.SENT
                 transferSelected = true
@@ -99,6 +108,7 @@ internal class EditorController(
                     time = transferState.time.takeIf { transferState.dateTouched },
                     description = transferState.description,
                     rebase = rebase,
+                    newDebts = transferState.newDebts,
                 )
                 transferSelected = false
             }

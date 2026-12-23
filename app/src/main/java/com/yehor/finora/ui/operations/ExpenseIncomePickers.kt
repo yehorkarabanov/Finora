@@ -17,7 +17,7 @@ import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.PickerMode
 import java.time.LocalDate
-import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.NewDebtOption
 
 /** Which Expense / Income picker is open; each flag survives rotation and process death. */
 internal class ExpenseIncomePickerState(
@@ -72,10 +72,14 @@ internal fun ExpenseIncomePickers(
         FinoraSheet(onDismiss = { pickers.account = false }) {
             AccountPickerContent(
                 accounts = state.accounts,
-                data = AccountPickerData(),
+                data = state.pickerData,
                 selectedAccountId = state.selectedAccountId,
                 onSelect = {
                     actions.onAccountChange(it)
+                    pickers.account = false
+                },
+                newDebt = NewDebtOption(state.currency) { name, currency ->
+                    actions.onNewDebt(name, currency)
                     pickers.account = false
                 },
                 modifier = Modifier.padding(bottom = FinoraSpacing.lg),

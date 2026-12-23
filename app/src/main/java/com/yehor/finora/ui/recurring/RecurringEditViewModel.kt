@@ -43,11 +43,14 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 
 data class RecurringEditUiState(
     val form: RecurringFormState = RecurringFormState(),
     val loading: Boolean = true,
     val accounts: List<PickableAccount> = emptyList(),
+    val pickerData: AccountPickerData = AccountPickerData(),
     val categories: List<Category> = emptyList(),
     val recentCategoryIds: List<Long> = emptyList(),
     val allTags: List<Tag> = emptyList(),
@@ -88,6 +91,7 @@ class RecurringEditViewModel @AssistedInject constructor(
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
     settingsRepository: SettingsRepository,
+    pickerSource: AccountPickerSource,
 ) : ViewModel() {
 
     @AssistedFactory interface Factory : KeyedFactory<RecurringForm, RecurringEditViewModel>
@@ -134,8 +138,8 @@ class RecurringEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         tagRepository.observeAllWithUsage(),
-        settingsRepository.displayCurrency,
-    ) { (current, base, isLoading, recents, fl, deleting), accountsWithBalance, categories, tagsWithUsage, display ->
+        combine(settingsRepository.displayCurrency, pickerSource.observe(), ::Pair),
+    ) { (current, base, isLoading, recents, fl, deleting), accountsWithBalance, categories, tagsWithUsage, (display, pickerData) ->
         val originalId = current.original?.accountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
@@ -149,6 +153,7 @@ class RecurringEditViewModel @AssistedInject constructor(
             form = effective,
             loading = isLoading,
             accounts = pickable,
+            pickerData = pickerData,
             categories = categories,
             recentCategoryIds = recents,
             allTags = tagsWithUsage.map { it.tag },

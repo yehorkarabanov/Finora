@@ -82,6 +82,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import com.yehor.finora.domain.account.isUnsaved
+import com.yehor.finora.ui.common.NewAccountBadge
 
 // Building blocks shared by the Expense/Income and the Transfer modes of the unified editor.
 
@@ -192,7 +194,9 @@ internal fun AccountSelectorPill(
                 )
             },
             balance = {
-                if (balance != null) {
+                if (account?.isUnsaved == true) {
+                    NewAccountBadge()
+                } else if (balance != null) {
                     Text(
                         formatMoney(balance, symbols),
                         style = AmountSmallStyle,
@@ -372,7 +376,9 @@ internal fun AccountShelfRow(
                 Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 ShelfValue(account.name)
-                if (balance != null) {
+                if (account.isUnsaved) {
+                    NewAccountBadge()
+                } else if (balance != null) {
                     Text(
                         "· " + formatMoney(balance, symbols),
                         style = AmountSmallStyle,
