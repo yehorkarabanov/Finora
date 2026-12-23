@@ -177,19 +177,32 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             amountMinor = signedAmount,
             occurredAt = occurredAt,
         )
-        if (oldShares.isNotEmpty()) {
-            db.ledgerEntryDao().deleteByIds(oldShares.map { it.id })
-            db.splitDao().deleteSplit(id)
-        }
-        if (split != null) {
-            split.entries().forEach { insertEntry(id, it, occurredAt) }
-            insertSplit(id, split)
-        }
+        replaceShares(id, oldShares, split, occurredAt)
 
         db.operationTagDao().deleteAllFor(id)
         if (tagIds.isNotEmpty() || newTagNames.isNotEmpty()) {
             resolveAndLinkTags(id, tagIds, newTagNames, now)
         }
+    }
+
+    /** Replaces only the shares of a saved expense; null makes it an ordinary one. Everything else stays as it is. */
+    suspend fun setSplit(
+        id: Long,
+        split: SplitWrite?,
+        moveOpeningBalanceBack: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+    ) = db.withTransaction {
+        val op = db.operationDao().getById(id) ?: throw InvariantViolationException("Unknown operation $id")
+        if (op.type != OperationType.EXPENSE) throw InvariantViolationException("Only an expense can be shared")
+        val (paid, oldShares) = db.ledgerEntryDao().entriesOf(id).partition { it.amountMinor < 0 }
+        val payer = EntryDraft(paid.single().accountId, paid.single().amountMinor)
+        if (split != null) {
+            validateSplit(op.type, payer, split, payer.accountId.takeIf { oldShares.isNotEmpty() }, oldShares.map { it.accountId }.toSet())
+        }
+        split.entries().forEach { enforceOpeningOrder(it.accountId, op.occurredAt, moveOpeningBalanceBack, now) }
+        requireBalancesFit(oldShares.map { EntryDraft(it.accountId, it.amountMinor) }, split.entries())
+        replaceShares(id, oldShares, split, op.occurredAt)
+        db.operationDao().updateFields(id, op.occurredAt, op.categoryId, op.description, now)
     }
 
     suspend fun deleteOperation(id: Long) = db.withTransaction {
@@ -481,6 +494,17 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
 
     /** What the shares add to the debts. */
     private fun SplitWrite?.entries(): List<EntryDraft> = this?.shares.orEmpty().map { EntryDraft(it.accountId, it.recordedMinor) }
+
+    private suspend fun replaceShares(operationId: Long, oldShares: List<LedgerEntryEntity>, split: SplitWrite?, occurredAt: Long) {
+        if (oldShares.isNotEmpty()) {
+            db.ledgerEntryDao().deleteByIds(oldShares.map { it.id })
+            db.splitDao().deleteSplit(operationId)
+        }
+        if (split != null) {
+            split.entries().forEach { insertEntry(operationId, it, occurredAt) }
+            insertSplit(operationId, split)
+        }
+    }
 
     private suspend fun insertSplit(operationId: Long, split: SplitWrite) {
         db.splitDao().insertSplit(ExpenseSplitEntity(operationId, split.myShareMinor, split.myRule?.store()))

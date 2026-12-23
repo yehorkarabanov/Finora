@@ -21,6 +21,7 @@ import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.CurrencyUsage
 import com.yehor.finora.domain.money.Money
@@ -221,21 +222,22 @@ class AccountRepository @Inject constructor(
         now: Long = System.currentTimeMillis(),
         write: suspend (resolve: (Long) -> Long) -> T,
     ): T = db.withTransaction {
-        val stored = debts.associate { debt ->
-            debt.id to create(
-                name = debt.name,
-                currencyCode = debt.currency.code,
-                type = AccountType.DEBT.name,
-                icon = DEBT_ICON,
-                color = debt.color,
-                description = null,
-                openingMinor = null,
-                openingDate = null,
-                now = now,
-            )
-        }
+        val stored = debts.associate { it.id to createDebt(it.name, it.currency, it.color, now) }
         write { id -> stored[id] ?: id }
     }
+
+    /** The debt of a person who so far was only a name. */
+    suspend fun createDebt(name: String, currency: Currency, color: Long, now: Long = System.currentTimeMillis()): Long = create(
+        name = name,
+        currencyCode = currency.code,
+        type = AccountType.DEBT.name,
+        icon = DEBT_ICON,
+        color = color,
+        description = null,
+        openingMinor = null,
+        openingDate = null,
+        now = now,
+    )
 
     suspend fun update(
         id: Long,
@@ -307,7 +309,8 @@ class AccountRepository @Inject constructor(
     /**
      * Deletes the account together with its transactions and its opening balance. A transfer touching the account is
      * deleted as a whole, so the other account loses that entry too, and so is an expense it paid, shares included. An
-     * expense where the account only has a share stays: the share becomes mine.
+     * expense where the account only has a share stays: the share becomes mine. In an event the person stays as a name,
+     * and someone else's purchase that lost its expense this way has to be split again.
      */
     suspend fun delete(id: Long) = db.withTransaction {
         db.recurringDao().deleteForAccount(id)
@@ -316,7 +319,9 @@ class AccountRepository @Inject constructor(
         db.splitDao().takeOverShares(id)
         db.splitDao().deleteShareEntries(id)
         db.splitDao().deleteShares(id)
+        db.eventDao().keepEmptiedSplits()
         db.splitDao().deleteEmptySplits()
+        db.eventDao().keepNameOf(id)
         db.operationDao().deleteAllTouchingAccount(id)
         db.accountDao().deleteById(id)
     }

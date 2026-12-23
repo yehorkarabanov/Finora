@@ -215,6 +215,149 @@ data class ExpenseShareEntity(
     val position: Int,
 )
 
+/** Purchases of several people that are split later. [code] ties an AI's answer to the event it was asked about. */
+@Entity(tableName = "event")
+data class EventEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val code: String,
+    @ColumnInfo(name = "created_at") val createdAt: Long,
+)
+
+/**
+ * Someone who takes part in an event, besides me. They are only a name until a split gives them a debt ([accountId]);
+ * [name] and [color] are what the debt will get.
+ */
+@Entity(
+    tableName = "event_person",
+    foreignKeys = [
+        ForeignKey(
+            entity = EventEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["event_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["account_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [
+        Index(value = ["event_id", "account_id"], unique = true),
+        Index(value = ["account_id"]),
+    ],
+)
+data class EventPersonEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "event_id") val eventId: Long,
+    val name: String,
+    val color: Long,
+    @ColumnInfo(name = "account_id") val accountId: Long?,
+    /** 0-based order in the event. */
+    val position: Int,
+)
+
+/**
+ * One purchase of an event, either:
+ * - mine: [operationId] is my expense, which holds everything else; the row goes with it. [onlyMine] says that nobody
+ *   shares it, since then nothing in the expense tells it from one that is not split yet.
+ * - someone else's: a draft paid by [payerId], seen by no balance. A split fills [myShareMinor], [myRule] and the
+ *   `event_share` rows, and writes my share as the expense [expenseId], unless it is 0. When that expense is deleted
+ *   the draft counts as not split again.
+ */
+@Entity(
+    tableName = "event_purchase",
+    foreignKeys = [
+        ForeignKey(
+            entity = EventEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["event_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = OperationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["operation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EventPersonEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["payer_id"],
+        ),
+        ForeignKey(
+            entity = CurrencyEntity::class,
+            parentColumns = ["code"],
+            childColumns = ["currency_code"],
+        ),
+        ForeignKey(
+            entity = CategoryEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["category_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+        ForeignKey(
+            entity = OperationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["expense_id"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [
+        Index(value = ["event_id"]),
+        Index(value = ["operation_id"], unique = true),
+        Index(value = ["expense_id"], unique = true),
+        Index(value = ["payer_id"]),
+        Index(value = ["category_id"]),
+        Index(value = ["currency_code"]),
+    ],
+)
+data class EventPurchaseEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "event_id") val eventId: Long,
+    @ColumnInfo(name = "operation_id") val operationId: Long? = null,
+    @ColumnInfo(name = "only_mine") val onlyMine: Boolean = false,
+    @ColumnInfo(name = "payer_id") val payerId: Long? = null,
+    @ColumnInfo(name = "amount_minor") val amountMinor: Long? = null,
+    @ColumnInfo(name = "currency_code") val currencyCode: String? = null,
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long? = null,
+    val note: String? = null,
+    @ColumnInfo(name = "category_id") val categoryId: Long? = null,
+    @ColumnInfo(name = "my_share_minor") val myShareMinor: Long? = null,
+    @ColumnInfo(name = "my_rule") val myRule: String? = null,
+    @ColumnInfo(name = "expense_id") val expenseId: Long? = null,
+)
+
+/** A share of someone else's purchase, the payer's own included; mine is in [EventPurchaseEntity]. */
+@Entity(
+    tableName = "event_share",
+    primaryKeys = ["purchase_id", "person_id"],
+    foreignKeys = [
+        ForeignKey(
+            entity = EventPurchaseEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["purchase_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EventPersonEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["person_id"],
+        ),
+    ],
+    indices = [Index(value = ["person_id"])],
+)
+data class EventShareEntity(
+    @ColumnInfo(name = "purchase_id") val purchaseId: Long,
+    @ColumnInfo(name = "person_id") val personId: Long,
+    @ColumnInfo(name = "share_minor") val shareMinor: Long,
+    val rule: String,
+    /** 0-based order in the split. */
+    val position: Int,
+)
+
 @Entity(
     tableName = "operation_tag",
     primaryKeys = ["operation_id", "tag_id"],

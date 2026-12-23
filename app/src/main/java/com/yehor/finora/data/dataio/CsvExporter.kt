@@ -99,6 +99,7 @@ class CsvExporter(
                         val entriesByOp = loadEntries(opIds)
                         val tagsByOp = loadTags(opIds)
                         val mySharesByOp = loadMyShares(opIds)
+                        val eventsByOp = loadEvents(opIds)
 
                         for (op in batchOps) {
                             val entries = entriesByOp[op.id] ?: emptyList()
@@ -108,6 +109,7 @@ class CsvExporter(
                                 op = op,
                                 entries = entries,
                                 myShareMinor = mySharesByOp[op.id],
+                                event = eventsByOp[op.id],
                                 tags = tags,
                                 accountNames = accountNames,
                                 categoryTree = categoryTree,
@@ -250,11 +252,23 @@ class CsvExporter(
         }
     }
 
+    /** The event of each expense among [opIds]: my purchases, and my shares of other people's. */
+    private fun loadEvents(opIds: List<Long>): Map<Long, String> {
+        if (opIds.isEmpty()) return emptyMap()
+        val chosen = opIds.joinToString(",") { "?" }
+        val sql = "SELECT p.operation_id, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id WHERE p.operation_id IN ($chosen) " +
+            "UNION ALL SELECT p.expense_id, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id WHERE p.expense_id IN ($chosen)"
+        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, (opIds + opIds).toTypedArray())).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) }
+        }
+    }
+
     /** One row, plus one per person for a shared expense. */
     private fun buildCsvRows(
         op: OperationRow,
         entries: List<EntryRow>,
         myShareMinor: Long?,
+        event: String?,
         tags: List<String>,
         accountNames: Map<Long, String>,
         categoryTree: CategoryTree,
@@ -348,6 +362,7 @@ class CsvExporter(
             updatedAtUtc,
             myShareStr,
             "",
+            CsvFormat.textField(event),
         )
         if (op.type != OperationType.EXPENSE) return listOf(row)
         val shares = entries.filter { it.amountMinor > 0 }.map { share ->

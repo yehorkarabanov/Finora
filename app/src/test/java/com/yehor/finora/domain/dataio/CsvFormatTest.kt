@@ -33,6 +33,7 @@ class CsvFormatTest {
             "updated_at_utc",
             "my_share",
             "split_of",
+            "event",
         )
         assertEquals(expected, CsvFormat.HEADER)
     }

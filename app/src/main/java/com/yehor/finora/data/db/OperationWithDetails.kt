@@ -30,6 +30,33 @@ data class OperationWithDetails(
     val split: ExpenseSplitEntity? = null,
     @Relation(parentColumn = "id", entityColumn = "operation_id")
     val shares: List<ExpenseShareEntity> = emptyList(),
+    /** The event this expense is a purchase of. */
+    @Relation(entity = EventPurchaseEntity::class, parentColumn = "id", entityColumn = "operation_id")
+    val purchase: PurchaseWithEvent? = null,
+)
+
+data class PurchaseWithEvent(
+    @Embedded val purchase: EventPurchaseEntity,
+    @Relation(parentColumn = "event_id", entityColumn = "id")
+    val event: EventEntity,
+)
+
+data class EventPurchaseWithDetails(
+    @Embedded val purchase: EventPurchaseEntity,
+    @Relation(parentColumn = "id", entityColumn = "purchase_id")
+    val shares: List<EventShareEntity>,
+    @Relation(entity = OperationEntity::class, parentColumn = "operation_id", entityColumn = "id")
+    val operation: OperationWithDetails?,
+    @Relation(entity = OperationEntity::class, parentColumn = "expense_id", entityColumn = "id")
+    val expense: OperationWithDetails?,
+)
+
+data class EventWithDetails(
+    @Embedded val event: EventEntity,
+    @Relation(parentColumn = "id", entityColumn = "event_id")
+    val people: List<EventPersonEntity>,
+    @Relation(entity = EventPurchaseEntity::class, parentColumn = "id", entityColumn = "event_id")
+    val purchases: List<EventPurchaseWithDetails>,
 )
 
 data class TagWithUsageRow(

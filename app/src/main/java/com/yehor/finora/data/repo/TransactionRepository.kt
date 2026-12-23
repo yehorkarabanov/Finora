@@ -4,16 +4,10 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
-import com.yehor.finora.data.db.ExpenseShareEntity
-import com.yehor.finora.data.db.ExpenseSplitEntity
 import com.yehor.finora.data.db.FinoraDatabase
-import com.yehor.finora.data.db.OperationWithDetails
 import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
-import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -24,16 +18,10 @@ import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.operation.SortFactors
 import com.yehor.finora.domain.operation.TransactionDraft
-import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
-import com.yehor.finora.domain.split.ExpenseShare
-import com.yehor.finora.domain.split.ExpenseSplit
-import com.yehor.finora.domain.split.Recorded
-import com.yehor.finora.domain.split.shareRuleOf
-import com.yehor.finora.domain.tag.Tag
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -87,9 +75,8 @@ class TransactionRepository @Inject constructor(
     ): Flow<PagingData<TransactionItem>> =
         combine(categoryRepository.observeAll(), observeAccounts()) { cats, accounts -> cats to accounts }
             .flatMapLatest { (cats, accounts) ->
-                val tree = CategoryTree(cats)
-                val accountMap = accounts.associateBy { it.id }
-                val catMap = cats.associateBy { it.id }
+                val items = TransactionItems(accounts, cats)
+                val tree = items.tree
                 val scopeCurrency = FilterScope.scopeCurrency(filter, accounts)
                 val closure = categoryClosure(filter, tree)
                 sortFactors(sort, scopeCurrency, accounts).flatMapLatest { factors ->
@@ -104,7 +91,7 @@ class TransactionRepository @Inject constructor(
                         config = PagingConfig(pageSize = 50, enablePlaceholders = false),
                         pagingSourceFactory = { db.operationDao().page(query) },
                     ).flow.map { pagingData ->
-                        pagingData.map { mapToItem(it, accountMap, catMap, tree) }
+                        pagingData.map(items::of)
                     }
                 }
             }
@@ -131,9 +118,8 @@ class TransactionRepository @Inject constructor(
     fun observeRecent(filter: TransactionFilter, limit: Int): Flow<List<TransactionItem>> =
         combine(categoryRepository.observeAll(), observeAccounts()) { cats, accounts -> cats to accounts }
             .flatMapLatest { (cats, accounts) ->
-                val tree = CategoryTree(cats)
-                val accountMap = accounts.associateBy { it.id }
-                val catMap = cats.associateBy { it.id }
+                val items = TransactionItems(accounts, cats)
+                val tree = items.tree
                 val scopeCurrency = FilterScope.scopeCurrency(filter, accounts)
                 val query = TransactionQuery.build(
                     filter = filter,
@@ -143,7 +129,7 @@ class TransactionRepository @Inject constructor(
                     limit = limit,
                 )
                 db.operationDao().listWithDetails(query).map { list ->
-                    list.take(limit).map { mapToItem(it, accountMap, catMap, tree) }
+                    list.take(limit).map(items::of)
                 }
             }
 
@@ -153,8 +139,7 @@ class TransactionRepository @Inject constructor(
             observeAccounts(),
             categoryRepository.observeAll(),
         ) { details, accounts, cats ->
-            if (details == null) return@combine null
-            mapToItem(details, accounts.associateBy { it.id }, cats.associateBy { it.id }, CategoryTree(cats))
+            details?.let(TransactionItems(accounts, cats)::of)
         }
 
     suspend fun summarize(filter: TransactionFilter): List<CurrencySummary> {
@@ -253,70 +238,4 @@ class TransactionRepository @Inject constructor(
 
     private fun categoryClosure(filter: TransactionFilter, tree: CategoryTree): Set<Long> =
         FilterScope.categoryClosure(filter, tree)
-
-    private fun mapToItem(
-        details: OperationWithDetails,
-        accountMap: Map<Long, Account>,
-        catMap: Map<Long, Category>,
-        tree: CategoryTree,
-    ): TransactionItem {
-        val op = details.operation
-        val category = op.categoryId?.let { catMap[it] }
-        val categoryPath = if (category != null) tree.ancestorsOf(category.id) + category else emptyList()
-        val tags = details.tags
-            .map { Tag(it.id, it.name, it.color, it.createdAt) }
-            .sortedBy { it.name.lowercase() }
-        val entries = details.entries.sortedBy { it.id }.map { e ->
-            val account = accountMap[e.accountId] ?: Account(
-                id = e.accountId,
-                name = "?",
-                currency = CurrencyRegistry.get(e.currencyCode),
-                type = AccountType.OTHER,
-                icon = null,
-                color = null,
-                description = null,
-                status = AccountStatus.ACTIVE,
-                createdAt = 0L,
-            )
-            TransactionEntryView(account = account, money = Money(e.amountMinor, account.currency))
-        }
-        val item = TransactionItem(
-            id = op.id,
-            type = op.type,
-            occurredAt = op.occurredAt,
-            description = op.description,
-            category = category,
-            categoryPath = categoryPath,
-            tags = tags,
-            entries = entries,
-            createdAt = op.createdAt,
-            updatedAt = op.updatedAt,
-            recurringScheduleId = details.occurrences.firstOrNull()?.scheduleId,
-        )
-        return if (details.split == null) item else item.copy(split = mapToSplit(item, details.split, details.shares))
-    }
-
-    private fun mapToSplit(item: TransactionItem, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>): ExpenseSplit {
-        val total = -item.payer.money
-        val mine = Money(split.myShareMinor, total.currency)
-        val debts = item.entries.filter { it.money.amountMinor > 0 }.associateBy { it.account.id }
-        return ExpenseSplit(
-            total = total,
-            mine = mine,
-            myRule = split.myRule?.let { shareRuleOf(it, mine, total) },
-            shares = shares.sortedBy { it.position }.mapNotNull { row ->
-                val debt = debts[row.accountId] ?: return@mapNotNull null
-                val share = Money(row.shareMinor, total.currency)
-                ExpenseShare(
-                    account = debt.account,
-                    share = share,
-                    recorded = debt.money,
-                    rule = shareRuleOf(row.rule, share, total),
-                    rate = row.rate?.toBigDecimalOrNull()?.let { rate ->
-                        runCatching { LocalDate.parse(row.rateDate) }.getOrNull()?.let { Recorded.AtRate(total.currency, rate, it) }
-                    },
-                )
-            },
-        )
-    }
 }
