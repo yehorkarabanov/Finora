@@ -9,6 +9,7 @@ data class AccountCurrencyInfo(
     val id: Long,
     val currencyCode: String,
     val status: AccountStatus,
+    val isDebt: Boolean = false,
 )
 
 /** The effective Display Currency and whether it came from an explicit user choice. */
@@ -21,7 +22,7 @@ object DisplayCurrencyResolver {
     /**
      * Resolution order, first that applies wins:
      * 1. [explicitCode], the user's `display_currency` setting.
-     * 2. Currency of the active account with the lowest id.
+     * 2. Currency of the active account with the lowest id; a debt only when there is no other active account.
      * 3. [localeCurrencyCode], if it exists in the registry.
      * 4. USD.
      */
@@ -35,7 +36,7 @@ object DisplayCurrencyResolver {
         }
         accounts
             .filter { it.status == AccountStatus.ACTIVE }
-            .minByOrNull { it.id }
+            .minWithOrNull(compareBy({ it.isDebt }, { it.id }))
             ?.let { CurrencyRegistry.findOrNull(it.currencyCode) }
             ?.let { return ResolvedDisplayCurrency(it, isAutomatic = true) }
         localeCurrencyCode?.let { CurrencyRegistry.findOrNull(it) }?.let {

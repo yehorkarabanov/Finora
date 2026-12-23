@@ -28,7 +28,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
-import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraBadge
@@ -45,50 +44,18 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
 // ---- Account picker ----
 
-@OptIn(ExperimentalCoroutinesApi::class)
-@HiltViewModel
-class AccountPickerViewModel @Inject constructor(
-    private val repository: AccountRepository,
-) : ViewModel() {
-    private val original = MutableStateFlow<Long?>(null)
-
-    val accounts: StateFlow<List<PickableAccount>> = original
-        .flatMapLatest { repository.observePickable(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-
-    fun setOriginal(id: Long?) {
-        original.value = id
-    }
-}
-
 /**
- * Lists active accounts, plus [originalAccountId] when it is archived (design 4.7). The archived
- * original carries an "Archived" badge and stays selectable. No other archived account is listed.
+ * Lists the given accounts. An archived one is there only as the edited operation's own account: it carries an
+ * "Archived" badge and stays selectable (design 4.7).
  */
-@Composable
-fun AccountPicker(
-    selectedAccountId: Long?,
-    onSelect: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-    originalAccountId: Long? = null,
-    viewModel: AccountPickerViewModel = hiltViewModel(),
-) {
-    androidx.compose.runtime.LaunchedEffect(originalAccountId) { viewModel.setOriginal(originalAccountId) }
-    val accounts by viewModel.accounts.collectAsStateWithLifecycle()
-    AccountPickerContent(accounts, selectedAccountId, onSelect, modifier)
-}
-
 @Composable
 fun AccountPickerContent(
     accounts: List<PickableAccount>,

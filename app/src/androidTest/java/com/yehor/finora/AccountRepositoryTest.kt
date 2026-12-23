@@ -21,7 +21,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -166,26 +165,6 @@ class AccountRepositoryTest {
         assertMinor(700L, id)
     }
 
-    // ---- pickable ----
-
-    @Test
-    fun pickableFollowsArchivedOriginalRules() = runBlocking {
-        val active = create(name = "active")
-        val archivedA = create(name = "a")
-        val archivedB = create(name = "b")
-        repo.setArchived(archivedA, true)
-        repo.setArchived(archivedB, true)
-
-        assertEquals(listOf(active), repo.observePickable(null).first().map { it.account.id })
-
-        val withOriginal = repo.observePickable(archivedA).first()
-        assertEquals(listOf(active, archivedA), withOriginal.map { it.account.id })
-        assertTrue(withOriginal.single { it.account.id == archivedA }.isArchivedOriginal)
-        assertFalse(withOriginal.single { it.account.id == active }.isArchivedOriginal)
-
-        assertEquals(listOf(active), repo.observePickable(active).first().map { it.account.id })
-    }
-
     // ---- order ----
 
     private suspend fun order() = repo.getAccounts().map { it.id }
@@ -198,7 +177,6 @@ class AccountRepositoryTest {
         repo.saveOrder(listOf(c, a, b)).join()
         val expected = listOf(c, a, b)
         assertEquals(expected, order())
-        assertEquals(expected, repo.observePickable(null).first().map { it.account.id })
         withTimeoutOrNull(5_000) {
             repo.observeAll().first { list -> list.map { it.account.id } == expected }
         }

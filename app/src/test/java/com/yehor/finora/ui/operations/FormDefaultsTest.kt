@@ -27,5 +27,10 @@ class FormDefaultsTest {
         assertEquals(1L, defaultNewAccountId(null, listOf(acc(1, ACTIVE), acc(2, ARCHIVED))))
         assertNull(defaultNewAccountId(null, listOf(acc(2, ARCHIVED))))
     }
+    @Test fun debtsDoNotCount() {
+        val debt = acc(2, ACTIVE).copy(type = AccountType.DEBT)
+        assertEquals(1L, defaultNewAccountId(null, listOf(acc(1, ACTIVE), debt)))
+        assertNull(defaultNewAccountId(null, listOf(debt)))
+    }
     @Test fun noAccountsIsNone() = assertNull(defaultNewAccountId(null, emptyList()))
 }

@@ -28,6 +28,9 @@ data class AccountWithBalance(val account: Account, val balance: Balance, val ha
         get() = account.type == AccountType.DEBT && hasEntries && (balance as? Balance.Value)?.money?.amountMinor == 0L
 }
 
+/** How often a debt was used: operations of the last 30 days, all of them, and the latest one. */
+data class AccountUsage(val recentCount: Int, val totalCount: Int, val lastUsedAt: Long)
+
 data class OpeningBalance(val operationId: Long, val money: Money, val occurredAt: Long)
 
 /** Account, balance and the data the form needs to bound the opening date. */

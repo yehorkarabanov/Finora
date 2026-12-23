@@ -21,6 +21,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.TotalTypes
 
 class SettingsRepositoryTest {
 
@@ -70,6 +72,25 @@ class SettingsRepositoryTest {
         assertEquals("PLN", fromAccount.currency.code)
         assertTrue(fromAccount.isAutomatic)
         assertNull(db.appSettingDao().get("display_currency"))
+    }
+
+    @Test
+    fun anAutomaticCurrencyIgnoresAnOlderDebt() = runBlocking {
+        fun account(code: String, type: String) = AccountEntity(
+            name = "a", currencyCode = code, type = type, icon = null, color = null,
+            description = null, status = AccountStatus.ACTIVE, createdAt = 0,
+        )
+        db.accountDao().insert(account("EUR", "DEBT"))
+        db.accountDao().insert(account("PLN", "CASH"))
+        assertEquals("PLN", withTimeout(5_000) { repo.displayCurrency.first { it.currency.code != "EUR" && it.currency.code != "USD" } }.currency.code)
+    }
+
+    @Test
+    fun totalTypesRoundTrip() = runBlocking {
+        assertEquals(TotalTypes.DEFAULT, repo.totalTypes.first())
+        repo.setTotalTypes(setOf(AccountType.BANK, AccountType.DEBT))
+        assertEquals(setOf(AccountType.BANK, AccountType.DEBT), repo.totalTypes.first())
+        assertEquals("BANK,DEBT", db.appSettingDao().get("total_account_types"))
     }
 
     @Test

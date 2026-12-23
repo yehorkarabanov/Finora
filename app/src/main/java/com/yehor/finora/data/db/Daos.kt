@@ -29,7 +29,16 @@ data class ExportSpanRow(
 
 data class AccountWithBalanceRow(
     @Embedded val account: AccountEntity,
-    @ColumnInfo(name = "balance_minor") val balanceMinor: Long
+    @ColumnInfo(name = "balance_minor") val balanceMinor: Long,
+    @ColumnInfo(name = "has_entries") val hasEntries: Boolean,
+)
+
+/** Raw row of [AccountDao.observeDebtUsage]. */
+data class AccountUsageRow(
+    @ColumnInfo(name = "account_id") val accountId: Long,
+    @ColumnInfo(name = "recent_count") val recentCount: Int,
+    @ColumnInfo(name = "total_count") val totalCount: Int,
+    @ColumnInfo(name = "last_used") val lastUsed: Long,
 )
 
 /** Raw row of [AccountDao.observeCurrencyUsage]. */
@@ -85,7 +94,7 @@ interface AccountDao {
     suspend fun currencyCodeOf(id: Long): String?
 
     @Query("""
-        SELECT a.*, COALESCE(SUM(e.amount_minor), 0) AS balance_minor
+        SELECT a.*, COALESCE(SUM(e.amount_minor), 0) AS balance_minor, COUNT(e.id) > 0 AS has_entries
         FROM account a
         LEFT JOIN ledger_entry e ON e.account_id = a.id
         GROUP BY a.id
@@ -102,8 +111,22 @@ interface AccountDao {
     """)
     fun observeCurrencyUsage(): Flow<List<CurrencyUsageRow>>
 
-    @Query("SELECT * FROM account WHERE status = 'ACTIVE' OR id = :originalAccountId ORDER BY position, id")
-    fun observePickable(originalAccountId: Long): Flow<List<AccountEntity>>
+    /**
+     * How often each debt was used, [since] included in the recent count. Opening balances don't count; an operation
+     * with several entries on one debt counts once.
+     */
+    @Query("""
+        SELECT e.account_id,
+               COUNT(DISTINCT CASE WHEN o.occurred_at >= :since THEN o.id END) AS recent_count,
+               COUNT(DISTINCT o.id) AS total_count,
+               MAX(o.occurred_at) AS last_used
+        FROM account a
+        JOIN ledger_entry e ON e.account_id = a.id
+        JOIN operation o ON o.id = e.operation_id
+        WHERE a.type = 'DEBT' AND o.type != 'OPENING_BALANCE'
+        GROUP BY e.account_id
+    """)
+    fun observeDebtUsage(since: Long): Flow<List<AccountUsageRow>>
 
     @Query("SELECT * FROM account WHERE id = :id")
     fun observeById(id: Long): Flow<AccountEntity?>
@@ -334,11 +357,12 @@ interface OperationDao {
     """)
     suspend fun recentCategoryIds(type: OperationType, limit: Int): List<Long>
 
+    /** The account of the latest expense or income, debts skipped: "Vadym paid for me" must not make Vadym the default. */
     @Query("""
         SELECT e.account_id FROM operation o
         JOIN ledger_entry e ON e.operation_id = o.id
         JOIN account a ON a.id = e.account_id
-        WHERE o.type IN ('INCOME', 'EXPENSE') AND a.status = 'ACTIVE'
+        WHERE o.type IN ('INCOME', 'EXPENSE') AND a.status = 'ACTIVE' AND a.type != 'DEBT'
         ORDER BY o.occurred_at DESC, o.id DESC LIMIT 1
     """)
     suspend fun latestAccountId(): Long?
@@ -365,6 +389,9 @@ interface LedgerEntryDao {
     /** Throws `SQLiteException` ("integer overflow") when the sum exceeds the range of Long. */
     @Query("SELECT COALESCE(SUM(amount_minor), 0) FROM ledger_entry WHERE account_id = :accountId")
     suspend fun balanceMinor(accountId: Long): Long
+
+    @Query("SELECT EXISTS(SELECT 1 FROM ledger_entry WHERE account_id = :accountId)")
+    suspend fun hasEntries(accountId: Long): Boolean
 
     @Query("UPDATE ledger_entry SET amount_minor = :amountMinor WHERE operation_id = :operationId")
     suspend fun updateAmount(operationId: Long, amountMinor: Long)
