@@ -2,6 +2,7 @@ package com.yehor.finora
 
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.data.db.ALL_MIGRATIONS
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.InvariantChecker
 import org.junit.Assert.assertEquals
@@ -43,7 +44,7 @@ class MigrationV2Test {
         val name = "migration-rates"
         helper.createDatabase(name, 1).close()
         // InvariantChecker covers the current schema, so migrate the whole chain.
-        val db = helper.runMigrationsAndValidate(name, 3, true)
+        val db = helper.runMigrationsAndValidate(name, FinoraDatabase.VERSION, true, *ALL_MIGRATIONS)
         db.execSQL("INSERT INTO currency (code, scale, symbol, name) VALUES ('PLN', 2, 'zł', 'Zloty')")
         db.execSQL("INSERT INTO currency (code, scale, symbol, name) VALUES ('USD', 2, '$', 'Dollar')")
         db.execSQL(

@@ -164,7 +164,7 @@ private val MinErrorSize = 8.sp
 
 /** The calculator's expression with its caret; tapping it places the caret. */
 @Composable
-private fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalFormatSymbols) {
+internal fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalFormatSymbols) {
     val expression = calculator.expression
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     Text(

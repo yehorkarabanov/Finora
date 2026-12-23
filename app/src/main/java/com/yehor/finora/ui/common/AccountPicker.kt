@@ -207,7 +207,7 @@ private fun Matches(
 
 /** `Add “Igor” / New debt / [PLN ▾]`; a name too long for an account says so and can't be added. */
 @Composable
-private fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies: List<Currency>) {
+internal fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies: List<Currency>) {
     var chosenCode by rememberSaveable { mutableStateOf<String?>(null) }
     var pickCurrency by rememberSaveable { mutableStateOf(false) }
     val currency = chosenCode?.let { CurrencyRegistry.findOrNull(it) } ?: newDebt.currency

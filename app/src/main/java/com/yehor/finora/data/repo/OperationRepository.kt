@@ -2,17 +2,22 @@ package com.yehor.finora.data.repo
 
 import android.database.sqlite.SQLiteException
 import androidx.room.withTransaction
+import com.yehor.finora.data.db.ExpenseShareEntity
+import com.yehor.finora.data.db.ExpenseSplitEntity
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.LedgerEntryEntity
 import com.yehor.finora.data.db.OperationEntity
 import com.yehor.finora.data.db.OperationTagEntity
 import com.yehor.finora.data.db.TagEntity
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransferDraft
+import com.yehor.finora.domain.split.SplitWrite
+import com.yehor.finora.domain.split.store
 import com.yehor.finora.domain.tag.TagNameRules
 import java.time.ZoneId
 import javax.inject.Inject
@@ -42,13 +47,19 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         newTagNames: List<String> = emptyList(),
         moveOpeningBalanceBack: Boolean = false,
         now: Long = System.currentTimeMillis(),
+        /** Other people's shares of an EXPENSE; [entries] has only the paying account's one. */
+        split: SplitWrite? = null,
     ): Long = db.withTransaction {
         if (type == OperationType.INCOME || type == OperationType.EXPENSE) {
             if (occurredAt > now) throw FutureDateException(occurredAt, now)
         }
+        validate(type, entries, categoryId, openingAccountId)
+        if (split != null) validateSplit(type, entries.single(), split)
+
+        val written = entries + split.entries()
 
         // Reject if any of the entry accounts are archived (S4.7)
-        entries.forEach { e ->
+        written.forEach { e ->
             val account = db.accountDao().getById(e.accountId)
                 ?: throw InvariantViolationException("Unknown account ${e.accountId}")
             if (account.status == AccountStatus.ARCHIVED) {
@@ -58,13 +69,13 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
 
         // Reject a non-opening entry dated before its account's opening date (S4.6)
         if (type != OperationType.OPENING_BALANCE) {
-            entries.forEach { e ->
+            written.forEach { e ->
                 enforceOpeningOrder(e.accountId, occurredAt, moveOpeningBalanceBack, now)
             }
         }
 
         // Pre-check balance overflow for affected accounts
-        entries.forEach { e ->
+        written.forEach { e ->
             val currentBalance = balanceMinor(e.accountId)
             try {
                 Math.addExact(currentBalance, e.amountMinor)
@@ -72,8 +83,6 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
                 throw MoneyOverflowException("Balance overflow for account ${e.accountId}")
             }
         }
-
-        validate(type, entries, categoryId, openingAccountId)
 
         val operationId = db.operationDao().insert(
             OperationEntity(
@@ -86,19 +95,8 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
                 updatedAt = now,
             ),
         )
-        entries.forEach { e ->
-            val currency = db.accountDao().currencyCodeOf(e.accountId)
-                ?: throw InvariantViolationException("Unknown account ${e.accountId}")
-            db.ledgerEntryDao().insert(
-                LedgerEntryEntity(
-                    operationId = operationId,
-                    accountId = e.accountId,
-                    currencyCode = currency,
-                    amountMinor = e.amountMinor,
-                    occurredAt = occurredAt,
-                ),
-            )
-        }
+        written.forEach { insertEntry(operationId, it, occurredAt) }
+        if (split != null) insertSplit(operationId, split)
 
         if (tagIds.isNotEmpty() || newTagNames.isNotEmpty()) {
             if (type == OperationType.OPENING_BALANCE) {
@@ -112,7 +110,8 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
 
     /**
      * Rewrites an INCOME or EXPENSE operation. [amountMinor] is the positive magnitude in the
-     * currency of the target account. A currency change needs [confirmCurrencyChange] (T12).
+     * currency of the target account. A currency change needs [confirmCurrencyChange] (T12). The shares of an expense
+     * become those of [split]; null makes it an ordinary one.
      */
     suspend fun updateOperation(
         id: Long,
@@ -126,6 +125,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         moveOpeningBalanceBack: Boolean = false,
         confirmCurrencyChange: Boolean = false,
         now: Long = System.currentTimeMillis(),
+        split: SplitWrite? = null,
     ) = db.withTransaction {
         val op = db.operationDao().getById(id)
             ?: throw InvariantViolationException("Unknown operation $id")
@@ -135,7 +135,9 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         if (occurredAt > now) throw FutureDateException(occurredAt, now)
         if (amountMinor <= 0) throw InvariantViolationException("Amount must be positive")
 
-        val oldEntry = db.ledgerEntryDao().entriesOf(id).single()
+        val oldEntries = db.ledgerEntryDao().entriesOf(id)
+        val oldEntry = oldEntries.single { op.type == OperationType.INCOME || it.amountMinor < 0 }
+        val oldShares = oldEntries - oldEntry
         val targetAccount = db.accountDao().getById(accountId)
             ?: throw InvariantViolationException("Unknown account $accountId")
 
@@ -150,21 +152,14 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             throw CurrencyChangeNotConfirmedException(oldEntry.currencyCode, targetCurrency)
         }
 
-        enforceOpeningOrder(accountId, occurredAt, moveOpeningBalanceBack, now)
-
         val signedAmount = if (op.type == OperationType.INCOME) amountMinor else -amountMinor
-
-        // Pre-check balance overflow
-        try {
-            if (accountId == oldEntry.accountId) {
-                Math.addExact(balanceMinor(accountId), signedAmount - oldEntry.amountMinor)
-            } else {
-                Math.addExact(balanceMinor(oldEntry.accountId), -oldEntry.amountMinor)
-                Math.addExact(balanceMinor(accountId), signedAmount)
-            }
-        } catch (_: ArithmeticException) {
-            throw MoneyOverflowException("Balance overflow for account $accountId")
+        val payer = EntryDraft(accountId, signedAmount)
+        if (split != null) {
+            validateSplit(op.type, payer, split, oldEntry.accountId.takeIf { oldShares.isNotEmpty() }, oldShares.map { it.accountId }.toSet())
         }
+        val newEntries = split.entries() + payer
+        newEntries.forEach { enforceOpeningOrder(it.accountId, occurredAt, moveOpeningBalanceBack, now) }
+        requireBalancesFit(oldEntries.map { EntryDraft(it.accountId, it.amountMinor) }, newEntries)
 
         validateCategoryType(op.type, categoryId)
 
@@ -175,13 +170,21 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             description = description?.trim()?.takeIf { it.isNotEmpty() },
             updatedAt = now,
         )
-        db.ledgerEntryDao().updateEntry(
-            operationId = id,
+        db.ledgerEntryDao().updateEntryById(
+            entryId = oldEntry.id,
             accountId = accountId,
             currencyCode = targetCurrency,
             amountMinor = signedAmount,
             occurredAt = occurredAt,
         )
+        if (oldShares.isNotEmpty()) {
+            db.ledgerEntryDao().deleteByIds(oldShares.map { it.id })
+            db.splitDao().deleteSplit(id)
+        }
+        if (split != null) {
+            split.entries().forEach { insertEntry(id, it, occurredAt) }
+            insertSplit(id, split)
+        }
 
         db.operationTagDao().deleteAllFor(id)
         if (tagIds.isNotEmpty() || newTagNames.isNotEmpty()) {
@@ -282,26 +285,10 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         val newSourceAmount = -draft.sentAmountMinor
         val newDestAmount = draft.receivedAmountMinor
 
-        // Pre-check balance overflow: net change per affected account, old entries removed.
-        val deltas = mutableMapOf<Long, Long>()
-        fun addDelta(accountId: Long, amount: Long) {
-            deltas[accountId] = try {
-                Math.addExact(deltas[accountId] ?: 0L, amount)
-            } catch (_: ArithmeticException) {
-                throw MoneyOverflowException("Balance overflow for account $accountId")
-            }
-        }
-        addDelta(oldSource.accountId, -oldSource.amountMinor)
-        addDelta(oldDest.accountId, -oldDest.amountMinor)
-        addDelta(newSource.id, newSourceAmount)
-        addDelta(newDest.id, newDestAmount)
-        deltas.forEach { (accountId, delta) ->
-            try {
-                Math.addExact(balanceMinor(accountId), delta)
-            } catch (_: ArithmeticException) {
-                throw MoneyOverflowException("Balance overflow for account $accountId")
-            }
-        }
+        requireBalancesFit(
+            old = oldEntries.map { EntryDraft(it.accountId, it.amountMinor) },
+            new = listOf(EntryDraft(newSource.id, newSourceAmount), EntryDraft(newDest.id, newDestAmount)),
+        )
 
         validateCategoryType(OperationType.TRANSFER, draft.categoryId)
 
@@ -475,6 +462,95 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         val resolvedIds = resolveTagIds(tagIds, newTagNames, now)
         resolvedIds.forEach { tagId ->
             db.operationTagDao().insert(OperationTagEntity(operationId, tagId))
+        }
+    }
+
+    private suspend fun insertEntry(operationId: Long, entry: EntryDraft, occurredAt: Long) {
+        val currency = db.accountDao().currencyCodeOf(entry.accountId)
+            ?: throw InvariantViolationException("Unknown account ${entry.accountId}")
+        db.ledgerEntryDao().insert(
+            LedgerEntryEntity(
+                operationId = operationId,
+                accountId = entry.accountId,
+                currencyCode = currency,
+                amountMinor = entry.amountMinor,
+                occurredAt = occurredAt,
+            ),
+        )
+    }
+
+    /** What the shares add to the debts. */
+    private fun SplitWrite?.entries(): List<EntryDraft> = this?.shares.orEmpty().map { EntryDraft(it.accountId, it.recordedMinor) }
+
+    private suspend fun insertSplit(operationId: Long, split: SplitWrite) {
+        db.splitDao().insertSplit(ExpenseSplitEntity(operationId, split.myShareMinor, split.myRule?.store()))
+        db.splitDao().insertShares(
+            split.shares.mapIndexed { i, share ->
+                ExpenseShareEntity(
+                    operationId = operationId,
+                    accountId = share.accountId,
+                    shareMinor = share.shareMinor,
+                    rule = share.rule.store(),
+                    rate = share.rate?.rate?.toPlainString(),
+                    rateDate = share.rate?.date?.toString(),
+                    position = i,
+                )
+            },
+        )
+    }
+
+    /** Pre-check of a rewrite: the net change per account, the [old] entries removed, must fit in its balance. */
+    private suspend fun requireBalancesFit(old: List<EntryDraft>, new: List<EntryDraft>) {
+        val deltas = mutableMapOf<Long, Long>()
+        fun addDelta(accountId: Long, amount: Long) {
+            deltas[accountId] = try {
+                Math.addExact(deltas[accountId] ?: 0L, amount)
+            } catch (_: ArithmeticException) {
+                throw MoneyOverflowException("Balance overflow for account $accountId")
+            }
+        }
+        old.forEach { addDelta(it.accountId, -it.amountMinor) }
+        new.forEach { addDelta(it.accountId, it.amountMinor) }
+        deltas.forEach { (accountId, delta) ->
+            try {
+                Math.addExact(balanceMinor(accountId), delta)
+            } catch (_: ArithmeticException) {
+                throw MoneyOverflowException("Balance overflow for account $accountId")
+            }
+        }
+    }
+
+    /**
+     * The shares of an expense paid by [payer]. [oldPayerId] and [oldShareIds] are the accounts the split already had:
+     * those may since have been archived or changed their type.
+     */
+    private suspend fun validateSplit(
+        type: OperationType,
+        payer: EntryDraft,
+        split: SplitWrite,
+        oldPayerId: Long? = null,
+        oldShareIds: Set<Long> = emptySet(),
+    ) {
+        fun fail(message: String): Nothing = throw InvariantViolationException(message)
+        if (type != OperationType.EXPENSE) fail("Only an expense can be shared")
+        if (split.shares.isEmpty()) fail("A shared expense needs at least one share")
+        if (split.shares.distinctBy { it.accountId }.size != split.shares.size) fail("A person can have only one share")
+        if (split.shares.any { it.shareMinor <= 0 || it.recordedMinor <= 0 }) fail("Shares must be positive")
+        if (split.myShareMinor < 0 || split.myShareMinor + split.shares.sumOf { it.shareMinor } != -payer.amountMinor) {
+            fail("The shares must add up to the expense")
+        }
+        val payerAccount = db.accountDao().getById(payer.accountId) ?: fail("Unknown account ${payer.accountId}")
+        if (payerAccount.type == AccountType.DEBT.name && payer.accountId != oldPayerId) fail("An expense paid from a debt can't be shared")
+        split.shares.forEach { share ->
+            val account = db.accountDao().getById(share.accountId) ?: fail("Unknown account ${share.accountId}")
+            if (account.id == payer.accountId) fail("The paying account can't have a share")
+            if (account.id !in oldShareIds) {
+                if (account.type != AccountType.DEBT.name) fail("Only a debt can have a share")
+                if (account.status == AccountStatus.ARCHIVED) fail("Account ${account.id} is archived")
+            }
+            if (account.currencyCode == payerAccount.currencyCode && (share.recordedMinor != share.shareMinor || share.rate != null)) {
+                fail("A share in the same currency is recorded as it is")
+            }
         }
     }
 

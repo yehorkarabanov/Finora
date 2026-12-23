@@ -31,6 +31,8 @@ class CsvFormatTest {
             "description",
             "created_at_utc",
             "updated_at_utc",
+            "my_share",
+            "split_of",
         )
         assertEquals(expected, CsvFormat.HEADER)
     }

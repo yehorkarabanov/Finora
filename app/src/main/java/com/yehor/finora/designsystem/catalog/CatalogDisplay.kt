@@ -20,6 +20,7 @@ import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
@@ -60,6 +61,7 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             "This account is archived. Restore it to add transactions.",
             action = { TextAction("Unarchive", onClick = {}) },
         )
+        WarningLine("Denys: 80 zł not recalculated")
         StatusBanner("2 schedules need your attention.", tone = BannerTone.Error, icon = AppIcons.Warning)
         StatusBanner(
             "The next date is before the opening balance of the account.",

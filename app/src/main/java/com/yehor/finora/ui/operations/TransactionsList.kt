@@ -48,6 +48,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.domain.operation.dayAmount
 import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
@@ -82,7 +83,7 @@ internal data class ListSection(
 )
 
 /** Splits the flat header/entry rows into cards. */
-internal fun buildSections(source: RowSource, chunk: Int = HEADERLESS_CHUNK): List<ListSection> {
+internal fun buildSections(source: RowSource, chunk: Int = HEADERLESS_CHUNK, accountIds: Set<Long> = emptySet()): List<ListSection> {
     val sections = mutableListOf<ListSection>()
     var i = 0
     while (i < source.count) {
@@ -93,7 +94,7 @@ internal fun buildSections(source: RowSource, chunk: Int = HEADERLESS_CHUNK): Li
             val items = (i + 1 until j).mapNotNull { (source.peek(it) as? TransactionListRow.Entry)?.item }
             // The last day may still be getting rows from the next page, so its total is not final.
             val complete = j < source.count || source.endReached
-            sections += ListSection(row.key, row.group, i + 1, j, if (complete) dayNet(items) else null)
+            sections += ListSection(row.key, row.group, i + 1, j, if (complete) dayNet(items, accountIds) else null)
         } else {
             while (j < source.count && j - i < chunk && source.peek(j) !is TransactionListRow.Header) j++
             sections += ListSection("chunk_${row?.key ?: i}", null, i, j, null)
@@ -105,14 +106,15 @@ internal fun buildSections(source: RowSource, chunk: Int = HEADERLESS_CHUNK): Li
 
 /**
  * Net of the day's income and expenses in their own currency, or null when the day has none or mixes
- * currencies (never add different currencies). Transfers move money between accounts and are left out.
+ * currencies (never add different currencies). Transfers and other people's shares move money between accounts and are
+ * left out; [accountIds] are the chosen accounts, none for all.
  */
-internal fun dayNet(items: List<TransactionItem>): Money? {
-    val entries = items.filter { it.type != OperationType.TRANSFER }.flatMap { it.entries }
-    if (entries.isEmpty()) return null
-    val currency = entries.first().money.currency
-    if (entries.any { it.money.currency != currency }) return null
-    return Money(entries.sumOf { it.money.amountMinor }, currency)
+internal fun dayNet(items: List<TransactionItem>, accountIds: Set<Long> = emptySet()): Money? {
+    val amounts = items.mapNotNull { dayAmount(it, accountIds) }
+    // A bill paid entirely for others adds nothing, in whatever currency.
+    val currency = (amounts.firstOrNull { it.amountMinor != 0L } ?: amounts.firstOrNull())?.currency ?: return null
+    if (amounts.any { it.amountMinor != 0L && it.currency != currency }) return null
+    return Money(amounts.sumOf { it.amountMinor }, currency)
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -126,7 +128,8 @@ internal fun TransactionsList(
 ) {
     // Keyed on the source's identity: TransactionsScreen builds a new RowSource on every recomposition (an in-place edit
     // included), so sections are rebuilt then and a day net never goes stale. Recompositions of this list alone reuse them.
-    val sections = remember(source) { buildSections(source) }
+    val accountIds = state.filter.accountIds
+    val sections = remember(source, accountIds) { buildSections(source, accountIds = accountIds) }
     val reduceMotion = rememberReduceMotion()
     LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
         if (state.filter.isActive && state.summary.isNotEmpty()) {
@@ -157,7 +160,7 @@ internal fun TransactionsList(
                         .padding(horizontal = FinoraSpacing.xl)
                         .padding(top = if (i > 0) FinoraSpacing.xs else if (section.group == null) FinoraSpacing.sm else 0.dp),
                 ) {
-                    TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) })
+                    TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true)
                 }
             }
         }
@@ -239,7 +242,10 @@ internal fun SummaryCard(state: TransactionsUiState, modifier: Modifier = Modifi
                     .semantics { heading() },
             )
             val multiCurrency = state.summary.size > 1
-            state.summary.forEach { summary -> SummaryRow(summary, showCurrency = multiCurrency) }
+            state.summary.forEach { summary ->
+                SummaryRow(summary, showCurrency = multiCurrency)
+                PaidForLines(summary, state)
+            }
             state.convertedSummary?.let { converted ->
                 val display = (converted.net ?: converted.income ?: converted.expense)?.currency
                 if (display != null) {
@@ -283,6 +289,33 @@ private fun SummaryRow(summary: CurrencySummary, showCurrency: Boolean) {
         expense = summary.expense.amountMinor,
         net = summary.income.amountMinor - summary.expense.amountMinor,
     )
+}
+
+/** What was paid for others under a currency's figures: neither spending nor income, so in a plain color. */
+@Composable
+private fun PaidForLines(summary: CurrencySummary, state: TransactionsUiState) {
+    if (summary.paidForOthers.amountMinor > 0) {
+        PaidForLine(stringResource(R.string.paid_for_others), MINUS + summary.paidForOthers.format())
+    }
+    if (summary.paidForDebts.amountMinor > 0) {
+        val debt = state.accounts.singleOrNull { it.id in state.filter.accountIds }
+        PaidForLine(
+            if (debt != null) stringResource(R.string.paid_for_account, debt.name) else stringResource(R.string.paid_for_debts),
+            "+" + summary.paidForDebts.format(),
+        )
+    }
+}
+
+@Composable
+private fun PaidForLine(label: String, amount: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.md).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AmountText(amount, AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false)
+    }
 }
 
 /** Income, expenses and net side by side under an optional [label]; a missing figure shows a dash. */

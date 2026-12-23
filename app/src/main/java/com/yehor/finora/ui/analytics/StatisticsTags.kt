@@ -154,7 +154,7 @@ internal fun LazyListScope.tagDetailItems(
                 GroupedCard(Modifier
                     .fillMaxWidth()
                     .padding(top = FinoraSpacing.xs)) {
-                    tab.recent.forEach { item -> TransactionRow(item, onClick = { actions.onOpenTransaction(item) }) }
+                    tab.recent.forEach { item -> TransactionRow(item, onClick = { actions.onOpenTransaction(item) }, accountIds = tab.filter.accountIds) }
                 }
             }
         }

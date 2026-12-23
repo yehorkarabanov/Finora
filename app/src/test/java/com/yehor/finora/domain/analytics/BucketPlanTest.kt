@@ -154,6 +154,15 @@ class AccountFiguresTest {
     }
 
     @Test
+    fun sharesReconcile() {
+        // Main card and Denys of the split spec.
+        val card = figures(start = 300_000, expense = 10_000, inn = 5_000, end = 280_500)
+        assertFalse(card.reconciles())
+        assertTrue(card.copy(paidForOthers = m(14_500)).reconciles())
+        assertTrue(figures(start = 0, out = 5_000, end = 3_500).copy(paidForAccount = m(8_500)).reconciles())
+    }
+
+    @Test
     fun aWrongEndBalanceDoesNotReconcile() {
         assertFalse(figures(start = 1000, income = 500, end = 1400).reconciles())
     }

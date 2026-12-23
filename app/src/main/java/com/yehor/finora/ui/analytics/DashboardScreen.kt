@@ -308,6 +308,7 @@ private fun RecentSection(recent: List<TransactionItem>, accountFilterIds: Set<L
                     TransactionRow(
                         item,
                         onClick = { actions.onOpenTransaction(item) },
+                        accountIds = accountFilterIds,
                     )
                 }
             }

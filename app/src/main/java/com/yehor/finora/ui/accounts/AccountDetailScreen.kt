@@ -250,7 +250,7 @@ internal fun AccountDetailContent(
                     } else {
                         GroupedCard(Modifier.fillMaxWidth()) {
                             state.recentTransactions.forEach { item ->
-                                TransactionRow(item = item, onClick = { onOpenTransaction(item) })
+                                TransactionRow(item = item, onClick = { onOpenTransaction(item) }, accountIds = setOf(account.id))
                             }
                         }
                     }
@@ -260,34 +260,13 @@ internal fun AccountDetailContent(
     }
 
     if (confirmDelete) {
-        FinoraAlert(
-            title = stringResource(R.string.account_delete_title),
-            onConfirm = { confirmDelete = false; onDelete() },
+        AccountDeleteDialog(
+            account = account,
+            deletion = state.deletion,
+            scheduleCount = state.scheduleCount,
+            onDelete = { confirmDelete = false; onDelete() },
+            onArchive = { confirmDelete = false; onSetArchived(true) },
             onDismiss = { confirmDelete = false },
-            confirmLabel = stringResource(R.string.action_delete),
-            destructive = true,
-            body = {
-                Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                    if (state.transactionCount == 0) {
-                        AlertParagraph(stringResource(R.string.account_delete_body))
-                    } else {
-                        AlertParagraph(
-                            pluralStringResource(
-                                R.plurals.account_delete_body_with_transactions,
-                                state.transactionCount, state.transactionCount,
-                            ),
-                        )
-                    }
-                    if (state.scheduleCount > 0) {
-                        AlertParagraph(
-                            pluralStringResource(
-                                R.plurals.account_delete_schedules,
-                                state.scheduleCount, state.scheduleCount,
-                            ),
-                        )
-                    }
-                }
-            },
         )
     }
     if (confirmArchive) {
@@ -411,17 +390,10 @@ private fun AccountDetailPreviewContent(dark: Boolean, archived: Boolean) {
         AccountDetailContent(
             state = AccountDetailUiState.Loaded(
                 detail = AccountDetail(account, Balance.Value(Money(4_620_000, usd)), OpeningBalance(1, Money(1_200_000, usd), 1_735_689_600_000L), null),
-                transactionCount = 0,
                 trend = AccountTrend(listOf(30, 28, 34, 26, 18, 22, 8, 6).map { 5_000_000L - it * 10_000L }, 324_000),
             ),
             onBack = {}, onEdit = {}, onTransfer = {}, onAddExpense = {}, onAddIncome = {}, onOpenTransaction = {},
             onShowAllTransactions = {}, onOpenStatistics = {}, onSetArchived = {}, onDelete = {},
         )
     }
-}
-
-/** Body paragraph of an alert, styled like [FinoraAlert]'s own `text`. */
-@Composable
-private fun AlertParagraph(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

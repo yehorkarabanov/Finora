@@ -181,6 +181,8 @@ Examples:
 - Description.
 - Tags.
   Expenses decrease the balance of the associated account.
+
+An expense may be shared with other people. It is still one transaction: the paying account decreases by the full amount, the debt of each person increases by their share, and only the owner's own share counts as spending. An expense paid from a debt cannot be shared. Deleting a debt keeps the shared expenses; its shares become the owner's.
   5.3 Common Transaction Properties
   All ordinary transactions must contain:
   Property	Description
@@ -413,6 +415,8 @@ The application must preserve both original values.
 The effective exchange rate may be displayed as additional informational data, calculated from the entered amounts.
 
 The application must not replace user-provided amounts with externally retrieved exchange rates.
+
+Exception: a person's share of an expense (5.2) whose debt is in another currency is filled in from the latest cached rate, shown with the rate and its date. It can be changed before saving, and must be typed when there is no rate. Transfers always take both amounts by hand.
 8.5 Transfer Fees (Scope Decision for v1)
 In v1, separate transfer fee tracking and linked fee operations are excluded. Any difference between Amount Sent and Amount Received directly adjusts account balances without generating separate expense entries.
 8.6 Transfer Categories
@@ -531,7 +535,7 @@ Requirements:
 - Handle unavailable network connections.
 - Display when a rate was last updated.
 - Support manual exchange-rate overrides if necessary.
-  Currency conversion must only affect presentation and analytical calculations.
+  Currency conversion must only affect presentation and analytical calculations. The one exception is a share of an expense recorded in a debt of another currency (8.4): the rate is used once, before saving, and stored with the share. Later rates never change it; if the share itself is edited, it is recalculated at the stored rate.
   10.5 Rate Availability
   When an exchange rate is unavailable:
 - Use the latest available cached rate if appropriate.
@@ -738,6 +742,7 @@ Export should support:
 - Selected date ranges.
 - Selected categories.
   The export must preserve original transaction amounts and currencies.
+  A shared expense keeps its full amount. Every expense has the owner's part in `my_share`; each person's share is an extra row of type `SHARE` that points to the expense in `split_of`.
 
 Transfers should retain both their source and destination information.
 
@@ -936,13 +941,13 @@ Part VII. Business Rules and Important Constraints
 9. Отрицательный баланс должен допускаться, поскольку фактический баланс счёта может стать отрицательным.
 27. Transaction Rules
 1. Каждая Income увеличивает баланс соответствующего счёта.
-2. Каждая Expense уменьшает баланс соответствующего счёта.
+2. Каждая Expense уменьшает баланс соответствующего счёта. Разделённый расход уменьшает платящий счёт на полную сумму и увеличивает долги других людей на их доли; тратой считается только собственная доля.
 3. Каждая операция относится к одной категории соответствующего типа.
 4. Категория может быть родительской или вложенной.
 5. Транзакция может содержать любое количество тегов.
 6. Изменение категории не должно менять сумму транзакции.
 7. Изменение тегов не должно менять баланс.
-8. Удаление транзакции должно корректно пересчитывать баланс.
+8. Удаление транзакции должно корректно пересчитывать баланс. Удаление разделённого расхода меняет балансы всех его счетов.
 9. Изменение даты транзакции не должно менять её сумму или валюту.
 10. Все операции должны сохранять первоначальную валюту и сумму.
 28. Transfer Rules
@@ -950,7 +955,7 @@ Part VII. Business Rules and Important Constraints
 2. Переводы не считаются доходами или расходами.
 3. Переводы (как между одинаковыми, так и между разными валютами) всегда требуют раздельного ввода суммы списания и суммы зачисления. Для одинаковых валют суммы могут совпадать или различаться.
 4. Переводы между разными валютами требуют ручного ввода обеих сумм; эффективный курс рассчитывается исключительно для информации.
-5. Фактические суммы не должны изменяться после обновления курсов.
+5. Фактические суммы не должны изменяться после обновления курсов. Это верно и для доли расхода, записанной в долг в другой валюте: курс применяется один раз, до сохранения.
 6. В v1 отдельные операции комиссий за перевод исключены; разница между суммами списания и зачисления влияет напрямую на балансы счетов и не учитывается как отдельный расход.
 7. Перевод должен иметь собственную категорию.
 8. Удаление или редактирование перевода должно затрагивать обе стороны операции.
@@ -984,7 +989,7 @@ Part VII. Business Rules and Important Constraints
 32. Currency and Display Rules
 1. Счета и транзакции всегда сохраняют собственные валюты.
 2. Display Currency используется исключительно для отображения агрегированных значений.
-3. Все курсы используются только для конвертации отображаемых значений.
+3. Все курсы используются только для конвертации отображаемых значений. Исключение: доля расхода в долг с другой валютой (8.4) записывается по последнему сохранённому курсу и больше не меняется.
 4. Фактические суммы переводов задаются пользователем.
 5. Отсутствующий курс не должен приводить к нулевой оценке.
 6. Устаревшие курсы должны быть визуально обозначены.

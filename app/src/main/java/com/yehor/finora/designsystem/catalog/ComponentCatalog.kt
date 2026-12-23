@@ -38,6 +38,7 @@ import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
+import com.yehor.finora.designsystem.component.input.AmountPill
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.InlineTextField
@@ -274,6 +275,8 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallPill("+10 ₴", onClick = {})
             SmallPill(null, onClick = {}, modifier = Modifier.semantics { contentDescription = "Clear" }, icon = AppIcons.Close)
+            AmountPill("60.00 zł", selected = false, onClick = {})
+            AmountPill("85.50 zł", selected = true, onClick = {})
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RemovableChip("Debt", onRemove = {}, removeLabel = "Remove")

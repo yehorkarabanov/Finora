@@ -14,6 +14,8 @@ import com.yehor.finora.domain.money.CurrencyRegistry
         TagEntity::class,
         OperationEntity::class,
         LedgerEntryEntity::class,
+        ExpenseSplitEntity::class,
+        ExpenseShareEntity::class,
         OperationTagEntity::class,
         AppSettingEntity::class,
         ExchangeRateEntity::class,
@@ -30,6 +32,8 @@ import com.yehor.finora.domain.money.CurrencyRegistry
         // 4 -> 5 is the manual MIGRATION_4_5 in Migrations.kt: it adds category.seed_key and backfills it.
         // 5 -> 6 is the manual MIGRATION_5_6 in Migrations.kt: it adds account.position and backfills it by id.
         // 6 -> 7 is the manual MIGRATION_6_7 in Migrations.kt: it adds category.position and backfills it by id per sibling group.
+        // Adds expense_split and expense_share, both empty.
+        AutoMigration(from = 7, to = 8),
     ],
 )
 abstract class FinoraDatabase : RoomDatabase() {
@@ -39,13 +43,14 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun tagDao(): TagDao
     abstract fun operationDao(): OperationDao
     abstract fun ledgerEntryDao(): LedgerEntryDao
+    abstract fun splitDao(): SplitDao
     abstract fun operationTagDao(): OperationTagDao
     abstract fun appSettingDao(): AppSettingDao
     abstract fun rateDao(): RateDao
     abstract fun recurringDao(): RecurringDao
 
     companion object {
-        const val VERSION = 7
+        const val VERSION = 8
         const val FILE_NAME = "finora.db"
     }
 }

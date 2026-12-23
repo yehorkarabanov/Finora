@@ -201,7 +201,7 @@ private fun AccountAnalyticsContent(
                     EmptyCard(stringResource(R.string.stats_no_data))
                 } else {
                     GroupedCard(Modifier.fillMaxWidth()) {
-                        loaded.recent.forEach { item -> TransactionRow(item, onClick = { onOpenTransaction(item) }) }
+                        loaded.recent.forEach { item -> TransactionRow(item, onClick = { onOpenTransaction(item) }, accountIds = setOf(account.id)) }
                     }
                 }
             }
@@ -337,6 +337,8 @@ private fun AccountFlowItem(
             AccountFlow.INITIAL -> RoundIcon(AppIcons.Account, scheme.onSurfaceVariant, container = neutral)
             AccountFlow.INCOME -> RoundIcon(AppIcons.Income, finance.income)
             AccountFlow.EXPENSES -> RoundIcon(AppIcons.Expense, finance.expense)
+            AccountFlow.PAID_FOR_OTHERS, AccountFlow.PAID_FOR_ACCOUNT ->
+                RoundIcon(AppIcons.People, scheme.onSurfaceVariant, container = neutral)
             AccountFlow.TRANSFERS_IN -> TransferIcon(if (isDebt) scheme.onSurfaceVariant else finance.income)
             AccountFlow.TRANSFERS_OUT -> TransferIcon(if (isDebt) scheme.onSurfaceVariant else finance.expense)
         }
@@ -348,15 +350,19 @@ private fun AccountFlowItem(
         AccountFlow.TRANSFERS_IN -> stringResource(R.string.stats_account_transfers_in)
         AccountFlow.EXPENSES -> stringResource(R.string.stats_account_expense)
         AccountFlow.TRANSFERS_OUT -> stringResource(R.string.stats_account_transfers_out)
+        AccountFlow.PAID_FOR_OTHERS -> stringResource(R.string.paid_for_others)
+        AccountFlow.PAID_FOR_ACCOUNT -> stringResource(R.string.paid_for_account, loaded.detail.account.name)
     }
     val subtitle = when {
         row.flow == AccountFlow.START -> stringResource(R.string.stats_account_period_start)
+        row.count > 0 -> pluralStringResource(R.plurals.expenses_count, row.count, row.count)
         report != null -> report.total.operationCount.let { n -> pluralStringResource(R.plurals.analytics_operations, n, n) }
         else -> null
     }
     val amountColor = when (row.flow) {
         AccountFlow.START -> if (row.money.amountMinor < 0) finance.negative else scheme.onSurface
-        AccountFlow.INITIAL -> scheme.onSurface
+        // Paid for someone is a debt, neither spending nor income.
+        AccountFlow.INITIAL, AccountFlow.PAID_FOR_OTHERS, AccountFlow.PAID_FOR_ACCOUNT -> scheme.onSurface
         AccountFlow.INCOME -> finance.income
         AccountFlow.EXPENSES -> finance.expense
         AccountFlow.TRANSFERS_IN -> if (isDebt) scheme.onSurface else finance.income

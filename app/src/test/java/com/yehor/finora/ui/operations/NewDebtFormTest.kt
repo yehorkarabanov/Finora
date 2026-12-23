@@ -123,7 +123,8 @@ class NewDebtFormTest {
         }
         val source = mockk<AccountPickerSource> { every { observe() } returns flowOf(pickerData) }
         val args = EditorArgs(mode, null, null, null)
-        val vm = TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source)
+        val rates = mockk<com.yehor.finora.data.repo.RateRepository> { every { observeTable() } returns flowOf(com.yehor.finora.domain.rate.RateTable.EMPTY) }
+        val vm = TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rates)
         val transferVm = TransferEditViewModel(args, transfers, accounts, categories, tags, settings, source)
         vm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)
         transferVm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)

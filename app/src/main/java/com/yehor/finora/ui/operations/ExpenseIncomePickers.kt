@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.PickerMode
+import com.yehor.finora.ui.split.SplitSheet
 import java.time.LocalDate
 
 /** Which Expense / Income picker is open; each flag survives rotation and process death. */
@@ -24,6 +26,7 @@ internal class ExpenseIncomePickerState(
     private val accountState: MutableState<Boolean>,
     private val categoryState: MutableState<Boolean>,
     private val dateTimeState: MutableState<Boolean>,
+    private val splitState: MutableState<Boolean>,
 ) {
     var account: Boolean
         get() = accountState.value
@@ -34,6 +37,9 @@ internal class ExpenseIncomePickerState(
     var dateTime: Boolean
         get() = dateTimeState.value
         set(value) { dateTimeState.value = value }
+    var split: Boolean
+        get() = splitState.value
+        set(value) { splitState.value = value }
 }
 
 @Composable
@@ -41,10 +47,11 @@ internal fun rememberExpenseIncomePickerState(): ExpenseIncomePickerState {
     val account = rememberSaveable { mutableStateOf(false) }
     val category = rememberSaveable { mutableStateOf(false) }
     val dateTime = rememberSaveable { mutableStateOf(false) }
-    return remember(account, category, dateTime) { ExpenseIncomePickerState(account, category, dateTime) }
+    val split = rememberSaveable { mutableStateOf(false) }
+    return remember(account, category, dateTime, split) { ExpenseIncomePickerState(account, category, dateTime, split) }
 }
 
-/** The account sheet, category sheet and date/time flow of an Expense / Income. */
+/** The account sheet, category sheet, split sheet and date/time flow of an Expense / Income. */
 @Composable
 internal fun ExpenseIncomePickers(
     state: TransactionEditUiState,
@@ -85,6 +92,24 @@ internal fun ExpenseIncomePickers(
                 modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
+    }
+
+    val total = state.total
+    // A new form is empty after the process was killed; its split sheet must not come back with the first digit.
+    LaunchedEffect(state.baseline != null) { if (state.baseline != null && state.total == null) pickers.split = false }
+    if (pickers.split && total != null) {
+        SplitSheet(
+            total = total,
+            initial = state.split,
+            people = state.splitPeople,
+            data = state.pickerData,
+            rates = state.rates,
+            onDone = { split, newDebts ->
+                actions.onSplitChange(split, newDebts)
+                pickers.split = false
+            },
+            onDismiss = { pickers.split = false },
+        )
     }
 
     if (pickers.category) {

@@ -3,8 +3,10 @@ package com.yehor.finora.data.repo
 import androidx.room.withTransaction
 import com.yehor.finora.data.db.AccountEntity
 import com.yehor.finora.data.db.AppSettingEntity
+import com.yehor.finora.data.db.CurrencySumRow
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountDeletion
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountLayout
@@ -12,11 +14,13 @@ import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountUsage
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.BalanceChange
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.CurrencyUsage
 import com.yehor.finora.domain.money.Money
@@ -264,9 +268,6 @@ class AccountRepository @Inject constructor(
         operationRepo.setOpeningBalance(id, openingMinor, openingDate, now)
     }
 
-    /** Number of ledger entries other than the account's own opening balance (rule A5). */
-    suspend fun nonOpeningEntryCount(id: Long): Int = db.accountDao().nonOpeningEntryCount(id)
-
     suspend fun scheduleCount(id: Long): Int = db.recurringDao().scheduleCountForAccount(id)
 
     /**
@@ -285,12 +286,37 @@ class AccountRepository @Inject constructor(
         db.accountDao().setStatus(id, status)
     }
 
+    /** What [delete] would do. */
+    suspend fun deletionOf(id: Long): AccountDeletion = db.withTransaction {
+        val accounts = getAccounts().associateBy { it.id }
+        val counts = db.operationDao().deletedByAccount(id)
+        fun sum(rows: List<CurrencySumRow>) = rows.map { Money(it.totalMinor, CurrencyRegistry.get(it.currencyCode)) }
+        AccountDeletion(
+            keptExpenses = db.splitDao().shareCount(id),
+            sharesToMe = sum(db.splitDao().shareSums(id)),
+            deletedTransfers = counts.filter { it.type == OperationType.TRANSFER }.sumOf { it.operations },
+            deletedOther = counts.filter { it.type != OperationType.TRANSFER }.sumOf { it.operations },
+            deletedSplits = counts.sumOf { it.splits },
+            balanceChanges = db.operationDao().balancesLostWithAccount(id)
+                .filter { it.totalMinor != 0L }
+                .mapNotNull { row -> accounts[row.accountId]?.let { BalanceChange(it, Money(-row.totalMinor, it.currency)) } }
+                .sortedBy { accounts.keys.indexOf(it.account.id) },
+        )
+    }
+
     /**
-     * Deletes the account together with all its transactions and its opening balance. A transfer
-     * touching the account is deleted as a whole, so the other account loses that entry too.
+     * Deletes the account together with its transactions and its opening balance. A transfer touching the account is
+     * deleted as a whole, so the other account loses that entry too, and so is an expense it paid, shares included. An
+     * expense where the account only has a share stays: the share becomes mine.
      */
     suspend fun delete(id: Long) = db.withTransaction {
         db.recurringDao().deleteForAccount(id)
+        val now = System.currentTimeMillis()
+        db.splitDao().touchExpensesSharedWith(id, now)
+        db.splitDao().takeOverShares(id)
+        db.splitDao().deleteShareEntries(id)
+        db.splitDao().deleteShares(id)
+        db.splitDao().deleteEmptySplits()
         db.operationDao().deleteAllTouchingAccount(id)
         db.accountDao().deleteById(id)
     }

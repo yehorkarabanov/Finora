@@ -66,8 +66,17 @@ class AnalyticsQueryTest {
 
     @Test
     fun everyBuilderAggregatesTheAbsoluteAmount() {
-        allBuilders(TransactionFilter(), Measure.EXPENSE).forEach {
+        listOf(Measure.INCOME, Measure.TRANSFER).flatMap { allBuilders(TransactionFilter(), it) }.forEach {
             assertTrue(it.sql, it.sql.contains("SUM(ABS(e.amount_minor))"))
+            assertFalse(it.sql, it.sql.contains("expense_split"))
+        }
+    }
+
+    @Test
+    fun everyBuilderCountsMyShareOfAnExpense() {
+        allBuilders(TransactionFilter(), Measure.EXPENSE).forEach {
+            assertTrue(it.sql, it.sql.contains("SUM(${SplitSql.MY_AMOUNT})"))
+            assertTrue(it.sql, it.sql.contains("e.amount_minor < 0"))
         }
     }
 

@@ -54,10 +54,61 @@ object InvariantChecker {
             JOIN ledger_entry e ON e.operation_id = o.id
             GROUP BY o.id HAVING o.type = 'INCOME' AND (COUNT(e.id) <> 1 OR MIN(e.amount_minor) <= 0)
         """,
+        // One negative entry, the paying account. Positive ones are other people's shares.
         "expense entry not negative" to """
             SELECT 'operation ' || o.id FROM operation o
             JOIN ledger_entry e ON e.operation_id = o.id
-            GROUP BY o.id HAVING o.type = 'EXPENSE' AND (COUNT(e.id) <> 1 OR MAX(e.amount_minor) >= 0)
+            LEFT JOIN expense_split s ON s.operation_id = o.id
+            GROUP BY o.id HAVING o.type = 'EXPENSE' AND (
+                SUM(e.amount_minor < 0) <> 1 OR SUM(e.amount_minor = 0) > 0
+                OR (COUNT(e.id) > 1 AND s.operation_id IS NULL)
+            )
+        """,
+        "split on other operation" to """
+            SELECT 'operation ' || s.operation_id FROM expense_split s
+            JOIN operation o ON o.id = s.operation_id
+            WHERE o.type <> 'EXPENSE'
+        """,
+        "split without shares" to """
+            SELECT 'operation ' || operation_id FROM expense_split s
+            WHERE NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id = s.operation_id)
+        """,
+        "split share not positive" to """
+            SELECT 'operation ' || operation_id FROM expense_share WHERE share_minor <= 0
+            UNION
+            SELECT 'operation ' || operation_id FROM expense_split WHERE my_share_minor < 0
+        """,
+        // TOTAL, not SUM: broken data must be reported, not overflow.
+        "split shares differ from total" to """
+            SELECT 'operation ' || s.operation_id FROM expense_split s
+            JOIN ledger_entry e ON e.operation_id = s.operation_id AND e.amount_minor < 0
+            WHERE (SELECT TOTAL(h.share_minor) FROM expense_share h WHERE h.operation_id = s.operation_id)
+                <> -(e.amount_minor + s.my_share_minor)
+        """,
+        "split share and ledger differ" to """
+            SELECT 'operation ' || h.operation_id FROM expense_share h
+            LEFT JOIN ledger_entry p ON p.operation_id = h.operation_id AND p.amount_minor < 0
+            WHERE (SELECT COUNT(*) FROM ledger_entry e WHERE e.operation_id = h.operation_id
+                       AND e.account_id = h.account_id AND e.amount_minor > 0) <> 1
+               OR EXISTS (SELECT 1 FROM ledger_entry e WHERE e.operation_id = h.operation_id
+                       AND e.account_id = h.account_id AND e.amount_minor > 0
+                       AND e.currency_code = p.currency_code AND e.amount_minor <> h.share_minor)
+            UNION
+            SELECT 'operation ' || e.operation_id FROM ledger_entry e
+            JOIN expense_split s ON s.operation_id = e.operation_id
+            WHERE e.amount_minor > 0 AND NOT EXISTS (SELECT 1 FROM expense_share h
+                WHERE h.operation_id = e.operation_id AND h.account_id = e.account_id)
+        """,
+        "split share on paying account" to """
+            SELECT 'operation ' || h.operation_id FROM expense_share h
+            JOIN ledger_entry e ON e.operation_id = h.operation_id AND e.account_id = h.account_id
+            WHERE e.amount_minor < 0
+        """,
+        "split rate invalid" to """
+            SELECT 'operation ' || operation_id FROM expense_share
+            WHERE (rate IS NULL) <> (rate_date IS NULL)
+               OR rate GLOB '*[^0-9.]*' OR rate GLOB '*.*.*' OR rate NOT GLOB '*[1-9]*'
+               OR rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
         """,
         "transfer shape" to """
             SELECT 'operation ' || o.id FROM operation o
@@ -201,6 +252,11 @@ object InvariantChecker {
         "ledger amount storage class" to """
             SELECT 'entry ' || id FROM ledger_entry
             WHERE typeof(amount_minor) <> 'integer'
+        """,
+        "split storage class" to """
+            SELECT 'operation ' || operation_id FROM expense_split WHERE typeof(my_share_minor) <> 'integer'
+            UNION
+            SELECT 'operation ' || operation_id FROM expense_share WHERE typeof(share_minor) <> 'integer'
         """,
         "timestamp storage class" to """
             SELECT 'operation ' || id FROM operation

@@ -70,6 +70,21 @@ data class CategoryDirectTotalRow(
     @ColumnInfo(name = "operation_count") val operationCount: Int,
 )
 
+/** Raw row of [SplitDao.shareSums]. */
+data class CurrencySumRow(
+    @ColumnInfo(name = "currency_code") val currencyCode: String,
+    @ColumnInfo(name = "total_minor") val totalMinor: Long,
+)
+
+/** Raw row of [OperationDao.balancesLostWithAccount]. */
+data class AccountSumRow(
+    @ColumnInfo(name = "account_id") val accountId: Long,
+    @ColumnInfo(name = "total_minor") val totalMinor: Long,
+)
+
+/** Raw row of [OperationDao.deletedByAccount]. */
+data class DeletedOperationsRow(val type: OperationType, val operations: Int, val splits: Int)
+
 @Dao
 interface CurrencyDao {
     @Query("SELECT * FROM currency ORDER BY code")
@@ -153,12 +168,6 @@ interface AccountDao {
         ids.forEachIndexed { i, id -> setActivePosition(id, i) }
     }
 
-    @Query("""
-        SELECT COUNT(*) FROM ledger_entry e
-        INNER JOIN operation o ON e.operation_id = o.id
-        WHERE e.account_id = :id AND o.type != 'OPENING_BALANCE'
-    """)
-    suspend fun nonOpeningEntryCount(id: Long): Int
 }
 
 @Dao
@@ -215,11 +224,12 @@ interface CategoryDao {
     @Query("""
         SELECT o.category_id      AS category_id,
                e.currency_code    AS currency_code,
-               SUM(e.amount_minor) AS total_minor,
+               SUM(CASE WHEN o.type = 'EXPENSE' THEN -COALESCE(s.my_share_minor, -e.amount_minor) ELSE e.amount_minor END) AS total_minor,
                COUNT(DISTINCT o.id) AS operation_count
         FROM operation o
-        JOIN ledger_entry e ON e.operation_id = o.id
-        WHERE o.type = :type AND o.occurred_at >= :from AND o.occurred_at < :to
+        JOIN ledger_entry e ON e.operation_id = o.id AND (o.type != 'EXPENSE' OR e.amount_minor < 0)
+        LEFT JOIN expense_split s ON s.operation_id = o.id
+        WHERE o.type = :type AND (s.operation_id IS NULL OR s.my_share_minor > 0) AND o.occurred_at >= :from AND o.occurred_at < :to
         GROUP BY o.category_id, e.currency_code
     """)
     suspend fun directTotals(
@@ -298,16 +308,40 @@ interface OperationDao {
     @Query("DELETE FROM operation WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    /** Deletes every operation with a ledger entry on [accountId], including its opening balance. Entries and tag links cascade. */
+    /** The transactions that go with [accountId], per type. Expenses it only has a share in stay. */
+    @Query("""
+        SELECT o.type, COUNT(*) AS operations, COUNT(s.operation_id) AS splits FROM operation o
+        LEFT JOIN expense_split s ON s.operation_id = o.id
+        WHERE o.type != 'OPENING_BALANCE'
+          AND o.id IN (SELECT operation_id FROM ledger_entry WHERE account_id = :accountId)
+          AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id = o.id AND h.account_id = :accountId)
+        GROUP BY o.type
+    """)
+    suspend fun deletedByAccount(accountId: Long): List<DeletedOperationsRow>
+
+    /** The sum of the other accounts' entries in those transactions. */
+    @Query("""
+        SELECT e.account_id, SUM(e.amount_minor) AS total_minor FROM ledger_entry e
+        WHERE e.account_id != :accountId
+          AND e.operation_id IN (SELECT operation_id FROM ledger_entry WHERE account_id = :accountId)
+          AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id = e.operation_id AND h.account_id = :accountId)
+        GROUP BY e.account_id
+    """)
+    suspend fun balancesLostWithAccount(accountId: Long): List<AccountSumRow>
+
+    /**
+     * Deletes every operation with a ledger entry on [accountId], including its opening balance. Entries and tag links
+     * cascade. The account's shares in other expenses must be gone by then (see [SplitDao]).
+     */
     @Query("DELETE FROM operation WHERE id IN (SELECT operation_id FROM ledger_entry WHERE account_id = :accountId)")
     suspend fun deleteAllTouchingAccount(accountId: Long)
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class])
     fun page(query: SupportSQLiteQuery): PagingSource<Int, OperationWithDetails>
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class])
     fun listWithDetails(query: SupportSQLiteQuery): Flow<List<OperationWithDetails>>
 
     @RawQuery
@@ -363,6 +397,7 @@ interface OperationDao {
         JOIN ledger_entry e ON e.operation_id = o.id
         JOIN account a ON a.id = e.account_id
         WHERE o.type IN ('INCOME', 'EXPENSE') AND a.status = 'ACTIVE' AND a.type != 'DEBT'
+          AND (o.type = 'INCOME' OR e.amount_minor < 0)
         ORDER BY o.occurred_at DESC, o.id DESC LIMIT 1
     """)
     suspend fun latestAccountId(): Long?
@@ -396,8 +431,8 @@ interface LedgerEntryDao {
     @Query("UPDATE ledger_entry SET amount_minor = :amountMinor WHERE operation_id = :operationId")
     suspend fun updateAmount(operationId: Long, amountMinor: Long)
 
-    @Query("UPDATE ledger_entry SET account_id = :accountId, currency_code = :currencyCode, amount_minor = :amountMinor, occurred_at = :occurredAt WHERE operation_id = :operationId")
-    suspend fun updateEntry(operationId: Long, accountId: Long, currencyCode: String, amountMinor: Long, occurredAt: Long)
+    @Query("DELETE FROM ledger_entry WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     @Query("UPDATE ledger_entry SET account_id = :accountId, currency_code = :currencyCode, amount_minor = :amountMinor, occurred_at = :occurredAt WHERE id = :entryId")
     suspend fun updateEntryById(entryId: Long, accountId: Long, currencyCode: String, amountMinor: Long, occurredAt: Long)
@@ -414,6 +449,61 @@ interface LedgerEntryDao {
         WHERE opening_account_id = :accountId LIMIT 1
     """)
     suspend fun openingDateOf(accountId: Long): Long?
+}
+
+/** The rows behind a shared expense; the ledger entries of the shares are written with it. */
+@Dao
+interface SplitDao {
+    @Insert
+    suspend fun insertSplit(split: ExpenseSplitEntity)
+
+    @Insert
+    suspend fun insertShares(shares: List<ExpenseShareEntity>)
+
+    /** The shares cascade. */
+    @Query("DELETE FROM expense_split WHERE operation_id = :operationId")
+    suspend fun deleteSplit(operationId: Long)
+
+    @Query("SELECT * FROM expense_split WHERE operation_id = :operationId")
+    suspend fun splitOf(operationId: Long): ExpenseSplitEntity?
+
+    @Query("SELECT COUNT(*) FROM expense_share WHERE account_id = :accountId")
+    suspend fun shareCount(accountId: Long): Int
+
+    /** The shares of [accountId] summed per currency of the expenses. */
+    @Query("""
+        SELECT e.currency_code, SUM(h.share_minor) AS total_minor FROM expense_share h
+        JOIN ledger_entry e ON e.operation_id = h.operation_id AND e.amount_minor < 0
+        WHERE h.account_id = :accountId GROUP BY e.currency_code ORDER BY COUNT(*) DESC, e.currency_code
+    """)
+    suspend fun shareSums(accountId: Long): List<CurrencySumRow>
+
+    // ---- Deleting an account that has shares, in this order ----
+
+    @Query("UPDATE operation SET updated_at = :now WHERE id IN (SELECT operation_id FROM expense_share WHERE account_id = :accountId)")
+    suspend fun touchExpensesSharedWith(accountId: Long, now: Long)
+
+    @Query("""
+        UPDATE expense_split SET my_share_minor = my_share_minor + (
+            SELECT h.share_minor FROM expense_share h
+            WHERE h.operation_id = expense_split.operation_id AND h.account_id = :accountId
+        )
+        WHERE operation_id IN (SELECT operation_id FROM expense_share WHERE account_id = :accountId)
+    """)
+    suspend fun takeOverShares(accountId: Long)
+
+    @Query("DELETE FROM ledger_entry WHERE account_id = :accountId AND operation_id IN (SELECT operation_id FROM expense_share WHERE account_id = :accountId)")
+    suspend fun deleteShareEntries(accountId: Long)
+
+    @Query("DELETE FROM expense_share WHERE account_id = :accountId")
+    suspend fun deleteShares(accountId: Long)
+
+    /** An expense nobody else has a share in is an ordinary one. */
+    @Query("DELETE FROM expense_split WHERE operation_id NOT IN (SELECT operation_id FROM expense_share)")
+    suspend fun deleteEmptySplits()
+
+    @Query("SELECT * FROM expense_share WHERE operation_id = :operationId ORDER BY position")
+    suspend fun sharesOf(operationId: Long): List<ExpenseShareEntity>
 }
 
 @Dao
@@ -503,7 +593,12 @@ interface RecurringDao {
     @Query("SELECT * FROM recurring_occurrence WHERE schedule_id = :scheduleId ORDER BY occurrence_date DESC, id DESC LIMIT :limit")
     fun observeOccurrences(scheduleId: Long, limit: Int): Flow<List<RecurringOccurrenceEntity>>
 
-    @Query("SELECT operation_id, currency_code, amount_minor FROM ledger_entry WHERE operation_id IN (:operationIds)")
+    /** The amount of each operation; for a shared expense that is the paying account's entry. */
+    @Query("""
+        SELECT e.operation_id, e.currency_code, e.amount_minor FROM ledger_entry e
+        JOIN operation o ON o.id = e.operation_id
+        WHERE e.operation_id IN (:operationIds) AND (o.type != 'EXPENSE' OR e.amount_minor < 0)
+    """)
     suspend fun amountsOf(operationIds: List<Long>): List<OperationAmountRow>
 
     @Query("SELECT COUNT(*) FROM recurring_occurrence WHERE schedule_id = :scheduleId AND operation_id IS NOT NULL")
