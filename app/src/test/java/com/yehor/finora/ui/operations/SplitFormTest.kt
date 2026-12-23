@@ -193,11 +193,17 @@ class SplitFormTest {
         assertEquals(listOf(6_500L, 8_000L, 6_500L), vm.shares())
         assertTrue(vm.now.resolvedSplit!!.people.first().shareStale)
         assertTrue(vm.now.canSave)
+        assertTrue("the row has to be seen before saving", vm.now.splitNeedsLook)
         vm.onAmountChange("70")
+        assertTrue(vm.now.splitNeedsLook)
         assertEquals(setOf(TransactionDraftError.SPLIT_TOO_MUCH), vm.now.errors)
         vm.onAmountChange("180")
         assertTrue(vm.now.canSave)
         assertFalse(vm.now.resolvedSplit!!.people.first().shareStale)
+        assertFalse(vm.now.splitNeedsLook)
+        vm.fill("180", SplitPerson(3, ShareRule.Fraction(2)), SplitPerson(4))
+        vm.onAmountChange("210")
+        assertFalse("everything follows the total", vm.now.splitNeedsLook)
     }
 
     @Test fun anotherPayingCurrency() = runTest {

@@ -75,6 +75,7 @@ import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.shortWithSymbol
+import com.yehor.finora.ui.operations.DefaultKeyHeight
 import com.yehor.finora.ui.operations.newPerson
 import com.yehor.finora.ui.operations.rememberAmountCalculator
 import java.math.MathContext
@@ -247,7 +248,7 @@ private val RoomForHeader = 600.dp
 private val RoomBesideKeys = 380.dp
 
 /** Keys as tall as the editor's when there is room, never below the touch target. */
-private fun keyHeightFor(available: Dp): Dp = ((available - RoomBesideKeys) / 4).coerceIn(FinoraSize.touch, 58.dp)
+private fun keyHeightFor(available: Dp): Dp = ((available - RoomBesideKeys) / 4).coerceIn(FinoraSize.touch, DefaultKeyHeight)
 
 /** One person ([account] is null for me): how the share was set, the amount to tap, and what to look at. */
 @Composable

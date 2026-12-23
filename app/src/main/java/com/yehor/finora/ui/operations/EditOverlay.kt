@@ -26,10 +26,12 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
@@ -47,6 +49,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.rememberCloseGuard
+import kotlinx.coroutines.launch
 
 /**
  * Close-with-animation for an entry the dialog scene would otherwise remove at once: [dismiss] runs the exit
@@ -91,6 +94,8 @@ internal fun rememberAnimatedDismiss(onDismissed: () -> Unit): AnimatedDismiss {
 /** Opening the keypad stage, closing the entry, the ⋯ Duplicate and the keypad's top bar, shared by both modes. */
 private class OverlayActions(
     val enterAmount: () -> Unit,
+    /** Keeps the new amount and goes back to the sheet, down to its last row. */
+    val acceptAmount: () -> Unit,
     val dismiss: () -> Unit,
     val confirmDismiss: () -> Boolean,
     val duplicate: (() -> Unit)?,
@@ -102,7 +107,8 @@ private class OverlayActions(
  * in `ui/navigation`). [EditorStage.DETAILS]: scrim + details sheet with the amount header; scrim, swipe, handle and
  * Back ask the close guard first (unsaved changes show the discard question), then close through [dismiss] (slide
  * down, then `goBack`); save and delete close without asking. [EditorStage.AMOUNT]: the opaque keypad screen;
- * ✕ and Back put the amounts back as they were and return to the sheet. Save in either stage saves everything;
+ * ✕ and Back put the amounts back as they were and return to the sheet. Save in either stage saves everything, except
+ * that an amount which leaves a typed share behind goes to the sheet first, where the "Split" row says so;
  * closing after a save is driven only by the view model's `saved` (the controller's `onSaved` is [dismiss]).
  */
 @Composable
@@ -153,6 +159,7 @@ internal fun EditOverlay(
         controller.transferTarget = TransferTarget.SENT
         controller.stage = EditorStage.DETAILS
     }
+    val scope = rememberCoroutineScope()
     val guard = rememberCloseGuard()
     // What the discard question is for: Duplicate (true) or closing (false); survives rotation like the question.
     var duplicatePending by rememberSaveable { mutableStateOf(false) }
@@ -171,6 +178,14 @@ internal fun EditOverlay(
     }
     val actions = OverlayActions(
         enterAmount = enterAmount,
+        acceptAmount = {
+            snapshot = null
+            controller.stage = EditorStage.DETAILS
+            scope.launch {
+                withFrameNanos { }
+                controller.shelfScroll.scrollTo(controller.shelfScroll.maxValue)
+            }
+        },
         dismiss = dismiss::dismiss,
         confirmDismiss = requestClose,
         duplicate = duplicate,
@@ -265,11 +280,12 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
                 topBar = overlay.topBar,
                 amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, actions.onAmountChange, onAccountClick = { pickers.account = true }) },
                 keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret, calculator) },
-                ctaLabel = ctaLabel,
-                ctaEnabled = state.canSave && !calculator.hasError,
+                // A share that was typed for the old amount is shown first: nothing says so on this screen.
+                ctaLabel = if (state.splitNeedsLook) stringResource(R.string.editor_next) else ctaLabel,
+                ctaEnabled = (state.canSave || state.splitNeedsLook) && !calculator.hasError,
                 onCta = {
                     calculator.close()
-                    controller.save()
+                    if (state.splitNeedsLook) overlay.acceptAmount() else controller.save()
                 },
             )
         },

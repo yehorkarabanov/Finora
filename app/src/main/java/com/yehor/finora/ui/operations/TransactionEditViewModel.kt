@@ -158,6 +158,12 @@ data class TransactionEditUiState(
             else -> resolvedSplit?.let { SplitRowState.Shared(it) } ?: SplitRowState.Empty
         }
 
+    /** True when the "Split" row has a warning or an error, so the row should be seen before saving. */
+    val splitNeedsLook: Boolean
+        get() = (splitRow as? SplitRowState.Shared)?.split?.let { split ->
+            split.excess != null || split.missingAmount != null || split.mineStale || split.people.any { it.shareStale || it.recordedStale }
+        } ?: false
+
     internal fun splitErrors(): Set<TransactionDraftError> = when (val row = splitRow) {
         SplitRowState.FromDebt -> setOf(TransactionDraftError.SPLIT_FROM_DEBT)
         is SplitRowState.Shared -> setOfNotNull(
