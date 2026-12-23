@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraAlertContent
+import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlertContent
 import com.yehor.finora.designsystem.icon.AppIcons
 
 /** Dialogs drawn without a window: the alert content on the dialog surface. */
@@ -47,6 +48,19 @@ internal fun DialogsSection(modifier: Modifier = Modifier) {
                 confirmLabel = "OK",
                 text = "Your data is up to date.",
                 dismissLabel = null,
+            )
+        }
+        DialogSurface(Modifier.fillMaxWidth()) {
+            FinoraChoiceAlertContent(
+                title = "Finora 1.4.0 is out",
+                text = "You have 1.3.0. Get the new version on GitHub.",
+                primaryLabel = "Open release page",
+                onPrimary = {},
+                secondaryLabel = "Later",
+                onSecondary = {},
+                tertiaryLabel = "Don’t show again",
+                onTertiary = {},
+                icon = AppIcons.Update,
             )
         }
     }

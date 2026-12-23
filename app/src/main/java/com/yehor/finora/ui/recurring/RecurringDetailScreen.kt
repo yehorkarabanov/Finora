@@ -10,10 +10,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,9 +41,8 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
-import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
+import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlert
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
@@ -460,30 +457,18 @@ private fun DetailDialogs(dialog: DetailDialog?, viewModel: RecurringDetailViewM
         )
         is DetailDialog.Resume -> {
             val info = dialog.info
-            FinoraDialogFrame(onDismiss = viewModel::onDismissDialog) {
-                Text(
-                    stringResource(R.string.recurring_resume_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Spacer(Modifier.height(FinoraSpacing.md))
-                Text(
-                    pluralStringResource(R.plurals.recurring_resume_body, info.count, info.count, rangeText(info.first, info.last)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(FinoraSpacing.xxl))
-                DialogActionsColumn(
-                    primaryLabel = stringResource(R.string.recurring_resume_create),
-                    onPrimary = { viewModel.onResumeCreate() },
-                    secondaryLabel = info.continueFrom?.let { stringResource(R.string.recurring_resume_skip, formatScheduleDate(it)) }
-                        ?: stringResource(R.string.recurring_resume_skip_ended),
-                    onSecondary = viewModel::onResumeSkip,
-                    tertiaryLabel = stringResource(R.string.action_cancel),
-                    onTertiary = viewModel::onDismissDialog,
-                )
-            }
+            FinoraChoiceAlert(
+                title = stringResource(R.string.recurring_resume_title),
+                text = pluralStringResource(R.plurals.recurring_resume_body, info.count, info.count, rangeText(info.first, info.last)),
+                onDismiss = viewModel::onDismissDialog,
+                primaryLabel = stringResource(R.string.recurring_resume_create),
+                onPrimary = { viewModel.onResumeCreate() },
+                secondaryLabel = info.continueFrom?.let { stringResource(R.string.recurring_resume_skip, formatScheduleDate(it)) }
+                    ?: stringResource(R.string.recurring_resume_skip_ended),
+                onSecondary = viewModel::onResumeSkip,
+                tertiaryLabel = stringResource(R.string.action_cancel),
+                onTertiary = viewModel::onDismissDialog,
+            )
         }
         is DetailDialog.Delete -> RecurringDeleteAlert(
             generatedCount = dialog.generatedCount,
@@ -510,23 +495,6 @@ private fun DetailDialogs(dialog: DetailDialog?, viewModel: RecurringDetailViewM
             confirmLabel = stringResource(R.string.recurring_error_ok),
             dismissLabel = null,
         )
-    }
-}
-
-/** Three stacked, full-width actions for a dialog whose choices are too long for a button row. */
-@Composable
-private fun DialogActionsColumn(
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    secondaryLabel: String,
-    onSecondary: () -> Unit,
-    tertiaryLabel: String,
-    onTertiary: () -> Unit,
-) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        PrimaryButton(primaryLabel, onPrimary)
-        SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
-        TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
     }
 }
 
