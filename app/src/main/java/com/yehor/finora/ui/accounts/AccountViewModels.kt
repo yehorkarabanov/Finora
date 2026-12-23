@@ -53,6 +53,7 @@ import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountSection
 import com.yehor.finora.domain.account.moveAmongVisible
+import com.yehor.finora.domain.account.TotalTypes
 
 // ---- Accounts list ----
 
@@ -83,7 +84,7 @@ data class AccountsUiState(
 class AccountsViewModel @Inject constructor(
     private val repository: AccountRepository,
     rates: RateRepository,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     analytics: AnalyticsRepository,
 ) : ViewModel() {
 
@@ -112,23 +113,31 @@ class AccountsViewModel @Inject constructor(
     private val draft = MutableStateFlow<Order?>(null)
     private var startOrder: Order? = null
 
+    /** The types chosen in the total's sheet: [temporary] ones last for this visit of the tab, the others are saved. */
+    private data class TotalChoice(val types: Set<AccountType>, val temporary: Boolean)
+
+    private val savedTypes = settings.totalTypes.stateIn(viewModelScope, SharingStarted.Eagerly, TotalTypes.DEFAULT)
+    private val totalChoice = MutableStateFlow<TotalChoice?>(null)
+    private var tabVisit: Int? = null
+
     val state: StateFlow<AccountsUiState> = combine(
         combine(repository.observeAll(), repository.observeGroupOrder(), ::Pair),
         rates.observeTable(),
         settings.displayCurrency,
         trends,
-        draft,
-    ) { (list, groupOrder), table, display, trendMap, draftOrder ->
+        combine(draft, savedTypes, totalChoice, ::Triple),
+    ) { (list, groupOrder), table, display, trendMap, (draftOrder, saved, choice) ->
         val (liveActive, archived) = list.partition { it.account.status == AccountStatus.ACTIVE }
         val active = if (draftOrder != null) applyDraftOrder(liveActive, draftOrder.ids) else liveActive
+        val counted = choice?.types ?: saved
         val now = System.currentTimeMillis()
         AccountsUiState(
             loading = false,
             active = active,
             archived = archived,
-            valuation = ValuationCardLogic.build(active, display.currency, table, now),
+            valuation = ValuationCardLogic.build(active, display.currency, table, now, counted, temporary = choice?.temporary == true),
             displayCurrency = display.currency,
-            shares = accountShares(convertedBalances(active, display.currency, table, now)),
+            shares = accountShares(convertedBalances(active.filter { it.account.type in counted }, display.currency, table, now)),
             trends = trendMap,
             reordering = draftOrder != null,
             layout = AccountLayout(
@@ -139,6 +148,36 @@ class AccountsViewModel @Inject constructor(
         )
     }
         .stateIn(viewModelScope, TabSharing, AccountsUiState())
+
+    /** "Show now": counts [types] until the owner leaves the tab. */
+    fun showTotal(types: Set<AccountType>) {
+        val all = types + unlistedTypes()
+        totalChoice.value = if (all == savedTypes.value) null else TotalChoice(all, temporary = true)
+    }
+
+    /** "By default": saves [types]. */
+    fun saveTotalTypes(types: Set<AccountType>) {
+        val all = types + unlistedTypes()
+        // Held here as well, so the total does not jump back while the setting is being written.
+        totalChoice.value = TotalChoice(all, temporary = false)
+        viewModelScope.launch { settings.setTotalTypes(all) }
+    }
+
+    fun restoreTotal() {
+        totalChoice.value = null
+    }
+
+    /** Called with the navigator's `tabVisit` whenever the tab shows; a new visit ends "Show now". */
+    fun onTabVisit(visit: Int) {
+        if (tabVisit != null && tabVisit != visit) totalChoice.value = null
+        tabVisit = visit
+    }
+
+    /** Counted types the sheet does not list, because no account has them now: they keep their state. */
+    private fun unlistedTypes(): Set<AccountType> {
+        val listed = state.value.valuation?.types.orEmpty().map { it.type }.toSet()
+        return savedTypes.value - listed
+    }
 
     fun startReorder() {
         if (draft.value != null || !state.value.canReorder) return

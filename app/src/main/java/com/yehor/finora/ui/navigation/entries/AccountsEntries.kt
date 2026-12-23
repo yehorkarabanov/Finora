@@ -37,6 +37,7 @@ fun EntryProviderScope<FinoraRoute>.accountsEntries(navigator: FinoraNavigator, 
             onOpen = { navigate(AccountDetail(it)) },
             onAdd = { navigate(AccountNew) },
             onAddTransfer = { navigate(TransactionNew(EditorMode.TRANSFER)) },
+            tabVisit = navigator.tabVisit,
             listState = listState,
         )
     }

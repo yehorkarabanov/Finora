@@ -94,6 +94,9 @@ import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.rate.RateTable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.draw.clip
+import com.yehor.finora.designsystem.theme.FinoraShape
 
 @StringRes
 fun AccountType.labelRes(): Int = when (this) {
@@ -110,10 +113,13 @@ fun AccountsScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onAddTransfer: () -> Unit,
+    /** The navigator's `tabVisit`: "Show now" ends when it changes. */
+    tabVisit: Int,
     viewModel: AccountsViewModel = hiltViewModel(),
     listState: LazyListState = rememberLazyListState(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(tabVisit) { viewModel.onTabVisit(tabVisit) }
     AccountsContent(
         state,
         onOpen,
@@ -124,6 +130,9 @@ fun AccountsScreen(
         onMove = viewModel::moveAccount,
         onMoveGroup = viewModel::moveGroup,
         onFinishReorder = viewModel::finishReorder,
+        onShowTotal = viewModel::showTotal,
+        onSaveTotalTypes = viewModel::saveTotalTypes,
+        onRestoreTotal = viewModel::restoreTotal,
         listState = listState,
     )
 }
@@ -139,10 +148,14 @@ fun AccountsContent(
     onMove: (AccountGroup, Int, Int) -> Unit = { _, _, _ -> },
     onMoveGroup: (Int, Int) -> Unit = { _, _ -> },
     onFinishReorder: () -> Unit = {},
+    onShowTotal: (Set<AccountType>) -> Unit = {},
+    onSaveTotalTypes: (Set<AccountType>) -> Unit = {},
+    onRestoreTotal: () -> Unit = {},
     initiallyExpanded: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
 ) {
     var archivedExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    var totalSheet by rememberSaveable { mutableStateOf(false) }
     val isEmpty = !state.loading && state.active.isEmpty() && state.archived.isEmpty()
     if (!isEmpty && !state.reordering) BindShellFab(listState, null, stringResource(R.string.fab_account), onClick = onAdd)
 
@@ -206,7 +219,7 @@ fun AccountsContent(
             ) {
                 if (!state.reordering) {
                     state.valuation?.let { valuation ->
-                        item(key = "header") { AccountsTotalHeader(state, valuation) }
+                        item(key = "header") { AccountsTotalHeader(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal) }
                     }
                 }
                 if (state.active.isNotEmpty()) {
@@ -251,14 +264,30 @@ fun AccountsContent(
             }
         }
     }
+    val types = state.valuation?.types
+    if (totalSheet && types != null) {
+        TotalTypesSheet(
+            types = types,
+            onShowNow = { totalSheet = false; onShowTotal(it) },
+            onByDefault = { totalSheet = false; onSaveTotalTypes(it) },
+            onDismiss = { totalSheet = false },
+        )
+    }
 }
 
-/** "TOTAL · USD", the total, the account count and the split bar. No card behind it. */
+/**
+ * "TOTAL · USD", the total, how many accounts are in it, what is left out and the split bar. No card behind it. A tap
+ * on the amount ([onOpenTypes]) chooses which account types count.
+ */
 @Composable
-internal fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCardState) {
+internal fun AccountsTotalHeader(
+    state: AccountsUiState,
+    valuation: ValuationCardState,
+    onOpenTypes: () -> Unit,
+    onRestore: () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
-    val total = valuation.total
-    val currencyCode = total?.currency?.code ?: state.displayCurrency?.code.orEmpty()
+    val currencyCode = valuation.total?.currency?.code ?: state.displayCurrency?.code.orEmpty()
     Column(Modifier
         .fillMaxWidth()
         .padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg)) {
@@ -270,32 +299,31 @@ internal fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCar
         ) {
             Column {
                 Overline(stringResource(R.string.accounts_total, currencyCode))
-                val style = MaterialTheme.typography.headlineLarge
-                if (total != null) {
-                    val number = (if (valuation.estimated) "≈ " else "") +
-                        BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
-                    AmountText(
-                        number,
-                        style,
-                        scheme.onSurface,
-                        Modifier.padding(top = FinoraSpacing.xs).shrinkToFit(),
-                        symbol = total.currency.symbol,
-                    )
-                } else {
-                    Text(
-                        stringResource(R.string.valuation_unavailable),
-                        style = style,
-                        color = scheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = FinoraSpacing.xs),
-                    )
-                }
+                TotalAmount(valuation, onOpenTypes)
             }
+            val all = valuation.allAccounts
             Text(
-                pluralStringResource(R.plurals.accounts_count, state.active.size, state.active.size),
+                if (valuation.countedAccounts == all) {
+                    pluralStringResource(R.plurals.accounts_count, all, all)
+                } else {
+                    pluralStringResource(R.plurals.accounts_count_of, all, valuation.countedAccounts, all)
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = FinoraSpacing.sm),
+                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
+        }
+        when {
+            valuation.temporary -> Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.total_temporary),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = scheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                TextAction(stringResource(R.string.accounts_restore), onRestore)
+            }
+            valuation.leftOut.isNotEmpty() -> LeftOutLine(valuation.leftOut)
         }
         ValuationNotes(valuation)
         if (state.shares.isNotEmpty()) {
@@ -307,6 +335,55 @@ internal fun AccountsTotalHeader(state: AccountsUiState, valuation: ValuationCar
             SplitBar(parts = parts, modifier = Modifier.padding(top = FinoraSpacing.md))
         }
     }
+}
+
+/** The total with a caret, one button of at least 48dp. */
+@Composable
+private fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.headlineLarge
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .pressScale(interaction)
+            .clip(FinoraShape.md)
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.total_sheet_title),
+                onClick = onClick,
+            )
+            .heightIn(min = FinoraSize.touch),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
+    ) {
+        val total = valuation.total
+        // The caret is measured first, the amount shrinks into the rest.
+        val amount = Modifier.weight(1f, fill = false)
+        if (total != null) {
+            val number = (if (valuation.estimated) "≈ " else "") +
+                BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
+            AmountText(number, style, scheme.onSurface, amount.shrinkToFit(), symbol = total.currency.symbol)
+        } else {
+            Text(stringResource(R.string.valuation_unavailable), style = style, color = scheme.onSurfaceVariant, modifier = amount)
+        }
+        Icon(AppIcons.Dropdown, contentDescription = null, tint = scheme.onSurfaceVariant)
+    }
+}
+
+/** "Not included: Investments 12000 · Debts +115"; a type whose sum is not whole is named without a number. */
+@Composable
+private fun LeftOutLine(types: List<TypeTotal>) {
+    val names = types.map { item ->
+        val name = stringResource(item.type.totalLabelRes())
+        item.whole?.let { "$name ${shortEstimate(it, signed = item.type == AccountType.DEBT)}" } ?: name
+    }
+    Text(
+        stringResource(R.string.total_not_included, names.joinToString(" · ")),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 /** Fixed slot of a row's sparkline. */

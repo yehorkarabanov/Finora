@@ -102,7 +102,8 @@ class LargeFontScreensTest {
     @Test
     fun accountsTotalKeepsItsCurrency() {
         val total = Estimate(18_528_086, uah, EstimateBasis.NATIVE)
-        show { AccountsTotalHeader(AccountsUiState(active = List(8) { account }), ValuationCardState(total, emptyList(), null)) }
+        val card = ValuationCardState(total, emptyList(), null, countedAccounts = 3, allAccounts = 8)
+        show { AccountsTotalHeader(AccountsUiState(active = List(8) { account }), card, onOpenTypes = {}, onRestore = {}) }
         assertWholeAmount("185280.86")
     }
 

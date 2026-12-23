@@ -321,4 +321,19 @@ class FinoraNavigatorTest {
         assertTrue(navigator.reselectEvents(Tab.TRANSACTIONS).tryReceive().isFailure)
         assertTrue(navigator.quickActionEvents(Tab.TRANSACTIONS).tryReceive().isSuccess)
     }
+
+    @Test
+    fun `opening another tab is a new visit`() {
+        fun visitAfter(action: () -> Unit): Int { val before = navigator.tabVisit; action(); return navigator.tabVisit - before }
+
+        assertEquals(1, visitAfter { navigator.selectTab(Tab.ACCOUNTS) })
+        assertEquals("a screen inside the tab", 0, visitAfter { navigator.navigate(AccountDetail(5)) })
+        assertEquals(0, visitAfter { navigator.goBack() })
+        assertEquals("a re-tap", 0, visitAfter { navigator.selectTab(Tab.ACCOUNTS) })
+        assertEquals("a long press on the current tab", 0, visitAfter { navigator.quickAction(Tab.ACCOUNTS) })
+        navigator.goBack()
+        assertEquals("a swipe", 1, visitAfter { navigator.swipeTab(SwipeDirection.NEXT) })
+        assertEquals("back to Home", 1, visitAfter { navigator.goBack() })
+        assertEquals("already at Home", 0, visitAfter { navigator.goBack() })
+    }
 }

@@ -36,6 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.TotalTypes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountsReorderViewModelTest {
@@ -69,6 +70,7 @@ class AccountsReorderViewModelTest {
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
         val settings = mockk<SettingsRepository> {
             every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(usd, true))
+            every { totalTypes } returns flowOf(TotalTypes.DEFAULT)
         }
         val analytics = mockk<AnalyticsRepository> {
             every { observeBalanceSeries(any<List<Long>>(), any()) } returns flowOf(emptyMap())

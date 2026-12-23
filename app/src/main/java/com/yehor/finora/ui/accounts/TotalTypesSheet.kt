@@ -1,0 +1,177 @@
+package com.yehor.finora.ui.accounts
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.tooling.preview.Preview
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.SecondaryButton
+import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.ui.common.ColorPalette
+import com.yehor.finora.ui.common.IconBadge
+
+/** The type's name for all of its accounts together: "Debts", "Investments". */
+@StringRes
+internal fun AccountType.totalLabelRes(): Int = when (this) {
+    AccountType.INVESTMENT -> R.string.account_type_investment_many
+    AccountType.DEBT -> R.string.account_type_debt_many
+    else -> labelRes()
+}
+
+/** The key of the icon that stands for the type. */
+private val AccountType.iconKey: String
+    get() = when (this) {
+        AccountType.BANK -> "bank"
+        AccountType.CASH -> "cash"
+        AccountType.SAVINGS -> "savings"
+        AccountType.INVESTMENT -> "investments"
+        AccountType.DEBT -> DEBT_ICON
+        AccountType.OTHER -> "other"
+    }
+
+/**
+ * "What counts in the total": the types in use with their sums. [onShowNow] applies the ticked ones until the owner
+ * leaves the tab, [onByDefault] saves them; closing the sheet changes nothing.
+ */
+@Composable
+internal fun TotalTypesSheet(
+    types: List<TypeTotal>,
+    onShowNow: (Set<AccountType>) -> Unit,
+    onByDefault: (Set<AccountType>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FinoraSheet(onDismiss) { TotalTypesContent(types, onShowNow, onByDefault) }
+}
+
+@Composable
+private fun TotalTypesContent(
+    types: List<TypeTotal>,
+    onShowNow: (Set<AccountType>) -> Unit,
+    onByDefault: (Set<AccountType>) -> Unit,
+) {
+    var chosenNames by rememberSaveable { mutableStateOf(types.filter { it.counted }.map { it.type.name }) }
+    val listed = types.map { it.type }
+    val chosen = listed.filterTo(LinkedHashSet()) { it.name in chosenNames }
+    val all = when (chosen.size) {
+        listed.size -> ToggleableState.On
+        0 -> ToggleableState.Off
+        else -> ToggleableState.Indeterminate
+    }
+    SheetHeader(stringResource(R.string.total_sheet_title))
+    Column(Modifier.verticalScroll(rememberScrollState())) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            SelectableRow(
+                title = stringResource(R.string.total_all_types),
+                selected = all == ToggleableState.On,
+                onClick = { chosenNames = if (all == ToggleableState.On) emptyList() else listed.map { it.name } },
+                control = RowControl.TriState(all),
+                icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
+            )
+            FinoraDivider(start = ListRowInset, end = ListRowInset)
+            types.forEach { item ->
+                val name = item.type.name
+                SelectableRow(
+                    title = stringResource(item.type.totalLabelRes()),
+                    selected = item.type in chosen,
+                    onClick = { chosenNames = if (item.type in chosen) chosenNames - name else chosenNames + name },
+                    icon = { IconBadge(item.type.iconKey, ColorPalette.forType(item.type), ColorPalette.ACCOUNT_DEFAULT) },
+                    subtitle = if (item.excluded.isEmpty()) {
+                        null
+                    } else {
+                        stringResource(R.string.valuation_not_included, item.excluded.joinToString(", ") { it.code })
+                    },
+                    value = { TypeAmount(item) },
+                )
+            }
+        }
+        EqualColumns(FinoraSpacing.md, Modifier.padding(top = FinoraSpacing.lg, bottom = FinoraSpacing.lg)) {
+            SecondaryButton(
+                stringResource(R.string.total_by_default),
+                onClick = { onByDefault(chosen) },
+                enabled = chosen.isNotEmpty(),
+            )
+            PrimaryButton(stringResource(R.string.total_show_now), onClick = { onShowNow(chosen) }, enabled = chosen.isNotEmpty())
+        }
+    }
+}
+
+/** "3200.00 zł"; a debt keeps its sign, a converted sum its "≈". */
+@Composable
+private fun TypeAmount(item: TypeTotal) {
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    val total = item.total
+    if (total == null) {
+        Text("—", style = AmountSmallStyle, color = color)
+        return
+    }
+    val approx = if (total.basis.usesConversion) "≈ " else ""
+    val plus = if (item.type == AccountType.DEBT && total.amountMinor > 0) "+" else ""
+    AmountText(approx + plus + total.toPlainString(), AmountSmallStyle, color, animate = false, symbol = total.currency.symbol)
+}
+
+// ---- Previews ----
+
+@Composable
+private fun TotalTypesPreview(dark: Boolean) = PreviewTheme(dark) {
+    val pln = CurrencyRegistry.get("PLN")
+    fun type(type: AccountType, minor: Long, counted: Boolean, converted: Boolean = false) = TypeTotal(
+        type, Estimate(minor, pln, EstimateBasis(converted, hasOutdatedRate = false)),
+        if (converted) listOf(CurrencyRegistry.get("JPY")) else emptyList(), hasBalance = true, counted,
+    )
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        Column(Modifier.padding(FinoraSpacing.xl)) {
+            TotalTypesContent(
+                listOf(
+                    type(AccountType.BANK, 320_000, true),
+                    type(AccountType.CASH, 30_000, true),
+                    type(AccountType.SAVINGS, 100_000, true),
+                    type(AccountType.INVESTMENT, 1_200_000, false, converted = true),
+                    type(AccountType.DEBT, 11_500, false),
+                ),
+                onShowNow = {},
+                onByDefault = {},
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, heightDp = 640)
+@Composable
+private fun TotalTypesLightPreview() = TotalTypesPreview(dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640)
+@Composable
+private fun TotalTypesDarkPreview() = TotalTypesPreview(dark = true)
