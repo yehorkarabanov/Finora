@@ -14,7 +14,7 @@ object FinoraAlpha {
     /** Tinted icon circles and selected tiles. */
     const val TINT = 0.16f
 
-    /** Secondary text, amount decimals, hints, archived / faded rows. */
+    /** Icons of archived / faded rows and chart guides. Never text: it would fall below 4.5:1. */
     const val MUTED = 0.60f
 
     /** Disabled content. */

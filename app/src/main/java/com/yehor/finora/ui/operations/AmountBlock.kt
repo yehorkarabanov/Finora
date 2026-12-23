@@ -192,7 +192,7 @@ private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
 }
 
 /**
- * The huge amount: a muted sign, the typed number with its decimals dimmed, then the symbol ("−1 234.50 $").
+ * The huge amount: a muted sign, the typed number with small decimals, then the symbol ("−1 234.50 $").
  * With a [caret] (the keypad screen), tapping the number places the keypad's caret at the nearest character
  * boundary and draws it there. Always one line: what the size steps leave too wide (a long number at a large font
  * scale) is scaled down.
