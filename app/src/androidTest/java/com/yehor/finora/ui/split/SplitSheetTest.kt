@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.split
 
-import android.graphics.Bitmap
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
@@ -10,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -20,7 +18,6 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -56,7 +53,6 @@ import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.ui.common.AccountPickerData
-import java.io.File
 import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.Dispatchers
@@ -323,10 +319,6 @@ class SplitSheetTest {
             }
         }
         rule.waitForIdle()
-        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.filesDir, "shots").apply { mkdirs() }
-        File(dir, "small-$fontScale-${total.currency}-$startEditing.png").outputStream().use {
-            rule.onNodeWithTag("sheet").captureToImage().asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it)
-        }
         if (startEditing != null) {
             listOf("7", "0", "5").forEach { rule.onNode(hasText(it) and isButton).assertIsDisplayed() }
             rule.onNodeWithText("Vadym").performScrollTo().assertIsDisplayed()

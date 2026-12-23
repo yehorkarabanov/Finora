@@ -2,6 +2,7 @@ package com.yehor.finora
 
 import androidx.paging.testing.asSnapshot
 import com.yehor.finora.SplitFixture.Companion.PLN
+import com.yehor.finora.SplitFixture.Companion.eur
 import com.yehor.finora.SplitFixture.Companion.pln
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.Measure
@@ -13,14 +14,20 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.AmountRange
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -138,20 +145,34 @@ class SplitTotalsTest {
         assertEquals(listOf(repayment, taxi), found(5_000, 5_000))
     }
 
+    /**
+     * Waits until the list is in this order. A new rate or account rebuilds the pager of an open list, and `asSnapshot`
+     * on such a list may wait forever, so every page gets a snapshot of its own (as in [TransactionRepositoryTest]).
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private suspend fun SplitFixture.assertSorted(expected: List<Long>, sort: TransactionSort, vararg ids: Long) {
+        var last: List<Long>? = null
+        withTimeoutOrNull(10.seconds) {
+            transactions.observePage(TransactionFilter(accountIds = ids.toSet()), sort)
+                .mapLatest { page -> flowOf(page).asSnapshot().map { it.id } }
+                .first { last = it; it == expected }
+        }
+        assertEquals(expected, last)
+    }
+
     @Test
     fun amountSortFollowsWhatTheRowShows() = test {
-        suspend fun sorted(sort: TransactionSort, vararg ids: Long) =
-            transactions.observePage(TransactionFilter(accountIds = ids.toSet()), sort).asSnapshot().map { it.id }
-        assertEquals(listOf(restaurant, repayment, taxi), sorted(TransactionSort.AMOUNT_DESC, denys))
-        assertEquals(listOf(taxi, repayment, restaurant), sorted(TransactionSort.AMOUNT_ASC, denys))
-        assertEquals(listOf(restaurant, repayment, taxi, coffee), sorted(TransactionSort.AMOUNT_DESC))
+        assertSorted(listOf(restaurant, repayment, taxi), TransactionSort.AMOUNT_DESC, denys)
+        assertSorted(listOf(taxi, repayment, restaurant), TransactionSort.AMOUNT_ASC, denys)
+        assertSorted(listOf(restaurant, repayment, taxi, coffee), TransactionSort.AMOUNT_DESC)
         // With euros around, amounts are compared through rates.
         rate("EUR", "PLN", "4.27")
         val max = account("Max", currency = "EUR")
-        assertEquals(listOf(restaurant, repayment, taxi, coffee), sorted(TransactionSort.AMOUNT_DESC))
-        val dinner = transactions.create(draft(9_000, split = SplitDraft(null, listOf(SplitPerson(max, recorded = com.yehor.finora.domain.split.Recorded.Typed(SplitFixture.eur(9_999), pln(9_000)))))))
-        assertEquals(listOf(restaurant, dinner, repayment, taxi, coffee), sorted(TransactionSort.AMOUNT_DESC))
-        assertEquals(listOf(dinner, restaurant, repayment, taxi), sorted(TransactionSort.AMOUNT_DESC, denys, max))
+        assertSorted(listOf(restaurant, repayment, taxi, coffee), TransactionSort.AMOUNT_DESC)
+        val typed = Recorded.Typed(eur(9_999), pln(9_000))
+        val dinner = transactions.create(draft(9_000, split = SplitDraft(null, listOf(SplitPerson(max, recorded = typed)))))
+        assertSorted(listOf(restaurant, dinner, repayment, taxi, coffee), TransactionSort.AMOUNT_DESC)
+        assertSorted(listOf(dinner, restaurant, repayment, taxi), TransactionSort.AMOUNT_DESC, denys, max)
     }
 
     @Test

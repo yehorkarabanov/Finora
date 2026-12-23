@@ -47,6 +47,9 @@ android {
             ?: 1
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // A test that hangs fails under its own name instead of holding the CI job until its limit. The slowest
+        // tests take seconds.
+        testInstrumentationRunnerArguments["timeout_msec"] = "180000"
 
         // Every normal build has allowBackup=false. Only a build started with
         // -PbackupVerification=true allows backup, for scripts/verify-backup-exclusion.ps1.
