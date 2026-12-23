@@ -104,6 +104,7 @@ class QuickDebtTest {
             val recurring = RecurringRepository(db, ops, accounts, categories, TagRepository(db, appScope))
             TransactionEditViewModel(
                 EditorArgs(mode, edit, null, null), transactions, accounts, recurring, categories, TagRepository(db, appScope), settings, source(),
+                RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
             ).also {
                 forms += it
                 it.state.launchIn(uiScope)

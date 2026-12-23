@@ -7,18 +7,26 @@ import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
+import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.BalanceChange
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.ResolvedSplit
+import com.yehor.finora.domain.split.SplitCalculator
+import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.domain.split.toWrite
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
 import kotlinx.coroutines.flow.filterNotNull
@@ -75,7 +83,7 @@ data class TransactionEditUiState(
     val pendingTagNames: List<String> = emptyList(),
     /** Stored accounts and [newDebts]. */
     val accounts: List<PickableAccount> = emptyList(),
-    /** The person typed as the account; created together with the transaction. */
+    /** People typed as the account or in the split; created together with the transaction. */
     val newDebts: List<NewDebt> = emptyList(),
     /** People created by "save and add another": the id they had in the form to the stored one. */
     val storedDebts: Map<Long, Long> = emptyMap(),
@@ -88,8 +96,8 @@ data class TransactionEditUiState(
     val reassignmentInfo: ReassignmentDialogInfo? = null,
     val showOpeningOrderDialog: Boolean = false,
     val showDeleteConfirm: Boolean = false,
-    /** The change a delete makes to the account balance. */
-    val deleteBalanceChange: Money? = null,
+    /** The changes a delete makes to balances, the paying account first. */
+    val deleteBalanceChanges: List<BalanceChange> = emptyList(),
     val saved: Boolean = false,
     /** The schedule that created this transaction, while it still exists. Only set when editing. */
     val recurringScheduleId: Long? = null,
@@ -102,6 +110,13 @@ data class TransactionEditUiState(
     val savedAnotherCount: Int = 0,
     /** The display currency, used while no account is selected. */
     val displayCurrency: Currency? = null,
+    /** How the expense is shared, while the kind is Expense; null for an ordinary one. */
+    val split: SplitDraft? = null,
+    /** Accounts of the saved split: they may stay in it whatever became of them since. */
+    val savedSplitIds: Set<Long> = emptySet(),
+    /** Who a share can go to; the paying account is not among them. */
+    val splitPeople: List<PickableAccount> = emptyList(),
+    val rates: RateTable = RateTable.EMPTY,
     /** The saved fields once the form was ready; null until then. */
     val baseline: TransactionFields? = null,
 ) {
@@ -115,14 +130,63 @@ data class TransactionEditUiState(
 
     val canSave: Boolean
         get() = errors.isEmpty() && selectedAccountId != null
+
+    /** The amount as typed, when it is a valid one. */
+    val total: Money?
+        get() = (AmountParser.parse(amountText, currency) as? AmountParseResult.Value)?.minor?.takeIf { it > 0 }?.let { Money(it, currency) }
+
+    /** The shares of the current amount. The paying account can't be in its own split; it is back once another one pays. */
+    val resolvedSplit: ResolvedSplit?
+        get() {
+            val total = total ?: return null
+            if (kind != TransactionKind.EXPENSE || split == null) return null
+            val currencies = splitPeople.associate { it.account.id to it.account.currency }
+            val people = split.people.filter { it.accountId in currencies }
+            if (people.isEmpty()) return null
+            return SplitCalculator.resolve(split.copy(people = people), total, currencies::getValue, rates)
+        }
+
+    /** An expense from a debt can't be shared, unless it was saved so before the account became a debt. */
+    private val paidFromDebt: Boolean
+        get() = selectedAccount?.type == AccountType.DEBT && !(selectedAccountId == originalAccountId && savedSplitIds.isNotEmpty())
+
+    val splitRow: SplitRowState
+        get() = when {
+            kind != TransactionKind.EXPENSE -> SplitRowState.Hidden
+            paidFromDebt -> if (split == null) SplitRowState.Hidden else SplitRowState.FromDebt
+            total == null -> SplitRowState.NoAmount
+            else -> resolvedSplit?.let { SplitRowState.Shared(it) } ?: SplitRowState.Empty
+        }
+
+    internal fun splitErrors(): Set<TransactionDraftError> = when (val row = splitRow) {
+        SplitRowState.FromDebt -> setOf(TransactionDraftError.SPLIT_FROM_DEBT)
+        is SplitRowState.Shared -> setOfNotNull(
+            TransactionDraftError.SPLIT_TOO_MUCH.takeIf { row.split.excess != null },
+            TransactionDraftError.SPLIT_AMOUNT_MISSING.takeIf { row.split.missingAmount != null },
+        )
+        else -> emptySet()
+    }
+
+    /** The people typed here who the form still refers to when [accountId] pays. */
+    internal fun newDebtsWith(accountId: Long?, among: List<NewDebt> = newDebts): List<NewDebt> =
+        among.keepOnly(accountId, *split?.people.orEmpty().map { it.accountId }.toTypedArray())
+}
+
+/** What the form's "Split" row shows. */
+sealed interface SplitRowState {
+    data object Hidden : SplitRowState
+    data object NoAmount : SplitRowState
+    data object Empty : SplitRowState
+    data object FromDebt : SplitRowState
+    data class Shared(val split: ResolvedSplit) : SplitRowState
 }
 
 /**
  * The form for a copy of [item] (Duplicate and "repeat last"): kind, amount, account, category, tags and
- * description. An archived account is not carried over. Date and time stay as they are, so a fresh state means now.
+ * description, and the split without people who can't be shared with any more. An archived account is not carried over. Date and time stay as they are, so a fresh state means now.
  */
 internal fun TransactionEditUiState.prefilledFrom(item: TransactionItem): TransactionEditUiState {
-    val entry = item.entries.first()
+    val entry = item.payer
     return copy(
         kind = if (item.type == OperationType.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE,
         amountText = Money(Math.abs(entry.money.amountMinor), entry.money.currency).toPlainString(),
@@ -130,6 +194,7 @@ internal fun TransactionEditUiState.prefilledFrom(item: TransactionItem): Transa
         selectedCategoryId = item.category?.id,
         description = item.description.orEmpty(),
         selectedTagIds = item.tags.map { it.id }.toSet(),
+        split = item.split?.toNewDraft(),
     )
 }
 
@@ -143,6 +208,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     tagRepository: TagRepository,
     settingsRepository: SettingsRepository,
     pickerSource: AccountPickerSource,
+    rateRepository: RateRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransactionEditViewModel>
 
@@ -173,14 +239,21 @@ class TransactionEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         combine(tagRepository.observeAllWithUsage(), tagRepository.observeUsage(), ::Pair),
-        combine(settingsRepository.displayCurrency, pickerSource.observe(), ::Pair),
-    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), (display, pickerData) ->
+        combine(settingsRepository.displayCurrency, pickerSource.observe(), rateRepository.observeTable(), ::Triple),
+    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), (display, pickerData, rates) ->
         val originalId = current.originalAccountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
             .map { PickableAccount(it, isArchivedOriginal = it.status == AccountStatus.ARCHIVED && it.id == originalId) }
+        val newPeople = current.newDebts.map { PickableAccount(it.toAccount(), isArchivedOriginal = false) }
         val withAccounts = current.copy(
-            accounts = pickable + current.newDebts.map { PickableAccount(it.toAccount(), isArchivedOriginal = false) },
+            accounts = pickable + newPeople,
+            splitPeople = accountsWithBalance.map { it.account }
+                .filter { it.id in current.savedSplitIds || (it.status == AccountStatus.ACTIVE && it.type == AccountType.DEBT) }
+                .map { PickableAccount(it, isArchivedOriginal = it.status == AccountStatus.ARCHIVED) }
+                .plus(newPeople)
+                .filter { it.account.id != current.selectedAccountId },
+            rates = rates,
             pickerData = pickerData,
             categories = categories,
             allTags = TagSuggestions.rank(
@@ -201,7 +274,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 currency = withAccounts.currency,
                 isEdit = current.isEdit,
                 hadCategoryBefore = current.hadCategoryBefore,
-            ),
+            ) + withAccounts.splitErrors(),
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), _state.value)
 
@@ -255,7 +328,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     private fun applySource(item: TransactionItem) {
-        val entry = item.entries.first()
+        val entry = item.payer
         val magnitude = Money(Math.abs(entry.money.amountMinor), entry.money.currency)
         val prefilled = _state.value.prefilledFrom(item)
         _state.value = if (operationId != null) {
@@ -268,7 +341,9 @@ class TransactionEditViewModel @AssistedInject constructor(
                 hadCategoryBefore = item.category != null,
                 date = split.date,
                 time = split.time,
-                deleteBalanceChange = -entry.money,
+                deleteBalanceChanges = (listOf(entry) + (item.entries - entry)).map { BalanceChange(it.account, -it.money) },
+                split = item.split?.toDraft(),
+                savedSplitIds = item.split?.shares.orEmpty().map { it.account.id }.toSet(),
             )
         } else {
             // Duplicate: date and time default to now, and an archived account is not carried over.
@@ -295,7 +370,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     fun onAccountChange(accountId: Long) {
         _state.value = _state.value.copy(
             selectedAccountId = accountId,
-            newDebts = _state.value.newDebts.keepOnly(accountId),
+            newDebts = _state.value.newDebtsWith(accountId),
             isOverflow = false,
         )
     }
@@ -303,8 +378,20 @@ class TransactionEditViewModel @AssistedInject constructor(
     /** Selects a person who does not exist yet; they are created by the save. */
     fun onNewDebt(name: String, currency: Currency) {
         val person = newPerson(name, currency, state.value.accounts.map { it.account })
-        _state.value = _state.value.copy(selectedAccountId = person.id, newDebts = listOf(person), isOverflow = false)
+        _state.value = _state.value.copy(
+            selectedAccountId = person.id,
+            newDebts = _state.value.newDebtsWith(null) + person,
+            isOverflow = false,
+        )
     }
+
+    /** The split sheet's result: null when the expense is not shared; [newDebts] are the people created there. */
+    fun onSplitChange(split: SplitDraft?, newDebts: List<NewDebt> = emptyList()) {
+        val next = _state.value.copy(split = split, isOverflow = false)
+        _state.value = next.copy(newDebts = next.newDebtsWith(next.selectedAccountId, among = next.newDebts.with(newDebts)))
+    }
+
+    fun onRemoveSplit() = onSplitChange(null)
 
     fun onCategoryChange(categoryId: Long?) {
         _state.value = _state.value.copy(selectedCategoryId = categoryId)
@@ -389,15 +476,21 @@ class TransactionEditViewModel @AssistedInject constructor(
             description = current.description,
             tagIds = current.selectedTagIds,
             newTagNames = current.pendingTagNames,
+            split = current.resolvedSplit?.toWrite(),
         )
+        // Someone without a share is not recorded, so they don't get a debt either.
+        val newDebts = current.newDebts.keepOnly(account.id, *draft.split?.shares.orEmpty().map { it.accountId }.toTypedArray())
 
         // From the source, not from [state]: save() has only just set it, and [state] may not have followed yet.
         val createAnother = _state.value.createAnother
         saving = true
         viewModelScope.launch {
             try {
-                val storedDebts = accountRepository.withNewDebts(current.newDebts) { resolve ->
-                    val resolved = draft.copy(accountId = resolve(draft.accountId))
+                val storedDebts = accountRepository.withNewDebts(newDebts) { resolve ->
+                    val resolved = draft.copy(
+                        accountId = resolve(draft.accountId),
+                        split = draft.split?.let { split -> split.copy(shares = split.shares.map { it.copy(accountId = resolve(it.accountId)) }) },
+                    )
                     if (current.isEdit) {
                         transactionRepository.update(
                             id = current.operationId,
@@ -408,7 +501,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                     } else {
                         transactionRepository.create(resolved, moveOpeningBalanceBack)
                     }
-                    current.newDebts.associate { it.id to resolve(it.id) }
+                    newDebts.associate { it.id to resolve(it.id) }
                 }
                 if (createAnother) {
                     continueWith(storedDebts)

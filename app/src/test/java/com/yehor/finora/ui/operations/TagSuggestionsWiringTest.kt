@@ -81,6 +81,7 @@ class TagSuggestionsWiringTest {
         return TransactionEditViewModel(
             EditorArgs(EditorMode.EXPENSE, null, null, null),
             transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, picker,
+            mockk<com.yehor.finora.data.repo.RateRepository> { every { observeTable() } returns flowOf(com.yehor.finora.domain.rate.RateTable.EMPTY) },
         ).also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }
 

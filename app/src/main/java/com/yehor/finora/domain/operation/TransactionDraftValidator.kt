@@ -14,6 +14,15 @@ enum class TransactionDraftError {
     CATEGORY_MISSING,
     DESCRIPTION_TOO_LONG,
     DATE_IN_FUTURE,
+
+    /** A debt can't pay for a shared expense. */
+    SPLIT_FROM_DEBT,
+
+    /** The shares are more than the amount. */
+    SPLIT_TOO_MUCH,
+
+    /** There is no rate for a debt in another currency, so its amount has to be typed. */
+    SPLIT_AMOUNT_MISSING,
 }
 
 object TransactionDraftValidator {

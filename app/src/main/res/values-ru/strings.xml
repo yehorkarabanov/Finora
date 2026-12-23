@@ -1181,7 +1181,8 @@
     <string name="split_will_record_at_rate">запишется %1$s, курс %2$s от %3$s</string>
     <string name="split_will_record">запишется %1$s</string>
     <string name="split_at_rate">По курсу: %1$s</string>
-    <string name="split_enter_recorded">Введите сумму в %1$s</string>
+    <string name="split_enter_recorded_any">Введите сумму для долга</string>
+    <string name="split_not_recalculated_amount">%1$s не пересчитаны</string>
     <string name="split_too_much">Доли больше суммы на %1$s</string>
     <string name="split_not_recalculated_short">не пересчитана</string>
     <string name="split_change_share">Изменить долю</string>
@@ -1193,7 +1194,8 @@
     <string name="split_from_debt">Расход с долга нельзя разделить</string>
     <string name="split_remove">Убрать доли</string>
     <string name="split_not_recalculated">%1$s: %2$s не пересчитаны</string>
-    <string name="split_enter_recorded_for">%1$s: введите сумму в %2$s</string>
+    <string name="split_enter_recorded_for">%1$s: введите сумму для долга</string>
+    <string name="split_too_much_short">Доли больше суммы</string>
     <string name="transaction_form_delete_split_body">Расход и доли будут удалены. Балансы изменятся:</string>
     <string name="account_delete_named_title">Удалить счёт %1$s?</string>
     <string name="account_delete_share_to_me">Доля %1$s, %2$s, станет вашей, и ваши траты вырастут на столько же.</string>

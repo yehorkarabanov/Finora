@@ -94,7 +94,8 @@ class EditorTabSwitchTest {
         val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
         val expenseArgs = EditorArgs(EditorMode.EXPENSE, null, null, null)
         val transferArgs = EditorArgs(EditorMode.TRANSFER, null, duplicateOfTransfer, null)
-        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker)
+        val rates = mockk<com.yehor.finora.data.repo.RateRepository> { every { observeTable() } returns flowOf(com.yehor.finora.domain.rate.RateTable.EMPTY) }
+        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker, rates)
         val transferVm = TransferEditViewModel(
             if (duplicateOfTransfer != null) transferArgs else expenseArgs,
             transfers, accounts, categories, tags, settings, picker,

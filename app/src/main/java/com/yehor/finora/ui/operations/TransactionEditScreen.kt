@@ -16,12 +16,16 @@ import com.yehor.finora.designsystem.gesture.rememberHorizontalSwipeState
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.BalanceChange
+import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.ui.analytics.signedMoney
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
@@ -174,6 +178,8 @@ internal class ExpenseIncomeActions(
     val onToggleTag: (Long) -> Unit = {},
     val onAddPendingTag: (String) -> Unit = {},
     val onRemovePendingTag: (String) -> Unit = {},
+    val onSplitChange: (SplitDraft?, List<NewDebt>) -> Unit = { _, _ -> },
+    val onRemoveSplit: () -> Unit = {},
 )
 
 internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
@@ -187,6 +193,8 @@ internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
     onToggleTag = ::onToggleTag,
     onAddPendingTag = ::onAddPendingTag,
     onRemovePendingTag = ::onRemovePendingTag,
+    onSplitChange = ::onSplitChange,
+    onRemoveSplit = ::onRemoveSplit,
 )
 
 /** Keypad screen + details shelf for Expense and Income, with the pickers that belong to them. */
@@ -333,10 +341,7 @@ internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: Tran
     if (state.showDeleteConfirm) {
         FinoraAlert(
             title = stringResource(R.string.transaction_form_delete_title),
-            text = stringResource(
-                R.string.transaction_form_delete_body,
-                state.deleteBalanceChange?.format().orEmpty(),
-            ),
+            text = deleteText(state.deleteBalanceChanges),
             onConfirm = viewModel::onConfirmDelete,
             onDismiss = viewModel::onDismissDelete,
             confirmLabel = stringResource(R.string.action_delete),
@@ -344,6 +349,16 @@ internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: Tran
         )
     }
 }
+
+/** The one balance an ordinary transaction changes, or a line per account for a shared expense. */
+@Composable
+private fun deleteText(changes: List<BalanceChange>): String =
+    if (changes.size < 2) {
+        stringResource(R.string.transaction_form_delete_body, changes.firstOrNull()?.money?.format().orEmpty())
+    } else {
+        val lines = changes.map { stringResource(R.string.balance_change, it.account.name, signedMoney(it.money)) }
+        (listOf(stringResource(R.string.transaction_form_delete_split_body)) + lines).joinToString("\n")
+    }
 
 // ---------------------------------------------------------------------------
 // Previews

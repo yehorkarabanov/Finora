@@ -1154,7 +1154,8 @@
     <string name="split_will_record_at_rate">%1$s will be recorded, rate %2$s from %3$s</string>
     <string name="split_will_record">%1$s will be recorded</string>
     <string name="split_at_rate">At the rate: %1$s</string>
-    <string name="split_enter_recorded">Enter the amount in %1$s</string>
+    <string name="split_enter_recorded_any">Enter the amount for the debt</string>
+    <string name="split_not_recalculated_amount">%1$s not recalculated</string>
     <string name="split_too_much">Shares exceed the total by %1$s</string>
     <string name="split_not_recalculated_short">not recalculated</string>
     <string name="split_change_share">Change the share</string>
@@ -1166,7 +1167,8 @@
     <string name="split_from_debt">An expense from a debt can\'t be split</string>
     <string name="split_remove">Remove shares</string>
     <string name="split_not_recalculated">%1$s: %2$s not recalculated</string>
-    <string name="split_enter_recorded_for">%1$s: enter the amount in %2$s</string>
+    <string name="split_enter_recorded_for">%1$s: enter the amount for the debt</string>
+    <string name="split_too_much_short">Shares exceed the total</string>
     <string name="transaction_form_delete_split_body">The expense and its shares will be deleted. Balances will change:</string>
     <string name="account_delete_named_title">Delete the account %1$s?</string>
     <string name="account_delete_share_to_me">%1$s\'s share, %2$s, becomes yours, so your spending grows by as much.</string>

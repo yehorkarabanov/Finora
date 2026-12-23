@@ -83,6 +83,7 @@ fun SelectableRow(
     disabledReason: String? = null,
     value: (@Composable () -> Unit)? = null,
     titleColor: Color = Color.Unspecified,
+    subtitleColor: Color = Color.Unspecified,
 ) {
     val look = rowLook(enabled, locked)
     var reasonShown by rememberSaveable { mutableStateOf(false) }
@@ -127,6 +128,7 @@ fun SelectableRow(
                 }
             },
             titleColor = titleColor,
+            subtitleColor = subtitleColor,
             modifier = Modifier
                 .alpha(look.titleAlpha)
                 .pressScale(interaction, PressScale.ROW)

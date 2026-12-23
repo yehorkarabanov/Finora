@@ -52,13 +52,19 @@ internal fun AmountEntryPad(
     onAmountChange: (String) -> Unit,
     showQuickAmounts: Boolean,
     keyHeight: Dp = DefaultKeyHeight,
+    /** True while the shown amount is only a suggestion: the first digit replaces it instead of going after it. */
+    fresh: Boolean = false,
+    /** Takes the place of the quick-amount row (the fractions of a share); it brings its own [CalculatorToggle]. */
+    quickRow: (@Composable () -> Unit)? = null,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val reduceMotion = rememberReduceMotion()
     BackHandler(enabled = calculator.active) { calculator.close()?.let(onAmountChange) }
     // The calculator toggle keeps its place in the row; while the calculator is open the amount pills step aside
     // (AC replaces the clear pill).
-    if (showQuickAmounts) {
+    if (quickRow != null) {
+        quickRow()
+    } else if (showQuickAmounts) {
         QuickAmountRow(
             amountText = amountText,
             currencySymbol = currencySymbol,
@@ -87,7 +93,8 @@ internal fun AmountEntryPad(
                 if (calculatorPad) {
                     calculator.key(key, scale)?.let(onAmountChange)
                 } else {
-                    onAmountChange(caret.applyKey(amountText, key, scale))
+                    val replaces = fresh && !caret.shown && key != AmountKeypad.BACKSPACE
+                    onAmountChange(caret.applyKey(if (replaces) "" else amountText, key, scale))
                 }
             },
             onClear = { onAmountChange(if (calculatorPad) calculator.clear() else "") },

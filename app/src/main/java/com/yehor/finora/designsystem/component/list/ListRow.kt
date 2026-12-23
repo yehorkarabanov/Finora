@@ -53,6 +53,8 @@ fun ListRow(
     titleWeight: FontWeight? = null,
     /** Unspecified is `onSurface`; `onSurfaceVariant` for an archived or paused row. */
     titleColor: Color = Color.Unspecified,
+    /** Unspecified is `onSurfaceVariant`; `primary` for a second line that says what the user set. */
+    subtitleColor: Color = Color.Unspecified,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -92,7 +94,7 @@ fun ListRow(
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )

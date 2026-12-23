@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.keepOnly
+import com.yehor.finora.domain.split.SplitDraft
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -18,6 +19,7 @@ data class TransactionFields(
     val description: String,
     val tagIds: Set<Long>,
     val pendingTagNames: List<String>,
+    val split: SplitDraft?,
 )
 
 /** What a save of a transfer writes. */
@@ -43,6 +45,7 @@ internal fun TransactionEditUiState.savedFields() = TransactionFields(
     description = description,
     tagIds = selectedTagIds,
     pendingTagNames = pendingTagNames,
+    split = split,
 )
 
 internal fun TransferEditUiState.savedFields() = TransferFields(
@@ -81,7 +84,7 @@ internal fun TransactionEditUiState.prefilled(
     val next = copy(
         amountText = if (this.amountText.isEmpty()) amountText else this.amountText,
         selectedAccountId = account,
-        newDebts = this.newDebts.with(newDebts).keepOnly(account),
+        newDebts = newDebtsWith(account, among = this.newDebts.with(newDebts)),
         date = date ?: this.date,
         time = time ?: this.time,
         description = if (this.description.isEmpty()) description else this.description,
@@ -128,6 +131,7 @@ internal fun TransactionEditUiState.nextEntry(now: LocalTime): TransactionEditUi
     description = "",
     selectedTagIds = emptySet(),
     pendingTagNames = emptyList(),
+    split = null,
     time = now.withSecond(0).withNano(0),
     isOverflow = false,
     reassignmentInfo = null,
