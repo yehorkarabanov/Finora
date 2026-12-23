@@ -92,9 +92,14 @@ The numbers used by the tests, from the spec ("December"): opening 3000 on `Main
 
 ### Task 0: Move onto the finished debts branch
 
-- [ ] **Step 1:** `git rebase feat/debts-dev` (or fresh `origin/master` if the debts PR is merged). Only this plan is on the branch, so there is nothing to resolve.
-- [ ] **Step 2:** compare the names below with the real code and correct this plan in a commit "Plan: split expense, matched to the debts code": `NewDebt`, `keepOnly`, `withNewDebts`, `AccountPickerData`, `AccountPickerSource`, `AccountPickerModel.matches/sections`, `AccountSearchColumn(showSettled, row)`, `SelectableRow(value)`, `ExpandRow`, `TransactionEditViewModel.onNewDebt`, `storedDebts`, the `saving` flag, `shortAmount`, neutral color of a debt's change on its page and in its statistics.
-- [ ] **Step 3:** `FinoraDatabase.VERSION` must still be 7. UNIT is green before any change.
+- [x] Rebased onto `feat/debts-dev` at 3decca2 (PR #116). `VERSION` is 7. What the debts code means for this plan:
+  - `AccountSearchColumn` draws groups and can't put "Me" and the ticked people first or hide its field while the keypad is open. The sheet therefore composes `SearchField`, `AccountPickerModel` and `AddPersonRow` (made `internal`) itself; nothing is copied.
+  - `NameMatcher.search(query)` returns the test for a name; `AccountPickerModel.matches` wraps it.
+  - `onNewDebt`, `onAccountChange` and `prefilled` keep only the one person who is the account. They must also keep the people of the split. A person only in the split doesn't travel to the Transfer tab.
+  - `EditorController.hasUnsavedChanges` on the Transfer tab counts `state.newDebts`, so people of a split are covered.
+  - `isLargeText()`: from font scale 1.5 on, amounts move under the name.
+  - `shortAmount(minor, currency, signed)` is in `ui/accounts/AccountsListLogic.kt`.
+  - A debt's figures on its page and in its statistics are already neutral.
 
 ### Task 1: The rule of a split
 
@@ -351,7 +356,7 @@ data class ShareEdit(val accountId: Long?, val target: ShareTarget, val unit: Sh
 
 ### Task 9: The split sheet
 
-**Files:** create `SplitSheet.kt`, `ShareKeypad.kt`, `A/ui/split/SplitSheetTest.kt`; modify `AccountPicker.kt` if its search column has to give up its Add row for reuse.
+**Files:** create `SplitSheet.kt`, `ShareKeypad.kt`, `A/ui/split/SplitSheetTest.kt`; modify `AccountPicker.kt` (`AddPersonRow` becomes `internal`).
 
 **Produces:**
 
