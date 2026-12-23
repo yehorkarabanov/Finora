@@ -6,7 +6,7 @@
 // Room schema (tables from app/schemas/..., user_version, room_master_table identity hash), so it can be
 // restored through More > Data > Import. Deterministic: same output every run on the same day.
 //
-// --v3 writes schema version 3, without the shared expenses, to Finora-backup-v3.db. The performance
+// --v3 writes schema version 3, without shared expenses and events, to Finora-backup-v3.db. The performance
 // checkpoints need it: their old builds can't open a newer file.
 //
 // Debts (#112), printed with their balances at the end; each one is there to try something:
@@ -30,6 +30,13 @@
 //   Museum in Berlin        paid in USD, Olga's part is in EUR at the saved rate; Souvenirs: her EUR typed
 //   Hotel in Warsaw         paid in PLN, Denys's part is in USD
 //   Moving van              600 days old, with the archived roommate; repeat it: he is not offered
+//
+// Events (#114):
+//   New Year                nothing is split: my groceries, Vadym's pizza, and fireworks by Kate, who has no debt yet
+//                           and no category, so the split asks for one
+//   Weekend in the mountains   partly split: the house (the shared expense above) and Denys's fuel are, Anna's lift
+//                           passes in EUR are not
+//   Gift for Anna           everything is split; one part of it was only mine
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -315,6 +322,7 @@ if (!V3) {
       insShare.run(op, debts[who].id, minor(payer.ccy, part), rule, other?.rate ?? null, date, i);
       debts[who].expected += other?.got ?? part;
     });
+    return op;
   };
   const back = (who, ago, amt) => { repay(who, ago, amt); debts[who].expected -= amt; };
 
@@ -322,7 +330,7 @@ if (!V3) {
   back('Old roommate', 590, 30);
   share(card, daysAgo(14, 13), 54.34, 'Events', 'Museum in Berlin', [27.17, 'EQUAL'], [['Olga', 27.17, 'EQUAL', { got: 25, rate: '0.92' }]]);
   share(card, daysAgo(13, 16), 30, 'Gifts', 'Souvenirs', [15, 'EQUAL'], [['Olga', 15, 'EQUAL', { got: 14 }]]);
-  share(card, daysAgo(9, 20), 400, 'Accommodation', 'Weekend house', [200, '1/2'], [['Anna', 100, '25%'], ['Denys', 100, 'EQUAL']]);
+  const house = share(card, daysAgo(9, 20), 400, 'Accommodation', 'Weekend house', [200, '1/2'], [['Anna', 100, '25%'], ['Denys', 100, 'EQUAL']]);
   share(byName['Zloty card'], daysAgo(7, 11), 400, 'Accommodation', 'Hotel in Warsaw', [200, 'EQUAL'], [['Denys', 200, 'EQUAL', { got: 50, rate: '0.25' }]]);
   share(card, daysAgo(5, 21), 50, 'Taxi', 'Taxi from the airport', [16.68, 'EQUAL'], [['Denys', 16.66, 'EQUAL'], ['Anna', 16.66, 'EQUAL']]);
   back('Denys', 4, 150);
@@ -332,6 +340,35 @@ if (!V3) {
   debts.Vadym.expected -= 30;
   back('Anna', 2, 100);
   share(card, daysAgo(1, 20), 180, 'Restaurants & Cafes', 'Dinner for three', [60, 'EQUAL'], [['Denys', 60, 'EQUAL'], ['Anna', 60, 'EQUAL']]);
+
+  // ---- events -----------------------------------------------------------------------------
+  const event = (name, code, ago, people) => {
+    const id = Number(run('INSERT INTO event (name,code,created_at) VALUES (?,?,?)', name, code, NOW - ago * dayMs));
+    const person = Object.fromEntries(people.map((who, i) => [who, Number(run('INSERT INTO event_person (event_id,name,color,account_id,position) VALUES (?,?,?,?,?)',
+      id, who, PERSON_COLORS[i], debts[who]?.id ?? null, i))]));
+    return {
+      mine: (op, onlyMine = 0) => run('INSERT INTO event_purchase (event_id,operation_id,only_mine) VALUES (?,?,?)', id, op, onlyMine),
+      // Someone else's purchase; split: { mine, op, others: [[name, part]] } with the expense that has my part.
+      theirs: (who, at, total, ccy, note, category, split) => {
+        const purchase = run('INSERT INTO event_purchase (event_id,only_mine,payer_id,amount_minor,currency_code,occurred_at,note,category_id,my_share_minor,my_rule,expense_id) VALUES (?,0,?,?,?,?,?,?,?,?,?)',
+          id, person[who], minor(ccy, total), ccy, at, note, category ? cat[`EXPENSE:${category}`] : null, split ? minor(ccy, split.mine) : null, split ? 'EQUAL' : null, split?.op ?? null);
+        split?.others.forEach(([name, part], i) => run("INSERT INTO event_share (purchase_id,person_id,share_minor,rule,position) VALUES (?,?,?,'EQUAL',?)", purchase, person[name], minor(ccy, part), i));
+      },
+    };
+  };
+  const newYear = event('New Year', 'k7m2', 1, ['Vadym', 'Anna', 'Denys', 'Kate']);
+  newYear.mine(addOp('EXPENSE', daysAgo(1, 12), 'EXPENSE:Groceries', 'Supermarket: food, drinks', [[card, -300]], 0));
+  newYear.theirs('Vadym', daysAgo(1, 21), 120, 'USD', 'Pizza', 'Delivery');
+  newYear.theirs('Kate', daysAgo(0, 1), 45.5, 'USD', 'Fireworks', null);
+  const trip = event('Weekend in the mountains', 'p4xe', 9, ['Denys', 'Anna']);
+  trip.mine(house);
+  const fuel = paidBy('Denys', daysAgo(9, 12), 20, 'Fuel', 'Fuel');
+  debts.Denys.expected -= 20;
+  trip.theirs('Denys', daysAgo(9, 12), 60, 'USD', 'Fuel', 'Fuel', { mine: 20, op: fuel, others: [['Denys', 20], ['Anna', 20]] });
+  trip.theirs('Anna', daysAgo(8, 10), 90, 'EUR', 'Lift passes', 'Events');
+  const gift = event('Gift for Anna', 'w9tc', 30, ['Denys', 'Vadym']);
+  gift.mine(addOp('EXPENSE', daysAgo(29, 15), 'EXPENSE:Gifts', 'Wrapping paper', [[card, -6]], 0), 1);
+  gift.theirs('Vadym', daysAgo(28, 15), 80, 'USD', 'Cake for the two of them', 'Gifts', { mine: 0, op: null, others: [['Vadym', 40], ['Denys', 40]] });
 }
 
 // The latest expense of all: a new one must not start with Vadym.
@@ -383,5 +420,5 @@ const n = (t) => Number(db.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c);
 console.log(`Wrote ${outPath} (schema ${VERSION})`);
 console.log(`  accounts ${n('account')}, categories ${n('category')}, tags ${n('tag')}, operations ${n('operation')}, ledger entries ${n('ledger_entry')}, schedules ${n('recurring_schedule')}, occurrences ${n('recurring_occurrence')}`);
 console.log(`  debts: ${Object.entries(debts).map(([name, d]) => `${name} ${rounded(d.ccy, d.expected)} ${d.ccy}`).join(', ')}`);
-if (!V3) console.log(`  shared expenses ${n('expense_split')}, with ${n('expense_share')} shares`);
+if (!V3) console.log(`  shared expenses ${n('expense_split')}, with ${n('expense_share')} shares; events ${n('event')} with ${n('event_purchase')} purchases`);
 db.close();

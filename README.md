@@ -51,6 +51,7 @@ ___
 | **Accounts**     | Bank, cash, savings, investment. Own currency, icon, colour. Sparkline and per-category breakdown. Archive keeps history. |
 | **Debts**        | One account per person, created by typing a name in a transaction. Settled debts fold away and come back by themselves. Not in the total unless you say so. |
 | **Split expense** | One bill for several people: equally, by fractions, percent or exact amounts. The card shows the full amount, debts grow by the shares, only your share counts as spending. |
+| **Events**       | Collect everybody's purchases before a party or on a trip and split them later, by hand or with the answer of any AI chat you paste. See who owes whom before anything is recorded. |
 | **Transactions** | Expense, income, transfer from one keypad-first editor. Cross-currency transfers store both amounts.                      |
 | **Search**       | Description search plus filters by type, date range, categories, tags, amount. Paged, grouped by day.                     |
 | **Categories**   | Hierarchical. A transaction can sit on a parent. Parent totals roll up children.                                          |
@@ -118,7 +119,7 @@ Requires **JDK 21** and the **Android SDK** with platform 37.
 git clone https://github.com/yehorkarabanov/Finora.git && cd Finora
 ./gradlew :app:assembleDebug        # build debug APK
 ./gradlew :app:installDebug         # install on device / emulator
-node scripts/seed-db/generate-seed-db.mjs   # optional: demo DB with debts and shared expenses, restore via More > Data > Import
+node scripts/seed-db/generate-seed-db.mjs   # optional: demo DB with debts, shared expenses and events, restore via More > Data > Import
 ```
 
 On Windows use `gradlew.bat`. Local release builds without keystore env vars are debug-signed and
