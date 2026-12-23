@@ -44,6 +44,7 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class StatisticsResetTest {
@@ -64,6 +65,7 @@ class StatisticsResetTest {
         }
         val usd = CurrencyRegistry.get("USD")
         val accounts = mockk<AccountRepository> {
+            every { observeLayout() } returns flowOf(AccountLayout())
             every { observeAll() } returns flowOf(
                 listOf(7L, 8L).map {
                     AccountWithBalance(

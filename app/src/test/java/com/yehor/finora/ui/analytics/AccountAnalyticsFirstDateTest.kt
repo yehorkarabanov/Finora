@@ -40,6 +40,7 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountAnalyticsFirstDateTest {
@@ -65,6 +66,7 @@ class AccountAnalyticsFirstDateTest {
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
         val accounts = mockk<AccountRepository> {
+            every { observeLayout() } returns flowOf(AccountLayout())
             every { observeAll() } returns flowOf(listOf(AccountWithBalance(account, Balance.Value(Money(0, usd)))))
             every { observe(7) } returns flowOf(AccountDetail(account, Balance.Value(Money(0, usd)), null, null))
         }

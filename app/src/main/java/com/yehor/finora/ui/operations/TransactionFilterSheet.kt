@@ -58,6 +58,7 @@ import com.yehor.finora.ui.common.TagFilterPicker
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
 
 internal fun startOfDayMillis(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Long =
     date.atStartOfDay(zone).toInstant().toEpochMilli()
@@ -108,6 +109,7 @@ private fun FilterSection.titleRes(): Int = when (this) {
 fun TransactionFilterSheet(
     filter: TransactionFilter,
     accounts: List<Account>,
+    accountLayout: AccountLayout,
     categories: List<Category>,
     tags: List<Tag>,
     earliest: LocalDate?,
@@ -166,6 +168,7 @@ fun TransactionFilterSheet(
                 GroupedCard(Modifier.fillMaxWidth()) {
                     AccountChecklist(
                         accounts = accounts,
+                        layout = accountLayout,
                         excluded = AccountSelection.fromFilterIds(current.accountIds, accountUniverse),
                         onChange = { current = current.copy(accountIds = AccountSelection.toFilterIds(it, accountUniverse)) },
                     )

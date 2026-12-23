@@ -43,6 +43,9 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.component.list.ExpandRow
+import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
 
 /** List furniture: the hairline dividers between rows and between figures, and the reorder list. */
 @Composable
@@ -154,7 +157,28 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             )
             FinoraDivider(end = ListRowInset)
             SelectableRow("Cash", true, {}, locked = true, disabledReason = "Used by an account")
+            FinoraDivider(end = ListRowInset)
+            SelectableRow(
+                "Bank",
+                true,
+                {},
+                value = { AmountText("3200.00", AmountSmallStyle, scheme.onSurface, animate = false, symbol = "zł") },
+            )
         }
+        Text("Expandable rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        var settled by remember { mutableStateOf(false) }
+        var archived by remember { mutableStateOf(true) }
+        GroupedCard {
+            ExpandRow({ RoundIcon(AppIcons.Check, scheme.onSurfaceVariant) }, "Settled", "3 accounts", settled, { settled = !settled })
+        }
+        ExpandRow(
+            { RoundIcon(AppIcons.Archive, scheme.onSurfaceVariant) },
+            "Archived",
+            "1 account",
+            archived,
+            { archived = !archived },
+            outlined = true,
+        )
         Text("Reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         var order by remember { mutableStateOf(listOf("Monobank", "Cash", "Savings")) }
         GroupedCard {

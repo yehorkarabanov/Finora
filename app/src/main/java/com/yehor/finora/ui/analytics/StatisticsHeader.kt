@@ -97,6 +97,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import com.yehor.finora.domain.account.AccountLayout
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 
 /**
  * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its
@@ -357,6 +360,7 @@ internal fun periodRangeInitial(state: PeriodState, period: ResolvedPeriod, toda
 @Composable
 internal fun StatsOptionsSheet(
     accounts: List<Account>,
+    accountLayout: AccountLayout,
     excludedAccountIds: Set<Long>,
     onAccountsChange: (Set<Long>) -> Unit,
     compare: Boolean,
@@ -367,6 +371,7 @@ internal fun StatsOptionsSheet(
 ) {
     FinoraSheet(onDismiss = onDismiss) {
         Column(Modifier
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = FinoraSpacing.xl)
             .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             if (onFilter != null) {
@@ -393,7 +398,7 @@ internal fun StatsOptionsSheet(
             if (accounts.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.stats_tab_accounts))
                 GroupedCard {
-                    AccountChecklist(accounts, excludedAccountIds, onAccountsChange)
+                    AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
                 }
             }
         }

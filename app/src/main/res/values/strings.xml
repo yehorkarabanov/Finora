@@ -237,6 +237,9 @@
         <item quantity="other">%1$d accounts</item>
     </plurals>
     <string name="accounts_archived_row">Archived</string>
+    <string name="accounts_settled">Settled</string>
+    <string name="account_group_accounts">Accounts</string>
+    <string name="account_group_debts">Debts</string>
     <plurals name="accounts_hidden_from_totals">
         <item quantity="one">%1$d account · hidden from totals</item>
         <item quantity="other">%1$d accounts · hidden from totals</item>

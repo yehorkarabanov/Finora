@@ -238,6 +238,9 @@
         <item quantity="other">%1$d счёта</item>
     </plurals>
     <string name="accounts_archived_row">Архив</string>
+    <string name="accounts_settled">Погашенные</string>
+    <string name="account_group_accounts">Счета</string>
+    <string name="account_group_debts">Долги</string>
     <plurals name="accounts_hidden_from_totals">
         <item quantity="one">%1$d счёт · не входит в итог</item>
         <item quantity="few">%1$d счёта · не входят в итог</item>

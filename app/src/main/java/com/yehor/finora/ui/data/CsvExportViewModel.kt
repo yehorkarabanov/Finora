@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
 
 data class CsvExportUiState(
     val filter: TransactionFilter = TransactionFilter(),
@@ -42,6 +43,8 @@ data class CsvExportUiState(
     val exportResult: CsvExportResult? = null,
     val errorMessage: String? = null,
     val accounts: List<Account> = emptyList(),
+    /** How the account filter draws [accounts]. */
+    val accountLayout: AccountLayout = AccountLayout(),
     val categories: List<Category> = emptyList(),
     val tags: List<Tag> = emptyList(),
     val tagUsage: Map<Long, Int> = emptyMap(),
@@ -104,6 +107,9 @@ class CsvExportViewModel @AssistedInject constructor(
                 }
                 pruned?.let { recalculateSummary(it) }
             }
+        }
+        viewModelScope.launch {
+            accountRepository.observeLayout().collect { layout -> _state.update { it.copy(accountLayout = layout) } }
         }
         viewModelScope.launch {
             transactionRepository.observeFirstDate().collect { d -> _state.update { it.copy(firstDate = d) } }

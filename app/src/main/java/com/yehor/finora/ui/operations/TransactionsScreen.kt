@@ -225,6 +225,7 @@ fun TransactionsScreen(
         TransactionFilterSheet(
             filter = state.filter,
             accounts = state.accounts,
+            accountLayout = state.accountLayout,
             categories = state.categories,
             tags = state.tags,
             earliest = state.firstDate,

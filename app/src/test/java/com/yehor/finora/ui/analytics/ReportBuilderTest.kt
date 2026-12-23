@@ -26,6 +26,7 @@ import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
+import com.yehor.finora.domain.account.AccountLayout
 
 class ReportBuilderTest {
 
@@ -49,6 +50,7 @@ class ReportBuilderTest {
             zone = ZoneOffset.UTC,
             firstDayOfWeek = DayOfWeek.MONDAY,
             accounts = emptyList<AccountWithBalance>(),
+            layout = AccountLayout(),
             categories = categories,
             tags = emptyList(),
             table = table,

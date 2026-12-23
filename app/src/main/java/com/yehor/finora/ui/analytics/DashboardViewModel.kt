@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
+import com.yehor.finora.domain.account.AccountLayout
 
 private const val RECENT_LIMIT = 5
 private const val KEY_HOME_PERIOD = "home_period"
@@ -74,6 +75,8 @@ data class DashboardUiState(
     val chart: HomeChart? = null,
     /** Active accounts, for the account filter and the transfer action. */
     val accounts: List<Account> = emptyList(),
+    /** How the account filter draws [accounts]. */
+    val accountLayout: AccountLayout = AccountLayout(),
     /** Excluded active accounts, normalized: empty when nothing (or everything) is excluded. */
     val excludedAccountIds: Set<Long> = emptySet(),
     /** [excludedAccountIds] as a query filter: empty for all accounts, else the active accounts still shown. */
@@ -163,6 +166,7 @@ class DashboardViewModel @Inject constructor(
             homePeriod = period,
             chart = chart,
             accounts = env.activeAccounts(),
+            accountLayout = env.layout,
             excludedAccountIds = AccountSelection.normalize(excluded, active),
             accountFilterIds = AccountSelection.toFilterIds(excluded, active),
             recent = recent,

@@ -34,6 +34,7 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
 
 /** Two real StatisticsViewModels over stubbed repositories: each keeps its own period. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -52,7 +53,10 @@ class StatisticsViewModelPeriodTest {
             every { zone() } returns zone
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns flowOf(emptyList())
+            every { observeLayout() } returns flowOf(AccountLayout())
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }

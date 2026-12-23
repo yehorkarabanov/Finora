@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
 
 /** A row of the history list: a day header or a transaction. */
 sealed interface TransactionListRow {
@@ -81,6 +82,8 @@ data class TransactionsUiState(
     /** Converted line, only for a summary that spans several currencies. */
     val convertedSummary: ConvertedSummary? = null,
     val accounts: List<Account> = emptyList(),
+    /** How the account filter draws [accounts]. */
+    val accountLayout: AccountLayout = AccountLayout(),
     val categories: List<Category> = emptyList(),
     val tags: List<Tag> = emptyList(),
     /** Tag id to the number of transactions that carry it. */
@@ -169,8 +172,12 @@ class TransactionsViewModel @AssistedInject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val state: StateFlow<TransactionsUiState> = combine(
-        normalized, combine(summaryWithConversion, transactionRepository.observeFirstDate(), ::Pair), accounts, categories, tagsWithUsage,
-    ) { n, (s, firstDate), a, c, tu ->
+        normalized,
+        combine(summaryWithConversion, transactionRepository.observeFirstDate(), ::Pair),
+        combine(accounts, accountRepository.observeLayout(), ::Pair),
+        categories,
+        tagsWithUsage,
+    ) { n, (s, firstDate), (a, layout), c, tu ->
         TransactionsUiState(
             filter = n.filter,
             sort = n.sort,
@@ -179,6 +186,7 @@ class TransactionsViewModel @AssistedInject constructor(
             convertedSummary = s.second,
             displayCurrency = s.third,
             accounts = a,
+            accountLayout = layout,
             categories = c,
             tags = tu.map { it.tag },
             tagUsage = tu.associate { it.tag.id to it.usageCount },

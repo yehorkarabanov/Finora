@@ -43,6 +43,8 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountGroup
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class DashboardExcludedAccountsTest {
@@ -51,6 +53,8 @@ class DashboardExcludedAccountsTest {
     private val accountList = MutableStateFlow(
         listOf(account(1, AccountStatus.ACTIVE), account(2, AccountStatus.ACTIVE), account(3, AccountStatus.ARCHIVED)),
     )
+
+    private val layout = MutableStateFlow(AccountLayout())
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -68,7 +72,10 @@ class DashboardExcludedAccountsTest {
             every { zone() } returns ZoneId.of("UTC")
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns accountList }
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns accountList
+            every { observeLayout() } returns layout
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
@@ -117,6 +124,17 @@ class DashboardExcludedAccountsTest {
         assertEquals(emptySet<Long>(), vm.state.value.accountFilterIds)
         assertEquals(emptySet<Long>(), vm.state.value.excludedAccountIds)
         assertEquals(emptySet<Long>(), recentFilters.last().accountIds)
+    }
+
+    /** Hiding a settled debt from the list must not take it out of the numbers. */
+    @Test fun aSettledDebtStaysInTheFilterAndTheLayoutArrives() = runTest {
+        layout.value = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+        val vm = started()
+        assertEquals(layout.value, vm.state.value.accountLayout)
+        assertEquals(listOf(1L, 2L), vm.state.value.accounts.map { it.id })
+        accountList.value = accountList.value + account(4, AccountStatus.ACTIVE)
+        vm.setExcludedAccounts(setOf(1))
+        assertEquals(setOf(2L, 4L), recentFilters.last().accountIds)
     }
 
     @Test fun aNewActiveAccountIsIncluded() = runTest {

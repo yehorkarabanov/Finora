@@ -62,6 +62,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.yehor.finora.domain.account.AccountLayout
 
 /** "FINORA" wordmark and the round ⋯ that opens the More sheet. No search on Home. */
 @Composable
@@ -88,6 +89,7 @@ internal fun HomePeriodControls(
     today: LocalDate,
     earliest: LocalDate?,
     accounts: List<Account>,
+    accountLayout: AccountLayout,
     excludedAccountIds: Set<Long>,
     onMode: (HomeMode) -> Unit,
     onRange: (YearMonth, YearMonth) -> Unit,
@@ -124,6 +126,7 @@ internal fun HomePeriodControls(
     if (showAccounts) {
         AccountsSheet(
             accounts = accounts,
+            layout = accountLayout,
             excluded = excludedAccountIds,
             onChange = onAccountsChange,
             onDismiss = { showAccounts = false },

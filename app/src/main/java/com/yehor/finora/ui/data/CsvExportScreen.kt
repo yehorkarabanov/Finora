@@ -250,6 +250,7 @@ internal fun CsvExportContent(
         val accountUniverse = state.accounts.map { it.id }
         AccountsSheet(
             accounts = state.accounts,
+            layout = state.accountLayout,
             excluded = AccountSelection.fromFilterIds(filter.accountIds, accountUniverse),
             onChange = { onFilterChange(filter.copy(accountIds = AccountSelection.toFilterIds(it, accountUniverse))) },
             onDismiss = { accountsSheetOpen = false },

@@ -93,6 +93,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
+import com.yehor.finora.domain.account.AccountLayout
 
 @Composable
 fun AccountAnalyticsScreen(
@@ -523,6 +524,7 @@ private object AccountSample {
             zone = zone,
             firstDayOfWeek = DayOfWeek.MONDAY,
             accounts = emptyList(),
+            layout = AccountLayout(),
             categories = categories,
             tags = emptyList(),
             table = RateTable.EMPTY,
