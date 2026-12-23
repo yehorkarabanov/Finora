@@ -88,9 +88,11 @@ class AccountsViewModel @Inject constructor(
     analytics: AnalyticsRepository,
 ) : ViewModel() {
 
-    // One flow for all accounts' series, so rows never run queries of their own.
+    // One flow for all accounts' series, so rows never run queries of their own. Debts show no trend.
     private val trends: Flow<Map<Long, AccountTrend>> = repository.observeAll()
-        .map { list -> list.filter { it.account.status == AccountStatus.ACTIVE }.map { it.account.id } }
+        .map { list ->
+            list.map { it.account }.filter { it.status == AccountStatus.ACTIVE && it.type != AccountType.DEBT }.map { it.id }
+        }
         .distinctUntilChanged()
         .flatMapLatest { ids ->
             if (ids.isEmpty()) {
