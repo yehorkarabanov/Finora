@@ -1,5 +1,7 @@
 package com.yehor.finora
 
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.db.CategoryEntity
@@ -81,9 +83,13 @@ class QuickDebtTest {
         move = category(CategoryType.TRANSFER)
     }
 
+    /** A form keeps reading the database for a while after its last reader left; both must stop before it closes. */
+    private val forms = mutableListOf<ViewModel>()
+
     @After
     fun tearDown() {
         uiScope.cancelAndJoinBlocking()
+        forms.forEach { it.viewModelScope.cancelAndJoinBlocking() }
         appScope.cancelAndJoinBlocking()
         db.close()
     }
@@ -98,13 +104,19 @@ class QuickDebtTest {
             val recurring = RecurringRepository(db, ops, accounts, categories, TagRepository(db, appScope))
             TransactionEditViewModel(
                 EditorArgs(mode, edit, null, null), transactions, accounts, recurring, categories, TagRepository(db, appScope), settings, source(),
-            ).also { it.state.launchIn(uiScope) }
+            ).also {
+                forms += it
+                it.state.launchIn(uiScope)
+            }
         }.also { it.until { s -> s.baseline != null && s.accounts.isNotEmpty() } }
 
     private suspend fun transferForm(): TransferEditViewModel = withContext(Dispatchers.Main) {
         TransferEditViewModel(
             EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, TagRepository(db, appScope), settings, source(),
-        ).also { it.state.launchIn(uiScope) }
+        ).also {
+                forms += it
+                it.state.launchIn(uiScope)
+            }
     }.also { it.until { s -> s.baseline != null && s.allAccounts.isNotEmpty() } }
 
     private suspend fun TransactionEditViewModel.until(done: (TransactionEditUiState) -> Boolean) =

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.UnusedFrankfurterClient
@@ -66,6 +67,8 @@ class ShowNowUntilTabLeftTest {
 
     @After
     fun tearDown() {
+        // The view model keeps reading the database for a while after the screen is gone.
+        viewModel.viewModelScope.cancelAndJoinBlocking()
         appScope.cancelAndJoinBlocking()
         db.close()
     }
