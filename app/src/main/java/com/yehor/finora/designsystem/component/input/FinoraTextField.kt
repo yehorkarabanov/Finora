@@ -10,6 +10,7 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -36,7 +37,12 @@ fun FinoraTextField(
         state = rememberSyncedTextFieldState(value, onValueChange),
         modifier = if (error != null) modifier.semantics { error(error) } else modifier,
         label = { Text(label) },
-        supportingText = if (error != null || reserveErrorLine) ({ Text(error.orEmpty()) }) else null,
+        supportingText = when {
+            error != null -> ({ Text(error) })
+            // A space, not an empty text: that one is a pixel shorter on some densities.
+            reserveErrorLine -> ({ Text(" ", Modifier.clearAndSetSemantics {}) })
+            else -> null
+        },
         isError = error != null,
         inputTransformation = inputTransformation,
         keyboardOptions = keyboardOptions,

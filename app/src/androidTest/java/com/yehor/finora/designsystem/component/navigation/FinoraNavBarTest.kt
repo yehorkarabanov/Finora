@@ -71,9 +71,9 @@ class FinoraNavBarTest {
     private fun hasRole(role: Role) = SemanticsMatcher.expectValue(SemanticsProperties.Role, role)
 
     @Composable
-    private fun Bar(items: List<NavBarItem>, selected: Int, fontScale: Float = 1f) {
+    private fun Bar(items: List<NavBarItem>, selected: Int, fontScale: Float = 1f, density: Float = LocalDensity.current.density) {
         PreviewTheme(dark = false) {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale)) {
                 measurer = rememberTextMeasurer()
                 Box(Modifier.requiredWidth(360.dp)) { FinoraNavBar(items, selected, onSelect = {}) }
             }
@@ -93,7 +93,8 @@ class FinoraNavBarTest {
     fun labelsAre11spAndWholeAt360dp() {
         var shown by mutableStateOf(en to 0)
         rule.setContent {
-            Bar(shown.first, shown.second)
+            // The density of a 360dp phone: at 160dpi (the CI emulator) text widths are rounded up to whole dp.
+            Bar(shown.first, shown.second, density = 3f)
         }
         assertEquals(11.sp, FinoraTypography.labelSmall.fontSize)
         listOf(en, ru).forEach { items ->

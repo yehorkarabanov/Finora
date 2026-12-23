@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
@@ -58,6 +57,7 @@ import org.junit.runner.RunWith
 
 /** Room of a list on a 360dp wide phone. */
 private val SCREEN = 328.dp
+private const val SCREEN_TAG = "screen"
 
 /** Parts of the main screens that lost text at font scale 2.0 on a 360dp wide phone (#95). */
 @RunWith(AndroidJUnit4::class)
@@ -76,7 +76,7 @@ class LargeFontScreensTest {
     private fun show(content: @Composable () -> Unit) = rule.setContent {
         PreviewTheme(dark = false) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
-                Column(Modifier.requiredWidth(SCREEN)) { content() }
+                Column(Modifier.requiredWidth(SCREEN).testTag(SCREEN_TAG)) { content() }
             }
         }
     }
@@ -93,8 +93,9 @@ class LargeFontScreensTest {
         assertFalse(layoutOf(text).hasVisualOverflow)
         // As drawn: the plain semantics bounds ignore the scale of a shrunk amount.
         val node = rule.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode().layoutInfo.coordinates
-        val root = node.findRootCoordinates()
-        val drawn = root.localBoundingBoxOf(node, clipBounds = false)
+        // Not the root: the device may be narrower than SCREEN (320dp on CI).
+        val screen = rule.onNodeWithTag(SCREEN_TAG).fetchSemanticsNode().layoutInfo.coordinates
+        val drawn = screen.localBoundingBoxOf(node, clipBounds = false)
         assertTrue("$drawn", drawn.left >= -1f && drawn.right <= with(rule.density) { SCREEN.toPx() } + 1f)
     }
 
