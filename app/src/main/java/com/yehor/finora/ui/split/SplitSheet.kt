@@ -84,9 +84,16 @@ import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 
 /**
- * Chooses who shares a bill of [total] and how. [people] are the debts that may be ticked, in any order. "Done" reports
- * the split, or null when nobody else is ticked, with the people created here; closing the sheet reports nothing.
- * It knows nothing about the bill itself, so any bill can use it.
+ * Someone else paid the bill: [account] takes the first row, gets what nobody took and the rounding, as I do in a bill
+ * of mine. I am one of the people then, by [myId].
+ */
+data class SplitPayer(val account: Account, val myId: Long)
+
+/**
+ * Chooses who shares a bill of [total] and how. [people] are the debts that may be ticked, in any order; [findable] ones
+ * only show up when their name is typed. "Done" reports the split, or null when nobody shares the bill with its payer,
+ * with the people created here; closing the sheet reports nothing. It knows nothing about the bill itself, so any bill
+ * can use it: [payer] is null for one I paid, and [onlyNames] adds people without choosing a currency for their debt.
  */
 @Composable
 fun SplitSheet(
@@ -97,11 +104,14 @@ fun SplitSheet(
     rates: RateTable,
     onDone: (SplitDraft?, List<NewDebt>) -> Unit,
     onDismiss: () -> Unit,
+    payer: SplitPayer? = null,
+    findable: List<PickableAccount> = emptyList(),
+    onlyNames: Boolean = false,
 ) {
     // Outside of the sheet's window, so it is kept with the screen that opened it.
-    val state = rememberSplitSheetState(total, initial, people, data)
+    val state = rememberSplitSheetState(total, initial, people, data, findable)
     FinoraSheet(onDismiss = onDismiss) {
-        SplitSheetContent(state, data, rates, onDone)
+        SplitSheetContent(state, data, rates, onDone, payer = payer, onlyNames = onlyNames)
     }
 }
 
@@ -111,6 +121,7 @@ internal fun rememberSplitSheetState(
     initial: SplitDraft?,
     people: List<PickableAccount>,
     data: AccountPickerData,
+    findable: List<PickableAccount> = emptyList(),
 ): SplitSheetState {
     // People by use, settled ones included; the data loads a moment after the sheet may open.
     val accounts = remember(people, data) {
@@ -119,7 +130,10 @@ internal fun rememberSplitSheetState(
         ordered + people.map { it.account }.filter { it !in ordered }
     }
     val state = rememberSaveable(total, saver = SplitSheetState.saver(total, accounts)) { SplitSheetState(total, initial, accounts) }
-    SideEffect { state.accounts = accounts }
+    SideEffect {
+        state.accounts = accounts
+        state.findable = findable.map { it.account }
+    }
     return state
 }
 
@@ -131,8 +145,16 @@ internal fun SplitSheetContent(
     rates: RateTable,
     onDone: (SplitDraft?, List<NewDebt>) -> Unit,
     modifier: Modifier = Modifier,
+    payer: SplitPayer? = null,
+    onlyNames: Boolean = false,
 ) {
     val total = state.total
+    // Who a row or the keypad is about; null is me.
+    fun shown(id: Long?, account: Account?): Account? = when (id) {
+        null -> payer?.account
+        payer?.myId -> null
+        else -> account
+    }
     var query by rememberSaveable { mutableStateOf("") }
     val split = state.resolve(rates)
     val edit = state.edit
@@ -156,7 +178,7 @@ internal fun SplitSheetContent(
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 val row: @Composable (Account?, () -> Unit) -> Unit = { account, onToggle ->
                     ShareRow(
-                        account = account,
+                        account = shown(account?.id, account),
                         ticked = state.isTicked(account?.id),
                         rule = if (account == null) split.myRule else state.ruleOf(account.id),
                         share = split.people.find { it.accountId == account?.id },
@@ -178,9 +200,9 @@ internal fun SplitSheetContent(
                             row(account) { state.toggle(account.id) }
                         }
                     } else {
-                        val found = remember(state.rows, data, query) {
+                        val found = remember(state.rows, state.findable, data, query) {
                             val match = data.names.search(query)
-                            state.rows.filter { match(it.name) }
+                            (state.rows + state.findable).distinctBy { it.id }.filter { match(it.name) }
                         }
                         found.forEach { account ->
                             row(account) {
@@ -189,7 +211,7 @@ internal fun SplitSheetContent(
                             }
                             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                         }
-                        val add = NewDebtOption(total.currency) { name, currency ->
+                        val add = NewDebtOption(total.currency, onlyNames) { name, currency ->
                             state.add(newPerson(name, currency, state.rows))
                             query = ""
                         }
@@ -207,7 +229,9 @@ internal fun SplitSheetContent(
             }
             if (edit != null) {
                 Column(Modifier.padding(top = FinoraSpacing.sm)) {
-                    ShareKeypad(state, edit, state.rows.find { it.id == edit.accountId }, rates, calculator, keyHeight)
+                    val account = state.rows.find { it.id == edit.accountId }
+                    val whose = shown(edit.accountId, account)?.let { stringResource(R.string.split_share_of, it.name) }
+                    ShareKeypad(state, edit, account, whose ?: stringResource(R.string.split_my_share), rates, calculator, keyHeight)
                 }
             } else {
                 Row(
@@ -221,7 +245,8 @@ internal fun SplitSheetContent(
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    AmountText(split.mine.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
+                    val mine = if (payer == null) split.mine else split.people.find { it.accountId == payer.myId }?.share ?: Money.zero(total.currency)
+                    AmountText(mine.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
                 }
             }
             PrimaryButton(

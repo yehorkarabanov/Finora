@@ -71,6 +71,8 @@ internal fun ShareKeypad(
     state: SplitSheetState,
     edit: ShareEdit,
     person: Account?,
+    /** Whose share it is. */
+    caption: String,
     rates: RateTable,
     calculator: AmountCalculatorState,
     keyHeight: Dp,
@@ -94,7 +96,6 @@ internal fun ShareKeypad(
     val toggle: @Composable () -> Unit = { CalculatorToggle(calculator, text, onChange) }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        val caption = if (person == null) stringResource(R.string.split_my_share) else stringResource(R.string.split_share_of, person.name)
         if (foreign == null) {
             Caption(caption, calculator, symbols)
             Row(verticalAlignment = Alignment.CenterVertically) {

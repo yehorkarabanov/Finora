@@ -72,6 +72,9 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
     /** Follows the accounts while the sheet is open. */
     var accounts: List<Account> by mutableStateOf(accounts)
 
+    /** Debts that are found by typing but not listed; one that is ticked gets a row like the others. */
+    var findable: List<Account> by mutableStateOf(emptyList())
+
     private var data by mutableStateOf(data)
 
     val edit: ShareEdit? get() = data.edit
@@ -79,7 +82,7 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
     /** People created here; they exist only when the bill is saved. */
     val newDebts: List<NewDebt> get() = data.newDebts
 
-    private val known: Map<Long, Account> get() = (accounts + newDebts.map { it.toAccount() }).associateBy { it.id }
+    private val known: Map<Long, Account> get() = (accounts + findable + newDebts.map { it.toAccount() }).associateBy { it.id }
 
     /** The ticked people as they were at the start, then the others. */
     val rows: List<Account>

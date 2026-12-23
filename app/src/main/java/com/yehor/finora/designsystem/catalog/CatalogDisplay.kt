@@ -12,16 +12,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Avatar
+import com.yehor.finora.designsystem.component.display.AvatarPerson
+import com.yehor.finora.designsystem.component.display.AvatarStack
 import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.CountBadge
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.ProgressSize
+import com.yehor.finora.designsystem.component.display.ScrollableText
 import com.yehor.finora.designsystem.component.display.StatusBanner
-import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -42,6 +47,18 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             TintedBadge("Expense", finance.expense)
             TintedBadge("Savings", MaterialTheme.colorScheme.primary, icon = AppIcons.Calendar)
         }
+        Text("People and counts", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        val people = listOf("Vadym" to finance.income, "Anna" to finance.expense, "Denys" to MaterialTheme.colorScheme.primary, "Max" to finance.negative)
+            .map { (name, color) -> AvatarPerson(name, color) }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Avatar(people.first())
+            AvatarStack(people, surface = MaterialTheme.colorScheme.background)
+            AvatarStack(people + people, surface = MaterialTheme.colorScheme.background)
+            CountBadge(3)
+            CountBadge(128)
+        }
+        Text("Scrollable text", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        ScrollableText(List(20) { "Line ${it + 1} of a text too long for the page." }.joinToString("\n"), maxHeight = 100.dp)
         Text("Menu", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         MoreMenuButton(
             listOf(
