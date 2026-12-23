@@ -2,6 +2,7 @@ package com.yehor.finora
 
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.data.db.ALL_MIGRATIONS
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.InvariantChecker
 import org.junit.Assert.assertEquals
@@ -95,7 +96,7 @@ class MigrationV3Test {
     fun invariantCheckerFlagsEachRecurringViolation() {
         val name = "migration-recurring-checker"
         helper.createDatabase(name, 1).close()
-        val db = helper.runMigrationsAndValidate(name, 3, true)
+        val db = helper.runMigrationsAndValidate(name, FinoraDatabase.VERSION, true, *ALL_MIGRATIONS)
 
         db.execSQL("INSERT INTO currency (code, scale, symbol, name) VALUES ('USD', 2, '$', 'Dollar')")
         db.execSQL("INSERT INTO account (id, name, currency_code, type, icon, color, description, status, created_at) VALUES (1, 'Acc', 'USD', 'CHECKING', NULL, NULL, NULL, 'ACTIVE', 100)")
