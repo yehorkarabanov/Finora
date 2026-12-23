@@ -1,12 +1,11 @@
 package com.yehor.finora.ui.accounts
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,13 +29,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.ui.common.utcDate
 import com.yehor.finora.ui.common.utcMillis
-import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -44,6 +44,7 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.AccountDraftError
@@ -143,7 +144,7 @@ internal fun AccountEditContent(
         )
 
         SectionHeader(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm))
-        TypeTrack(selected = state.type, onSelect = onType)
+        AccountTypeGrid(selected = state.type, onSelect = onType)
 
         SectionHeader(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm))
         OpeningGroup(
@@ -250,18 +251,16 @@ private fun NameGroup(
     }
 }
 
-/** Account type as a horizontally scrollable row of pills. */
+/** Every account type at once, 3 x 2 on a phone; fewer columns when a name does not fit at a large font scale. */
 @Composable
-private fun TypeTrack(selected: AccountType, onSelect: (AccountType) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-    ) {
+internal fun AccountTypeGrid(selected: AccountType, onSelect: (AccountType) -> Unit, modifier: Modifier = Modifier) {
+    EqualColumns(FinoraSpacing.sm, modifier.fillMaxWidth().selectableGroup()) {
         AccountType.entries.forEach { type ->
-            FilterPill(
+            ActionTile(
+                icon = IconCatalog.get(type.iconKey),
                 label = stringResource(type.labelRes()),
-                active = type == selected,
                 onClick = { onSelect(type) },
+                selected = type == selected,
             )
         }
     }
@@ -343,7 +342,7 @@ private fun OpeningGroup(
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             ShelfRow(
                 icon = { ShelfIcon(AppIcons.Calendar) },
-                label = stringResource(R.string.account_form_initial_date),
+                label = stringResource(R.string.transaction_form_date),
                 onClick = onDateClick,
                 supporting = when {
                     dateError -> stringResource(R.string.account_form_error_date_order)

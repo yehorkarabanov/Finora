@@ -97,6 +97,11 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             ActionTile(AppIcons.Income, "Income", {})
             ActionTile(AppIcons.Account, "Accounts", {})
         }
+        EqualColumns(FinoraSpacing.sm) {
+            ActionTile(AppIcons.Account, "Selected", {}, selected = true)
+            ActionTile(AppIcons.Income, "Option", {}, selected = false)
+            ActionTile(AppIcons.Receipt, "Option", {}, selected = false)
+        }
         Text("Chips rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         val tints = listOf(scheme.primary, MaterialTheme.finance.income, MaterialTheme.finance.expense)
         GroupedCard {

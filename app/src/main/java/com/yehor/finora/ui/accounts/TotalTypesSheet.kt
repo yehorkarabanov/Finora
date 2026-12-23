@@ -52,7 +52,7 @@ internal fun AccountType.totalLabelRes(): Int = when (this) {
 }
 
 /** The key of the icon that stands for the type. */
-private val AccountType.iconKey: String
+internal val AccountType.iconKey: String
     get() = when (this) {
         AccountType.BANK -> "bank"
         AccountType.CASH -> "cash"
