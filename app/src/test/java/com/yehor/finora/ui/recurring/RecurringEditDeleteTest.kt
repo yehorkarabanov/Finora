@@ -10,6 +10,8 @@ import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.RecurringEdit
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -53,7 +55,8 @@ class RecurringEditDeleteTest {
         val settings = mockk<SettingsRepository> {
             every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(CurrencyRegistry.get("USD"), true))
         }
-        return RecurringEditViewModel(RecurringEdit(5), repository, transactions, accounts, categories, tags, settings)
+        val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
+        return RecurringEditViewModel(RecurringEdit(5), repository, transactions, accounts, categories, tags, settings, picker)
     }
 
     @Test

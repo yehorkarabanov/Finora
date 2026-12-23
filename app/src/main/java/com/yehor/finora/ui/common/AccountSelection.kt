@@ -60,6 +60,25 @@ object AccountSelection {
         }
     }
 
+    /** One row that stands for several accounts ([ids]): On when all of them are included, Off when none is. */
+    fun groupState(ids: Collection<Long>, excluded: Set<Long>, universe: Collection<Long>): ToggleableState {
+        val normalized = normalize(excluded, universe)
+        return when (ids.count { isIncluded(it, normalized) }) {
+            ids.size -> ToggleableState.On
+            0 -> ToggleableState.Off
+            else -> ToggleableState.Indeterminate
+        }
+    }
+
+    /** Excludes [ids] when all of them are included, else includes them all. */
+    fun toggleGroup(ids: Collection<Long>, excluded: Set<Long>, universe: Collection<Long>): Set<Long> {
+        val all = universe.toSet()
+        val normalized = normalize(excluded, universe)
+        val out = if (isNone(normalized)) all else normalized
+        val next = if (groupState(ids, normalized, universe) == ToggleableState.On) out + ids.filter { it in all } else out - ids.toSet()
+        return if (all.isNotEmpty() && next.size == all.size) NONE else next
+    }
+
     /** The "All accounts" row: On when nothing is excluded, Off for [NONE], Indeterminate otherwise. */
     fun allState(excluded: Set<Long>, universe: Collection<Long>): ToggleableState {
         val normalized = normalize(excluded, universe)

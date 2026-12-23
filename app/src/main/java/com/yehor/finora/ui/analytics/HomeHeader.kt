@@ -52,6 +52,7 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.common.AccountsPill
 import com.yehor.finora.ui.common.AccountsSheet
@@ -88,6 +89,7 @@ internal fun HomePeriodControls(
     today: LocalDate,
     earliest: LocalDate?,
     accounts: List<Account>,
+    accountLayout: AccountLayout,
     excludedAccountIds: Set<Long>,
     onMode: (HomeMode) -> Unit,
     onRange: (YearMonth, YearMonth) -> Unit,
@@ -124,6 +126,7 @@ internal fun HomePeriodControls(
     if (showAccounts) {
         AccountsSheet(
             accounts = accounts,
+            layout = accountLayout,
             excluded = excludedAccountIds,
             onChange = onAccountsChange,
             onDismiss = { showAccounts = false },

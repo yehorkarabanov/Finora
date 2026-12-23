@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -14,6 +15,7 @@ class NavigationState internal constructor(val navigator: FinoraNavigator)
 @Composable
 fun rememberNavigationState(): NavigationState {
     val currentTab = rememberSaveable { mutableStateOf(Tab.DASHBOARD) }
+    val tabVisit = rememberSaveable { mutableIntStateOf(0) }
     val dashboard = rememberNavBackStack(DashboardRoute)
     val transactions = rememberNavBackStack(TransactionsRoute)
     val accounts = rememberNavBackStack(AccountsRoute)
@@ -25,6 +27,6 @@ fun rememberNavigationState(): NavigationState {
             Tab.ACCOUNTS to accounts,
             Tab.STATISTICS to statistics,
         )
-        NavigationState(FinoraNavigator(stacks, currentTab))
+        NavigationState(FinoraNavigator(stacks, currentTab, tabVisit))
     }
 }

@@ -9,6 +9,7 @@ import com.yehor.finora.data.repo.AnalyticsRepository
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
@@ -74,6 +75,8 @@ data class DashboardUiState(
     val chart: HomeChart? = null,
     /** Active accounts, for the account filter and the transfer action. */
     val accounts: List<Account> = emptyList(),
+    /** How the account filter draws [accounts]. */
+    val accountLayout: AccountLayout = AccountLayout(),
     /** Excluded active accounts, normalized: empty when nothing (or everything) is excluded. */
     val excludedAccountIds: Set<Long> = emptySet(),
     /** [excludedAccountIds] as a query filter: empty for all accounts, else the active accounts still shown. */
@@ -81,8 +84,8 @@ data class DashboardUiState(
     val recent: List<TransactionItem> = emptyList(),
     val upcoming: UpcomingState = UpcomingState(),
 ) {
-    /** A transfer needs two different active accounts. */
-    val canTransfer: Boolean get() = accounts.size >= 2
+    /** One active account is enough for a transfer: the other side may be a new person. */
+    val canTransfer: Boolean get() = accounts.isNotEmpty()
 }
 
 /** Home as it was before a re-tap reset: period and excluded accounts. */
@@ -163,6 +166,7 @@ class DashboardViewModel @Inject constructor(
             homePeriod = period,
             chart = chart,
             accounts = env.activeAccounts(),
+            accountLayout = env.layout,
             excludedAccountIds = AccountSelection.normalize(excluded, active),
             accountFilterIds = AccountSelection.toFilterIds(excluded, active),
             recent = recent,

@@ -11,6 +11,7 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
@@ -64,6 +65,7 @@ class StatisticsResetTest {
         }
         val usd = CurrencyRegistry.get("USD")
         val accounts = mockk<AccountRepository> {
+            every { observeLayout() } returns flowOf(AccountLayout())
             every { observeAll() } returns flowOf(
                 listOf(7L, 8L).map {
                     AccountWithBalance(

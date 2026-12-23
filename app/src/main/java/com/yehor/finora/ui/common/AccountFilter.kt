@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.common
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -7,25 +8,42 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
+import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.account.titled
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 
@@ -55,18 +73,33 @@ fun AccountsPill(
 }
 
 /**
- * "All accounts" tri-state row plus one check row per account. Any selection is allowed, none included:
- * "All accounts" while on deselects every account; while off or partial it selects all.
+ * "All accounts" tri-state row plus one check row per account, in the owner's groups. Any selection is allowed, none
+ * included: "All accounts" while on deselects every account; while off or partial it selects all. Settled debts share
+ * the last row of their group, but [accounts] must hold them too: a filter stores the accounts still shown, so a list
+ * without the settled ones would change the sums.
  */
 @Composable
 fun AccountChecklist(
     accounts: List<Account>,
+    layout: AccountLayout,
     excluded: Set<Long>,
     onChange: (Set<Long>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val universe = accounts.map { it.id }
     val allState = AccountSelection.allState(excluded, universe)
+    val sections = layout.sections(accounts) { it }
+    val titled = sections.titled()
+
+    @Composable
+    fun AccountCheck(account: Account, iconSize: Dp = FinoraSize.badge) = SelectableRow(
+        title = account.name,
+        selected = AccountSelection.isIncluded(account.id, AccountSelection.normalize(excluded, universe)),
+        onClick = { onChange(AccountSelection.toggle(account.id, excluded, universe)) },
+        icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = iconSize) },
+        subtitle = account.currency.code,
+    )
+
     Column(modifier) {
         SelectableRow(
             title = stringResource(R.string.filter_all_accounts_selected),
@@ -79,16 +112,61 @@ fun AccountChecklist(
             icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
         )
         FinoraDivider(start = FinoraSpacing.lg, end = FinoraSpacing.lg)
-        accounts.forEach { account ->
-            val included = AccountSelection.isIncluded(account.id, AccountSelection.normalize(excluded, universe))
-            SelectableRow(
-                title = account.name,
-                selected = included,
-                onClick = { onChange(AccountSelection.toggle(account.id, excluded, universe)) },
-                icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
-                subtitle = account.currency.code,
-            )
+        sections.forEach { section ->
+            // With the header's own padding the title starts where the rows do.
+            if (titled) {
+                SectionHeader(
+                    stringResource(section.group.titleRes()),
+                    Modifier.padding(horizontal = ListRowInset - FinoraSpacing.xs).semantics { heading() },
+                )
+            }
+            section.open.forEach { AccountCheck(it) }
+            if (section.settled.isNotEmpty()) {
+                SettledChecks(
+                    count = section.settled.size,
+                    state = AccountSelection.groupState(section.settled.map { it.id }, excluded, universe),
+                    onToggle = { onChange(AccountSelection.toggleGroup(section.settled.map { it.id }, excluded, universe)) },
+                ) {
+                    section.settled.forEach { AccountCheck(it, FinoraSize.badgeSm) }
+                }
+            }
         }
+    }
+}
+
+/** The settled debts' shared check row; the chevron opens [rows]. A partial choice keeps it open, so it is never hidden. */
+@Composable
+private fun SettledChecks(count: Int, state: ToggleableState, onToggle: () -> Unit, rows: @Composable () -> Unit) {
+    val partial = state == ToggleableState.Indeterminate
+    var opened by rememberSaveable { mutableStateOf(partial) }
+    // Stays open after the last box is ticked: the rows must not vanish under the finger.
+    LaunchedEffect(partial) { if (partial) opened = true }
+    val expanded = opened || partial
+    val reduceMotion = rememberReduceMotion()
+    SelectableRow(
+        title = stringResource(R.string.accounts_settled),
+        selected = state == ToggleableState.On,
+        onClick = onToggle,
+        control = RowControl.TriState(state),
+        icon = { SettledIcon() },
+        subtitle = pluralStringResource(R.plurals.accounts_count, count, count),
+        titleColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        value = {
+            RoundIconButton(
+                if (expanded) AppIcons.Collapse else AppIcons.Expand,
+                stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
+                onClick = { opened = !expanded },
+                enabled = !partial,
+                contained = false,
+            )
+        },
+    )
+    AnimatedVisibility(
+        visible = expanded,
+        enter = FinoraMotion.expandIn(reduceMotion),
+        exit = FinoraMotion.collapseOut(reduceMotion),
+    ) {
+        Column(Modifier.padding(start = SettledIndent)) { rows() }
     }
 }
 
@@ -96,6 +174,7 @@ fun AccountChecklist(
 @Composable
 fun AccountsSheet(
     accounts: List<Account>,
+    layout: AccountLayout,
     excluded: Set<Long>,
     onChange: (Set<Long>) -> Unit,
     onDismiss: () -> Unit,
@@ -107,6 +186,7 @@ fun AccountsSheet(
         )
         AccountChecklist(
             accounts = accounts,
+            layout = layout,
             excluded = excluded,
             onChange = onChange,
             modifier = Modifier
@@ -125,6 +205,12 @@ private val sampleAccounts = listOf(
     sampleAccount(3, "Wallet", "UAH", 0xFFFFA05A),
 )
 
+private val sampleDebts = listOf(
+    sampleAccount(4, "Denys", "USD", 0xFFFFA05A),
+    sampleAccount(5, "Max", "USD", 0xFF4CAF50),
+    sampleAccount(6, "Olga", "USD", 0xFF26A69A),
+).map { it.copy(type = AccountType.DEBT, icon = DEBT_ICON) }
+
 @Composable
 private fun AccountFilterPreviewContent(dark: Boolean) {
     PreviewTheme(dark) {
@@ -132,17 +218,17 @@ private fun AccountFilterPreviewContent(dark: Boolean) {
             AccountsPill(sampleAccounts.take(1), emptySet(), {})
             AccountsPill(sampleAccounts, emptySet(), {})
             AccountsPill(sampleAccounts, setOf(3L), {})
-            AccountChecklist(sampleAccounts.take(1), emptySet(), {})
-            AccountChecklist(sampleAccounts, emptySet(), {})
-            AccountChecklist(sampleAccounts, setOf(3L), {})
+            AccountChecklist(sampleAccounts, AccountLayout(), setOf(3L), {})
+            AccountChecklist(sampleAccounts + sampleDebts, AccountLayout(settledIds = setOf(5, 6)), setOf(3L), {})
+            AccountChecklist(sampleAccounts + sampleDebts, AccountLayout(settledIds = setOf(5, 6)), setOf(1L, 6L), {})
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, heightDp = 1500)
 @Composable
 private fun AccountFilterLightPreview() = AccountFilterPreviewContent(dark = false)
 
-@Preview(showBackground = true, backgroundColor = 0xFF0F1412)
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 1500)
 @Composable
 private fun AccountFilterDarkPreview() = AccountFilterPreviewContent(dark = true)

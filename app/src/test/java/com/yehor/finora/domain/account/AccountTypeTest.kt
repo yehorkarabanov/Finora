@@ -8,6 +8,7 @@ class AccountTypeTest {
     @Test
     fun knownValuesMapToThemselves() {
         AccountType.entries.forEach { assertEquals(it, AccountType.fromStorage(it.name)) }
+        assertEquals("the stored name must not change", AccountType.DEBT, AccountType.fromStorage("DEBT"))
     }
 
     @Test

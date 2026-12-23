@@ -46,6 +46,17 @@ class DisplayCurrencyResolverTest {
     }
 
     @Test
+    fun debtsAreSkippedUnlessThereIsNothingElse() {
+        val debt = AccountCurrencyInfo(1, "EUR", AccountStatus.ACTIVE, isDebt = true)
+        val laterDebt = AccountCurrencyInfo(4, "UAH", AccountStatus.ACTIVE, isDebt = true)
+        fun resolve(vararg accounts: AccountCurrencyInfo) =
+            DisplayCurrencyResolver.resolve(null, accounts.toList(), "GBP").currency.code
+        assertEquals("PLN", resolve(debt, account(2, "PLN")))
+        assertEquals("EUR", resolve(laterDebt, debt))
+        assertEquals("EUR", resolve(debt, account(2, "PLN", AccountStatus.ARCHIVED)))
+    }
+
+    @Test
     fun localeCurrencyUsedWhenNoAccounts() {
         val r = DisplayCurrencyResolver.resolve(null, emptyList(), "PLN")
         assertEquals("PLN", r.currency.code)

@@ -11,6 +11,8 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
@@ -21,6 +23,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.analytics.AnalyticsEnvironment
+import com.yehor.finora.ui.analytics.DashboardUiState
 import com.yehor.finora.ui.analytics.DashboardViewModel
 import io.mockk.every
 import io.mockk.mockk
@@ -52,6 +55,8 @@ class DashboardExcludedAccountsTest {
         listOf(account(1, AccountStatus.ACTIVE), account(2, AccountStatus.ACTIVE), account(3, AccountStatus.ARCHIVED)),
     )
 
+    private val layout = MutableStateFlow(AccountLayout())
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -68,7 +73,10 @@ class DashboardExcludedAccountsTest {
             every { zone() } returns ZoneId.of("UTC")
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns accountList }
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns accountList
+            every { observeLayout() } returns layout
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
@@ -110,6 +118,11 @@ class DashboardExcludedAccountsTest {
         assertEquals(setOf(1L), vm.state.value.excludedAccountIds)
     }
 
+    @Test fun oneAccountIsEnoughForATransfer() {
+        assertEquals(false, DashboardUiState().canTransfer)
+        assertEquals(true, DashboardUiState(accounts = listOf(account(1, AccountStatus.ACTIVE).account)).canTransfer)
+    }
+
     @Test fun archivingTheLastIncludedResetsToAll() = runTest {
         val vm = started()
         vm.setExcludedAccounts(setOf(1))
@@ -117,6 +130,17 @@ class DashboardExcludedAccountsTest {
         assertEquals(emptySet<Long>(), vm.state.value.accountFilterIds)
         assertEquals(emptySet<Long>(), vm.state.value.excludedAccountIds)
         assertEquals(emptySet<Long>(), recentFilters.last().accountIds)
+    }
+
+    /** Hiding a settled debt from the list must not take it out of the numbers. */
+    @Test fun aSettledDebtStaysInTheFilterAndTheLayoutArrives() = runTest {
+        layout.value = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+        val vm = started()
+        assertEquals(layout.value, vm.state.value.accountLayout)
+        assertEquals(listOf(1L, 2L), vm.state.value.accounts.map { it.id })
+        accountList.value = accountList.value + account(4, AccountStatus.ACTIVE)
+        vm.setExcludedAccounts(setOf(1))
+        assertEquals(setOf(2L, 4L), recentFilters.last().accountIds)
     }
 
     @Test fun aNewActiveAccountIsIncluded() = runTest {

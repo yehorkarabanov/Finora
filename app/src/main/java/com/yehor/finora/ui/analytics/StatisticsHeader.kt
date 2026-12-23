@@ -13,6 +13,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -86,6 +88,7 @@ import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.Measure
@@ -357,6 +360,7 @@ internal fun periodRangeInitial(state: PeriodState, period: ResolvedPeriod, toda
 @Composable
 internal fun StatsOptionsSheet(
     accounts: List<Account>,
+    accountLayout: AccountLayout,
     excludedAccountIds: Set<Long>,
     onAccountsChange: (Set<Long>) -> Unit,
     compare: Boolean,
@@ -367,6 +371,7 @@ internal fun StatsOptionsSheet(
 ) {
     FinoraSheet(onDismiss = onDismiss) {
         Column(Modifier
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = FinoraSpacing.xl)
             .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             if (onFilter != null) {
@@ -393,7 +398,7 @@ internal fun StatsOptionsSheet(
             if (accounts.isNotEmpty()) {
                 SectionHeader(stringResource(R.string.stats_tab_accounts))
                 GroupedCard {
-                    AccountChecklist(accounts, excludedAccountIds, onAccountsChange)
+                    AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
                 }
             }
         }

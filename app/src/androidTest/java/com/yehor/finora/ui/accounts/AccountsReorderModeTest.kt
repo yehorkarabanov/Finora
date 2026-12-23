@@ -77,7 +77,7 @@ class AccountsReorderModeTest {
                     onAddTransfer = {},
                     onRestore = {},
                     onStartReorder = { starts++ },
-                    onMove = { from, to -> moves += from to to },
+                    onMove = { _, from, to -> moves += from to to },
                     onFinishReorder = { finishes++ },
                 )
             }
@@ -198,7 +198,7 @@ class AccountsReorderModeTest {
                         onAdd = {},
                         onAddTransfer = {},
                         onRestore = {},
-                        onMove = { from, to -> moves += from to to },
+                        onMove = { _, from, to -> moves += from to to },
                         listState = listState,
                     )
                 }
@@ -248,7 +248,7 @@ class AccountsReorderModeTest {
                             onAdd = {},
                             onAddTransfer = {},
                             onRestore = {},
-                            onMove = { from, to -> moves += from to to },
+                            onMove = { _, from, to -> moves += from to to },
                             listState = listState,
                         )
                     }

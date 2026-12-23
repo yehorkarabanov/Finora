@@ -2,15 +2,20 @@ package com.yehor.finora.data.repo
 
 import androidx.room.withTransaction
 import com.yehor.finora.data.db.AccountEntity
+import com.yehor.finora.data.db.AppSettingEntity
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountUsage
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.account.OpeningDatePolicy
-import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.CurrencyUsage
@@ -78,7 +83,7 @@ class AccountRepository @Inject constructor(
                     } catch (e: MoneyOverflowException) {
                         Balance.Overflow
                     }
-                    AccountWithBalance(row.account.toDomain(), balance)
+                    AccountWithBalance(row.account.toDomain(), balance, row.hasEntries)
                 }
             }
             .catch { e ->
@@ -100,7 +105,7 @@ class AccountRepository @Inject constructor(
                     } catch (e: MoneyOverflowException) {
                         Balance.Overflow
                     }
-                    AccountWithBalance(entity.toDomain(), balance)
+                    AccountWithBalance(entity.toDomain(), balance, db.ledgerEntryDao().hasEntries(entity.id))
                 }
                 emit(list)
             }
@@ -113,15 +118,21 @@ class AccountRepository @Inject constructor(
             .map { rows -> rows.map { CurrencyUsage(it.currencyCode, it.lastUsed) } }
             .distinctUntilChanged()
 
-    fun observePickable(originalAccountId: Long?): Flow<List<PickableAccount>> {
-        val targetId = originalAccountId ?: -1L
-        return db.accountDao().observePickable(targetId).map { list ->
-            list.map { entity ->
-                val isArchivedOriginal = entity.id == originalAccountId && entity.status == AccountStatus.ARCHIVED
-                PickableAccount(entity.toDomain(), isArchivedOriginal)
-            }
-        }
-    }
+    /** The owner's order of the account groups. */
+    fun observeGroupOrder(): Flow<List<AccountGroup>> =
+        db.appSettingDao().observe(KEY_GROUP_ORDER).map { AccountGroup.orderOf(it) }.distinctUntilChanged()
+
+    /** How account lists are drawn; changes only with the group order or when a debt is settled or comes back. */
+    fun observeLayout(): Flow<AccountLayout> =
+        combine(observeGroupOrder(), observeAll()) { order, accounts ->
+            AccountLayout(order, accounts.filter { it.settled }.mapTo(HashSet()) { it.account.id })
+        }.distinctUntilChanged()
+
+    /** How often each debt was used, by account id; "recent" is the 30 days before [now]. */
+    fun observeDebtUsage(now: Long = System.currentTimeMillis()): Flow<Map<Long, AccountUsage>> =
+        db.accountDao().observeDebtUsage(since = now - RECENT_USE_MS)
+            .map { rows -> rows.associate { it.accountId to AccountUsage(it.recentCount, it.totalCount, it.lastUsed) } }
+            .distinctUntilChanged()
 
     fun observe(id: Long): Flow<AccountDetail?> {
         return combine(
@@ -197,6 +208,31 @@ class AccountRepository @Inject constructor(
         accountId
     }
 
+    /**
+     * Creates [debts] and runs [write] in one transaction: a refused write leaves no debt behind. `resolve` turns the
+     * temporary id of a new debt into the stored one and returns any other id as it is.
+     */
+    suspend fun <T> withNewDebts(
+        debts: List<NewDebt>,
+        now: Long = System.currentTimeMillis(),
+        write: suspend (resolve: (Long) -> Long) -> T,
+    ): T = db.withTransaction {
+        val stored = debts.associate { debt ->
+            debt.id to create(
+                name = debt.name,
+                currencyCode = debt.currency.code,
+                type = AccountType.DEBT.name,
+                icon = DEBT_ICON,
+                color = debt.color,
+                description = null,
+                openingMinor = null,
+                openingDate = null,
+                now = now,
+            )
+        }
+        write { id -> stored[id] ?: id }
+    }
+
     suspend fun update(
         id: Long,
         name: String,
@@ -233,9 +269,16 @@ class AccountRepository @Inject constructor(
 
     suspend fun scheduleCount(id: Long): Int = db.recurringDao().scheduleCountForAccount(id)
 
-    /** Saves the user's order of the active accounts in the application scope, so leaving the screen cannot cancel it. */
-    fun saveOrder(activeIds: List<Long>): Job =
-        appScope.launch { db.accountDao().updatePositions(activeIds) }
+    /**
+     * Saves the user's order of the active accounts and of the groups together, in the application scope, so leaving
+     * the screen cannot cancel it.
+     */
+    fun saveOrder(activeIds: List<Long>, groupOrder: List<AccountGroup>): Job = appScope.launch {
+        db.withTransaction {
+            db.accountDao().updatePositions(activeIds)
+            db.appSettingDao().upsert(AppSettingEntity(KEY_GROUP_ORDER, AccountGroup.store(groupOrder), System.currentTimeMillis()))
+        }
+    }
 
     suspend fun setArchived(id: Long, archived: Boolean) {
         val status = if (archived) AccountStatus.ARCHIVED else AccountStatus.ACTIVE
@@ -250,5 +293,10 @@ class AccountRepository @Inject constructor(
         db.recurringDao().deleteForAccount(id)
         db.operationDao().deleteAllTouchingAccount(id)
         db.accountDao().deleteById(id)
+    }
+
+    companion object {
+        const val KEY_GROUP_ORDER = "account_group_order"
+        private const val RECENT_USE_MS = 30L * 24 * 60 * 60 * 1000
     }
 }

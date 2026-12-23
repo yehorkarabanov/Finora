@@ -7,8 +7,10 @@ import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketPlan
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.rate.RateConverter
 import com.yehor.finora.domain.rate.RateTable
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -36,6 +38,43 @@ fun convertedBalances(
         item.account.id to money?.let { converter.value(listOf(it), display).total?.amountMinor }
     }
 }
+
+/** What people owe me ([owedToMe], above zero) and what I owe them ([iOwe], below zero); a zero side is null. */
+data class DebtTotals(val owedToMe: Estimate?, val iOwe: Estimate?) {
+    val currency: Currency get() = checkNotNull(owedToMe ?: iOwe).currency
+    val estimated: Boolean get() = listOfNotNull(owedToMe, iOwe).any { it.basis.usesConversion }
+}
+
+/**
+ * The two sums over [debts]: in their own currency when they share one, else converted to [display]. Null when there is
+ * nothing to show or a debt could not be counted (no rate, out of range): a partial sum would be wrong.
+ */
+fun debtTotals(debts: List<AccountWithBalance>, display: Currency, table: RateTable, now: Long): DebtTotals? {
+    val amounts = debts.map { (it.balance as? Balance.Value)?.money ?: return null }.filter { it.amountMinor != 0L }
+    if (amounts.isEmpty()) return null
+    val target = amounts.map { it.currency }.distinct().singleOrNull() ?: display
+    val converter = RateConverter(table, now)
+    val (positive, negative) = listOf(amounts.filter { it.amountMinor > 0 }, amounts.filter { it.amountMinor < 0 }).map { side ->
+        if (side.isEmpty()) {
+            null
+        } else {
+            val sum = converter.value(side, target)
+            sum.total.takeIf { sum.excluded.isEmpty() } ?: return null
+        }
+    }
+    return DebtTotals(positive, negative)
+}
+
+/** "155", "-40.50": the cents only when there are any; [signed] puts a plus before an amount above zero. */
+fun shortAmount(minor: Long, currency: Currency, signed: Boolean): String {
+    val value = BigDecimal.valueOf(minor, currency.scale)
+    val short = if (value.remainder(BigDecimal.ONE).signum() == 0) value.setScale(0) else value
+    return (if (signed && minor > 0) "+" else "") + short.toPlainString()
+}
+
+/** [shortAmount] with "≈" before a converted one. */
+fun shortEstimate(estimate: Estimate, signed: Boolean): String =
+    (if (estimate.basis.usesConversion) "≈ " else "") + shortAmount(estimate.amountMinor, estimate.currency, signed)
 
 /** Balance trend of one account: [sparkline] in minor units (oldest first) and the change since the month start. */
 data class AccountTrend(val sparkline: List<Long>, val monthChange: Long?)

@@ -8,6 +8,8 @@ import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
@@ -53,9 +55,13 @@ class CsvExportViewModelTest {
     private fun newViewModel(
         filter: TransactionFilter = TransactionFilter(),
         accountList: Flow<List<AccountWithBalance>> = flowOf(emptyList()),
+        layout: AccountLayout = AccountLayout(),
     ): CsvExportViewModel {
         every { transactions.observeFirstDate() } returns flowOf(LocalDate.of(2020, 1, 15))
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns accountList }
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns accountList
+            every { observeLayout() } returns flowOf(layout)
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAllWithUsage() } returns flowOf(emptyList()) }
         val route = DataCsv(filter = FilterCodec.encode(filter))
@@ -93,6 +99,14 @@ class CsvExportViewModelTest {
         accountList.tryEmit(listOf(account(1L)))
         assertTrue(vm.state.value.listsLoaded)
         assertEquals(limited, vm.state.value.filter)
+    }
+
+    @Test fun aSettledDebtIsStillListedForTheFilter() {
+        coEvery { transactions.exportSummary(any()) } returns ExportSummary.EMPTY
+        val layout = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+        val vm = newViewModel(accountList = flowOf(listOf(account(1L), account(2L))), layout = layout)
+        assertEquals(layout, vm.state.value.accountLayout)
+        assertEquals(listOf(1L, 2L), vm.state.value.accounts.map { it.id })
     }
 
     @Test fun stateCarriesFirstDate() = runTest {

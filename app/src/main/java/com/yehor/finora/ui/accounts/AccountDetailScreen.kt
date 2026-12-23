@@ -366,7 +366,12 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
                 modifier = Modifier.weight(1f).padding(end = FinoraSpacing.sm),
             )
             trend.monthChange?.takeIf { it != 0L }?.let { change ->
-                val color = if (change > 0) MaterialTheme.finance.income else MaterialTheme.finance.negative
+                val color = when {
+                    // Lending money is not income, and being repaid is not a loss.
+                    account.type == AccountType.DEBT -> scheme.onSurfaceVariant
+                    change > 0 -> MaterialTheme.finance.income
+                    else -> MaterialTheme.finance.negative
+                }
                 Text(
                     stringResource(R.string.account_detail_this_month, signedMoney(Money(change, account.currency))),
                     style = MaterialTheme.typography.bodySmall,

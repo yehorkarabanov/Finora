@@ -11,6 +11,7 @@ import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
@@ -85,6 +86,7 @@ class AccountAnalyticsCategoriesTest {
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
         val accounts = mockk<AccountRepository> {
+            every { observeLayout() } returns flowOf(AccountLayout())
             every { observeAll() } returns flowOf(listOf(AccountWithBalance(account, Balance.Value(Money(0, usd)))))
             every { observe(7) } returns flowOf(AccountDetail(account, Balance.Value(Money(0, usd)), null, null))
         }

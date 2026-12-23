@@ -128,6 +128,7 @@ fun DashboardContent(
                         today = today,
                         earliest = state.firstDate,
                         accounts = state.accounts,
+                        accountLayout = state.accountLayout,
                         excludedAccountIds = state.excludedAccountIds,
                         onMode = onMode,
                         onRange = onRange,

@@ -1,6 +1,8 @@
 package com.yehor.finora.ui.navigation
 
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
@@ -14,11 +16,14 @@ import kotlinx.coroutines.channels.ReceiveChannel
  * [stacks] hold [NavKey] because that is what `rememberNavBackStack` returns; every key put in is a
  * [FinoraRoute].
  *
+ * [tabVisit] tells one visit of a tab from the next: it grows whenever another tab opens.
+ *
  * [tabSlide] is the direction of the last [swipeTab], a transition hint only; any other navigation clears it.
  */
 class FinoraNavigator(
     private val stacks: Map<Tab, NavBackStack<NavKey>>,
     private val currentTabState: MutableState<Tab>,
+    private val tabVisitState: MutableIntState = mutableIntStateOf(0),
 ) {
     constructor(stacks: Map<Tab, NavBackStack<NavKey>>, initialTab: Tab = HOME) :
         this(stacks, mutableStateOf(initialTab))
@@ -31,8 +36,12 @@ class FinoraNavigator(
     var currentTab: Tab
         get() = currentTabState.value
         private set(value) {
+            if (value != currentTabState.value) tabVisitState.intValue++
             currentTabState.value = value
         }
+
+    /** The number of the current visit. Screens inside a tab, a re-tap and a rotation belong to the same visit. */
+    val tabVisit: Int get() = tabVisitState.intValue
 
     val currentRoute: FinoraRoute get() = stacks.getValue(currentTab).last() as FinoraRoute
 

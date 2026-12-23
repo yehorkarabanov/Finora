@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.common
 
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.model.CategoryType
 
 /**
@@ -58,6 +59,26 @@ object ColorPalette {
         CategoryType.EXPENSE -> EXPENSE_DEFAULT
         CategoryType.INCOME -> INCOME_DEFAULT
         CategoryType.TRANSFER -> TRANSFER_DEFAULT
+    }
+
+    /** The color that stands for all accounts of a type. */
+    fun forType(type: AccountType): Long = when (type) {
+        AccountType.BANK -> ACCOUNT_DEFAULT
+        AccountType.CASH -> 0xFF16A34AL // green
+        AccountType.SAVINGS -> 0xFF0D9488L // teal
+        AccountType.INVESTMENT -> 0xFF9C3FE0L // purple
+        AccountType.DEBT -> 0xFFEA6A0CL // orange
+        AccountType.OTHER -> 0xFF64748BL // slate
+    }
+
+    /**
+     * The color of a person added by name: always the same for a name, and none of [used] (the accounts' colors) while
+     * there is a free one.
+     */
+    fun forNewPerson(name: String, used: Collection<Long?>): Long {
+        val start = name.hashCode().mod(colors.size)
+        val fromStart = List(colors.size) { colors[(start + it) % colors.size] }
+        return fromStart.firstOrNull { it !in used } ?: fromStart.first()
     }
 
     /** The stored color, or [fallback] when null. Out-of-palette values are returned unchanged. */

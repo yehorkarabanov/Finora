@@ -45,4 +45,40 @@ class AccountSelectionTest {
         assertEquals(ToggleableState.Indeterminate, AccountSelection.allState(setOf(2L), u))
         assertEquals(ToggleableState.Off, AccountSelection.allState(AccountSelection.NONE, u))
     }
+
+    // Settled debts share one row, here 3 and 4.
+    private val all = listOf(1L, 2L, 3L, 4L)
+    private val settled = listOf(3L, 4L)
+
+    private fun groupState(excluded: Set<Long>) = AccountSelection.groupState(settled, excluded, all)
+
+    @Test
+    fun theSharedRowShowsAllSomeOrNone() {
+        assertEquals(ToggleableState.On, groupState(emptySet()))
+        assertEquals(ToggleableState.On, groupState(setOf(1)))
+        assertEquals(ToggleableState.Indeterminate, groupState(setOf(3)))
+        assertEquals(ToggleableState.Off, groupState(setOf(3, 4)))
+        assertEquals(ToggleableState.Off, groupState(AccountSelection.NONE))
+    }
+
+    private fun toggleGroup(excluded: Set<Long>) = AccountSelection.toggleGroup(settled, excluded, all)
+
+    @Test
+    fun theSharedRowSwitchesAllOfThem() {
+        assertEquals(setOf(3L, 4L), toggleGroup(emptySet()))
+        assertEquals(setOf(1L, 3L, 4L), toggleGroup(setOf(1)))
+        assertEquals("partly chosen becomes chosen", setOf(1L), toggleGroup(setOf(1, 3)))
+        assertEquals(emptySet<Long>(), toggleGroup(setOf(3, 4)))
+    }
+
+    @Test
+    fun theSharedRowFromAndToNoAccounts() {
+        assertEquals("only they are shown", setOf(1L, 2L), toggleGroup(AccountSelection.NONE))
+        assertEquals(AccountSelection.NONE, toggleGroup(setOf(1, 2)))
+        assertEquals(emptySet<Long>(), AccountSelection.toggleGroup(settled, AccountSelection.NONE, settled))
+    }
+
+    @Test
+    fun uncheckingOneAccountKeepsTheSettledOnesInTheFilter() =
+        assertEquals(setOf(2L, 3L, 4L), AccountSelection.toFilterIds(setOf(1L), all))
 }

@@ -223,8 +223,15 @@
     <string name="icon_real_estate">Real estate</string>
     <string name="icon_pension">Pension</string>
     <string name="icon_gift_card">Gift card</string>
+    <string name="icon_person">Person</string>
     <string name="picker_no_parent">No parent (top level)</string>
     <string name="picker_no_results">Nothing found</string>
+    <!-- %1$s is the typed name. -->
+    <string name="account_picker_add">Add “%1$s”</string>
+    <string name="account_picker_new_debt">New debt</string>
+    <string name="account_picker_search">Search or new name</string>
+    <!-- Badge of a person who is created when the transaction is saved. -->
+    <string name="account_new_badge">new</string>
     <string name="picker_archived_badge">Archived</string>
     <string name="picker_uncategorized">Uncategorized</string>
 
@@ -235,7 +242,22 @@
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
     </plurals>
+    <!-- The total: how many accounts are in it, out of all. -->
+    <plurals name="accounts_count_of">
+        <item quantity="one">%1$d of %2$d account</item>
+        <item quantity="other">%1$d of %2$d accounts</item>
+    </plurals>
+    <!-- %1$s lists account types with their sums: "Investments 12000 · Debts +115". -->
+    <string name="total_not_included">Not included: %1$s</string>
+    <string name="total_temporary">Shown temporarily</string>
+    <string name="total_sheet_title">What counts in the total</string>
+    <string name="total_all_types">All types</string>
+    <string name="total_by_default">By default</string>
+    <string name="total_show_now">Show now</string>
     <string name="accounts_archived_row">Archived</string>
+    <string name="accounts_settled">Settled</string>
+    <string name="account_group_accounts">Accounts</string>
+    <string name="account_group_debts">Debts</string>
     <plurals name="accounts_hidden_from_totals">
         <item quantity="one">%1$d account · hidden from totals</item>
         <item quantity="other">%1$d accounts · hidden from totals</item>
@@ -265,6 +287,10 @@
     <string name="account_type_cash">Cash</string>
     <string name="account_type_savings">Savings</string>
     <string name="account_type_investment">Investment</string>
+    <string name="account_type_debt">Debt</string>
+    <!-- All accounts of the type together. -->
+    <string name="account_type_investment_many">Investments</string>
+    <string name="account_type_debt_many">Debts</string>
     <string name="account_type_other">Other</string>
 
     <string name="account_detail_title">Account</string>

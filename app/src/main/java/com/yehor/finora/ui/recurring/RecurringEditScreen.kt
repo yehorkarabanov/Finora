@@ -288,6 +288,8 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
         FinoraSheet(onDismiss = { pickAccount = false }) {
             AccountPickerContent(
                 accounts = state.accounts,
+                // No new person here: a schedule can only use an account that exists.
+                data = state.pickerData,
                 selectedAccountId = form.accountId,
                 onSelect = {
                     callbacks.onAccountChange(it)

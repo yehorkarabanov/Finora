@@ -15,6 +15,8 @@ import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagUsage
 import com.yehor.finora.domain.tag.TagWithUsage
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -65,6 +67,8 @@ class TagSuggestionsWiringTest {
         every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(usd, true))
     }
 
+    private val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
+
     private fun TransactionEditViewModel.names() = state.value.allTags.map { it.name }
 
     private fun TransferEditViewModel.names() = state.value.allTags.map { it.name }
@@ -76,7 +80,7 @@ class TagSuggestionsWiringTest {
         }
         return TransactionEditViewModel(
             EditorArgs(EditorMode.EXPENSE, null, null, null),
-            transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings,
+            transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, picker,
         ).also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }
 
@@ -97,7 +101,7 @@ class TagSuggestionsWiringTest {
     @Test fun transferFormRanksBySourceAccount() = runTest {
         val transfers = mockk<TransferRepository> { coEvery { recentCategoryIds(any()) } returns emptyList() }
         val transferVm = TransferEditViewModel(
-            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, tags, settings,
+            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, tags, settings, picker,
         )
         transferVm.state.onEach { }.launchIn(backgroundScope + Dispatchers.Unconfined)
 

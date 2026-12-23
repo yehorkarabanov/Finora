@@ -166,6 +166,7 @@ internal fun ScaffoldedEditor(
 internal class ExpenseIncomeActions(
     val onAmountChange: (String) -> Unit = {},
     val onAccountChange: (Long) -> Unit = {},
+    val onNewDebt: (name: String, currency: Currency) -> Unit = { _, _ -> },
     val onCategoryChange: (Long?) -> Unit = {},
     val onDateChange: (LocalDate) -> Unit = {},
     val onTimeChange: (LocalTime) -> Unit = {},
@@ -178,6 +179,7 @@ internal class ExpenseIncomeActions(
 internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
     onAmountChange = ::onAmountChange,
     onAccountChange = ::onAccountChange,
+    onNewDebt = ::onNewDebt,
     onCategoryChange = ::onCategoryChange,
     onDateChange = ::onDateChange,
     onTimeChange = ::onTimeChange,

@@ -13,10 +13,14 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.AmountParseResult
@@ -69,7 +73,13 @@ data class TransactionEditUiState(
     val description: String = "",
     val selectedTagIds: Set<Long> = emptySet(),
     val pendingTagNames: List<String> = emptyList(),
+    /** Stored accounts and [newDebts]. */
     val accounts: List<PickableAccount> = emptyList(),
+    /** The person typed as the account; created together with the transaction. */
+    val newDebts: List<NewDebt> = emptyList(),
+    /** People created by "save and add another": the id they had in the form to the stored one. */
+    val storedDebts: Map<Long, Long> = emptyMap(),
+    val pickerData: AccountPickerData = AccountPickerData(),
     val categories: List<Category> = emptyList(),
     val recentCategoryIds: List<Long> = emptyList(),
     val allTags: List<Tag> = emptyList(),
@@ -132,6 +142,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
     settingsRepository: SettingsRepository,
+    pickerSource: AccountPickerSource,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransactionEditViewModel>
 
@@ -162,14 +173,15 @@ class TransactionEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         combine(tagRepository.observeAllWithUsage(), tagRepository.observeUsage(), ::Pair),
-        settingsRepository.displayCurrency,
-    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), display ->
+        combine(settingsRepository.displayCurrency, pickerSource.observe(), ::Pair),
+    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), (display, pickerData) ->
         val originalId = current.originalAccountId
         val pickable = accountsWithBalance.map { it.account }
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
             .map { PickableAccount(it, isArchivedOriginal = it.status == AccountStatus.ARCHIVED && it.id == originalId) }
         val withAccounts = current.copy(
-            accounts = pickable,
+            accounts = pickable + current.newDebts.map { PickableAccount(it.toAccount(), isArchivedOriginal = false) },
+            pickerData = pickerData,
             categories = categories,
             allTags = TagSuggestions.rank(
                 tagsWithUsage.map { it.tag }, usage, current.selectedAccountId, current.selectedCategoryId, current.selectedTagIds,
@@ -265,7 +277,9 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     private suspend fun loadRecentCategories(kind: TransactionKind) {
-        _state.value = _state.value.copy(recentCategoryIds = transactionRepository.recentCategoryIds(kind))
+        // Queried first: a copy started before the query would undo what is typed meanwhile.
+        val recent = transactionRepository.recentCategoryIds(kind)
+        _state.value = _state.value.copy(recentCategoryIds = recent)
     }
 
     fun onKindChange(newKind: TransactionKind) {
@@ -279,7 +293,17 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     fun onAccountChange(accountId: Long) {
-        _state.value = _state.value.copy(selectedAccountId = accountId, isOverflow = false)
+        _state.value = _state.value.copy(
+            selectedAccountId = accountId,
+            newDebts = _state.value.newDebts.keepOnly(accountId),
+            isOverflow = false,
+        )
+    }
+
+    /** Selects a person who does not exist yet; they are created by the save. */
+    fun onNewDebt(name: String, currency: Currency) {
+        val person = newPerson(name, currency, state.value.accounts.map { it.account })
+        _state.value = _state.value.copy(selectedAccountId = person.id, newDebts = listOf(person), isOverflow = false)
     }
 
     fun onCategoryChange(categoryId: Long?) {
@@ -295,8 +319,16 @@ class TransactionEditViewModel @AssistedInject constructor(
     }
 
     /** Carries over what was typed on the Transfer tab; see [prefilled]. */
-    fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String, rebase: Boolean) {
-        _state.value = _state.value.prefilled(amountText, accountId, date, time, description, rebase)
+    fun prefill(
+        amountText: String,
+        accountId: Long?,
+        date: LocalDate?,
+        time: LocalTime?,
+        description: String,
+        rebase: Boolean,
+        newDebts: List<NewDebt> = emptyList(),
+    ) {
+        _state.value = _state.value.prefilled(amountText, accountId, date, time, description, rebase, newDebts)
     }
 
     fun onDescriptionChange(description: String) {
@@ -338,7 +370,11 @@ class TransactionEditViewModel @AssistedInject constructor(
         submit(confirmCurrencyChange = true, moveOpeningBalanceBack = true)
     }
 
+    /** From a save until it is refused or the form is ready for the next entry: a second tap must not write again. */
+    private var saving = false
+
     private fun submit(confirmCurrencyChange: Boolean = false, moveOpeningBalanceBack: Boolean = false) {
+        if (saving) return
         val current = state.value
         if (!current.canSave) return
         val account = current.selectedAccount ?: return
@@ -355,19 +391,27 @@ class TransactionEditViewModel @AssistedInject constructor(
             newTagNames = current.pendingTagNames,
         )
 
+        // From the source, not from [state]: save() has only just set it, and [state] may not have followed yet.
+        val createAnother = _state.value.createAnother
+        saving = true
         viewModelScope.launch {
             try {
-                if (current.isEdit) {
-                    transactionRepository.update(
-                        id = current.operationId,
-                        draft = draft,
-                        moveOpeningBalanceBack = moveOpeningBalanceBack,
-                        confirmCurrencyChange = confirmCurrencyChange,
-                    )
-                } else {
-                    transactionRepository.create(draft, moveOpeningBalanceBack)
+                val storedDebts = accountRepository.withNewDebts(current.newDebts) { resolve ->
+                    val resolved = draft.copy(accountId = resolve(draft.accountId))
+                    if (current.isEdit) {
+                        transactionRepository.update(
+                            id = current.operationId,
+                            draft = resolved,
+                            moveOpeningBalanceBack = moveOpeningBalanceBack,
+                            confirmCurrencyChange = confirmCurrencyChange,
+                        )
+                    } else {
+                        transactionRepository.create(resolved, moveOpeningBalanceBack)
+                    }
+                    current.newDebts.associate { it.id to resolve(it.id) }
                 }
-                if (current.createAnother) {
+                if (createAnother) {
+                    continueWith(storedDebts)
                     resetForNextEntry()
                 } else {
                     _state.value = _state.value.copy(saved = true, reassignmentInfo = null, showOpeningOrderDialog = false)
@@ -389,14 +433,31 @@ class TransactionEditViewModel @AssistedInject constructor(
                 _state.value = _state.value.copy(isOverflow = true, reassignmentInfo = null, showOpeningOrderDialog = false)
             } catch (_: FutureDateException) {
                 // The form validator rejects future dates; this only happens when the clock passes the chosen minute.
+            } finally {
+                // A saved form is closing and takes no more saves.
+                saving = _state.value.saved
             }
         }
     }
 
+    /** The people just created are accounts like any other from here on: the next entry must not create them again. */
+    private suspend fun continueWith(storedDebts: Map<Long, Long>) {
+        if (storedDebts.isEmpty()) return
+        // Until the list has them, the form would have no account to show.
+        accountRepository.observeAll().first { list -> list.map { it.account.id }.containsAll(storedDebts.values) }
+        val current = _state.value
+        _state.value = current.copy(
+            selectedAccountId = current.selectedAccountId?.let { storedDebts[it] ?: it },
+            newDebts = emptyList(),
+            storedDebts = current.storedDebts + storedDebts,
+        )
+    }
+
     /** Keeps kind, account and date (batch entry usually shares them) and clears the rest. */
-    private suspend fun resetForNextEntry() {
+    private fun resetForNextEntry() {
         _state.value = _state.value.nextEntry(LocalTime.now())
-        loadRecentCategories(_state.value.kind)
+        // Not a part of the save: the next entry can be typed and saved meanwhile.
+        viewModelScope.launch { loadRecentCategories(_state.value.kind) }
     }
 
     fun onDismissReassignment() {

@@ -22,7 +22,7 @@ object IconKeys {
             "investments",
             listOf("investments", "brokerage", "crypto", "gold", "real_estate", "pension", "dividends"),
         ),
-        IconGroup("other", listOf("business", "gift_card", "loan", "favorite", "other")),
+        IconGroup("other", listOf("person", "business", "gift_card", "loan", "favorite", "other")),
     )
 
     /** Groups offered for categories. Includes every icon used by the default categories. */

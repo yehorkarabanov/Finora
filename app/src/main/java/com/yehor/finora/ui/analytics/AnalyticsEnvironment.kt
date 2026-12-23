@@ -7,6 +7,7 @@ import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
@@ -30,6 +31,8 @@ data class AnalyticsEnv(
     val zone: ZoneId,
     val firstDayOfWeek: DayOfWeek,
     val accounts: List<AccountWithBalance>,
+    /** How [accounts] are drawn; every one of them counts, hidden or not. */
+    val layout: AccountLayout,
     val categories: List<Category>,
     val tags: List<Tag>,
     val table: RateTable,
@@ -56,6 +59,7 @@ class AnalyticsEnvironment @Inject constructor(
 ) {
     private class Inputs(
         val accounts: List<AccountWithBalance>,
+        val layout: AccountLayout,
         val categories: List<Category>,
         val tags: List<Tag>,
         val table: RateTable,
@@ -65,13 +69,13 @@ class AnalyticsEnvironment @Inject constructor(
     fun observe(period: Flow<PeriodState>): Flow<AnalyticsEnv> {
         val time = combine(clock.days(), period) { today, state -> today to state }
         val data = combine(
-            accountRepository.observeAll(),
+            combine(accountRepository.observeAll(), accountRepository.observeLayout(), ::Pair),
             categoryRepository.observeAll(),
             tagRepository.observeAll(),
             rateRepository.observeTable(),
             settings.displayCurrency,
-        ) { accounts, categories, tags, table, display ->
-            Inputs(accounts, categories, tags, table, display.currency)
+        ) { (accounts, layout), categories, tags, table, display ->
+            Inputs(accounts, layout, categories, tags, table, display.currency)
         }
         return combine(time, data) { (today, state), inputs ->
             val zone = clock.zone()
@@ -83,6 +87,7 @@ class AnalyticsEnvironment @Inject constructor(
                 zone = zone,
                 firstDayOfWeek = firstDay,
                 accounts = inputs.accounts,
+                layout = inputs.layout,
                 categories = inputs.categories,
                 tags = inputs.tags,
                 table = inputs.table,

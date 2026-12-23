@@ -121,6 +121,7 @@ object IconCatalog {
         "real_estate" to IconEntry(MaterialSymbols.HomeWork, R.string.icon_real_estate),
         "pension" to IconEntry(MaterialSymbols.Elderly, R.string.icon_pension),
         "gift_card" to IconEntry(MaterialSymbols.Redeem, R.string.icon_gift_card),
+        "person" to IconEntry(MaterialSymbols.Person, R.string.icon_person),
     )
 
     fun get(key: String?): ImageVector = icons.getValue(IconKeys.resolve(key)).symbol.vector

@@ -4,7 +4,18 @@
 //
 // Defaults: scripts/seed-db/out/Finora-backup-large.db, 3 years of history. The file matches Room schema
 // version 3 (tables from app/schemas/.../3.json, user_version, room_master_table identity hash), so
-// it can be restored through Settings > Data > Import. Deterministic: same output every run.
+// it can be restored through More > Data > Import. Deterministic: same output every run.
+//
+// Debts (#112), printed with their balances at the end; each one is there to try something:
+//   Denys      open, used most: first in the pickers; type "Денис" to find him
+//   Anna       open, part of it written off; Vadym: I owe him, and his is the latest expense, so a new
+//              expense must still start with another account; Client: owes for an income
+//   Olga       in EUR, so the sums of the Debts title are converted ("≈"); type "Ольга"
+//   Igor       created by hand, nothing recorded: stays in the list at 0
+//   Max, Саша, Юлия, Boyko   settled; type "Sasha" to find Саша. Max has a schedule that fires in 3 days
+//              and brings him back. Boyko is in BGN, which has no rate: any new transaction on his
+//              account hides the sums of the title
+//   Old roommate   archived; "Petro debt" is an old-style account of the type Other: switch it to Debt
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -222,6 +233,47 @@ for (const [name, kind, an, amt, ck, unit, n, status] of sched) {
   });
 }
 
+// ---- debts --------------------------------------------------------------------------------
+// After everything else, so the data above does not depend on them.
+const PERSON_COLORS = [C.ORANGE, C.PINK, C.INDIGO, C.TEAL, C.GREEN, C.PURPLE, C.BLUE, C.AMBER, C.RED, C.BROWN, C.GREY, C.TEAL];
+const debts = {}; // name -> { id, ccy, expected balance in major units }
+function addDebt(name, ccy, expected, { type = 'DEBT', icon = 'person', status = 'ACTIVE', created = 90 } = {}) {
+  const color = PERSON_COLORS[Object.keys(debts).length % PERSON_COLORS.length];
+  const id = Number(run('INSERT INTO account (name,currency_code,type,icon,color,description,status,created_at) VALUES (?,?,?,?,?,NULL,?,?)', name, ccy, type, icon, color, status, NOW - created * dayMs));
+  debts[name] = { id, ccy, expected };
+}
+const daysAgo = (n, h = 18) => Math.min(stamp(lastDay - n * dayMs, h, 0), NOW - 120000);
+const card = byName['Main card'];
+// Loans and repayments are transfers; a debt in another currency gets its own amount.
+const lend = (to, ago, amt, desc = null, got = amt) => addOp('TRANSFER', daysAgo(ago), 'TRANSFER:Other', desc, [[card, -amt], [debts[to], got]], 0);
+const repay = (from, ago, amt, desc = 'Paid back', got = amt) => addOp('TRANSFER', daysAgo(ago), 'TRANSFER:Other', desc, [[debts[from], -amt], [card, got]], 0);
+const paidBy = (who, at, amt, category, desc) => addOp('EXPENSE', at, `EXPENSE:${category}`, desc, [[debts[who], -amt]], 0);
+
+addDebt('Denys', 'USD', 35);
+lend('Denys', 25, 60, 'Concert tickets'); lend('Denys', 12, 25, 'Taxi home'); repay('Denys', 8, 40); paidBy('Denys', daysAgo(4), 10, 'Restaurants & Cafes', 'Denys paid for lunch');
+addDebt('Anna', 'USD', 120);
+lend('Anna', 60, 140, 'Loan until payday'); paidBy('Anna', daysAgo(6), 20, 'Other', "Anna won't pay this back");
+addDebt('Vadym', 'USD', -40);
+addDebt('Client', 'USD', 500);
+addOp('INCOME', daysAgo(10), 'INCOME:Freelance', 'Invoice, not paid yet', [[debts.Client, 500]], 0);
+addDebt('Olga', 'EUR', 25);
+lend('Olga', 15, 27.17, 'Lunch in Berlin', 25);
+addDebt('Igor', 'USD', 0, { created: 2 });
+for (const [name, ccy, rate] of [['Max', 'USD', 1], ['Саша', 'USD', 1], ['Юлия', 'PLN', 4], ['Boyko', 'BGN', 1.8]]) {
+  addDebt(name, ccy, 0);
+  lend(name, 40, 50, 'Loan', 50 * rate); repay(name, 20, 50 * rate, 'Paid back', 50);
+}
+addDebt('Old roommate', 'USD', 15, { status: 'ARCHIVED', created: 700 });
+lend('Old roommate', 600, 15, 'Internet bill');
+addDebt('Petro debt', 'USD', 50, { type: 'OTHER', icon: 'loan' });
+lend('Petro debt', 30, 50, 'Old way of tracking a debt');
+// A schedule keeps running on a settled debt. Epoch day of the local date, whatever the time zone.
+const localToday = new Date(NOW);
+const inThreeDays = toDay(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate())) + 3;
+run("INSERT INTO recurring_schedule (name,kind,account_id,amount_minor,category_id,unit,interval_count,start_date,end_date,next_date,status,created_at,updated_at) VALUES ('Family phone plan (Max pays)','EXPENSE',?,1000,?,'MONTH',1,?,NULL,?,'ACTIVE',?,?)", debts.Max.id, cat['EXPENSE:Mobile'], inThreeDays, inThreeDays, NOW, NOW);
+// The latest expense of all: a new one must not start with Vadym.
+paidBy('Vadym', NOW - 30000, 40, 'Restaurants & Cafes', 'Vadym paid for dinner');
+
 // ---- exchange rates + settings ------------------------------------------------------------
 const iso = new Date(NOW).toISOString().slice(0, 10);
 const rates = { EUR: '0.92', GBP: '0.79', PLN: '4.00', JPY: '151.5' };
@@ -245,9 +297,14 @@ const bad = db.prepare(`
   UNION ALL SELECT 'income not positive' FROM operation o JOIN ledger_entry e ON e.operation_id=o.id GROUP BY o.id HAVING o.type='INCOME' AND MIN(e.amount_minor)<=0
   UNION ALL SELECT 'expense not negative' FROM operation o JOIN ledger_entry e ON e.operation_id=o.id GROUP BY o.id HAVING o.type='EXPENSE' AND MAX(e.amount_minor)>=0
 `).all();
+const balanceOf = (id) => Number(db.prepare('SELECT COALESCE(SUM(amount_minor),0) s FROM ledger_entry WHERE account_id=?').get(id).s);
+for (const [name, d] of Object.entries(debts)) if (balanceOf(d.id) !== minor(d.ccy, d.expected)) bad.push({ w: `balance of ${name}: ${balanceOf(d.id)}` });
+const latest = db.prepare("SELECT e.account_id a FROM operation o JOIN ledger_entry e ON e.operation_id=o.id WHERE o.type IN ('INCOME','EXPENSE') ORDER BY o.occurred_at DESC, o.id DESC LIMIT 1").get().a;
+if (Number(latest) !== debts.Vadym.id) bad.push({ w: "Vadym's expense is not the latest" });
 if (fk.length || qc.quick_check !== 'ok' || bad.length) { console.error({ fk, qc, bad: bad.slice(0, 5) }); process.exit(1); }
 db.exec('VACUUM');
 const n = (t) => Number(db.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c);
 console.log(`Wrote ${outPath}`);
 console.log(`  accounts ${n('account')}, categories ${n('category')}, tags ${n('tag')}, operations ${n('operation')}, ledger entries ${n('ledger_entry')}, schedules ${n('recurring_schedule')}, occurrences ${n('recurring_occurrence')}`);
+console.log(`  debts: ${Object.entries(debts).map(([name, d]) => `${name} ${d.expected} ${d.ccy}`).join(', ')}`);
 db.close();

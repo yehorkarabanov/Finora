@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -62,7 +63,8 @@ internal fun rowLook(enabled: Boolean, locked: Boolean): RowLook = when {
 
 /**
  * A [ListRow] with a selection [control] (checkbox, radio, tri-state or a check mark), at the end or
- * at the start ([controlAtStart], before the optional [icon]). The whole row is clickable. When
+ * at the start ([controlAtStart], before the optional [icon]); [value] sits before the end control (an
+ * amount, a button). The whole row is clickable. When
  * [enabled] is false or the row is [locked], a tap does not call [onClick]; it reveals
  * [disabledReason] under the row, and the reason then stays.
  */
@@ -79,6 +81,8 @@ fun SelectableRow(
     enabled: Boolean = true,
     locked: Boolean = false,
     disabledReason: String? = null,
+    value: (@Composable () -> Unit)? = null,
+    titleColor: Color = Color.Unspecified,
 ) {
     val look = rowLook(enabled, locked)
     var reasonShown by rememberSaveable { mutableStateOf(false) }
@@ -113,7 +117,16 @@ fun SelectableRow(
             },
             title = title,
             subtitle = subtitle,
-            trailing = { if (!controlAtStart) controlSlot() },
+            trailing = {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+                ) {
+                    value?.invoke()
+                    if (!controlAtStart) controlSlot()
+                }
+            },
+            titleColor = titleColor,
             modifier = Modifier
                 .alpha(look.titleAlpha)
                 .pressScale(interaction, PressScale.ROW)

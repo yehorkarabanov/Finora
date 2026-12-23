@@ -9,6 +9,7 @@ import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -52,7 +53,10 @@ class StatisticsViewModelPeriodTest {
             every { zone() } returns zone
             every { firstDayOfWeek() } returns DayOfWeek.MONDAY
         }
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns flowOf(emptyList())
+            every { observeLayout() } returns flowOf(AccountLayout())
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }

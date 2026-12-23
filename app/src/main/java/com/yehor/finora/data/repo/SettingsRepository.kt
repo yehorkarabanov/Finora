@@ -3,6 +3,8 @@ package com.yehor.finora.data.repo
 import com.yehor.finora.data.db.AccountDao
 import com.yehor.finora.data.db.AppSettingDao
 import com.yehor.finora.data.db.AppSettingEntity
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.settings.AccountCurrencyInfo
@@ -45,11 +47,19 @@ class SettingsRepository @Inject constructor(
     ) { explicit, list ->
         DisplayCurrencyResolver.resolve(
             explicitCode = explicit,
-            accounts = list.map { AccountCurrencyInfo(it.id, it.currencyCode, it.status) },
+            accounts = list.map { AccountCurrencyInfo(it.id, it.currencyCode, it.status, isDebt = it.type == AccountType.DEBT.name) },
             localeCurrencyCode = regionCurrencyCode(),
         )
     }.distinctUntilChanged()
         .shareIn(appScope, SharingStarted.WhileSubscribed(SHARED_FLOW_STOP_MS), replay = 1)
+
+    /** The account types that count in the total on the Accounts tab. */
+    val totalTypes: Flow<Set<AccountType>> =
+        settings.observe(KEY_TOTAL_TYPES).map { TotalTypes.fromStorage(it) }.distinctUntilChanged()
+
+    suspend fun setTotalTypes(types: Set<AccountType>) {
+        put(KEY_TOTAL_TYPES, TotalTypes.store(types))
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         put(KEY_THEME_MODE, mode.storageValue)
@@ -71,5 +81,6 @@ class SettingsRepository @Inject constructor(
     companion object {
         const val KEY_THEME_MODE = "theme_mode"
         const val KEY_DISPLAY_CURRENCY = "display_currency"
+        const val KEY_TOTAL_TYPES = "total_account_types"
     }
 }

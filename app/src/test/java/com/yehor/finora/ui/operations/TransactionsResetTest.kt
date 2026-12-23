@@ -7,8 +7,16 @@ import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountWithBalance
+import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.rate.RateTable
@@ -39,8 +47,14 @@ class TransactionsResetTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun newViewModel(): TransactionsViewModel {
-        val accounts = mockk<AccountRepository> { every { observeAll() } returns flowOf(emptyList()) }
+    private fun newViewModel(
+        accountList: List<AccountWithBalance> = emptyList(),
+        layout: AccountLayout = AccountLayout(),
+    ): TransactionsViewModel {
+        val accounts = mockk<AccountRepository> {
+            every { observeAll() } returns flowOf(accountList)
+            every { observeLayout() } returns flowOf(layout)
+        }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAllWithUsage() } returns flowOf(emptyList()) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) }
@@ -60,6 +74,20 @@ class TransactionsResetTest {
         vm.state.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(LocalDate.of(2022, 2, 1), vm.state.value.firstDate)
+    }
+
+    @Test
+    fun aSettledDebtIsStillListedForTheFilter() = runTest {
+        val usd = CurrencyRegistry.get("USD")
+        fun account(id: Long, type: AccountType) = AccountWithBalance(
+            Account(id, "a$id", usd, type, null, null, null, AccountStatus.ACTIVE, 0), Balance.Value(Money(0, usd)), hasEntries = true,
+        )
+        val layout = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+        val vm = newViewModel(listOf(account(1, AccountType.BANK), account(2, AccountType.DEBT)), layout)
+        vm.state.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(layout, vm.state.value.accountLayout)
+        assertEquals(listOf(1L, 2L), vm.state.value.accounts.map { it.id })
     }
 
     @Test

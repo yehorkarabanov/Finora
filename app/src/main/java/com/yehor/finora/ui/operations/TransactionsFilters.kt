@@ -251,6 +251,7 @@ internal fun FilterBar(
     if (showAccounts) {
         AccountsSheet(
             accounts = state.accounts,
+            layout = state.accountLayout,
             excluded = AccountSelection.fromFilterIds(filter.accountIds, accountUniverse),
             onChange = { onFilterChange(filter.copy(accountIds = AccountSelection.toFilterIds(it, accountUniverse))) },
             onDismiss = { showAccounts = false },

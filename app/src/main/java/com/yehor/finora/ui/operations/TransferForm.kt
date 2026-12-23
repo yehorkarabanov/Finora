@@ -32,6 +32,7 @@ internal class TransferFormActions(
     val onRelinkReceived: () -> Unit = {},
     val onSourceChange: (Long) -> Unit = {},
     val onDestChange: (Long) -> Unit = {},
+    val onNewDebt: (side: AccountSide, name: String, currency: Currency) -> Unit = { _, _, _ -> },
     val onSwap: () -> Unit = {},
     val onCategoryChange: (Long?) -> Unit = {},
     val onDateChange: (LocalDate) -> Unit = {},
@@ -48,6 +49,7 @@ internal fun TransferEditViewModel.formActions() = TransferFormActions(
     onRelinkReceived = ::onRelinkReceived,
     onSourceChange = ::onSourceChange,
     onDestChange = ::onDestChange,
+    onNewDebt = ::onNewDebt,
     onSwap = ::onSwap,
     onCategoryChange = ::onCategoryChange,
     onDateChange = ::onDateChange,
@@ -78,6 +80,10 @@ private fun fallbackCurrency(state: TransferEditUiState): Currency =
 internal fun TransferEditUiState.sentCurrency(): Currency = sourceAccount?.currency ?: fallbackCurrency(this)
 
 internal fun TransferEditUiState.receivedCurrency(): Currency = destAccount?.currency ?: fallbackCurrency(this)
+
+/** The currency a new person on [side] starts with: the other side's, or what this side shows while there is no other. */
+internal fun TransferEditUiState.newDebtCurrency(side: AccountSide): Currency =
+    if (side == AccountSide.SOURCE) destAccount?.currency ?: sentCurrency() else sourceAccount?.currency ?: receivedCurrency()
 
 /** The amount text the keypad edits for [target]. */
 internal fun TransferEditUiState.textFor(target: TransferTarget): String =

@@ -107,7 +107,7 @@ private fun StatisticsBody(
                 is StatsContent.Flows -> flowItems(content.tab, trend, state, vm, actions)
                 is StatsContent.Tags -> tagDetailItems(content.tab, state, vm, actions)
                 is StatsContent.TagRanking -> tagRankingItems(content, state, vm)
-                is StatsContent.Accounts -> accountItems(content.rows, actions)
+                is StatsContent.Accounts -> accountItems(content.rows, env.layout, actions.onOpenAccountAnalytics)
                 null -> Unit
             }
         }
@@ -120,6 +120,7 @@ private fun StatisticsBody(
     if (optionsSheet && env != null && controls.tab != StatsTab.ACCOUNTS) {
         StatsOptionsSheet(
             accounts = env.allAccounts,
+            accountLayout = env.layout,
             excludedAccountIds = controls.excludedAccountIds,
             onAccountsChange = vm::setExcludedAccounts,
             compare = controls.compare,
@@ -154,6 +155,7 @@ private fun StatisticsBody(
         TransactionFilterSheet(
             filter = controls.tagFilter.copy(from = env.period.from, toExclusive = env.period.toExclusive),
             accounts = env.allAccounts,
+            accountLayout = env.layout,
             categories = env.categories,
             tags = env.tags,
             earliest = state.firstDate,

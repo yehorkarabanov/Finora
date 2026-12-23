@@ -10,6 +10,8 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
@@ -45,6 +47,8 @@ class StatisticsExcludedAccountsTest {
     private val usd = CurrencyRegistry.get("USD")
     private val filters = mutableListOf<TransactionFilter>()
 
+    private val layout = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
+
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
@@ -65,6 +69,7 @@ class StatisticsExcludedAccountsTest {
             every { observeAll() } returns flowOf(
                 listOf(account(1, AccountStatus.ACTIVE), account(2, AccountStatus.ACTIVE), account(3, AccountStatus.ARCHIVED)),
             )
+            every { observeLayout() } returns flowOf(layout)
         }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> { every { observeAll() } returns flowOf(emptyList()) }
@@ -102,6 +107,16 @@ class StatisticsExcludedAccountsTest {
         val vm = started(newViewModel())
         vm.setExcludedAccounts(setOf(1))
         assertEquals(setOf(2L, 3L), filters.last().accountIds)
+    }
+
+    /** Hiding a settled debt from the list must not take it out of the numbers. */
+    @Test fun aSettledDebtStaysInTheFilterAndTheLayoutArrives() = runTest {
+        val vm = started(newViewModel())
+        val env = vm.state.value.env!!
+        assertEquals(layout, env.layout)
+        assertEquals(listOf(1L, 2L, 3L), env.allAccounts.map { it.id })
+        vm.setExcludedAccounts(setOf(1))
+        assertEquals("account 2 is the settled one", setOf(2L, 3L), filters.last().accountIds)
     }
 
     @Test fun excludedSurvivesSavedState() = runTest {

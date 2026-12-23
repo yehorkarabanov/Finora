@@ -12,10 +12,14 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
@@ -69,7 +73,11 @@ data class TransferEditUiState(
     val description: String = "",
     val selectedTagIds: Set<Long> = emptySet(),
     val pendingTagNames: List<String> = emptyList(),
+    /** Stored accounts and [newDebts]. */
     val allAccounts: List<Account> = emptyList(),
+    /** People typed as From or To; created together with the transfer. */
+    val newDebts: List<NewDebt> = emptyList(),
+    val pickerData: AccountPickerData = AccountPickerData(),
     /** Current balance per account id; absent when the balance overflows. */
     val balances: Map<Long, Money> = emptyMap(),
     val sourceChoices: List<PickableAccount> = emptyList(),
@@ -122,6 +130,7 @@ class TransferEditViewModel @AssistedInject constructor(
     categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
     settingsRepository: SettingsRepository,
+    pickerSource: AccountPickerSource,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransferEditViewModel>
 
@@ -142,9 +151,9 @@ class TransferEditViewModel @AssistedInject constructor(
         accountRepository.observeAll(),
         categoryRepository.observeAll(),
         combine(tagRepository.observeAllWithUsage(), tagRepository.observeUsage(), ::Pair),
-        settingsRepository.displayCurrency,
-    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), display ->
-        val accounts = accountsWithBalance.map { it.account }
+        combine(settingsRepository.displayCurrency, pickerSource.observe(), ::Pair),
+    ) { current, accountsWithBalance, categories, (tagsWithUsage, usage), (display, pickerData) ->
+        val accounts = accountsWithBalance.map { it.account } + current.newDebts.map { it.toAccount() }
         fun choices(originalId: Long?) = accounts
             .filter { it.status == AccountStatus.ACTIVE || it.id == originalId }
             .map { PickableAccount(it, isArchivedOriginal = it.status == AccountStatus.ARCHIVED && it.id == originalId) }
@@ -162,6 +171,7 @@ class TransferEditViewModel @AssistedInject constructor(
             allTags = TagSuggestions.rank(
                 tagsWithUsage.map { it.tag }, usage, current.sourceAccountId, current.selectedCategoryId, current.selectedTagIds,
             ),
+            pickerData = pickerData,
             displayCurrency = display.currency,
             effectiveRate = TransferFormLogic.effectiveRate(current.sentText, current.receivedText, sourceCurrency, destCurrency),
             errors = TransferDraftValidator.validate(
@@ -249,19 +259,21 @@ class TransferEditViewModel @AssistedInject constructor(
         }
     }
 
-    private fun currencyOf(accountId: Long?): Currency? =
-        accountId?.let { id -> state.value.allAccounts.find { it.id == id }?.currency }
+    /** Looks among this form's new people first: [state] follows [_state] with a delay and may not have them yet. */
+    private fun TransferEditUiState.currencyOf(accountId: Long?): Currency? =
+        newDebts.find { it.id == accountId }?.currency ?: state.value.allAccounts.find { it.id == accountId }?.currency
 
     /** Applies [update], then re-syncs the received text with the (possibly new) sent text and accounts. */
     private fun update(update: (TransferEditUiState) -> TransferEditUiState) {
-        val next = update(_state.value)
+        val updated = update(_state.value)
+        val next = updated.copy(newDebts = updated.newDebts.keepOnly(updated.sourceAccountId, updated.destAccountId))
         _state.value = next.copy(
             receivedText = TransferFormLogic.syncReceived(
                 sentText = next.sentText,
                 receivedText = next.receivedText,
                 linked = next.receivedLinked,
-                sourceCurrency = currencyOf(next.sourceAccountId),
-                destCurrency = currencyOf(next.destAccountId),
+                sourceCurrency = next.currencyOf(next.sourceAccountId),
+                destCurrency = next.currencyOf(next.destAccountId),
             ),
         )
     }
@@ -278,12 +290,30 @@ class TransferEditViewModel @AssistedInject constructor(
 
     fun onDestChange(accountId: Long) = update { it.copy(destAccountId = accountId, isOverflow = false) }
 
+    /** Puts a person who does not exist yet on [side]; they are created by the save. */
+    internal fun onNewDebt(side: AccountSide, name: String, currency: Currency) = update {
+        val person = newPerson(name, currency, state.value.allAccounts + it.newDebts.map(NewDebt::toAccount))
+        val added = it.copy(newDebts = it.newDebts + person, isOverflow = false)
+        if (side == AccountSide.SOURCE) added.copy(sourceAccountId = person.id) else added.copy(destAccountId = person.id)
+    }
+
+    /** People saved on the Expense tab meanwhile ([stored]: temporary id to stored id) are no longer new here either. */
+    fun onDebtsStored(stored: Map<Long, Long>) {
+        if (_state.value.newDebts.none { it.id in stored }) return
+        update {
+            it.copy(
+                sourceAccountId = it.sourceAccountId?.let { id -> stored[id] ?: id },
+                destAccountId = it.destAccountId?.let { id -> stored[id] ?: id },
+            )
+        }
+    }
+
     fun onSwap() {
         val current = _state.value
         val swapped = TransferFormLogic.swap(
             TransferSides(current.sourceAccountId, current.destAccountId, current.sentText, current.receivedText),
-            currencyOf(current.sourceAccountId),
-            currencyOf(current.destAccountId),
+            current.currencyOf(current.sourceAccountId),
+            current.currencyOf(current.destAccountId),
             current.receivedLinked,
         )
         update {
@@ -298,8 +328,16 @@ class TransferEditViewModel @AssistedInject constructor(
     }
 
     /** Carries over what was typed on the Expense/Income tab; see [prefilled]. */
-    fun prefill(amountText: String, accountId: Long?, date: LocalDate?, time: LocalTime?, description: String, rebase: Boolean) {
-        update { it.prefilled(amountText, accountId, date, time, description) }
+    fun prefill(
+        amountText: String,
+        accountId: Long?,
+        date: LocalDate?,
+        time: LocalTime?,
+        description: String,
+        rebase: Boolean,
+        newDebts: List<NewDebt> = emptyList(),
+    ) {
+        update { it.prefilled(amountText, accountId, date, time, description, newDebts) }
         // Rebase after the received amount was re-synced, so the sync itself is not a change.
         if (rebase) _state.value = _state.value.withBaseline()
     }
@@ -340,7 +378,11 @@ class TransferEditViewModel @AssistedInject constructor(
         _state.value = _state.value.copy(pendingTagNames = _state.value.pendingTagNames - name)
     }
 
+    /** From a save until it is refused: a second tap must not write again. */
+    private var saving = false
+
     fun save(confirmCurrencyChange: Boolean = false, moveOpeningBalanceBack: Boolean = false) {
+        if (saving) return
         val current = state.value
         if (!current.canSave) return
         val source = current.sourceAccount ?: return
@@ -360,17 +402,24 @@ class TransferEditViewModel @AssistedInject constructor(
             newTagNames = current.pendingTagNames,
         )
 
+        saving = true
         viewModelScope.launch {
             try {
-                if (current.isEdit) {
-                    transferRepository.update(
-                        id = current.operationId,
-                        draft = draft,
-                        moveOpeningBalanceBack = moveOpeningBalanceBack,
-                        confirmCurrencyChange = confirmCurrencyChange,
+                accountRepository.withNewDebts(current.newDebts) { resolve ->
+                    val resolved = draft.copy(
+                        sourceAccountId = resolve(draft.sourceAccountId),
+                        destAccountId = resolve(draft.destAccountId),
                     )
-                } else {
-                    transferRepository.create(draft, moveOpeningBalanceBack)
+                    if (current.isEdit) {
+                        transferRepository.update(
+                            id = current.operationId,
+                            draft = resolved,
+                            moveOpeningBalanceBack = moveOpeningBalanceBack,
+                            confirmCurrencyChange = confirmCurrencyChange,
+                        )
+                    } else {
+                        transferRepository.create(resolved, moveOpeningBalanceBack)
+                    }
                 }
                 _state.value = _state.value.copy(saved = true, currencyChangeLines = null, showOpeningOrderDialog = false)
             } catch (_: CurrencyChangeNotConfirmedException) {
@@ -383,6 +432,9 @@ class TransferEditViewModel @AssistedInject constructor(
                 _state.value = _state.value.copy(isOverflow = true, currencyChangeLines = null, showOpeningOrderDialog = false)
             } catch (_: FutureDateException) {
                 // The form validator rejects future dates; this only happens when the clock passes the chosen minute.
+            } finally {
+                // A saved form is closing and takes no more saves.
+                saving = _state.value.saved
             }
         }
     }

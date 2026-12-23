@@ -10,6 +10,7 @@ import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterCodec
@@ -42,6 +43,8 @@ data class CsvExportUiState(
     val exportResult: CsvExportResult? = null,
     val errorMessage: String? = null,
     val accounts: List<Account> = emptyList(),
+    /** How the account filter draws [accounts]. */
+    val accountLayout: AccountLayout = AccountLayout(),
     val categories: List<Category> = emptyList(),
     val tags: List<Tag> = emptyList(),
     val tagUsage: Map<Long, Int> = emptyMap(),
@@ -104,6 +107,9 @@ class CsvExportViewModel @AssistedInject constructor(
                 }
                 pruned?.let { recalculateSummary(it) }
             }
+        }
+        viewModelScope.launch {
+            accountRepository.observeLayout().collect { layout -> _state.update { it.copy(accountLayout = layout) } }
         }
         viewModelScope.launch {
             transactionRepository.observeFirstDate().collect { d -> _state.update { it.copy(firstDate = d) } }

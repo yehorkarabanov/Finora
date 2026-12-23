@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -25,7 +26,7 @@ import com.yehor.finora.designsystem.theme.hairline
 /**
  * The one search input: single-line pill on `surfaceContainer` with a hairline border and a leading search
  * glyph. A clear button shows while [query] is not empty. The keyboard's search action calls [onSearch], or
- * drops focus when it is null. Focus requesters and similar behaviour go through [modifier].
+ * drops focus when it is null. [capitalization] is for a field whose text may become a name. Focus requesters and similar behaviour go through [modifier].
  */
 @Composable
 fun SearchField(
@@ -34,6 +35,7 @@ fun SearchField(
     placeholder: String,
     modifier: Modifier = Modifier,
     onSearch: (() -> Unit)? = null,
+    capitalization: KeyboardCapitalization = KeyboardCapitalization.Unspecified,
 ) {
     val scheme = MaterialTheme.colorScheme
     val focusManager = LocalFocusManager.current
@@ -51,7 +53,7 @@ fun SearchField(
         },
         lineLimits = TextFieldLineLimits.SingleLine,
         shape = PillShape,
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = ImeAction.Search),
         onKeyboardAction = imeAction(onSearch ?: { focusManager.clearFocus() }),
         colors = TextFieldDefaults.colors(
             focusedContainerColor = scheme.surfaceContainer,

@@ -9,6 +9,7 @@ import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.EntryDraft
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
@@ -21,7 +22,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -166,26 +166,6 @@ class AccountRepositoryTest {
         assertMinor(700L, id)
     }
 
-    // ---- pickable ----
-
-    @Test
-    fun pickableFollowsArchivedOriginalRules() = runBlocking {
-        val active = create(name = "active")
-        val archivedA = create(name = "a")
-        val archivedB = create(name = "b")
-        repo.setArchived(archivedA, true)
-        repo.setArchived(archivedB, true)
-
-        assertEquals(listOf(active), repo.observePickable(null).first().map { it.account.id })
-
-        val withOriginal = repo.observePickable(archivedA).first()
-        assertEquals(listOf(active, archivedA), withOriginal.map { it.account.id })
-        assertTrue(withOriginal.single { it.account.id == archivedA }.isArchivedOriginal)
-        assertFalse(withOriginal.single { it.account.id == active }.isArchivedOriginal)
-
-        assertEquals(listOf(active), repo.observePickable(active).first().map { it.account.id })
-    }
-
     // ---- order ----
 
     private suspend fun order() = repo.getAccounts().map { it.id }
@@ -195,10 +175,9 @@ class AccountRepositoryTest {
         val a = create(name = "a")
         val b = create(name = "b")
         val c = create(name = "c")
-        repo.saveOrder(listOf(c, a, b)).join()
+        repo.saveOrder(listOf(c, a, b), AccountGroup.entries).join()
         val expected = listOf(c, a, b)
         assertEquals(expected, order())
-        assertEquals(expected, repo.observePickable(null).first().map { it.account.id })
         withTimeoutOrNull(5_000) {
             repo.observeAll().first { list -> list.map { it.account.id } == expected }
         }
@@ -209,7 +188,7 @@ class AccountRepositoryTest {
     fun newAccountGoesLast() = runBlocking {
         val a = create(name = "a")
         val b = create(name = "b")
-        repo.saveOrder(listOf(b, a)).join()
+        repo.saveOrder(listOf(b, a), AccountGroup.entries).join()
         val c = create(name = "c")
         assertEquals(listOf(b, a, c), order())
         assertEquals(2, db.accountDao().getById(c)!!.position)
@@ -230,7 +209,7 @@ class AccountRepositoryTest {
         val b = create(name = "b")
         val c = create(name = "c")
         repo.setArchived(b, true)
-        repo.saveOrder(listOf(c, b, 999L, a)).join()
+        repo.saveOrder(listOf(c, b, 999L, a), AccountGroup.entries).join()
         assertEquals(1, db.accountDao().getById(b)!!.position)
         assertEquals(0, db.accountDao().getById(c)!!.position)
         assertEquals(3, db.accountDao().getById(a)!!.position)
@@ -243,7 +222,7 @@ class AccountRepositoryTest {
         val b = create(name = "b")
         val c = create(name = "c")
         repo.setArchived(b, true)
-        repo.saveOrder(listOf(c, a)).join()
+        repo.saveOrder(listOf(c, a), AccountGroup.entries).join()
         repo.setArchived(b, false)
         assertEquals(1, db.accountDao().getById(b)!!.position)
         assertEquals(0, db.accountDao().getById(c)!!.position)

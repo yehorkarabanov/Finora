@@ -222,8 +222,15 @@
     <string name="icon_real_estate">Недвижимость</string>
     <string name="icon_pension">Пенсия</string>
     <string name="icon_gift_card">Подарочная карта</string>
+    <string name="icon_person">Человек</string>
     <string name="picker_no_parent">Без родителя (верхний уровень)</string>
     <string name="picker_no_results">Ничего не найдено</string>
+    <!-- %1$s — введённое имя. -->
+    <string name="account_picker_add">Добавить «%1$s»</string>
+    <string name="account_picker_new_debt">Новый долг</string>
+    <string name="account_picker_search">Поиск или новое имя</string>
+    <!-- Значок человека, который появится при сохранении операции. -->
+    <string name="account_new_badge">новый</string>
     <string name="picker_archived_badge">В архиве</string>
     <string name="picker_uncategorized">Без категории</string>
 
@@ -236,7 +243,24 @@
         <item quantity="many">%1$d счетов</item>
         <item quantity="other">%1$d счёта</item>
     </plurals>
+    <!-- Итог: сколько счетов в него входит из всех. Форму выбирает второе число. -->
+    <plurals name="accounts_count_of">
+        <item quantity="one">%1$d из %2$d счёта</item>
+        <item quantity="few">%1$d из %2$d счетов</item>
+        <item quantity="many">%1$d из %2$d счетов</item>
+        <item quantity="other">%1$d из %2$d счетов</item>
+    </plurals>
+    <!-- %1$s — типы счетов с суммами: «Инвестиции 12000 · Долги +115». -->
+    <string name="total_not_included">Не входит: %1$s</string>
+    <string name="total_temporary">Показано временно</string>
+    <string name="total_sheet_title">Что входит в итог</string>
+    <string name="total_all_types">Все типы</string>
+    <string name="total_by_default">По умолчанию</string>
+    <string name="total_show_now">Показать сейчас</string>
     <string name="accounts_archived_row">Архив</string>
+    <string name="accounts_settled">Погашенные</string>
+    <string name="account_group_accounts">Счета</string>
+    <string name="account_group_debts">Долги</string>
     <plurals name="accounts_hidden_from_totals">
         <item quantity="one">%1$d счёт · не входит в итог</item>
         <item quantity="few">%1$d счёта · не входят в итог</item>
@@ -268,6 +292,10 @@
     <string name="account_type_cash">Наличные</string>
     <string name="account_type_savings">Накопления</string>
     <string name="account_type_investment">Инвестиции</string>
+    <string name="account_type_debt">Долг</string>
+    <!-- Все счета этого типа вместе. -->
+    <string name="account_type_investment_many">Инвестиции</string>
+    <string name="account_type_debt_many">Долги</string>
     <string name="account_type_other">Другое</string>
 
     <string name="account_detail_title">Счёт</string>

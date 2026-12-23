@@ -68,6 +68,13 @@ class RepeatPrefillTest {
         assertEquals("Coffee", s.description)
     }
 
+    @Test fun aDebtIsCopiedLikeAnyAccount() {
+        val debt = account(3).copy(type = AccountType.DEBT)
+        assertEquals(3L, TransactionEditUiState().prefilledFrom(transaction(OperationType.EXPENSE, -100, debt)).selectedAccountId)
+        val s = TransferEditUiState().prefilledFrom(transfer(debt, account(4), Money(100, usd), Money(100, usd)))
+        assertEquals(3L to 4L, s.sourceAccountId to s.destAccountId)
+    }
+
     @Test fun incomeKeepsIncomeKind() {
         val s = TransactionEditUiState().prefilledFrom(transaction(OperationType.INCOME, 1250, account(3)))
         assertEquals(TransactionKind.INCOME, s.kind)

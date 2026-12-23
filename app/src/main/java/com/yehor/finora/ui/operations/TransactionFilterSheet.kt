@@ -39,6 +39,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
@@ -108,6 +109,7 @@ private fun FilterSection.titleRes(): Int = when (this) {
 fun TransactionFilterSheet(
     filter: TransactionFilter,
     accounts: List<Account>,
+    accountLayout: AccountLayout,
     categories: List<Category>,
     tags: List<Tag>,
     earliest: LocalDate?,
@@ -166,6 +168,7 @@ fun TransactionFilterSheet(
                 GroupedCard(Modifier.fillMaxWidth()) {
                     AccountChecklist(
                         accounts = accounts,
+                        layout = accountLayout,
                         excluded = AccountSelection.fromFilterIds(current.accountIds, accountUniverse),
                         onChange = { current = current.copy(accountIds = AccountSelection.toFilterIds(it, accountUniverse)) },
                     )

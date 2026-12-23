@@ -18,6 +18,8 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransferItem
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -89,12 +91,13 @@ class EditorTabSwitchTest {
             )
         }
         val recurring = mockk<RecurringRepository>()
+        val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
         val expenseArgs = EditorArgs(EditorMode.EXPENSE, null, null, null)
         val transferArgs = EditorArgs(EditorMode.TRANSFER, null, duplicateOfTransfer, null)
-        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings)
+        val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker)
         val transferVm = TransferEditViewModel(
             if (duplicateOfTransfer != null) transferArgs else expenseArgs,
-            transfers, accounts, categories, tags, settings,
+            transfers, accounts, categories, tags, settings, picker,
         )
         vm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)
         transferVm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)

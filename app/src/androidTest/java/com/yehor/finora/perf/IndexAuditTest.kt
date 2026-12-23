@@ -267,7 +267,7 @@ class IndexAuditTest {
         add(
             "AccountDao.observeWithBalance",
             SimpleSQLiteQuery(
-                """SELECT a.*, COALESCE(SUM(e.amount_minor), 0) AS balance_minor
+                """SELECT a.*, COALESCE(SUM(e.amount_minor), 0) AS balance_minor, COUNT(e.id) > 0 AS has_entries
                    FROM account a
                    LEFT JOIN ledger_entry e ON e.account_id = a.id
                    GROUP BY a.id
@@ -282,6 +282,21 @@ class IndexAuditTest {
                    FROM account a LEFT JOIN ledger_entry le ON le.account_id = a.id
                    GROUP BY a.currency_code
                    ORDER BY last_used DESC""",
+            ),
+        )
+        // Mirrors AccountDao.observeDebtUsage verbatim (keep in sync).
+        add(
+            "debt usage",
+            SimpleSQLiteQuery(
+                """SELECT e.account_id,
+                          COUNT(DISTINCT CASE WHEN o.occurred_at >= 0 THEN o.id END) AS recent_count,
+                          COUNT(DISTINCT o.id) AS total_count,
+                          MAX(o.occurred_at) AS last_used
+                   FROM account a
+                   JOIN ledger_entry e ON e.account_id = a.id
+                   JOIN operation o ON o.id = e.operation_id
+                   WHERE a.type = 'DEBT' AND o.type != 'OPENING_BALANCE'
+                   GROUP BY e.account_id""",
             ),
         )
         add(

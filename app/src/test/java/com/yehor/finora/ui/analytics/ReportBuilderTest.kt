@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.analytics.CurrencyScope
 import com.yehor.finora.domain.analytics.Measure
@@ -49,6 +50,7 @@ class ReportBuilderTest {
             zone = ZoneOffset.UTC,
             firstDayOfWeek = DayOfWeek.MONDAY,
             accounts = emptyList<AccountWithBalance>(),
+            layout = AccountLayout(),
             categories = categories,
             tags = emptyList(),
             table = table,
