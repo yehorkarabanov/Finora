@@ -117,7 +117,7 @@ Requires **JDK 21** and the **Android SDK** with platform 37.
 git clone https://github.com/yehorkarabanov/Finora.git && cd Finora
 ./gradlew :app:assembleDebug        # build debug APK
 ./gradlew :app:installDebug         # install on device / emulator
-node scripts/seed-db/generate-seed-db.mjs   # optional: demo DB, restore via More > Data > Import
+node scripts/seed-db/generate-seed-db.mjs   # optional: demo DB with debts, restore via More > Data > Import
 ```
 
 On Windows use `gradlew.bat`. Local release builds without keystore env vars are debug-signed and
