@@ -91,7 +91,8 @@ object ValuationCardLogic {
         val overflowCurrencies = mutableSetOf<Currency>()
         accounts.forEach { item ->
             when (val balance = item.balance) {
-                is Balance.Value -> amounts += balance.money
+                // A debt at 0 (settled, mostly) adds nothing, so a missing rate for it must not make the sum partial.
+                is Balance.Value -> if (item.account.type != AccountType.DEBT || balance.money.amountMinor != 0L) amounts += balance.money
                 Balance.Overflow -> overflowCurrencies += item.account.currency
             }
         }

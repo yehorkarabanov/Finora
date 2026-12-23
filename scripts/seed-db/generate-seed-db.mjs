@@ -267,8 +267,10 @@ addDebt('Old roommate', 'USD', 15, { status: 'ARCHIVED', created: 700 });
 lend('Old roommate', 600, 15, 'Internet bill');
 addDebt('Petro debt', 'USD', 50, { type: 'OTHER', icon: 'loan' });
 lend('Petro debt', 30, 50, 'Old way of tracking a debt');
-// A schedule keeps running on a settled debt.
-run("INSERT INTO recurring_schedule (name,kind,account_id,amount_minor,category_id,unit,interval_count,start_date,end_date,next_date,status,created_at,updated_at) VALUES ('Family phone plan (Max pays)','EXPENSE',?,1000,?,'MONTH',1,?,NULL,?,'ACTIVE',?,?)", debts.Max.id, cat['EXPENSE:Mobile'], today + 3, today + 3, NOW, NOW);
+// A schedule keeps running on a settled debt. Epoch day of the local date, whatever the time zone.
+const localToday = new Date(NOW);
+const inThreeDays = toDay(Date.UTC(localToday.getFullYear(), localToday.getMonth(), localToday.getDate())) + 3;
+run("INSERT INTO recurring_schedule (name,kind,account_id,amount_minor,category_id,unit,interval_count,start_date,end_date,next_date,status,created_at,updated_at) VALUES ('Family phone plan (Max pays)','EXPENSE',?,1000,?,'MONTH',1,?,NULL,?,'ACTIVE',?,?)", debts.Max.id, cat['EXPENSE:Mobile'], inThreeDays, inThreeDays, NOW, NOW);
 // The latest expense of all: a new one must not start with Vadym.
 paidBy('Vadym', NOW - 30000, 40, 'Restaurants & Cafes', 'Vadym paid for dinner');
 

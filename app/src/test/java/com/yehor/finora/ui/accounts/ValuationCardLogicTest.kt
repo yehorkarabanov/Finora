@@ -152,6 +152,15 @@ class ValuationCardLogicTest {
     }
 
     @Test
+    fun aDebtAtZeroNeedsNoRate() {
+        val settled = of(6, AccountType.DEBT, 0, "THB")
+        val debts = listOf(example[0], of(5, AccountType.DEBT, 10_000), settled)
+        val card = build(debts, pln, table(), now, TotalTypes.DEFAULT)!!
+        assertEquals("the sum is whole", 10_000L, card.type(AccountType.DEBT).whole!!.amountMinor)
+        assertTrue("also when debts count", build(debts, pln, table(), now)!!.excluded.isEmpty())
+    }
+
+    @Test
     fun aMissingRateOfALeftOutTypeIsItsOwn() {
         val card = build(
             listOf(example[0], of(5, AccountType.DEBT, 10_000), of(6, AccountType.DEBT, 500, "THB")), pln, table(), now, TotalTypes.DEFAULT,
