@@ -106,6 +106,7 @@ fun AccountType.labelRes(): Int = when (this) {
     AccountType.CASH -> R.string.account_type_cash
     AccountType.SAVINGS -> R.string.account_type_savings
     AccountType.INVESTMENT -> R.string.account_type_investment
+    AccountType.DEBT -> R.string.account_type_debt
     AccountType.OTHER -> R.string.account_type_other
 }
 

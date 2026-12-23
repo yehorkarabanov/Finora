@@ -223,6 +223,7 @@
     <string name="icon_real_estate">Real estate</string>
     <string name="icon_pension">Pension</string>
     <string name="icon_gift_card">Gift card</string>
+    <string name="icon_person">Person</string>
     <string name="picker_no_parent">No parent (top level)</string>
     <string name="picker_no_results">Nothing found</string>
     <string name="picker_archived_badge">Archived</string>
@@ -265,6 +266,7 @@
     <string name="account_type_cash">Cash</string>
     <string name="account_type_savings">Savings</string>
     <string name="account_type_investment">Investment</string>
+    <string name="account_type_debt">Debt</string>
     <string name="account_type_other">Other</string>
 
     <string name="account_detail_title">Account</string>

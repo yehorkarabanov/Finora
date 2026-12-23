@@ -222,6 +222,7 @@
     <string name="icon_real_estate">Недвижимость</string>
     <string name="icon_pension">Пенсия</string>
     <string name="icon_gift_card">Подарочная карта</string>
+    <string name="icon_person">Человек</string>
     <string name="picker_no_parent">Без родителя (верхний уровень)</string>
     <string name="picker_no_results">Ничего не найдено</string>
     <string name="picker_archived_badge">В архиве</string>
@@ -268,6 +269,7 @@
     <string name="account_type_cash">Наличные</string>
     <string name="account_type_savings">Накопления</string>
     <string name="account_type_investment">Инвестиции</string>
+    <string name="account_type_debt">Долг</string>
     <string name="account_type_other">Другое</string>
 
     <string name="account_detail_title">Счёт</string>

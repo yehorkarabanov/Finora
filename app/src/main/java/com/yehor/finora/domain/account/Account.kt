@@ -21,7 +21,12 @@ sealed interface Balance {
     data object Overflow : Balance
 }
 
-data class AccountWithBalance(val account: Account, val balance: Balance)
+/** [hasEntries]: the account has at least one ledger entry, its opening balance included. */
+data class AccountWithBalance(val account: Account, val balance: Balance, val hasEntries: Boolean = false) {
+    /** A debt back at exactly 0. One without entries is not settled, so a debt created by hand doesn't vanish at once. */
+    val settled: Boolean
+        get() = account.type == AccountType.DEBT && hasEntries && (balance as? Balance.Value)?.money?.amountMinor == 0L
+}
 
 data class OpeningBalance(val operationId: Long, val money: Money, val occurredAt: Long)
 
