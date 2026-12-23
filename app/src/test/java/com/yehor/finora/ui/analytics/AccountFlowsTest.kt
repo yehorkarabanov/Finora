@@ -71,6 +71,23 @@ class AccountFlowsTest {
     }
 
     @Test
+    fun paidForOthersStandsBetweenExpensesAndTransfers() {
+        val card = figures(start = 3000_00, income = 0, expense = 100_00, tin = 50_00, tout = 0, end = 2805_00)
+            .copy(paidForOthers = m(145_00), paidForOthersCount = 2)
+        assertEquals(
+            listOf(AccountFlow.START to 3000_00L, AccountFlow.TRANSFERS_IN to 50_00L, AccountFlow.EXPENSES to -100_00L, AccountFlow.PAID_FOR_OTHERS to -145_00L),
+            accountFlowRows(card).map { it.flow to it.money.amountMinor },
+        )
+        assertEquals(2, accountFlowRows(card).last().count)
+        val debt = figures(start = 0, income = 0, expense = 0, tin = 0, tout = 50_00, end = 35_00)
+            .copy(paidForAccount = m(85_00), paidForAccountCount = 2)
+        assertEquals(
+            listOf(AccountFlow.START to 0L, AccountFlow.PAID_FOR_ACCOUNT to 85_00L, AccountFlow.TRANSFERS_OUT to -50_00L),
+            accountFlowRows(debt).map { it.flow to it.money.amountMinor },
+        )
+    }
+
+    @Test
     fun typesPerRow() {
         val byFlow = accountFlowRows(figures(initial = 1)).associate { it.flow to it.types }
         assertEquals(setOf(OperationType.INCOME), byFlow[AccountFlow.INCOME])

@@ -1136,4 +1136,60 @@
     <string name="editor_discard_title">Leave without saving?</string>
     <string name="editor_discard_confirm">Don\'t save</string>
     <string name="editor_discard_keep">Keep editing</string>
+
+    <!-- Split expense -->
+    <string name="split_my_share">My share</string>
+    <string name="split_line">My share %1$s · %2$s</string>
+    <string name="split_of_total">of %1$s · %2$s</string>
+    <string name="paid_for_others">Paid for others</string>
+    <string name="paid_for_account">Paid for %1$s</string>
+    <string name="paid_for_debts">Paid for chosen debts</string>
+    <string name="split_sheet_title">Split %1$s</string>
+    <string name="split_me">Me</string>
+    <string name="split_rule_equal">equally</string>
+    <string name="split_rule_exact">exact amount</string>
+    <string name="split_equal">Equal</string>
+    <string name="split_share_of">%1$s\'s share</string>
+    <string name="split_recorded_as_debt">Recorded as debt</string>
+    <string name="split_will_record_at_rate">%1$s will be recorded, rate %2$s from %3$s</string>
+    <string name="split_will_record">%1$s will be recorded</string>
+    <string name="split_at_rate">At the rate: %1$s</string>
+    <string name="split_enter_recorded">Enter the amount in %1$s</string>
+    <string name="split_too_much">Shares exceed the total by %1$s</string>
+    <string name="split_not_recalculated_short">not recalculated</string>
+    <string name="split_change_share">Change the share</string>
+    <string name="split_row">Split</string>
+    <string name="split_row_done">Split</string>
+    <string name="split_with_whom">With whom</string>
+    <string name="split_my_share_value">my share %1$s</string>
+    <string name="split_needs_amount">Enter the amount first</string>
+    <string name="split_from_debt">An expense from a debt can\'t be split</string>
+    <string name="split_remove">Remove shares</string>
+    <string name="split_not_recalculated">%1$s: %2$s not recalculated</string>
+    <string name="split_enter_recorded_for">%1$s: enter the amount in %2$s</string>
+    <string name="transaction_form_delete_split_body">The expense and its shares will be deleted. Balances will change:</string>
+    <string name="account_delete_named_title">Delete the account %1$s?</string>
+    <string name="account_delete_share_to_me">%1$s\'s share, %2$s, becomes yours, so your spending grows by as much.</string>
+    <string name="account_delete_archive_hint">To keep the history, archive the account instead.</string>
+    <string name="balance_change">%1$s: %2$s</string>
+    <plurals name="expenses_count">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <plurals name="account_delete_expenses_stay">
+        <item quantity="one">%1$d expense stays.</item>
+        <item quantity="other">%1$d expenses stay.</item>
+    </plurals>
+    <plurals name="account_delete_transfers">
+        <item quantity="one">%1$d transfer is deleted.</item>
+        <item quantity="other">%1$d transfers are deleted.</item>
+    </plurals>
+    <plurals name="account_delete_others">
+        <item quantity="one">%1$d transaction of the account itself is deleted.</item>
+        <item quantity="other">%1$d transactions of the account itself are deleted.</item>
+    </plurals>
+    <plurals name="account_delete_shared">
+        <item quantity="one">%1$d of the expenses is shared, so debts change too:</item>
+        <item quantity="other">%1$d of the expenses are shared, so debts change too:</item>
+    </plurals>
 </resources>

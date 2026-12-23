@@ -168,12 +168,6 @@ interface AccountDao {
         ids.forEachIndexed { i, id -> setActivePosition(id, i) }
     }
 
-    @Query("""
-        SELECT COUNT(*) FROM ledger_entry e
-        INNER JOIN operation o ON e.operation_id = o.id
-        WHERE e.account_id = :id AND o.type != 'OPENING_BALANCE'
-    """)
-    suspend fun nonOpeningEntryCount(id: Long): Int
 }
 
 @Dao

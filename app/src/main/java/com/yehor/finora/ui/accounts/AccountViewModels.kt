@@ -8,6 +8,7 @@ import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.AccountDeletion
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountLayout
@@ -223,10 +224,11 @@ sealed interface AccountDetailUiState {
     data object Missing : AccountDetailUiState
     data class Loaded(
         val detail: AccountDetail,
-        val transactionCount: Int,
         val scheduleCount: Int = 0,
         val recentTransactions: List<TransactionItem> = emptyList(),
         val trend: AccountTrend = AccountTrend(emptyList(), null),
+        /** What a delete would do. */
+        val deletion: AccountDeletion = AccountDeletion(),
     ) : AccountDetailUiState
 }
 
@@ -261,10 +263,10 @@ class AccountDetailViewModel @AssistedInject constructor(
         } else {
             AccountDetailUiState.Loaded(
                 detail,
-                repository.nonOpeningEntryCount(accountId),
                 repository.scheduleCount(accountId),
                 recent,
                 trend,
+                repository.deletionOf(accountId),
             )
         }
     }

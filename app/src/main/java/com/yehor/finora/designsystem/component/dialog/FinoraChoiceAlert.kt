@@ -19,12 +19,12 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * Dialog with three choices, stacked at full width because their labels are too long for the button row
- * of [FinoraAlert]. [text] scrolls, the actions stay visible. Back and an outside tap call [onDismiss].
+ * of [FinoraAlert]. [text] and/or [body] scroll, the actions stay visible. [destructive] draws the first action in `error`. Back and an outside tap call [onDismiss].
  */
 @Composable
 fun FinoraChoiceAlert(
     title: String,
-    text: String,
+    text: String?,
     onDismiss: () -> Unit,
     primaryLabel: String,
     onPrimary: () -> Unit,
@@ -34,10 +34,13 @@ fun FinoraChoiceAlert(
     onTertiary: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    destructive: Boolean = false,
+    body: (@Composable () -> Unit)? = null,
 ) {
     FinoraDialogFrame(onDismiss = onDismiss, modifier = modifier) {
         FinoraChoiceAlertContent(
             title, text, primaryLabel, onPrimary, secondaryLabel, onSecondary, tertiaryLabel, onTertiary, icon = icon,
+            destructive = destructive, body = body,
         )
     }
 }
@@ -46,7 +49,7 @@ fun FinoraChoiceAlert(
 @Composable
 internal fun FinoraChoiceAlertContent(
     title: String,
-    text: String,
+    text: String?,
     primaryLabel: String,
     onPrimary: () -> Unit,
     secondaryLabel: String,
@@ -55,20 +58,25 @@ internal fun FinoraChoiceAlertContent(
     onTertiary: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
+    destructive: Boolean = false,
+    body: (@Composable () -> Unit)? = null,
 ) {
     Column(modifier) {
         DialogHeader(title, icon)
         Spacer(Modifier.height(FinoraSpacing.md))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
-            Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            if (text != null) {
+                Text(
+                    text,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            body?.invoke()
         }
         Spacer(Modifier.height(FinoraSpacing.xxl))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            PrimaryButton(primaryLabel, onPrimary)
+            PrimaryButton(primaryLabel, onPrimary, destructive = destructive)
             SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
             TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
         }

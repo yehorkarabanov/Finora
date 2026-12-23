@@ -268,9 +268,6 @@ class AccountRepository @Inject constructor(
         operationRepo.setOpeningBalance(id, openingMinor, openingDate, now)
     }
 
-    /** Number of ledger entries other than the account's own opening balance (rule A5). */
-    suspend fun nonOpeningEntryCount(id: Long): Int = db.accountDao().nonOpeningEntryCount(id)
-
     suspend fun scheduleCount(id: Long): Int = db.recurringDao().scheduleCountForAccount(id)
 
     /**

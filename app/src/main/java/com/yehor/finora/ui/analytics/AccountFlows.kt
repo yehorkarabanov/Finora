@@ -9,26 +9,30 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-enum class AccountFlow { START, INITIAL, INCOME, TRANSFERS_IN, EXPENSES, TRANSFERS_OUT }
+enum class AccountFlow { START, INITIAL, INCOME, PAID_FOR_ACCOUNT, TRANSFERS_IN, EXPENSES, PAID_FOR_OTHERS, TRANSFERS_OUT }
 
-/** START is the unsigned start balance; the rest are signed (expenses and transfers out negative). */
+/** START is the unsigned start balance; the rest are signed (expenses, paid for others and transfers out negative). */
 data class AccountFlowRow(
     val flow: AccountFlow,
     val money: Money,
     val types: Set<OperationType>,
+    /** Shared expenses behind a "paid for" row, else 0. */
+    val count: Int = 0,
 )
 
 /** Rows in enum order; START always, every other flow only when its amount is non-zero. */
 fun accountFlowRows(figures: AccountFigures): List<AccountFlowRow> = buildList {
-    fun row(flow: AccountFlow, money: Money, vararg types: OperationType) {
-        if (flow == AccountFlow.START || money.amountMinor != 0L) add(AccountFlowRow(flow, money, types.toSet()))
+    fun row(flow: AccountFlow, money: Money, vararg types: OperationType, count: Int = 0) {
+        if (flow == AccountFlow.START || money.amountMinor != 0L) add(AccountFlowRow(flow, money, types.toSet(), count))
     }
 
     row(AccountFlow.START, figures.balanceAtStart)
     row(AccountFlow.INITIAL, figures.initialBalanceInPeriod)
     row(AccountFlow.INCOME, figures.income, OperationType.INCOME)
+    row(AccountFlow.PAID_FOR_ACCOUNT, figures.paidForAccount, OperationType.EXPENSE, count = figures.paidForAccountCount)
     row(AccountFlow.TRANSFERS_IN, figures.transfersIn, OperationType.TRANSFER)
     row(AccountFlow.EXPENSES, -figures.expense, OperationType.EXPENSE)
+    row(AccountFlow.PAID_FOR_OTHERS, -figures.paidForOthers, OperationType.EXPENSE, count = figures.paidForOthersCount)
     row(AccountFlow.TRANSFERS_OUT, -figures.transfersOut, OperationType.TRANSFER)
 }
 

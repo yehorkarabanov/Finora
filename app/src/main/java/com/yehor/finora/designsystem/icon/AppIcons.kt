@@ -39,6 +39,7 @@ object AppIcons {
     val Archive: ImageVector get() = MaterialSymbols.Archive.vector
     val Category: ImageVector get() = MaterialSymbols.Category.vector
     val Tag: ImageVector get() = MaterialSymbols.Sell.vector
+    val People: ImageVector get() = MaterialSymbols.Group.vector
     val Merchant: ImageVector get() = MaterialSymbols.Storefront.vector
     val Receipt: ImageVector get() = MaterialSymbols.ReceiptLong.vector
 

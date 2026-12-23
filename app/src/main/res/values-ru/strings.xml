@@ -1163,4 +1163,70 @@
     <string name="editor_discard_title">Выйти без сохранения?</string>
     <string name="editor_discard_confirm">Не сохранять</string>
     <string name="editor_discard_keep">Продолжить</string>
+
+    <!-- Split expense -->
+    <string name="split_my_share">Моя доля</string>
+    <string name="split_line">Моя доля %1$s · %2$s</string>
+    <string name="split_of_total">из %1$s · %2$s</string>
+    <string name="paid_for_others">Оплачено за других</string>
+    <string name="paid_for_account">Оплачено за %1$s</string>
+    <string name="paid_for_debts">Оплачено за выбранных</string>
+    <string name="split_sheet_title">Разделить %1$s</string>
+    <string name="split_me">Я</string>
+    <string name="split_rule_equal">поровну</string>
+    <string name="split_rule_exact">точная сумма</string>
+    <string name="split_equal">Поровну</string>
+    <string name="split_share_of">Доля %1$s</string>
+    <string name="split_recorded_as_debt">Запишется в долг</string>
+    <string name="split_will_record_at_rate">запишется %1$s, курс %2$s от %3$s</string>
+    <string name="split_will_record">запишется %1$s</string>
+    <string name="split_at_rate">По курсу: %1$s</string>
+    <string name="split_enter_recorded">Введите сумму в %1$s</string>
+    <string name="split_too_much">Доли больше суммы на %1$s</string>
+    <string name="split_not_recalculated_short">не пересчитана</string>
+    <string name="split_change_share">Изменить долю</string>
+    <string name="split_row">Разделить</string>
+    <string name="split_row_done">Разделено</string>
+    <string name="split_with_whom">С кем</string>
+    <string name="split_my_share_value">моя доля %1$s</string>
+    <string name="split_needs_amount">Сначала введите сумму</string>
+    <string name="split_from_debt">Расход с долга нельзя разделить</string>
+    <string name="split_remove">Убрать доли</string>
+    <string name="split_not_recalculated">%1$s: %2$s не пересчитаны</string>
+    <string name="split_enter_recorded_for">%1$s: введите сумму в %2$s</string>
+    <string name="transaction_form_delete_split_body">Расход и доли будут удалены. Балансы изменятся:</string>
+    <string name="account_delete_named_title">Удалить счёт %1$s?</string>
+    <string name="account_delete_share_to_me">Доля %1$s, %2$s, станет вашей, и ваши траты вырастут на столько же.</string>
+    <string name="account_delete_archive_hint">Чтобы сохранить историю, уберите счёт в архив.</string>
+    <string name="balance_change">%1$s: %2$s</string>
+    <plurals name="expenses_count">
+        <item quantity="one">%1$d расход</item>
+        <item quantity="few">%1$d расхода</item>
+        <item quantity="many">%1$d расходов</item>
+        <item quantity="other">%1$d расхода</item>
+    </plurals>
+    <plurals name="account_delete_expenses_stay">
+        <item quantity="one">%1$d расход останется.</item>
+        <item quantity="few">%1$d расхода останутся.</item>
+        <item quantity="many">%1$d расходов останутся.</item>
+        <item quantity="other">%1$d расхода останется.</item>
+    </plurals>
+    <plurals name="account_delete_transfers">
+        <item quantity="one">%1$d перевод удалится.</item>
+        <item quantity="few">%1$d перевода удалятся.</item>
+        <item quantity="many">%1$d переводов удалятся.</item>
+        <item quantity="other">%1$d перевода удалится.</item>
+    </plurals>
+    <plurals name="account_delete_others">
+        <item quantity="one">%1$d операция самого счёта удалится.</item>
+        <item quantity="few">%1$d операции самого счёта удалятся.</item>
+        <item quantity="many">%1$d операций самого счёта удалятся.</item>
+        <item quantity="other">%1$d операции самого счёта удалится.</item>
+    </plurals>
+    <plurals name="account_delete_shared">
+        <item quantity="one">%1$d из расходов разделён, поэтому изменятся и долги:</item>
+        <item quantity="few">%1$d из расходов разделены, поэтому изменятся и долги:</item>
+        <item quantity="many">%1$d из расходов разделены, поэтому изменятся и долги:</item>
+        <item quantity="other">%1$d из расходов разделены, поэтому изменятся и долги:</item>
+    </plurals>
 </resources>
