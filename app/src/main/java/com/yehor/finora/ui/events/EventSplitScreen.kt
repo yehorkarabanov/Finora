@@ -296,7 +296,7 @@ private fun PlannedRows(state: EventSplitUiState, planned: PlannedPurchase, tree
         if (split == null) {
             ShelfRow(
                 icon = { ShelfIcon(AppIcons.People) },
-                label = stringResource(R.string.split_row_done),
+                label = stringResource(R.string.event_split_shares),
                 onClick = { actions.onPickPeople(purchase.id) },
                 trailing = {
                     ShelfValue(payer?.let { stringResource(R.string.event_only_person, it.name) } ?: stringResource(R.string.event_only_mine))
@@ -309,6 +309,7 @@ private fun PlannedRows(state: EventSplitUiState, planned: PlannedPurchase, tree
                 people,
                 onOpen = { actions.onPickPeople(purchase.id) },
                 onRemove = {},
+                label = stringResource(R.string.event_split_shares),
             )
         }
         if (planned.needsCategory) {

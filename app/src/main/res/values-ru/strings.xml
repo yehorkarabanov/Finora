@@ -1264,7 +1264,6 @@
     <string name="event_debt_now_none">Сейчас долга нет</string>
     <string name="event_owed_title">Кто кому должен</string>
     <string name="event_owed_others">Между другими, не попадает в ваши счета</string>
-    <string name="event_share">Поделиться</string>
     <string name="event_share_result">Поделиться итогом</string>
     <string name="event_spent_together">Потрачено вместе</string>
     <string name="event_no_purchases_yet">Покупок пока нет</string>
@@ -1304,6 +1303,7 @@
     <string name="event_split_ai">Разделить с ИИ</string>
     <string name="event_split_ai_subtitle">Расскажите любому ИИ-чату, кто что брал</string>
     <string name="event_split_recorded">Будет записано</string>
+    <string name="event_split_shares">Доли</string>
     <string name="event_split_result">Итог</string>
     <string name="event_split_later">Не сейчас</string>
     <string name="event_split_choose">Выберите, что разделить</string>

@@ -1227,7 +1227,6 @@
     <string name="event_debt_now_none">Settled now</string>
     <string name="event_owed_title">Who owes whom</string>
     <string name="event_owed_others">Between others, not in your accounts</string>
-    <string name="event_share">Share</string>
     <string name="event_share_result">Share the result</string>
     <string name="event_spent_together">Spent together</string>
     <string name="event_no_purchases_yet">No purchases yet</string>
@@ -1267,6 +1266,7 @@
     <string name="event_split_ai">Split with AI</string>
     <string name="event_split_ai_subtitle">Tell any AI chat who had what</string>
     <string name="event_split_recorded">Will be recorded</string>
+    <string name="event_split_shares">Shares</string>
     <string name="event_split_result">Result</string>
     <string name="event_split_later">Not now</string>
     <string name="event_split_choose">Choose what to split</string>

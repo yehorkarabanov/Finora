@@ -251,12 +251,14 @@ private fun OwedSection(event: Event, owed: List<Owed>, state: EventDetailUiStat
     val text = owedText(event, owed)
     val share = stringResource(R.string.event_share_result)
     Column {
-        SectionHeader(
-            stringResource(R.string.event_owed_title),
-            actionLabel = stringResource(R.string.event_share),
-            onAction = { AiApps.shareText(context, text, share) },
-        )
+        SectionHeader(stringResource(R.string.event_owed_title))
         OwedLists(owed, debtNow = { person -> person.account?.id?.let(state.balances::get) }, onOpenDebt = actions.onOpenDebt)
+        SecondaryButton(
+            share,
+            onClick = { AiApps.shareText(context, text, share) },
+            modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.md),
+            icon = AppIcons.Share,
+        )
     }
 }
 

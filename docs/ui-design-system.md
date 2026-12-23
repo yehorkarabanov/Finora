@@ -277,7 +277,7 @@ The split page (`EventSplitScreen`) is the preview of its own write: one `Groupe
 
 In an expense's form the "Event" row (`EventShelfRow`) follows "Split" and is there only once there is an event. In lists an expense that waits to be split has a `TintedBadge` "Not split · New Year" before its tags; the state comes first, since a long name is cut.
 
-**A form on one page** with an amount (a schedule, someone else's purchase) is `FormScreen` with `FormAmountSection` (`ui/operations/`): the editor's amount block and keypad with a pill of the form's own under the number.
+**A form on one page** with an amount (a schedule, someone else's purchase) is `FormScreen` with `FormAmountSection` (`ui/operations/`): the editor's amount block and keypad with a pill of the form's own under the number. At a large text it leaves out the quick amounts and puts the calculator beside the pill.
 
 **The Accounts total.** The amount is a button with a caret; it opens `TotalTypesSheet` ("What counts in the total"): the account types in use with their sums, `SecondaryButton` "By default" (saved) and `PrimaryButton` "Show now" (until another tab opens). Under the amount: "Not included: Investments 12000 · Debts +115", or "Shown temporarily" with a `TextAction` "Restore". A type whose sum is not whole (no rate) is named without a number.
 

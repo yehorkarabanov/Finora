@@ -25,8 +25,14 @@ import com.yehor.finora.ui.common.shortWithSymbol
  * the save, so the sheet doesn't have to be opened to find out.
  */
 @Composable
-internal fun SplitShelfRow(row: SplitRowState, people: List<PickableAccount>, onOpen: () -> Unit, onRemove: () -> Unit) {
-    val label = stringResource(if (row is SplitRowState.Shared || row == SplitRowState.FromDebt) R.string.split_row_done else R.string.split_row)
+internal fun SplitShelfRow(
+    row: SplitRowState,
+    people: List<PickableAccount>,
+    onOpen: () -> Unit,
+    onRemove: () -> Unit,
+    /** The expense form's words by default: what is shared there is shared once it is saved. */
+    label: String = stringResource(if (row is SplitRowState.Shared || row == SplitRowState.FromDebt) R.string.split_row_done else R.string.split_row),
+) {
     when (row) {
         SplitRowState.Hidden -> Unit
         SplitRowState.NoAmount -> ShelfRow(

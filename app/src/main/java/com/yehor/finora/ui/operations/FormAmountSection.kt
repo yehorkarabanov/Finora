@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -10,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.ui.common.isLargeText
 import java.text.DecimalFormatSymbols
 
 /**
@@ -29,6 +31,8 @@ internal fun FormAmountSection(
     pill: @Composable () -> Unit,
 ) {
     val caret = rememberAmountCaret(amountText)
+    // At a large text the quick amounts don't fit side by side; the calculator moves up beside the pill then.
+    val quickAmounts = !isLargeText()
     Column(
         Modifier.padding(top = FinoraSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -44,8 +48,9 @@ internal fun FormAmountSection(
             caret = caret,
             calculator = calculator,
             spacing = FinoraSpacing.sm,
-            pill = pill,
-        )
+        ) {
+            AccountPillRow(quickRowHidden = !quickAmounts, calculator, amountText, onAmountChange) { modifier -> Box(modifier) { pill() } }
+        }
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -56,7 +61,7 @@ internal fun FormAmountSection(
             caret = caret,
             calculator = calculator,
             onAmountChange = onAmountChange,
-            showQuickAmounts = true,
+            showQuickAmounts = quickAmounts,
         )
     }
 }
