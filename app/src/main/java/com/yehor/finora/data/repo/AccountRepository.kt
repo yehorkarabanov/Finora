@@ -40,6 +40,7 @@ import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountUsage
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.account.NewDebt
+import com.yehor.finora.data.db.AppSettingEntity
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -268,9 +269,16 @@ class AccountRepository @Inject constructor(
 
     suspend fun scheduleCount(id: Long): Int = db.recurringDao().scheduleCountForAccount(id)
 
-    /** Saves the user's order of the active accounts in the application scope, so leaving the screen cannot cancel it. */
-    fun saveOrder(activeIds: List<Long>): Job =
-        appScope.launch { db.accountDao().updatePositions(activeIds) }
+    /**
+     * Saves the user's order of the active accounts and of the groups together, in the application scope, so leaving
+     * the screen cannot cancel it.
+     */
+    fun saveOrder(activeIds: List<Long>, groupOrder: List<AccountGroup>): Job = appScope.launch {
+        db.withTransaction {
+            db.accountDao().updatePositions(activeIds)
+            db.appSettingDao().upsert(AppSettingEntity(KEY_GROUP_ORDER, AccountGroup.store(groupOrder), System.currentTimeMillis()))
+        }
+    }
 
     suspend fun setArchived(id: Long, archived: Boolean) {
         val status = if (archived) AccountStatus.ARCHIVED else AccountStatus.ACTIVE

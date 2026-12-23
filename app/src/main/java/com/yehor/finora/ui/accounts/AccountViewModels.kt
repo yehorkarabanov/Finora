@@ -49,6 +49,10 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountSection
+import com.yehor.finora.domain.account.moveAmongVisible
 
 // ---- Accounts list ----
 
@@ -62,9 +66,17 @@ data class AccountsUiState(
     val shares: List<Pair<Long, Float>> = emptyList(),
     /** Sparkline and this-month change per active account; missing until the series arrive. */
     val trends: Map<Long, AccountTrend> = emptyMap(),
-    /** True while the order is being edited; [active] is then already in draft order. */
+    /** True while the order is being edited; [active] and [layout] are then already in draft order. */
     val reordering: Boolean = false,
-)
+    val layout: AccountLayout = AccountLayout(),
+    /** For the title of the Debts group; null shows no numbers. */
+    val debtTotals: DebtTotals? = null,
+) {
+    /** [active] as it is drawn: by group, settled debts apart. */
+    val sections: List<AccountSection<AccountWithBalance>> = layout.sections(active) { it.account }
+
+    val canReorder: Boolean get() = sections.size > 1 || sections.any { it.open.size > 1 }
+}
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
@@ -93,19 +105,22 @@ class AccountsViewModel @Inject constructor(
         }
         .onStart { emit(emptyMap()) }
 
-    // Account ids in the order being edited; null outside reorder mode. Nothing is persisted until finishReorder.
-    private val draft = MutableStateFlow<List<Long>?>(null)
-    private var startOrder: List<Long> = emptyList()
+    /** The order being edited: every active account, those not shown included, and the groups. */
+    private data class Order(val ids: List<Long>, val groups: List<AccountGroup>)
+
+    // Null outside reorder mode. Nothing is persisted until finishReorder.
+    private val draft = MutableStateFlow<Order?>(null)
+    private var startOrder: Order? = null
 
     val state: StateFlow<AccountsUiState> = combine(
-        repository.observeAll(),
+        combine(repository.observeAll(), repository.observeGroupOrder(), ::Pair),
         rates.observeTable(),
         settings.displayCurrency,
         trends,
         draft,
-    ) { list, table, display, trendMap, draftOrder ->
+    ) { (list, groupOrder), table, display, trendMap, draftOrder ->
         val (liveActive, archived) = list.partition { it.account.status == AccountStatus.ACTIVE }
-        val active = if (draftOrder != null) applyDraftOrder(liveActive, draftOrder) else liveActive
+        val active = if (draftOrder != null) applyDraftOrder(liveActive, draftOrder.ids) else liveActive
         val now = System.currentTimeMillis()
         AccountsUiState(
             loading = false,
@@ -116,28 +131,42 @@ class AccountsViewModel @Inject constructor(
             shares = accountShares(convertedBalances(active, display.currency, table, now)),
             trends = trendMap,
             reordering = draftOrder != null,
+            layout = AccountLayout(
+                groupOrder = draftOrder?.groups ?: groupOrder,
+                settledIds = active.filter { it.settled }.mapTo(HashSet()) { it.account.id },
+            ),
+            debtTotals = debtTotals(active.filter { it.account.type == AccountType.DEBT }, display.currency, table, now),
         )
     }
         .stateIn(viewModelScope, TabSharing, AccountsUiState())
 
     fun startReorder() {
-        if (draft.value != null) return
-        val ids = state.value.active.map { it.account.id }
-        if (ids.size < 2) return
-        startOrder = ids
-        draft.value = ids
+        if (draft.value != null || !state.value.canReorder) return
+        startOrder = shownOrder()
+        draft.value = startOrder
     }
 
-    fun moveAccount(from: Int, to: Int) {
+    // Indices come from the list the UI shows, so moves are based on it (this also drops stale draft ids).
+    private fun shownOrder() = Order(state.value.active.map { it.account.id }, state.value.layout.groupOrder)
+
+    /** Moves an account within its [group]; settled debts and the other group keep their places. */
+    fun moveAccount(group: AccountGroup, from: Int, to: Int) {
         if (draft.value == null) return
-        // Indices come from the list the UI shows, so base the move on it (this also drops stale draft ids).
-        draft.value = state.value.active.map { it.account.id }.moved(from, to)
+        val visible = state.value.sections.firstOrNull { it.group == group }?.open.orEmpty().map { it.account.id }
+        val order = shownOrder()
+        draft.value = order.copy(ids = moveAmongVisible(order.ids, visible, from, to))
+    }
+
+    fun moveGroup(from: Int, to: Int) {
+        if (draft.value == null) return
+        val moved = state.value.sections.map { it.group }.moved(from, to)
+        draft.value = shownOrder().copy(groups = (moved + AccountGroup.entries).distinct())
     }
 
     fun finishReorder() {
         val final = draft.value ?: return
         draft.value = null
-        if (final != startOrder) repository.saveOrder(final)
+        if (final != startOrder) repository.saveOrder(final.ids, final.groups)
     }
 
     fun restore(accountId: Long) {

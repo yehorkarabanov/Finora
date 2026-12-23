@@ -3,10 +3,7 @@ package com.yehor.finora.ui.accounts
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -39,15 +36,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -66,8 +60,6 @@ import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.ReorderHandle
-import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -79,12 +71,10 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
@@ -99,6 +89,11 @@ import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.math.BigDecimal
+import com.yehor.finora.designsystem.component.list.ExpandRow
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.rate.RateTable
 
 @StringRes
 fun AccountType.labelRes(): Int = when (this) {
@@ -127,6 +122,7 @@ fun AccountsScreen(
         onRestore = viewModel::restore,
         onStartReorder = viewModel::startReorder,
         onMove = viewModel::moveAccount,
+        onMoveGroup = viewModel::moveGroup,
         onFinishReorder = viewModel::finishReorder,
         listState = listState,
     )
@@ -140,7 +136,8 @@ fun AccountsContent(
     onAddTransfer: () -> Unit,
     onRestore: (Long) -> Unit,
     onStartReorder: () -> Unit = {},
-    onMove: (Int, Int) -> Unit = { _, _ -> },
+    onMove: (AccountGroup, Int, Int) -> Unit = { _, _, _ -> },
+    onMoveGroup: (Int, Int) -> Unit = { _, _ -> },
     onFinishReorder: () -> Unit = {},
     initiallyExpanded: Boolean = false,
     listState: LazyListState = rememberLazyListState(),
@@ -172,7 +169,7 @@ fun AccountsContent(
             if (state.reordering) {
                 TextAction(stringResource(R.string.selector_done), onFinishReorder)
             } else {
-                if (state.active.size >= 2) {
+                if (state.canReorder) {
                     RoundIconButton(AppIcons.Reorder, stringResource(R.string.accounts_reorder), onStartReorder)
                 }
                 // One active account is enough: the other side may be a new person.
@@ -215,26 +212,7 @@ fun AccountsContent(
                 if (state.active.isNotEmpty()) {
                     // Keyed, so a long press that opens the mode (and drops the header) keeps this slot alive mid-drag.
                     item(key = "active") {
-                        val reordering = state.reordering
-                        GroupedCard(Modifier.fillMaxWidth()) {
-                            ReorderableColumn(
-                                items = state.active,
-                                key = { it.account.id },
-                                onMove = onMove,
-                                handleDrag = reordering,
-                                moveUpLabel = if (reordering) stringResource(R.string.reorder_move_up) else null,
-                                moveDownLabel = if (reordering) stringResource(R.string.reorder_move_down) else null,
-                                onDragStart = { if (!reordering) onStartReorder() },
-                                scrollState = listState,
-                            ) { item, index, _ ->
-                                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-                                if (reordering) {
-                                    AccountReorderRow(item, Modifier.dragHandle())
-                                } else {
-                                    AccountRow(item, state.trends[item.account.id], onOpen, onRestore = null)
-                                }
-                            }
-                        }
+                        AccountGroupsList(state, onOpen, onStartReorder, onMove, onMoveGroup, listState)
                     }
                 } else if (state.archived.isNotEmpty()) {
                     item(key = "no-active") {
@@ -356,6 +334,8 @@ internal fun AccountRow(
 ) {
     val a = item.account
     val archived = onRestore != null
+    // Lending money isn't income: a debt shows its balance only, no trend and no change.
+    val isDebt = a.type == AccountType.DEBT
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
     val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
     val interaction = remember { MutableInteractionSource() }
@@ -397,7 +377,7 @@ internal fun AccountRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (!archived && !largeText) {
+        if (!archived && !largeText && !isDebt) {
             val points = trend?.sparkline.orEmpty()
             // Fixed slot so rows don't jump when the series arrives. The wave's 16dp bleed holds only line caps.
             Box(Modifier.size(SparklineWidth, SparklineHeight)) {
@@ -421,41 +401,9 @@ internal fun AccountRow(
         } else {
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = BalanceMinWidth)) {
                 AccountBalanceAmount(item.balance, AmountSmallStyle)
-                AccountChangeText(trend?.monthChange, a.currency)
+                if (!isDebt) AccountChangeText(trend?.monthChange, a.currency)
             }
         }
-    }
-}
-
-/** Compact edit-mode row: tile, "name · currency" and a trailing drag handle. Not clickable. */
-@Composable
-private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier) {
-    val a = item.account
-    val tint = accountTint(a)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = FinoraSize.row)
-            .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        RoundIcon(
-            IconCatalog.get(a.icon),
-            tint,
-            container = tint.copy(alpha = FinoraAlpha.TINT),
-            shape = TileIconShape,
-        )
-        Text(
-            "${a.name} · ${a.currency.code}",
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        ReorderHandle(handleModifier)
     }
 }
 
@@ -469,63 +417,25 @@ private fun ArchivedSection(
     onRestore: (Long) -> Unit,
 ) {
     val reduce = rememberReduceMotion()
-    val rotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        animationSpec = if (reduce) snap() else FinoraMotion.rotate(),
-        label = "archivedChevron",
-    )
-    val stateText = stringResource(
-        if (expanded) R.string.account_list_archived_expanded else R.string.account_list_archived_collapsed,
-    )
     val scheme = MaterialTheme.colorScheme
-    val shape = FinoraShape.xl
-    val interaction = remember { MutableInteractionSource() }
     Column(Modifier
         .fillMaxWidth()
         .padding(top = FinoraSpacing.lg)) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .pressScale(interaction, PressScale.ROW)
-                .clip(shape)
-                .border(hairline(MaterialTheme.finance.isDark), shape)
-                .semantics(mergeDescendants = true) { stateDescription = stateText }
-                .clickable(
-                    interactionSource = interaction,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClick = onToggle
+        ExpandRow(
+            icon = {
+                RoundIcon(
+                    AppIcons.Archive,
+                    scheme.onSurfaceVariant,
+                    container = scheme.surfaceContainer,
+                    shape = TileIconShape,
                 )
-                .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-        ) {
-            RoundIcon(
-                AppIcons.Archive,
-                scheme.onSurfaceVariant,
-                container = scheme.surfaceContainer,
-                shape = TileIconShape,
-            )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.accounts_archived_row),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurfaceVariant,
-                )
-                Text(
-                    pluralStringResource(R.plurals.accounts_hidden_from_totals, archived.size, archived.size),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
-            Icon(
-                AppIcons.Expand,
-                contentDescription = stringResource(if (expanded) R.string.action_collapse else R.string.action_expand),
-                tint = scheme.onSurfaceVariant,
-                modifier = Modifier.rotate(rotation),
-            )
-        }
+            },
+            title = stringResource(R.string.accounts_archived_row),
+            subtitle = pluralStringResource(R.plurals.accounts_hidden_from_totals, archived.size, archived.size),
+            expanded = expanded,
+            onToggle = onToggle,
+            outlined = true,
+        )
         AnimatedVisibility(
             visible = expanded,
             enter = FinoraMotion.expandIn(reduce),
@@ -581,6 +491,19 @@ private fun AccountsReorderLightPreview() =
 private fun AccountsReorderDarkPreview() =
     AccountsPreviewContent(dark = true, sample = AccountsSample.Several, reordering = true)
 
+@Preview(showBackground = true, heightDp = 800)
+@Composable
+private fun AccountsDebtsLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Debts)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
+@Composable
+private fun AccountsDebtsDarkPreview() = AccountsPreviewContent(dark = true, sample = AccountsSample.Debts)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
+@Composable
+private fun AccountsDebtsReorderPreview() =
+    AccountsPreviewContent(dark = true, sample = AccountsSample.Debts, reordering = true)
+
 @Preview(showBackground = true)
 @Composable
 private fun AccountsEmptyLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Empty)
@@ -589,7 +512,7 @@ private fun AccountsEmptyLightPreview() = AccountsPreviewContent(dark = false, s
 @Composable
 private fun AccountsEmptyDarkPreview() = AccountsPreviewContent(dark = true, sample = AccountsSample.Empty)
 
-private enum class AccountsSample { Several, One, Empty }
+private enum class AccountsSample { Several, One, Debts, Empty }
 
 private fun previewAccount(
     id: Long, name: String, code: String, type: AccountType, color: Long?,
@@ -616,6 +539,28 @@ private fun AccountsPreviewContent(
             shares = listOf(1L to 1f),
             trends = mapOf(1L to AccountTrend(listOf(40_000, 40_000, 44_000, 43_000, 47_800), 0L)),
         )
+        AccountsSample.Debts -> {
+            fun debt(id: Long, name: String, color: Long, minor: Long) =
+                AccountWithBalance(previewAccount(id, name, "USD", AccountType.DEBT, color).copy(icon = DEBT_ICON), bal(minor, "USD"), true)
+            val active = listOf(
+                AccountWithBalance(previewAccount(1, "Main card", "USD", AccountType.BANK, null), bal(320_000, "USD"), true),
+                AccountWithBalance(previewAccount(2, "Cash wallet", "USD", AccountType.CASH, 0xFF16A34A), bal(30_000, "USD"), true),
+                debt(3, "Denys", 0xFFEA6A0C, 3_500),
+                debt(4, "Anna", 0xFFDB2777, 12_000),
+                debt(5, "Vadym", 0xFF4F46E5, -4_000),
+                debt(6, "Max", 0xFF0D9488, 0),
+            )
+            AccountsUiState(
+                loading = false,
+                active = active,
+                valuation = total(350_000),
+                displayCurrency = usd,
+                shares = listOf(1L to 0.9f, 2L to 0.1f),
+                trends = mapOf(1L to AccountTrend(listOf(10, 12, 9, 15), -12_000), 2L to AccountTrend(listOf(20, 18, 14), 0)),
+                layout = AccountLayout(settledIds = setOf(6)),
+                debtTotals = debtTotals(active.drop(2), usd, RateTable.EMPTY, 0),
+            )
+        }
         AccountsSample.Several -> {
             val accounts = listOf(
                 previewAccount(1, "Monobank", "USD", AccountType.BANK, 0xFF00E599),

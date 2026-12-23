@@ -26,6 +26,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.yehor.finora.domain.account.AccountGroup
 
 class AccountRepositoryTest {
 
@@ -174,7 +175,7 @@ class AccountRepositoryTest {
         val a = create(name = "a")
         val b = create(name = "b")
         val c = create(name = "c")
-        repo.saveOrder(listOf(c, a, b)).join()
+        repo.saveOrder(listOf(c, a, b), AccountGroup.entries).join()
         val expected = listOf(c, a, b)
         assertEquals(expected, order())
         withTimeoutOrNull(5_000) {
@@ -187,7 +188,7 @@ class AccountRepositoryTest {
     fun newAccountGoesLast() = runBlocking {
         val a = create(name = "a")
         val b = create(name = "b")
-        repo.saveOrder(listOf(b, a)).join()
+        repo.saveOrder(listOf(b, a), AccountGroup.entries).join()
         val c = create(name = "c")
         assertEquals(listOf(b, a, c), order())
         assertEquals(2, db.accountDao().getById(c)!!.position)
@@ -208,7 +209,7 @@ class AccountRepositoryTest {
         val b = create(name = "b")
         val c = create(name = "c")
         repo.setArchived(b, true)
-        repo.saveOrder(listOf(c, b, 999L, a)).join()
+        repo.saveOrder(listOf(c, b, 999L, a), AccountGroup.entries).join()
         assertEquals(1, db.accountDao().getById(b)!!.position)
         assertEquals(0, db.accountDao().getById(c)!!.position)
         assertEquals(3, db.accountDao().getById(a)!!.position)
@@ -221,7 +222,7 @@ class AccountRepositoryTest {
         val b = create(name = "b")
         val c = create(name = "c")
         repo.setArchived(b, true)
-        repo.saveOrder(listOf(c, a)).join()
+        repo.saveOrder(listOf(c, a), AccountGroup.entries).join()
         repo.setArchived(b, false)
         assertEquals(1, db.accountDao().getById(b)!!.position)
         assertEquals(0, db.accountDao().getById(c)!!.position)

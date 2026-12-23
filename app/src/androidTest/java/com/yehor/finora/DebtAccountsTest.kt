@@ -159,6 +159,17 @@ class DebtAccountsTest {
         assertEquals(listOf(AccountGroup.ACCOUNTS, AccountGroup.DEBTS), repo.observeGroupOrder().first())
     }
 
+    @Test
+    fun savingTheOrderWritesPositionsAndGroups() = runBlocking {
+        val a = account(AccountType.BANK)
+        val b = account(AccountType.DEBT)
+        val c = account(AccountType.DEBT)
+        repo.saveOrder(listOf(c, a, b), listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS)).join()
+        assertEquals(listOf(c, a, b), repo.getAccounts().map { it.id })
+        assertEquals(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), repo.observeGroupOrder().first())
+        assertEquals("DEBTS,ACCOUNTS", db.appSettingDao().get("account_group_order"))
+    }
+
     private fun person(name: String = "Denys", color: Long = 0xFFDC2626) = NewDebt(NewDebtIds.next(), name, pln, color)
 
     @Test
