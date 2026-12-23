@@ -67,6 +67,21 @@ class SplitSheetStateTest {
         state.open(2); state.type("40")
         assertEquals(listOf(6_000L, 8_000L, 4_000L), state.amounts())
         assertEquals(ShareRule.Equal, state.result(rates)?.me)
+        assertTrue("and can be seen and changed", state.isTicked(null))
+        state.open(null)
+        assertEquals("60.00", state.editText(rates))
+        state.setRule(ShareRule.Fraction(4))
+        // Nobody else takes the rest, so it is still mine.
+        assertEquals(6_000L, state.resolve(rates).mine.amountMinor)
+    }
+
+    @Test
+    fun aPersonWithoutARowDoesNotCountButIsKept() {
+        // Denys pays now, so the form leaves him out of the rows.
+        val initial = SplitDraft(ShareRule.Equal, listOf(SplitPerson(9, ShareRule.exact("80", bill)), SplitPerson(2)))
+        val state = sheet(initial = initial)
+        assertEquals(listOf(9_000L, 9_000L), state.amounts())
+        assertEquals(initial, state.result(rates))
     }
 
     @Test
@@ -216,15 +231,29 @@ class SplitSheetStateTest {
     }
 
     @Test
-    fun aKeptShareCanBePutBack() {
+    fun aCalculationCanBeUndone() {
         val state = withBoth().apply { open(1); setRule(ShareRule.Fraction(2)) }
-        val putBack = state.keepShare(1)
+        state.beginCalculation("90.00")
         state.type("8")
         state.toggle(3)
-        putBack()
+        // A restart in the middle must not take the half-typed amount for the start.
+        state.beginCalculation("8")
+        assertEquals("90.00", state.calculationStart)
+        state.undoCalculation()
         assertEquals(ShareRule.Fraction(2), state.ruleOf(1))
         assertTrue(state.isTicked(3))
         assertFalse(state.editText(rates) == "8")
+    }
+
+    @Test
+    fun undoingACalculationDoesNotTickMeAgain() {
+        val state = withBoth().apply { open(null) }
+        state.beginCalculation("60.00")
+        state.type("8")
+        state.toggle(null)
+        state.undoCalculation()
+        assertFalse(state.isTicked(null))
+        assertEquals(listOf(0L, 9_000L, 9_000L), state.amounts())
     }
 
     @Test
@@ -237,6 +266,7 @@ class SplitSheetStateTest {
         state.type("86")
         state.open(2)
         state.setUnit(ShareUnit.PERCENT)
+        state.beginCalculation("33.33")
         state.type("12.")
         val saver = SplitSheetState.saver(euros, people)
         val saved = with(saver) { SaverScope { true }.save(state) }!!
@@ -246,6 +276,9 @@ class SplitSheetStateTest {
         assertEquals(state.newDebts, restored.newDebts)
         assertEquals(state.edit, restored.edit)
         assertEquals("12.", restored.editText(rates))
+        assertEquals("33.33", restored.calculationStart)
+        restored.undoCalculation()
+        assertEquals(ShareRule.Equal, restored.ruleOf(2))
 
         val kept = SplitDraft(ShareRule.Fraction(4), listOf(SplitPerson(1, recorded = Recorded.Typed(Money(1, pln), Money(2, eur), Recorded.AtRate(eur, BigDecimal("4.1"), LocalDate.of(2026, 1, 2))))))
         val again = saver.restore(with(saver) { SaverScope { true }.save(sheet(euros, kept)) }!!)!!

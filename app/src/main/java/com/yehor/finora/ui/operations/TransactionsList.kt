@@ -111,8 +111,9 @@ internal fun buildSections(source: RowSource, chunk: Int = HEADERLESS_CHUNK, acc
  */
 internal fun dayNet(items: List<TransactionItem>, accountIds: Set<Long> = emptySet()): Money? {
     val amounts = items.mapNotNull { dayAmount(it, accountIds) }
-    val currency = amounts.firstOrNull()?.currency ?: return null
-    if (amounts.any { it.currency != currency }) return null
+    // A bill paid entirely for others adds nothing, in whatever currency.
+    val currency = (amounts.firstOrNull { it.amountMinor != 0L } ?: amounts.firstOrNull())?.currency ?: return null
+    if (amounts.any { it.amountMinor != 0L && it.currency != currency }) return null
     return Money(amounts.sumOf { it.amountMinor }, currency)
 }
 

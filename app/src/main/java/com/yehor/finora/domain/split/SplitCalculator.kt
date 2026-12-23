@@ -96,7 +96,8 @@ object SplitCalculator {
             ShareRule.Equal -> BigDecimal.ZERO
             is ShareRule.Fraction -> minor * (TWELVE_PARTS / parts).toBigDecimal()
             is ShareRule.Percent -> minor * value.movePointLeft(2) * TWELVE
-            is ShareRule.Exact -> amount.movePointRight(total.currency.scale) * TWELVE
+            // Decimals the bill's currency doesn't have are no share: what they leave is a rest, not rounding.
+            is ShareRule.Exact -> amount.movePointRight(total.currency.scale).setScale(0, RoundingMode.DOWN) * TWELVE
         }
     }
 

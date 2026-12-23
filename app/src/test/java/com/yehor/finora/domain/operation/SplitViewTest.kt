@@ -87,5 +87,8 @@ class SplitViewTest {
         assertNull(dayNet(listOf(restaurant), setOf(2)))
         assertEquals(Money(-2_000, pln), dayNet(listOf(restaurant, plain(OperationType.EXPENSE, denys, -2_000)), setOf(2)))
         assertEquals(Money(0, pln), dayNet(listOf(split(card, 9_000, 0, share(denys, 9_000)))))
+        // A euro bill paid entirely for Denys is no reason to hide what the coffee cost.
+        val revolut = account(5, "Revolut", eur, AccountType.BANK)
+        assertEquals(Money(-1_500, pln), dayNet(listOf(split(revolut, 2_000, 0, share(denys, 2_000, eur, 8_540)), coffee)))
     }
 }

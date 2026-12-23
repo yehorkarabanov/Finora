@@ -138,6 +138,17 @@ class SplitCalculatorTest {
     }
 
     @Test
+    fun typedSharesThatLoseTheirDecimalsLeaveTheRestToMe() {
+        // 85.50 + 85.50 typed for 171 zł, then the bill is paid in yen: 85 + 85, and the last yen is mine.
+        val yen = Money(171, jpy)
+        val typed = exact("85.5", Money(17_100, pln))
+        val split = resolve(yen, null, typed, typed)
+        assertEquals(listOf(1L, 85L, 85L), split.amounts())
+        assertEquals(Equal, split.myRule)
+        assertEquals(171L, resolve(yen, typed, typed).amounts().sum())
+    }
+
+    @Test
     fun hugeTotal() {
         val total = Money(99_999_999_999_999, pln)
         val split = resolve(total, Equal, percent("33.33"))

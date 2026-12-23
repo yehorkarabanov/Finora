@@ -46,7 +46,11 @@ internal data class SplitSheetData(
     val order: List<Long>,
     val newDebts: List<NewDebt> = emptyList(),
     val edit: ShareEdit? = null,
+    val undo: ShareUndo? = null,
 )
+
+/** A share as it was when a calculation started from [text]. */
+internal data class ShareUndo(val accountId: Long?, val text: String, val rule: ShareRule, val recorded: Recorded?)
 
 /**
  * State of the split sheet: who shares a bill of [total] and how each share was set. It only edits rules; every amount
@@ -84,19 +88,33 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
             return data.order.mapNotNull { known[it] } + accounts.filter { it.id !in data.order }
         }
 
-    fun isTicked(id: Long?): Boolean = if (id == null) data.me != null else data.people.any { it.accountId == id }
+    /** I am ticked again by myself when the others leave a part of the bill to nobody. */
+    fun isTicked(id: Long?): Boolean = when {
+        id != null -> data.people.any { it.accountId == id }
+        else -> data.me != null || (visiblePeople().isNotEmpty() && resolve(RateTable.EMPTY).myRule != null)
+    }
 
     fun resolve(rates: RateTable): ResolvedSplit {
         val known = known
-        return SplitCalculator.resolve(draft(), total, { known[it]?.currency ?: total.currency }, rates)
+        return SplitCalculator.resolve(SplitDraft(data.me, visiblePeople()), total, { known.getValue(it).currency }, rates)
     }
 
     /** What the sheet gives back: null when nobody else is ticked. */
     fun result(rates: RateTable): SplitDraft? =
-        if (data.people.isEmpty()) null else draft().copy(me = resolve(rates).myRule)
+        when {
+            data.people.isEmpty() -> null
+            visiblePeople().isEmpty() -> SplitDraft(data.me, orderedPeople())
+            else -> SplitDraft(resolve(rates).myRule, orderedPeople())
+        }
 
     /** The people in the order of the rows: the first of them gets the rounding when I am not in the split. */
-    private fun draft() = SplitDraft(data.me, data.people.sortedBy { data.order.indexOf(it.accountId) })
+    private fun orderedPeople() = data.people.sortedBy { data.order.indexOf(it.accountId) }
+
+    /** Without someone who has no row now, such as the account that pays; they stay in the split for later. */
+    private fun visiblePeople(): List<SplitPerson> {
+        val known = known
+        return orderedPeople().filter { it.accountId in known }
+    }
 
     // ---- People ----
 
@@ -137,17 +155,30 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         data = data.copy(edit = null)
     }
 
-    /** The share of [id] as it is, to be put back by the returned function when a calculation ends in an error. */
-    internal fun keepShare(id: Long?): () -> Unit {
-        val me = data.me
-        val person = data.people.find { it.accountId == id }
-        return {
-            data = data.copy(
-                me = if (id == null) me else data.me,
-                people = data.people.map { if (it.accountId == id && person != null) person else it },
-                edit = data.edit?.let { if (it.accountId == id) it.copy(typed = null) else it },
-            )
-        }
+    /** The amount a running calculation started from; null without one. */
+    internal val calculationStart: String? get() = data.undo?.text
+
+    /** Remembers the edited share before a calculation changes it. Only the first call counts: a rotation repeats it. */
+    internal fun beginCalculation(text: String) {
+        val id = (data.edit ?: return).accountId
+        if (data.undo != null) return
+        val rule = ruleOf(id) ?: return
+        data = data.copy(undo = ShareUndo(id, text, rule, data.people.find { it.accountId == id }?.recorded))
+    }
+
+    internal fun endCalculation() {
+        if (data.undo != null) data = data.copy(undo = null)
+    }
+
+    /** Puts the share back as it was: the calculation ended in an error. Someone unticked meanwhile stays unticked. */
+    internal fun undoCalculation() {
+        val undo = data.undo ?: return
+        data = data.copy(
+            me = if (undo.accountId == null && data.me != null) undo.rule else data.me,
+            people = data.people.map { if (it.accountId == undo.accountId) it.copy(rule = undo.rule, recorded = undo.recorded) else it },
+            edit = data.edit?.let { if (it.accountId == undo.accountId) it.copy(typed = null) else it },
+            undo = null,
+        )
     }
 
     /** The number being edited, in major units or percent. */
@@ -218,7 +249,7 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         return SplitCalculator.convert(share.share, currency, savedRate(id), rates)?.first
     }
 
-    fun ruleOf(id: Long?): ShareRule? = if (id == null) data.me else data.people.find { it.accountId == id }?.rule
+    fun ruleOf(id: Long?): ShareRule? = if (id == null) data.me ?: ShareRule.Equal.takeIf { isTicked(null) } else data.people.find { it.accountId == id }?.rule
 
     private fun savedRate(id: Long): Recorded.AtRate? = when (val recorded = data.people.find { it.accountId == id }?.recorded) {
         is Recorded.AtRate -> recorded
@@ -267,11 +298,13 @@ private fun SplitSheetData.toList(): List<Any> = listOf(
     ArrayList(newDebts.map { arrayListOf(it.id.toString(), it.name, it.currency.code, it.color.toString()) }),
     edit?.let { arrayListOf(it.accountId?.toString().orEmpty(), it.target.name, it.unit.name, it.typed.orEmpty(), (it.typed != null).toString()) }
         ?: arrayListOf<String>(),
+    undo?.let { arrayListOf(it.accountId?.toString().orEmpty(), it.text, it.rule.save(), it.recorded?.save().orEmpty()) } ?: arrayListOf<String>(),
 )
 
 @Suppress("UNCHECKED_CAST")
 private fun dataOf(saved: List<Any>): SplitSheetData {
     val edit = saved[4] as List<String>
+    val undo = saved[5] as List<String>
     return SplitSheetData(
         me = (saved[0] as String).ifEmpty { null }?.let(::ruleFrom),
         people = (saved[1] as List<List<String>>).map { (id, rule, recorded) ->
@@ -283,6 +316,9 @@ private fun dataOf(saved: List<Any>): SplitSheetData {
         },
         edit = if (edit.isEmpty()) null else {
             ShareEdit(edit[0].toLongOrNull(), ShareTarget.valueOf(edit[1]), ShareUnit.valueOf(edit[2]), edit[3].takeIf { _ -> edit[4].toBoolean() })
+        },
+        undo = if (undo.isEmpty()) null else {
+            ShareUndo(undo[0].toLongOrNull(), undo[1], ruleFrom(undo[2]), undo[3].ifEmpty { null }?.let(::recordedFrom))
         },
     )
 }

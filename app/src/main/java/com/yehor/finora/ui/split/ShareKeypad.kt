@@ -82,15 +82,12 @@ internal fun ShareKeypad(
     val foreign = person?.currency?.takeIf { it != currency }
 
     // A calculation that ends in an error must not leave its last valid part behind as the share.
-    val before = remember(calculator) { CalculationStart() }
     LaunchedEffect(calculator, calculator.active) {
-        if (calculator.active) before.set(text, state.keepShare(edit.accountId))
+        if (calculator.active) state.beginCalculation(text) else state.endCalculation()
     }
-    DisposableEffect(calculator) { onDispose { if (calculator.hasError) before.putBack?.invoke() } }
+    DisposableEffect(calculator) { onDispose { if (calculator.hasError) state.undoCalculation() else state.endCalculation() } }
     val onChange: (String) -> Unit = { new ->
-        val putBack = before.putBack
-        if (!calculator.active && putBack != null && before.text == new) putBack() else state.onText(new, rates)
-        if (!calculator.active) before.clear()
+        if (!calculator.active && state.calculationStart == new) state.undoCalculation() else state.onText(new, rates)
     }
     // One handler for both, whichever of nested ones the window would ask first: the calculator, then the keypad.
     BackHandler { if (calculator.active) calculator.close()?.let(onChange) else state.close() }
@@ -129,28 +126,10 @@ internal fun ShareKeypad(
                 if (edit.target == ShareTarget.RECORDED && edit.accountId != null) {
                     RatePill(state, edit.accountId, rates, toggle)
                 } else {
-                    FractionRow(state, edit, currency, onRule = { calculator.close(); before.clear(); state.setRule(it) }, extra = if (foreign == null) null else toggle)
+                    FractionRow(state, edit, currency, onRule = { calculator.close(); state.endCalculation(); state.setRule(it) }, extra = if (foreign == null) null else toggle)
                 }
             },
         )
-    }
-}
-
-/** The amount a calculation started from and how to get back to it. */
-private class CalculationStart {
-    var text: String? = null
-        private set
-    var putBack: (() -> Unit)? = null
-        private set
-
-    fun set(text: String, putBack: () -> Unit) {
-        this.text = text
-        this.putBack = putBack
-    }
-
-    fun clear() {
-        text = null
-        putBack = null
     }
 }
 

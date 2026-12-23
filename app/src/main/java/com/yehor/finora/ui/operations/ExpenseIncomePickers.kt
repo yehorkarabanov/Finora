@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -94,6 +95,8 @@ internal fun ExpenseIncomePickers(
     }
 
     val total = state.total
+    // A new form is empty after the process was killed; its split sheet must not come back with the first digit.
+    LaunchedEffect(state.baseline != null) { if (state.baseline != null && state.total == null) pickers.split = false }
     if (pickers.split && total != null) {
         SplitSheet(
             total = total,
