@@ -95,8 +95,8 @@ After confirming, everything is written together or not at all:
 **Taking it back:** a split purchase can be returned to "not split". That removes its shares, or deletes the expense
 created from a draft and restores the draft. *(my call)*
 
-Deleting that expense anywhere else does the same. A split draft can also be split again, which replaces the old shares
-and the expense together.
+Deleting that expense anywhere else does the same. A split draft can also be split again: its shares are replaced,
+and the expense keeps the category, note, date and tags it was given meanwhile.
 
 **Deleting an event** deletes its drafts, after a warning. My expenses and everything already split stay. *(my call)*
 

@@ -38,7 +38,6 @@ import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -50,7 +49,6 @@ import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.event.Event
@@ -61,6 +59,7 @@ import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
+import com.yehor.finora.ui.common.MoneyRow
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -168,7 +167,7 @@ private fun EventHero(event: Event, actions: EventDetailActions) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             Overline(stringResource(R.string.event_spent_together))
             if (event.totals.isEmpty()) {
-                Text(stringResource(R.string.event_state_empty), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
+                Text(stringResource(R.string.event_no_purchases_yet), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant)
             } else {
                 event.totals.forEach { AmountText(it.format(), MaterialTheme.typography.headlineMedium, scheme.onSurface, Modifier.shrinkToFit()) }
             }
@@ -195,8 +194,11 @@ private fun EventHero(event: Event, actions: EventDetailActions) {
                     color = scheme.onSurfaceVariant,
                 )
             }
-            if (event.unsplit.isNotEmpty() && event.people.isNotEmpty()) {
+            // Without other people a split says that everything was mine, and the event is finished.
+            if (event.unsplit.isNotEmpty()) {
                 PrimaryButton(pluralStringResource(R.plurals.event_split_cta, event.unsplit.size, event.unsplit.size), { actions.onSplit(null) })
+            }
+            if (event.unsplit.isNotEmpty() && event.people.isNotEmpty()) {
                 SecondaryButton(stringResource(R.string.event_split_ai), actions.onSplitWithAi, Modifier.fillMaxWidth(), icon = AppIcons.Ai)
             }
         }
@@ -219,25 +221,16 @@ private fun PurchaseGroup(title: String, purchases: List<EventPurchase>, onOpen:
 /** "Pizza / Vadym paid · 31 Dec / 120.00 zł", with my share under the amount once it is split. */
 @Composable
 internal fun PurchaseRow(purchase: EventPurchase, onClick: (() -> Unit)?) {
-    val scheme = MaterialTheme.colorScheme
-    ListRow(
+    val mine = purchase.myShare
+    MoneyRow(
         icon = { PurchaseIcon(purchase) },
         title = purchase.title(),
         subtitle = "${purchase.paidBy()} · ${purchase.day()}",
-        trailing = {
-            Column(horizontalAlignment = Alignment.End) {
-                AmountText(purchase.total.format(), AmountStyle, scheme.onSurface, animate = false)
-                val mine = purchase.myShare
-                Text(
-                    when {
-                        mine != null -> stringResource(R.string.split_my_share_value, mine.format())
-                        purchase is MyPurchase -> stringResource(R.string.event_mark_unsplit)
-                        else -> stringResource(R.string.event_draft)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                )
-            }
+        amounts = listOf(purchase.total.format()),
+        note = when {
+            mine != null -> stringResource(R.string.split_my_share_value, mine.format())
+            purchase is MyPurchase -> stringResource(R.string.event_mark_unsplit)
+            else -> stringResource(R.string.event_draft)
         },
         onClick = onClick,
         titleWeight = FontWeight.SemiBold,
@@ -308,7 +301,7 @@ private fun EventDialogs(state: EventDetailUiState, actions: EventDetailActions,
             )
         }
         EventDialog.Expenses -> {
-            val expenses by viewModel.expenses.collectAsStateWithLifecycle(emptyList())
+            val expenses by viewModel.expenses.collectAsStateWithLifecycle(null)
             EventExpensesSheet(expenses, viewModel::onSearch, viewModel::addExpenses, viewModel::onDismiss)
         }
     }

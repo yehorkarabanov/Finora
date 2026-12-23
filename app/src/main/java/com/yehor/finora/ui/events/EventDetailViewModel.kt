@@ -9,6 +9,7 @@ import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventPurchase
+import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -85,9 +86,15 @@ class EventDetailViewModel @AssistedInject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EventDetailUiState())
 
     /** My latest expenses that are in no event, while the sheet is open; searched by [onSearch]. */
-    val expenses: Flow<List<TransactionItem>> = query.flatMapLatest { text ->
-        transactions.observeRecent(TransactionFilter(types = setOf(OperationType.EXPENSE), text = text.trim()), EXPENSES_LOADED)
-    }.map { items -> items.filter { it.event == null && it.payer.account.type != AccountType.DEBT }.take(EXPENSES_SHOWN) }
+    val expenses: Flow<List<TransactionItem>> = combine(
+        query.flatMapLatest { text ->
+            transactions.observeRecent(TransactionFilter(types = setOf(OperationType.EXPENSE), text = text.trim()), EXPENSES_LOADED)
+        },
+        // My shares of other people's purchases are in their events already, whatever account pays them now.
+        events.observeAll().map { all -> all.flatMap { it.purchases }.mapNotNull { (it as? TheirPurchase)?.expense?.id }.toSet() },
+    ) { items, written ->
+        items.filter { it.event == null && it.id !in written && it.payer.account.type != AccountType.DEBT }.take(EXPENSES_SHOWN)
+    }
 
     fun open(dialog: EventDialog) {
         query.value = ""

@@ -172,7 +172,9 @@ data class TransactionEditUiState(
             return when {
                 kind != TransactionKind.EXPENSE -> EventRowState.Hidden
                 writtenByEventId != null -> named(writtenByEventId)?.let { EventRowState.WrittenBy(it.name) } ?: EventRowState.Hidden
-                selectedAccount?.type == AccountType.DEBT -> if (event == null) EventRowState.Hidden else EventRowState.FromDebt
+                // An expense that is in the event already stays there, though its account has become a debt since.
+                selectedAccount?.type == AccountType.DEBT && !(event != null && selectedAccountId == originalAccountId && eventId == baseline?.eventId) ->
+                    if (event == null) EventRowState.Hidden else EventRowState.FromDebt
                 event != null -> EventRowState.In(event.name)
                 // Someone who has no events is not asked about them.
                 events.isEmpty() -> EventRowState.Hidden
@@ -354,7 +356,11 @@ class TransactionEditViewModel @AssistedInject constructor(
         if (source != null) {
             applySource(source)
             if (operationId != null) {
-                if (source.event == null) _state.value = _state.value.copy(writtenByEventId = eventRepository.eventOf(operationId))
+                if (source.event == null) {
+                    // Queried first: a copy started before the query would undo what is typed meanwhile.
+                    val writtenBy = eventRepository.eventOf(operationId)
+                    _state.value = _state.value.copy(writtenByEventId = writtenBy)
+                }
                 source.recurringScheduleId?.let { scheduleId ->
                     val name = recurringRepository.observeSchedule(scheduleId).first()?.name
                     if (name != null) {

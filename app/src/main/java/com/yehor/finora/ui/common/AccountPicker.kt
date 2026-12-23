@@ -147,7 +147,14 @@ fun AccountSearchColumn(
             } else {
                 // Remembered: the form's state changes while the sheet is open, the search does not.
                 val matches = remember(accounts, data, query) { AccountPickerModel.matches(accounts, data, query) }
-                Matches(matches, query.trim(), newDebt, data.recentCurrencies, row)
+                // Someone added is chosen: the search is over, and a second tap must not add them again.
+                val add = newDebt?.let { option ->
+                    NewDebtOption(option.currency, option.onlyName) { name, currency ->
+                        query = ""
+                        option.onAdd(name, currency)
+                    }
+                }
+                Matches(matches, query.trim(), add, data.recentCurrencies, row)
             }
         }
     }
@@ -270,22 +277,35 @@ fun AccountPickerContent(
 ) {
     AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier) { pickable, subtitle ->
         val account = pickable.account
-        val isSelected = account.id == selectedAccountId
-        ListRow(
-            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
-            title = account.name,
-            subtitle = subtitle,
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                    if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
-                    if (account.isUnsaved) NewAccountBadge()
-                    if (isSelected) SelectedMark()
-                }
-            },
-            onClick = { onSelect(account.id) },
-            modifier = Modifier.semantics { selected = isSelected },
-        )
+        AccountChoiceRow(account, subtitle, account.id == selectedAccountId, { onSelect(account.id) }) {
+            if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
+        }
     }
+}
+
+/** One account or person of a picker that chooses one of them: a check mark on the chosen one, "new" on an unsaved one. */
+@Composable
+internal fun AccountChoiceRow(
+    account: Account,
+    subtitle: String?,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    badge: @Composable () -> Unit = {},
+) {
+    ListRow(
+        icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
+        title = account.name,
+        subtitle = subtitle,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                badge()
+                if (account.isUnsaved) NewAccountBadge()
+                if (isSelected) SelectedMark()
+            }
+        },
+        onClick = onClick,
+        modifier = Modifier.semantics { selected = isSelected },
+    )
 }
 
 // ---- Previews ----

@@ -196,7 +196,58 @@ class EventRepositoryTest {
         assertEquals(half, second.split?.myRule)
         assertEquals(listOf("party"), second.expense?.tags?.map { it.name })
         assertNull(transactions.observeTransaction(first.id).first())
-        assertEquals(half, second.split!!.toDraft(second.payer).people.single().rule)
+        assertEquals(half, second.toDraft()?.people?.single()?.rule)
+    }
+
+    @Test
+    fun splitAgainKeepsWhatIChangedInTheExpense() = test {
+        split(plan { listOf(pizza) })
+        val first = (event().purchases.first { it.id == pizza } as TheirPurchase).expense!!
+        // Another category, note and day, and paid from my card at once.
+        transactions.update(first.id, draft(4_000, at = day(12), category = transport, text = "Pizza, paid back"))
+        assertEquals(0L, balance(vadym))
+        val card = balance(main)
+        assertEquals(pln(4_000), event().purchases.first { it.id == pizza }.myShare)
+        val again = event().purchases.first { it.id == pizza } as TheirPurchase
+        split(plan(mapOf(pizza to SplitDraft(ShareRule.Equal, listOf(SplitPerson(EventParty.ME))))) { listOf(pizza) })
+        val expense = (event().purchases.first { it.id == pizza } as TheirPurchase).expense!!
+        assertEquals(listOf("Pizza, paid back", day(12), transport), listOf(expense.description, expense.occurredAt, expense.category?.id))
+        assertEquals(0L, balance(vadym))
+        assertEquals(card + 4_000 - 6_000, balance(main))
+        assertEquals(main, again.paidFrom?.id)
+    }
+
+    @Test
+    fun aRateChangesNothingThatIsSplit() = test {
+        rate("EUR", "PLN", "4.27")
+        val taxi = events.savePurchase(newYear, null, TheirPurchaseDraft(payer("Vadym"), eur(1_500), day(12), "Taxi", transport))
+        val three = SplitDraft(ShareRule.Equal, listOf(SplitPerson(EventParty.ME), SplitPerson(EventParty.idOf(event().people[1]))))
+        split(plan(mapOf(taxi to three)) { listOf(taxi) })
+        assertEquals(-2_135L, balance(vadym))
+        rate("EUR", "PLN", "4.35")
+        val again = event().purchases.first { it.id == taxi } as TheirPurchase
+        split(plan(mapOf(taxi to again.toDraft())) { listOf(taxi) })
+        assertEquals(-2_135L, balance(vadym))
+    }
+
+    @Test
+    fun aWrittenExpenseIsNotAPurchaseOfMine() = test {
+        split(plan { listOf(pizza) })
+        val expense = (event().purchases.first { it.id == pizza } as TheirPurchase).expense!!
+        transactions.update(expense.id, draft(4_000, text = "Pizza"))
+        try {
+            events.setEvent(expense.id, newYear)
+            fail("accepted")
+        } catch (_: InvariantViolationException) {
+        }
+    }
+
+    @Test
+    fun aNewEventIsNeverMissing() = test {
+        // The shared list is replayed for a while after its last reader left; it must not say that the event is gone.
+        events.observeAll().first()
+        val trip = events.create("Trip", emptyList())
+        assertEquals("Trip", events.observe(trip).first()?.name)
     }
 
     @Test
@@ -311,6 +362,12 @@ class EventRepositoryTest {
         events.update(newYear, " Party ", listOf(person("Kate")) + people.filter { it.name != "Max" })
         assertEquals("Party", event().name)
         assertEquals(listOf("Kate", "Vadym", "Anna", "Denys"), event().people.map { it.name })
+        // A split that no longer counts holds on to nobody.
+        val without = SplitDraft(ShareRule.Equal, listOf(SplitPerson(EventParty.ME), SplitPerson(EventParty.idOf(event().people.first { it.name == "Denys" }))))
+        split(plan(mapOf(pizza to without)) { listOf(pizza) })
+        transactions.delete((event().purchases.first { it.id == pizza } as TheirPurchase).expense!!.id)
+        events.update(newYear, "Party", event().people.filter { it.name != "Denys" }.map { EventPersonDraft(it.id, it.name, 0, it.account?.id) })
+        assertEquals(listOf("Kate", "Vadym", "Anna"), event().people.map { it.name })
         // Somebody whose debt is already in the event is not added twice.
         assertEquals(listOf(event().people[2].id), events.addPeople(newYear, listOf(person("Anna", anna))))
     }

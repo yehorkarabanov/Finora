@@ -60,20 +60,22 @@ import java.time.ZoneId
 internal fun EventAiSheet(
     state: EventSplitUiState,
     event: Event,
+    /** What I already know about who had what; it goes into the text. */
+    notes: String,
+    onNotes: (String) -> Unit,
     onAnswer: (text: String?, me: String) -> Unit,
     onNames: (people: Map<String, Long>, typed: List<NewDebt>, me: String) -> Unit,
     onForgetAnswer: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val me = stringResource(R.string.split_me)
-    var notes by rememberSaveable { mutableStateOf("") }
     FinoraSheet(onDismiss = onDismiss) {
         val pending = state.input.pendingAnswer
         if (pending == null) {
             val context = LocalContext.current
             AiSteps(
                 notes = notes,
-                onNotes = { notes = it },
+                onNotes = onNotes,
                 prompt = eventPrompt(event, state.purchases.filter { !it.isSplit }, notes, me),
                 apps = remember(context) { AiApps.installed(context) },
                 error = state.input.answerError,
@@ -129,7 +131,8 @@ private fun AiSteps(
             FinoraTextField(
                 value = notes,
                 onValueChange = onNotes,
-                label = stringResource(R.string.event_ai_notes_hint),
+                label = stringResource(R.string.event_ai_step_notes),
+                placeholder = stringResource(R.string.event_ai_notes_hint),
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = false,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
@@ -181,6 +184,9 @@ private fun AiSteps(
     }
 }
 
+/** Stands for "a new person" among the choices of [UnknownNames]; no id of a person or a debt is negative. */
+private const val NEW_PERSON = -1L
+
 /** Who each unknown name of an answer is: someone of the event, an existing debt that sounds the same, or a new person. */
 @Composable
 private fun UnknownNames(
@@ -193,15 +199,10 @@ private fun UnknownNames(
     onBack: () -> Unit,
 ) {
     val people = listOf(EventParty.ME to me) + event.people.map { EventParty.idOf(it) to it.name }
-    // One person per name that may be added; created here so that a chosen pill has an id to refer to.
-    val added = remember(names) {
-        val known = event.people.mapNotNull { it.account } + otherDebts
-        names.associateWith { newPerson(it, event.totals.first().currency, known) }
-    }
+    // Only what was tapped is kept: the user may leave to ask who somebody is.
+    var tapped by rememberSaveable(names) { mutableStateOf(HashMap<String, Long>()) }
     // "Денис" is most likely Denys, but it is still the owner who says so.
-    var chosen by remember(names, data) {
-        mutableStateOf(names.associateWith { name -> people.filter { data.names.search(name)(it.second) }.singleOrNull()?.first })
-    }
+    val chosen = names.associateWith { name -> tapped[name] ?: people.filter { data.names.search(name)(it.second) }.singleOrNull()?.first }
     SheetHeader(stringResource(R.string.event_names_title))
     Column(
         Modifier.verticalScroll(rememberScrollState()).padding(bottom = FinoraSpacing.lg),
@@ -218,25 +219,28 @@ private fun UnknownNames(
                     Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     val debts = remember(name, data, otherDebts) { otherDebts.filter { data.names.search(name)(it.name) }.map { it.id to it.name } }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        val new = added.getValue(name)
+                        val choose = { id: Long -> tapped = HashMap(tapped).apply { put(name, id) } }
                         FilterPill(
                             stringResource(R.string.event_new_person),
-                            active = chosen[name] == new.id,
-                            onClick = { chosen = chosen + (name to new.id) },
+                            active = chosen[name] == NEW_PERSON,
+                            onClick = { choose(NEW_PERSON) },
                             leadingIcon = AppIcons.Add,
                         )
-                        (people + debts).forEach { (id, label) ->
-                            FilterPill(label, active = chosen[name] == id, onClick = { chosen = chosen + (name to id) })
-                        }
+                        (people + debts).forEach { (id, label) -> FilterPill(label, active = chosen[name] == id, onClick = { choose(id) }) }
                     }
                 }
             }
         }
-        val answers = names.mapNotNull { name -> chosen[name]?.let { name to it } }.toMap()
         PrimaryButton(
             stringResource(R.string.event_names_use),
-            onClick = { onDone(answers, added.values.filter { it.id in answers.values }) },
-            enabled = answers.size == names.size,
+            onClick = {
+                val accounts = (event.people.mapNotNull { it.account } + otherDebts).toMutableList()
+                val added = names.filter { chosen[it] == NEW_PERSON }.associateWith { name ->
+                    newPerson(name, event.totals.first().currency, accounts).also { accounts += it.toAccount() }
+                }
+                onDone(names.associateWith { added[it]?.id ?: chosen.getValue(it)!! }, added.values.toList())
+            },
+            enabled = chosen.values.none { it == null },
         )
         SecondaryButton(stringResource(R.string.navigate_back), onBack, Modifier.fillMaxWidth())
     }

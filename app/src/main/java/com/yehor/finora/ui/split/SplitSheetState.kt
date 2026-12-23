@@ -8,7 +8,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.NewDebt
-import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
@@ -21,7 +20,6 @@ import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.LocalDate
 
 enum class ShareUnit { MONEY, PERCENT }
 
@@ -325,40 +323,3 @@ private fun dataOf(saved: List<Any>): SplitSheetData {
         },
     )
 }
-
-private fun Money.save() = "$amountMinor ${currency.code}"
-private fun moneyFrom(minor: String, code: String) = Money(minor.toLong(), CurrencyRegistry.get(code))
-
-private fun ShareRule.save(): String = when (this) {
-    ShareRule.Equal -> "EQUAL"
-    is ShareRule.Fraction -> "PART $parts"
-    is ShareRule.Percent -> "PERCENT ${value.toPlainString()}"
-    is ShareRule.Exact -> "EXACT ${amount.toPlainString()} ${total.save()}"
-}
-
-private fun ruleFrom(text: String): ShareRule {
-    val parts = text.split(' ')
-    return when (parts[0]) {
-        "PART" -> ShareRule.Fraction(parts[1].toInt())
-        "PERCENT" -> ShareRule.percent(parts[1])
-        "EXACT" -> ShareRule.exact(parts[1], moneyFrom(parts[2], parts[3]))
-        else -> ShareRule.Equal
-    }
-}
-
-private fun Recorded.save(): String = when (this) {
-    is Recorded.AtRate -> "RATE ${from.code} ${rate.toPlainString()} $date"
-    is Recorded.Typed -> "TYPED ${money.save()} ${share.save()}" + rate?.let { " " + it.save() }.orEmpty()
-}
-
-private fun recordedFrom(text: String): Recorded {
-    val parts = text.split(' ')
-    fun rate(at: Int) = Recorded.AtRate(currency(parts[at]), BigDecimal(parts[at + 1]), LocalDate.parse(parts[at + 2]))
-    return if (parts[0] == "RATE") {
-        rate(1)
-    } else {
-        Recorded.Typed(moneyFrom(parts[1], parts[2]), moneyFrom(parts[3], parts[4]), if (parts.size > 5) rate(6) else null)
-    }
-}
-
-private fun currency(code: String): Currency = CurrencyRegistry.get(code)

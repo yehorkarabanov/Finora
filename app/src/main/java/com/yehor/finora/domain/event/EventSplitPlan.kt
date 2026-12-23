@@ -8,6 +8,7 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.domain.split.ShareRule
@@ -98,6 +99,12 @@ data class PlannedPurchase(
     val category: Category?,
     val problems: List<PlanProblem>,
 ) {
+    /**
+     * My share is already paid from this account and not from the payer's debt; splitting again keeps it there, as long
+     * as the two have one currency.
+     */
+    val paidFrom: Account? get() = (purchase as? TheirPurchase)?.paidFrom?.takeIf { it.currency == myExpense?.recorded?.currency }
+
     /** My part becomes an expense of its own, so it has to be put into a category. */
     val needsCategory: Boolean get() = purchase is TheirPurchase && mine.amountMinor > 0
 }
@@ -117,6 +124,8 @@ data class TheirPurchaseWrite(
     val myRule: ShareRule?,
     /** What the expense takes from the payer's debt, in the debt's currency; 0 writes no expense. */
     val recordedMinor: Long,
+    /** Set when [recordedMinor] was converted. */
+    val rate: Recorded.AtRate?,
     val categoryId: Long?,
     val shares: List<PersonShareWrite>,
 ) : PurchaseWrite
@@ -149,6 +158,7 @@ data class EventSplitPlan(
                     myShareMinor = planned.mine.amountMinor,
                     myRule = me?.rule?.takeIf { planned.mine.amountMinor > 0 },
                     recordedMinor = planned.myExpense?.recorded?.amountMinor ?: 0,
+                    rate = planned.myExpense?.rate,
                     categoryId = planned.category?.id,
                     shares = (listOf(payer) + others).filter { it.shareMinor > 0 },
                 )
@@ -163,13 +173,14 @@ class EventSplitPlanner(private val people: List<EventPerson>, private val rates
 
     /**
      * [drafts] holds how each purchase is shared, null when nobody shares it with its payer; a purchase without an entry
-     * is split equally among everybody. [categories] replaces the drafts' own categories.
+     * is split equally among everybody. [categories] replaces the purchases' own categories.
      */
     fun plan(purchases: List<EventPurchase>, drafts: Map<Long, SplitDraft?> = emptyMap(), categories: Map<Long, Category> = emptyMap()): EventSplitPlan {
         val newDebts = LinkedHashMap<Long, Currency>()
         val planned = purchases.sortedWith(compareBy({ it.occurredAt }, { it.id })).map { purchase ->
             val draft = if (purchase.id in drafts) drafts[purchase.id] else equalSplit(purchase, people)
-            plan(purchase, draft, categories[purchase.id] ?: purchase.category, newDebts)
+            // Splitting again keeps the category the expense was given meanwhile.
+            plan(purchase, draft, categories[purchase.id] ?: (purchase as? TheirPurchase)?.expense?.category ?: purchase.category, newDebts)
         }
         val order = purchases.map { it.id }
         return EventSplitPlan(planned.sortedBy { order.indexOf(it.purchase.id) }, planned.flatMap { it.owed() }.netted(), newDebts)
@@ -229,7 +240,7 @@ class EventSplitPlanner(private val people: List<EventPerson>, private val rates
         return split?.sharing.orEmpty().mapNotNull { share ->
             when {
                 payer == null -> Owed(byParty.getValue(share.accountId), null, share.recorded ?: share.share)
-                share.accountId == EventParty.ME -> Owed(null, payer, share.recorded ?: share.share)
+                share.accountId == EventParty.ME -> if (paidFrom != null) null else Owed(null, payer, share.recorded ?: share.share)
                 else -> Owed(byParty.getValue(share.accountId), payer, share.share)
             }
         }

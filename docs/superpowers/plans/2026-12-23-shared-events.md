@@ -30,7 +30,7 @@ what is stored, so an expense edited or deleted elsewhere can't leave the event 
 |---|---|
 | `event` | name, `code` (ties an answer to its event), created |
 | `event_person` | event, name, color, `account_id` (their debt; empty until a split needs one; emptied when the debt is deleted) |
-| `event_purchase` | event, and either `operation_id` (my expense; the row goes with it) and `only_mine`, or a draft: `payer_id`, amount, currency, date, note, category, and after a split `my_share_minor`, `my_rule`, `expense_id` (my share as an expense from the payer's debt; emptied when it is deleted) |
+| `event_purchase` | event, and either `operation_id` (my expense; the row goes with it) and `only_mine`, or a draft: `payer_id`, amount, currency, date, note, category, and after a split `my_share_minor`, `my_rule`, the rate it was converted at, `expense_id` (my share as an expense from the payer's debt; emptied when it is deleted) |
 | `event_share` | shares of the others in someone else's purchase, the payer's included |
 
 **A purchase is split** when: mine — the expense has shares, or `only_mine`; someone else's — `my_share_minor` is set and
@@ -46,20 +46,23 @@ either 0 or its expense still exists.
 | An answer's shares | One part with equal weights becomes "equally", so it follows a later change of the total. Anything else becomes exact amounts. |
 | The example in the prompt | Has a code no event can have, so pasting the prompt itself is recognized and never applied. |
 | Several answers in one paste | The last one counts. |
+| Splitting someone else's purchase again | Keeps what was changed in the expense since: category, note, date, tags, and the account when I paid from my own. The amount in another currency stays while my share does. |
+| The app is killed while the owner talks to an AI | The page's choices are in the saved state, so it comes back as it was. |
+| An answer that is broken or cut off | Refused, even when an older one in the same text could be read. |
 | A debt is deleted and the expense is mine alone again | It counts as split (`only_mine`), as the split spec makes the share mine. |
 
 ## Tasks
 
-- [ ] 1. Database 9: entities, DAO, invariants, known schema, migration test
-- [ ] 2. Domain: event, result, planner; unit tests with the New Year example
-- [ ] 3. Domain: prompt and answer; unit tests
-- [ ] 4. `EventRepository`, `OperationRepository.setSplit`, account and category deletion, CSV; device tests
-- [ ] 5. Design system: icons, `Avatar`/`AvatarStack`, `CountBadge`, `NumberedStep`, `ScrollableText`; catalog and document
-- [ ] 6. The split sheet with another payer and people found by typing
-- [ ] 7. Events list, event form, Home section, More tile
-- [ ] 8. Someone else's purchase
-- [ ] 9. The event
-- [ ] 10. The split page
-- [ ] 11. The AI sheet
-- [ ] 12. The expense form's "Event" row, the mark in lists, expenses added from the event
-- [ ] 13. Demo database, documents, review, device pass at 320x640 and font scale 2.0
+- [x] 1. Database 9: entities, DAO, invariants, known schema, migration test
+- [x] 2. Domain: event, result, planner; unit tests with the New Year example
+- [x] 3. Domain: prompt and answer; unit tests
+- [x] 4. `EventRepository`, `OperationRepository.setSplit`, account and category deletion, CSV; device tests
+- [x] 5. Design system: icons, `Avatar`/`AvatarStack`, `CountBadge`, `NumberedStep`, `ScrollableText`; catalog and document
+- [x] 6. The split sheet with another payer and people found by typing
+- [x] 7. Events list, event form, Home section, More tile
+- [x] 8. Someone else's purchase
+- [x] 9. The event
+- [x] 10. The split page
+- [x] 11. The AI sheet
+- [x] 12. The expense form's "Event" row, the mark in lists, expenses added from the event
+- [x] 13. Demo database, documents, review, device pass at 320x640 and font scale 2.0

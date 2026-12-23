@@ -14,10 +14,9 @@ import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.AccountPickerContent
-import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.NewDebtOption
-import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.events.EventPickerSheet
 import com.yehor.finora.ui.split.SplitSheet
 import java.time.LocalDate
@@ -131,19 +130,16 @@ internal fun ExpenseIncomePickers(
     }
 
     if (pickers.category) {
-        FinoraSheet(onDismiss = { pickers.category = false }) {
-            CategoryTreePickerContent(
-                tree = tree,
-                type = categoryType,
-                mode = PickerMode.Assign(),
-                selectedId = state.selectedCategoryId,
-                onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(categoryType.name) } },
-                onSelect = {
-                    actions.onCategoryChange(it)
-                    pickers.category = false
-                },
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
-        }
+        CategoryPickerSheet(
+            tree = tree,
+            type = categoryType,
+            selectedId = state.selectedCategoryId,
+            onSelect = {
+                actions.onCategoryChange(it)
+                pickers.category = false
+            },
+            onDismiss = { pickers.category = false },
+            onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(categoryType.name) } },
+        )
     }
 }

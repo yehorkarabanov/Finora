@@ -28,7 +28,6 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
-import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -37,18 +36,18 @@ import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.TransactionDraftError
-import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.DateShelfRow
 import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.NoteShelfRow
+import com.yehor.finora.ui.operations.amountErrorText
 import com.yehor.finora.ui.operations.rememberAmountCalculator
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -153,16 +152,13 @@ private fun PurchasePickers(state: EventPurchaseUiState, picker: PurchasePicker?
             onSelect = { viewModel.onCurrency(it); onClose() },
             onDismiss = onClose,
         )
-        PurchasePicker.CATEGORY -> FinoraSheet(onDismiss = onClose) {
-            CategoryTreePickerContent(
-                tree = remember(state.categories) { CategoryTree(state.categories) },
-                type = CategoryType.EXPENSE,
-                mode = PickerMode.Assign(),
-                selectedId = input.categoryId,
-                onSelect = { viewModel.onCategory(it); onClose() },
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
-        }
+        PurchasePicker.CATEGORY -> CategoryPickerSheet(
+            tree = remember(state.categories) { CategoryTree(state.categories) },
+            type = CategoryType.EXPENSE,
+            selectedId = input.categoryId,
+            onSelect = { viewModel.onCategory(it); onClose() },
+            onDismiss = onClose,
+        )
         PurchasePicker.DATE, null -> Unit
     }
 }
@@ -172,13 +168,6 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
     val input = state.input
     val calculator = rememberAmountCalculator()
     val symbols = remember { DecimalFormatSymbols.getInstance() }
-    val amountError = when {
-        TransactionDraftError.AMOUNT_OUT_OF_RANGE in state.errors -> R.string.transaction_form_error_amount_range
-        TransactionDraftError.AMOUNT_INVALID in state.errors -> R.string.transaction_form_error_amount_invalid
-        TransactionDraftError.AMOUNT_TOO_PRECISE in state.errors -> R.string.transaction_form_error_amount_precise
-        TransactionDraftError.AMOUNT_NOT_POSITIVE in state.errors -> R.string.transaction_form_error_amount_positive
-        else -> null
-    }
     val blocker = when {
         TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
         state.payer == null -> R.string.event_cta_who_paid
@@ -206,7 +195,7 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
             sign = "",
             currency = input.currency,
             note = stringResource(R.string.event_purchase_draft_note),
-            errorText = amountError?.let { stringResource(it) },
+            errorText = amountErrorText(state.errors),
             symbols = symbols,
             onAmountChange = actions.onAmount,
             calculator = calculator,

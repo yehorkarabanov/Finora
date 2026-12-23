@@ -24,7 +24,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.WarningLine
@@ -34,12 +33,9 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.component.list.SelectableRow
-import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.NewDebt
@@ -57,11 +53,11 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
-import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.PickerMode
+import com.yehor.finora.ui.common.SelectableMoneyRow
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.ShelfIcon
@@ -96,9 +92,11 @@ fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitV
         onBack()
     }
     val guard = rememberCloseGuard()
-    val requestClose = { if (guard.request(state.input.drafts.isNotEmpty() && !state.isAgain)) onBack() }
+    val requestClose = { if (guard.request(state.hasUnsavedChanges)) onBack() }
     BackHandler { requestClose() }
     var ai by rememberSaveable { mutableStateOf(openAi) }
+    // Kept with the page, not with the sheet: it may be closed to look something up.
+    var notes by rememberSaveable { mutableStateOf("") }
     var peopleOf by rememberSaveable { mutableStateOf<Long?>(null) }
     var categoryOf by rememberSaveable { mutableStateOf<Long?>(null) }
 
@@ -117,26 +115,27 @@ fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitV
             onDismiss = { peopleOf = null },
         )
     }
-    categoryOf?.let { id ->
-        FinoraSheet(onDismiss = { categoryOf = null }) {
-            CategoryTreePickerContent(
-                tree = remember(state.categories) { CategoryTree(state.categories) },
-                type = CategoryType.EXPENSE,
-                mode = PickerMode.Assign(),
-                selectedId = state.plan.purchases.find { it.purchase.id == id }?.category?.id,
-                onSelect = {
-                    viewModel.onCategory(id, it)
-                    categoryOf = null
-                },
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
-        }
+    state.plan.purchases.find { it.purchase.id == categoryOf }?.let { planned ->
+        CategoryPickerSheet(
+            tree = remember(state.categories) { CategoryTree(state.categories) },
+            type = CategoryType.EXPENSE,
+            selectedId = planned.category?.id,
+            onSelect = {
+                viewModel.onCategory(planned.purchase.id, it)
+                categoryOf = null
+            },
+            onDismiss = { categoryOf = null },
+            // Several purchases may wait for one, and the button that asks is away from all of them.
+            subject = "${planned.purchase.title()} · ${planned.purchase.total.format()}",
+        )
     }
     val event = state.event
     if (ai && event != null) {
         EventAiSheet(
             state = state,
             event = event,
+            notes = notes,
+            onNotes = { notes = it },
             onAnswer = viewModel::onAnswer,
             onNames = viewModel::onNames,
             onForgetAnswer = viewModel::onForgetAnswer,
@@ -145,8 +144,9 @@ fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitV
                 ai = false
             },
         )
-        // An answer that filled the page closes the sheet; the page shows what became of it.
-        LaunchedEffect(state.input.answerProblems) { if (state.input.answerProblems != null) ai = false }
+        // An answer that filled the page closes the sheet; the page shows what became of it. A corrected one can follow.
+        val before = remember { state.input.answersApplied }
+        LaunchedEffect(state.input.answersApplied) { if (state.input.answersApplied != before) ai = false }
     }
     if (state.askMoveBalance) {
         FinoraAlert(
@@ -232,11 +232,16 @@ private fun splitCta(state: EventSplitUiState): String {
     }
 }
 
+/** Enough of a note to know the purchase by in a sentence. */
+private const val SHORT_TITLE = 40
+
+private fun String.shortened(): String = if (length <= SHORT_TITLE) this else take(SHORT_TITLE - 1).trimEnd() + "…"
+
 /** What an answer filled in, and which purchases it got wrong. */
 @Composable
 private fun AnswerBanner(problems: List<AnswerProblem>) {
     val lines = problems.map { problem ->
-        val name = problem.purchase?.let { "${it.title()}: " }.orEmpty()
+        val name = problem.purchase?.let { "${it.title().shortened()}: " }.orEmpty()
         name + when (val reason = problem.reason) {
             is AnswerReason.NoSuchPurchase -> stringResource(R.string.event_answer_no_purchase, reason.id)
             AnswerReason.Repeated -> stringResource(R.string.event_answer_repeated)
@@ -264,13 +269,13 @@ private fun PurchaseCard(
 ) {
     val reduceMotion = rememberReduceMotion()
     GroupedCard(Modifier.fillMaxWidth()) {
-        SelectableRow(
+        SelectableMoneyRow(
+            icon = { PurchaseIcon(purchase) },
             title = purchase.title(),
+            subtitle = if (planned == null) stringResource(R.string.event_split_later) else "${purchase.paidBy()} · ${purchase.day()}",
+            amount = purchase.total.format(),
             selected = planned != null,
             onClick = { actions.onToggle(purchase.id) },
-            icon = { PurchaseIcon(purchase) },
-            subtitle = if (planned == null) stringResource(R.string.event_split_later) else "${purchase.paidBy()} · ${purchase.day()}",
-            value = { AmountText(purchase.total.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false) },
         )
         // Kept while it folds away, so the card doesn't empty before it closes.
         var last by remember { mutableStateOf(planned) }

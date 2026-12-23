@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.SplitFixture
@@ -101,6 +102,7 @@ class EventSplitScreenTest {
                 EventSplitViewModel(
                     EventSplit(event, ai = ai), events, accounts, categories, rates,
                     AccountPickerSource(accounts, settings, IcuNameMatcher(Dispatchers.Default), Dispatchers.Default),
+                    SavedStateHandle(),
                 )
             }
         }
@@ -187,6 +189,12 @@ class EventSplitScreenTest {
         waitForText(text(R.string.event_answer_partly))
         rule.onNodeWithText(text(R.string.event_answer_too_little, pln(7_000).format()), substring = true).assertExists()
         rule.onNodeWithText("Vadym 50 · Denys 100").assertExists()
+        // The sheet can be opened again for a corrected answer.
+        rule.onNodeWithText(text(R.string.event_split_ai)).performScrollTo().performClick()
+        waitForText(text(R.string.event_ai_paste))
+        rule.onNodeWithText(text(R.string.event_ai_paste)).performScrollTo().assertIsDisplayed()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(text(R.string.event_ai_paste)).fetchSemanticsNodes().isEmpty() }
         val old = listOf(vadym, fixture.anna, fixture.denys).map(::balance)
         rule.onNodeWithText(count(R.plurals.event_split_cta, 1)).assertIsEnabled().performClick()
         rule.waitUntil(5_000) { closed }

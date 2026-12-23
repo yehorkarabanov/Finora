@@ -7,10 +7,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -19,17 +17,18 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.isUnsaved
 import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPersonDraft
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.ui.common.AccountChoiceRow
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountSearchColumn
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.NewDebtOption
-import com.yehor.finora.ui.common.SelectedMark
 
 /**
  * Someone who can be chosen for an event: one of its people, an existing debt, or a name typed just now. [account] is
@@ -61,6 +60,10 @@ internal fun List<EventCandidate>.pickable(): List<PickableAccount> = map { Pick
 internal fun AccountPickerData.listingOnly(shown: Set<Long>, all: List<EventCandidate>): AccountPickerData =
     AccountPickerData(layout.copy(settledIds = all.map { it.id }.toSet() - shown), usage, recentCurrencies, names)
 
+/** [AccountPickerData] that lists the debts in [ids] even when they are settled. */
+private fun AccountPickerData.showing(ids: Set<Long>): AccountPickerData =
+    AccountPickerData(layout.copy(settledIds = layout.settledIds - ids), usage, recentCurrencies, names)
+
 /** "PLN", or that there is no debt yet. */
 @Composable
 private fun EventCandidate.subtitle(): String =
@@ -83,7 +86,8 @@ internal fun EventPeopleSheet(
         val byId = remember(candidates) { candidates.associateBy { it.id } }
         AccountSearchColumn(
             accounts = candidates.pickable(),
-            data = data,
+            // A settled debt is found by typing; once ticked it stays in sight.
+            data = data.showing(selected.toSet()),
             selectedId = null,
             newDebt = NewDebtOption(currency, onlyName = true) { name, _ -> onAdd(name) },
             modifier = Modifier.weight(1f, fill = false),
@@ -122,7 +126,7 @@ internal fun EventPersonSheet(
     FinoraSheet(onDismiss = onDismiss) {
         SheetHeader(title)
         val byId = remember(candidates) { candidates.associateBy { it.id } }
-        val listed = candidates.filter { it.inEvent || it.id == EventParty.ME || it.id == selectedId || it.id < 0 }.map { it.id }.toSet()
+        val listed = candidates.filter { it.inEvent || it.id == selectedId || it.account.isUnsaved }.map { it.id }.toSet()
         AccountSearchColumn(
             accounts = candidates.pickable(),
             data = data.listingOnly(listed, candidates),
@@ -131,15 +135,7 @@ internal fun EventPersonSheet(
             modifier = Modifier.padding(bottom = FinoraSpacing.lg),
         ) { item, _ ->
             val candidate = byId.getValue(item.account.id)
-            val isSelected = candidate.id == selectedId
-            ListRow(
-                icon = { IconBadge(candidate.account.icon, candidate.account.color, ColorPalette.ACCOUNT_DEFAULT) },
-                title = candidate.name,
-                subtitle = if (candidate.id == EventParty.ME) null else candidate.subtitle(),
-                trailing = { if (isSelected) SelectedMark() },
-                onClick = { onSelect(candidate.id) },
-                modifier = Modifier.semantics { this.selected = isSelected },
-            )
+            AccountChoiceRow(candidate.account, candidate.subtitle(), candidate.id == selectedId, { onSelect(candidate.id) })
         }
     }
 }

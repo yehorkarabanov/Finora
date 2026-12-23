@@ -7,24 +7,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.event.Event
@@ -35,7 +31,7 @@ import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.analytics.stepDateLabel
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.shortWithSymbol
+import com.yehor.finora.ui.common.MoneyRow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -71,38 +67,25 @@ internal fun Event.stateText(): String = when (state) {
     EventState.NOT_SPLIT, EventState.PARTLY_SPLIT -> pluralStringResource(R.plurals.event_state_unsplit, unsplit.size, unsplit.size)
 }
 
-/** Currencies a row has room for. */
-private const val SHOWN_CURRENCIES = 2
-
-/** "420.00 zł", or "420 zł + 35 €": currencies are never added together. */
-private fun List<Money>.formatted(): String = when {
-    size == 1 -> single().format()
-    size <= SHOWN_CURRENCIES -> joinToString(" + ", transform = ::shortWithSymbol)
-    else -> take(SHOWN_CURRENCIES).joinToString(" + ", transform = ::shortWithSymbol) + " + …"
-}
+/** Currencies a row has room for; the event's page has them all. */
+private const val SHOWN_CURRENCIES = 3
 
 /** One event in a list: what was spent together and how much of it still waits to be split. */
 @Composable
 internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val people = event.people.size + 1
-    ListRow(
+    MoneyRow(
         icon = { RoundIcon(AppIcons.Event, if (event.isOpen) scheme.primary else scheme.onSurfaceVariant) },
         title = event.name,
         subtitle = listOf(
             pluralStringResource(R.plurals.event_purchases, event.purchases.size, event.purchases.size),
             pluralStringResource(R.plurals.event_people_count, people, people),
         ).joinToString(" · "),
-        trailing = {
-            Column(horizontalAlignment = Alignment.End) {
-                if (event.totals.isNotEmpty()) AmountText(event.totals.formatted(), AmountStyle, scheme.onSurface, animate = false)
-                Text(
-                    event.stateText(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (event.isOpen && event.purchases.isNotEmpty()) scheme.primary else scheme.onSurfaceVariant,
-                )
-            }
-        },
+        // Currencies are never added together.
+        amounts = event.totals.take(SHOWN_CURRENCIES).map { it.format() },
+        note = event.stateText(),
+        noteColor = if (event.isOpen && event.purchases.isNotEmpty()) scheme.primary else scheme.onSurfaceVariant,
         modifier = modifier,
         onClick = { onOpen(event.id) },
         titleWeight = FontWeight.SemiBold,
@@ -143,26 +126,28 @@ private fun OwedCard(owed: List<Owed>, debtNow: (EventPerson) -> Money? = { null
             if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             val person = line.from ?: requireNotNull(line.to)
             val account = person.account?.id?.takeIf { line.isMine }
-            ListRow(
+            MoneyRow(
                 icon = { Avatar(person.avatar()) },
                 title = line.text(),
-                subtitle = if (line.isMine) debtNow(person)?.let { stringResource(R.string.event_debt_now, it.format()) } else null,
-                trailing = {
-                    AmountText(
-                        line.amount.format(),
-                        AmountStyle,
-                        when {
-                            !line.isMine -> scheme.onSurfaceVariant
-                            line.from == null -> MaterialTheme.finance.negative
-                            else -> scheme.onSurface
-                        },
-                        animate = false,
-                    )
+                subtitle = if (line.isMine) debtNow(person)?.let { debtText(it) } else null,
+                amounts = listOf(line.amount.format()),
+                amountColor = when {
+                    !line.isMine -> scheme.onSurfaceVariant
+                    line.from == null -> MaterialTheme.finance.negative
+                    else -> scheme.onSurface
                 },
                 onClick = if (account != null && onOpenDebt != null) ({ onOpenDebt(account) }) else null,
             )
         }
     }
+}
+
+/** Where the debt stands today, in words: under "Vadym → me" a bare minus would say the opposite. */
+@Composable
+private fun debtText(balance: Money): String = when {
+    balance.amountMinor > 0 -> stringResource(R.string.event_debt_now_theirs, balance.format())
+    balance.amountMinor < 0 -> stringResource(R.string.event_debt_now_mine, (-balance).format())
+    else -> stringResource(R.string.event_debt_now_none)
 }
 
 /** "Vadym → me". */

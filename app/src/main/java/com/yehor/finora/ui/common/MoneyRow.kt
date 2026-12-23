@@ -1,0 +1,88 @@
+package com.yehor.finora.ui.common
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.theme.AmountStyle
+
+/** Amounts at the end of a row, one line each, with an optional [note] under them. */
+@Composable
+private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color: Color, note: String?, noteColor: Color) {
+    amounts.forEach { AmountText(it, style, color.takeOrElse { MaterialTheme.colorScheme.onSurface }, animate = false) }
+    if (note != null) {
+        Text(
+            note,
+            style = MaterialTheme.typography.bodySmall,
+            color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+        )
+    }
+}
+
+/**
+ * A [ListRow] that ends with money: [amounts], one per currency, and a [note] under them ("2 not split"). From a large
+ * text on they stand under the title instead, so neither the name nor a digit is lost.
+ */
+@Composable
+fun MoneyRow(
+    icon: @Composable () -> Unit,
+    title: String,
+    subtitle: String?,
+    amounts: List<String>,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    amountStyle: TextStyle = AmountStyle,
+    amountColor: Color = Color.Unspecified,
+    noteColor: Color = Color.Unspecified,
+    titleWeight: FontWeight? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor) }
+    val large = isLargeText()
+    ListRow(
+        icon = icon,
+        title = title,
+        subtitle = subtitle,
+        trailing = { if (!large) Column(horizontalAlignment = Alignment.End, content = money) },
+        modifier = modifier,
+        onClick = onClick,
+        titleWeight = titleWeight,
+        below = money.takeIf { large },
+    )
+}
+
+/** A [MoneyRow] with a check box. */
+@Composable
+fun SelectableMoneyRow(
+    icon: @Composable () -> Unit,
+    title: String,
+    subtitle: String?,
+    amount: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    amountStyle: TextStyle = AmountStyle,
+) {
+    val money: @Composable ColumnScope.() -> Unit = { RowMoney(listOf(amount), amountStyle, Color.Unspecified, null, Color.Unspecified) }
+    val large = isLargeText()
+    SelectableRow(
+        title = title,
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        subtitle = subtitle,
+        value = if (large) null else ({ Column(content = money) }),
+        below = money.takeIf { large },
+    )
+}

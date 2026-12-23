@@ -61,11 +61,12 @@ class EventAnswerReader(private val event: Event, private val names: EventNames)
 
     /** Reads the last answer in [text]; whatever is written around it is ignored. */
     fun read(text: String): EventAnswer {
-        val pasted = text.take(MAX_LENGTH)
-        // Text copied out of a chat may have typographic quotes instead of a code block's plain ones.
-        val answers = answersIn(pasted).ifEmpty { answersIn(pasted.replace(QUOTES, "\"")) }
-        val codes = answers.map { it to it["event"].text() }
-        val answer = codes.lastOrNull { it.second.equals(event.code, ignoreCase = true) }?.first
+        val found = answersIn(text.take(MAX_LENGTH))
+        val last = found.indexOfLast { it?.get("event").text().equals(event.code, ignoreCase = true) }
+        // Something newer that can't be read must not bring back the version it replaced.
+        if (found.drop(last + 1).any { it == null }) return EventAnswer.Missing
+        val codes = found.filterNotNull().map { it to it["event"].text() }
+        val answer = found.getOrNull(last)
             ?: return when {
                 codes.isEmpty() -> EventAnswer.Missing
                 codes.all { it.second == EventPrompt.EXAMPLE_CODE } -> EventAnswer.Prompt
@@ -182,29 +183,33 @@ class EventAnswerReader(private val event: Event, private val names: EventNames)
     }
 
     /**
-     * "120.00", "120,5" or "120 PLN". Anything that could be read in two ways, such as "1,000" or "1.000", is refused
-     * instead of guessed; so is another currency.
+     * "120.00", "120,5" or "120 PLN". Anything that could be read in two ways, such as "1,000", or "1.000" in a currency
+     * with cents, is refused instead of guessed; so is another currency.
      */
     private fun amountOf(text: String, currency: Currency): BigDecimal? {
         val number = text.trim().removeSuffix(currency.code).removeSuffix(currency.symbol).trim()
         if (!AMOUNT.matches(number)) return null
         val decimals = number.length - 1 - number.indexOfAny(charArrayOf('.', ',')).let { if (it < 0) number.length - 1 else it }
-        return if (decimals > maxOf(2, currency.scale)) null else number.replace(',', '.').toBigDecimalOrNull()
+        val mostDecimals = if (',' in number) 2 else maxOf(2, currency.scale)
+        return if (decimals > mostDecimals) null else number.replace(',', '.').toBigDecimalOrNull()
     }
 
     private fun JsonElement?.text(): String? = (this as? JsonPrimitive)?.takeIf { it != JsonNull }?.contentOrNull
 
-    private fun answersIn(text: String): List<JsonObject> = objectsIn(text).filter { it["purchases"] is JsonArray }
-
-    /** Every JSON object of [text] that isn't inside another one, in order. */
-    private fun objectsIn(text: String): List<JsonObject> {
-        val found = mutableListOf<JsonObject>()
+    /** Every answer in [text], in order; null stands for one that is broken or cut off. */
+    private fun answersIn(text: String): List<JsonObject?> {
+        val found = mutableListOf<JsonObject?>()
         var attempts = 0
         var at = text.indexOf('{')
         while (at >= 0 && attempts++ < MAX_ATTEMPTS) {
             val end = endOfObject(text, at)
-            val parsed = if (end < 0) null else parse(text.substring(at, end))
-            if (parsed != null) found += parsed
+            val block = text.substring(at, if (end < 0) text.length else end)
+            // Text copied out of a chat may have typographic quotes instead of a code block's plain ones.
+            val parsed = if (end < 0) null else parse(block) ?: parse(block.replace(QUOTES, "\""))
+            when {
+                parsed != null -> if (parsed["purchases"] is JsonArray) found += parsed
+                ANSWER_START.containsMatchIn(block) -> found += null
+            }
             at = text.indexOf('{', if (parsed != null) end else at + 1)
         }
         return found
@@ -238,6 +243,9 @@ class EventAnswerReader(private val event: Event, private val names: EventNames)
         val AMOUNT = Regex("""\d{1,18}([.,]\d{1,4})?""")
         val WEIGHT = Regex("""\d{1,6}(\.\d{1,6})?""")
         val QUOTES = Regex("[“”„«»]")
+
+        /** How an answer begins, whatever became of the rest of it. */
+        val ANSWER_START = Regex("""^\{\s*["“”„«]event["“”»]\s*:""")
 
         @OptIn(ExperimentalSerializationApi::class)
         val JSON = Json {

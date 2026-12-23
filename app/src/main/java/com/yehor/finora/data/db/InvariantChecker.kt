@@ -115,7 +115,7 @@ object InvariantChecker {
             WHERE (operation_id IS NULL) = (payer_id IS NULL)
                OR only_mine NOT IN (0, 1)
                OR (operation_id IS NOT NULL AND COALESCE(amount_minor, currency_code, occurred_at, note, category_id,
-                       my_share_minor, my_rule, expense_id) IS NOT NULL)
+                       my_share_minor, my_rule, my_rate, my_rate_date, expense_id) IS NOT NULL)
                OR (payer_id IS NOT NULL AND (only_mine <> 0 OR amount_minor IS NULL OR amount_minor <= 0
                        OR currency_code IS NULL OR occurred_at IS NULL))
         """,
@@ -145,6 +145,12 @@ object InvariantChecker {
             UNION
             SELECT 'purchase ' || p.id FROM event_purchase p
             WHERE p.my_share_minor IS NULL AND EXISTS (SELECT 1 FROM event_share h WHERE h.purchase_id = p.id)
+        """,
+        "event rate invalid" to """
+            SELECT 'purchase ' || id FROM event_purchase
+            WHERE (my_rate IS NULL) <> (my_rate_date IS NULL)
+               OR my_rate GLOB '*[^0-9.]*' OR my_rate GLOB '*.*.*' OR my_rate NOT GLOB '*[1-9]*'
+               OR my_rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
         """,
         "event expense without a share" to """
             SELECT 'purchase ' || id FROM event_purchase

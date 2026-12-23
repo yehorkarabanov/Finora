@@ -327,6 +327,9 @@ data class EventPurchaseEntity(
     @ColumnInfo(name = "category_id") val categoryId: Long? = null,
     @ColumnInfo(name = "my_share_minor") val myShareMinor: Long? = null,
     @ColumnInfo(name = "my_rule") val myRule: String? = null,
+    /** The rate [expenseId] was converted at, when the payer's debt has another currency and it was not typed. */
+    @ColumnInfo(name = "my_rate") val myRate: String? = null,
+    @ColumnInfo(name = "my_rate_date") val myRateDate: String? = null,
     @ColumnInfo(name = "expense_id") val expenseId: Long? = null,
 )
 

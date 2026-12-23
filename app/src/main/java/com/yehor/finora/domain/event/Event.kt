@@ -6,7 +6,10 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
+import com.yehor.finora.domain.split.SplitCalculator
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 
@@ -72,22 +75,46 @@ data class TheirPurchase(
     val split: PurchaseSplit?,
     val expense: TransactionItem?,
 ) : EventPurchase {
-    override val myShare: Money? get() = split?.mine?.takeIf { it.amountMinor == 0L || expense != null }
+    override val myShare: Money?
+        get() {
+            val mine = split?.mine ?: return null
+            if (mine.amountMinor == 0L) return mine
+            // The expense may have been changed on its own since; it is what I really spent.
+            val spent = -(expense?.payer?.money ?: return null)
+            return if (spent.currency == mine.currency) spent else mine
+        }
+
+    /** Where my share was paid from instead of the payer's debt: I settled it at once by changing the expense's account. */
+    val paidFrom: Account? get() = expense?.payer?.account?.takeIf { it.id != payer.account?.id }
+
+    /**
+     * How it was split, for splitting it again: the payer comes first, as I do in my own expense (see [EventParty]).
+     * What my expense took from a debt in another currency stays what it was while my share does.
+     */
+    fun toDraft(): SplitDraft? {
+        val split = split ?: return null
+        val spent = expense?.payer?.money?.let { -it }?.takeIf { it.currency != split.mine.currency && split.mine.amountMinor > 0 }
+        val recorded = spent?.let {
+            val atRate = split.myRate?.takeIf { rate -> SplitCalculator.convert(split.mine, spent.currency, rate, RateTable.EMPTY)?.first == spent }
+            atRate ?: Recorded.Typed(spent, split.mine)
+        }
+        val others = listOfNotNull(split.myRule?.let { SplitPerson(EventParty.ME, it, recorded) }) +
+            split.shares.filter { it.person.id != payer.id }.map { SplitPerson(EventParty.idOf(it.person), it.rule) }
+        return if (others.isEmpty()) null else SplitDraft(split.shares.find { it.person.id == payer.id }?.rule, others)
+    }
 }
 
 /** A share of someone else's purchase, in its currency. */
 data class PersonShare(val person: EventPerson, val share: Money, val rule: ShareRule)
 
 /** How someone else's purchase was shared; [shares] are the others', the payer's own included. */
-data class PurchaseSplit(val mine: Money, val myRule: ShareRule?, val shares: List<PersonShare>) {
-
-    /** For splitting it again: the payer comes first, as I do in my own expense (see [EventParty]). */
-    fun toDraft(payer: EventPerson): SplitDraft = SplitDraft(
-        me = shares.find { it.person.id == payer.id }?.rule,
-        people = listOfNotNull(myRule?.let { SplitPerson(EventParty.ME, it) }) +
-            shares.filter { it.person.id != payer.id }.map { SplitPerson(EventParty.idOf(it.person), it.rule) },
-    )
-}
+data class PurchaseSplit(
+    val mine: Money,
+    val myRule: ShareRule?,
+    val shares: List<PersonShare>,
+    /** Set when my expense was converted to the payer's debt. */
+    val myRate: Recorded.AtRate? = null,
+)
 
 enum class EventState { EMPTY, NOT_SPLIT, PARTLY_SPLIT, SPLIT }
 
@@ -117,9 +144,12 @@ data class Event(
 
     /** People who can't be removed: they paid for something or have a share in a split purchase. */
     val busyPeople: Set<Long>
-        get() = purchases.filterIsInstance<TheirPurchase>()
-            .flatMap { purchase -> listOf(purchase.payer.id) + purchase.split?.shares.orEmpty().map { it.person.id } }
-            .toSet()
+        get() = purchases.flatMap { purchase ->
+            when (purchase) {
+                is MyPurchase -> purchase.expense.split?.shares.orEmpty().mapNotNull { share -> people.find { it.account?.id == share.account.id }?.id }
+                is TheirPurchase -> listOf(purchase.payer.id) + purchase.split?.shares.orEmpty().filter { purchase.isSplit }.map { it.person.id }
+            }
+        }.toSet()
 
     /** Who owes whom after everything that is split so far, the oldest purchase first. Repayments are not a part of it. */
     fun owed(): List<Owed> = purchases.asReversed().filter { it.isSplit }.flatMap { purchase ->

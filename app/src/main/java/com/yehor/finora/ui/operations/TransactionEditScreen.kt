@@ -246,15 +246,15 @@ internal fun ExpenseIncomeEditor(
 
 /** The amount's validation message, or null. */
 @Composable
-internal fun expenseIncomeAmountError(state: TransactionEditUiState): String? = when {
-    state.isOverflow || TransactionDraftError.AMOUNT_OUT_OF_RANGE in state.errors ->
-        stringResource(R.string.transaction_form_error_amount_range)
-    TransactionDraftError.AMOUNT_INVALID in state.errors ->
-        stringResource(R.string.transaction_form_error_amount_invalid)
-    TransactionDraftError.AMOUNT_TOO_PRECISE in state.errors ->
-        stringResource(R.string.transaction_form_error_amount_precise)
-    TransactionDraftError.AMOUNT_NOT_POSITIVE in state.errors ->
-        stringResource(R.string.transaction_form_error_amount_positive)
+internal fun expenseIncomeAmountError(state: TransactionEditUiState): String? = amountErrorText(state.errors, state.isOverflow)
+
+/** What is wrong with a typed amount, for every form that checks it with `TransactionDraftValidator`. */
+@Composable
+internal fun amountErrorText(errors: Set<TransactionDraftError>, isOverflow: Boolean = false): String? = when {
+    isOverflow || TransactionDraftError.AMOUNT_OUT_OF_RANGE in errors -> stringResource(R.string.transaction_form_error_amount_range)
+    TransactionDraftError.AMOUNT_INVALID in errors -> stringResource(R.string.transaction_form_error_amount_invalid)
+    TransactionDraftError.AMOUNT_TOO_PRECISE in errors -> stringResource(R.string.transaction_form_error_amount_precise)
+    TransactionDraftError.AMOUNT_NOT_POSITIVE in errors -> stringResource(R.string.transaction_form_error_amount_positive)
     else -> null
 }
 

@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.events
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -55,6 +56,8 @@ data class EventSplitInput(
     val categories: Map<Long, Long> = emptyMap(),
     /** Set once an AI's answer filled the page, with what it got wrong. */
     val answerProblems: List<AnswerProblem>? = null,
+    /** Counts the answers that filled the page: each one closes the sheet it was pasted into. */
+    val answersApplied: Int = 0,
     /** An answer with names the event doesn't know yet. */
     val pendingAnswer: EventAnswer.Read? = null,
     /** Why the pasted text is not an answer. */
@@ -70,6 +73,8 @@ data class EventSplitUiState(
     /** What this page can split, the oldest first. */
     val purchases: List<EventPurchase> = emptyList(),
     val input: EventSplitInput = EventSplitInput(),
+    /** How the purchases were shared when the page opened; empty for those that weren't. */
+    val savedDrafts: Map<Long, SplitDraft?> = emptyMap(),
     /** The chosen purchases exactly as they will be written. */
     val plan: EventSplitPlan = EventSplitPlan(emptyList(), emptyList(), emptyMap()),
     val categories: List<Category> = emptyList(),
@@ -86,6 +91,9 @@ data class EventSplitUiState(
     /** Written, or there is nothing left to split: the page closes. */
     val done: Boolean = false,
 ) {
+    val hasUnsavedChanges: Boolean
+        get() = input.drafts != savedDrafts || input.skipped.isNotEmpty() || input.categories.isNotEmpty()
+
     fun draftOf(purchase: EventPurchase): SplitDraft? =
         if (purchase.id in input.drafts) input.drafts[purchase.id] else equalSplit(purchase, event?.people.orEmpty())
 }
@@ -99,10 +107,12 @@ class EventSplitViewModel @AssistedInject constructor(
     categories: CategoryRepository,
     rates: RateRepository,
     pickerSource: AccountPickerSource,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EventSplit, EventSplitViewModel>
 
-    private val input = MutableStateFlow(EventSplitInput())
+    /** Restored after the process was killed, which is likely while the user talks to an AI in another app. */
+    private val input = MutableStateFlow(savedState.get<ArrayList<String>>(KEY_INPUT)?.let(::eventSplitInputFrom) ?: EventSplitInput())
 
     /** The parts of the state that a write changes. */
     private val write = MutableStateFlow(EventSplitUiState(isAgain = key.purchaseId != null))
@@ -136,13 +146,17 @@ class EventSplitViewModel @AssistedInject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), write.value)
 
     init {
-        // A purchase that is split again starts as it was split.
-        key.purchaseId?.let { id ->
-            viewModelScope.launch {
-                val purchase = events.get(key.eventId)?.purchases?.find { it.id == id }
-                val split = (purchase as? TheirPurchase)?.split ?: return@launch
-                input.update { it.copy(drafts = it.drafts + (id to split.toDraft(purchase.payer).takeIf { draft -> draft.people.isNotEmpty() })) }
+        viewModelScope.launch {
+            // A purchase that is split again starts as it was split.
+            key.purchaseId?.let { id ->
+                val purchase = events.get(key.eventId)?.purchases?.find { it.id == id } as? TheirPurchase
+                if (purchase?.split != null) {
+                    val saved = mapOf(id to purchase.toDraft())
+                    write.update { it.copy(savedDrafts = saved) }
+                    input.update { if (id in it.drafts) it else it.copy(drafts = it.drafts + saved) }
+                }
             }
+            input.collect { savedState[KEY_INPUT] = it.save() }
         }
     }
 
@@ -185,9 +199,14 @@ class EventSplitViewModel @AssistedInject constructor(
 
     fun onForgetAnswer() = input.update { it.copy(pendingAnswer = null, answerError = null) }
 
+    /** From the choice of names until the people are in the event: a second tap must not add them twice. */
+    private var applying = false
+
     private fun apply(answer: EventAnswer.Read, people: Map<String, Long>, typed: List<NewDebt>, me: String) {
         val current = state.value
         val event = current.event ?: return
+        if (applying) return
+        applying = true
         viewModelScope.launch {
             val joined = join(current, people.values, typed)
             val splits = reader(event, me).splits(answer, people.mapValues { (_, id) -> joined[id] ?: id })
@@ -198,10 +217,12 @@ class EventSplitViewModel @AssistedInject constructor(
                     // What the answer leaves out, or got wrong, waits for another time.
                     skipped = current.purchases.map { it.id }.toSet() - answered,
                     answerProblems = answer.problems,
+                    answersApplied = before.answersApplied + 1,
                     pendingAnswer = null,
                     answerError = null,
                 )
             }
+            applying = false
         }
     }
 
@@ -253,4 +274,8 @@ class EventSplitViewModel @AssistedInject constructor(
     }
 
     fun onDismissMoveBalance() = write.update { it.copy(askMoveBalance = false) }
+
+    private companion object {
+        const val KEY_INPUT = "event_split_input"
+    }
 }

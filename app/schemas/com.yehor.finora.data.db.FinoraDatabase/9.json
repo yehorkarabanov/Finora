@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "1fa515a381d7435c8138326c59ef1bd2",
+    "identityHash": "0c78b768f757c136df153cdc206f58ff",
     "entities": [
       {
         "tableName": "currency",
@@ -767,7 +767,7 @@
       },
       {
         "tableName": "event_purchase",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_id` INTEGER NOT NULL, `operation_id` INTEGER, `only_mine` INTEGER NOT NULL, `payer_id` INTEGER, `amount_minor` INTEGER, `currency_code` TEXT, `occurred_at` INTEGER, `note` TEXT, `category_id` INTEGER, `my_share_minor` INTEGER, `my_rule` TEXT, `expense_id` INTEGER, FOREIGN KEY(`event_id`) REFERENCES `event`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`operation_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`payer_id`) REFERENCES `event_person`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`currency_code`) REFERENCES `currency`(`code`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`expense_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_id` INTEGER NOT NULL, `operation_id` INTEGER, `only_mine` INTEGER NOT NULL, `payer_id` INTEGER, `amount_minor` INTEGER, `currency_code` TEXT, `occurred_at` INTEGER, `note` TEXT, `category_id` INTEGER, `my_share_minor` INTEGER, `my_rule` TEXT, `my_rate` TEXT, `my_rate_date` TEXT, `expense_id` INTEGER, FOREIGN KEY(`event_id`) REFERENCES `event`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`operation_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`payer_id`) REFERENCES `event_person`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`currency_code`) REFERENCES `currency`(`code`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`expense_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -830,6 +830,16 @@
           {
             "fieldPath": "myRule",
             "columnName": "my_rule",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "myRate",
+            "columnName": "my_rate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "myRateDate",
+            "columnName": "my_rate_date",
             "affinity": "TEXT"
           },
           {
@@ -1525,7 +1535,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1fa515a381d7435c8138326c59ef1bd2')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0c78b768f757c136df153cdc206f58ff')"
     ]
   }
 }

@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -35,6 +36,8 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
@@ -162,6 +165,44 @@ fun CategoryTreePickerContent(
                 }
             }
         }
+    }
+}
+
+/**
+ * Chooses the category of a transaction. [subject] says what it is for when the sheet opens away from it; [onCreate]
+ * offers a new category.
+ */
+@Composable
+fun CategoryPickerSheet(
+    tree: CategoryTree,
+    type: CategoryType,
+    selectedId: Long?,
+    onSelect: (Long?) -> Unit,
+    onDismiss: () -> Unit,
+    onCreate: (() -> Unit)? = null,
+    subject: String? = null,
+) {
+    FinoraSheet(onDismiss = onDismiss) {
+        if (subject != null) {
+            SheetHeader(stringResource(R.string.transaction_form_category))
+            Text(
+                subject,
+                Modifier.padding(bottom = FinoraSpacing.md),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        CategoryTreePickerContent(
+            tree = tree,
+            type = type,
+            mode = PickerMode.Assign(),
+            onSelect = onSelect,
+            selectedId = selectedId,
+            onCreate = onCreate,
+            modifier = Modifier.padding(bottom = FinoraSpacing.lg),
+        )
     }
 }
 

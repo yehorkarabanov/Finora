@@ -16,6 +16,7 @@ import com.yehor.finora.domain.event.EventFixture.vadym
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.split.ExpenseShare
 import com.yehor.finora.domain.split.ExpenseSplit
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
@@ -91,6 +92,26 @@ class EventTest {
     fun `who can be removed`() {
         assertEquals(setOf(vadym.id), event().busyPeople)
         assertEquals(setOf(vadym.id, anna.id), event(listOf(splitAuchan, splitPizza)).busyPeople)
+        // A share in my own purchase counts as well; one of a split that no longer counts doesn't.
+        assertEquals(setOf(vadym.id, anna.id), event(listOf(splitAuchan)).busyPeople)
+        assertEquals(setOf(vadym.id), event(listOf(splitPizza.copy(expense = null))).busyPeople)
+    }
+
+    @Test
+    fun `what a converted share took from the debt stays when it is split again`() {
+        val rate = Recorded.AtRate(EventFixture.EUR, "4.27".toBigDecimal(), java.time.LocalDate.of(2026, 12, 23))
+        val split = PurchaseSplit(eur(500), ShareRule.Equal, listOf(PersonShare(vadym, eur(1_000), ShareRule.Equal)), rate)
+        val taxi = theirs(3, vadym, eur(1_500), split = split, expense = expense(9, pln(2_135), from = vadym.account!!))
+        assertEquals(rate, taxi.toDraft()?.people?.single()?.recorded)
+        // Changed in the expense since, or typed by hand: then the amount itself stays.
+        val typed = taxi.copy(expense = expense(9, pln(2_200), from = vadym.account!!))
+        assertEquals(Recorded.Typed(pln(2_200), eur(500)), typed.toDraft()?.people?.single()?.recorded)
+        assertEquals(eur(500), typed.myShare)
+    }
+
+    @Test
+    fun `my share is what the expense says now`() {
+        assertEquals(pln(3_000), splitPizza.copy(expense = expense(9, pln(3_000), from = vadym.account!!)).myShare)
     }
 
     @Test
@@ -102,7 +123,7 @@ class EventTest {
     fun `a split draft is set as it was`() {
         assertEquals(
             SplitDraft(ShareRule.Equal, listOf(SplitPerson(EventParty.ME), SplitPerson(EventParty.idOf(anna)))),
-            pizzaSplit.toDraft(vadym),
+            splitPizza.toDraft(),
         )
     }
 }

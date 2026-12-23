@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.events
 
+import androidx.lifecycle.SavedStateHandle
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.EventRepository
@@ -28,6 +29,7 @@ import com.yehor.finora.domain.event.PlanProblem
 import com.yehor.finora.domain.event.PurchaseSplit
 import com.yehor.finora.domain.event.PurchaseWrite
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
@@ -71,7 +73,12 @@ class EventSplitViewModelTest {
 
     @After fun tearDown() = Dispatchers.resetMain()
 
-    private fun page(scope: CoroutineScope, purchaseId: Long? = null, refuseOnce: Boolean = false): EventSplitViewModel {
+    private fun page(
+        scope: CoroutineScope,
+        purchaseId: Long? = null,
+        refuseOnce: Boolean = false,
+        saved: SavedStateHandle = SavedStateHandle(),
+    ): EventSplitViewModel {
         var refused = !refuseOnce
         val events = mockk<EventRepository> {
             every { observe(1) } returns stored
@@ -98,7 +105,7 @@ class EventSplitViewModelTest {
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(listOf(EventFixture.food)) }
         val rates = mockk<RateRepository> { every { observeTable() } returns flowOf(EventFixture.rates) }
         val picker = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
-        return EventSplitViewModel(EventSplit(1, purchaseId), events, accounts, categories, rates, picker)
+        return EventSplitViewModel(EventSplit(1, purchaseId), events, accounts, categories, rates, picker, saved)
             .also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }
 
@@ -222,6 +229,34 @@ class EventSplitViewModelTest {
         val page = page(backgroundScope, purchaseId = 2)
         assertEquals(listOf(2L), page.now.purchases.map { it.id })
         assertEquals(listOf("me → Vadym 90.00 PLN"), page.now.plan.owed.lines())
+        assertFalse(page.now.hasUnsavedChanges)
+        page.onSplit(2, SplitDraft(ShareRule.Equal, listOf(SplitPerson(EventParty.ME))), emptyList())
+        assertTrue(page.now.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `the page comes back as it was after the process was killed`() = runTest {
+        val saved = SavedStateHandle()
+        val page = page(backgroundScope, saved = saved)
+        assertFalse(page.now.hasUnsavedChanges)
+        page.onSplit(1, SplitDraft(null, listOf(SplitPerson(EventParty.idOf(anna), ShareRule.percent("12.5"), Recorded.Typed(pln(5), pln(7))))), emptyList())
+        page.onSplit(2, null, emptyList())
+        page.onToggle(2)
+        page.onCategory(2, EventFixture.food.id)
+        val restored = page(backgroundScope, saved = SavedStateHandle(mapOf("event_split_input" to saved.get<ArrayList<String>>("event_split_input"))))
+        assertEquals(page.now.input, restored.now.input)
+        assertEquals(page.now.plan, restored.now.plan)
+        assertTrue(restored.now.hasUnsavedChanges)
+    }
+
+    @Test
+    fun `a corrected answer can follow`() = runTest {
+        val page = page(backgroundScope)
+        fun answer(people: String) = """{"event":"k7m2","purchases":[{"id":2,"parts":[{"amount":"rest","for":{$people}}]}]}"""
+        page.onAnswer(answer(""""Me":1"""), "Me")
+        page.onAnswer(answer(""""Me":1,"Anna":1"""), "Me")
+        assertEquals(2, page.now.input.answersApplied)
+        assertEquals(listOf("me → Vadym 60.00 PLN", "Anna → Vadym 60.00 PLN"), page.now.plan.owed.lines())
     }
 
     @Test

@@ -555,6 +555,9 @@ interface EventDao {
     @Query("SELECT * FROM event_purchase WHERE id = :id")
     suspend fun purchase(id: Long): EventPurchaseEntity?
 
+    @Query("SELECT * FROM event_purchase WHERE event_id = :eventId")
+    suspend fun purchasesOf(eventId: Long): List<EventPurchaseEntity>
+
     @Query("SELECT * FROM event_purchase WHERE operation_id = :operationId")
     suspend fun purchaseOfMine(operationId: Long): EventPurchaseEntity?
 

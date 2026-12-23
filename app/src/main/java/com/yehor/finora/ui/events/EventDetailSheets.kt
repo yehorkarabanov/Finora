@@ -21,17 +21,14 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -46,6 +43,8 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.analytics.stepDateLabel
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
+import com.yehor.finora.ui.common.MoneyRow
+import com.yehor.finora.ui.common.SelectableMoneyRow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -60,24 +59,21 @@ internal fun SplitPurchaseSheet(
     onDismiss: () -> Unit,
 ) {
     FinoraSheet(onDismiss = onDismiss) {
-        SheetHeader(purchase.title())
-        Text(
-            "${purchase.paidBy()} · ${purchase.day()} · ${purchase.total.format()}",
-            Modifier.padding(bottom = FinoraSpacing.md),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        SheetHeader(stringResource(R.string.event_purchase_edit))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            // Scrolls with the shares: a long note must not push the actions off the sheet.
+            Text(purchase.title(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(
+                "${purchase.paidBy()} · ${purchase.day()} · ${purchase.total.format()}",
+                Modifier.padding(bottom = FinoraSpacing.md),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             GroupedCard(Modifier.fillMaxWidth()) {
                 val shares = shares(purchase)
                 shares.forEachIndexed { i, (person, share) ->
                     if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    ListRow(
-                        icon = { Avatar(person) },
-                        title = person.name,
-                        subtitle = null,
-                        trailing = { AmountText(share.format(), AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false) },
-                    )
+                    MoneyRow({ Avatar(person) }, person.name, null, listOf(share.format()), amountStyle = AmountSmallStyle)
                 }
             }
         }
@@ -111,7 +107,8 @@ private fun shares(purchase: EventPurchase): List<Pair<AvatarPerson, Money>> {
 /** My latest [expenses] that are in no event yet, to put several into this one at once. */
 @Composable
 internal fun EventExpensesSheet(
-    expenses: List<TransactionItem>,
+    /** Null until loaded. */
+    expenses: List<TransactionItem>?,
     onSearch: (String) -> Unit,
     onAdd: (Set<Long>) -> Unit,
     onDismiss: () -> Unit,
@@ -130,8 +127,9 @@ internal fun EventExpensesSheet(
             modifier = Modifier.padding(bottom = FinoraSpacing.sm),
         )
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            if (expenses == null) return@Column
             if (expenses.isEmpty()) {
-                EmptyCard(stringResource(R.string.event_no_expenses), icon = AppIcons.Receipt)
+                EmptyCard(stringResource(if (query.isBlank()) R.string.event_no_expenses else R.string.picker_no_results), icon = AppIcons.Receipt)
             } else {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     expenses.forEachIndexed { i, item ->
@@ -155,12 +153,13 @@ internal fun EventExpensesSheet(
 private fun ExpenseChoice(item: TransactionItem, chosen: Boolean, onToggle: () -> Unit) {
     val category = item.category
     val day = Instant.ofEpochMilli(item.occurredAt).atZone(ZoneId.systemDefault()).toLocalDate()
-    SelectableRow(
+    SelectableMoneyRow(
+        icon = { IconBadge(category?.icon, category?.color, ColorPalette.ACCOUNT_DEFAULT) },
         title = item.description?.takeIf { it.isNotBlank() } ?: category?.name ?: stringResource(R.string.picker_uncategorized),
+        subtitle = "${stepDateLabel(day, LocalDate.now())} · ${item.payer.account.name}",
+        amount = (-item.payer.money).format(),
         selected = chosen,
         onClick = onToggle,
-        icon = { IconBadge(category?.icon, category?.color, ColorPalette.ACCOUNT_DEFAULT) },
-        subtitle = "${stepDateLabel(day, LocalDate.now())} · ${item.payer.account.name}",
-        value = { AmountText((-item.payer.money).format(), AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false) },
+        amountStyle = AmountSmallStyle,
     )
 }

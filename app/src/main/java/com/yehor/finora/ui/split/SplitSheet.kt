@@ -204,6 +204,15 @@ internal fun SplitSheetContent(
                             val match = data.names.search(query)
                             (state.rows + state.findable).distinctBy { it.id }.filter { match(it.name) }
                         }
+                        // The payer has the first row, so they are found there and not offered as someone new.
+                        val payerFound = remember(payer, data, query) { payer != null && data.names.search(query)(payer.account.name) }
+                        if (payerFound) {
+                            row(null) {
+                                state.toggle(null)
+                                query = ""
+                            }
+                            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                        }
                         found.forEach { account ->
                             row(account) {
                                 if (state.isTicked(account.id)) state.toggle(account.id) else state.tickFound(account.id)

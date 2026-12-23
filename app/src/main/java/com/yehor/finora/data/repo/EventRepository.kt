@@ -30,9 +30,11 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.shareRuleOf
 import com.yehor.finora.domain.split.store
 import java.security.SecureRandom
+import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +73,8 @@ class EventRepository @Inject constructor(
     /** Every event, the newest first. */
     fun observeAll(): Flow<List<Event>> = all
 
-    fun observe(id: Long): Flow<Event?> = all.map { events -> events.find { it.id == id } }.distinctUntilChanged()
+    /** One event; null once it is deleted. The replayed list may be older than the event, so a miss is looked up. */
+    fun observe(id: Long): Flow<Event?> = all.map { events -> events.find { it.id == id } ?: get(id) }.distinctUntilChanged()
 
     /** One-shot read past the shared replay, so it is never stale right after a write. */
     suspend fun get(id: Long): Event? {
@@ -92,6 +95,8 @@ class EventRepository @Inject constructor(
     suspend fun update(id: Long, name: String, people: List<EventPersonDraft>) = db.withTransaction {
         dao.rename(id, name.trim())
         val kept = people.mapNotNull { it.id }.toSet()
+        // A split whose expense was deleted no longer counts, so it must not hold on to anybody either.
+        dao.purchasesOf(id).filter { it.myShareMinor != null && !it.isSplit }.forEach { clearSplit(it) }
         // A foreign key refuses to delete someone who paid for a purchase or has a share in one.
         dao.peopleOf(id).filter { it.id !in kept }.forEach { dao.deletePerson(it.id) }
         savePeople(id, people)
@@ -115,13 +120,14 @@ class EventRepository @Inject constructor(
             current?.let { dao.deletePurchase(it.id) }
             return@withTransaction
         }
+        if (dao.eventOfOperation(operationId) != null && current == null) throw InvariantViolationException("A split wrote expense $operationId")
         val operation = db.operationDao().getById(operationId) ?: throw InvariantViolationException("Unknown operation $operationId")
         if (operation.type != OperationType.EXPENSE) throw InvariantViolationException("Only an expense can be in an event")
         val payer = db.ledgerEntryDao().entriesOf(operationId).single { it.amountMinor < 0 }.accountId
         if (db.accountDao().getById(payer)?.type == AccountType.DEBT.name) {
             throw InvariantViolationException("An expense paid from a debt is not my purchase")
         }
-        if (current == null) dao.insertPurchase(EventPurchaseEntity(eventId = eventId, operationId = operationId)) else dao.updatePurchase(current.copy(eventId = eventId))
+        if (current == null) dao.insertPurchase(EventPurchaseEntity(eventId = eventId, operationId = operationId)) else dao.updatePurchase(current.copy(eventId = eventId, onlyMine = false))
     }
 
     /** The event an expense is in: as my purchase, or as my share of someone else's. */
@@ -225,19 +231,23 @@ class EventRepository @Inject constructor(
             throw InvariantViolationException("The shares must add up to the purchase")
         }
         if ((write.myShareMinor > 0) != (write.recordedMinor > 0)) throw InvariantViolationException("My share must be recorded")
-        // The tags I gave to the expense outlive a new split.
-        val tags = row.expenseId?.let { db.operationTagDao().tagIdsOf(it).toSet() }.orEmpty()
+        // What I changed in the expense since the last split outlives a new one: its note, date, tags and account.
+        val old = row.expenseId?.let { db.operationDao().getById(it) }
+        val tags = old?.let { db.operationTagDao().tagIdsOf(it.id).toSet() }.orEmpty()
+        val oldAccount = old?.let { db.ledgerEntryDao().entriesOf(it.id).first().accountId }
         clearSplit(row)
         val expenseId = if (write.myShareMinor == 0L) {
             null
         } else {
             requireExpenseCategory(write.categoryId ?: throw InvariantViolationException("Category is required"))
+            val debt = debtOf(payerId)
+            val account = oldAccount?.takeIf { db.accountDao().currencyCodeOf(it) == db.accountDao().currencyCodeOf(debt) } ?: debt
             operations.insertOperation(
                 type = OperationType.EXPENSE,
-                occurredAt = requireNotNull(row.occurredAt),
-                entries = listOf(EntryDraft(debtOf(payerId), -write.recordedMinor)),
+                occurredAt = old?.occurredAt ?: requireNotNull(row.occurredAt),
+                entries = listOf(EntryDraft(account, -write.recordedMinor)),
                 categoryId = write.categoryId,
-                description = row.note,
+                description = if (old == null) row.note else old.description,
                 tagIds = tags,
                 moveOpeningBalanceBack = moveOpeningBalanceBack,
                 now = now,
@@ -248,6 +258,8 @@ class EventRepository @Inject constructor(
                 categoryId = write.categoryId ?: row.categoryId,
                 myShareMinor = write.myShareMinor,
                 myRule = write.myRule?.store(),
+                myRate = write.rate?.rate?.toPlainString(),
+                myRateDate = write.rate?.date?.toString(),
                 expenseId = expenseId,
             ),
         )
@@ -257,7 +269,7 @@ class EventRepository @Inject constructor(
     private suspend fun clearSplit(row: EventPurchaseEntity) {
         row.expenseId?.let { operations.deleteOperation(it) }
         dao.deleteShares(row.id)
-        dao.updatePurchase(row.copy(myShareMinor = null, myRule = null, expenseId = null))
+        dao.updatePurchase(row.copy(myShareMinor = null, myRule = null, myRate = null, myRateDate = null, expenseId = null))
     }
 
     private val EventPurchaseEntity.isSplit: Boolean get() = myShareMinor != null && (myShareMinor == 0L || expenseId != null)
@@ -316,6 +328,9 @@ class EventRepository @Inject constructor(
                     shares = shares.sortedBy { it.position }.mapNotNull { row ->
                         val share = Money(row.shareMinor, total.currency)
                         people[row.personId]?.let { PersonShare(it, share, shareRuleOf(row.rule, share, total)) }
+                    },
+                    myRate = purchase.myRate?.toBigDecimalOrNull()?.let { rate ->
+                        runCatching { LocalDate.parse(purchase.myRateDate) }.getOrNull()?.let { Recorded.AtRate(total.currency, rate, it) }
                     },
                 )
             },

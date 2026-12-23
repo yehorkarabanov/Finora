@@ -19,6 +19,7 @@ import com.yehor.finora.domain.event.EventFixture.theirs
 import com.yehor.finora.domain.event.EventFixture.vadym
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
@@ -152,6 +153,28 @@ class EventSplitPlannerTest {
         assertEquals(listOf(PlanProblem.PaidFromDebt), this.planner.plan(listOf(fromDebt)).purchases.single().problems)
         val tooMuch = SplitDraft(null, listOf(share(anna, ShareRule.exact("400", auchan.total))))
         assertEquals(listOf(PlanProblem.TooMuch(pln(10_000))), this.planner.plan(listOf(auchan), mapOf(1L to tooMuch)).purchases.single().problems)
+    }
+
+    @Test
+    fun `an amount typed for a debt of another currency is not written into this one`() {
+        // Max's debt would be in EUR because of the dinner; without it, it is in PLN.
+        val dinner = mine(3, eur(6_000))
+        val taxi = mine(4, pln(10_000))
+        val typed = SplitDraft(ShareRule.Equal, listOf(SplitPerson(EventParty.idOf(max), ShareRule.Equal, Recorded.Typed(eur(1_200), pln(5_000)))))
+        val drafts = mapOf(3L to SplitDraft(ShareRule.Equal, listOf(share(max))), 4L to typed)
+        assertEquals(eur(1_200), planner.plan(listOf(dinner, taxi), drafts).purchases[1].split!!.people.single().recorded)
+        assertEquals(pln(5_000), planner.plan(listOf(taxi), drafts).purchases.single().split!!.people.single().recorded)
+        val euroTaxi = mine(5, eur(5_000))
+        assertEquals(listOf("Max → me 25.00 EUR"), planner.plan(listOf(euroTaxi), mapOf(5L to typed)).owed.lines())
+    }
+
+    @Test
+    fun `a share I paid from my own account stays there`() {
+        val split = PurchaseSplit(pln(6_000), ShareRule.Equal, listOf(PersonShare(vadym, pln(6_000), ShareRule.Equal)))
+        val paid = theirs(2, vadym, pln(12_000), split = split, expense = EventFixture.expense(9, pln(6_000)))
+        val plan = planner.plan(listOf(paid), mapOf(2L to paid.toDraft()))
+        assertEquals(emptyList<Owed>(), plan.owed)
+        assertEquals(6_000L, (plan.writes().single() as TheirPurchaseWrite).recordedMinor)
     }
 
     @Test

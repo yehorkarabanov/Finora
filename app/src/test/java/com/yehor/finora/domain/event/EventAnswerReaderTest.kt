@@ -158,6 +158,32 @@ class EventAnswerReaderTest {
     }
 
     @Test
+    fun `a broken correction doesn't bring the first answer back`() {
+        val first = answer(parts(2, part("\"rest\"", all)))
+        assertEquals(EventAnswer.Missing, reader.read("$first\nSorry, corrected:\n" + first.dropLast(4)))
+        assertEquals(EventAnswer.Missing, reader.read("$first\n" + first.replace("\"parts\":", "\"parts\"")))
+        // What is broken before the answer doesn't matter.
+        assertEquals(1, read(first.dropLast(4) + "\n" + first).purchases.size)
+        assertEquals(1, read("$first\nAnything else {smile}?").purchases.size)
+    }
+
+    @Test
+    fun `an answer in typographic quotes under the prompt`() {
+        val prompt = EventPrompt.parts(event.unsplit, names, { "$it paid" }, ZoneOffset.UTC).example
+        val answer = answer(parts(2, part("\"rest\"", all))).replace('"', '”')
+        assertEquals(1, read("$prompt\n$answer").purchases.size)
+    }
+
+    @Test
+    fun `a thousand is not guessed in a currency with three decimals`() {
+        val dinars = event(listOf(mine(1, Money(1_500_000, com.yehor.finora.domain.money.CurrencyRegistry.get("KWD")))))
+        val reader = EventAnswerReader(dinars, names)
+        fun ok(amount: String) = (reader.read(answer(parts(1, part("\"$amount\"", all), part("\"rest\"", all)))) as EventAnswer.Read).problems.isEmpty()
+        assertFalse(ok("1,000"))
+        assertTrue(ok("1.000"))
+    }
+
+    @Test
     fun `typographic quotes`() {
         assertEquals(emptyList<AnswerProblem>(), read(answer(parts(2, part("\"rest\"", all))).replace('"', '“')).problems)
     }

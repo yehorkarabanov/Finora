@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -55,6 +56,8 @@ fun ListRow(
     titleColor: Color = Color.Unspecified,
     /** Unspecified is `onSurfaceVariant`; `primary` for a second line that says what the user set. */
     subtitleColor: Color = Color.Unspecified,
+    /** Under the second line, inside the row's tap area: at a large text, what otherwise stands in [trailing]. */
+    below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -99,6 +102,7 @@ fun ListRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+            below?.invoke(this)
         }
         trailing()
     }
