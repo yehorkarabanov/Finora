@@ -161,6 +161,60 @@ data class LedgerEntryEntity(
     @ColumnInfo(name = "occurred_at") val occurredAt: Long,
 )
 
+/**
+ * An expense shared with other people. The ledger has the full amount on the paying account and one entry per debt;
+ * this row has what counts as my spending, in the expense's currency. [myRule] is null when I am not in the split.
+ */
+@Entity(
+    tableName = "expense_split",
+    foreignKeys = [
+        ForeignKey(
+            entity = OperationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["operation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class ExpenseSplitEntity(
+    @PrimaryKey @ColumnInfo(name = "operation_id") val operationId: Long,
+    @ColumnInfo(name = "my_share_minor") val myShareMinor: Long,
+    @ColumnInfo(name = "my_rule") val myRule: String?,
+)
+
+/**
+ * One person's share in the expense's currency and how it was set ([rule]). What the debt got is the ledger entry on
+ * [accountId]; [rate] and [rateDate] are set only when that amount was converted.
+ */
+@Entity(
+    tableName = "expense_share",
+    primaryKeys = ["operation_id", "account_id"],
+    foreignKeys = [
+        ForeignKey(
+            entity = ExpenseSplitEntity::class,
+            parentColumns = ["operation_id"],
+            childColumns = ["operation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = AccountEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["account_id"],
+        ),
+    ],
+    indices = [Index(value = ["account_id"])],
+)
+data class ExpenseShareEntity(
+    @ColumnInfo(name = "operation_id") val operationId: Long,
+    @ColumnInfo(name = "account_id") val accountId: Long,
+    @ColumnInfo(name = "share_minor") val shareMinor: Long,
+    val rule: String,
+    val rate: String?,
+    @ColumnInfo(name = "rate_date") val rateDate: String?,
+    /** 0-based order in the split. */
+    val position: Int,
+)
+
 @Entity(
     tableName = "operation_tag",
     primaryKeys = ["operation_id", "tag_id"],

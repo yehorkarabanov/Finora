@@ -98,20 +98,21 @@ class CsvExporter(
                         val opIds = batchOps.map { it.id }
                         val entriesByOp = loadEntries(opIds)
                         val tagsByOp = loadTags(opIds)
+                        val mySharesByOp = loadMyShares(opIds)
 
                         for (op in batchOps) {
                             val entries = entriesByOp[op.id] ?: emptyList()
                             val tags = tagsByOp[op.id] ?: emptyList()
 
-                            val row = buildCsvRow(
+                            buildCsvRows(
                                 op = op,
                                 entries = entries,
+                                myShareMinor = mySharesByOp[op.id],
                                 tags = tags,
                                 accountNames = accountNames,
                                 categoryTree = categoryTree,
                                 zone = zone,
-                            )
-                            CsvFormat.writeRow(writer, row)
+                            ).forEach { CsvFormat.writeRow(writer, it) }
                             exportedCount++
 
                             lastOccurredAt = op.occurredAt
@@ -240,14 +241,25 @@ class CsvExporter(
         return map
     }
 
-    private fun buildCsvRow(
+    /** My share of each shared expense among [opIds]. */
+    private fun loadMyShares(opIds: List<Long>): Map<Long, Long> {
+        if (opIds.isEmpty()) return emptyMap()
+        val sql = "SELECT operation_id, my_share_minor FROM expense_split WHERE operation_id IN (${opIds.joinToString(",") { "?" }})"
+        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, opIds.toTypedArray())).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getLong(0), c.getLong(1)) }
+        }
+    }
+
+    /** One row, plus one per person for a shared expense. */
+    private fun buildCsvRows(
         op: OperationRow,
         entries: List<EntryRow>,
+        myShareMinor: Long?,
         tags: List<String>,
         accountNames: Map<Long, String>,
         categoryTree: CategoryTree,
         zone: ZoneId,
-    ): List<String> {
+    ): List<List<String>> {
         val dateParts = CsvFormat.dateParts(op.occurredAt, zone)
 
         val accountName: String
@@ -256,6 +268,7 @@ class CsvExporter(
         var toAccountName = ""
         var toAmountStr = ""
         var toCurrencyStr = ""
+        var myShareStr = ""
 
         if (op.type == OperationType.TRANSFER) {
             val sourceEntry = entries.firstOrNull { it.amountMinor < 0 } ?: entries.firstOrNull()
@@ -280,7 +293,7 @@ class CsvExporter(
             }
             toCurrencyStr = destEntry?.currencyCode.orEmpty()
         } else {
-            val entry = entries.firstOrNull()
+            val entry = entries.firstOrNull { op.type == OperationType.EXPENSE && it.amountMinor < 0 } ?: entries.firstOrNull()
             val currency = entry?.let { CurrencyRegistry.get(it.currencyCode) }
 
             accountName = entry?.let { accountNames[it.accountId] }.orEmpty()
@@ -290,6 +303,10 @@ class CsvExporter(
                 ""
             }
             currencyStr = entry?.currencyCode.orEmpty()
+            // Filled for every expense, so the column adds up to my spending.
+            if (op.type == OperationType.EXPENSE && entry != null && currency != null) {
+                myShareStr = CsvFormat.amount(Money(myShareMinor?.let { -it } ?: entry.amountMinor, currency))
+            }
         }
 
         val categoryName: String
@@ -311,7 +328,7 @@ class CsvExporter(
         val createdAtUtc = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(op.createdAt))
         val updatedAtUtc = DateTimeFormatter.ISO_INSTANT.format(Instant.ofEpochMilli(op.updatedAt))
 
-        return listOf(
+        val row = listOf(
             op.id.toString(),
             op.type.name,
             dateParts.first,
@@ -329,6 +346,23 @@ class CsvExporter(
             CsvFormat.textField(op.description),
             createdAtUtc,
             updatedAtUtc,
+            myShareStr,
+            "",
         )
+        if (op.type != OperationType.EXPENSE) return listOf(row)
+        val shares = entries.filter { it.amountMinor > 0 }.map { share ->
+            row.toMutableList().apply {
+                this[column("id")] = ""
+                this[column("type")] = CsvFormat.SHARE_TYPE
+                this[column("account")] = CsvFormat.textField(accountNames[share.accountId])
+                this[column("amount")] = CsvFormat.amount(Money(share.amountMinor, CurrencyRegistry.get(share.currencyCode)))
+                this[column("currency")] = share.currencyCode
+                this[column("my_share")] = ""
+                this[column("split_of")] = op.id.toString()
+            }
+        }
+        return listOf(row) + shares
     }
+
+    private fun column(name: String): Int = CsvFormat.HEADER.indexOf(name)
 }

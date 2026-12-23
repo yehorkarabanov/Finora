@@ -121,10 +121,16 @@ data class AccountFigures(
     val transfersOut: Money,
     /** Zero unless the opening balance is dated inside the period. */
     val initialBalanceInPeriod: Money,
+    /** The other people's part of expenses paid from this account; [expense] has only mine. */
+    val paidForOthers: Money = Money.zero(currency),
+    val paidForOthersCount: Int = 0,
+    /** This account's shares of expenses paid from others: what was paid for its person. */
+    val paidForAccount: Money = Money.zero(currency),
+    val paidForAccountCount: Int = 0,
 ) {
-    /** start + income - expense + in - out + initial == end. Never throws: overflow is "not reconciled". */
+    /** start + income - expense - for others + for the account + in - out + initial == end. Never throws: overflow is "not reconciled". */
     fun reconciles(): Boolean = try {
-        balanceAtStart + income - expense + transfersIn - transfersOut + initialBalanceInPeriod == balanceAtEnd
+        balanceAtStart + income - expense - paidForOthers + paidForAccount + transfersIn - transfersOut + initialBalanceInPeriod == balanceAtEnd
     } catch (e: MoneyOverflowException) {
         false
     }

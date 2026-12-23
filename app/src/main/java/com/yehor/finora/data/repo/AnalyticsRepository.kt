@@ -37,7 +37,7 @@ class AnalyticsRepository @Inject constructor(
 ) {
 
     private fun invalidations(): Flow<Set<String>> =
-        db.invalidationTracker.createFlow("operation", "ledger_entry", "operation_tag", "category", "account")
+        db.invalidationTracker.createFlow("operation", "ledger_entry", "operation_tag", "category", "account", "expense_split")
 
     fun observeByCategory(filter: TransactionFilter, measure: Measure): Flow<List<NativeRow>> =
         observeGrouped(filter, measure) { f, m, closure -> AnalyticsQuery.byCategory(f, m, closure) }
@@ -80,7 +80,8 @@ class AnalyticsRepository @Inject constructor(
                     net += amount
                     when (row.opType) {
                         "INCOME" -> income += amount
-                        "EXPENSE" -> expense -= amount
+                        // A positive entry is a share in an expense paid from another account.
+                        "EXPENSE" -> if (row.positive == 0) expense -= amount + Money(row.forOthersMinor, currency)
                     }
                 }
                 AccountPeriodRow(account.id, income, expense, net)
@@ -109,11 +110,23 @@ class AnalyticsRepository @Inject constructor(
         var transfersIn = zero
         var transfersOut = zero
         var initial = zero
+        var paidForOthers = zero
+        var paidForOthersCount = 0
+        var paidForAccount = zero
+        var paidForAccountCount = 0
         for (row in rows) {
             val amount = Money(row.totalMinor, currency)
             when (row.opType) {
                 "INCOME" -> income += amount
-                "EXPENSE" -> expense -= amount
+                "EXPENSE" -> if (row.positive == 1) {
+                    paidForAccount += amount
+                    paidForAccountCount += row.splitCount
+                } else {
+                    val forOthers = Money(row.forOthersMinor, currency)
+                    expense -= amount + forOthers
+                    paidForOthers += forOthers
+                    paidForOthersCount += row.splitCount
+                }
                 "TRANSFER" -> if (row.positive == 1) transfersIn += amount else transfersOut -= amount
                 "OPENING_BALANCE" -> initial += amount
             }
@@ -127,6 +140,10 @@ class AnalyticsRepository @Inject constructor(
             transfersIn = transfersIn,
             transfersOut = transfersOut,
             initialBalanceInPeriod = initial,
+            paidForOthers = paidForOthers,
+            paidForOthersCount = paidForOthersCount,
+            paidForAccount = paidForAccount,
+            paidForAccountCount = paidForAccountCount,
         )
     }
 

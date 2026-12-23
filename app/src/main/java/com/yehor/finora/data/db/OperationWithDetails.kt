@@ -26,6 +26,10 @@ data class OperationWithDetails(
         entityColumn = "operation_id",
     )
     val occurrences: List<RecurringOccurrenceEntity> = emptyList(),
+    @Relation(parentColumn = "id", entityColumn = "operation_id")
+    val split: ExpenseSplitEntity? = null,
+    @Relation(parentColumn = "id", entityColumn = "operation_id")
+    val shares: List<ExpenseShareEntity> = emptyList(),
 )
 
 data class TagWithUsageRow(
@@ -37,5 +41,7 @@ data class SummaryRow(
     val currencyCode: String,
     val incomeMinor: Long,
     val expenseMinor: Long,
+    val paidForOthersMinor: Long,
+    val paidForDebtsMinor: Long,
     val operationCount: Int,
 )

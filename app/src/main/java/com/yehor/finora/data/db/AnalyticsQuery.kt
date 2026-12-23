@@ -40,24 +40,30 @@ object AnalyticsQuery {
         val sql = """
             $cte
             SELECT b.idx AS key, e.currency_code AS currency_code,
-                   SUM(ABS(e.amount_minor)) AS total_minor, COUNT(DISTINCT o.id) AS operation_count
+                   SUM(${amountOf(measure)}) AS total_minor, COUNT(DISTINCT o.id) AS operation_count
             FROM b
             JOIN operation o ON o.occurred_at >= b.lo AND o.occurred_at < b.hi
-            JOIN ledger_entry e ON e.operation_id = o.id
+            JOIN ledger_entry e ON e.operation_id = o.id ${splitJoin(measure)}
             WHERE ${clauses.joinToString(" AND ")}
             GROUP BY b.idx, e.currency_code
         """.trimIndent()
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
-    /** Signed sums per operation type and direction for one account and period. */
+    /**
+     * Signed sums per operation type and direction for one account and period. The positive side of EXPENSE is the
+     * account's shares of other expenses; of the negative side `for_others_minor` was paid for others.
+     */
     fun accountFigures(accountId: Long, fromInclusive: Long, toExclusive: Long): SimpleSQLiteQuery {
         val sql = """
             SELECT o.type AS op_type,
                    CASE WHEN e.amount_minor > 0 THEN 1 ELSE 0 END AS positive,
-                   SUM(e.amount_minor) AS total_minor
+                   SUM(e.amount_minor) AS total_minor,
+                   SUM(${SplitSql.PAID_FOR_OTHERS}) AS for_others_minor,
+                   COUNT(s.operation_id) AS split_count
             FROM ledger_entry e
             JOIN operation o ON o.id = e.operation_id
+            ${SplitSql.JOIN}
             WHERE e.account_id = ? AND e.occurred_at >= ? AND e.occurred_at < ?
             GROUP BY o.type, 2
         """.trimIndent()
@@ -69,9 +75,12 @@ object AnalyticsQuery {
         val sql = """
             SELECT e.account_id AS account_id, o.type AS op_type,
                    CASE WHEN e.amount_minor > 0 THEN 1 ELSE 0 END AS positive,
-                   SUM(e.amount_minor) AS total_minor
+                   SUM(e.amount_minor) AS total_minor,
+                   SUM(${SplitSql.PAID_FOR_OTHERS}) AS for_others_minor,
+                   COUNT(s.operation_id) AS split_count
             FROM ledger_entry e
             JOIN operation o ON o.id = e.operation_id
+            ${SplitSql.JOIN}
             WHERE e.occurred_at >= ? AND e.occurred_at < ?
             GROUP BY e.account_id, o.type, 3
         """.trimIndent()
@@ -142,15 +151,20 @@ object AnalyticsQuery {
         val clauses = clauses(filter, measure, categoryClosure, args)
         val sql = """
             SELECT $keyExpression AS key, e.currency_code AS currency_code,
-                   SUM(ABS(e.amount_minor)) AS total_minor, COUNT(DISTINCT o.id) AS operation_count
+                   SUM(${amountOf(measure)}) AS total_minor, COUNT(DISTINCT o.id) AS operation_count
             FROM operation o
-            JOIN ledger_entry e ON e.operation_id = o.id
+            JOIN ledger_entry e ON e.operation_id = o.id ${splitJoin(measure)}
             $extraJoin
             WHERE ${clauses.joinToString(" AND ")}
             GROUP BY $keyExpression, e.currency_code
         """.trimIndent()
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
+
+    private fun splitJoin(measure: Measure): String = if (measure == Measure.EXPENSE) SplitSql.JOIN else ""
+
+    private fun amountOf(measure: Measure): String =
+        if (measure == Measure.EXPENSE) SplitSql.MY_AMOUNT else "ABS(e.amount_minor)"
 
     /** Filter predicates, the measure, and the account restriction on the aggregated entry. Appends to [args] in order. */
     private fun clauses(
@@ -163,7 +177,7 @@ object AnalyticsQuery {
             .buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
             .toMutableList()
         result += when (measure) {
-            Measure.EXPENSE -> "o.type = 'EXPENSE'"
+            Measure.EXPENSE -> SplitSql.MY_EXPENSE
             Measure.INCOME -> "o.type = 'INCOME'"
             Measure.TRANSFER -> "o.type = 'TRANSFER' AND e.amount_minor < 0"
         }

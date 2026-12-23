@@ -4,6 +4,8 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import com.yehor.finora.data.db.ExpenseShareEntity
+import com.yehor.finora.data.db.ExpenseSplitEntity
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.OperationWithDetails
 import com.yehor.finora.data.db.TransactionQuery
@@ -27,6 +29,10 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.split.ExpenseShare
+import com.yehor.finora.domain.split.ExpenseSplit
+import com.yehor.finora.domain.split.Recorded
+import com.yehor.finora.domain.split.shareRuleOf
 import com.yehor.finora.domain.tag.Tag
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -162,6 +168,8 @@ class TransactionRepository @Inject constructor(
                 income = Money(row.incomeMinor, currency),
                 expense = Money(row.expenseMinor, currency),
                 operationCount = row.operationCount,
+                paidForOthers = Money(row.paidForOthersMinor, currency),
+                paidForDebts = Money(row.paidForDebtsMinor, currency),
             )
         }
     }
@@ -215,6 +223,7 @@ class TransactionRepository @Inject constructor(
             description = draft.description,
             tagIds = draft.tagIds,
             newTagNames = draft.newTagNames,
+            split = draft.split,
             moveOpeningBalanceBack = moveOpeningBalanceBack,
         )
     }
@@ -234,6 +243,7 @@ class TransactionRepository @Inject constructor(
             description = draft.description,
             tagIds = draft.tagIds,
             newTagNames = draft.newTagNames,
+            split = draft.split,
             moveOpeningBalanceBack = moveOpeningBalanceBack,
             confirmCurrencyChange = confirmCurrencyChange,
         )
@@ -270,7 +280,7 @@ class TransactionRepository @Inject constructor(
             )
             TransactionEntryView(account = account, money = Money(e.amountMinor, account.currency))
         }
-        return TransactionItem(
+        val item = TransactionItem(
             id = op.id,
             type = op.type,
             occurredAt = op.occurredAt,
@@ -282,6 +292,31 @@ class TransactionRepository @Inject constructor(
             createdAt = op.createdAt,
             updatedAt = op.updatedAt,
             recurringScheduleId = details.occurrences.firstOrNull()?.scheduleId,
+        )
+        return if (details.split == null) item else item.copy(split = mapToSplit(item, details.split, details.shares))
+    }
+
+    private fun mapToSplit(item: TransactionItem, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>): ExpenseSplit {
+        val total = -item.payer.money
+        val mine = Money(split.myShareMinor, total.currency)
+        val debts = item.entries.filter { it.money.amountMinor > 0 }.associateBy { it.account.id }
+        return ExpenseSplit(
+            total = total,
+            mine = mine,
+            myRule = split.myRule?.let { shareRuleOf(it, mine, total) },
+            shares = shares.sortedBy { it.position }.mapNotNull { row ->
+                val debt = debts[row.accountId] ?: return@mapNotNull null
+                val share = Money(row.shareMinor, total.currency)
+                ExpenseShare(
+                    account = debt.account,
+                    share = share,
+                    recorded = debt.money,
+                    rule = shareRuleOf(row.rule, share, total),
+                    rate = row.rate?.toBigDecimalOrNull()?.let { rate ->
+                        runCatching { LocalDate.parse(row.rateDate) }.getOrNull()?.let { Recorded.AtRate(total.currency, rate, it) }
+                    },
+                )
+            },
         )
     }
 }

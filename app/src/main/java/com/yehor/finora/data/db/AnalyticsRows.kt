@@ -15,6 +15,9 @@ data class FigureRow(
     @ColumnInfo(name = "op_type") val opType: String,
     @ColumnInfo(name = "positive") val positive: Int,
     @ColumnInfo(name = "total_minor") val totalMinor: Long,
+    @ColumnInfo(name = "for_others_minor") val forOthersMinor: Long,
+    /** Shared expenses among the entries. */
+    @ColumnInfo(name = "split_count") val splitCount: Int,
 )
 
 /** Row of [AnalyticsQuery.accountsOverview]. */
@@ -23,6 +26,9 @@ data class OverviewRow(
     @ColumnInfo(name = "op_type") val opType: String,
     @ColumnInfo(name = "positive") val positive: Int,
     @ColumnInfo(name = "total_minor") val totalMinor: Long,
+    @ColumnInfo(name = "for_others_minor") val forOthersMinor: Long,
+    /** Shared expenses among the entries. */
+    @ColumnInfo(name = "split_count") val splitCount: Int,
 )
 
 /** Row of [AnalyticsQuery.balanceDeltas]. */

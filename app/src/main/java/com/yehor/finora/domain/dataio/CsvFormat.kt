@@ -24,7 +24,12 @@ object CsvFormat {
         "description",
         "created_at_utc",
         "updated_at_utc",
+        "my_share",
+        "split_of",
     )
+
+    /** The type of an extra row with one person's share of an expense, so that nobody adds it up as income. */
+    const val SHARE_TYPE = "SHARE"
 
     private val FORMULA_CHARS = setOf('=', '+', '-', '@', '\t', '\r')
 
