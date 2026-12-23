@@ -16,6 +16,7 @@ import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.PickerMode
 import java.time.LocalDate
+import com.yehor.finora.ui.common.AccountPickerData
 
 internal enum class AccountSide { SOURCE, DEST }
 
@@ -71,6 +72,7 @@ internal fun TransferPickers(
         FinoraSheet(onDismiss = { pickers.side = null }) {
             AccountPickerContent(
                 accounts = if (side == AccountSide.SOURCE) state.sourceChoices else state.destChoices,
+                data = AccountPickerData(),
                 selectedAccountId = if (side == AccountSide.SOURCE) state.sourceAccountId else state.destAccountId,
                 onSelect = {
                     if (side == AccountSide.SOURCE) actions.onSourceChange(it) else actions.onDestChange(it)

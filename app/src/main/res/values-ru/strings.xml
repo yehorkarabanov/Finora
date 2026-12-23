@@ -225,6 +225,12 @@
     <string name="icon_person">Человек</string>
     <string name="picker_no_parent">Без родителя (верхний уровень)</string>
     <string name="picker_no_results">Ничего не найдено</string>
+    <!-- %1$s — введённое имя. -->
+    <string name="account_picker_add">Добавить «%1$s»</string>
+    <string name="account_picker_new_debt">Новый долг</string>
+    <string name="account_picker_search">Поиск или новое имя</string>
+    <!-- Значок человека, который появится при сохранении операции. -->
+    <string name="account_new_badge">новый</string>
     <string name="picker_archived_badge">В архиве</string>
     <string name="picker_uncategorized">Без категории</string>
 

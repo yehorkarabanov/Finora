@@ -24,6 +24,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.designsystem.component.display.TintedBadge
 
 // Pieces shared by every list that shows accounts in groups.
 
@@ -31,6 +32,12 @@ import com.yehor.finora.domain.account.AccountGroup
 fun AccountGroup.titleRes(): Int = when (this) {
     AccountGroup.ACCOUNTS -> R.string.account_group_accounts
     AccountGroup.DEBTS -> R.string.account_group_debts
+}
+
+/** Marks a person typed in the form who does not exist yet; it stands where a balance would. */
+@Composable
+fun NewAccountBadge(modifier: Modifier = Modifier) {
+    TintedBadge(stringResource(R.string.account_new_badge), MaterialTheme.colorScheme.primary, modifier)
 }
 
 /** Neutral check mark of the row that stands for all settled debts. */

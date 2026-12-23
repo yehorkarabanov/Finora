@@ -60,6 +60,16 @@ object ColorPalette {
         CategoryType.TRANSFER -> TRANSFER_DEFAULT
     }
 
+    /**
+     * The color of a person added by name: always the same for a name, and none of [used] (the accounts' colors) while
+     * there is a free one.
+     */
+    fun forNewPerson(name: String, used: Collection<Long?>): Long {
+        val start = name.hashCode().mod(colors.size)
+        val fromStart = List(colors.size) { colors[(start + it) % colors.size] }
+        return fromStart.firstOrNull { it !in used } ?: fromStart.first()
+    }
+
     /** The stored color, or [fallback] when null. Out-of-palette values are returned unchanged. */
     fun resolve(color: Long?, fallback: Long): Long = color ?: fallback
 }

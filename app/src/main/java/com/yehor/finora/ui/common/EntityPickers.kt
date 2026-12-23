@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,7 +28,6 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -40,7 +37,6 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,44 +46,9 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-// ---- Account picker ----
-
-/**
- * Lists the given accounts. An archived one is there only as the edited operation's own account: it carries an
- * "Archived" badge and stays selectable (design 4.7).
- */
-@Composable
-fun AccountPickerContent(
-    accounts: List<PickableAccount>,
-    selectedAccountId: Long?,
-    onSelect: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    GroupedCard(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-        accounts.forEachIndexed { index, pickable ->
-            val a = pickable.account
-            val isSelected = a.id == selectedAccountId
-            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            ListRow(
-                icon = { IconBadge(a.icon, a.color, ColorPalette.ACCOUNT_DEFAULT) },
-                title = a.name,
-                subtitle = a.currency.code,
-                trailing = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
-                        if (isSelected) SelectedMark()
-                    }
-                },
-                onClick = { onSelect(a.id) },
-                modifier = Modifier.semantics { selected = isSelected },
-            )
-        }
-    }
-}
-
 /** Mint check shown on the chosen row. */
 @Composable
-private fun SelectedMark() {
+internal fun SelectedMark() {
     Icon(AppIcons.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
 }
 
@@ -206,19 +167,6 @@ fun CategoryTreePickerContent(
 
 // ---- Previews ----
 
-private fun previewAccounts(): List<PickableAccount> {
-    val usd = com.yehor.finora.domain.money.CurrencyRegistry.get("USD")
-    fun account(id: Long, name: String, icon: String, status: com.yehor.finora.domain.model.AccountStatus) =
-        com.yehor.finora.domain.account.Account(
-            id, name, usd, com.yehor.finora.domain.account.AccountType.BANK, icon, null, null, status, 0L,
-        )
-    return listOf(
-        PickableAccount(account(1, "Main card", "account_balance", com.yehor.finora.domain.model.AccountStatus.ACTIVE), false),
-        PickableAccount(account(2, "Cash", "wallet", com.yehor.finora.domain.model.AccountStatus.ACTIVE), false),
-        PickableAccount(account(3, "Old savings", "savings", com.yehor.finora.domain.model.AccountStatus.ARCHIVED), true),
-    )
-}
-
 private fun previewTree() = CategoryTree(
     listOf(
         com.yehor.finora.domain.category.Category(1, "Food", "restaurant", null, CategoryType.EXPENSE, null, 0),
@@ -232,7 +180,6 @@ private fun PickerSheetPreview(dark: Boolean) {
     com.yehor.finora.designsystem.theme.PreviewTheme(dark) {
         androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl)) {
-                AccountPickerContent(previewAccounts(), selectedAccountId = 1L, onSelect = {})
                 CategoryTreePickerContent(
                     tree = previewTree(),
                     type = CategoryType.EXPENSE,
@@ -246,12 +193,12 @@ private fun PickerSheetPreview(dark: Boolean) {
     }
 }
 
-@androidx.compose.ui.tooling.preview.Preview(showBackground = true, heightDp = 900, name = "Account and category pickers light")
+@androidx.compose.ui.tooling.preview.Preview(showBackground = true, heightDp = 900, name = "Category picker light")
 @Composable
 private fun PickerSheetPreviewLight() = PickerSheetPreview(dark = false)
 
 @androidx.compose.ui.tooling.preview.Preview(
-    showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900, name = "Account and category pickers dark",
+    showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900, name = "Category picker dark",
 )
 @Composable
 private fun PickerSheetPreviewDark() = PickerSheetPreview(dark = true)

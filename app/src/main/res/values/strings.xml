@@ -226,6 +226,12 @@
     <string name="icon_person">Person</string>
     <string name="picker_no_parent">No parent (top level)</string>
     <string name="picker_no_results">Nothing found</string>
+    <!-- %1$s is the typed name. -->
+    <string name="account_picker_add">Add “%1$s”</string>
+    <string name="account_picker_new_debt">New debt</string>
+    <string name="account_picker_search">Search or new name</string>
+    <!-- Badge of a person who is created when the transaction is saved. -->
+    <string name="account_new_badge">new</string>
     <string name="picker_archived_badge">Archived</string>
     <string name="picker_uncategorized">Uncategorized</string>
 

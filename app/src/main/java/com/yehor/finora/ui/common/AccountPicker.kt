@@ -1,0 +1,306 @@
+package com.yehor.finora.ui.common
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.tooling.preview.Preview
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountDraftValidator
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountSection
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.NewDebt
+import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.isUnsaved
+import com.yehor.finora.domain.account.titled
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.ui.accounts.labelRes
+
+/** What an account picker lists: groups while nothing is typed, one list of matches while something is. */
+object AccountPickerModel {
+
+    /**
+     * The owner's groups. Money accounts keep the owner's order, people come by use. Settled debts are left out unless
+     * [selectedId] is one of them or [showSettled]. With [canAdd] the Debts group is there even when it is empty.
+     */
+    fun sections(
+        accounts: List<PickableAccount>,
+        data: AccountPickerData,
+        selectedId: Long?,
+        canAdd: Boolean,
+        showSettled: Boolean = false,
+    ): List<AccountSection<PickableAccount>> {
+        val hidden = if (showSettled) emptySet() else data.layout.settledIds - setOfNotNull(selectedId)
+        val found = data.layout.copy(settledIds = hidden).sections(accounts) { it.account }.associateBy { it.group }
+        return data.layout.groupOrder.mapNotNull { group ->
+            val open = found[group]?.open.orEmpty()
+            when {
+                open.isEmpty() && !(canAdd && group == AccountGroup.DEBTS) -> null
+                else -> AccountSection(group, ordered(group, open, data), emptyList())
+            }
+        }
+    }
+
+    /** Every account whose name matches [query], settled debts included, in the order of [sections]. */
+    fun matches(accounts: List<PickableAccount>, data: AccountPickerData, query: String): List<PickableAccount> =
+        sections(accounts, data, selectedId = null, canAdd = false, showSettled = true)
+            .flatMap { it.open }
+            .filter { data.names.matches(query, it.account.name) }
+
+    private fun ordered(group: AccountGroup, items: List<PickableAccount>, data: AccountPickerData): List<PickableAccount> {
+        if (group != AccountGroup.DEBTS) return items
+        fun usage(item: PickableAccount) = data.usage[item.account.id]
+        return items.sortedWith(
+            compareByDescending<PickableAccount> { it.account.isUnsaved }
+                .thenByDescending { usage(it)?.recentCount ?: 0 }
+                .thenByDescending { usage(it)?.totalCount ?: 0 }
+                .thenByDescending { usage(it)?.lastUsedAt ?: 0 },
+        )
+    }
+}
+
+/** Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. */
+class NewDebtOption(val currency: Currency, val onAdd: (name: String, currency: Currency) -> Unit)
+
+/**
+ * The search field over the grouped accounts, the one place where a person is found or added by name. With [newDebt],
+ * "Add ‹name›" is the last row under any matches, and "New debt" at the end of the Debts group puts the cursor in the
+ * field. [row] draws one account and its second line, so a caller may use rows of its own (check boxes, say);
+ * [showSettled] lists settled debts without a search too.
+ */
+@Composable
+fun AccountSearchColumn(
+    accounts: List<PickableAccount>,
+    data: AccountPickerData,
+    selectedId: Long?,
+    newDebt: NewDebtOption?,
+    modifier: Modifier = Modifier,
+    showSettled: Boolean = false,
+    row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val searchFocus = remember { FocusRequester() }
+    Column(modifier) {
+        SearchField(
+            query = query,
+            onQueryChange = { query = it },
+            placeholder = stringResource(if (newDebt != null) R.string.account_picker_search else R.string.action_search),
+            modifier = Modifier
+                .focusRequester(searchFocus)
+                .padding(bottom = FinoraSpacing.sm),
+            capitalization = if (newDebt != null) KeyboardCapitalization.Words else KeyboardCapitalization.Unspecified,
+        )
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            if (query.isBlank()) {
+                AccountSections(
+                    sections = AccountPickerModel.sections(accounts, data, selectedId, canAdd = newDebt != null, showSettled),
+                    onNewDebt = newDebt?.let { { searchFocus.requestFocus() } },
+                    row = row,
+                )
+            } else {
+                Matches(AccountPickerModel.matches(accounts, data, query), query.trim(), newDebt, data.recentCurrencies, row)
+            }
+        }
+    }
+}
+
+@Composable
+private fun AccountSections(
+    sections: List<AccountSection<PickableAccount>>,
+    onNewDebt: (() -> Unit)?,
+    row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
+) {
+    val titled = sections.titled()
+    sections.forEach { section ->
+        if (titled) SectionHeader(stringResource(section.group.titleRes()), Modifier.semantics { heading() })
+        GroupedCard(Modifier.fillMaxWidth()) {
+            section.open.forEachIndexed { index, item ->
+                if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                row(item, item.account.currency.code)
+            }
+            if (section.group == AccountGroup.DEBTS && onNewDebt != null) {
+                if (section.open.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
+                    title = stringResource(R.string.account_picker_new_debt),
+                    subtitle = null,
+                    trailing = {},
+                    onClick = onNewDebt,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Matches(
+    matches: List<PickableAccount>,
+    name: String,
+    newDebt: NewDebtOption?,
+    recentCurrencies: List<Currency>,
+    row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
+) {
+    GroupedCard(Modifier.fillMaxWidth()) {
+        matches.forEachIndexed { index, item ->
+            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            row(item, "${stringResource(item.account.type.labelRes())} · ${item.account.currency.code}")
+        }
+        when {
+            newDebt != null -> {
+                if (matches.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                AddPersonRow(name, newDebt, recentCurrencies)
+            }
+            matches.isEmpty() -> Text(
+                stringResource(R.string.picker_no_results),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(FinoraSpacing.lg),
+            )
+        }
+    }
+}
+
+/** `Add “Igor” / New debt / [PLN ▾]`; a name too long for an account says so and can't be added. */
+@Composable
+private fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies: List<Currency>) {
+    var chosenCode by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickCurrency by rememberSaveable { mutableStateOf(false) }
+    val currency = chosenCode?.let { CurrencyRegistry.findOrNull(it) } ?: newDebt.currency
+    val tooLong = name.length > AccountDraftValidator.NAME_MAX
+    ListRow(
+        icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
+        title = stringResource(R.string.account_picker_add, name),
+        subtitle = stringResource(if (tooLong) R.string.account_form_error_name_long else R.string.account_picker_new_debt),
+        trailing = {
+            FilterPill(
+                label = currency.code,
+                active = false,
+                onClick = { pickCurrency = true },
+                trailingIcon = AppIcons.Dropdown,
+                onClickLabel = stringResource(R.string.account_form_currency_choose),
+            )
+        },
+        onClick = if (tooLong) null else ({ newDebt.onAdd(name, currency) }),
+        titleColor = if (tooLong) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
+    )
+    if (pickCurrency) {
+        CurrencyPickerSheet(
+            selected = currency,
+            recent = recentCurrencies,
+            onSelect = { chosenCode = it.code; pickCurrency = false },
+            onDismiss = { pickCurrency = false },
+        )
+    }
+}
+
+/**
+ * Chooses one account. An archived one is there only as the edited operation's own account: it carries an "Archived"
+ * badge and stays selectable (design 4.7).
+ */
+@Composable
+fun AccountPickerContent(
+    accounts: List<PickableAccount>,
+    data: AccountPickerData,
+    selectedAccountId: Long?,
+    onSelect: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    newDebt: NewDebtOption? = null,
+) {
+    AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier) { pickable, subtitle ->
+        val account = pickable.account
+        val isSelected = account.id == selectedAccountId
+        ListRow(
+            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
+            title = account.name,
+            subtitle = subtitle,
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                    if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
+                    if (account.isUnsaved) NewAccountBadge()
+                    if (isSelected) SelectedMark()
+                }
+            },
+            onClick = { onSelect(account.id) },
+            modifier = Modifier.semantics { selected = isSelected },
+        )
+    }
+}
+
+// ---- Previews ----
+
+private val previewAccounts: List<PickableAccount> = run {
+    val pln = CurrencyRegistry.get("PLN")
+    fun account(id: Long, name: String, icon: String, type: AccountType, color: Long?, status: AccountStatus = AccountStatus.ACTIVE) =
+        PickableAccount(Account(id, name, pln, type, icon, color, null, status, 0), status == AccountStatus.ARCHIVED)
+    listOf(
+        account(1, "Main card", "bank", AccountType.BANK, null),
+        account(2, "Cash wallet", "cash", AccountType.CASH, 0xFF16A34A),
+        account(3, "Old savings", "savings", AccountType.SAVINGS, null, AccountStatus.ARCHIVED),
+        account(4, "Denys", "person", AccountType.DEBT, 0xFFEA6A0C),
+        account(5, "Anna", "person", AccountType.DEBT, 0xFFDB2777),
+        PickableAccount(NewDebt(-2, "Igor", pln, 0xFF9C3FE0).toAccount(), false),
+    )
+}
+
+@Composable
+private fun AccountPickerPreview(dark: Boolean) = PreviewTheme(dark) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        AccountPickerContent(
+            previewAccounts,
+            AccountPickerData(AccountLayout()),
+            selectedAccountId = 1L,
+            onSelect = {},
+            modifier = Modifier.padding(FinoraSpacing.xl),
+            newDebt = NewDebtOption(CurrencyRegistry.get("PLN")) { _, _ -> },
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 800, name = "Account picker light")
+@Composable
+private fun AccountPickerPreviewLight() = AccountPickerPreview(dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800, name = "Account picker dark")
+@Composable
+private fun AccountPickerPreviewDark() = AccountPickerPreview(dark = true)
