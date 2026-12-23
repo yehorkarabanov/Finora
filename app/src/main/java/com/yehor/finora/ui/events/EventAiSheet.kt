@@ -200,7 +200,7 @@ private fun UnknownNames(
 ) {
     val people = listOf(EventParty.ME to me) + event.people.map { EventParty.idOf(it) to it.name }
     // Only what was tapped is kept: the user may leave to ask who somebody is.
-    var tapped by rememberSaveable(names) { mutableStateOf(HashMap<String, Long>()) }
+    var tapped by rememberSaveable(names) { mutableStateOf<Map<String, Long>>(emptyMap()) }
     // "Денис" is most likely Denys, but it is still the owner who says so.
     val chosen = names.associateWith { name -> tapped[name] ?: people.filter { data.names.search(name)(it.second) }.singleOrNull()?.first }
     SheetHeader(stringResource(R.string.event_names_title))
@@ -219,7 +219,7 @@ private fun UnknownNames(
                     Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     val debts = remember(name, data, otherDebts) { otherDebts.filter { data.names.search(name)(it.name) }.map { it.id to it.name } }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        val choose = { id: Long -> tapped = HashMap(tapped).apply { put(name, id) } }
+                        val choose = { id: Long -> tapped = tapped + (name to id) }
                         FilterPill(
                             stringResource(R.string.event_new_person),
                             active = chosen[name] == NEW_PERSON,
