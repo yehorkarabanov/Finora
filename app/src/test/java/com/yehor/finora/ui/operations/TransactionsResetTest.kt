@@ -7,8 +7,16 @@ import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountWithBalance
+import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.rate.RateTable
@@ -32,14 +40,6 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDate
-import com.yehor.finora.domain.account.AccountLayout
-import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.account.AccountGroup
-import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.account.AccountWithBalance
-import com.yehor.finora.domain.account.Balance
-import com.yehor.finora.domain.model.AccountStatus
-import com.yehor.finora.domain.money.Money
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsResetTest {

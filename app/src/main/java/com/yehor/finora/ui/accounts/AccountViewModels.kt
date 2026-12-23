@@ -9,9 +9,14 @@ import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.AccountDetail
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountSection
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.OpeningDatePolicy
+import com.yehor.finora.domain.account.TotalTypes
+import com.yehor.finora.domain.account.moveAmongVisible
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.analytics.BalancePoint
 import com.yehor.finora.domain.money.Currency
@@ -49,11 +54,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
 import javax.inject.Inject
-import com.yehor.finora.domain.account.AccountGroup
-import com.yehor.finora.domain.account.AccountLayout
-import com.yehor.finora.domain.account.AccountSection
-import com.yehor.finora.domain.account.moveAmongVisible
-import com.yehor.finora.domain.account.TotalTypes
 
 // ---- Accounts list ----
 

@@ -13,8 +13,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -38,12 +41,17 @@ import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsTotalHeader
 import com.yehor.finora.ui.accounts.AccountsUiState
+import com.yehor.finora.ui.accounts.TotalTypesContent
+import com.yehor.finora.ui.accounts.TypeTotal
 import com.yehor.finora.ui.accounts.ValuationCardState
 import com.yehor.finora.ui.analytics.HomeChart
 import com.yehor.finora.ui.analytics.HomeHero
 import com.yehor.finora.ui.analytics.HomeMode
 import com.yehor.finora.ui.analytics.HomePeriod
 import com.yehor.finora.ui.analytics.StatsSectionTitle
+import com.yehor.finora.ui.common.AccountPickerContent
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -168,5 +176,41 @@ class LargeFontScreensTest {
     fun statisticsTitleIsNotBrokenByItsLink() {
         show { StatsSectionTitle("Категории", link = "Показать операции", onLink = {}) }
         assertEquals(1, layoutOf("Категории").lineCount)
+    }
+
+    /** One line, whole: neither broken inside a word nor cut. */
+    private fun assertOneLine(text: String) = layoutOf(text).let {
+        assertEquals("$text is broken", 1, it.lineCount)
+        assertFalse("$text is cut", it.isLineEllipsized(0))
+    }
+
+    @Test
+    fun namesInTheTotalsSheetAreWhole() {
+        val investments = TypeTotal(AccountType.INVESTMENT, Estimate(1_200_000, uah, EstimateBasis.NATIVE), emptyList(), hasBalance = true, counted = false)
+        show { TotalTypesContent(listOf(investments), onShowNow = {}, onByDefault = {}) }
+        assertOneLine("Investments")
+        assertOneLine("12000.00 ₴")
+    }
+
+    @Test
+    fun theNameToAddIsReadable() {
+        show {
+            AccountPickerContent(
+                accounts = emptyList(),
+                data = AccountPickerData(),
+                selectedAccountId = null,
+                onSelect = {},
+                newDebt = NewDebtOption(uah) { _, _ -> },
+            )
+        }
+        rule.onNode(hasSetTextAction()).performTextInput("Aleksander")
+        val text = "Add “Aleksander”"
+        val layout = layoutOf(text)
+        (0 until layout.lineCount).forEach { line ->
+            assertFalse("the name is cut", layout.isLineEllipsized(line))
+            val end = layout.getLineEnd(line)
+            assertTrue("broken inside a word at $end", end == text.length || text[end - 1] == ' ')
+        }
+        rule.onNodeWithText("UAH").assertIsDisplayed()
     }
 }

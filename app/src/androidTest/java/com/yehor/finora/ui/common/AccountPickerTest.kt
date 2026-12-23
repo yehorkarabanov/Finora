@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
@@ -18,6 +19,9 @@ import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.search.NameMatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,6 +35,8 @@ class AccountPickerTest {
     private val eur = CurrencyRegistry.get("EUR")
     private val selected = mutableListOf<Long>()
     private val added = mutableListOf<Pair<String, String>>()
+
+    private var names = NameMatcher()
 
     private fun account(id: Long, name: String, type: AccountType) =
         PickableAccount(Account(id, name, pln, type, null, null, null, AccountStatus.ACTIVE, 0), false)
@@ -47,7 +53,7 @@ class AccountPickerTest {
         PreviewTheme(dark = false) {
             AccountPickerContent(
                 accounts = accounts,
-                data = AccountPickerData(AccountLayout(settledIds = setOf(3)), recentCurrencies = listOf(eur)),
+                data = AccountPickerData(AccountLayout(settledIds = setOf(3)), recentCurrencies = listOf(eur), names = names),
                 selectedAccountId = selectedId,
                 onSelect = { selected += it },
                 newDebt = if (canAdd) NewDebtOption(pln) { name, currency -> added += name to currency.code } else null,
@@ -79,6 +85,18 @@ class AccountPickerTest {
         rule.onNodeWithText("Debt · PLN").assertExists()
         rule.onNodeWithText("Max").performClick()
         rule.runOnIdle { assertEquals(listOf(3L), selected) }
+    }
+
+    @Test
+    fun aPersonIsFoundInAnotherAlphabet() {
+        names = runBlocking { IcuNameMatcher(Dispatchers.Default).get() }
+        show()
+        type("Денис")
+        val found = rule.onNodeWithText("Denys")
+        assertTrue(found.getUnclippedBoundsInRoot().top < rule.onNodeWithText("Add “Денис”").getUnclippedBoundsInRoot().top)
+        rule.onNodeWithText("Main card").assertDoesNotExist()
+        found.performClick()
+        rule.runOnIdle { assertEquals(listOf(2L), selected) }
     }
 
     @Test

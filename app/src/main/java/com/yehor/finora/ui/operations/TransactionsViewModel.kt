@@ -13,6 +13,7 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.operation.CurrencySummary
@@ -56,7 +57,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.ZoneId
-import com.yehor.finora.domain.account.AccountLayout
 
 /** A row of the history list: a day header or a transaction. */
 sealed interface TransactionListRow {

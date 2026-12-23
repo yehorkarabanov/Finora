@@ -13,10 +13,14 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.AmountParseResult
@@ -50,10 +54,6 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
-import com.yehor.finora.domain.account.NewDebt
-import com.yehor.finora.domain.account.keepOnly
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
 
 data class TransactionEditUiState(
     val isEdit: Boolean = false,

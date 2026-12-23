@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.accounts
 
+import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,7 +10,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.activity.ComponentActivity
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout

@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.analytics.CurrencyScope
 import com.yehor.finora.domain.analytics.Measure
@@ -26,7 +27,6 @@ import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
-import com.yehor.finora.domain.account.AccountLayout
 
 class ReportBuilderTest {
 

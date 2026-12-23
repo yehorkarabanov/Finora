@@ -3,12 +3,12 @@ package com.yehor.finora.data.search
 import android.icu.text.Transliterator
 import com.yehor.finora.di.DefaultDispatcher
 import com.yehor.finora.domain.search.NameMatcher
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** The app's one [NameMatcher] with the transliteration rules built into Android. */
 @Singleton

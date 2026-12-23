@@ -9,6 +9,8 @@ import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.RecurringNew
 import io.mockk.coEvery
 import io.mockk.every
@@ -29,8 +31,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
 
 class RecurringUnsavedChangesTest {
     private val form = RecurringFormState(name = "Rent", amountText = "500", accountId = 1)

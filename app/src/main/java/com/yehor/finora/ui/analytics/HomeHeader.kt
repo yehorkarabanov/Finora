@@ -52,6 +52,7 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.common.AccountsPill
 import com.yehor.finora.ui.common.AccountsSheet
@@ -62,7 +63,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import com.yehor.finora.domain.account.AccountLayout
 
 /** "FINORA" wordmark and the round ⋯ that opens the More sheet. No search on Home. */
 @Composable

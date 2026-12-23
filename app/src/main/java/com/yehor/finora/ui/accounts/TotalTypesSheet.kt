@@ -8,7 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +41,7 @@ import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
+import com.yehor.finora.ui.common.isLargeText
 
 /** The type's name for all of its accounts together: "Debts", "Investments". */
 @StringRes
@@ -77,12 +77,13 @@ internal fun TotalTypesSheet(
 }
 
 @Composable
-private fun TotalTypesContent(
+internal fun TotalTypesContent(
     types: List<TypeTotal>,
     onShowNow: (Set<AccountType>) -> Unit,
     onByDefault: (Set<AccountType>) -> Unit,
 ) {
     var chosenNames by rememberSaveable { mutableStateOf(types.filter { it.counted }.map { it.type.name }) }
+    val largeText = isLargeText()
     val listed = types.map { it.type }
     val chosen = listed.filterTo(LinkedHashSet()) { it.name in chosenNames }
     val all = when (chosen.size) {
@@ -108,12 +109,16 @@ private fun TotalTypesContent(
                     selected = item.type in chosen,
                     onClick = { chosenNames = if (item.type in chosen) chosenNames - name else chosenNames + name },
                     icon = { IconBadge(item.type.iconKey, ColorPalette.forType(item.type), ColorPalette.ACCOUNT_DEFAULT) },
-                    subtitle = if (item.excluded.isEmpty()) {
-                        null
-                    } else {
-                        stringResource(R.string.valuation_not_included, item.excluded.joinToString(", ") { it.code })
-                    },
-                    value = { TypeAmount(item) },
+                    subtitle = listOfNotNull(
+                        // Beside the name there is no room for it.
+                        if (largeText) typeAmountText(item)?.let { "$it ${item.total?.currency?.symbol}" } ?: "—" else null,
+                        if (item.excluded.isEmpty()) {
+                            null
+                        } else {
+                            stringResource(R.string.valuation_not_included, item.excluded.joinToString(", ") { it.code })
+                        },
+                    ).joinToString(" · ").ifEmpty { null },
+                    value = if (largeText) null else ({ TypeAmount(item) }),
                 )
             }
         }
@@ -128,18 +133,22 @@ private fun TotalTypesContent(
     }
 }
 
-/** "3200.00 zł"; a debt keeps its sign, a converted sum its "≈". */
-@Composable
-private fun TypeAmount(item: TypeTotal) {
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    val total = item.total
-    if (total == null) {
-        Text("—", style = AmountSmallStyle, color = color)
-        return
-    }
+/** "3200.00"; a debt keeps its sign, a converted sum its "≈"; null when nothing could be converted. */
+private fun typeAmountText(item: TypeTotal): String? = item.total?.let { total ->
     val approx = if (total.basis.usesConversion) "≈ " else ""
     val plus = if (item.type == AccountType.DEBT && total.amountMinor > 0) "+" else ""
-    AmountText(approx + plus + total.toPlainString(), AmountSmallStyle, color, animate = false, symbol = total.currency.symbol)
+    approx + plus + total.toPlainString()
+}
+
+@Composable
+private fun TypeAmount(item: TypeTotal) {
+    AmountText(
+        typeAmountText(item) ?: "—",
+        AmountSmallStyle,
+        MaterialTheme.colorScheme.onSurfaceVariant,
+        animate = false,
+        symbol = item.total?.currency?.symbol,
+    )
 }
 
 // ---- Previews ----

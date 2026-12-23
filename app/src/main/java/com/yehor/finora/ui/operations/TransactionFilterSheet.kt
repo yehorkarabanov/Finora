@@ -39,6 +39,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
@@ -58,7 +59,6 @@ import com.yehor.finora.ui.common.TagFilterPicker
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import com.yehor.finora.domain.account.AccountLayout
 
 internal fun startOfDayMillis(date: LocalDate, zone: ZoneId = ZoneId.systemDefault()): Long =
     date.atStartOfDay(zone).toInstant().toEpochMilli()

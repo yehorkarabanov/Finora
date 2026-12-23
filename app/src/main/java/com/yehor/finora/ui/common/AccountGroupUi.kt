@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.list.ExpandRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -24,7 +25,6 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.AccountGroup
-import com.yehor.finora.designsystem.component.display.TintedBadge
 
 // Pieces shared by every list that shows accounts in groups.
 

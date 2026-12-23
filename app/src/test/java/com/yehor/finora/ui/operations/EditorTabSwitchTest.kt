@@ -18,6 +18,8 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransferItem
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -39,8 +41,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
 
 /** Drives the real tab switch: [EditorController.changeMode] with real view models over mocked repositories. */
 @OptIn(ExperimentalCoroutinesApi::class)

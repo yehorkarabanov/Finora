@@ -5,6 +5,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.data.db.AccountEntity
@@ -21,8 +23,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.account.TotalTypes
 
 class SettingsRepositoryTest {
 

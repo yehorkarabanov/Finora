@@ -208,22 +208,28 @@ private fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies:
     var pickCurrency by rememberSaveable { mutableStateOf(false) }
     val currency = chosenCode?.let { CurrencyRegistry.findOrNull(it) } ?: newDebt.currency
     val tooLong = name.length > AccountDraftValidator.NAME_MAX
+    val largeText = isLargeText()
+
+    @Composable
+    fun CurrencyPill(modifier: Modifier = Modifier) = FilterPill(
+        label = currency.code,
+        active = false,
+        onClick = { pickCurrency = true },
+        modifier = modifier,
+        trailingIcon = AppIcons.Dropdown,
+        onClickLabel = stringResource(R.string.account_form_currency_choose),
+    )
+
     ListRow(
         icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
         title = stringResource(R.string.account_picker_add, name),
         subtitle = stringResource(if (tooLong) R.string.account_form_error_name_long else R.string.account_picker_new_debt),
-        trailing = {
-            FilterPill(
-                label = currency.code,
-                active = false,
-                onClick = { pickCurrency = true },
-                trailingIcon = AppIcons.Dropdown,
-                onClickLabel = stringResource(R.string.account_form_currency_choose),
-            )
-        },
+        trailing = { if (!largeText) CurrencyPill() },
         onClick = if (tooLong) null else ({ newDebt.onAdd(name, currency) }),
         titleColor = if (tooLong) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
     )
+    // Beside a large name there is no room for the pill.
+    if (largeText) CurrencyPill(Modifier.padding(start = ListRowIconInset, bottom = FinoraSpacing.sm))
     if (pickCurrency) {
         CurrencyPickerSheet(
             selected = currency,

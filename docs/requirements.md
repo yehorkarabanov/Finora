@@ -81,6 +81,7 @@ Examples:
 - Cash wallets.
 - Savings accounts.
 - Brokerage accounts.
+- Debts: what one person owes the user, or the user owes them.
 - Other financial accounts.
   4.2 Account Properties
   Each account must have:
@@ -88,7 +89,7 @@ Examples:
   Name	User-defined account name
   Currency	Account's native currency
   Initial balance	Starting account balance
-  Account type	Bank, Cash, Savings, Investment, Other
+  Account type	Bank, Cash, Savings, Investment, Debt, Other
   Icon	User-selected visual icon
   Color	User-selected account color
   Creation date	Account creation date
@@ -124,6 +125,16 @@ The balance must reflect:
 - Incoming transfers.
 - Outgoing transfers.
   Archived accounts must retain their historical information and remain available for historical reporting.
+  4.5 Debts
+  A debt is an account of the type Debt, named after a person. It has one currency and works like any other account: balance, transfers, expenses, history, filters, export and backups.
+
+- A balance above zero means they owe the user; below zero, the user owes them.
+- Lending and being repaid are transfers, not income or expenses.
+- An account can be switched to or from Debt at any time; its history and balance do not change.
+- A debt for a new person can be created by typing a name in a transaction. The debt and the transaction are saved together or not at all.
+- A debt with a balance of exactly 0 and at least one transaction is settled: lists fold it away, and it returns as soon as its balance is not 0. Hiding never changes a number, and settled debts still belong to "all accounts" in filters.
+- A new transaction never starts with a debt because of the previous one; it starts with the last account that is not a debt.
+- Accounts are shown in two groups, Accounts and Debts, in the order the user chose.
 
 5. Transaction Management
    Transactions are the central component of the application.
@@ -507,6 +518,8 @@ For example, a user can have:
   With Display Currency set to PLN, the application can present an estimated total value across all accounts.
 
 Changing Display Currency must not modify any original financial data.
+
+Until the user chooses one, it is the currency of the oldest active account. Debts are skipped unless there is nothing else.
 10.4 Exchange Rates
 Exchange rates may be retrieved from an external service.
 
@@ -572,7 +585,7 @@ Total Income − Total Expenses
 
 Transfers must not be included in this calculation.
 
-Total account valuation is the combined estimated value of all active account balances converted into the selected Display Currency.
+Total account valuation is the combined estimated value of the active accounts whose type counts in it, converted into the selected Display Currency. By default Bank, Cash, Savings and Other count, and Investment and Debt do not: the total shows the money that is available. The user chooses the types, for now or as the default, and types that are left out are named next to the total with their sums. Archived accounts never count. Nothing else depends on this choice.
 
 12. Statistics and Analytics
     12.1 Overview

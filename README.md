@@ -49,6 +49,7 @@ ___
 | Area             | What it does                                                                                                              |
 |------------------|---------------------------------------------------------------------------------------------------------------------------|
 | **Accounts**     | Bank, cash, savings, investment. Own currency, icon, colour. Sparkline and per-category breakdown. Archive keeps history. |
+| **Debts**        | One account per person, created by typing a name in a transaction. Settled debts fold away and come back by themselves. Not in the total unless you say so. |
 | **Transactions** | Expense, income, transfer from one keypad-first editor. Cross-currency transfers store both amounts.                      |
 | **Search**       | Description search plus filters by type, date range, categories, tags, amount. Paged, grouped by day.                     |
 | **Categories**   | Hierarchical. A transaction can sit on a parent. Parent totals roll up children.                                          |

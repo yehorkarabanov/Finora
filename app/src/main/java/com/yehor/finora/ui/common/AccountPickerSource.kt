@@ -9,6 +9,7 @@ import com.yehor.finora.domain.account.AccountUsage
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.RecentCurrencies
 import com.yehor.finora.domain.search.NameMatcher
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
-import javax.inject.Inject
 
 /** What an account picker needs besides the accounts: groups, order of people, currencies and name search. */
 class AccountPickerData(

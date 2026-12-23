@@ -7,12 +7,12 @@ import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketPlan
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.rate.RateConverter
 import com.yehor.finora.domain.rate.RateTable
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
-import com.yehor.finora.domain.money.Estimate
-import java.math.BigDecimal
 
 /**
  * Each account's share of the total, from converted balances in minor units. Negative and null balances count

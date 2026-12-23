@@ -75,8 +75,8 @@ internal fun AccountGroupsList(
         // The title is the group's row; the accounts' own column sits beside it.
         dragArea = ReorderDragArea.Row,
         scrollState = listState,
-    ) { section, _, _ ->
-        Column {
+    ) { section, index, _ ->
+        Column(if (index > 0) Modifier.padding(top = FinoraSpacing.sm) else Modifier) {
             if (titled) {
                 SectionHeader(
                     stringResource(section.group.titleRes()),

@@ -2,12 +2,18 @@ package com.yehor.finora.data.repo
 
 import androidx.room.withTransaction
 import com.yehor.finora.data.db.AccountEntity
+import com.yehor.finora.data.db.AppSettingEntity
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.AccountUsage
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.model.AccountStatus
@@ -35,12 +41,6 @@ import kotlinx.coroutines.flow.shareIn
 import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
-import com.yehor.finora.domain.account.AccountGroup
-import com.yehor.finora.domain.account.AccountLayout
-import com.yehor.finora.domain.account.AccountUsage
-import com.yehor.finora.domain.account.DEBT_ICON
-import com.yehor.finora.domain.account.NewDebt
-import com.yehor.finora.data.db.AppSettingEntity
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton

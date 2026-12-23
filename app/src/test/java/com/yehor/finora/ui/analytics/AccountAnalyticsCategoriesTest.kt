@@ -11,6 +11,7 @@ import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
@@ -52,7 +53,6 @@ import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
-import com.yehor.finora.domain.account.AccountLayout
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountAnalyticsCategoriesTest {

@@ -65,6 +65,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.account.OpeningBalance
@@ -93,7 +94,6 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import com.yehor.finora.domain.account.AccountLayout
 
 @Composable
 fun AccountAnalyticsScreen(

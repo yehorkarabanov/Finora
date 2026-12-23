@@ -5,9 +5,11 @@ import com.yehor.finora.data.repo.AnalyticsRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
@@ -35,8 +37,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import com.yehor.finora.domain.account.AccountGroup
-import com.yehor.finora.domain.account.TotalTypes
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AccountsReorderViewModelTest {

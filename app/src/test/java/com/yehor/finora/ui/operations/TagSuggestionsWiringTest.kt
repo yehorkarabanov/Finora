@@ -15,6 +15,8 @@ import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagUsage
 import com.yehor.finora.domain.tag.TagWithUsage
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -35,8 +37,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
 
 /** The tag chips in the forms are ranked by usage for the picked account, re-ranked in memory on a change. */
 @OptIn(ExperimentalCoroutinesApi::class)

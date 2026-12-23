@@ -1,10 +1,10 @@
 package com.yehor.finora.ui.operations
 
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
-import com.yehor.finora.domain.account.AccountType
 
 /**
  * The currency a new editor form starts in: the account's currency, else the display currency,

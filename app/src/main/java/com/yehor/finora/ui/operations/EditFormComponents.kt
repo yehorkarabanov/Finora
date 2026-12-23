@@ -65,6 +65,7 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.isUnsaved
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Money
@@ -73,6 +74,7 @@ import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
+import com.yehor.finora.ui.common.NewAccountBadge
 import com.yehor.finora.ui.common.PendingTagChip
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.ui.common.TagPicker
@@ -82,8 +84,6 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import com.yehor.finora.domain.account.isUnsaved
-import com.yehor.finora.ui.common.NewAccountBadge
 
 // Building blocks shared by the Expense/Income and the Transfer modes of the unified editor.
 

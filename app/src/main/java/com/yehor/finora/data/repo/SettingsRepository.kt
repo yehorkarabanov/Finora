@@ -3,6 +3,8 @@ package com.yehor.finora.data.repo
 import com.yehor.finora.data.db.AccountDao
 import com.yehor.finora.data.db.AppSettingDao
 import com.yehor.finora.data.db.AppSettingEntity
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.settings.AccountCurrencyInfo
@@ -22,8 +24,6 @@ import com.yehor.finora.data.settings.LocaleResolution
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
-import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.account.TotalTypes
 
 /** Typed access to the `app_setting` table. DataStore is not used. */
 @Singleton

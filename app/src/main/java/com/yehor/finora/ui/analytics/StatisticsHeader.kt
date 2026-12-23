@@ -13,6 +13,8 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -86,6 +88,7 @@ import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.Measure
@@ -97,9 +100,6 @@ import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import com.yehor.finora.domain.account.AccountLayout
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 
 /**
  * "Statistics" and the ☰ button that opens the account filter and Compare switch (null [onOptions] keeps its

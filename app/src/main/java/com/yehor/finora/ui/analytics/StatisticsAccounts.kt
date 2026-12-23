@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -22,18 +25,15 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.domain.model.AccountStatus
-import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.IconBadge
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.titled
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.ui.common.ColorPalette
+import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.SettledFold
 import com.yehor.finora.ui.common.titleRes
 

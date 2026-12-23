@@ -1,14 +1,14 @@
 package com.yehor.finora.ui.navigation
 
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.ui.operations.EditorMode
 import kotlinx.coroutines.channels.ReceiveChannel
-import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.mutableIntStateOf
 
 /**
  * One history per tab and the current tab; plain logic, no Compose UI.

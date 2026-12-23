@@ -10,6 +10,8 @@ import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.RecurringEdit
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -32,8 +34,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecurringEditDeleteTest {

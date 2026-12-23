@@ -4,7 +4,9 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
@@ -20,8 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.math.BigDecimal
 import java.time.LocalDate
-import com.yehor.finora.domain.account.TotalTypes
-import com.yehor.finora.domain.money.Currency
 
 class ValuationCardLogicTest {
     private val pln = CurrencyRegistry.get("PLN")

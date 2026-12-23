@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -57,6 +57,7 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.component.list.ExpandRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -76,25 +77,24 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountGroup
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.common.ColorPalette
+import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.math.BigDecimal
-import com.yehor.finora.designsystem.component.list.ExpandRow
-import com.yehor.finora.domain.account.AccountGroup
-import com.yehor.finora.domain.account.AccountLayout
-import com.yehor.finora.domain.account.DEBT_ICON
-import com.yehor.finora.domain.rate.RateTable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.draw.clip
 import com.yehor.finora.designsystem.theme.FinoraShape
 
@@ -392,9 +392,6 @@ private val SparklineWidth = 52.dp
 /** Height of a row's sparkline: as tall as the balance beside it. */
 private val SparklineHeight = 22.dp
 
-/** From this font scale on a row drops its sparkline and wraps the account's name, or only "Mai…" would be left of it. */
-private const val LARGE_TEXT_SCALE = 1.5f
-
 /** Column of the balance and its change, so the sparklines of all rows line up. */
 private val BalanceMinWidth = 78.dp
 
@@ -414,7 +411,8 @@ internal fun AccountRow(
     // Lending money isn't income: a debt shows its balance only, no trend and no change.
     val isDebt = a.type == AccountType.DEBT
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
-    val largeText = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
+    // The sparkline goes and the name wraps, or only "Mai…" would be left of it.
+    val largeText = isLargeText()
     val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier

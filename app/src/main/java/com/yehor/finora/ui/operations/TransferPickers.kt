@@ -14,9 +14,9 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.common.AccountPickerContent
 import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
+import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.PickerMode
 import java.time.LocalDate
-import com.yehor.finora.ui.common.NewDebtOption
 
 internal enum class AccountSide { SOURCE, DEST }
 

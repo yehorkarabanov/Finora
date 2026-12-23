@@ -9,6 +9,7 @@ import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.EntryDraft
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
@@ -26,7 +27,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import com.yehor.finora.domain.account.AccountGroup
 
 class AccountRepositoryTest {
 

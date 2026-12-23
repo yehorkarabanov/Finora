@@ -1,13 +1,13 @@
 package com.yehor.finora.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.rememberNavBackStack
-import androidx.compose.runtime.mutableIntStateOf
 
 /** What survives configuration change and process death: the four histories and the current tab. */
 class NavigationState internal constructor(val navigator: FinoraNavigator)

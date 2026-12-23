@@ -9,6 +9,7 @@ import com.yehor.finora.data.repo.AnalyticsRepository
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
@@ -47,7 +48,6 @@ import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
 import javax.inject.Inject
-import com.yehor.finora.domain.account.AccountLayout
 
 private const val RECENT_LIMIT = 5
 private const val KEY_HOME_PERIOD = "home_period"
