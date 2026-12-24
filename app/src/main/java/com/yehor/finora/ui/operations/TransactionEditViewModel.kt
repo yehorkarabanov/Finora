@@ -161,7 +161,7 @@ data class TransactionEditUiState(
         get() {
             val total = total ?: return null
             if (kind != TransactionKind.EXPENSE || split == null) return null
-            val currencies = splitPeople.associate { it.account.id to it.account.currency }
+            val currencies = splitPeople.currencies()
             val people = split.people.filter { it.accountId in currencies }
             if (people.isEmpty()) return null
             return SplitCalculator.resolve(split.copy(people = people), total, currencies::getValue, rates)
@@ -175,7 +175,7 @@ data class TransactionEditUiState(
         get() {
             val total = total ?: return null
             val payment = severalPay ?: return null
-            val currencies = paymentAccounts.associate { it.account.id to it.account.currency }
+            val currencies = paymentAccounts.currencies()
             val others = payment.people.filter { it.accountId in currencies }
             if (others.isEmpty()) return null
             return SplitCalculator.resolve(payment.copy(people = others), total, currencies::getValue, rates)
@@ -188,7 +188,7 @@ data class TransactionEditUiState(
             val main = selectedAccount ?: return null
             val debts = resolvedSplit
             if (listOfNotNull(paid, debts).any { it.excess != null || it.missingAmount != null }) return null
-            val currencies = paymentAccounts.associate { it.account.id to it.account.currency } + (main.id to main.currency)
+            val currencies = paymentAccounts.currencies() + (main.id to main.currency)
             return PaymentPlanner.plan(main.id, paid, debts, currencies::getValue)
         }
 
@@ -234,6 +234,8 @@ data class TransactionEditUiState(
     internal fun newDebtsWith(accountId: Long?, among: List<NewDebt> = newDebts): List<NewDebt> =
         among.keepOnly(accountId, *split?.people.orEmpty().map { it.accountId }.toTypedArray())
 }
+
+private fun List<PickableAccount>.currencies(): Map<Long, Currency> = associate { it.account.id to it.account.currency }
 
 /** What a delete gives back to the balances: the accounts that paid come first, then the debts; one change each. */
 private fun TransactionItem.balancesGivenBack(): List<BalanceChange> =

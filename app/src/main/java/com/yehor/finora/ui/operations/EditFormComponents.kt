@@ -184,7 +184,7 @@ internal fun AccountSelectorPill(
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
         if (several != null) {
-            RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeSm)
+            RoundIcon(AppIcons.Linked, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeSm)
         } else {
             IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
         }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -28,6 +29,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -38,6 +40,7 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -105,15 +108,15 @@ object AccountPickerModel {
 /** Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. */
 class NewDebtOption(val currency: Currency, val onAdd: (name: String, currency: Currency) -> Unit)
 
-/** The way to pay from more than one account, offered by a picker; [note] says why it isn't possible yet. */
+/** The way to pay from more than one account, offered by a picker; a tap shows [note] instead while it isn't possible yet. */
 class SeveralAccountsOption(val note: String?, val onOpen: () -> Unit)
 
 /**
  * The search field over the grouped accounts, the one place where a person is found or added by name. With [newDebt],
  * "Add ‹name›" is the last row under any matches, and "New debt" at the end of the Debts group puts the cursor in the
  * field. [row] draws one account and its second line, so a caller may use rows of its own (check boxes, say);
- * [showSettled] lists settled debts without a search too. With [several], "Pay from several accounts" is the last row of
- * the Accounts group.
+ * [showSettled] lists settled debts without a search too. With [several], the title of the Accounts group has
+ * the action "Several".
  */
 @Composable
 fun AccountSearchColumn(
@@ -164,7 +167,8 @@ private fun AccountSections(
 ) {
     val titled = sections.titled()
     sections.forEach { section ->
-        if (titled) SectionHeader(stringResource(section.group.titleRes()), Modifier.semantics { heading() })
+        val action = several.takeIf { section.group == AccountGroup.ACCOUNTS }
+        if (titled || action != null) GroupTitle(section.group, action)
         GroupedCard(Modifier.fillMaxWidth()) {
             section.open.forEachIndexed { index, item ->
                 if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -180,18 +184,36 @@ private fun AccountSections(
                     onClick = onNewDebt,
                 )
             }
-            if (section.group == AccountGroup.ACCOUNTS && several != null) {
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
-                    title = stringResource(R.string.payment_open),
-                    subtitle = several.note,
-                    trailing = {},
-                    onClick = several.onOpen.takeIf { several.note == null },
-                    titleColor = if (several.note == null) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
+        }
+    }
+}
+
+/** The title of a group, with the way to choose several of its accounts at once. */
+@Composable
+private fun GroupTitle(group: AccountGroup, several: SeveralAccountsOption?) {
+    var noteShown by rememberSaveable { mutableStateOf(false) }
+    SectionHeader(
+        stringResource(group.titleRes()),
+        Modifier.semantics { heading() },
+        trailing = several?.let {
+            {
+                TextAction(
+                    stringResource(R.string.payment_several),
+                    onClick = { if (it.note == null) it.onOpen() else noteShown = true },
+                    modifier = Modifier.offset(x = TextActionInnerPadding),
+                    icon = AppIcons.Linked,
+                    onClickLabel = stringResource(R.string.payment_open),
                 )
             }
-        }
+        },
+    )
+    if (noteShown && several?.note != null) {
+        Text(
+            several.note,
+            Modifier.padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, bottom = FinoraSpacing.sm),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

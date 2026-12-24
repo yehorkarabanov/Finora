@@ -41,7 +41,7 @@ object AppIcons {
     val Tag: ImageVector get() = MaterialSymbols.Sell.vector
     val People: ImageVector get() = MaterialSymbols.Group.vector
 
-    /** One of several operations that belong together. */
+    /** Several accounts paying one bill: where it starts, in the form and in lists. */
     val Linked: ImageVector get() = MaterialSymbols.Link.vector
     val Merchant: ImageVector get() = MaterialSymbols.Storefront.vector
     val Receipt: ImageVector get() = MaterialSymbols.ReceiptLong.vector

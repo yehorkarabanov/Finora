@@ -1,22 +1,17 @@
 package com.yehor.finora.ui.common
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,20 +32,15 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.model.OperationType
-import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.SplitView
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.shownFor
 import com.yehor.finora.domain.operation.splitView
-import com.yehor.finora.domain.payment.PaymentPart
-import com.yehor.finora.domain.split.ExpenseShare
-import com.yehor.finora.ui.accounts.shortAmount
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -119,7 +109,7 @@ fun TransactionRow(
         split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payers.joinToString { it.name })
         split is SplitView.Whole && !showShares -> stringResource(
             R.string.split_line,
-            shortAmount(split.mine.amountMinor, split.mine.currency, signed = false),
+            shortNumber(split.mine),
             split.shares.joinToString { it.account.name },
         )
         // When there is no description the title already is the category, so don't repeat it.
@@ -232,69 +222,13 @@ fun TransactionRow(
         }
         if (showShares) {
             when (split) {
-                is SplitView.Whole -> ShareLines(payers, split.mine, split.shares)
-                is SplitView.Shares -> if (split.shares.size > 1) ShareLines(emptyList(), null, split.shares)
-                null -> if (payers.isNotEmpty()) ShareLines(payers, null, emptyList())
+                is SplitView.Whole -> BillLines(payers, split.mine, split.shares)
+                is SplitView.Shares -> if (split.shares.size > 1) BillLines(emptyList(), null, split.shares)
+                null -> BillLines(payers, null, emptyList())
             }
         }
     }
 }
-
-/** What each account paid, my share and one line per person, behind a thin bar under the row's icon. */
-@Composable
-private fun ShareLines(payers: List<PaymentPart>, mine: Money?, shares: List<ExpenseShare>) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        Box(Modifier.width(FinoraSize.badge).fillMaxHeight(), Alignment.Center) {
-            Box(Modifier.width(FinoraSize.ring).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-            payers.forEach { ShareLine(it.account.name, it.text()) }
-            if (mine != null) ShareLine(stringResource(R.string.split_my_share), mine.format())
-            shares.forEach { ShareLine(it.account.name, it.text()) }
-        }
-    }
-}
-
-/** "-3000.00 zł"; an account in another currency shows both, so that the lines still add up to the expense. */
-private fun PaymentPart.text(): String =
-    if (paid.currency == share.currency) (-paid).format() else "${share.format()} → ${(-paid).format()}"
-
-/** "+60.00 zł"; a share recorded in another currency shows both, so that the lines still add up to the expense. */
-private fun ExpenseShare.text(): String =
-    if (recorded.currency == share.currency) "+" + share.format() else "${share.format()} → +${recorded.format()}"
-
-@Composable
-private fun ShareLine(name: String, amount: String) {
-    val nameText: @Composable (Modifier) -> Unit = {
-        Text(
-            name,
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-    val amountText: @Composable () -> Unit = { AmountText(amount, AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false) }
-    if (isLargeText()) {
-        Column {
-            nameText(Modifier)
-            amountText()
-        }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            nameText(Modifier.weight(1f))
-            amountText()
-        }
-    }
-}
-
-/** "180 zł": the amount without empty decimals. */
-internal fun shortWithSymbol(money: Money): String =
-    shortAmount(money.amountMinor, money.currency, signed = false) + " " + money.currency.symbol
 
 @Composable
 private fun NeutralBadge(icon: ImageVector) {

@@ -8,18 +8,45 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.WarningLine
+import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.split.ResolvedSplit
+import com.yehor.finora.ui.common.isLargeText
+import com.yehor.finora.ui.common.shortNumber
 import com.yehor.finora.ui.common.shortWithSymbol
 
-/** Under a form's row for a divided bill: what stops the save, then what deserves a look. Nothing when all is well. */
+/**
+ * A form's row for a divided bill, by people or by accounts: the [value] ("my share 60 zł", "2 accounts"), who has how
+ * much in [parts], and under it what stops the save and what deserves a look, so the sheet doesn't have to be opened to
+ * find out. It can't be opened while [onOpen] is null.
+ */
 @Composable
-internal fun BillProblems(errors: List<String>, warnings: List<String>, modifier: Modifier = Modifier) {
+internal fun BillShelfRow(icon: ImageVector, label: String, value: String, parts: String, errors: List<String>, warnings: List<String>, onOpen: (() -> Unit)?) {
+    // Beside a large label there is no room for the value.
+    val largeText = isLargeText()
+    ShelfRow(
+        icon = { RoundIcon(icon, MaterialTheme.colorScheme.primary) },
+        label = label,
+        onClick = onOpen,
+        supporting = (if (largeText) listOf(value, parts) else listOf(parts)).filter { it.isNotEmpty() }.joinToString("\n").ifEmpty { null },
+        trailing = { if (!largeText) ShelfValue(value) },
+        below = { BillProblems(errors, warnings) },
+    )
+}
+
+/** "Denys 80 · Anna 50", without those who have nothing. */
+internal fun partsText(parts: List<Pair<String, Money>>): String =
+    parts.filter { (_, money) -> money.amountMinor > 0 }.joinToString(" · ") { (name, money) -> "$name ${shortNumber(money)}" }
+
+@Composable
+private fun BillProblems(errors: List<String>, warnings: List<String>) {
     if (errors.isEmpty() && warnings.isEmpty()) return
-    Column(modifier.padding(start = ShelfContentInset, top = FinoraSpacing.xs), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+    Column(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.xs), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         warnings.forEach { WarningLine(it) }
     }

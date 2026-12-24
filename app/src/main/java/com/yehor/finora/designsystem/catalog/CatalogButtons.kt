@@ -22,6 +22,7 @@ internal fun ButtonsSection(modifier: Modifier = Modifier) {
         Text("Actions", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextAction("Undo", onClick = {})
+            TextAction("Several", onClick = {}, icon = AppIcons.Linked)
             TextAction("Delete", onClick = {}, destructive = true)
             TextAction("Disabled", onClick = {}, enabled = false)
         }

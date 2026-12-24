@@ -32,6 +32,7 @@ import com.yehor.finora.domain.split.ExpenseSplit
 import com.yehor.finora.domain.split.ShareRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -90,6 +91,16 @@ class PaymentRowTest {
         val tops = lines.map { node(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
         listOf("-3000.00 zł", "-1000.00 zł", "3000.00 zł", "+1000.00 zł").forEach { node(it).assertExists() }
+    }
+
+    @Test
+    fun theAccountsStandApartFromTheShares() {
+        show(rent())
+        val (parents, card, mine, denys) = listOf("Parents", "My card", "My share", "Denys").map { node(it).getUnclippedBoundsInRoot() }
+        assertEquals("inside a group", (card.top - parents.bottom).value, (denys.top - mine.bottom).value, 0.01f)
+        assertTrue("between the groups", mine.top - card.bottom > card.top - parents.bottom)
+        // Every line starts with its icon.
+        assertTrue(parents.left > node("Apartment").getUnclippedBoundsInRoot().left)
     }
 
     @Test

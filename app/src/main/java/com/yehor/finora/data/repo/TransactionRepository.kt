@@ -221,15 +221,7 @@ class TransactionRepository @Inject constructor(
         }
         val type = if (draft.kind == TransactionKind.INCOME) OperationType.INCOME else OperationType.EXPENSE
         if (draft.parts.isNotEmpty()) {
-            return operationRepository.insertPayment(
-                parts = draft.parts,
-                occurredAt = draft.occurredAt,
-                categoryId = draft.categoryId,
-                description = draft.description,
-                tagIds = draft.tagIds,
-                newTagNames = draft.newTagNames,
-                moveOpeningBalanceBack = moveOpeningBalanceBack,
-            )
+            return operationRepository.insertPayment(draft.parts, draft.details(moveOpeningBalanceBack))
         }
         val signedAmount = if (draft.kind == TransactionKind.INCOME) draft.amountMinor else -draft.amountMinor
         return operationRepository.insertOperation(
@@ -252,17 +244,8 @@ class TransactionRepository @Inject constructor(
         confirmCurrencyChange: Boolean = false,
     ) {
         if (draft.parts.isNotEmpty() || operationRepository.isPart(id)) {
-            operationRepository.updatePayment(
-                id = id,
-                parts = draft.parts.ifEmpty { listOf(PartWrite(draft.accountId, draft.amountMinor, draft.amountMinor, ShareRule.Equal, null, draft.split)) },
-                occurredAt = draft.occurredAt,
-                categoryId = draft.categoryId,
-                description = draft.description,
-                tagIds = draft.tagIds,
-                newTagNames = draft.newTagNames,
-                moveOpeningBalanceBack = moveOpeningBalanceBack,
-                confirmCurrencyChange = confirmCurrencyChange,
-            )
+            val parts = draft.parts.ifEmpty { listOf(PartWrite(draft.accountId, draft.amountMinor, draft.amountMinor, ShareRule.Equal, null, draft.split)) }
+            operationRepository.updatePayment(id, parts, draft.details(moveOpeningBalanceBack), confirmCurrencyChange)
             return
         }
         operationRepository.updateOperation(
@@ -279,6 +262,9 @@ class TransactionRepository @Inject constructor(
             confirmCurrencyChange = confirmCurrencyChange,
         )
     }
+
+    private fun TransactionDraft.details(moveOpeningBalanceBack: Boolean) =
+        OperationDetails(occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack)
 
     suspend fun delete(id: Long) = operationRepository.deleteOperation(id)
 

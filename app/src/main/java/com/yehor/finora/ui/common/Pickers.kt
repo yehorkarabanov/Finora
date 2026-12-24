@@ -59,6 +59,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -67,11 +68,25 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.domain.account.Account
+
+/** The stored color of an account or category as its icon is drawn. */
+@Composable
+private fun storedTint(color: Long?, fallbackColor: Long): Color = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
+
+/** The icon of an account in its color, alone: for a line of small text, where an [IconBadge] is too much. */
+@Composable
+fun AccountGlyph(account: Account, modifier: Modifier = Modifier) = Icon(
+    IconCatalog.get(account.icon),
+    contentDescription = null,
+    modifier = modifier.size(IconSize.Small),
+    tint = storedTint(account.color, ColorPalette.ACCOUNT_DEFAULT),
+)
 
 /** A round colored badge with an icon, used for accounts and categories. */
 @Composable
 fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Dp = FinoraSize.badge) {
-    val tint = MaterialTheme.finance.accent(ColorPalette.resolve(color, fallbackColor))
+    val tint = storedTint(color, fallbackColor)
     RoundIcon(IconCatalog.get(icon), tint, modifier, size, container = tint.copy(alpha = FinoraAlpha.TINT))
 }
 

@@ -28,6 +28,18 @@ import javax.inject.Singleton
 /** One signed ledger line of an operation to be written. */
 data class EntryDraft(val accountId: Long, val amountMinor: Long)
 
+/** What an income or expense says besides its amounts and accounts; every part of a payment says the same. */
+data class OperationDetails(
+    val occurredAt: Long,
+    val categoryId: Long?,
+    val description: String?,
+    val tagIds: Set<Long> = emptySet(),
+    val newTagNames: List<String> = emptyList(),
+    /** Moves the opening balance of an account back when the date is before it; otherwise such a date is refused. */
+    val moveOpeningBalanceBack: Boolean = false,
+    val now: Long = System.currentTimeMillis(),
+)
+
 /** Accounts an expense already had, by their role in it: they may stay there although archived or of another type since. */
 private class KeptAccounts(val payers: Set<Long> = emptySet(), val debts: Set<Long> = emptySet())
 
@@ -55,23 +67,20 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         /** Other people's shares of an EXPENSE; [entries] has only the paying account's one. */
         split: SplitWrite? = null,
     ): Long = db.withTransaction {
-        write(type, occurredAt, entries, categoryId, description, openingAccountId, tagIds, newTagNames, moveOpeningBalanceBack, now, split, KeptAccounts())
+        val details = OperationDetails(occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now)
+        write(type, entries, details, openingAccountId, split, KeptAccounts())
     }
 
+    /** [insertOperation]; [kept] are the accounts of the payment it becomes a part of. */
     private suspend fun write(
         type: OperationType,
-        occurredAt: Long,
         entries: List<EntryDraft>,
-        categoryId: Long?,
-        description: String?,
+        details: OperationDetails,
         openingAccountId: Long?,
-        tagIds: Set<Long>,
-        newTagNames: List<String>,
-        moveOpeningBalanceBack: Boolean,
-        now: Long,
         split: SplitWrite?,
         kept: KeptAccounts,
     ): Long {
+        val (occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now) = details
         if (type == OperationType.INCOME || type == OperationType.EXPENSE) {
             if (occurredAt > now) throw FutureDateException(occurredAt, now)
         }
@@ -151,10 +160,8 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         split: SplitWrite? = null,
     ) = db.withTransaction {
         if (isPart(id)) throw InvariantViolationException("Operation $id is a part of a payment")
-        rewrite(
-            id, accountId, amountMinor, categoryId, occurredAt, description, tagIds, newTagNames, moveOpeningBalanceBack,
-            confirmCurrencyChange, now, split, KeptAccounts(),
-        )
+        val details = OperationDetails(occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now)
+        rewrite(id, accountId, amountMinor, details, confirmCurrencyChange, split, KeptAccounts())
     }
 
     /** [updateOperation] of one operation; [kept] are the accounts of its payment. */
@@ -162,17 +169,12 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         id: Long,
         accountId: Long,
         amountMinor: Long,
-        categoryId: Long?,
-        occurredAt: Long,
-        description: String?,
-        tagIds: Set<Long>,
-        newTagNames: List<String>,
-        moveOpeningBalanceBack: Boolean,
+        details: OperationDetails,
         confirmCurrencyChange: Boolean,
-        now: Long,
         split: SplitWrite?,
         kept: KeptAccounts,
     ) {
+        val (occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now) = details
         val op = db.operationDao().getById(id)
             ?: throw InvariantViolationException("Unknown operation $id")
         if (op.type != OperationType.INCOME && op.type != OperationType.EXPENSE) {
@@ -247,19 +249,10 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
      * Writes an expense per part and ties them together; one part is an ordinary expense. Returns the first part's id,
      * the one of the main account, whose currency the bill has.
      */
-    suspend fun insertPayment(
-        parts: List<PartWrite>,
-        occurredAt: Long,
-        categoryId: Long?,
-        description: String?,
-        tagIds: Set<Long> = emptySet(),
-        newTagNames: List<String> = emptyList(),
-        moveOpeningBalanceBack: Boolean = false,
-        now: Long = System.currentTimeMillis(),
-    ): Long = db.withTransaction {
+    suspend fun insertPayment(parts: List<PartWrite>, details: OperationDetails): Long = db.withTransaction {
         val kept = KeptAccounts()
         validateParts(parts, kept)
-        val ids = parts.map { insertPart(it, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now, kept) }
+        val ids = parts.map { insertPart(it, details, kept) }
         tie(ids.first(), ids, parts)
         ids.first()
     }
@@ -268,18 +261,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
      * Makes the expense [id], or the whole payment it is a part of, into [parts]. The first operation keeps its id, so
      * what refers to it stays. Only another currency of the bill needs [confirmCurrencyChange] (T12).
      */
-    suspend fun updatePayment(
-        id: Long,
-        parts: List<PartWrite>,
-        occurredAt: Long,
-        categoryId: Long?,
-        description: String?,
-        tagIds: Set<Long> = emptySet(),
-        newTagNames: List<String> = emptyList(),
-        moveOpeningBalanceBack: Boolean = false,
-        confirmCurrencyChange: Boolean = false,
-        now: Long = System.currentTimeMillis(),
-    ) = db.withTransaction {
+    suspend fun updatePayment(id: Long, parts: List<PartWrite>, details: OperationDetails, confirmCurrencyChange: Boolean = false) = db.withTransaction {
         val old = db.paymentDao().partsOf(id)
         val ids = old.map { it.operationId }.ifEmpty { listOf(id) }
         val entries = ids.associateWith { db.ledgerEntryDao().entriesOf(it) }
@@ -300,40 +282,15 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         old.firstOrNull()?.let { db.paymentDao().untie(it.paymentId) }
         free.forEach { db.operationDao().deleteById(it) }
         val written = parts.mapIndexed { i, part ->
-            val target = targets[i] ?: return@mapIndexed insertPart(part, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now, kept)
-            rewrite(
-                target, part.accountId, part.paidMinor, categoryId, occurredAt, description, tagIds, newTagNames, moveOpeningBalanceBack,
-                confirmCurrencyChange || i > 0, now, part.split, kept,
-            )
+            val target = targets[i] ?: return@mapIndexed insertPart(part, details, kept)
+            rewrite(target, part.accountId, part.paidMinor, details, confirmCurrencyChange || i > 0, part.split, kept)
             target
         }
         tie(old.firstOrNull()?.paymentId ?: ids.first(), written, parts)
     }
 
-    private suspend fun insertPart(
-        part: PartWrite,
-        occurredAt: Long,
-        categoryId: Long?,
-        description: String?,
-        tagIds: Set<Long>,
-        newTagNames: List<String>,
-        moveOpeningBalanceBack: Boolean,
-        now: Long,
-        kept: KeptAccounts,
-    ): Long = write(
-        type = OperationType.EXPENSE,
-        occurredAt = occurredAt,
-        entries = listOf(EntryDraft(part.accountId, -part.paidMinor)),
-        categoryId = categoryId,
-        description = description,
-        openingAccountId = null,
-        tagIds = tagIds,
-        newTagNames = newTagNames,
-        moveOpeningBalanceBack = moveOpeningBalanceBack,
-        now = now,
-        split = part.split,
-        kept = kept,
-    )
+    private suspend fun insertPart(part: PartWrite, details: OperationDetails, kept: KeptAccounts): Long =
+        write(OperationType.EXPENSE, listOf(EntryDraft(part.accountId, -part.paidMinor)), details, openingAccountId = null, part.split, kept)
 
     private suspend fun tie(paymentId: Long, operationIds: List<Long>, parts: List<PartWrite>) {
         if (parts.size < 2) return

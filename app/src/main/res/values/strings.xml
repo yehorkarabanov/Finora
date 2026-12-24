@@ -1200,6 +1200,7 @@
         <item quantity="one">%1$d expense paid from several accounts stays without this account\'s part.</item>
         <item quantity="other">%1$d expenses paid from several accounts stay without this account\'s part.</item>
     </plurals>
+    <string name="payment_several">Several</string>
     <string name="payment_open">Pay from several accounts</string>
     <string name="payment_title">Pay %1$s</string>
     <string name="payment_rest">the rest</string>

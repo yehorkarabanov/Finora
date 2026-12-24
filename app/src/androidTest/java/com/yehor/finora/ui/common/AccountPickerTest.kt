@@ -131,30 +131,37 @@ class AccountPickerTest {
     }
 
     @Test
-    fun severalAccountsAreTheLastRowOfTheAccounts() {
+    fun severalAccountsAreAnActionOfTheirGroup() {
         var opened = 0
         show(several = SeveralAccountsOption(note = null) { opened++ })
-        val row = rule.onNodeWithText("Pay from several accounts")
-        val top = row.getUnclippedBoundsInRoot().top
-        assertTrue(rule.onNodeWithText("Main card").getUnclippedBoundsInRoot().top < top)
-        assertTrue(top < rule.onNodeWithText("DEBTS").getUnclippedBoundsInRoot().top)
-        row.performClick()
+        // Beside the title, above every account: it is not one of them.
+        val action = rule.onNodeWithText("Several")
+        assertTrue(action.getUnclippedBoundsInRoot().bottom <= rule.onNodeWithText("Main card").getUnclippedBoundsInRoot().top)
+        action.performClick()
         rule.runOnIdle { assertEquals(1 to emptyList<Long>(), opened to selected) }
+    }
+
+    @Test
+    fun theActionIsThereWithoutDebtsToo() {
+        show(accounts = listOf(card), canAdd = false, several = SeveralAccountsOption(note = null) {})
+        rule.onNodeWithText("ACCOUNTS").assertExists()
+        rule.onNodeWithText("Several").assertExists()
     }
 
     @Test
     fun severalAccountsNeedAnAmount() {
         var opened = 0
         show(several = SeveralAccountsOption(note = "Enter the amount first") { opened++ })
+        rule.onNodeWithText("Enter the amount first").assertDoesNotExist()
+        rule.onNodeWithText("Several").performClick()
         rule.onNodeWithText("Enter the amount first").assertExists()
-        rule.onNodeWithText("Pay from several accounts").performClick()
         rule.runOnIdle { assertEquals(0, opened) }
     }
 
     @Test
     fun severalAccountsAreOnlyOfferedWhereTheyCanPay() {
         show()
-        rule.onNodeWithText("Pay from several accounts").assertDoesNotExist()
+        rule.onNodeWithText("Several").assertDoesNotExist()
     }
 
     @Test

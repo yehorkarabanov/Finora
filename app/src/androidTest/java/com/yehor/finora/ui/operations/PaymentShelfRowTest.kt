@@ -96,7 +96,7 @@ class PaymentShelfRowTest {
     fun oneAccountOpensThePicker() {
         show("4000")
         node("Account").performClick()
-        rule.onNodeWithText("Pay from several accounts").performClick()
+        rule.onNodeWithText("Several").performClick()
         node("Pay 4000 zł").assertExists()
     }
 
