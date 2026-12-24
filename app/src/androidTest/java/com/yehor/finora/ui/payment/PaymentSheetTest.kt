@@ -53,16 +53,16 @@ class PaymentSheetTest {
     private val cash = PickableAccount(account(3, "Cash"), false)
     private val quarter = SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4))))
 
-    private fun show(initial: SplitDraft? = null, others: List<PickableAccount> = listOf(card, cash)) = rule.setContent {
+    private fun show(initial: SplitDraft? = null, others: List<PickableAccount> = listOf(card, cash), balances: Map<Long, Money> = emptyMap()) = rule.setContent {
         PreviewTheme(dark = false) {
-            PaymentSheet(bill, parents, initial, others, AccountPickerData(), rates, onDone = { result = it }, onDismiss = {})
+            PaymentSheet(bill, parents, initial, others, AccountPickerData(), rates, balances, onDone = { result = it }, onDismiss = {})
         }
     }
 
     private val isButton = SemanticsMatcher("button") { it.config.getOrNull(SemanticsProperties.Role) == Role.Button }
     private fun press(vararg keys: String) = keys.forEach { rule.onNode(hasText(it) and isButton).performClick() }
     private fun text(text: String) = rule.onNodeWithText(text, useUnmergedTree = true)
-    private fun count(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
+    private fun count(text: String, substring: Boolean = false) = rule.onAllNodesWithText(text, substring = substring, useUnmergedTree = true).fetchSemanticsNodes().size
     /** By its name: on a narrow screen the middle of a row is its amount. */
     private fun tick(name: String) = text(name).performClick()
 
@@ -89,6 +89,17 @@ class PaymentSheetTest {
 
     private fun inRowOf(name: String) = SemanticsMatcher("in the row of $name") { node ->
         generateSequence(node) { it.parent }.any { parent -> parent.config.getOrNull(SemanticsProperties.Text)?.any { it.text == name } == true }
+    }
+
+    @Test
+    fun whatIsLeftFollowsTheParts() {
+        show(quarter, balances = mapOf(1L to Money(850_000, pln), 2L to Money(80_000, pln), 3L to Money(10_000, pln)))
+        text("5500.00 zł left").assertExists()
+        text("below zero: -200.00 zł").assertExists()
+        assertEquals("nothing about an account that doesn't pay", 1, count("below zero", substring = true))
+        rule.onNode(hasText("1000.00 zł") and isButton).performClick()
+        press("⅓")
+        text("below zero: -533.33 zł").assertExists()
     }
 
     @Test

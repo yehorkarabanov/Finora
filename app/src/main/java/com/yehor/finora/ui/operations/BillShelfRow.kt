@@ -24,30 +24,42 @@ import com.yehor.finora.ui.common.shortWithSymbol
 /**
  * A form's row for a divided bill, by people or by accounts: the [value] ("my share 60 zł", "2 accounts"), who has how
  * much in [parts], and under it what stops the save and what deserves a look, so the sheet doesn't have to be opened to
- * find out. It can't be opened while [onOpen] is null.
+ * find out. It can't be opened while [onOpen] is null. [lines] says more about each part than [parts] can, in its place.
  */
 @Composable
-internal fun BillShelfRow(icon: ImageVector, label: String, value: String, parts: String, errors: List<String>, warnings: List<String>, onOpen: (() -> Unit)?) {
+internal fun BillShelfRow(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    parts: String,
+    errors: List<String>,
+    warnings: List<String>,
+    onOpen: (() -> Unit)?,
+    lines: (@Composable () -> Unit)? = null,
+) {
     // Beside a large label there is no room for the value.
     val largeText = isLargeText()
     ShelfRow(
         icon = { RoundIcon(icon, MaterialTheme.colorScheme.primary) },
         label = label,
         onClick = onOpen,
-        supporting = (if (largeText) listOf(value, parts) else listOf(parts)).filter { it.isNotEmpty() }.joinToString("\n").ifEmpty { null },
+        supporting = listOfNotNull(value.takeIf { largeText }, parts.takeIf { lines == null }).filter { it.isNotEmpty() }.joinToString("\n").ifEmpty { null },
         trailing = { if (!largeText) ShelfValue(value) },
-        below = { BillProblems(errors, warnings) },
+        below = { BillLines(lines, errors, warnings) },
     )
 }
 
 /** "Denys 80 · Anna 50", without those who have nothing. A line never breaks between a name and its amount. */
 internal fun partsText(parts: List<Pair<String, Money>>): String =
-    parts.filter { (_, money) -> money.amountMinor > 0 }.joinToString(" · ") { (name, money) -> "$name$NBSP${shortNumber(money)}" }
+    parts.filter { (_, money) -> money.amountMinor > 0 }.joinToString(" · ") { (name, money) -> partText(name, money) }
+
+internal fun partText(name: String, money: Money): String = "$name$NBSP${shortNumber(money)}"
 
 @Composable
-private fun BillProblems(errors: List<String>, warnings: List<String>) {
-    if (errors.isEmpty() && warnings.isEmpty()) return
+private fun BillLines(lines: (@Composable () -> Unit)?, errors: List<String>, warnings: List<String>) {
+    if (lines == null && errors.isEmpty() && warnings.isEmpty()) return
     Column(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.xs), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+        lines?.invoke()
         errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
         warnings.forEach { WarningLine(it) }
     }

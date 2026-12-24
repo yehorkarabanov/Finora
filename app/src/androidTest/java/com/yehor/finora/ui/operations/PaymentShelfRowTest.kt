@@ -56,10 +56,11 @@ class PaymentShelfRowTest {
 
     private fun exact(text: String) = ShareRule.exact(text, bill)
 
-    private fun show(amount: String, vararg others: SplitPerson, debt: String? = null, fontScale: Float = 1f) = rule.setContent {
+    private fun show(amount: String, vararg others: SplitPerson, debt: String? = null, fontScale: Float = 1f, balances: List<Money> = emptyList(), isEdit: Boolean = false) = rule.setContent {
         PreviewTheme(dark = false) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                 val state = TransactionEditUiState(
+                    isEdit = isEdit, balances = balances.withIndex().associate { (i, money) -> i + 1L to money },
                     amountText = amount, selectedAccountId = 1, accounts = listOf(parents, card, euro, denys),
                     payment = SplitDraft(ShareRule.Equal, others.toList()).takeIf { others.isNotEmpty() },
                     paymentMain = parents.account, paymentAccounts = listOf(card, euro),
@@ -90,6 +91,33 @@ class PaymentShelfRowTest {
         node("My card").performClick()
         rule.onNodeWithText("Done").performClick()
         rule.runOnIdle { assertEquals(listOf(PaymentDraft(1, SplitDraft(ShareRule.Equal, emptyList()))), results) }
+    }
+
+    @Test
+    fun itSaysWhatIsLeftOnEachAccount() {
+        show("4000", quarter, balances = listOf(Money(850_000, pln), Money(80_000, pln)))
+        node("Parents\u00A03000 · 5500.00 zł left").assertExists()
+        node("My card\u00A01000 · below zero: -200.00 zł").assertExists()
+        node("Parents\u00A03000 · My card\u00A01000").assertDoesNotExist()
+    }
+
+    @Test
+    fun anAccountWhoseBalanceIsNotKnownIsStillListed() {
+        show("4000", quarter, balances = listOf(Money(850_000, pln)))
+        node("Parents\u00A03000 · 5500.00 zł left").assertExists()
+        node("My card\u00A01000").assertExists()
+    }
+
+    @Test
+    fun aSavedPaymentIsInTheBalancesAlready() {
+        show("4000", quarter, balances = listOf(Money(550_000, pln), Money(80_000, pln)), isEdit = true)
+        node("Parents\u00A03000 · My card\u00A01000").assertExists()
+    }
+
+    @Test
+    fun nothingIsLeftWhileThePartsDoNotFit() {
+        show("900", SplitPerson(2, exact("1000")), balances = listOf(Money(850_000, pln), Money(80_000, pln)))
+        rule.onNodeWithText("below zero", substring = true, useUnmergedTree = true).assertDoesNotExist()
     }
 
     @Test

@@ -52,6 +52,7 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.payment.leaves
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
@@ -67,6 +68,7 @@ import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.shortWithSymbol
 import com.yehor.finora.ui.operations.DefaultKeyHeight
 import com.yehor.finora.ui.operations.rememberAmountCalculator
+import com.yehor.finora.ui.payment.BalanceLeft
 import java.math.MathContext
 import java.math.RoundingMode
 import java.text.DecimalFormatSymbols
@@ -103,7 +105,7 @@ internal class BillPartsText(
 /**
  * The body of a sheet that divides a bill: a search, the parts with their amounts, and the keypad for one of them. The
  * first row is [first], or "Me". "Done" closes the keypad, then calls [onDone]; the result is in the [state]. With [onAdd]
- * a name nobody has can be added.
+ * a name nobody has can be added. A part taken from one of [balances] says what is left there.
  */
 @Composable
 internal fun BillPartsContent(
@@ -115,6 +117,7 @@ internal fun BillPartsContent(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     first: Account? = null,
+    balances: Map<Long, Money> = emptyMap(),
     onAdd: ((name: String, currency: Currency) -> Unit)? = null,
 ) {
     val total = state.total
@@ -150,6 +153,7 @@ internal fun BillPartsContent(
                         share = split.people.find { it.accountId == account?.id },
                         amount = split.people.find { it.accountId == account?.id }?.share ?: split.mine,
                         stale = account == null && split.mineStale,
+                        left = split.leaves(account?.id, balances[(account ?: first)?.id]),
                         edited = edit != null && edit.accountId == account?.id,
                         onToggle = onToggle,
                         onEdit = {
@@ -258,6 +262,8 @@ private fun ShareRow(
     share: ResolvedShare?,
     amount: Money,
     stale: Boolean,
+    /** What the part leaves on [account]; null when that is not of interest. */
+    left: Money?,
     edited: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
@@ -271,33 +277,34 @@ private fun ShareRow(
         requester.bringIntoView()
     }
     val largeText = isLargeText()
-    val pill: @Composable (Modifier) -> Unit = {
-        AmountPill(amount.format(), selected = edited, onClick = onEdit, modifier = it, onClickLabel = stringResource(text.change))
+    val pill: @Composable () -> Unit = {
+        AmountPill(amount.format(), selected = edited, onClick = onEdit, onClickLabel = stringResource(text.change))
     }
-    Column(Modifier.bringIntoViewRequester(requester)) {
-        SelectableRow(
-            title = account?.name ?: stringResource(R.string.split_me),
-            selected = ticked,
-            onClick = onToggle,
-            icon = {
-                if (account == null) RoundIcon(IconCatalog.get(DEBT_ICON), scheme.primary)
-                else IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT)
-            },
-            subtitle = if (ticked && rule != null) ruleLabel(rule, text.rest.takeIf { isRest }) else null,
-            subtitleColor = if (rule == null || rule == ShareRule.Equal) Color.Unspecified else scheme.primary,
-            value = if (ticked && !largeText) ({ pill(Modifier) }) else null,
-        )
-        val warnings = if (ticked) shareWarnings(share, stale, text) else emptyList()
-        if ((ticked && largeText) || warnings.isNotEmpty()) {
-            Column(
-                Modifier.padding(start = ListRowIconInset, end = ListRowInset, bottom = FinoraSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
-            ) {
-                if (ticked && largeText) pill(Modifier)
-                warnings.forEach { WarningLine(it) }
+    val warnings = if (ticked) shareWarnings(share, stale, text) else emptyList()
+    SelectableRow(
+        title = account?.name ?: stringResource(R.string.split_me),
+        selected = ticked,
+        onClick = onToggle,
+        modifier = Modifier.bringIntoViewRequester(requester),
+        icon = {
+            if (account == null) RoundIcon(IconCatalog.get(DEBT_ICON), scheme.primary)
+            else IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT)
+        },
+        subtitle = if (ticked && rule != null) ruleLabel(rule, text.rest.takeIf { isRest }) else null,
+        subtitleColor = if (rule == null || rule == ShareRule.Equal) Color.Unspecified else scheme.primary,
+        value = if (ticked && !largeText) pill else null,
+        below = if ((ticked && largeText) || warnings.isNotEmpty() || left != null) {
+            {
+                Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                    if (ticked && largeText) pill()
+                    warnings.forEach { WarningLine(it) }
+                    if (left != null) BalanceLeft(left)
+                }
             }
-        }
-    }
+        } else {
+            null
+        },
+    )
 }
 
 /** "equally" or the word for the [rest], "½", "25%" or "exact amount". */

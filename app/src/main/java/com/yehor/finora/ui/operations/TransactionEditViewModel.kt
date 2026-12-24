@@ -147,6 +147,9 @@ data class TransactionEditUiState(
     val canSave: Boolean
         get() = errors.isEmpty() && selectedAccountId != null
 
+    /** [balances] for counting what a payment leaves; empty when editing, because the saved amounts are already in them. */
+    val payableBalances: Map<Long, Money> get() = if (isEdit) emptyMap() else balances
+
     /** The amount as typed, when it is a valid one. */
     val total: Money? get() = amountIn(currency)
 

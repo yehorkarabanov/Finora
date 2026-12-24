@@ -125,6 +125,13 @@ class PaymentFormTest {
 
     private val quarter = SplitPerson(2, ShareRule.Fraction(4))
 
+    @Test
+    fun `only a new payment is counted from the balances`() = runTest {
+        assertEquals(stored.value.map { it.id }.toSet(), form(backgroundScope).now.payableBalances.keys)
+        saved = rent()
+        assertEquals(emptyMap<Long, Money>(), form(backgroundScope, edit = true).now.payableBalances)
+    }
+
     private fun TransactionEditViewModel.pay(vararg others: SplitPerson, main: Long = 1, me: ShareRule? = ShareRule.Equal) =
         onPaymentChange(PaymentDraft(main, SplitDraft(me, others.toList())))
 

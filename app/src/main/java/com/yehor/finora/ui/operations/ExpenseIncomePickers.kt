@@ -137,6 +137,7 @@ internal fun ExpenseIncomePickers(
             others = state.paymentAccounts,
             data = state.pickerData,
             rates = state.rates,
+            balances = state.payableBalances,
             onDone = {
                 actions.onPaymentChange(it)
                 pickers.payment = false

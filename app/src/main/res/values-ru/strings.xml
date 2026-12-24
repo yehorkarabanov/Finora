@@ -1255,6 +1255,8 @@
     <string name="payment_debts_dont_fit">Долги не помещаются на счета в %1$s</string>
     <string name="payment_main_pays_nothing">С «%1$s» ничего не спишется: снимите отметку</string>
     <string name="payment_check">Проверьте счета</string>
+    <string name="payment_left">останется %1$s</string>
+    <string name="payment_below_zero">в минусе: %1$s</string>
     <string name="payment_mark">Оплачено с нескольких счетов</string>
     <string name="payment_delete_body">Расход будет удалён со всех счетов. Балансы изменятся:</string>
 </resources>

@@ -6,6 +6,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -55,6 +56,8 @@ fun ListRow(
     titleColor: Color = Color.Unspecified,
     /** Unspecified is `onSurfaceVariant`; `primary` for a second line that says what the user set. */
     subtitleColor: Color = Color.Unspecified,
+    /** More lines right under the second one, inside the row's tap area, as wide as the row is after a 36dp icon. */
+    below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -71,35 +74,41 @@ fun ListRow(
     } else {
         Modifier
     }
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .then(clickable)
             .heightIn(min = FinoraSize.row)
             .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        verticalArrangement = Arrangement.Center,
     ) {
-        icon()
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = titleWeight,
-                color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        ) {
+            icon()
+            Column(Modifier.weight(1f)) {
                 Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
-                    maxLines = 1,
+                    title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = titleWeight,
+                    color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (subtitle != null) {
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+            trailing()
         }
-        trailing()
+        if (below != null) Column(Modifier.padding(start = ListRowIconInset - ListRowInset), content = below)
     }
 }

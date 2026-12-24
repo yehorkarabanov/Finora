@@ -1216,6 +1216,8 @@
     <string name="payment_debts_dont_fit">The debts don\'t fit on the accounts in %1$s</string>
     <string name="payment_main_pays_nothing">Nothing is taken from %1$s: untick it</string>
     <string name="payment_check">Check the accounts</string>
+    <string name="payment_left">%1$s left</string>
+    <string name="payment_below_zero">below zero: %1$s</string>
     <string name="payment_mark">Paid from several accounts</string>
     <string name="payment_delete_body">The expense will be deleted from every account. Balances will change:</string>
 </resources>

@@ -85,7 +85,15 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
     GroupedCard(Modifier.fillMaxWidth()) {
         val payment = state.severalPay
         if (payment != null) {
-            PaymentShelfRow(payment, state.resolvedPayment, state.paymentPlan, selectedAccount, state.paymentAccounts, onOpen = { pickers.payment = true })
+            PaymentShelfRow(
+                payment = payment,
+                paid = state.resolvedPayment,
+                plan = state.paymentPlan,
+                main = selectedAccount,
+                accounts = state.paymentAccounts,
+                balances = state.payableBalances,
+                onOpen = { pickers.payment = true },
+            )
         } else {
             val (accountNote, accountNoteIsError) = accountSupporting(
                 archived = selectedAccount?.status == AccountStatus.ARCHIVED,

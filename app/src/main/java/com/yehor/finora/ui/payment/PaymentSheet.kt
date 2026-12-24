@@ -47,7 +47,8 @@ private val PaymentText = BillPartsText(
  * Chooses the accounts that pay a bill of [total] and how much each. [main] has the first row and the bill's currency;
  * [others] are the money accounts that may join in, in the order to show them. "Done" reports the payment: with a single
  * account when that one pays everything, and with another main account when [main] was unticked. The bill keeps its currency
- * then; only a single account in another one pays it all in its own, as the sheet showed it.
+ * then; only a single account in another one pays it all in its own, as the sheet showed it. Each account in [balances] says
+ * what its part leaves on it.
  */
 @Composable
 fun PaymentSheet(
@@ -57,13 +58,14 @@ fun PaymentSheet(
     others: List<PickableAccount>,
     data: AccountPickerData,
     rates: RateTable,
+    balances: Map<Long, Money>,
     onDone: (PaymentDraft) -> Unit,
     onDismiss: () -> Unit,
 ) {
     // Outside of the sheet's window, so it is kept with the screen that opened it.
     val state = rememberSplitSheetState(total, initial, others, data, firstHandsOver = true)
     FinoraSheet(onDismiss = onDismiss) {
-        PaymentSheetContent(state, main, data, rates, onDone)
+        PaymentSheetContent(state, main, data, rates, balances, onDone)
     }
 }
 
@@ -74,6 +76,7 @@ private fun PaymentSheetContent(
     main: Account,
     data: AccountPickerData,
     rates: RateTable,
+    balances: Map<Long, Money>,
     onDone: (PaymentDraft) -> Unit,
     modifier: Modifier = Modifier,
 ) = BillPartsContent(
@@ -90,6 +93,7 @@ private fun PaymentSheetContent(
     },
     modifier = modifier,
     first = main,
+    balances = balances,
 )
 
 // ---- Previews ----
@@ -105,7 +109,8 @@ private fun PaymentPreview(dark: Boolean, editing: Long? = null) = PreviewTheme(
             .apply { if (editing != null) open(editing) }
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        PaymentSheetContent(state, accounts.first(), AccountPickerData(), RateTable.EMPTY, onDone = {}, modifier = Modifier.padding(FinoraSpacing.xl))
+        val balances = mapOf(1L to Money(850_000, pln), 2L to Money(80_000, pln))
+        PaymentSheetContent(state, accounts.first(), AccountPickerData(), RateTable.EMPTY, balances, onDone = {}, modifier = Modifier.padding(FinoraSpacing.xl))
     }
 }
 
