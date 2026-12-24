@@ -1,71 +1,52 @@
 package com.yehor.finora
 
+import com.yehor.finora.data.cloudbackup.CloudBackup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
+/** What may leave the phone through Android's backup: the snapshot directory and nothing else. */
 class BackupConfigurationTest {
-
-    private val expectedDomains = setOf(
-        "root", "file", "database", "sharedpref", "external",
-        "device_root", "device_file", "device_database", "device_sharedpref",
-    )
 
     private fun parse(path: String): Element =
         DocumentBuilderFactory.newInstance().newDocumentBuilder()
             .parse(File(path)).documentElement
 
-    private fun children(parent: Element): List<Element> {
-        val out = mutableListOf<Element>()
-        for (i in 0 until parent.childNodes.length) {
-            (parent.childNodes.item(i) as? Element)?.let(out::add)
+    private fun children(parent: Element): List<Element> =
+        (0 until parent.childNodes.length).mapNotNull { parent.childNodes.item(it) as? Element }
+
+    private val sections = children(parse("src/main/res/xml/data_extraction_rules.xml")).associateBy { it.tagName }
+    private val manifest = File("src/main/AndroidManifest.xml").readText()
+
+    @Test
+    fun onlyTheSnapshotDirectoryIsIncluded() {
+        assertEquals(setOf("cloud-backup", "device-transfer"), sections.keys)
+        sections.values.forEach { section ->
+            // One <include> makes Android leave out everything that is not included.
+            val rule = children(section).single()
+            assertEquals("include", rule.tagName)
+            assertEquals("file", rule.getAttribute("domain"))
+            assertEquals(CloudBackup.DIRECTORY, rule.getAttribute("path"))
         }
-        return out
-    }
-
-    private fun assertExcludesEverything(section: Element) {
-        val kids = children(section)
-        assertTrue("${section.tagName} has no children", kids.isNotEmpty())
-        kids.forEach { assertEquals("only <exclude> allowed in ${section.tagName}", "exclude", it.tagName) }
-        assertEquals(expectedDomains, kids.map { it.getAttribute("domain") }.toSet())
-        assertEquals(expectedDomains.size, kids.size)
-        kids.forEach { assertEquals(".", it.getAttribute("path")) }
     }
 
     @Test
-    fun dataExtractionRulesExcludeEverythingInBothSections() {
-        val root = parse("src/main/res/xml/data_extraction_rules.xml")
-        val sections = children(root).associateBy { it.tagName }
-        assertNotNull("cloud-backup missing", sections["cloud-backup"])
-        assertNotNull("device-transfer missing", sections["device-transfer"])
-        assertEquals(2, sections.size)
-        assertExcludesEverything(sections.getValue("cloud-backup"))
-        assertExcludesEverything(sections.getValue("device-transfer"))
+    fun theCloudCopyIsOnlyMadeEncrypted() {
+        assertEquals("true", sections.getValue("cloud-backup").getAttribute("disableIfNoEncryptionCapabilities"))
     }
 
     @Test
-    fun manifestUsesDataExtractionRulesAndPlaceholder() {
-        val manifest = File("src/main/AndroidManifest.xml").readText()
+    fun manifestUsesTheAgentAndTheRules() {
         assertTrue(manifest.contains("""android:dataExtractionRules="@xml/data_extraction_rules""""))
+        assertTrue(manifest.contains("""android:allowBackup="true""""))
+        assertTrue(manifest.contains("""android:backupAgent=".data.cloudbackup.FinoraBackupAgent""""))
+        // Without it Android would ask the agent for key-value data and get nothing.
+        assertTrue(manifest.contains("""android:fullBackupOnly="true""""))
+        assertTrue(manifest.contains("PROPERTY_USE_RESTRICTED_BACKUP_MODE"))
         assertFalse(manifest.contains("android:fullBackupContent"))
-        assertTrue(manifest.contains("""android:allowBackup="${'$'}{allowBackup}""""))
-        assertFalse(File("src/main/res/xml/backup_rules.xml").exists())
-    }
-
-    @Test
-    fun gradleDefaultForAllowBackupPlaceholderIsFalse() {
-        val gradle = File("build.gradle.kts").readText()
-        val line = gradle.lines().firstOrNull { it.contains("manifestPlaceholders[\"allowBackup\"]") }
-        assertNotNull("placeholder assignment missing", line)
-        val idx = gradle.indexOf("manifestPlaceholders[\"allowBackup\"]")
-        val expr = gradle.substring(idx).lineSequence().take(2).joinToString(" ")
-        assertTrue(expr, expr.contains("""if (project.hasProperty("backupVerification")) "true" else "false""""))
-        assertNull(Regex("""else\s+"true"""").find(expr))
     }
 }

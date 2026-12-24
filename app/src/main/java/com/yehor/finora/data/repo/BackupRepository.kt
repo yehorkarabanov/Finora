@@ -2,6 +2,7 @@ package com.yehor.finora.data.repo
 
 import android.content.Context
 import android.net.Uri
+import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.dataio.BackupExportResult
 import com.yehor.finora.data.dataio.BackupExporter
 import com.yehor.finora.data.dataio.BackupImporter
@@ -83,6 +84,7 @@ class BackupRepository @Inject constructor(
         operationLock.withLock {
             runCatching {
                 val marker = withContext(Dispatchers.IO) {
+                    CloudBackup(context).onDataDeleted()
                     val dbDir = context.getDatabasePath(FinoraDatabase.FILE_NAME).parentFile
                         ?: File(context.applicationInfo.dataDir, "databases")
                     dbDir.mkdirs()

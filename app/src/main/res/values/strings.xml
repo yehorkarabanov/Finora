@@ -965,6 +965,20 @@
     <string name="data_wipe_wiping_note">Finora will restart with no data.</string>
     <string name="data_wipe_failed">Couldn’t delete the data. Nothing was deleted.</string>
     <string name="data_wipe_outcome">All data deleted. Finora starts fresh.</string>
+    <!-- Google backup -->
+    <string name="cloud_backup_title">Google backup</string>
+    <string name="cloud_backup_switch">Back up to Google account</string>
+    <string name="cloud_backup_off">Off</string>
+    <string name="cloud_backup_none_yet">No copy from this phone yet</string>
+    <string name="cloud_backup_last">Last copy: %1$s · %2$s</string>
+    <string name="cloud_backup_help">Your data comes back when you install Finora on a new phone. Android makes the copy about once a day, while the phone charges on Wi-Fi, and encrypts it with your screen lock. Backup must also be on in the phone’s Google settings.</string>
+    <string name="cloud_backup_too_large_help">There is too much data for Google backup, so an older copy is kept. Save a backup file below.</string>
+    <string name="cloud_backup_no_lock">Not backing up: no screen lock</string>
+    <string name="cloud_backup_no_lock_action">Set screen lock</string>
+    <string name="cloud_backup_no_lock_notice">Your data is not backed up: Google needs a screen lock on the phone to encrypt it.</string>
+    <string name="cloud_backup_notice_dismiss">Not now</string>
+    <string name="cloud_backup_outcome_success">Restored from your Google backup: %1$s, %2$s.</string>
+    <string name="cloud_backup_outcome_failed">Your Google backup could not be opened. Install the latest Finora and try again.</string>
     <string name="data_restore_preview_title">Restore backup</string>
     <string name="data_restore_preview_warning">This replaces all data in Finora with the contents of this file. It cannot be undone.</string>
     <string name="data_restore_preview_upgrade_note">The file is from an older version of Finora and will be upgraded.</string>
