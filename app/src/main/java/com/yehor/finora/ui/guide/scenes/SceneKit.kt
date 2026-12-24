@@ -143,7 +143,7 @@ internal fun GuideScene.TabScreen(
 }
 
 @Composable
-private fun GuideScene.TabBar(selected: Tab) {
+internal fun GuideScene.TabBar(selected: Tab) {
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
         val items = Tab.entries.map { NavBarItem(stringResource(it.shortLabel), stringResource(it.label), it.icon, it.selectedIcon) }
         FinoraNavBar(items, selected.ordinal, {})

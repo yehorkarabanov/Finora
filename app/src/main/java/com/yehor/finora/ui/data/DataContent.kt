@@ -153,7 +153,7 @@ internal fun DataContent(
 }
 
 @Composable
-private fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
+internal fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
@@ -173,7 +173,7 @@ private fun DataStatus(content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
+internal fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
     val context = LocalContext.current
     DataSection(R.string.data_summary_title) {
         GroupedCard(Modifier.fillMaxWidth()) {

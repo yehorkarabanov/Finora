@@ -241,7 +241,7 @@ internal fun SettingsContent(
 }
 
 @Composable
-private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
+internal fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
@@ -318,7 +318,7 @@ private fun FeedbackSheet(
 }
 
 @Composable
-private fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
+internal fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
     val labels = listOf(
         stringResource(R.string.settings_theme_system),

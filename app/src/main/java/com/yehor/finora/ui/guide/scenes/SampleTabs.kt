@@ -77,6 +77,8 @@ internal fun GuideScene.HistoryTab(
     /** The label of the pill that is on, if one is. */
     activeFilter: String? = null,
     dialOpen: Boolean = false,
+    /** Lines that belong to today's first entry, under its row. */
+    underFirst: (@Composable () -> Unit)? = null,
 ) {
     TabScreen(
         Tab.TRANSACTIONS,
@@ -104,19 +106,20 @@ internal fun GuideScene.HistoryTab(
                     .forEach { FilterPill(it, active = false, onClick = {}) }
             }
         }
-        Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
+        Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR), underFirst)
         if (yesterday.isNotEmpty()) Entries(stringResource(R.string.transactions_day_yesterday), yesterday)
     }
 }
 
-/** A day of History; [first] marks its first entry. */
+/** A day of History; [first] marks its first entry, [underFirst] follows it. */
 @Composable
-private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier) {
+private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier, underFirst: (@Composable () -> Unit)? = null) {
     Column {
         SectionHeader(day)
         GroupedCard(Modifier.fillMaxWidth()) {
             entries.forEachIndexed { index, item ->
                 TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true)
+                if (index == 0) underFirst?.invoke()
             }
         }
     }
@@ -130,6 +133,8 @@ internal fun GuideScene.AccountsTab(
     total: String? = null,
     /** How many of the [own] and [debts] the total counts, for the line beside it. */
     counted: Int = own.size,
+    /** How each of the [own] went this month, when the story has changed their balances. */
+    trends: List<AccountTrend> = SampleTrends,
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     TabScreen(
@@ -145,7 +150,7 @@ internal fun GuideScene.AccountsTab(
             }
             SectionHeader(stringResource(R.string.account_group_accounts))
             GroupedCard(Modifier.fillMaxWidth().anchor(ACCOUNTS_OWN_ANCHOR)) {
-                own.forEachIndexed { index, (account, balance) -> AccountRow(account.with(balance), SampleTrends[index % SampleTrends.size], {}, null) }
+                own.forEachIndexed { index, (account, balance) -> AccountRow(account.with(balance), trends[index % trends.size], {}, null) }
             }
         }
         if (debts.isNotEmpty()) {
