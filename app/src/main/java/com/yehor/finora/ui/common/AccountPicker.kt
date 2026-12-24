@@ -195,15 +195,19 @@ private fun Matches(
                 if (matches.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 AddPersonRow(name, newDebt, recentCurrencies)
             }
-            matches.isEmpty() -> Text(
-                stringResource(R.string.picker_no_results),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(FinoraSpacing.lg),
-            )
+            matches.isEmpty() -> NoMatches()
         }
     }
 }
+
+/** The only line of a list whose search found nothing. */
+@Composable
+internal fun NoMatches(modifier: Modifier = Modifier) = Text(
+    stringResource(R.string.picker_no_results),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier.padding(FinoraSpacing.lg),
+)
 
 /** `Add “Igor” / New debt / [PLN ▾]`; a name too long for an account says so and can't be added. */
 @Composable

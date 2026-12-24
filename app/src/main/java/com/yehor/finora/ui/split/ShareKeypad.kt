@@ -62,15 +62,19 @@ import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
 
 /**
- * The keypad half of the split sheet: the share being edited in large digits, one-tap fractions and the app's amount
- * keypad. A tap between the digits places the caret. A debt in another currency has two amounts side by side, the share
- * and what goes into the debt.
+ * The keypad half of a sheet that divides a bill: the share being edited in large digits, one-tap fractions and the app's amount
+ * keypad. A tap between the digits places the caret. An account in another currency has two amounts side by side, the
+ * share and what it gets or pays.
  */
 @Composable
 internal fun ShareKeypad(
     state: SplitSheetState,
     edit: ShareEdit,
+    /** Whose part it is; null for mine. */
     person: Account?,
+    caption: String,
+    /** Over the amount in [person]'s currency, when that isn't the bill's. */
+    recordedCaption: String,
     rates: RateTable,
     calculator: AmountCalculatorState,
     keyHeight: Dp,
@@ -94,7 +98,6 @@ internal fun ShareKeypad(
     val toggle: @Composable () -> Unit = { CalculatorToggle(calculator, text, onChange) }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        val caption = if (person == null) stringResource(R.string.split_my_share) else stringResource(R.string.split_share_of, person.name)
         if (foreign == null) {
             Caption(caption, calculator, symbols)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -106,7 +109,7 @@ internal fun ShareKeypad(
             }
         } else {
             if (calculator.active) Caption(caption, calculator, symbols)
-            TwoAmounts(state, edit, caption, currency, foreign, rates, symbols, caret.takeUnless { calculator.active })
+            TwoAmounts(state, edit, caption, recordedCaption, currency, foreign, rates, symbols, caret.takeUnless { calculator.active })
         }
         AmountEntryPad(
             amountText = text,
@@ -163,6 +166,7 @@ private fun TwoAmounts(
     state: SplitSheetState,
     edit: ShareEdit,
     caption: String,
+    recordedCaption: String,
     currency: Currency,
     foreign: Currency,
     rates: RateTable,
@@ -186,7 +190,7 @@ private fun TwoAmounts(
             modifier = Modifier.size(IconSize.Small),
         )
         AmountBox(
-            stringResource(R.string.split_recorded_as_debt),
+            recordedCaption,
             if (onShare) share.recorded?.toPlainString().orEmpty() else text,
             foreign.symbol, symbols, !onShare, caret,
         ) { state.setTarget(ShareTarget.RECORDED) }
