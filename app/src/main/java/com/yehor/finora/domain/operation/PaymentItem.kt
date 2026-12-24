@@ -20,10 +20,16 @@ fun TransactionItem.joinedPayment(paymentId: Long, parts: List<PaymentPart>): Tr
  */
 fun TransactionItem.shownFor(accountIds: Set<Long>): TransactionItem {
     val payment = payment ?: return this
-    val (chosen, others) = payment.parts.partition { it.account.id in accountIds }
-    if (chosen.isEmpty() || others.isEmpty()) return this
-    val debts = others.flatMap { it.split?.shares.orEmpty() }.filter { it.account.id in accountIds }
-    return showing(payment.copy(parts = chosen), debts)
+    val chosen = payment.parts.filter { it.account.id in accountIds }
+    if (chosen.isEmpty() || chosen.size == payment.parts.size) return this
+    return showing(payment.copy(parts = chosen), debtsElsewhere(accountIds))
+}
+
+/** The shares of chosen debts that are written on accounts which aren't chosen, while another one of the payment is. */
+internal fun TransactionItem.debtsElsewhere(accountIds: Set<Long>): List<ExpenseShare> {
+    val (chosen, others) = payment?.parts.orEmpty().partition { it.account.id in accountIds }
+    if (chosen.isEmpty()) return emptyList()
+    return others.flatMap { it.split?.shares.orEmpty() }.filter { it.account.id in accountIds }
 }
 
 private fun TransactionItem.showing(payment: Payment, moreDebts: List<ExpenseShare> = emptyList()): TransactionItem = copy(

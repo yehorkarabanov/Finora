@@ -18,7 +18,7 @@ object TransactionQuery {
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, scopeCurrency, args) + PaymentSql.listedOnce(filter.accountIds, args)
-        val whereSql = "WHERE " + whereClauses.joinToString(" AND ")
+        val whereSql = where(whereClauses)
 
         val orderSql = when (sort) {
             TransactionSort.DATE_DESC -> "ORDER BY o.occurred_at DESC, o.id DESC"
@@ -128,7 +128,7 @@ object TransactionQuery {
             "e.account_id IN ($chosen) AND (${SplitSql.NOT_A_SHARE} OR ${SplitSql.onlyShares(accounts, args)})"
         }
 
-        val whereSql = "WHERE " + clauses.joinToString(" AND ")
+        val whereSql = where(clauses)
         val sql = """
             SELECT e.currency_code AS currencyCode,
                    SUM(CASE WHEN o.type = 'INCOME' THEN e.amount_minor ELSE 0 END) AS incomeMinor,
@@ -151,7 +151,7 @@ object TransactionQuery {
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args) + PaymentSql.listedOnce(filter.accountIds, args)
-        val sql = "SELECT COUNT(*) FROM operation o WHERE ${whereClauses.joinToString(" AND ")}"
+        val sql = "SELECT COUNT(*) FROM operation o ${where(whereClauses)}"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
@@ -162,11 +162,7 @@ object TransactionQuery {
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
-        val whereSql = if (whereClauses.isNotEmpty()) {
-            "WHERE " + whereClauses.joinToString(" AND ")
-        } else {
-            ""
-        }
+        val whereSql = where(whereClauses)
         val sql = "SELECT COUNT(*) AS count, MIN(o.occurred_at) AS firstAt, MAX(o.occurred_at) AS lastAt FROM operation o $whereSql"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
@@ -178,15 +174,13 @@ object TransactionQuery {
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
-        val whereSql = if (whereClauses.isNotEmpty()) {
-            "WHERE " + whereClauses.joinToString(" AND ")
-        } else {
-            ""
-        }
+        val whereSql = where(whereClauses)
         val sql = "SELECT DISTINCT le.currency_code FROM ledger_entry le " +
             "WHERE le.operation_id IN (SELECT o.id FROM operation o $whereSql) ORDER BY le.currency_code"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
+
+    private fun where(clauses: List<String>): String = if (clauses.isEmpty()) "" else "WHERE " + clauses.joinToString(" AND ")
 
     internal fun buildWhereClauses(
         filter: TransactionFilter,

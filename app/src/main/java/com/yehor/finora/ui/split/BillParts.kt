@@ -87,6 +87,9 @@ internal class BillPartsText(
     @param:StringRes val partOf: Int,
     /** Over the amount in another currency. */
     @param:StringRes val recorded: Int,
+    /** What happens in that currency: with the amount, and with the amount, the rate and its date. */
+    @param:StringRes val willBe: Int,
+    @param:StringRes val willBeAtRate: Int,
     /** When that amount has to be typed. */
     @param:StringRes val missing: Int,
     /** With the excess. */
@@ -317,13 +320,13 @@ private fun shareWarnings(share: ResolvedShare?, mineStale: Boolean, text: BillP
         recorded == null -> add(stringResource(text.missing))
         rate != null -> add(
             stringResource(
-                R.string.split_will_record_at_rate,
+                text.willBeAtRate,
                 recorded.format(),
                 rate.rate.round(RateDigits).stripTrailingZeros().toPlainString(),
                 stepDateLabel(rate.date, LocalDate.now(), LocalConfiguration.current.locales[0]),
             ),
         )
-        else -> add(stringResource(R.string.split_will_record, recorded.format()))
+        else -> add(stringResource(text.willBe, recorded.format()))
     }
     if (share.recordedStale && recorded != null) add(stringResource(R.string.split_not_recalculated_amount, recorded.format()))
 }

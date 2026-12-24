@@ -67,8 +67,13 @@ fun TransactionRow(
 ) {
     val split = splitView(item, accountIds)
     val shown = item.shownFor(accountIds)
-    // With only debts chosen it is about their shares, not about who paid.
-    val payers = shown.payment?.parts.orEmpty().takeIf { it.size > 1 && split !is SplitView.Shares }.orEmpty()
+    // The accounts that have a line of their own.
+    val payers = when (split) {
+        // With only debts chosen it is about their shares, not about who paid.
+        is SplitView.Shares -> emptyList()
+        is SplitView.Apart -> split.payers
+        is SplitView.Whole, null -> shown.payment?.parts.orEmpty().takeIf { it.size > 1 }.orEmpty()
+    }
     val isTransfer = item.type == OperationType.TRANSFER
     val uncategorized = stringResource(R.string.picker_uncategorized)
     val transferLabel = stringResource(R.string.transaction_kind_transfer)
@@ -223,6 +228,7 @@ fun TransactionRow(
         if (showShares) {
             when (split) {
                 is SplitView.Whole -> BillLines(payers, split.mine, split.shares)
+                is SplitView.Apart -> BillLines(payers, null, split.shares)
                 is SplitView.Shares -> if (split.shares.size > 1) BillLines(emptyList(), null, split.shares)
                 null -> BillLines(payers, null, emptyList())
             }

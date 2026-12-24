@@ -14,6 +14,7 @@ import com.yehor.finora.domain.split.ShareRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What a list shows of a payment, by the accounts it is filtered by. The spec's rent: 3000 + 1000, of which Denys owes 1000. */
@@ -87,9 +88,12 @@ class PaymentViewTest {
 
     @Test
     fun `an account and a debt of another one show both`() {
-        val view = splitView(rent, setOf(2, 4)) as SplitView.Whole
-        assertEquals(pln(100_000) to pln(100_000), view.paid to view.mine)
-        assertEquals(listOf("Denys"), view.shares.map { it.account.name })
+        // Denys's debt is written on Parents: it is no share of what the card paid.
+        val view = splitView(rent, setOf(2, 4)) as SplitView.Apart
+        assertEquals(listOf(card), view.payers.map { it.account })
+        assertEquals(pln(100_000), view.mine)
+        assertEquals(listOf("Denys" to 100_000L), view.shares.map { it.account.name to it.share.amountMinor })
+        assertTrue(splitView(rent, setOf(1, 4)) is SplitView.Whole)
         assertEquals(pln(-100_000), dayAmount(rent, setOf(2, 4)))
     }
 

@@ -82,7 +82,7 @@ class PaymentShelfRowTest {
         show("4000", quarter, debt = "1000")
         node("Accounts").assertExists()
         node("2 accounts").assertExists()
-        node("Parents 3000 · My card 1000").assertExists()
+        node("Parents\u00A03000 · My card\u00A01000").assertExists()
         node("my share 3000.00 zł").assertExists()
         node("Accounts").performClick()
         node("Pay 4000 zł").assertExists()
@@ -113,7 +113,7 @@ class PaymentShelfRowTest {
     @Test
     fun aTypedPartThatWasLeftBehind() {
         show("4400", SplitPerson(2, exact("1000")))
-        node("Parents 3400 · My card 1000").assertExists()
+        node("Parents\u00A03400 · My card\u00A01000").assertExists()
         node("My card: 1000 zł not recalculated").assertExists()
     }
 
@@ -144,7 +144,7 @@ class PaymentShelfRowTest {
     @Test
     fun nothingIsCutWithLargeText() {
         show("4000", quarter, fontScale = 2f)
-        listOf("Accounts", "2 accounts\nParents 3000 · My card 1000").forEach { text ->
+        listOf("Accounts", "2 accounts\nParents\u00A03000 · My card\u00A01000").forEach { text ->
             node(text).performScrollTo()
             val layout = mutableListOf<TextLayoutResult>().also {
                 node(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(it)

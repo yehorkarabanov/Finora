@@ -1246,6 +1246,8 @@
     <string name="payment_footer">Спишется со счетов</string>
     <string name="payment_part_of">Со счёта %1$s</string>
     <string name="payment_recorded">Спишется в валюте счёта</string>
+    <string name="payment_will_take">спишется %1$s</string>
+    <string name="payment_will_take_at_rate">спишется %1$s, курс %2$s от %3$s</string>
     <string name="payment_missing">Введите сумму для счёта</string>
     <string name="payment_too_much">Части больше суммы на %1$s</string>
     <string name="payment_too_much_short">Части больше суммы</string>

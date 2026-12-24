@@ -7,7 +7,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-private const val NBSP = ' '
+internal const val NBSP = ' '
 
 /** A date (or month, "Неделя с 9 нояб.") as one unit: "13 окт. 2025 г." never splits across lines. */
 fun String.unbreakable(): String = replace(' ', NBSP)

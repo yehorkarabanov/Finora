@@ -78,18 +78,19 @@ private fun LineGroup(lines: @Composable ColumnScope.() -> Unit) {
 private fun BillLine(icon: @Composable () -> Unit, name: String, amount: String) {
     val amountText: @Composable () -> Unit = { AmountText(amount, AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false) }
     val largeText = isLargeText()
-    Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = if (largeText) Alignment.Top else Alignment.CenterVertically) {
-        icon()
-        Column(Modifier.weight(1f)) {
+    Column {
+        Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            icon()
             Text(
                 name,
+                Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (largeText) amountText()
+            if (!largeText) amountText()
         }
-        if (!largeText) amountText()
+        if (largeText) Box(Modifier.padding(start = IconSize.Small + FinoraSpacing.sm)) { amountText() }
     }
 }

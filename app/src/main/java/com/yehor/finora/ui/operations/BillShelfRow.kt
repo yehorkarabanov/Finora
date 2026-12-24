@@ -16,6 +16,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.split.ResolvedSplit
+import com.yehor.finora.ui.common.NBSP
 import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.shortNumber
 import com.yehor.finora.ui.common.shortWithSymbol
@@ -39,9 +40,9 @@ internal fun BillShelfRow(icon: ImageVector, label: String, value: String, parts
     )
 }
 
-/** "Denys 80 · Anna 50", without those who have nothing. */
+/** "Denys 80 · Anna 50", without those who have nothing. A line never breaks between a name and its amount. */
 internal fun partsText(parts: List<Pair<String, Money>>): String =
-    parts.filter { (_, money) -> money.amountMinor > 0 }.joinToString(" · ") { (name, money) -> "$name ${shortNumber(money)}" }
+    parts.filter { (_, money) -> money.amountMinor > 0 }.joinToString(" · ") { (name, money) -> "$name$NBSP${shortNumber(money)}" }
 
 @Composable
 private fun BillProblems(errors: List<String>, warnings: List<String>) {

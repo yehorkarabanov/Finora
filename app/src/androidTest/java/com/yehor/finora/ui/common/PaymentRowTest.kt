@@ -6,8 +6,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
@@ -130,6 +132,20 @@ class PaymentRowTest {
         show(rent(), accounts = setOf(3))
         listOf("+1000.00 zł", "of 4000 zł · Parents, My card").forEach { node(it).assertExists() }
         node("-3000.00 zł").assertDoesNotExist()
+    }
+
+    @Test
+    fun withoutTheMainAccountItsDebtIsNoShareOfTheOthers() {
+        show(rent(), accounts = setOf(2, 3))
+        listOf("Rent", "My card", "Denys", "+1000.00 zł").forEach { node(it).assertExists() }
+        rule.onAllNodesWithText("-1000.00 zł", useUnmergedTree = true).assertCountEquals(2)
+        node("My share").assertDoesNotExist()
+    }
+
+    @Test
+    fun elsewhereItIsAnOrdinaryRowThen() {
+        show(rent(), accounts = setOf(2, 3), lines = false)
+        node("Rent · My card").assertExists()
     }
 
     @Test

@@ -122,7 +122,7 @@ class PaymentSheetTest {
     fun oneForeignAccountPaysWhatIsShown() {
         show(quarter, listOf(PickableAccount(account(2, "Revolut", eur), false)))
         tick("Parents")
-        rule.onNodeWithText("1000.00 € will be recorded", substring = true).assertExists()
+        rule.onNodeWithText("1000.00 € will be taken", substring = true).assertExists()
         done.performClick()
         rule.runOnIdle { assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Equal, emptyList()), Money(100_000, eur)), result) }
     }
@@ -188,7 +188,7 @@ class PaymentSheetTest {
     @Test
     fun aForeignAccountShowsWhatIsTaken() {
         show(quarter, listOf(PickableAccount(account(2, "Revolut", eur), false)))
-        rule.onNodeWithText("250.00 € will be recorded, rate 0.25", substring = true).assertExists()
+        rule.onNodeWithText("250.00 € will be taken, rate 0.25", substring = true).assertExists()
         rule.onNode(hasText("1000.00 zł") and isButton).performClick()
         text("Taken in its currency").assertExists()
         done.assertIsEnabled()

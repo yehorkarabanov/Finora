@@ -1207,6 +1207,8 @@
     <string name="payment_footer">Taken from accounts</string>
     <string name="payment_part_of">From %1$s</string>
     <string name="payment_recorded">Taken in its currency</string>
+    <string name="payment_will_take">%1$s will be taken</string>
+    <string name="payment_will_take_at_rate">%1$s will be taken, rate %2$s from %3$s</string>
     <string name="payment_missing">Enter the amount for the account</string>
     <string name="payment_too_much">The parts exceed the amount by %1$s</string>
     <string name="payment_too_much_short">The parts exceed the amount</string>

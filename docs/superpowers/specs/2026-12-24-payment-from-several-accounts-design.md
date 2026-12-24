@@ -60,9 +60,10 @@ If Denys owes 3500 of it, 3000 is taken from Parents and 500 from My card: spend
 
 ### Choosing the accounts
 
-The account picker of an expense gets a last row in the Accounts group, "Pay from several accounts". It opens the payment
-sheet. Once there are several accounts, the form's account row and the pill under the amount open that sheet directly.
-Without an amount the row is disabled and says why. *(my call)*
+The account picker of an expense gets an action beside the title of the Accounts group, "Several" with the link mark. It
+opens the payment sheet. *(At first it was the last row of the group; the owner found that it looked like one more
+account.)* Once there are several accounts, the form's account row and the pill under the amount open that sheet directly.
+Without an amount a tap says why it doesn't open. *(my call)*
 
 ```
 Pay 4000 zł
@@ -122,6 +123,9 @@ Rent                                        09:07
  │ Denys                             +1000.00
 ```
 
+The accounts and the shares are two groups with a gap between them, and every line has its account's icon and color, so a
+bank card is never taken for a person. Shared expenses without a payment get the icons too.
+
 **Everywhere else** (the Dashboard, Statistics): one line, with "Parents, My card" in place of the account.
 
 **Filtered by one account, and on its page:** only its part, as an ordinary row with the link mark. A part that carries
@@ -132,7 +136,9 @@ Apartment 🔗                          −1000.00 zł
 Rent · My card                              09:07
 ```
 
-**Filtered by several accounts:** the parts of the chosen ones, joined, with their sum. **Filtered by Denys:** `+1000 of
+**Filtered by several accounts:** the parts of the chosen ones, joined, with their sum. When a chosen debt is written on
+an account that isn't chosen (everything but Parents), the lines are My card −1000 and Denys +1000, without "My share":
+the card paid nothing for him. **Filtered by Denys:** `+1000 of
 4000 zł · Parents, My card`.
 
 - **The link mark** is a small icon after the title, where a recurring transaction has its own. It says why a tap on
