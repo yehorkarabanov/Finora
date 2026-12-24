@@ -86,7 +86,8 @@ class PaymentShelfRowTest {
         node("my share 3000.00 zł").assertExists()
         node("Accounts").performClick()
         node("Pay 4000 zł").assertExists()
-        rule.onNodeWithText("My card").performClick()
+        // By its name: on a narrow screen the middle of a row is its amount.
+        node("My card").performClick()
         rule.onNodeWithText("Done").performClick()
         rule.runOnIdle { assertEquals(listOf(PaymentDraft(1, SplitDraft(ShareRule.Equal, emptyList()))), results) }
     }

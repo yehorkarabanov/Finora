@@ -353,14 +353,17 @@ internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: Tran
     }
 }
 
-/** The one balance an ordinary transaction changes, or a line per account for a shared expense. */
+/** The one balance an ordinary transaction changes, or a line per account for a shared expense or one that several paid. */
 @Composable
-private fun deleteText(changes: List<BalanceChange>): String =
+internal fun deleteText(changes: List<BalanceChange>): String =
     if (changes.size < 2) {
         stringResource(R.string.transaction_form_delete_body, changes.firstOrNull()?.money?.format().orEmpty())
     } else {
         val lines = changes.map { stringResource(R.string.balance_change, it.account.name, signedMoney(it.money)) }
-        (listOf(stringResource(R.string.transaction_form_delete_split_body)) + lines).joinToString("\n")
+        // What a debt loses is a share; accounts only get their money back.
+        val shared = changes.any { it.money.amountMinor < 0 }
+        val body = stringResource(if (shared) R.string.transaction_form_delete_split_body else R.string.payment_delete_body)
+        (listOf(body) + lines).joinToString("\n")
     }
 
 // ---------------------------------------------------------------------------

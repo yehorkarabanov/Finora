@@ -95,6 +95,18 @@ class PaymentTotalsTest {
     }
 
     @Test
+    fun aDebtsStatisticsCountThePaymentOnce() = test {
+        rent(owed = 350_000)
+        val december = com.yehor.finora.domain.analytics.PeriodCalculator.resolve(
+            com.yehor.finora.domain.analytics.Period(com.yehor.finora.domain.analytics.PeriodKind.MONTH, LocalDate.of(2026, 12, 1)), java.time.ZoneOffset.UTC, java.time.DayOfWeek.MONDAY,
+        )
+        val debt = requireNotNull(analytics.observeAccountFigures(denys, december).first())
+        assertEquals(350_000L to 1, debt.paidForAccount.amountMinor to debt.paidForAccountCount)
+        val main = requireNotNull(analytics.observeAccountFigures(parents, december).first())
+        assertEquals(300_000L to 1, main.paidForOthers.amountMinor to main.paidForOthersCount)
+    }
+
+    @Test
     fun aScheduleShowsTheWholeBill() = test {
         val id = rent(owed = 100_000)
         assertEquals(listOf(-400_000L), db.recurringDao().amountsOf(listOf(id)).map { it.amountMinor })

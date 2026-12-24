@@ -44,7 +44,8 @@ private val PaymentText = BillPartsText(
 /**
  * Chooses the accounts that pay a bill of [total] and how much each. [main] has the first row and the bill's currency;
  * [others] are the money accounts that may join in, in the order to show them. "Done" reports the payment: with a single
- * account when that one pays everything, and with the next one as the main account when [main] was unticked.
+ * account when that one pays everything, and with another main account when [main] was unticked. The bill keeps its currency
+ * then; only a single account in another one pays it all in its own, as the sheet showed it.
  */
 @Composable
 fun PaymentSheet(
@@ -58,7 +59,7 @@ fun PaymentSheet(
     onDismiss: () -> Unit,
 ) {
     // Outside of the sheet's window, so it is kept with the screen that opened it.
-    val state = rememberSplitSheetState(total, initial, others, data)
+    val state = rememberSplitSheetState(total, initial, others, data, firstHandsOver = true)
     FinoraSheet(onDismiss = onDismiss) {
         PaymentSheetContent(state, main, data, rates, onDone)
     }
@@ -79,7 +80,12 @@ private fun PaymentSheetContent(
     footerAmount = { split -> split.excess?.let { split.total + it } ?: split.total },
     data = data,
     rates = rates,
-    onDone = { onDone(PaymentDraft(main.id, state.result(rates) ?: SplitDraft(ShareRule.Equal, emptyList())).normalized()) },
+    onDone = {
+        val draft = PaymentDraft(main.id, state.result(rates) ?: SplitDraft(ShareRule.Equal, emptyList()))
+        val inBillCurrency = state.rows.filter { it.currency == state.total.currency }.map { it.id }.toSet() + main.id
+        val foreign = state.resolve(rates).people.singleOrNull()
+        onDone(draft.normalized(inBillCurrency) ?: PaymentDraft(requireNotNull(foreign).accountId, SplitDraft(ShareRule.Equal, emptyList()), foreign.recorded))
+    },
     modifier = modifier,
     first = main,
 )
@@ -93,7 +99,7 @@ private fun PaymentPreview(dark: Boolean, editing: Long? = null) = PreviewTheme(
         Account(i + 1L, name, pln, AccountType.BANK, "bank", color, null, AccountStatus.ACTIVE, 0)
     }
     val state = remember {
-        SplitSheetState(Money(400_000, pln), SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4)))), accounts.drop(1))
+        SplitSheetState(Money(400_000, pln), SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4)))), accounts.drop(1), firstHandsOver = true)
             .apply { if (editing != null) open(editing) }
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {

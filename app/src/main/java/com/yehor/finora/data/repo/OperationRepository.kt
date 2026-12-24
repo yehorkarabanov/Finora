@@ -28,6 +28,9 @@ import javax.inject.Singleton
 /** One signed ledger line of an operation to be written. */
 data class EntryDraft(val accountId: Long, val amountMinor: Long)
 
+/** Accounts an expense already had, by their role in it: they may stay there although archived or of another type since. */
+private class KeptAccounts(val payers: Set<Long> = emptySet(), val debts: Set<Long> = emptySet())
+
 /** Raised when a write would violate an invariant that the schema cannot express. */
 open class InvariantViolationException(message: String) : IllegalArgumentException(message)
 
@@ -52,11 +55,28 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         /** Other people's shares of an EXPENSE; [entries] has only the paying account's one. */
         split: SplitWrite? = null,
     ): Long = db.withTransaction {
+        write(type, occurredAt, entries, categoryId, description, openingAccountId, tagIds, newTagNames, moveOpeningBalanceBack, now, split, KeptAccounts())
+    }
+
+    private suspend fun write(
+        type: OperationType,
+        occurredAt: Long,
+        entries: List<EntryDraft>,
+        categoryId: Long?,
+        description: String?,
+        openingAccountId: Long?,
+        tagIds: Set<Long>,
+        newTagNames: List<String>,
+        moveOpeningBalanceBack: Boolean,
+        now: Long,
+        split: SplitWrite?,
+        kept: KeptAccounts,
+    ): Long {
         if (type == OperationType.INCOME || type == OperationType.EXPENSE) {
             if (occurredAt > now) throw FutureDateException(occurredAt, now)
         }
         validate(type, entries, categoryId, openingAccountId)
-        if (split != null) validateSplit(type, entries.single(), split)
+        if (split != null) validateSplit(type, entries.single(), split, kept.payers, kept.debts)
 
         val written = entries + split.entries()
 
@@ -64,7 +84,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         written.forEach { e ->
             val account = db.accountDao().getById(e.accountId)
                 ?: throw InvariantViolationException("Unknown account ${e.accountId}")
-            if (account.status == AccountStatus.ARCHIVED) {
+            if (account.status == AccountStatus.ARCHIVED && account.id !in (if (e.amountMinor < 0) kept.payers else kept.debts)) {
                 throw InvariantViolationException("Account ${e.accountId} is archived")
             }
         }
@@ -107,7 +127,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             resolveAndLinkTags(operationId, tagIds, newTagNames, now)
         }
 
-        operationId
+        return operationId
     }
 
     /**
@@ -133,14 +153,11 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         if (isPart(id)) throw InvariantViolationException("Operation $id is a part of a payment")
         rewrite(
             id, accountId, amountMinor, categoryId, occurredAt, description, tagIds, newTagNames, moveOpeningBalanceBack,
-            confirmCurrencyChange, now, split, keptPayers = emptySet(), keptShares = emptySet(),
+            confirmCurrencyChange, now, split, KeptAccounts(),
         )
     }
 
-    /**
-     * [updateOperation] of one operation. [keptPayers] and [keptShares] were in its payment, so they may have been archived or
-     * changed their type since.
-     */
+    /** [updateOperation] of one operation; [kept] are the accounts of its payment. */
     private suspend fun rewrite(
         id: Long,
         accountId: Long,
@@ -154,8 +171,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         confirmCurrencyChange: Boolean,
         now: Long,
         split: SplitWrite?,
-        keptPayers: Set<Long>,
-        keptShares: Set<Long>,
+        kept: KeptAccounts,
     ) {
         val op = db.operationDao().getById(id)
             ?: throw InvariantViolationException("Unknown operation $id")
@@ -172,7 +188,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             ?: throw InvariantViolationException("Unknown account $accountId")
 
         // The target may be archived only when it is the operation's own original account.
-        if (targetAccount.status == AccountStatus.ARCHIVED && targetAccount.id != oldEntry.accountId && targetAccount.id !in keptPayers) {
+        if (targetAccount.status == AccountStatus.ARCHIVED && targetAccount.id != oldEntry.accountId && targetAccount.id !in kept.payers) {
             throw InvariantViolationException("Cannot move operation to a different archived account")
         }
 
@@ -185,8 +201,8 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         val signedAmount = if (op.type == OperationType.INCOME) amountMinor else -amountMinor
         val payer = EntryDraft(accountId, signedAmount)
         if (split != null) {
-            val oldPayers = if (oldShares.isEmpty()) keptPayers else keptPayers + oldEntry.accountId
-            validateSplit(op.type, payer, split, oldPayers, keptShares + oldShares.map { it.accountId })
+            val oldPayers = if (oldShares.isEmpty()) kept.payers else kept.payers + oldEntry.accountId
+            validateSplit(op.type, payer, split, oldPayers, kept.debts + oldShares.map { it.accountId })
         }
         val newEntries = split.entries() + payer
         newEntries.forEach { enforceOpeningOrder(it.accountId, occurredAt, moveOpeningBalanceBack, now) }
@@ -241,8 +257,9 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         moveOpeningBalanceBack: Boolean = false,
         now: Long = System.currentTimeMillis(),
     ): Long = db.withTransaction {
-        validateParts(parts, keptPayers = emptySet())
-        val ids = parts.map { insertPart(it, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now) }
+        val kept = KeptAccounts()
+        validateParts(parts, kept)
+        val ids = parts.map { insertPart(it, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now, kept) }
         tie(ids.first(), ids, parts)
         ids.first()
     }
@@ -267,26 +284,26 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         val ids = old.map { it.operationId }.ifEmpty { listOf(id) }
         val entries = ids.associateWith { db.ledgerEntryDao().entriesOf(it) }
         val payers = entries.mapValues { (_, list) -> list.firstOrNull { it.amountMinor < 0 }?.accountId }
-        val keptPayers = payers.values.filterNotNull().toSet()
-        val keptShares = entries.values.flatten().filter { it.amountMinor > 0 }.map { it.accountId }.toSet()
-        validateParts(parts, keptPayers)
+        val kept = KeptAccounts(
+            payers = payers.values.filterNotNull().toSet(),
+            debts = entries.values.flatten().filter { it.amountMinor > 0 }.map { it.accountId }.toSet(),
+        )
+        validateParts(parts, kept)
 
         val free = ids.drop(1).toMutableList()
         val targets = arrayOfNulls<Long>(parts.size)
         targets[0] = ids.first()
         val others = parts.indices.drop(1)
         others.forEach { i -> targets[i] = free.find { payers[it] == parts[i].accountId }?.also(free::remove) }
-        // Accounts that were in the payment go before new ones: an archived one can only take over an existing record.
-        others.filter { targets[it] == null }.sortedByDescending { parts[it].accountId in keptPayers }
-            .forEach { i -> targets[i] = free.removeFirstOrNull() }
+        others.filter { targets[it] == null }.forEach { i -> targets[i] = free.removeFirstOrNull() }
 
         old.firstOrNull()?.let { db.paymentDao().untie(it.paymentId) }
         free.forEach { db.operationDao().deleteById(it) }
         val written = parts.mapIndexed { i, part ->
-            val target = targets[i] ?: return@mapIndexed insertPart(part, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now)
+            val target = targets[i] ?: return@mapIndexed insertPart(part, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now, kept)
             rewrite(
                 target, part.accountId, part.paidMinor, categoryId, occurredAt, description, tagIds, newTagNames, moveOpeningBalanceBack,
-                confirmCurrencyChange || i > 0, now, part.split, keptPayers, keptShares,
+                confirmCurrencyChange || i > 0, now, part.split, kept,
             )
             target
         }
@@ -302,17 +319,20 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         newTagNames: List<String>,
         moveOpeningBalanceBack: Boolean,
         now: Long,
-    ): Long = insertOperation(
+        kept: KeptAccounts,
+    ): Long = write(
         type = OperationType.EXPENSE,
         occurredAt = occurredAt,
         entries = listOf(EntryDraft(part.accountId, -part.paidMinor)),
         categoryId = categoryId,
         description = description,
+        openingAccountId = null,
         tagIds = tagIds,
         newTagNames = newTagNames,
         moveOpeningBalanceBack = moveOpeningBalanceBack,
         now = now,
         split = part.split,
+        kept = kept,
     )
 
     private suspend fun tie(paymentId: Long, operationIds: List<Long>, parts: List<PartWrite>) {
@@ -324,15 +344,15 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         )
     }
 
-    /** One part is an ordinary expense and has only its rules. [keptPayers] may have become debts since the payment was saved. */
-    private suspend fun validateParts(parts: List<PartWrite>, keptPayers: Set<Long>) {
+    /** One part is an ordinary expense and has only its rules. */
+    private suspend fun validateParts(parts: List<PartWrite>, kept: KeptAccounts) {
         fun fail(message: String): Nothing = throw InvariantViolationException(message)
         if (parts.isEmpty()) fail("A payment needs an account")
         if (parts.any { it.shareMinor <= 0 || it.paidMinor <= 0 }) fail("Parts must be positive")
         if (parts.size == 1) return
         if (parts.distinctBy { it.accountId }.size != parts.size) fail("An account can have only one part")
         val accounts = parts.map { db.accountDao().getById(it.accountId) ?: fail("Unknown account ${it.accountId}") }
-        accounts.forEach { if (it.type == AccountType.DEBT.name && it.id !in keptPayers) fail("A debt can't pay a part") }
+        accounts.forEach { if (it.type == AccountType.DEBT.name && it.id !in kept.payers) fail("A debt can't pay a part") }
         parts.zip(accounts).forEach { (part, account) ->
             if (account.currencyCode == accounts.first().currencyCode && (part.paidMinor != part.shareMinor || part.rate != null)) {
                 fail("A part in the bill's currency is taken as it is")

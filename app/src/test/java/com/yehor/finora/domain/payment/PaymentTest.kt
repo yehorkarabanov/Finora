@@ -81,5 +81,7 @@ class PaymentTest {
         val copy = payment(gone, part(account(2), 100_000, ShareRule.Fraction(4)), part(account(3), 100_000, ShareRule.Fraction(4))).toNewDraft()
         assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Fraction(4), listOf(SplitPerson(3, ShareRule.Fraction(4))))), copy)
         assertNull(payment(gone, part(account(2, status = AccountStatus.ARCHIVED), 1, ShareRule.Equal)).toNewDraft())
+        // 3000 zł must not become 3000 €: without an account in złoty the copy has none, as any copy from an archived one.
+        assertNull(payment(gone, part(account(2, eur), 100_000, ShareRule.Fraction(4), paid = 25_000, rate = rate)).toNewDraft())
     }
 }

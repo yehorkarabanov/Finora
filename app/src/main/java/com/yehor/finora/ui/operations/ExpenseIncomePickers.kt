@@ -14,7 +14,6 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.AccountPickerContent
 import com.yehor.finora.ui.common.CategoryTreePickerContent
@@ -50,9 +49,12 @@ internal class ExpenseIncomePickerState(
         get() = paymentState.value
         set(value) { paymentState.value = value }
 
-    /** From the pill under the amount: one account is chosen in the picker, several in the sheet, once there is an amount to divide. */
+    /**
+     * From the pill under the amount: several accounts are changed in their sheet, one is chosen in the picker. Without an
+     * amount there is nothing to divide, and the picker says so.
+     */
     fun openAccounts(state: TransactionEditUiState) {
-        if (state.severalPay == null) account = true else if (state.total != null) payment = true
+        if (state.severalPay != null && state.paymentTotal != null) payment = true else account = true
     }
 }
 
@@ -105,7 +107,7 @@ internal fun ExpenseIncomePickers(
                     pickers.account = false
                 },
                 several = if (state.kind == TransactionKind.EXPENSE && state.paymentMain != null && state.paymentAccounts.isNotEmpty()) {
-                    SeveralAccountsOption(note = if (state.total == null) stringResource(R.string.split_needs_amount) else null) {
+                    SeveralAccountsOption(note = if (state.paymentTotal == null) stringResource(R.string.split_needs_amount) else null) {
                         pickers.account = false
                         pickers.payment = true
                     }
@@ -126,9 +128,10 @@ internal fun ExpenseIncomePickers(
         }
     }
     val main = state.paymentMain
-    if (pickers.payment && total != null && main != null) {
+    val bill = state.paymentTotal
+    if (pickers.payment && bill != null && main != null) {
         PaymentSheet(
-            total = Money(total.amountMinor, main.currency),
+            total = bill,
             main = main,
             initial = state.payment,
             others = state.paymentAccounts,

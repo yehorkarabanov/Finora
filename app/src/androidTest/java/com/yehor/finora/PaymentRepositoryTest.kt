@@ -186,6 +186,27 @@ class PaymentRepositoryTest {
     }
 
     @Test
+    fun anArchivedDebtorCanOweAPartOfANewAccount() = test {
+        val split = base.draft(400_000, day(5), rent, "Apartment", owes(350_000), payer = parents)
+        val id = transactions.create(split)
+        accounts.setArchived(denys, true)
+        update(id, draft(others = listOf(SplitPerson(card)), debts = owes(350_000)))
+        assertEquals(listOf(1_050_000L, 440_000L, 350_000L), balances())
+    }
+
+    @Test
+    fun anArchivedAccountCanJoinWhatItPaidAlone() = test {
+        val cash = money("Cash", 500_000)
+        val id = transactions.create(TransactionDraft(TransactionKind.EXPENSE, card, 400_000, rent, day(5), null))
+        accounts.setArchived(card, true)
+        update(id, draft(main = cash, others = listOf(SplitPerson(card, exact(100_000)))))
+        assertEquals(listOf(200_000L, 540_000L), listOf(balance(cash), balance(card)))
+        // Another archived account still can't.
+        accounts.setArchived(parents, true)
+        assertThrows<InvariantViolationException> { update(id, draft(main = cash, others = listOf(SplitPerson(parents, exact(100_000))))) }
+    }
+
+    @Test
     fun aPartIsNeverEditedAlone() = test {
         val id = rent()
         assertThrows<InvariantViolationException> { base.operations.updateOperation(id, parents, 10_000, rent, day(5), null) }

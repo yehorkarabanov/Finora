@@ -63,9 +63,14 @@ object PaymentPlanner {
             for (i in parts.indices) {
                 val piece = minOf(left, room[i])
                 if (piece == 0L) continue
-                // Rounded down; the last piece gets what is left, so the pieces add up to what the debt gets.
-                val recorded = if (piece == left) leftRecorded else (share.recordedMinor.toBigInteger() * piece.toBigInteger() / share.shareMinor.toBigInteger()).toLong()
-                if (recorded == 0L) return null
+                // Rounded down, but never to nothing; the last piece gets what is left, so the pieces add up to what the
+                // debt gets. Without a unit for each of them this account is left out.
+                val recorded = if (piece == left) {
+                    leftRecorded
+                } else {
+                    (share.recordedMinor.toBigInteger() * piece.toBigInteger() / share.shareMinor.toBigInteger()).toLong().coerceIn(1, maxOf(1, leftRecorded - 1))
+                }
+                if (piece < left && leftRecorded <= recorded) continue
                 shares[i] += share.copy(shareMinor = piece, recordedMinor = recorded)
                 room[i] -= piece
                 left -= piece

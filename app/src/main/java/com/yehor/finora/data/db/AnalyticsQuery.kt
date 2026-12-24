@@ -54,7 +54,8 @@ object AnalyticsQuery {
 
     /**
      * Signed sums per operation type and direction for one account and period. The positive side of EXPENSE is the
-     * account's shares of other expenses; of the negative side `for_others_minor` was paid for others.
+     * account's shares of other expenses, a payment from several accounts counting once; of the negative side
+     * `for_others_minor` was paid for others.
      */
     fun accountFigures(accountId: Long, fromInclusive: Long, toExclusive: Long): SimpleSQLiteQuery {
         val sql = """
@@ -62,10 +63,11 @@ object AnalyticsQuery {
                    CASE WHEN e.amount_minor > 0 THEN 1 ELSE 0 END AS positive,
                    SUM(e.amount_minor) AS total_minor,
                    SUM(${SplitSql.PAID_FOR_OTHERS}) AS for_others_minor,
-                   COUNT(s.operation_id) AS split_count
+                   COUNT(DISTINCT CASE WHEN s.operation_id IS NOT NULL THEN COALESCE(-pp.payment_id, o.id) END) AS split_count
             FROM ledger_entry e
             JOIN operation o ON o.id = e.operation_id
             ${SplitSql.JOIN}
+            LEFT JOIN payment_part pp ON pp.operation_id = o.id
             WHERE e.account_id = ? AND e.occurred_at >= ? AND e.occurred_at < ?
             GROUP BY o.type, 2
         """.trimIndent()
@@ -79,10 +81,11 @@ object AnalyticsQuery {
                    CASE WHEN e.amount_minor > 0 THEN 1 ELSE 0 END AS positive,
                    SUM(e.amount_minor) AS total_minor,
                    SUM(${SplitSql.PAID_FOR_OTHERS}) AS for_others_minor,
-                   COUNT(s.operation_id) AS split_count
+                   COUNT(DISTINCT CASE WHEN s.operation_id IS NOT NULL THEN COALESCE(-pp.payment_id, o.id) END) AS split_count
             FROM ledger_entry e
             JOIN operation o ON o.id = e.operation_id
             ${SplitSql.JOIN}
+            LEFT JOIN payment_part pp ON pp.operation_id = o.id
             WHERE e.occurred_at >= ? AND e.occurred_at < ?
             GROUP BY e.account_id, o.type, 3
         """.trimIndent()

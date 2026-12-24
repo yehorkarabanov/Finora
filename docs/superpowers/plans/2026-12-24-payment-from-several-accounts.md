@@ -48,7 +48,7 @@ Every task: write the tests, see them fail (a compile error counts), implement, 
 | Deleting the main account | Its schedule's occurrence moves to the next part first. |
 | Debts and a part in another currency | Such a part is skipped. Saving is blocked only when the debts don't fit on the parts in the bill's currency. |
 | Main account pays 0 | Dropped when the next account has the bill's currency, otherwise saving is blocked. |
-| Main account unticked | On "Done" the next ticked account becomes the main one. If its currency differs, typed numbers stay and mean the new one, as when the account of an expense changes today. |
+| Main account unticked | The next ticked account in the bill's currency becomes the main one and gets the rest. A single account in another currency pays what the sheet showed (4000 zł → 936 €). Changed after the review: before, 4000 zł became 4000 €. |
 | Chosen accounts: My card and Denys, but not Parents | The row is My card's part plus a line for Denys. The summary agrees: 1000 spent, 1000 paid for Denys. |
 | Counts of a breakdown by account | Every account counts its own part. Everywhere else a payment counts once. |
 | A debt account whose type changed | One account is never a payer and a share at once: whoever is in the split isn't offered in the payment sheet, and the reverse. |

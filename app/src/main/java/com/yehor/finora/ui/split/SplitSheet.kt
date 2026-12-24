@@ -63,6 +63,7 @@ internal fun rememberSplitSheetState(
     initial: SplitDraft?,
     people: List<PickableAccount>,
     data: AccountPickerData,
+    firstHandsOver: Boolean = false,
 ): SplitSheetState {
     // People by use, settled ones included; the data loads a moment after the sheet may open.
     val accounts = remember(people, data) {
@@ -70,7 +71,7 @@ internal fun rememberSplitSheetState(
         val ordered = AccountPickerModel.matches(debts, data, "").map { it.account }
         ordered + people.map { it.account }.filter { it !in ordered }
     }
-    val state = rememberSaveable(total, saver = SplitSheetState.saver(total, accounts)) { SplitSheetState(total, initial, accounts) }
+    val state = rememberSaveable(total, saver = SplitSheetState.saver(total, accounts, firstHandsOver)) { SplitSheetState(total, initial, accounts, firstHandsOver) }
     SideEffect { state.accounts = accounts }
     return state
 }

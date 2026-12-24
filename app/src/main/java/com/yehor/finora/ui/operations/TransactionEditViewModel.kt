@@ -148,8 +148,13 @@ data class TransactionEditUiState(
         get() = errors.isEmpty() && selectedAccountId != null
 
     /** The amount as typed, when it is a valid one. */
-    val total: Money?
-        get() = (AmountParser.parse(amountText, currency) as? AmountParseResult.Value)?.minor?.takeIf { it > 0 }?.let { Money(it, currency) }
+    val total: Money? get() = amountIn(currency)
+
+    /** [total] for the payment sheet, in the currency of the account it starts with: a selected debt may have another one. */
+    val paymentTotal: Money? get() = paymentMain?.let { amountIn(it.currency) }
+
+    private fun amountIn(currency: Currency): Money? =
+        (AmountParser.parse(amountText, currency) as? AmountParseResult.Value)?.minor?.takeIf { it > 0 }?.let { Money(it, currency) }
 
     /** The shares of the current amount. The paying account can't be in its own split; it is back once another one pays. */
     val resolvedSplit: ResolvedSplit?
@@ -451,11 +456,11 @@ class TransactionEditViewModel @AssistedInject constructor(
 
     /** The payment sheet's result: one account pays everything, or several pay their parts. */
     fun onPaymentChange(draft: PaymentDraft) {
-        val payment = draft.normalized()
         _state.value = _state.value.copy(
-            selectedAccountId = payment.mainId,
-            payment = payment.others,
-            newDebts = _state.value.newDebtsWith(payment.mainId),
+            amountText = draft.amount?.toPlainString() ?: _state.value.amountText,
+            selectedAccountId = draft.mainId,
+            payment = draft.others,
+            newDebts = _state.value.newDebtsWith(draft.mainId),
             isOverflow = false,
         )
     }

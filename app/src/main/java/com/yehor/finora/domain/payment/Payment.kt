@@ -42,12 +42,16 @@ data class Payment(val id: Long, val bill: Money, val accounts: List<Account>, v
         return PaymentDraft(main.account.id, ExpenseSplit(bill, main.share, main.rule, others).toDraft())
     }
 
-    /** The payment for a copy of the expense: without archived accounts and debts, converted at the latest rates. Null when no account is left. */
+    /**
+     * The payment for a copy of the expense: without archived accounts and debts, converted at the latest rates. Null when
+     * no account in the bill's currency is left: its number must not become one of another currency.
+     */
     fun toNewDraft(): PaymentDraft? {
-        val allowed = parts.map { it.account }.filter { it.status == AccountStatus.ACTIVE && it.type != AccountType.DEBT }.map { it.id }
-        if (allowed.isEmpty()) return null
+        val allowed = parts.map { it.account }.filter { it.status == AccountStatus.ACTIVE && it.type != AccountType.DEBT }
+        val inBillCurrency = allowed.filter { it.currency == bill.currency }.map { it.id }.toSet()
+        if (inBillCurrency.isEmpty()) return null
         val draft = toDraft()
-        val people = draft.parts.people.filter { it.accountId in allowed }.map { it.atLatestRate() }
-        return draft.copy(parts = SplitDraft(draft.parts.me.takeIf { draft.mainId in allowed }, people)).normalized()
+        val people = draft.parts.people.filter { person -> allowed.any { it.id == person.accountId } }.map { it.atLatestRate() }
+        return draft.copy(parts = SplitDraft(draft.parts.me.takeIf { draft.mainId in inBillCurrency }, people)).normalized(inBillCurrency)
     }
 }

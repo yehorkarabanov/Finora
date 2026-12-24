@@ -63,13 +63,16 @@ class PaymentSheetTest {
     private fun press(vararg keys: String) = keys.forEach { rule.onNode(hasText(it) and isButton).performClick() }
     private fun text(text: String) = rule.onNodeWithText(text, useUnmergedTree = true)
     private fun count(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
+    /** By its name: on a narrow screen the middle of a row is its amount. */
+    private fun tick(name: String) = text(name).performClick()
+
     private val done get() = rule.onNodeWithText("Done")
 
     @Test
     fun aQuarterFromTheCard() {
         show()
         text("Pay 4000 zł").assertExists()
-        rule.onNodeWithText("My card").performClick()
+        tick("My card")
         assertEquals(2, count("equally"))
         rule.onAllNodesWithText("2000.00 zł").fetchSemanticsNodes().let { assertEquals(2, it.size) }
         rule.onNode(hasText("2000.00 zł") and isButton and inRowOf("My card")).performClick()
@@ -91,15 +94,67 @@ class PaymentSheetTest {
     @Test
     fun untickingTheMainAccountPromotesTheNext() {
         show(SplitDraft(ShareRule.Equal, listOf(SplitPerson(2), SplitPerson(3))))
-        rule.onNodeWithText("Parents").performClick()
+        tick("Parents")
         done.performClick()
         rule.runOnIdle { assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Equal, listOf(SplitPerson(3)))), result) }
     }
 
     @Test
+    fun whatTheMainAccountPaidGoesToTheNext() {
+        show(quarter)
+        tick("Parents")
+        assertEquals("on its pill and in the footer", 2, count("4000.00 zł"))
+        done.performClick()
+        rule.runOnIdle { assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Equal, emptyList())), result) }
+    }
+
+    @Test
+    fun anAccountInTheBillsCurrencyTakesOver() {
+        val revolut = PickableAccount(account(4, "Revolut", eur), false)
+        val typed = SplitPerson(3, ShareRule.exact("500", bill))
+        show(SplitDraft(ShareRule.Equal, listOf(SplitPerson(4, ShareRule.Fraction(4)), typed)), listOf(revolut, cash))
+        tick("Parents")
+        done.performClick()
+        rule.runOnIdle { assertEquals(PaymentDraft(3, SplitDraft(ShareRule.Equal, listOf(SplitPerson(4, ShareRule.Fraction(4))))), result) }
+    }
+
+    @Test
+    fun oneForeignAccountPaysWhatIsShown() {
+        show(quarter, listOf(PickableAccount(account(2, "Revolut", eur), false)))
+        tick("Parents")
+        rule.onNodeWithText("1000.00 € will be recorded", substring = true).assertExists()
+        done.performClick()
+        rule.runOnIdle { assertEquals(PaymentDraft(2, SplitDraft(ShareRule.Equal, emptyList()), Money(100_000, eur)), result) }
+    }
+
+    @Test
+    fun theBillKeepsItsCurrencyWithSeveralAccounts() {
+        val revolut = PickableAccount(account(2, "Revolut", eur), false)
+        val second = PickableAccount(account(4, "Second euro", eur), false)
+        show(quarter, listOf(revolut, second))
+        tick("Parents")
+        // Two accounts in euros can't pay a bill in złoty without one that has it, so Parents are back.
+        tick("Second euro")
+        done.performClick()
+        rule.runOnIdle { assertEquals(1L to listOf(2L, 4L), result!!.let { it.mainId to it.parts.people.map { p -> p.accountId } }) }
+    }
+
+    @Test
+    fun somebodyAlwaysPays() {
+        show()
+        tick("Parents")
+        done.performClick()
+        rule.runOnIdle { assertEquals(PaymentDraft(1, SplitDraft(ShareRule.Equal, emptyList())), result) }
+        tick("My card")
+        tick("Parents")
+        tick("My card")
+        assertEquals("Parents pay again", 2, count("4000.00 zł"))
+    }
+
+    @Test
     fun oneAccountLeftPaysEverything() {
         show(quarter)
-        rule.onNodeWithText("My card").performClick()
+        tick("My card")
         done.performClick()
         rule.runOnIdle { assertEquals(PaymentDraft(1, SplitDraft(ShareRule.Equal, emptyList())), result) }
     }

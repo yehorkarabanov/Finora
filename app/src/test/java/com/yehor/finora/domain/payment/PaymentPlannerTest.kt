@@ -87,6 +87,15 @@ class PaymentPlannerTest {
     }
 
     @Test
+    fun `an odd grosz left on an account doesn't stop a debt in another currency`() {
+        // 333.34 + 333.33 + 333.33, shared by me, Denys and Anna in EUR: one grosz is left on the main account for her.
+        currencies[ANNA] = eur
+        val anna = SplitPerson(ANNA, recorded = Recorded.Typed(Money(7_800, eur), Money(33_333, pln)))
+        val plan = plan(100_000, listOf(SplitPerson(CARD), SplitPerson(CASH)), SplitDraft(ShareRule.Equal, listOf(SplitPerson(DENYS), anna)))
+        assertEquals(listOf("1 33334 33334 | 0, 4=33333/33333, 5=1/1", "2 33333 33333 | 1, 5=33332/7799", "3 33333 33333"), plan.lines())
+    }
+
+    @Test
     fun `an account in another currency takes no debts`() {
         currencies[CARD] = eur
         val card = SplitPerson(CARD, ShareRule.Fraction(4), Recorded.Typed(Money(23_419, eur), Money(100_000, pln)))

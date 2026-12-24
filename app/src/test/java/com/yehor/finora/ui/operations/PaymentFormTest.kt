@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.runtime.mutableStateOf
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.RateRepository
@@ -276,10 +277,39 @@ class PaymentFormTest {
         assertEquals(1L to listOf(2L), vm.now.paymentMain?.id to vm.now.paymentAccounts.map { it.account.id })
     }
 
+    @Test fun oneAccountInAnotherCurrencyPaysWhatTheSheetShowed() = runTest {
+        val vm = form(backgroundScope)
+        vm.fill()
+        vm.onPaymentChange(PaymentDraft(4, SplitDraft(ShareRule.Equal, emptyList()), amount = Money(93_650, eur)))
+        assertEquals("936.50" to 4L, vm.now.amountText to vm.now.selectedAccountId)
+        assertNull(vm.now.payment)
+    }
+
+    @Test fun theSheetReadsTheAmountInItsOwnCurrency() = runTest {
+        val jpy = CurrencyRegistry.get("JPY")
+        stored.value = listOf(parents, card, denys.copy(currency = jpy))
+        val vm = form(backgroundScope)
+        vm.onAccountChange(5)
+        vm.onAmountChange("4000")
+        assertEquals(Money(4_000, jpy), vm.now.total)
+        assertEquals(Money(400_000, pln), vm.now.paymentTotal)
+        vm.onAmountChange("")
+        assertNull(vm.now.paymentTotal)
+    }
+
+    @Test fun withoutAnAmountThePillOpensThePicker() = runTest {
+        fun pickers() = ExpenseIncomePickerState(mutableStateOf(false), mutableStateOf(false), mutableStateOf(false), mutableStateOf(false), mutableStateOf(false))
+        val vm = form(backgroundScope)
+        vm.fill()
+        pickers().let { it.openAccounts(vm.now); assertEquals(false to true, it.account to it.payment) }
+        vm.onAmountChange("")
+        pickers().let { it.openAccounts(vm.now); assertEquals(true to false, it.account to it.payment) }
+    }
+
     @Test fun anotherMainAccountInAnotherCurrency() = runTest {
         val vm = form(backgroundScope)
         vm.fill("4000", SplitPerson(4, ShareRule.Fraction(4)), SplitPerson(2, exact("1000")))
-        vm.pay(SplitPerson(4, ShareRule.Fraction(4)), SplitPerson(2, exact("1000")), me = null)
+        vm.pay(SplitPerson(2, exact("1000")), main = 4, me = ShareRule.Fraction(4))
         assertEquals(4L, vm.now.selectedAccountId)
         assertEquals(eur, vm.now.currency)
         val card = vm.now.resolvedPayment!!.people.single()
@@ -330,7 +360,7 @@ class PaymentFormTest {
         stored.value = listOf(parents, gone, cash, denys)
         val vm = form(backgroundScope, edit = true)
         assertEquals(listOf(300_000L, 100_000L), vm.parts())
-        vm.pay(quarter, me = null)
+        vm.pay(main = 2)
         assertEquals("it may even pay alone", gone, vm.now.selectedAccount)
     }
 

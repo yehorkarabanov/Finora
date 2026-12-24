@@ -79,7 +79,9 @@ Taken from accounts          4000.00 zł
 - Ticks, amounts, fractions, percentages, the calculator and the caret work as in the split sheet, by the same rule: a
   part that was set stays set, the rest is divided equally. A single part left on "Equal" is labelled "the rest".
 - The account chosen in the form comes first and is ticked. It sets the currency of the bill and gets the leftover minor
-  units. If it is unticked, the next ticked account takes its place. *(my call)*
+  units. If it is unticked, the next ticked account with the same currency takes its place and gets what the others leave.
+  A single account in another currency pays the whole bill in its own, as the sheet showed it. Otherwise the main account
+  stays: the bill never changes its currency by itself. *(my call)*
 - Only active accounts that are not debts are listed; an archived one stays where it already was.
 - With one account left ticked it is an ordinary expense again. An account whose part comes out as 0 is not recorded.
   *(my call)*
