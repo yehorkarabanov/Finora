@@ -84,6 +84,13 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
         if (outcomeMessage != null) snackbarHostState.showSnackbar(outcomeMessage)
     }
 
+    LaunchedEffect(navigator) {
+        shellViewModel.openedPayments.collect { payment ->
+            showMore = false
+            navigator.navigate(payment.formRoute())
+        }
+    }
+
     // Leaving the tab drops the pending undo; that also closes its snackbar (see below).
     LaunchedEffect(navigator.currentTab) { tabResetUndo.dismiss() }
     val pendingReset = tabResetUndo.pending

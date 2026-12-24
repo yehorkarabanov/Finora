@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.yehor.finora.data.capture.PaymentForms
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
@@ -19,6 +20,7 @@ import com.yehor.finora.domain.account.BalanceChange
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.account.keepOnly
+import com.yehor.finora.domain.capture.PaymentPrefill
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -204,6 +206,21 @@ internal fun TransactionEditUiState.prefilledFrom(item: TransactionItem): Transa
     )
 }
 
+/** The form for a payment from a notification. An account it could not tell stays the form's own default. */
+internal fun TransactionEditUiState.prefilledFrom(payment: PaymentPrefill, zone: ZoneId): TransactionEditUiState {
+    val paidAt = TransactionDateTime.split(payment.occurredAt, zone)
+    return copy(
+        kind = payment.kind,
+        amountText = payment.amountText,
+        selectedAccountId = payment.accountId ?: selectedAccountId,
+        selectedCategoryId = payment.categoryId,
+        description = payment.note,
+        date = paidAt.date,
+        time = paidAt.time,
+        dateTouched = true,
+    )
+}
+
 @HiltViewModel(assistedFactory = TransactionEditViewModel.Factory::class)
 class TransactionEditViewModel @AssistedInject constructor(
     @Assisted args: EditorArgs,
@@ -215,6 +232,7 @@ class TransactionEditViewModel @AssistedInject constructor(
     settingsRepository: SettingsRepository,
     pickerSource: AccountPickerSource,
     rateRepository: RateRepository,
+    private val payments: PaymentForms = PaymentForms.None,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransactionEditViewModel>
 
@@ -229,6 +247,8 @@ class TransactionEditViewModel @AssistedInject constructor(
         args.duplicateOf?.takeIf { it > 0 && mode != EditorMode.TRANSFER }
     /** Account the editor was opened for (account detail actions); only used for a new transaction. */
     private val presetArg: Long = args.sourceAccountId ?: -1L
+    /** The payment this form was opened for; null again once it is saved, so "add another" is an ordinary entry. */
+    private var suggestionId: String? = args.suggestionId
     private val initialKind: TransactionKind =
         if (mode == EditorMode.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE
 
@@ -327,6 +347,7 @@ class TransactionEditViewModel @AssistedInject constructor(
             presetAccountId(presetArg, accounts, defaultNewAccountId(transactionRepository.defaultAccountId(), accounts))?.let { accountId ->
                 _state.value = _state.value.copy(selectedAccountId = accountId)
             }
+            suggestionId?.let { payments.prefill(it) }?.let { _state.value = _state.value.prefilledFrom(it, ZoneId.systemDefault()) }
         }
         loadRecentCategories(_state.value.kind)
         // The baseline is the last write: it is taken once the source, the default account and the categories are in.
@@ -509,6 +530,8 @@ class TransactionEditViewModel @AssistedInject constructor(
                     }
                     newDebts.associate { it.id to resolve(it.id) }
                 }
+                suggestionId?.let { payments.onSaved(it, storedDebts[draft.accountId] ?: draft.accountId, draft.categoryId) }
+                suggestionId = null
                 if (createAnother) {
                     continueWith(storedDebts)
                     resetForNextEntry()

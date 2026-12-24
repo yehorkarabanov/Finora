@@ -96,8 +96,9 @@ internal const val FORM_MINUS = "−"
 /** The editor's two stages: typing the amount on the keypad, or the details shelf raised over it. */
 enum class EditorStage { AMOUNT, DETAILS }
 
-/** New operations start on the keypad; existing ones open with the details shelf up. */
-fun initialStage(isEdit: Boolean): EditorStage = if (isEdit) EditorStage.DETAILS else EditorStage.AMOUNT
+/** New operations start on the keypad; existing ones, and those with an amount already [filledIn], with the details shelf up. */
+fun initialStage(isEdit: Boolean, filledIn: Boolean = false): EditorStage =
+    if (isEdit || filledIn) EditorStage.DETAILS else EditorStage.AMOUNT
 
 // ---------------------------------------------------------------------------
 // Top bar

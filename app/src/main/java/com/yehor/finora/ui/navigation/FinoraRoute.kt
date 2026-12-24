@@ -50,6 +50,8 @@ data class TransactionNew(
     val kind: EditorMode = EditorMode.EXPENSE,
     val duplicateOf: Long? = null,
     val sourceAccountId: Long? = null,
+    /** A payment from a notification to fill the form in from. */
+    val suggestionId: String? = null,
 ) : FinoraRoute {
     override val showsBottomBar: Boolean get() = false
 }
@@ -120,6 +122,9 @@ data class RecurringEdit(val id: Long) : RecurringForm {
 
 @Serializable data object Settings : FinoraRoute
 
+/** Payments from notifications that wait to be added. */
+@Serializable data object PaymentSuggestions : FinoraRoute
+
 @Serializable data object Data : FinoraRoute
 
 /** [filter]: a FilterCodec string; defaults to "" for the same reason as [TransactionsPreset]. */
@@ -137,10 +142,13 @@ data class EditorArgs(
     val operationId: Long?,
     val duplicateOf: Long?,
     val sourceAccountId: Long?,
+    val suggestionId: String? = null,
 )
 
 fun TransactionNew.toEditorArgs(): EditorArgs =
-    EditorArgs(mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId)
+    EditorArgs(
+        mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId, suggestionId = suggestionId,
+    )
 
 fun TransactionEdit.toEditorArgs(): EditorArgs =
     EditorArgs(mode = kind ?: EditorMode.EXPENSE, operationId = id, duplicateOf = null, sourceAccountId = null)

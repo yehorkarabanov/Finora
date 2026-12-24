@@ -1,10 +1,15 @@
 package com.yehor.finora.ui.analytics
 
 import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.content.edit
@@ -14,12 +19,16 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
+import com.yehor.finora.data.capture.PaymentInbox
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.repo.BackupRepository
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.ui.common.openSecuritySettings
@@ -28,8 +37,10 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
@@ -39,8 +50,10 @@ import javax.inject.Inject
 data class HomeNoticesState(
     /** The Google backup makes no copies, because the phone has no screen lock. */
     val notBackedUp: Boolean = false,
+    /** Payments from notifications that wait to be added. */
+    val payments: Int = 0,
 ) {
-    val isEmpty: Boolean get() = !notBackedUp
+    val isEmpty: Boolean get() = !notBackedUp && payments == 0
 }
 
 /** Enough to be sorry about: a few days of use or a dozen entries. Not on the first launch. */
@@ -53,29 +66,30 @@ internal fun worthBackingUp(summary: DataSummary, now: Long): Boolean {
 class HomeNoticesViewModel @Inject constructor(
     private val cloudBackup: CloudBackup,
     private val backups: BackupRepository,
+    inbox: PaymentInbox,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
     /** Of this phone: a new one without a lock is worth a new warning. */
     private val prefs = context.getSharedPreferences("home_notices", Context.MODE_PRIVATE)
 
-    private val _state = MutableStateFlow(HomeNoticesState())
-    val state: StateFlow<HomeNoticesState> = _state.asStateFlow()
+    private val notBackedUp = MutableStateFlow(false)
+    val state: StateFlow<HomeNoticesState> =
+        combine(notBackedUp, inbox.pending) { warn, payments -> HomeNoticesState(warn, payments.size) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeNoticesState())
 
     fun refresh() {
         viewModelScope.launch {
-            _state.value = withContext(Dispatchers.IO) {
-                HomeNoticesState(
-                    notBackedUp = !prefs.getBoolean(KEY_NO_LOCK_DISMISSED, false) && cloudBackup.enabled &&
-                        !context.phoneHasLock() && worthBackingUp(backups.getLiveSummary(), System.currentTimeMillis()),
-                )
+            notBackedUp.value = withContext(Dispatchers.IO) {
+                !prefs.getBoolean(KEY_NO_LOCK_DISMISSED, false) && cloudBackup.enabled && !context.phoneHasLock() &&
+                    worthBackingUp(backups.getLiveSummary(), System.currentTimeMillis())
             }
         }
     }
 
     fun dismissNotBackedUp() {
         prefs.edit { putBoolean(KEY_NO_LOCK_DISMISSED, true) }
-        _state.value = _state.value.copy(notBackedUp = false)
+        notBackedUp.value = false
     }
 
     private companion object {
@@ -85,7 +99,7 @@ class HomeNoticesViewModel @Inject constructor(
 
 /** The notices as one item of Home's list, or null: an empty item would still take a gap. */
 @Composable
-internal fun homeNotices(viewModel: HomeNoticesViewModel = hiltViewModel()): (@Composable () -> Unit)? {
+internal fun homeNotices(onOpenPayments: () -> Unit, viewModel: HomeNoticesViewModel = hiltViewModel()): (@Composable () -> Unit)? {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleResumeEffect(Unit) {
@@ -93,34 +107,58 @@ internal fun homeNotices(viewModel: HomeNoticesViewModel = hiltViewModel()): (@C
         onPauseOrDispose { }
     }
     if (state.isEmpty) return null
-    return { HomeNoticesContent(state, onSetScreenLock = context::openSecuritySettings, onDismissNotBackedUp = viewModel::dismissNotBackedUp) }
+    return {
+        HomeNoticesContent(
+            state,
+            onOpenPayments = onOpenPayments,
+            onSetScreenLock = context::openSecuritySettings,
+            onDismissNotBackedUp = viewModel::dismissNotBackedUp,
+        )
+    }
 }
 
 @Composable
-internal fun HomeNoticesContent(state: HomeNoticesState, onSetScreenLock: () -> Unit, onDismissNotBackedUp: () -> Unit) {
-    if (state.notBackedUp) {
-        StatusBanner(
-            text = stringResource(R.string.cloud_backup_no_lock_notice),
-            tone = BannerTone.Neutral,
-            icon = AppIcons.Warning,
-            action = {
-                Row {
-                    TextAction(stringResource(R.string.cloud_backup_notice_dismiss), onDismissNotBackedUp)
-                    TextAction(stringResource(R.string.cloud_backup_no_lock_action), onSetScreenLock)
-                }
-            },
-        )
+internal fun HomeNoticesContent(
+    state: HomeNoticesState,
+    onOpenPayments: () -> Unit,
+    onSetScreenLock: () -> Unit,
+    onDismissNotBackedUp: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        if (state.payments > 0) {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                NavigationRow(
+                    icon = AppIcons.Merchant,
+                    title = pluralStringResource(R.plurals.payments_waiting, state.payments, state.payments),
+                    subtitle = stringResource(R.string.payments_waiting_help),
+                    onClick = onOpenPayments,
+                )
+            }
+        }
+        if (state.notBackedUp) {
+            StatusBanner(
+                text = stringResource(R.string.cloud_backup_no_lock_notice),
+                tone = BannerTone.Neutral,
+                icon = AppIcons.Warning,
+                action = {
+                    Row {
+                        TextAction(stringResource(R.string.cloud_backup_notice_dismiss), onDismissNotBackedUp)
+                        TextAction(stringResource(R.string.cloud_backup_no_lock_action), onSetScreenLock)
+                    }
+                },
+            )
+        }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun HomeNoticesLightPreview() {
-    PreviewTheme(dark = false) { HomeNoticesContent(HomeNoticesState(notBackedUp = true), {}, {}) }
+    PreviewTheme(dark = false) { HomeNoticesContent(HomeNoticesState(notBackedUp = true, payments = 2), {}, {}, {}) }
 }
 
 @Preview(showBackground = true)
 @Composable
 private fun HomeNoticesDarkPreview() {
-    PreviewTheme(dark = true) { HomeNoticesContent(HomeNoticesState(notBackedUp = true), {}, {}) }
+    PreviewTheme(dark = true) { HomeNoticesContent(HomeNoticesState(notBackedUp = true, payments = 2), {}, {}, {}) }
 }

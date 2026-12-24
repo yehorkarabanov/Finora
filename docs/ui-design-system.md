@@ -16,7 +16,7 @@ All reusable visual building blocks live in `app/src/main/java/com/yehor/finora/
 4. **Money is honest.** See section 6.
 5. **Motion is part of the feel**, and always has an instant fallback (section 5).
 6. **Light and dark are equal.** The component catalog has one gallery preview per theme (light and dark) that shows every component; screens have their own light and dark `@Preview`s.
-7. **No banking features:** no cards, Send, Exchange, yield, avatar, notifications; no search on Home.
+7. **No banking features:** no cards, Send, Exchange, yield, avatar; no notifications but the one offer to add a payment (section 8); no search on Home.
 8. **Closing a form with unsaved changes asks.** `FinoraAlert(destructive)` "Leave without saving?"; untouched forms, saves and deletes close without asking.
 
 ---
@@ -442,5 +442,7 @@ an unnamed spring).
   needs no code of its own. Its switch is in Settings → Security, off by default.
 - No total balance on Home. Home shows the net-over-time wave with paging, quick actions, upcoming and recent activity.
 - No greeting, avatar, notifications or "live sync" (local-only app).
+- **Payment suggestions** (#122): the only notification Finora shows, off by default. It offers to add a payment that
+  Google Wallet reported; nothing is saved without the form. What waits is one row on Home and a list behind it.
 - **Google backup** (#14): Android's own encrypted backup carries one file, a snapshot of the database. On by default,
   switched off on the Data screen. The owner allowed this exception to "local-only".

@@ -2,6 +2,7 @@ package com.yehor.finora.ui.navigation.entries
 
 import androidx.compose.runtime.Composable
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.result.ResultEffect
 import com.yehor.finora.domain.model.CategoryType
@@ -35,6 +36,7 @@ import com.yehor.finora.ui.operations.TransactionEditViewModel
 import com.yehor.finora.ui.operations.TransactionsScreen
 import com.yehor.finora.ui.operations.TransactionsViewModel
 import com.yehor.finora.ui.operations.TransferEditViewModel
+import com.yehor.finora.ui.payments.PaymentSuggestionsViewModel
 
 fun EntryProviderScope<FinoraRoute>.transactionsEntries(navigator: FinoraNavigator, onTabReset: (ResettableTab, TabSnapshot) -> Unit) {
     entry<TransactionsRoute> { TransactionsEntry(navigator, TransactionFilter(), onBack = null, onTabReset = onTabReset) }
@@ -101,6 +103,12 @@ private fun TransactionFormEntry(navigator: FinoraNavigator, args: EditorArgs, i
             onNavigateCreateCategory = onNavigateCreateCategory,
             viewModel = viewModel,
             transferViewModel = transferViewModel,
+            // The form marks the payment itself; saved as a transfer, it does not know about it.
+            onSaved = args.suggestionId?.let { id ->
+                val suggestions = hiltViewModel<PaymentSuggestionsViewModel>();
+                { suggestions.skip(id) }
+            } ?: {},
+            filledIn = args.suggestionId != null,
         )
     }
 }

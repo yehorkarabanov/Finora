@@ -63,7 +63,7 @@ The application is designed to work entirely locally on the user's device. An in
 - Backend services.
 - Multi-device synchronization.
 - Automatic bank account integration.
-- Automatic transaction imports from banks.
+- Automatic transaction imports from banks. Exception: the user may let Finora read Google Wallet notifications and offer to add the payment; nothing is saved without them (#122).
 - Automatic payment execution.
 - Investment portfolio tracking and securities valuation.
 - Shared accounts with multiple users.
@@ -849,7 +849,7 @@ The application should protect locally stored financial information against unau
 
 NFR-05 — No Third-Party Financial Tracking
 
-The initial application must not automatically connect to banks, brokers or payment providers.
+The initial application must not automatically connect to banks, brokers or payment providers. Reading a notification on the phone, which the user has to allow, is not a connection.
 22. Reliability and Data Integrity
     NFR-06 — Transaction Integrity
 

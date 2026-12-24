@@ -1,6 +1,7 @@
 package com.yehor.finora
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import com.yehor.finora.data.settings.LocaleResolution
@@ -13,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.ui.navigation.FinoraShell
+import com.yehor.finora.ui.payments.PaymentLinks
 import com.yehor.finora.ui.security.AppLockGate
 import com.yehor.finora.ui.settings.SettingsViewModel
 import com.yehor.finora.ui.update.UpdatePrompt
@@ -26,6 +28,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var appLock: AppLockRepository
+
+    @Inject
+    lateinit var paymentLinks: PaymentLinks
 
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleResolution.wrap(newBase))
@@ -48,6 +53,11 @@ class MainActivity : ComponentActivity() {
         super.onStop()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        paymentLinks.onIntent(intent)
+    }
+
     private fun showContent(visible: Boolean) {
         findViewById<View>(android.R.id.content).visibility = if (visible) View.VISIBLE else View.INVISIBLE
     }
@@ -55,6 +65,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only when it starts: a rotation has the same intent and must not open the form again.
+        if (savedInstanceState == null) paymentLinks.onIntent(intent)
         lifecycleScope.launch { appLock.locked.collect { showContent(!it) } }
         // With the lock on, the list of recent apps shows no amounts either.
         lifecycleScope.launch { appLock.enabled.collect { setRecentsScreenshotEnabled(!it) } }

@@ -64,6 +64,7 @@ data class DashboardActions(
     val onOpenTransaction: (TransactionItem) -> Unit,
     val onOpenSchedule: (Long) -> Unit,
     val onOpenRecurring: () -> Unit,
+    val onOpenPayments: () -> Unit = {},
 )
 
 @Composable
@@ -82,7 +83,7 @@ fun DashboardScreen(
         onRange = viewModel::setHomeRange,
         onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
-        notices = homeNotices(),
+        notices = homeNotices(onOpenPayments = actions.onOpenPayments),
     )
 }
 
