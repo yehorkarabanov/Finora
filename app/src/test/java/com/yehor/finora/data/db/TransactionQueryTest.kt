@@ -78,7 +78,8 @@ class TransactionQueryTest {
             emptySet(),
             scopeCurrency = null,
         )
-        assertTrue(descQuery.sql.contains("ORDER BY (SELECT MAX(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id = o.id AND ${SplitSql.NOT_A_SHARE}) DESC"))
+        assertTrue(descQuery.sql.contains("SELECT MAX(ABS(e.amount_minor)) AS shown FROM ledger_entry e WHERE e.operation_id IN ${PaymentSql.ROW_OPERATIONS} AND ${SplitSql.NOT_A_SHARE}"))
+        assertTrue(descQuery.sql.endsWith("DESC, o.occurred_at DESC, o.id DESC"))
 
         val ascQuery = TransactionQuery.build(
             TransactionFilter(),
@@ -86,7 +87,8 @@ class TransactionQueryTest {
             emptySet(),
             scopeCurrency = null,
         )
-        assertTrue(ascQuery.sql.contains("ORDER BY (SELECT MAX(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id = o.id AND ${SplitSql.NOT_A_SHARE}) ASC"))
+        assertTrue(ascQuery.sql.contains("SELECT MAX(ABS(e.amount_minor)) AS shown FROM ledger_entry e WHERE e.operation_id IN ${PaymentSql.ROW_OPERATIONS} AND ${SplitSql.NOT_A_SHARE}"))
+        assertTrue(ascQuery.sql.endsWith("ASC, o.occurred_at ASC, o.id ASC"))
     }
 
     @Test
