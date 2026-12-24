@@ -5,7 +5,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -38,6 +37,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -142,7 +142,7 @@ internal fun CsvExportContent(
                     // Zero while the shell bar is shown (the shell consumes the inset); the system inset otherwise.
                     .navigationBarsPadding()
                     .padding(horizontal = FinoraSpacing.xl)
-                    .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.md + shellBottomPadding),
+                    .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg + shellBottomPadding),
             )
         },
     ) { padding ->
@@ -154,8 +154,8 @@ internal fun CsvExportContent(
                 .padding(
                     start = FinoraSpacing.xl,
                     end = FinoraSpacing.xl,
-                    top = FinoraSpacing.xs,
-                    bottom = FinoraSpacing.xxl
+                    top = FinoraSpacing.sm,
+                    bottom = FinoraSpacing.lg
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
@@ -165,10 +165,7 @@ internal fun CsvExportContent(
                 onAction = if (filter.isActive) ({ if (!busy) onFilterChange(TransactionFilter()) }) else null,
             ) {
                 val lockedText = stringResource(R.string.csv_export_type_locked)
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                ) {
+                PillFlow {
                     ExportTypes.forEach { type ->
                         val active = isTypeOn(filter.types, type)
                         val locked = filter.types == setOf(type)

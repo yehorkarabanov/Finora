@@ -151,9 +151,7 @@ internal fun LazyListScope.tagDetailItems(
                     link = stringResource(R.string.stats_all_n, figures.operationCount),
                     onLink = { actions.onOpenTransactions(tab.filter) },
                 )
-                GroupedCard(Modifier
-                    .fillMaxWidth()
-                    .padding(top = FinoraSpacing.xs)) {
+                GroupedCard(Modifier.fillMaxWidth()) {
                     tab.recent.forEach { item -> TransactionRow(item, onClick = { actions.onOpenTransaction(item) }, accountIds = tab.filter.accountIds) }
                 }
             }
@@ -344,49 +342,46 @@ internal fun OverTimeCard(
         }
         val values = trendValues(points, today)
         val amounts = points.map { cellText(it.cell) }
-        GroupedCard(Modifier
-            .fillMaxWidth()
-            .padding(top = FinoraSpacing.sm)) {
-            // The 16dp padding leaves room for the wave's glow, which the card clips.
-            Box(Modifier
-                .fillMaxWidth()
-                .padding(horizontal = FinoraSpacing.lg)
-                .padding(top = FinoraSpacing.md)
-                .height(OverTimeChartHeight)) {
-                WaveChart(
-                    values = values,
-                    modifier = Modifier.fillMaxSize(),
-                    selectedIndex = selected?.takeIf { it in values.indices },
-                    onSelect = { selected = it },
-                    label = { i -> "${dateBucketName(points[i].bucket, unit, today, locale)} · ${amounts[i]}" },
-                    live = rememberScreenLive(),
-                )
-            }
-            val picks = listOf(0, points.lastIndex / 2, points.lastIndex).distinct()
-            Row(
-                Modifier
+        GroupedCard(Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(vertical = FinoraSpacing.md)) {
+                // The 16dp padding leaves room for the wave's glow, which the card clips.
+                Box(Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.sm),
-                horizontalArrangement = if (picks.size == 1) Arrangement.Center else Arrangement.SpaceBetween,
-            ) {
-                picks.forEach { i ->
-                    Text(
-                        dateBucketName(points[i].bucket, unit, today, locale),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    .padding(horizontal = FinoraSpacing.lg)
+                    .height(OverTimeChartHeight)) {
+                    WaveChart(
+                        values = values,
+                        modifier = Modifier.fillMaxSize(),
+                        selectedIndex = selected?.takeIf { it in values.indices },
+                        onSelect = { selected = it },
+                        label = { i -> "${dateBucketName(points[i].bucket, unit, today, locale)} · ${amounts[i]}" },
+                        live = rememberScreenLive(),
                     )
                 }
-            }
-            val pick = selected?.let { points.getOrNull(it) }
-            if (pick != null) {
-                FilterPill(
-                    label = stringResource(R.string.stats_open_bucket, dateBucketName(pick.bucket, unit, today, locale)),
-                    active = false,
-                    onClick = { onOpenBucket(pick.bucket) },
-                    modifier = Modifier
-                        .padding(horizontal = FinoraSpacing.lg)
-                        .padding(bottom = FinoraSpacing.sm),
-                )
+                val picks = listOf(0, points.lastIndex / 2, points.lastIndex).distinct()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs),
+                    horizontalArrangement = if (picks.size == 1) Arrangement.Center else Arrangement.SpaceBetween,
+                ) {
+                    picks.forEach { i ->
+                        Text(
+                            dateBucketName(points[i].bucket, unit, today, locale),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                val pick = selected?.let { points.getOrNull(it) }
+                if (pick != null) {
+                    FilterPill(
+                        label = stringResource(R.string.stats_open_bucket, dateBucketName(pick.bucket, unit, today, locale)),
+                        active = false,
+                        onClick = { onOpenBucket(pick.bucket) },
+                        modifier = Modifier.padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs),
+                    )
+                }
             }
         }
     }

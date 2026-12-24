@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Spacer
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
+import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
@@ -15,14 +15,10 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,6 +36,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -54,6 +52,7 @@ import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.ui.common.CategoryLevelIndent
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 
@@ -132,22 +131,17 @@ fun CategoryFilterSheet(
                     expenseCount = filter.categoryIds.count { tree.category(it)?.type == CategoryType.EXPENSE },
                     incomeCount = filter.categoryIds.count { tree.category(it)?.type == CategoryType.INCOME },
                     onSelect = { tab = it },
-                    modifier = Modifier.padding(vertical = FinoraSpacing.xs),
+                    modifier = Modifier.padding(bottom = FinoraSpacing.sm),
                 )
             }
             if (categories.size > FILTER_SEARCH_THRESHOLD) {
-                SearchField(
-                    query,
-                    { query = it },
-                    stringResource(R.string.filter_categories_search),
-                    Modifier.padding(vertical = FinoraSpacing.sm),
-                )
+                SearchField(query, { query = it }, stringResource(R.string.filter_categories_search), Modifier.padding(bottom = FinoraSpacing.sm))
             }
 
             val rows = remember(tree, tab, query, expanded.toList()) { visibleRows(tree, tab, query, expanded) }
             LazyColumn(
                 modifier = Modifier.weight(1f, fill = false),
-                contentPadding = PaddingValues(top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
+                contentPadding = PaddingValues(bottom = FinoraSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 rows.forEachIndexed { index, row ->
@@ -287,19 +281,15 @@ private fun CategoryTreeRow(
     val hasChildren = childCount > 0
     val parentName = row.parentName
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-            if (row.depth > 0) {
-                Box(Modifier.width(FinoraSpacing.lg * row.depth).fillMaxHeight()) {
-                    Box(
-                        Modifier
-                            .width(FinoraSize.hairline)
-                            .fillMaxHeight()
-                            .background(hairline(MaterialTheme.finance.isDark).brush),
-                    )
-                }
-            }
-            Column(Modifier.weight(1f)) {
+        val line = hairline(MaterialTheme.finance.isDark).brush
+        Row(
+            Modifier
+                .drawBehind { if (row.depth > 0) drawRect(line, size = Size(FinoraSize.hairline.toPx(), size.height)) }
+                .padding(start = CategoryLevelIndent * row.depth),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             SelectableRow(
+                modifier = Modifier.weight(1f),
                 title = category.name,
                 selected = selected || coveredBy != null,
                 onClick = onToggle,
@@ -318,19 +308,22 @@ private fun CategoryTreeRow(
                 },
                 locked = coveredBy != null,
                 disabledReason = coveredBy?.let { stringResource(R.string.filter_category_covered, it) },
+                // Under the name, aligned with it (the row's own inset + checkbox + gap), so long names keep the width.
+                below = if (hasChildren && selected && parentName == null) {
+                    {
+                        // One tap flips how a selected parent matches.
+                        FilterPill(
+                            label = stringResource(if (directOnly) R.string.filter_category_stage_direct else R.string.filter_category_stage_recursive),
+                            active = directOnly,
+                            onClick = onToggleDirectOnly,
+                            trailingIcon = AppIcons.Expand,
+                            modifier = Modifier.padding(start = IconSize.Default + FinoraSpacing.md, top = FinoraSpacing.xs).trimTarget(),
+                        )
+                    }
+                } else {
+                    null
+                },
             )
-            // Under the name, aligned with it (row padding + checkbox + gap + badge), so long names keep the width.
-            if (hasChildren && selected && parentName == null) {
-                // One tap flips how a selected parent matches.
-                FilterPill(
-                    label = stringResource(if (directOnly) R.string.filter_category_stage_direct else R.string.filter_category_stage_recursive),
-                    active = directOnly,
-                    onClick = onToggleDirectOnly,
-                    trailingIcon = AppIcons.Expand,
-                    modifier = Modifier.padding(start = ListRowIconInset + IconSize.Default + FinoraSpacing.md, bottom = FinoraSpacing.md),
-                )
-            }
-            }
             if (hasChildren && parentName == null) {
                 RoundIconButton(
                     if (expanded) AppIcons.Collapse else AppIcons.Expand,

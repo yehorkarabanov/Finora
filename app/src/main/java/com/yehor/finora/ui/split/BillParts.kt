@@ -218,7 +218,7 @@ internal fun BillPartsContent(
                 }
             } else {
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.md),
+                    Modifier.fillMaxWidth().padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = FinoraSpacing.lg),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
                 ) {

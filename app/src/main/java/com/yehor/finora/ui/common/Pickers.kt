@@ -50,6 +50,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -166,7 +167,7 @@ internal fun IconPickerRow(
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         IconBadge(selected, color, fallbackColor)
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
             Text(
                 stringResource(R.string.picker_icon),
                 style = MaterialTheme.typography.labelMedium,
@@ -216,30 +217,22 @@ internal fun IconPickerSheetContent(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(R.string.picker_icon_search),
-            modifier = Modifier.padding(bottom = FinoraSpacing.sm),
         )
         if (visible.isEmpty()) {
-            Text(
-                stringResource(R.string.picker_no_results),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(FinoraSpacing.lg),
-            )
+            EmptyCard(stringResource(R.string.picker_no_results), Modifier.padding(vertical = FinoraSpacing.sm), icon = AppIcons.SearchEmpty)
         }
         LazyVerticalGrid(
             columns = GridCells.Adaptive(IconCell),
             modifier = Modifier.weight(1f, fill = false),
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+            // Every icon brings the 8dp to the next line, so a title keeps the gaps it has over a card.
             contentPadding = PaddingValues(vertical = FinoraSpacing.sm),
         ) {
             visible.forEach { group ->
                 item(key = "header-${group.id}", span = { GridItemSpan(maxLineSpan) }) {
                     SectionHeader(
                         stringResource(groupLabel(group.id)),
-                        modifier = Modifier
-                            .padding(top = FinoraSpacing.sm)
-                            .semantics { heading() },
+                        modifier = Modifier.semantics { heading() },
                     )
                 }
                 items(group.keys, key = { "${group.id}-$it" }) { key ->
@@ -254,7 +247,7 @@ internal fun IconPickerSheetContent(
 private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Color, onSelect: (String) -> Unit) {
     val description = stringResource(R.string.picker_icon_item, label)
     val interaction = remember { MutableInteractionSource() }
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm), contentAlignment = Alignment.Center) {
         Surface(
             shape = CircleShape,
             color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,

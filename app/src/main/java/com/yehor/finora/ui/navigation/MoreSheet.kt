@@ -43,7 +43,7 @@ fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
 @Composable
 private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
-    EqualColumns(FinoraSpacing.md) {
+    EqualColumns(FinoraSpacing.sm) {
         OrganizeEntries.forEach { entry ->
             ActionTile(
                 icon = entry.icon,
@@ -52,7 +52,7 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
             )
         }
     }
-    Spacer(Modifier.height(FinoraSpacing.md))
+    Spacer(Modifier.height(FinoraSpacing.lg))
     SectionHeader(stringResource(R.string.more_section_app))
     GroupedCard(Modifier.fillMaxWidth()) {
         AppEntries.forEach { entry ->

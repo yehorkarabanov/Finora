@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,6 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -43,11 +43,7 @@ import com.yehor.finora.ui.common.titleRes
 internal fun LazyListScope.accountItems(rows: List<AccountPeriodView>, layout: AccountLayout, onOpen: (Long) -> Unit) {
     if (rows.isEmpty()) {
         item(key = "accounts_empty") {
-            Text(
-                stringResource(R.string.stats_accounts_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            EmptyCard(stringResource(R.string.stats_accounts_empty), icon = AppIcons.Account)
         }
         return
     }
@@ -56,7 +52,7 @@ internal fun LazyListScope.accountItems(rows: List<AccountPeriodView>, layout: A
     val titled = sections.titled()
     sections.forEach { section ->
         item(key = "accounts_${section.group}") {
-            Column {
+            Column(Modifier.padding(top = FinoraSpacing.xs)) {
                 if (titled) SectionHeader(stringResource(section.group.titleRes()), Modifier.semantics { heading() })
                 AccountPeriodCard(section.open, onOpen, settled = section.settled)
             }
@@ -64,7 +60,7 @@ internal fun LazyListScope.accountItems(rows: List<AccountPeriodView>, layout: A
     }
     if (archived.isNotEmpty()) {
         item(key = "accounts_archived") {
-            Column {
+            Column(Modifier.padding(top = FinoraSpacing.xs)) {
                 SectionHeader(stringResource(R.string.accounts_archived_section, archived.size))
                 AccountPeriodCard(archived, onOpen, muted = true)
             }

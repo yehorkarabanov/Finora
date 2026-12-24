@@ -1,9 +1,8 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -158,6 +157,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         recentCategoryIds = state.recentCategoryIds,
         onSelectRecent = actions.onCategoryChange,
         onCreateCategory = onNavigateCreateCategory?.let { create -> { create(categoryType.name) } },
+        modifier = Modifier.padding(top = FinoraSpacing.lg),
     )
 }
 
@@ -170,7 +170,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsFooter(
     addAnother: Boolean,
     onAddAnotherChange: (Boolean) -> Unit,
 ) {
+    // The row's own padding makes the gap over the button.
     if (!state.isEdit) AddAnotherRow(addAnother, onAddAnotherChange)
-    Spacer(Modifier.height(FinoraSpacing.sm))
     PrimaryButton(ctaLabel, onClick = onSave, enabled = state.canSave)
 }

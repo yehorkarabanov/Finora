@@ -31,6 +31,7 @@ import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -63,7 +64,7 @@ internal fun DataContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.xxl),
+                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             DataSummaryCard(state.summary, state.appVersion)
@@ -152,7 +153,7 @@ internal fun DataContent(
 
 @Composable
 private fun DataStatus(content: @Composable RowScope.() -> Unit) {
-    FinoraDivider()
+    FinoraDivider(start = ListRowInset, end = ListRowInset)
     Row(
         Modifier
             .fillMaxWidth()

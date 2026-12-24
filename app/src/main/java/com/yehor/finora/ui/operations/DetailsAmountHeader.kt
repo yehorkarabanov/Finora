@@ -5,11 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -20,6 +18,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -44,19 +43,11 @@ internal fun DetailsAmountHeader(
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val editAmount = stringResource(R.string.editor_edit_amount)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.editor_details),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete)
-        }
+        SheetHeader(stringResource(R.string.editor_details), trailing = { EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete) })
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
-            modifier = Modifier.padding(top = FinoraSpacing.sm),
+            modifier = Modifier.padding(vertical = FinoraSpacing.sm),
         ) {
             val interaction = remember { MutableInteractionSource() }
             Column(
