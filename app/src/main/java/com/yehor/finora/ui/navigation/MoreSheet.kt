@@ -5,15 +5,20 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -41,7 +46,7 @@ fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
 }
 
 @Composable
-private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
+internal fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
     EqualColumns(FinoraSpacing.md) {
         OrganizeEntries.forEach { entry ->
@@ -55,6 +60,14 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     Spacer(Modifier.height(FinoraSpacing.md))
     SectionHeader(stringResource(R.string.more_section_app))
     GroupedCard(Modifier.fillMaxWidth()) {
+        ListRow(
+            icon = { NoraAvatar() },
+            title = stringResource(R.string.guide_title),
+            subtitle = stringResource(R.string.guide_more_subtitle),
+            trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            onClick = { onNavigate(Guide) },
+            role = Role.Button,
+        )
         AppEntries.forEach { entry ->
             NavigationRow(
                 icon = entry.icon,

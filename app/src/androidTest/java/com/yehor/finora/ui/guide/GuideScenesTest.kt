@@ -1,0 +1,95 @@
+package com.yehor.finora.ui.guide
+
+import android.graphics.Bitmap
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.ui.guide.scenes.WelcomeChapter
+import com.yehor.finora.ui.guide.stage.Beat
+import com.yehor.finora.ui.guide.stage.GuideChapter
+import com.yehor.finora.ui.guide.stage.GuideScene
+import com.yehor.finora.ui.guide.stage.GuideStage
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.junit.runners.Parameterized
+
+/**
+ * Walks through every moment of a chapter: whatever a step's marker taps, rings or zooms in on has to be on the drawn
+ * screen at that moment, chapters of features that are not in the app yet included.
+ *
+ * With the runner argument `guideShots=true` it also saves a picture of every moment to the app's external files.
+ */
+@RunWith(Parameterized::class)
+internal class GuideScenesTest(private val name: String, private val chapter: GuideChapter) {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private var moment by mutableStateOf(0 to 0)
+    private var scene = GuideScene()
+
+    @Test
+    fun everythingTheMarkerTouchesIsThere() {
+        val args = InstrumentationRegistry.getArguments()
+        val shots = args.getString("guideShots") == "true"
+        val dark = args.getString("guideTheme") != "light"
+        rule.setContent {
+            PreviewTheme(dark) {
+                key(moment) {
+                    scene = GuideScene(moment.first, moment.second).apply { still = true }
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+                        GuideStage(chapter, scene, description = null, Modifier.fillMaxSize())
+                    }
+                }
+            }
+        }
+        val missing = mutableListOf<String>()
+        chapter.steps.forEachIndexed { step, content ->
+            for (beat in 0..content.beats.size) {
+                rule.runOnIdle { moment = step to beat }
+                rule.waitForIdle()
+                val touched = when (val next = content.beats.getOrNull(beat)) {
+                    is Beat.Tap -> next.anchor
+                    is Beat.Swipe -> next.anchor
+                    is Beat.Wait, null -> null
+                }
+                rule.runOnIdle {
+                    listOfNotNull(touched, content.spot, content.closeUp)
+                        .filter { scene.bounds(it) == null }
+                        .forEach { missing += "step ${step + 1}, beat $beat: $it" }
+                }
+                if (shots) save("$name-${step + 1}-$beat")
+            }
+        }
+        assertEquals("not on the screen", emptyList<String>(), missing)
+    }
+
+    private fun save(file: String) {
+        val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "guide").apply { mkdirs() }
+        val image = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$file.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    companion object {
+        @JvmStatic
+        @Parameterized.Parameters(name = "{0}")
+        fun chapters(): List<Array<Any>> =
+            GuideTopic.entries.map { arrayOf(it.name, it.chapter) } + listOf(arrayOf("WELCOME", WelcomeChapter))
+    }
+}

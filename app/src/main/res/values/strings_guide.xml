@@ -1,0 +1,300 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The guide: everything Nora says. Names of buttons and screens come in as %1$s from strings.xml, so the guide and the
+  app cannot drift apart (see GuideStep.labels). Nora is brief, friendly and a little dry.
+-->
+<resources>
+    <string name="guide_title">Guide</string>
+    <string name="guide_more_subtitle">What Finora can do and where to find it</string>
+    <string name="guide_home_empty">How Finora works</string>
+    <string name="guide_greeting">I\'m Nora. Pick something and I\'ll show you: every topic takes less than a minute.</string>
+    <string name="guide_greeting_finished">You\'ve seen it all. You know your way around Finora as well as I do.</string>
+    <string name="guide_topic_open">Show</string>
+    <string name="guide_topic_again">Show again</string>
+
+    <string name="guide_next">Next</string>
+    <string name="guide_previous">Previous step</string>
+    <string name="guide_next_topic">Next topic</string>
+    <string name="guide_done">Done</string>
+    <string name="guide_close">Close</string>
+    <string name="guide_step_of">Step %1$d of %2$d</string>
+
+    <string name="guide_section_start">Getting started</string>
+    <string name="guide_section_daily">Every day</string>
+    <string name="guide_section_people">Money and people</string>
+    <string name="guide_section_figures">Order and figures</string>
+    <string name="guide_section_shortcuts">Easy to miss</string>
+    <string name="guide_section_data">Your data</string>
+
+    <!-- The button on a topic's last step -->
+    <string name="guide_try_add_account">Add an account</string>
+    <string name="guide_try_add_expense">Add an expense</string>
+    <string name="guide_try_add_transfer">Make a transfer</string>
+    <string name="guide_try_history">Open History</string>
+    <string name="guide_try_accounts">Open Accounts</string>
+    <string name="guide_try_statistics">Open Stats</string>
+    <string name="guide_try_categories">Open Categories</string>
+    <string name="guide_try_recurring">Open Recurring</string>
+    <string name="guide_try_settings">Open Settings</string>
+    <string name="guide_try_data">Open Data</string>
+
+    <!-- The welcome on the first launch -->
+    <string name="guide_welcome_hello_title">Hi, I\'m Nora</string>
+    <string name="guide_welcome_hello_text">Finora remembers where your money goes. Let me show you the main things, it takes less than a minute.</string>
+    <string name="guide_welcome_show">Show me</string>
+    <string name="guide_welcome_skip">Skip</string>
+    <string name="guide_welcome_title">Nice to meet you</string>
+    <string name="guide_welcome_1_title">Accounts first</string>
+    <string name="guide_welcome_1_text">An account is a place where your money is: a card, a wallet, savings. Add the ones you use.</string>
+    <string name="guide_welcome_2_title">Then expenses</string>
+    <string name="guide_welcome_2_text">Type the amount, pick a category, save. Five seconds, even at the checkout.</string>
+    <string name="guide_welcome_3_title">And you see where it went</string>
+    <string name="guide_welcome_3_text">Stats sort your spending by category for a week, a month or a year.</string>
+    <string name="guide_welcome_4_title">It\'s only yours</string>
+    <string name="guide_welcome_4_text">No sign-up, no ads, no servers. Your data stays on this phone.</string>
+    <string name="guide_welcome_4_text_google">No sign-up, no ads, no servers. Your data stays on this phone, with a copy in your Google account.</string>
+    <string name="guide_welcome_start_title">Shall we?</string>
+    <string name="guide_welcome_start_text">Add your first account and I\'ll take it from there on Home. Every topic is under More, in the Guide.</string>
+    <string name="guide_welcome_restore">I have a backup</string>
+    <string name="guide_welcome_look_around">Let me look around first</string>
+
+    <!-- Nora's card on Home -->
+    <string name="guide_card_close">Don\'t show again</string>
+    <string name="guide_card_show">Show me</string>
+    <string name="guide_card_first_title">First steps</string>
+    <string name="guide_card_first_text">Three things and you\'re set.</string>
+    <string name="guide_first_account">Add an account</string>
+    <string name="guide_first_operation">Record your first expense</string>
+    <string name="guide_first_guide">See what else is here</string>
+    <string name="guide_first_done">%1$s, done</string>
+    <string name="guide_card_intro_title">We haven\'t met, I\'m Nora</string>
+    <string name="guide_card_intro_text">Finora has a guide now: debts, gestures and things that are easy to miss. It\'s under More.</string>
+    <string name="guide_card_debts_title">Your first debt is in</string>
+    <string name="guide_card_debts_text">A plain number means they owe you, a minus means you owe them. Want to see what to do when it\'s paid back?</string>
+    <string name="guide_card_gestures_title">There\'s a faster way</string>
+    <string name="guide_card_gestures_text">Hold the Home tab and a new expense opens right away. There are a few more gestures like that.</string>
+    <string name="guide_card_backup_title">That\'s a lot of records</string>
+    <string name="guide_card_backup_text">They are only on this phone. I\'ll show you how to make a backup.</string>
+
+    <!-- Where things are -->
+    <string name="guide_tour_title">Where things are</string>
+    <string name="guide_tour_summary">Four tabs and three dots</string>
+    <string name="guide_tour_1_title">Home</string>
+    <string name="guide_tour_1_text">This month\'s result, the chart and quick buttons. Your total is left out on purpose: you never know who is looking over your shoulder.</string>
+    <string name="guide_tour_2_title">History</string>
+    <string name="guide_tour_2_text">Everything, day by day. Search and filters are at the top, the plus button adds something new.</string>
+    <string name="guide_tour_3_title">Accounts</string>
+    <string name="guide_tour_3_text">How much is where. Debts have a group of their own.</string>
+    <string name="guide_tour_4_title">Stats</string>
+    <string name="guide_tour_4_text">Expenses, income, tags and accounts for any period.</string>
+    <string name="guide_tour_5_title">More</string>
+    <string name="guide_tour_5_text">The three dots on Home. Categories, tags, recurring payments, backups and settings live there. So do I.</string>
+
+    <!-- Accounts -->
+    <string name="guide_accounts_title">Accounts: where to start</string>
+    <string name="guide_accounts_summary">Which to add and what balance to enter</string>
+    <string name="guide_accounts_1_title">One for each place</string>
+    <string name="guide_accounts_1_text">A card, a wallet, savings: wherever your money is, that\'s an account. No need to split it any finer.</string>
+    <string name="guide_accounts_2_title">What\'s there now</string>
+    <string name="guide_accounts_2_text">Put today\'s balance into “%1$s”. Finora counts from there.</string>
+    <string name="guide_accounts_3_title">It counts from there</string>
+    <string name="guide_accounts_3_text">Every expense and income changes the balance. Doesn\'t match real life? Record the difference as an expense or income.</string>
+    <string name="guide_accounts_4_title">What the total includes</string>
+    <string name="guide_accounts_4_text">Tap the total and tick what should count. Investments and debts are left out to begin with.</string>
+
+    <!-- Expense -->
+    <string name="guide_expense_title">Record an expense</string>
+    <string name="guide_expense_summary">Amount, category, done</string>
+    <string name="guide_expense_1_title">The amount</string>
+    <string name="guide_expense_1_text">Tap “%1$s” and type the amount. The +10, +25 and +50 buttons add to it.</string>
+    <string name="guide_expense_2_title">The category</string>
+    <string name="guide_expense_2_text">Now, what was it for? Your recent categories are at the bottom, one tap away.</string>
+    <string name="guide_expense_3_title">The rest is optional</string>
+    <string name="guide_expense_3_text">The account and date are already filled in. A description and tags pay off later, when you search.</string>
+    <string name="guide_expense_4_title">Several in a row</string>
+    <string name="guide_expense_4_text">Going through receipts? Turn on “%1$s” and the form opens again right away.</string>
+
+    <!-- Transfer -->
+    <string name="guide_transfer_title">Move money between accounts</string>
+    <string name="guide_transfer_summary">Cash out, save, exchange</string>
+    <string name="guide_transfer_1_title">It\'s still your money</string>
+    <string name="guide_transfer_1_text">Took out cash or put some aside? That\'s a transfer. It moves money between accounts and never counts as spending.</string>
+    <string name="guide_transfer_2_title">From and to</string>
+    <string name="guide_transfer_2_text">Pick two accounts. Wrong way round? The button with the arrows swaps them.</string>
+    <string name="guide_transfer_3_title">Different currencies</string>
+    <string name="guide_transfer_3_text">Enter what left and what arrived. Finora works out the rate.</string>
+    <string name="guide_transfer_4_title">Less arrived</string>
+    <string name="guide_transfer_4_text">Did the bank take a fee? Tap “%1$s” and enter what really arrived.</string>
+
+    <!-- History -->
+    <string name="guide_history_title">Find and fix</string>
+    <string name="guide_history_summary">Search, filters, corrections</string>
+    <string name="guide_history_1_title">Search and filters</string>
+    <string name="guide_history_1_text">Search descriptions or narrow the list: accounts, dates, categories, tags, amount.</string>
+    <string name="guide_history_2_title">Made a mistake?</string>
+    <string name="guide_history_2_text">Tap an entry to open it. You can change everything but its kind: an expense can\'t become income.</string>
+    <string name="guide_history_3_title">Same again</string>
+    <string name="guide_history_3_text">An entry\'s menu has “%1$s”: the same entry with today\'s date. All that\'s left is to save it.</string>
+
+    <!-- Several accounts, #125 -->
+    <string name="guide_several_title">Pay from two accounts</string>
+    <string name="guide_several_summary">One expense, money from different places</string>
+    <string name="guide_several_1_title">One expense, two accounts</string>
+    <string name="guide_several_1_text">Rent is 4000: three thousand from the card, one in cash. When you pick the account, tap “Several”.</string>
+    <string name="guide_several_2_title">Who pays how much</string>
+    <string name="guide_several_2_text">Tick the accounts and enter the parts, the rest works itself out. Each one shows what will be left on it.</string>
+    <string name="guide_several_3_title">One line in History</string>
+    <string name="guide_several_3_text">Lists and Stats show one expense, and each account has lost its own part.</string>
+
+    <!-- Debts -->
+    <string name="guide_debts_title">How a debt differs from an account</string>
+    <string name="guide_debts_summary">Who owes whom, and why it isn\'t spending</string>
+    <string name="guide_debts_1_title">An account and a debt</string>
+    <string name="guide_debts_1_text">An account says how much money you have. A debt says how much is between you and a person, so it carries their name.</string>
+    <string name="guide_debts_2_title">Who owes whom</string>
+    <string name="guide_debts_2_text">A plain number: they owe you. A minus: you owe them. Zero: you\'re even, and the debt moves to “%1$s” by itself.</string>
+    <string name="guide_debts_3_title">You lent money</string>
+    <string name="guide_debts_3_text">Make a transfer and type a name instead of an account. The debt appears by itself, and it doesn\'t count as spending.</string>
+    <string name="guide_debts_4_title">You got it back</string>
+    <string name="guide_debts_4_text">The same transfer the other way: from the person to your account. It doesn\'t count as income either.</string>
+    <string name="guide_debts_5_title">Somebody paid for you</string>
+    <string name="guide_debts_5_text">A friend bought your ticket? Record an expense and pick the friend as the account. It\'s your spending, and now you owe them.</string>
+
+    <!-- Split -->
+    <string name="guide_split_title">One bill for everyone</string>
+    <string name="guide_split_summary">Dinner, a taxi, a shared present</string>
+    <string name="guide_split_1_title">The whole amount</string>
+    <string name="guide_split_1_text">Paid 180 for three? Record an expense of 180 and tap “%1$s”.</string>
+    <string name="guide_split_2_title">With whom</string>
+    <string name="guide_split_2_text">Tick the people, the shares are equal to begin with. Somebody missing? Type their name.</string>
+    <string name="guide_split_3_title">Not equally?</string>
+    <string name="guide_split_3_text">Tap a share and set it: a half, a third, a percentage or an exact amount. The others adjust.</string>
+    <string name="guide_split_4_title">What you get</string>
+    <string name="guide_split_4_text">180 left your account, but only your 60 counts as spending. Your friends owe you the rest.</string>
+
+    <!-- Events, #120 -->
+    <string name="guide_events_title">A trip or a party</string>
+    <string name="guide_events_summary">Collect the receipts now, split them later</string>
+    <string name="guide_events_1_title">One event</string>
+    <string name="guide_events_1_text">Create an event and add the people. No need to split every receipt right away.</string>
+    <string name="guide_events_2_title">Purchases add up</string>
+    <string name="guide_events_2_text">Add yours and other people\'s. Theirs don\'t touch your accounts until you split.</string>
+    <string name="guide_events_3_title">Split it all at once</string>
+    <string name="guide_events_3_text">When everything is in, tap “Split”. Below you see at once who owes whom and how much.</string>
+    <string name="guide_events_4_title">AI can help</string>
+    <string name="guide_events_4_text">Write down who had what and send the text to any AI chat. Paste the answer back, Finora works out the amounts.</string>
+    <string name="guide_events_5_title">The result for the chat</string>
+    <string name="guide_events_5_text">“Share the result” sends your friends a ready list.</string>
+
+    <!-- Categories and tags -->
+    <string name="guide_tags_title">Category or tag?</string>
+    <string name="guide_tags_summary">Two ways to sort your spending</string>
+    <string name="guide_tags_1_title">Category: what for</string>
+    <string name="guide_tags_1_text">Groceries, transport, rent. Every expense has exactly one, and Stats are built from categories.</string>
+    <string name="guide_tags_2_title">Categories inside</string>
+    <string name="guide_tags_2_text">Food holds Groceries and Cafes, and its total counts them together. Add your own subcategories in the menu.</string>
+    <string name="guide_tags_3_title">Tag: what occasion</string>
+    <string name="guide_tags_3_text">#holiday collects flights, cafes and taxis from different categories. An expense can have as many tags as you like.</string>
+    <string name="guide_tags_4_title">Tags together</string>
+    <string name="guide_tags_4_text">In Stats, hold a tag, tick some others and see what they come to together.</string>
+
+    <!-- Statistics -->
+    <string name="guide_statistics_title">Where the money goes</string>
+    <string name="guide_statistics_summary">Periods, categories, comparison</string>
+    <string name="guide_statistics_1_title">The period</string>
+    <string name="guide_statistics_1_text">A week, a month or a year. Step with the arrows or swipe its name.</string>
+    <string name="guide_statistics_2_title">Into a category</string>
+    <string name="guide_statistics_2_text">Tap a category and it opens up: first the subcategories, then the entries themselves.</string>
+    <string name="guide_statistics_3_title">The chart moves</string>
+    <string name="guide_statistics_3_text">Drag it and it travels through time. Two fingers change the scale.</string>
+    <string name="guide_statistics_4_title">More or less?</string>
+    <string name="guide_statistics_4_text">Turn on “%1$s” in the filter and you\'ll see where spending has grown.</string>
+
+    <!-- Recurring -->
+    <string name="guide_recurring_title">Rent and subscriptions</string>
+    <string name="guide_recurring_summary">What repeats gets recorded by itself</string>
+    <string name="guide_recurring_1_title">Set it up once</string>
+    <string name="guide_recurring_1_text">Rent, a subscription, your salary: enter the amount, the account and how often.</string>
+    <string name="guide_recurring_2_title">It records itself</string>
+    <string name="guide_recurring_2_text">On the day, the entry just appears. Away for a week? What was missed is added when you come back.</string>
+    <string name="guide_recurring_3_title">Pause</string>
+    <string name="guide_recurring_3_text">Gone for a month? Pause it, or skip it once. Past entries stay.</string>
+
+    <!-- Currencies -->
+    <string name="guide_currencies_title">Several currencies</string>
+    <string name="guide_currencies_summary">What ≈ means and how totals are counted</string>
+    <string name="guide_currencies_1_title">Each account has its own</string>
+    <string name="guide_currencies_1_text">You choose it once, when you add the account. Its amounts are always exact, never converted.</string>
+    <string name="guide_currencies_2_title">The ≈ sign</string>
+    <string name="guide_currencies_2_text">It marks a sum of different currencies. I use today\'s rate, so the total is approximate.</string>
+    <string name="guide_currencies_3_title">The currency of totals</string>
+    <string name="guide_currencies_3_text">Change it in Settings, under “%1$s”. Accounts and entries stay as they are.</string>
+
+    <!-- Gestures -->
+    <string name="guide_gestures_title">Quick gestures</string>
+    <string name="guide_gestures_summary">Hold, swipe, repeat</string>
+    <string name="guide_gestures_1_title">Hold a tab</string>
+    <string name="guide_gestures_1_text">Home opens a new expense, History the search, Accounts a new account, Stats the period picker.</string>
+    <string name="guide_gestures_2_title">Swipe sideways</string>
+    <string name="guide_gestures_2_text">Tabs change with a swipe. In a new entry it switches between expense, income and transfer.</string>
+    <string name="guide_gestures_3_title">Repeat the last one</string>
+    <string name="guide_gestures_3_text">Hold the plus button in History. A copy of your last entry opens, ready to save.</string>
+    <string name="guide_gestures_4_title">A calculator in the amount</string>
+    <string name="guide_gestures_4_text">It hides behind the icon next to +50. It adds up a receipt, divides it, takes a percentage.</string>
+    <string name="guide_gestures_5_title">Back to the start</string>
+    <string name="guide_gestures_5_text">Tap the open tab once more: the list goes to the top and the filters go away. Didn\'t mean to? There\'s “%1$s”.</string>
+    <string name="guide_gestures_6_title">Your own order</string>
+    <string name="guide_gestures_6_text">Hold an account and drag it. Categories work the same way.</string>
+
+    <!-- Backup -->
+    <string name="guide_backup_title">Backups and a new phone</string>
+    <string name="guide_backup_summary">How not to lose your records</string>
+    <string name="guide_backup_1_title">It\'s all on the phone</string>
+    <string name="guide_backup_1_text">Your records are only here. Lose the phone without a backup and not even I can bring them back.</string>
+    <string name="guide_backup_1_text_google">Your records are here, and a copy goes to your Google account about once a day. A file of your own helps when Google isn\'t at hand.</string>
+    <string name="guide_backup_2_title">Make a backup</string>
+    <string name="guide_backup_2_text">Under Data, tap “%1$s” and save the file somewhere other than the phone: a cloud drive or a computer.</string>
+    <string name="guide_backup_3_title">Bring it back</string>
+    <string name="guide_backup_3_text">On the new phone, open that file with “%1$s”. It replaces everything in the app.</string>
+    <string name="guide_backup_4_title">Into a spreadsheet</string>
+    <string name="guide_backup_4_text">There is a CSV export for Excel and Google Sheets. It can be a single account or a single month.</string>
+
+    <!-- Google backup, #123 -->
+    <string name="guide_google_title">Google backup</string>
+    <string name="guide_google_summary">A new phone with your records in place</string>
+    <string name="guide_google_1_title">Android does it</string>
+    <string name="guide_google_1_text">About once a day, while the phone charges on Wi-Fi. There\'s nothing for you to do.</string>
+    <string name="guide_google_2_title">It needs a screen lock</string>
+    <string name="guide_google_2_text">That\'s what encrypts the copy. Without a PIN or a fingerprint on the phone there is no copy.</string>
+    <string name="guide_google_3_title">On a new phone</string>
+    <string name="guide_google_3_text">Install Finora with the same Google account and your records are already inside.</string>
+
+    <!-- App lock, #124 -->
+    <string name="guide_lock_title">Open with a fingerprint</string>
+    <string name="guide_lock_summary">So nobody else looks at your records</string>
+    <string name="guide_lock_1_title">Turn it on</string>
+    <string name="guide_lock_1_text">In Settings, under Security. Finora will ask for your fingerprint, face or phone PIN.</string>
+    <string name="guide_lock_2_title">When it asks</string>
+    <string name="guide_lock_2_text">When you open the app, and after more than a minute away. A form you left open stays as it was.</string>
+
+    <!-- Examples on the drawn phone -->
+    <string name="guide_sample_no_signup">No sign-up</string>
+    <string name="guide_sample_no_ads">No ads</string>
+    <string name="guide_sample_no_servers">No servers</string>
+    <string name="guide_sample_card">Card</string>
+    <string name="guide_sample_cash">Cash</string>
+    <string name="guide_sample_savings">Savings</string>
+    <string name="guide_sample_travel_card">Dollar card</string>
+    <string name="guide_sample_vadym">Vadym</string>
+    <string name="guide_sample_anna">Anna</string>
+    <string name="guide_sample_denys">Denys</string>
+    <string name="guide_sample_supermarket">Supermarket</string>
+    <string name="guide_sample_coffee">Coffee to go</string>
+    <string name="guide_sample_dinner">Dinner for three</string>
+    <string name="guide_sample_ticket">Cinema ticket</string>
+    <string name="guide_sample_rent">Rent</string>
+    <string name="guide_sample_music">Music</string>
+    <string name="guide_sample_tag_holiday">holiday</string>
+    <string name="guide_sample_tag_home">home</string>
+    <string name="guide_sample_event">New Year</string>
+</resources>

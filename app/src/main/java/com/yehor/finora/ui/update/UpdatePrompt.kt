@@ -9,21 +9,29 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
+import com.yehor.finora.data.guide.GuideRepository
 import com.yehor.finora.data.update.ProjectLinks
 import com.yehor.finora.data.update.UpdateRepository
 import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlert
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.domain.guide.GuideCards
 import com.yehor.finora.domain.update.AppVersion
 import com.yehor.finora.ui.common.rememberUrlOpener
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
-class UpdatePromptViewModel @Inject constructor(private val updates: UpdateRepository) : ViewModel() {
+class UpdatePromptViewModel @Inject constructor(private val updates: UpdateRepository, guide: GuideRepository) : ViewModel() {
 
-    val prompt: StateFlow<AppVersion?> = updates.prompt
+    /** Not over the welcome: nobody should have to update an app they have just met. */
+    val prompt: StateFlow<AppVersion?> = combine(updates.prompt, guide.progress) { latest, progress ->
+        latest.takeUnless { GuideCards.showsWelcome(progress) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     fun onDismiss() = updates.dismissPrompt()
 

@@ -1,0 +1,301 @@
+package com.yehor.finora.ui.guide
+
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.guide.Nora
+import com.yehor.finora.designsystem.component.guide.SpeechBubble
+import com.yehor.finora.designsystem.component.guide.SpokenText
+import com.yehor.finora.designsystem.component.guide.StoryProgress
+import com.yehor.finora.designsystem.component.guide.phoneFrameWidth
+import com.yehor.finora.designsystem.gesture.horizontalSwipe
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.ui.guide.stage.GuideAction
+import com.yehor.finora.ui.guide.stage.GuideChapter
+import com.yehor.finora.ui.guide.stage.GuideStage
+import com.yehor.finora.ui.guide.stage.GuideStep
+import com.yehor.finora.ui.guide.stage.rememberGuideScene
+
+/** The player keeps a phone's proportions on a tablet or a folded-out screen. */
+private val PlayerMaxWidth = 480.dp
+
+/** Nora beside the phone: wide enough to read her face, narrow enough to leave the phone its room. */
+private val NoraWidth = 156.dp
+
+/** On a low screen (landscape, split screen) the phone stands beside the text instead of above it. */
+private val SideBySideBelow = 520.dp
+
+/** Below this the picture would only be a smudge, so the words get its room (large text on a small phone). */
+private val StageMinHeight = 140.dp
+
+/** The words never take more than this part of the height; past it they scroll. */
+private const val WORDS_MAX = 0.62f
+
+/**
+ * Plays [chapter]: the phone with its scene, Nora in front of it, and what she says. The reader moves on with the
+ * button, a tap on the picture's right half or a swipe, and back the same way; nothing moves on by itself.
+ *
+ * [doneLabel] and [onDone] end the last step; [action] is offered there as a way to try the thing at once.
+ */
+@Composable
+internal fun GuidePlayer(
+    chapter: GuideChapter,
+    step: Int,
+    onStep: (Int) -> Unit,
+    doneLabel: String,
+    onDone: () -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    closeLabel: String = stringResource(R.string.guide_close),
+    action: GuideAction? = null,
+    onAction: (GuideAction) -> Unit = {},
+) {
+    val last = chapter.steps.lastIndex
+    val next = { if (step < last) onStep(step + 1) else onDone() }
+    val previous = { if (step > 0) onStep(step - 1) }
+    var spokenStep by remember(chapter) { mutableStateOf<Int?>(null) }
+    var skipped by remember(chapter, step) { mutableStateOf(false) }
+
+    BoxWithConstraints(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.TopCenter) {
+        val stage: @Composable (Modifier, Boolean) -> Unit = { stageModifier, atEnd ->
+            Stage(
+                chapter = chapter,
+                step = step,
+                speaking = spokenStep != step,
+                phoneAtEnd = atEnd,
+                onPrevious = previous,
+                onNext = next,
+                modifier = stageModifier,
+            )
+        }
+        val words: @Composable (Dp) -> Unit = { maxHeight ->
+            Words(
+                chapter = chapter,
+                step = step,
+                skipped = skipped,
+                onSkip = { skipped = true },
+                onSpoken = { spokenStep = step },
+                action = action,
+                onAction = onAction,
+                maxHeight = maxHeight,
+            )
+        }
+        val buttons: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                RoundIconButton(AppIcons.Previous, stringResource(R.string.guide_previous), previous, enabled = step > 0)
+                PrimaryButton(
+                    if (step < last) stringResource(R.string.guide_next) else doneLabel,
+                    next,
+                    Modifier.weight(1f),
+                )
+            }
+        }
+        val header: @Composable () -> Unit = {
+            Row(
+                Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                    Overline(stringResource(chapter.title), heading = true)
+                    StoryProgress(
+                        steps = chapter.steps.size,
+                        step = step,
+                        description = stringResource(R.string.guide_step_of, step + 1, chapter.steps.size),
+                    )
+                }
+                RoundIconButton(AppIcons.Close, closeLabel, onClose)
+            }
+        }
+
+        if (maxHeight < SideBySideBelow && maxWidth > maxHeight) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                header()
+                Row(Modifier.fillMaxSize()) {
+                    stage(Modifier.weight(1f).fillMaxHeight(), false)
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().padding(end = FinoraSpacing.xl, bottom = FinoraSpacing.lg),
+                        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg, Alignment.Bottom),
+                    ) {
+                        Box(Modifier.weight(1f, fill = false)) { words(this@BoxWithConstraints.maxHeight) }
+                        buttons()
+                    }
+                }
+            }
+        } else {
+            val wordsMax = this.maxHeight * WORDS_MAX
+            Column(Modifier.fillMaxHeight().widthIn(max = PlayerMaxWidth), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                header()
+                stage(Modifier.weight(1f).fillMaxWidth(), true)
+                Column(
+                    Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = FinoraSpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+                ) {
+                    words(wordsMax)
+                    buttons()
+                }
+            }
+        }
+    }
+}
+
+/** The phone and Nora, who stands in front of its corner and leans on the bubble below. */
+@Composable
+private fun Stage(
+    chapter: GuideChapter,
+    step: Int,
+    speaking: Boolean,
+    phoneAtEnd: Boolean,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scene = rememberGuideScene(chapter, step)
+    val currentPrevious by rememberUpdatedState(onPrevious)
+    val currentNext by rememberUpdatedState(onNext)
+    BoxWithConstraints(
+        modifier
+            .horizontalSwipe(onPrevious = onPrevious, onNext = onNext, enabled = true, hasPrevious = step > 0)
+            .pointerInput(Unit) {
+                detectTapGestures { if (it.x < size.width / 3) currentPrevious() else currentNext() }
+            },
+    ) {
+        if (maxHeight < StageMinHeight) return@BoxWithConstraints
+        val phoneWidth = minOf(phoneFrameWidth(maxHeight), maxWidth - FinoraSpacing.xl * 2)
+        GuideStage(
+            chapter,
+            scene,
+            description = null,
+            Modifier
+                .align(if (phoneAtEnd) Alignment.CenterEnd else Alignment.Center)
+                .padding(end = if (phoneAtEnd) FinoraSpacing.xl else 0.dp)
+                .width(phoneWidth)
+                .fillMaxHeight(),
+        )
+        Nora(
+            mood = chapter.steps[step].mood,
+            speaking = speaking,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .width(NoraWidth)
+                // Her flat lower edge goes behind the bubble, past the gap and the tail.
+                .offset(y = FinoraSpacing.xl),
+        )
+    }
+}
+
+/**
+ * The bubble. Every step's words are laid out in it, the current ones on top, so it has the height of the longest
+ * step and the phone above never changes size from one step to the next.
+ */
+@Composable
+private fun Words(
+    chapter: GuideChapter,
+    step: Int,
+    skipped: Boolean,
+    onSkip: () -> Unit,
+    onSpoken: () -> Unit,
+    action: GuideAction?,
+    onAction: (GuideAction) -> Unit,
+    maxHeight: Dp,
+) {
+    val currentOnSkip by rememberUpdatedState(onSkip)
+    SpeechBubble(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { currentOnSkip() } }) {
+        val scroll = rememberScrollState()
+        LaunchedEffect(step) { scroll.scrollTo(0) }
+        Box(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {
+            chapter.steps.forEachIndexed { index, reserved ->
+                if (index != step) StepWords(reserved, action.takeIf { index == chapter.steps.lastIndex }, shown = false)
+            }
+            StepWords(
+                chapter.steps[step],
+                action.takeIf { step == chapter.steps.lastIndex },
+                shown = true,
+                skipped = skipped,
+                onSpoken = onSpoken,
+                onAction = onAction,
+            )
+        }
+    }
+}
+
+@Composable
+private fun StepWords(
+    step: GuideStep,
+    action: GuideAction?,
+    shown: Boolean,
+    skipped: Boolean = true,
+    onSpoken: () -> Unit = {},
+    onAction: (GuideAction) -> Unit = {},
+) {
+    val title = stringResource(step.title)
+    val text = step.words()
+    Column(
+        if (shown) Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clearAndSetSemantics {},
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            color = if (shown) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (shown) {
+            SpokenText(
+                text,
+                MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                skipped = skipped,
+                onSpoken = onSpoken,
+            )
+            if (action != null) SoftButton(stringResource(action.label), { onAction(action) }, Modifier.padding(top = FinoraSpacing.xs))
+        } else {
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Transparent)
+            // The room of the button, without a second button for a finger or a screen reader to find.
+            if (action != null) Box(Modifier.padding(top = FinoraSpacing.xs).heightIn(min = FinoraSize.touch))
+        }
+    }
+}
