@@ -63,7 +63,10 @@ import com.yehor.finora.ui.guide.stage.rememberGuideScene
 private val PlayerMaxWidth = 480.dp
 
 /** Nora beside the phone: wide enough to read her face, narrow enough to leave the phone its room. */
-private val NoraWidth = 156.dp
+private val NoraWidth = 136.dp
+
+/** Her shoulder is out of the picture, so that she covers no more than the phone's edge. */
+private val NoraOffscreen = (-14).dp
 
 /** On a low screen (landscape, split screen) the phone stands beside the text instead of above it. */
 private val SideBySideBelow = 520.dp
@@ -222,7 +225,7 @@ private fun Stage(
                 .align(Alignment.BottomStart)
                 .width(NoraWidth)
                 // Her flat lower edge goes behind the bubble, past the gap and the tail.
-                .offset(y = FinoraSpacing.xl),
+                .offset(x = NoraOffscreen, y = FinoraSpacing.xl),
         )
     }
 }

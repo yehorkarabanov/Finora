@@ -1,0 +1,75 @@
+package com.yehor.finora.domain.guide
+
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GuideCardsTest {
+
+    private val today = LocalDate.of(2026, 12, 24)
+    private val newcomer = GuideProgress(newcomer = true, welcomed = true)
+    private val regular = GuideProgress(newcomer = false)
+    private val oneAccount = GuideFacts(hasAccounts = true, hasDebts = false, operations = 0)
+    private val busy = GuideFacts(hasAccounts = true, hasDebts = true, operations = GuideCards.BACKUP_AFTER)
+
+    /** A newcomer who has done the first steps. */
+    private val settledIn = newcomer.copy(guideOpened = true)
+
+    private fun pick(progress: GuideProgress, facts: GuideFacts) = GuideCards.pick(progress, facts, today)
+
+    @Test
+    fun `the welcome is for an empty app that has not shown it`() {
+        assertTrue(GuideCards.showsWelcome(GuideProgress(newcomer = true)))
+        assertFalse(GuideCards.showsWelcome(newcomer))
+        assertFalse(GuideCards.showsWelcome(regular))
+        assertFalse("not decided yet", GuideCards.showsWelcome(GuideProgress()))
+    }
+
+    @Test
+    fun `no card before it is known who this is, under the welcome or without accounts`() {
+        assertNull(pick(GuideProgress(), oneAccount))
+        assertNull(pick(GuideProgress(newcomer = true), oneAccount))
+        assertNull(pick(newcomer, GuideFacts(hasAccounts = false, hasDebts = false, operations = 0)))
+    }
+
+    @Test
+    fun `the first steps stay until all three are done`() {
+        assertEquals(GuideCard.FIRST_STEPS, pick(newcomer, oneAccount))
+        assertEquals(GuideCard.FIRST_STEPS, pick(newcomer, oneAccount.copy(operations = 1)))
+        assertNull(pick(settledIn, oneAccount.copy(operations = 1)))
+        assertEquals(setOf(FirstStep.ACCOUNT, FirstStep.OPERATION), GuideCards.doneSteps(newcomer, oneAccount.copy(operations = 1)))
+    }
+
+    @Test
+    fun `closed first steps do not come back`() {
+        assertNull(pick(newcomer.copy(closedCards = setOf(GuideCard.FIRST_STEPS)), oneAccount))
+    }
+
+    @Test
+    fun `tips come one at a time, the most specific first`() {
+        assertEquals(GuideCard.TIP_DEBTS, pick(settledIn, busy))
+        assertEquals(GuideCard.TIP_GESTURES, pick(settledIn, busy.copy(hasDebts = false)))
+        assertNull(pick(settledIn, busy.copy(hasDebts = false, operations = GuideCards.GESTURES_AFTER - 1)))
+    }
+
+    @Test
+    fun `a topic somebody has already looked at needs no tip`() =
+        assertEquals(GuideCard.TIP_GESTURES, pick(settledIn.copy(openedTopics = setOf(GuideTopic.DEBTS)), busy))
+
+    @Test
+    fun `after a closed card the next one waits for another day`() {
+        val closed = settledIn.copy(closedCards = setOf(GuideCard.TIP_DEBTS), lastClosed = today)
+        assertNull(pick(closed, busy))
+        assertEquals(GuideCard.TIP_GESTURES, GuideCards.pick(closed, busy, today.plusDays(1)))
+    }
+
+    @Test
+    fun `somebody who knew the app before hears once that the guide is there, and nothing else`() {
+        assertEquals(GuideCard.INTRO, pick(regular, busy))
+        assertNull(pick(regular.copy(guideOpened = true), busy))
+        assertNull(pick(regular.copy(closedCards = setOf(GuideCard.INTRO), lastClosed = today.minusDays(9)), busy))
+    }
+}
