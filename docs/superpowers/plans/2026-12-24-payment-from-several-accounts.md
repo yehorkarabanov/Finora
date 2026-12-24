@@ -12,8 +12,8 @@
 
 ## Global Constraints
 
-- Written against the code of shared events (#120). **Start only when it is in master**, then `git merge origin/master` into `feat/split-accounts`.
-- Database version 10, an auto-migration that only adds a table. Never `fallbackToDestructiveMigration`.
+- Built on master without shared events (#120), as the owner decided on 2026-12-24. Everything about events below is **left out** and marked so. Whichever of the two is merged second takes database version 10 and joins the two: a payment is one purchase, its event survives the deletion of the main account.
+- Database version 9, an auto-migration that only adds a table. Never `fallbackToDestructiveMigration`.
 - An expense from one account is stored, read, listed and summed exactly as today.
 - The parts add up to the bill, and my share plus the debts do too, to the minor unit.
 - Debts go on the main account; only what doesn't fit goes on the next one, and so on. Never in proportion, never as a choice in the UI.
@@ -44,8 +44,8 @@ Every task: write the tests, see them fail (a compile error counts), implement, 
 | Question | Decision |
 |---|---|
 | Storage | One table, no header row. `payment_id` is the id of the first part's operation when the payment was made; operation ids are never reused. |
-| Which record survives an edit | Parts are written over the payment's operations by position. The first keeps its id, so its event and schedule stay attached. |
-| Deleting the main account | Its event and its schedule's occurrence move to the next part first. |
+| Which record survives an edit | Parts are written over the payment's operations by position. The first keeps its id, so its schedule stays attached. |
+| Deleting the main account | Its schedule's occurrence moves to the next part first. |
 | Debts and a part in another currency | Such a part is skipped. Saving is blocked only when the debts don't fit on the parts in the bill's currency. |
 | Main account pays 0 | Dropped when the next account has the bill's currency, otherwise saving is blocked. |
 | Main account unticked | On "Done" the next ticked account becomes the main one. If its currency differs, typed numbers stay and mean the new one, as when the account of an expense changes today. |
@@ -53,13 +53,13 @@ Every task: write the tests, see them fail (a compile error counts), implement, 
 | Counts of a breakdown by account | Every account counts its own part. Everywhere else a payment counts once. |
 | A debt account whose type changed | One account is never a payer and a share at once: whoever is in the split isn't offered in the payment sheet, and the reverse. |
 | "Save and add another" | Keeps the main account and clears the other accounts, as it clears the split. |
-| CSV | Last column `payment`, the `payment_id`. The event's name is written on every part. |
+| CSV | Last column `payment`, the `payment_id`. |
 
 ## Review Focus
 
 1. **Changing only the note of a saved payment** after a rate changed, a debt was deleted or an account was archived: every balance stays to the cent. (Task 3)
 2. **A list filtered by some of the payment's accounts, or by a debt on it,** in all four sort orders and across a page border: exactly one row, with the amount it is sorted by. (Task 5)
-3. **The main account of a payment that a schedule created or an event contains is deleted:** both stay attached to what is left. (Task 6)
+3. **The main account of a payment that a schedule created is deleted:** the schedule's entry stays attached to what is left. (Task 6)
 4. **The main account is unticked or replaced by one in another currency** while amounts are typed and debts are set. (Tasks 2, 9)
 5. **A total so small that a part or a debt comes out as 0** (0.01 from three accounts; JPY): nothing with 0 is written, and one part left is an ordinary expense. (Tasks 2, 9)
 
@@ -84,7 +84,7 @@ Every task: write the tests, see them fail (a compile error counts), implement, 
 
 ### Task 1: The table
 
-**Files:** `M/data/db/Entities.kt`, `Daos.kt`, `OperationWithDetails.kt`, `FinoraDatabase.kt`, `InvariantChecker.kt`; `M/domain/dataio/DataIoModels.kt` (`KnownSchemas`); `app/schemas/…/10.json` (generated). Test: `A/MigrationV10Test.kt`, `A/PaymentInvariantTest.kt` (new), `T/domain/dataio/KnownSchemasTest.kt`.
+**Files:** `M/data/db/Entities.kt`, `Daos.kt`, `OperationWithDetails.kt`, `FinoraDatabase.kt`, `InvariantChecker.kt`; `M/domain/dataio/DataIoModels.kt` (`KnownSchemas`); `app/schemas/…/9.json` (generated). Test: `A/MigrationV9Test.kt`, `A/PaymentInvariantTest.kt` (new), `T/domain/dataio/KnownSchemasTest.kt`.
 
 **Produces:**
 
@@ -112,12 +112,12 @@ interface PaymentDao {
 // OperationWithDetails gets `val part: PartWithPayment? = null`
 data class PartWithPayment(@Embedded val part: PaymentPartEntity, /* by payment_id */ val parts: List<PartWithDetails>)
 data class PartWithDetails(@Embedded val part: PaymentPartEntity, val entries: List<LedgerEntryEntity>, val split: ExpenseSplitEntity?,
-    val shares: List<ExpenseShareEntity>, val occurrences: List<RecurringOccurrenceEntity>, val purchase: PurchaseWithEvent?)
+    val shares: List<ExpenseShareEntity>, val occurrences: List<RecurringOccurrenceEntity>)
 ```
 
 `PartWithDetails` must not refer to `OperationWithDetails`: Room rejects a recursive relation. Add `PaymentPartEntity` to `observedEntities` of `page` and `listWithDetails`, and `"payment_part"` to `AnalyticsRepository.invalidations()`.
 
-- [ ] **Step 1: Tests.** `MigrationV10Test.addsAnEmptyTableAndKeepsEverything`, built like `MigrationV9Test`. `PaymentInvariantTest`, built like `SplitInvariantTest`: a correct payment gives no problem, and each of these gives exactly the named one:
+- [ ] **Step 1: Tests.** `MigrationV9Test.addsAnEmptyTableAndKeepsEverything`, built like `MigrationV8Test`. `PaymentInvariantTest`, built like `SplitInvariantTest`: a correct payment gives no problem, and each of these gives exactly the named one:
 
 | Broken data | Check name |
 |---|---|
@@ -129,8 +129,8 @@ data class PartWithDetails(@Embedded val part: PaymentPartEntity, val entries: L
 | `rate` without `rate_date`, or not a number | `payment rate invalid` |
 
 - [ ] **Step 2:** See them fail.
-- [ ] **Step 3:** Implement; `VERSION = 10`, `AutoMigration(from = 9, to = 10)`; put the hash from `10.json` into `KnownSchemas`.
-- [ ] **Step 4:** DEVICE `MigrationV10Test`, `PaymentInvariantTest`, `SplitInvariantTest`; UNIT `KnownSchemasTest`. All pass.
+- [ ] **Step 3:** Implement; `VERSION = 9`, `AutoMigration(from = 8, to = 9)`; put the hash from `9.json` into `KnownSchemas`.
+- [ ] **Step 4:** DEVICE `MigrationV9Test`, `PaymentInvariantTest`, `SplitInvariantTest`; UNIT `KnownSchemasTest`. All pass.
 - [ ] **Step 5:** Commit "Payments: the table behind them".
 
 ### Task 2: The planner
@@ -207,7 +207,7 @@ suspend fun insertPayment(parts: List<PartWrite>, occurredAt: Long, categoryId: 
 suspend fun updatePayment(id: Long, parts: List<PartWrite>, /* the same fields */ confirmCurrencyChange: Boolean = false)
 ```
 
-`TransactionRepository.create` and `update` choose by `draft.parts`; `update` with one account goes through `updatePayment` when the operation is a part. `deleteOperation(id)` deletes every part. `setSplit(id, split)` distributes over all parts and throws `InvariantViolationException` when it doesn't fit. Everything runs in one `withTransaction`. An archived account is accepted when it was in the payment before. The currency question (T12) is asked only when the first part's currency changes.
+`TransactionRepository.create` and `update` choose by `draft.parts`; `update` with one account goes through `updatePayment` when the operation is a part. `deleteOperation(id)` deletes every part. Everything runs in one `withTransaction`. An archived account is accepted when it was in the payment before. The currency question (T12) is asked only when the first part's currency changes.
 
 `PaymentFixture`: Parents 1250000, My card 640000 (PLN), Denys, category Rent; `suspend fun rent(denys: Long = 0): Long` writes the example.
 
@@ -219,13 +219,13 @@ suspend fun updatePayment(id: Long, parts: List<PartWrite>, /* the same fields *
   - `deletingAnyPartDeletesThePayment`: all balances back, for the id of either part.
   - `nothingIsWrittenWhenOnePartFails`: an archived new account throws; balances and row counts are unchanged.
   - `everyPartRespectsItsOpeningBalance`: `OpeningBalanceOrderException`, and with `moveOpeningBalanceBack` it saves.
-  - `aSplitSetFromOutsideIsSpreadOverTheParts`: `setSplit` with 350000 for Denys gives him 350000 on two operations.
-- [ ] **Step 2:** See them fail. **Step 3:** Implement. **Step 4:** DEVICE `PaymentRepositoryTest`, `SplitExpenseRepositoryTest`, `EventRepositoryTest` pass.
+  - `debtsAboveTheMainAccountGoToTheNext`: 350000 for Denys gives him 350000 on two operations.
+- [ ] **Step 2:** See them fail. **Step 3:** Implement. **Step 4:** DEVICE `PaymentRepositoryTest`, `SplitExpenseRepositoryTest` pass.
 - [ ] **Step 5:** Commit "Payments: written together or not at all".
 
 ### Task 4: Reading a payment as one item
 
-**Files:** `M/domain/payment/Payment.kt`; `M/domain/operation/TransactionItem.kt`, `SplitView.kt`; `M/data/repo/TransactionItems.kt`; `M/domain/event/Event.kt` (`MyPurchase.total`). Test: `T/domain/operation/PaymentViewTest.kt`, `T/domain/operation/SplitViewTest.kt`, `T/domain/payment/PaymentTest.kt`, `A/PaymentRepositoryTest.kt`.
+**Files:** `M/domain/payment/Payment.kt`; `M/domain/operation/TransactionItem.kt`, `SplitView.kt`; `M/data/repo/TransactionRepository.kt` (`mapToItem`). Test: `T/domain/operation/PaymentViewTest.kt`, `T/domain/operation/SplitViewTest.kt`, `T/domain/payment/PaymentTest.kt`, `A/PaymentRepositoryTest.kt`.
 
 **Produces:**
 
@@ -250,7 +250,7 @@ fun TransactionItem.shownFor(accountIds: Set<Long>): TransactionItem
 // SplitView.Shares: `payer: Account` becomes `payers: List<Account>`
 ```
 
-A joined item has the id of the first part, the entries of every part, `split` merged per person over the parts (share and recorded amount summed, rule read against the whole bill), and the schedule and event of whichever part has them. Replace every `-item.payer.money` / `payer.money` that means "the whole bill" with `total`: `SplitView.kt`, `Event.kt`, `TransactionEditViewModel.prefilledFrom` and `applySource`, `TransactionItems.mapToSplit`.
+A joined item has the id of the first part, the entries of every part, `split` merged per person over the parts (share and recorded amount summed, rule read against the whole bill), and the schedule of whichever part has it. Replace every `-item.payer.money` / `payer.money` that means "the whole bill" with `total`: `SplitView.kt`, `TransactionEditViewModel.prefilledFrom` and `applySource`, `TransactionRepository.mapToSplit`.
 
 - [ ] **Step 1: Tests.** `PaymentViewTest`, for the rent with Denys's 100000 on Parents:
 
@@ -263,7 +263,7 @@ A joined item has the id of the first part, the entries of every part, `split` m
 | Card + Denys | 100000 | Card | 100000 | Denys 100000 |
 
   `dayAmount` is −300000, −100000, −200000, null, −100000 in that order. A single shown part in EUR gives its amount in EUR. `PaymentTest`: `toDraft()` resolved for the saved bill gives the saved parts, also when a rate or a rule no longer does (then they are typed). `PaymentRepositoryTest.anyPartOpensTheWholePayment`: `item(id)` is equal for both ids. `SplitViewTest` keeps its cases.
-- [ ] **Step 2:** See them fail. **Step 3:** Implement. **Step 4:** UNIT `PaymentViewTest`, `PaymentTest`, `SplitViewTest`, `EventTest`; DEVICE `PaymentRepositoryTest` pass.
+- [ ] **Step 2:** See them fail. **Step 3:** Implement. **Step 4:** UNIT `PaymentViewTest`, `PaymentTest`, `SplitViewTest`; DEVICE `PaymentRepositoryTest` pass.
 - [ ] **Step 5:** Commit "Payments: read as one item".
 
 ### Task 5: One row and one operation
@@ -308,30 +308,28 @@ internal object PaymentSql {
 - [ ] **Step 2:** See them fail. **Step 3:** Implement. **Step 4:** UNIT `TransactionQueryTest`, `AnalyticsQueryTest`; DEVICE `PaymentListTest`, `PaymentTotalsTest`, `SplitTotalsTest`, `AnalyticsPlanTest` pass.
 - [ ] **Step 5:** Commit "Payments: one row, one operation".
 
-### Task 6: Deleting accounts, events, CSV
+### Task 6: Deleting accounts, CSV
 
-**Files:** `M/data/repo/AccountRepository.kt`, `EventRepository.kt`; `M/domain/account/AccountDeletion.kt`; `M/ui/accounts/AccountDeleteDialog.kt`; `M/domain/event/EventSplitPlan.kt` (`EventSplitPlanner`, `PlanProblem`), `M/ui/events/EventSplitScreen.kt`; `M/data/dataio/CsvExporter.kt`, `M/domain/dataio/CsvFormat.kt`; strings. Test: `A/PaymentAccountDeletionTest.kt`, `A/PaymentExportTest.kt`, `A/PaymentEventTest.kt` (new), `A/…/AccountDeleteDialogTest.kt`, `T/domain/event/EventSplitPlannerTest.kt`, `T/domain/dataio/CsvFormatTest.kt`.
+**Files:** `M/data/repo/AccountRepository.kt`; `M/domain/account/AccountDeletion.kt`; `M/ui/accounts/AccountDeleteDialog.kt`; `M/data/dataio/CsvExporter.kt`, `M/domain/dataio/CsvFormat.kt`; strings. Test: `A/PaymentAccountDeletionTest.kt`, `A/PaymentExportTest.kt` (new), `A/…/AccountDeleteDialogTest.kt`, `T/domain/dataio/CsvFormatTest.kt`.
 
-**Produces:** `AccountDeletion.deletedParts: Int = 0` (not counted in `deletedOther`); `EventRepository.setEvent`, `eventOf` accept any part and store the first one; `PaymentDao.moveLinksTo(fromOperationId, toOperationId)` for the event purchase and the occurrence; `data object DebtsDontFit : PlanProblem`; CSV header `"payment"` last.
+**Produces:** `AccountDeletion.deletedParts: Int = 0` (not counted in `deletedOther`); `PaymentDao.moveOccurrenceTo(fromOperationId, toOperationId)`; CSV header `"payment"` last.
 
 - [ ] **Step 1: Tests.**
   - `deletingTheCardLeavesAnOrdinaryExpense`: Parents 300000 and Denys 100000 unchanged, no `payment_part`, `deletionOf(card)` has `deletedParts == 1`, `deletedOther == 0`, no balance changes.
   - `deletingTheMainAccountTakesItsDebtsAlong`: Card keeps 100000, Denys is 0, and `deletionOf(parents).balanceChanges` is Denys −100000.
   - `threeAccountsStayAPaymentOfTwo`.
-  - `theEventAndTheScheduleSurviveTheMainAccount`: `event_purchase.operation_id` and the occurrence point to the card's expense, which has the event's mark.
+  - `theScheduleSurvivesTheMainAccount`: the occurrence points to the card's expense.
   - `deletingADebtOnTwoParts`: `keptExpenses == 1`, my spending is the whole bill.
-  - `aPaymentIsOnePurchase`: added to an event through either part its total is 400000; splitting it writes Denys's debt over the parts; `takeBack` removes it.
-  - `debtsThatDontFitStopThePurchase` (planner), shown on the split page.
-  - `everyPartIsARowWithThePaymentsId`: `amount` and `my_share` add up to −400000 and −300000; the event's name is on both rows; an ordinary expense has an empty `payment`.
+  - `everyPartIsARowWithThePaymentsId`: `amount` and `my_share` add up to −400000 and −300000; an ordinary expense has an empty `payment`.
   - The dialog shows the new line.
 - [ ] **Step 2:** See them fail.
 - [ ] **Step 3:** Implement. String `account_delete_parts` (plural): "%d expense stays without this account's part." / "%d расход останется без части этого счёта." (few: "расхода останутся", many: "расходов останутся", other: "расхода останется").
-- [ ] **Step 4:** The tests above, `SplitAccountDeletionTest`, `SplitExportTest`, `EventRepositoryTest` pass.
-- [ ] **Step 5:** Commit "Payments: accounts, events and the export".
+- [ ] **Step 4:** The tests above, `SplitAccountDeletionTest`, `SplitExportTest` pass.
+- [ ] **Step 5:** Commit "Payments: deleting accounts and the export".
 
 ### Task 7: One body for both sheets
 
-A refactoring: `SplitSheetTest`, `SplitSheetStateTest` and `EventSplitScreenTest` pass **without a change to them**.
+A refactoring: `SplitSheetTest` and `SplitSheetStateTest` pass **without a change to them**.
 
 **Files:** `M/ui/split/BillParts.kt` (new), `SplitSheet.kt`, `ShareKeypad.kt`; `M/ui/operations/BillProblems.kt` (new), `SplitShelfRow.kt`; `docs/ui-design-system.md`.
 
@@ -364,7 +362,7 @@ internal fun billWarnings(split: ResolvedSplit, first: String, names: Map<Long, 
 ```
 
 - [ ] **Step 1:** Move the body of `SplitSheetContent` into `BillPartsContent` and that of `SharedRow`'s problems into `BillProblems`; `SplitSheetContent` keeps its signature and passes today's strings.
-- [ ] **Step 2:** UNIT `SplitSheetStateTest`, `DesignSystemBoundaryTest`; DEVICE `SplitSheetTest`, `SplitShelfRowTest`, `EventSplitScreenTest` pass unchanged.
+- [ ] **Step 2:** UNIT `SplitSheetStateTest`, `DesignSystemBoundaryTest`; DEVICE `SplitSheetTest`, `SplitShelfRowTest` pass unchanged.
 - [ ] **Step 3:** Commit "Split sheet: its body for any divided bill".
 
 ### Task 8: The payment sheet and its way in

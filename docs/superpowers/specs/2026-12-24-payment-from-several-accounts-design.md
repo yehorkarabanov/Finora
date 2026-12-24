@@ -154,7 +154,8 @@ Rent · My card                              09:07
 
 ## Other features
 
-- **Shared events** (#114): a payment is one purchase of 4000. It is added to an event and split there as a whole.
+- **Shared events** (#114): a payment is one purchase of 4000. It is added to an event and split there as a whole. Not
+  part of this change: #120 isn't merged, so whichever comes second joins the two.
 - **CSV:** every part is a row of its own, so the columns still add up. A new last column has the same value for the parts
   of one payment and is empty otherwise.
 - **Backups:** payments are included, older backups still restore. The database gets a new version. The integrity check
@@ -185,8 +186,8 @@ Rent · My card                              09:07
 
 ## Before building
 
-Shared events (#120) change the split sheet, the database version and the same form, so they should be merged first. This
-branch then takes master in.
+The owner decided on 2026-12-24 to build this on master, without waiting for shared events (#120). Both change the split
+sheet, the database version and the same form, so the second one to be merged has to reconcile them.
 
 ## Left to the builder
 
