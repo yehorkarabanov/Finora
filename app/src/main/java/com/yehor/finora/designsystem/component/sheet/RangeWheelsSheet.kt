@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -43,6 +44,7 @@ import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.Wheel
 import com.yehor.finora.designsystem.component.input.WheelGroup
+import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -127,20 +129,22 @@ internal fun RangeWheelsContent(
         calendar = false
     }
 
-    Column(modifier.padding(bottom = FinoraSpacing.xxl)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.range_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            if (calendar) {
-                val days = CalendarLogic.days(range.start, range.end ?: range.start)
-                CountChip(pluralStringResource(R.plurals.date_range_days, days, days), valid = true)
-            } else {
-                MonthCountChip(RangeWheelsLogic.validate(fromMonth, toMonth, today))
-            }
-        }
+    Column(modifier.padding(bottom = FinoraSpacing.lg)) {
+        SheetHeader(
+            stringResource(R.string.range_title),
+            trailing = {
+                if (calendar) {
+                    val days = CalendarLogic.days(range.start, range.end ?: range.start)
+                    CountChip(pluralStringResource(R.plurals.date_range_days, days, days), valid = true)
+                } else {
+                    MonthCountChip(RangeWheelsLogic.validate(fromMonth, toMonth, today))
+                }
+            },
+        )
         if (quickOptions.isNotEmpty()) {
             Row(
                 Modifier
-                    .padding(top = FinoraSpacing.md)
+                    .trimTarget()
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
@@ -160,7 +164,8 @@ internal fun RangeWheelsContent(
                     TextAction(
                         stringResource(if (inCalendar) R.string.range_by_months else R.string.range_exact_dates),
                         onClick = { if (inCalendar) toWheels() else toCalendar() },
-                        modifier = Modifier.padding(top = FinoraSpacing.xs),
+                        // Its text starts where the title does.
+                        modifier = Modifier.offset(x = -FinoraSpacing.lg).trimTarget(),
                     )
                 }
                 if (inCalendar) {
@@ -220,7 +225,7 @@ private fun CalendarBody(
             },
             onClick = { if (end != null) onConfirm(DateRangeResult.Days(range.start, end)) },
             enabled = end != null,
-            modifier = Modifier.padding(top = FinoraSpacing.md),
+            modifier = Modifier.padding(top = FinoraSpacing.lg),
         )
     }
 }
@@ -297,7 +302,7 @@ private fun WheelsBody(
             },
             onClick = { onConfirm(DateRangeResult.Months(from, to)) },
             enabled = validity is RangeValidity.Valid,
-            modifier = Modifier.padding(top = FinoraSpacing.xxl),
+            modifier = Modifier.padding(top = FinoraSpacing.lg),
         )
     }
 }

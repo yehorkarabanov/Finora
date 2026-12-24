@@ -16,7 +16,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 /**
  * A read-only labelled value: [RoundIcon] in `onSurfaceVariant`, then a `bodySmall` [label] over a `bodyLarge`
  * [value] that wraps in full (never ellipsized). Read as one node by screen readers. No padding of its own:
- * the caller insets it (14dp inside a [GroupedCard]).
+ * the caller insets it ([ListRowInset] inside a [GroupedCard]).
  */
 @Composable
 fun DetailRow(

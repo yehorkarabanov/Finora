@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.lineHeight
@@ -45,7 +47,7 @@ fun SectionHeader(
         if (actionLabel != null && onAction != null) {
             HeaderAction(actionLabel, onAction, actionIcon, onActionLabel)
         } else {
-            trailing?.invoke()
+            trailing?.let { Box(Modifier.countTargetAs(lineHeight(OverlineStyle))) { it() } }
         }
     }
 }

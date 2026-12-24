@@ -307,8 +307,7 @@ fun DetailsSheet(
                 Modifier
                     .weight(1f, fill = false)
                     .nestedScroll(contentDrag)
-                    .verticalScroll(scroll)
-                    .padding(top = FinoraSpacing.sm),
+                    .verticalScroll(scroll),
                 content = content,
             )
             Column(Modifier.padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg), content = footer)

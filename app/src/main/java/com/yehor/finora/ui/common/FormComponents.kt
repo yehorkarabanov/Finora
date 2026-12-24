@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.InlineTextField
+import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -95,7 +96,7 @@ private fun FormScaffold(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = FinoraSpacing.lg),
+                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             content = content,
         )
@@ -115,7 +116,7 @@ internal fun FormCtaBar(
         modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.md),
+            .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         if (error != null) {
@@ -191,6 +192,12 @@ internal fun FormTextRow(
             )
             notes()
         }
-        trailing?.invoke()
+        if (trailing != null) {
+            Row(
+                Modifier.countTargetAs(FinoraSize.badge),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { trailing() }
+        }
     }
 }

@@ -40,9 +40,9 @@ fun DateSheet(
                 onChange = { (it as? CalendarMode.Single)?.let { single -> picked = single.date } },
                 maxDate = maxDate,
             )
-            Spacer(Modifier.height(FinoraSpacing.md))
+            Spacer(Modifier.height(FinoraSpacing.lg))
             PrimaryButton(stringResource(R.string.action_confirm), onClick = { onConfirm(picked) })
-            Spacer(Modifier.height(FinoraSpacing.xxl))
+            Spacer(Modifier.height(FinoraSpacing.lg))
         }
     }
 }
