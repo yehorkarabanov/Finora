@@ -1,26 +1,39 @@
 package com.yehor.finora.ui.guide
 
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -33,6 +46,39 @@ class GuideCardActions(
     val onOpenGuide: () -> Unit,
     val onOpenTopic: (GuideTopic) -> Unit,
 )
+
+/**
+ * What Home shows of the guide for [card]: Nora's card with the gap to what follows, or, without an account, a line that
+ * leads to the guide. It opens and closes in place.
+ */
+@Composable
+internal fun GuideHomeSlot(card: GuideCard?, actions: GuideCardActions, onClose: (GuideCard) -> Unit) {
+    if (card == GuideCard.NO_ACCOUNT) {
+        Box(Modifier.fillMaxWidth(), Alignment.Center) { TextAction(stringResource(R.string.guide_home_empty), actions.onOpenGuide) }
+        return
+    }
+    val reduceMotion = rememberReduceMotion()
+    // The card that is leaving keeps its words until it is gone.
+    var last by remember { mutableStateOf(card) }
+    if (card != null) last = card
+    AnimatedVisibility(card != null, enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
+        last?.let { GuideHomeCard(it, actions, onClose, Modifier.padding(bottom = FinoraSpacing.md)) }
+    }
+}
+
+/** The guide's row in the More sheet: Nora's face instead of an icon. */
+@Composable
+internal fun GuideMoreRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    ListRow(
+        icon = { NoraAvatar() },
+        title = stringResource(R.string.guide_title),
+        subtitle = stringResource(R.string.guide_more_subtitle),
+        trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        modifier = modifier,
+        onClick = onClick,
+        role = Role.Button,
+    )
+}
 
 /** Nora's card on Home: one thing at a time, with one button and a way to be rid of it for good. */
 @Composable
@@ -80,6 +126,7 @@ internal fun GuideHomeCard(card: GuideCard, actions: GuideCardActions, onClose: 
 private class CardWords(@StringRes val title: Int, @StringRes val text: Int, @StringRes val button: Int)
 
 private fun GuideCard.words(): CardWords = when (this) {
+    GuideCard.NO_ACCOUNT -> error("A line, not a card")
     GuideCard.FIRST_EXPENSE -> CardWords(R.string.guide_card_expense_title, R.string.guide_card_expense_text, R.string.guide_try_add_expense)
     GuideCard.SEE_MORE -> CardWords(R.string.guide_card_more_title, R.string.guide_card_more_text, R.string.guide_card_open)
     GuideCard.INTRO -> CardWords(R.string.guide_card_intro_title, R.string.guide_card_intro_text, R.string.guide_card_open)
@@ -91,7 +138,7 @@ private fun GuideCard.words(): CardWords = when (this) {
 @Composable
 private fun GuideHomeCardPreviews(dark: Boolean) = PreviewTheme(dark) {
     Column(Modifier.padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-        GuideCard.entries.forEach { GuideHomeCard(it, GuideCardActions({}, {}, {}), {}) }
+        (GuideCard.entries - GuideCard.NO_ACCOUNT).forEach { GuideHomeCard(it, GuideCardActions({}, {}, {}), {}) }
     }
 }
 

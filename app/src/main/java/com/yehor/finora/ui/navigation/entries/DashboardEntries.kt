@@ -11,7 +11,6 @@ import com.yehor.finora.ui.navigation.AccountNew
 import com.yehor.finora.ui.navigation.DashboardRoute
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
-import com.yehor.finora.ui.navigation.Guide
 import com.yehor.finora.ui.navigation.Recurring
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
@@ -36,7 +35,6 @@ fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator,
                 onAddIncome = add.onIncome,
                 onAddTransfer = add.onTransfer,
                 onAddAccount = { navigate(AccountNew) },
-                onOpenGuide = { navigate(Guide) },
                 onOpenTransactions = { navigate(TransactionsPreset.of(it)) },
                 onOpenTransaction = { navigate(it.editRoute()) },
                 onOpenSchedule = { navigate(RecurringDetail(it)) },
@@ -44,7 +42,7 @@ fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator,
             ),
             viewModel,
             listState = listState,
-            guide = homeGuideCard(navigate),
+            guide = { HomeGuide(navigate) },
         )
     }
 }

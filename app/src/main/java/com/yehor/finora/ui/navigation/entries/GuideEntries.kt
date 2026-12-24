@@ -1,16 +1,23 @@
 package com.yehor.finora.ui.navigation.entries
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import com.yehor.finora.ui.guide.GuideCardActions
 import com.yehor.finora.ui.guide.GuideChapterScreen
-import com.yehor.finora.ui.guide.GuideHomeCard
+import com.yehor.finora.ui.guide.GuideHomeSlot
 import com.yehor.finora.ui.guide.GuideScreen
 import com.yehor.finora.ui.guide.GuideViewModel
+import com.yehor.finora.ui.guide.GuideWelcome
 import com.yehor.finora.ui.guide.WelcomeEnd
+import com.yehor.finora.ui.guide.WelcomeState
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.navigation.AccountNew
 import com.yehor.finora.ui.navigation.Categories
@@ -56,10 +63,10 @@ private fun FinoraNavigator.tryOut(action: GuideAction) = when (action) {
     GuideAction.DATA -> navigate(Data)
 }
 
-/** Nora's card for Home, or null while she has nothing to say. */
+/** Nora's place on Home: a card when she has something to say, or a way to the guide while there is no account. */
 @Composable
-internal fun homeGuideCard(navigate: (FinoraRoute) -> Unit, viewModel: GuideViewModel = hiltViewModel()): (@Composable () -> Unit)? {
-    val shown = viewModel.homeCard.collectAsStateWithLifecycle().value ?: return null
+internal fun HomeGuide(navigate: (FinoraRoute) -> Unit, viewModel: GuideViewModel = hiltViewModel()) {
+    val card by viewModel.homeCard.collectAsStateWithLifecycle()
     val actions = remember(navigate) {
         GuideCardActions(
             onAddExpense = { navigate(TransactionNew(EditorMode.EXPENSE)) },
@@ -67,12 +74,30 @@ internal fun homeGuideCard(navigate: (FinoraRoute) -> Unit, viewModel: GuideView
             onOpenTopic = { navigate(GuideChapterRoute(it)) },
         )
     }
-    return { GuideHomeCard(shown, actions, viewModel::onCardClosed) }
+    GuideHomeSlot(card, actions, viewModel::onCardClosed)
 }
 
-/** What the reader chose on the welcome's last page. */
-internal fun FinoraNavigator.leaveWelcome(end: WelcomeEnd) = when (end) {
-    WelcomeEnd.LOOK_AROUND -> Unit
-    WelcomeEnd.ADD_ACCOUNT -> navigate(AccountNew)
-    WelcomeEnd.RESTORE -> navigate(Data)
+/** The first-launch welcome over the shell. */
+@Stable
+internal class WelcomeHost(private val state: State<WelcomeState>, private val onEnd: (WelcomeEnd) -> Unit) {
+    /** For what the welcome covers: a screen reader must not find it underneath. */
+    val coversBelow: Modifier get() = if (state.value == WelcomeState.GONE) Modifier else Modifier.clearAndSetSemantics {}
+
+    @Composable
+    fun Content() = GuideWelcome(state.value, onEnd)
+}
+
+@Composable
+internal fun rememberWelcomeHost(navigator: FinoraNavigator, viewModel: GuideViewModel = hiltViewModel()): WelcomeHost {
+    val state = viewModel.welcome.collectAsStateWithLifecycle()
+    return remember(navigator, viewModel, state) {
+        WelcomeHost(state) { end ->
+            viewModel.onWelcomeDone()
+            when (end) {
+                WelcomeEnd.LOOK_AROUND -> Unit
+                WelcomeEnd.ADD_ACCOUNT -> navigator.navigate(AccountNew)
+                WelcomeEnd.RESTORE -> navigator.navigate(Data)
+            }
+        }
+    }
 }

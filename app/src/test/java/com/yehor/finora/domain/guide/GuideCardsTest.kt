@@ -29,10 +29,16 @@ class GuideCardsTest {
     }
 
     @Test
-    fun `no card before it is known who this is, under the welcome or without accounts`() {
+    fun `no card before it is known who this is, or under the welcome`() {
         assertNull(pick(GuideProgress(), oneAccount))
         assertNull(pick(GuideProgress(newcomer = true), oneAccount))
-        assertNull(pick(newcomer, GuideFacts(hasAccounts = false, hasDebts = false, operations = 0)))
+    }
+
+    @Test
+    fun `without an account there is only the way to the guide, whoever it is`() {
+        val empty = GuideFacts(hasAccounts = false, hasDebts = false, operations = 0)
+        assertEquals(GuideCard.NO_ACCOUNT, pick(newcomer, empty))
+        assertEquals(GuideCard.NO_ACCOUNT, pick(regular.copy(guideOpened = true, lastClosed = today), empty))
     }
 
     @Test

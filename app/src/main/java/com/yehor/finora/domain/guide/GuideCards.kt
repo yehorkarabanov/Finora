@@ -7,6 +7,9 @@ enum class GuideCard(
     /** The chapter the card opens; null when it leads somewhere else. */
     val topic: GuideTopic? = null,
 ) {
+    /** While there is no account, which has a card of its own: only a line that leads to the guide. Never closed. */
+    NO_ACCOUNT,
+
     /** For somebody new who has an account and nothing in it yet: record the first expense. */
     FIRST_EXPENSE,
 
@@ -53,8 +56,9 @@ object GuideCards {
      */
     fun pick(progress: GuideProgress, facts: GuideFacts, today: LocalDate): GuideCard? {
         val newcomer = progress.newcomer ?: return null
-        // An empty Home has its own card about the first account.
-        if (!facts.hasAccounts || showsWelcome(progress) || progress.lastClosed == today) return null
+        if (showsWelcome(progress)) return null
+        if (!facts.hasAccounts) return GuideCard.NO_ACCOUNT
+        if (progress.lastClosed == today) return null
         val due = when {
             !newcomer -> listOf(GuideCard.INTRO.takeIf { !progress.guideOpened })
             facts.operations == 0 -> listOf(GuideCard.FIRST_EXPENSE)

@@ -28,7 +28,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.QuickAction
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.layout.EqualColumns
@@ -65,7 +64,6 @@ data class DashboardActions(
     val onOpenTransaction: (TransactionItem) -> Unit,
     val onOpenSchedule: (Long) -> Unit,
     val onOpenRecurring: () -> Unit,
-    val onOpenGuide: () -> Unit = {},
 )
 
 @Composable
@@ -73,11 +71,12 @@ fun DashboardScreen(
     actions: DashboardActions,
     viewModel: DashboardViewModel = hiltViewModel(),
     listState: LazyListState = rememberLazyListState(),
-    guide: (@Composable () -> Unit)? = null,
+    guide: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DashboardContent(
         state = state,
+        guide = guide,
         actions = actions,
         chartFor = viewModel::chart,
         onMode = viewModel::setHomeMode,
@@ -85,13 +84,14 @@ fun DashboardScreen(
         onRange = viewModel::setHomeRange,
         onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
-        guide = guide,
     )
 }
 
 @Composable
 fun DashboardContent(
     state: DashboardUiState,
+    /** Nora's place: a card above the period, or a line below the card about the first account. Often nothing. */
+    guide: @Composable () -> Unit = {},
     actions: DashboardActions,
     chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     onMode: (HomeMode) -> Unit,
@@ -99,8 +99,6 @@ fun DashboardContent(
     onRange: (YearMonth, YearMonth) -> Unit,
     onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
-    /** Nora's card, while there is one. */
-    guide: (@Composable () -> Unit)? = null,
 ) {
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
@@ -118,7 +116,7 @@ fun DashboardContent(
             ) {
                 HomeTopBar()
                 FirstAccountCard(actions.onAddAccount)
-                TextAction(stringResource(R.string.guide_home_empty), actions.onOpenGuide, Modifier.align(Alignment.CenterHorizontally))
+                guide()
             }
             else -> LazyColumn(
                 Modifier
@@ -129,10 +127,8 @@ fun DashboardContent(
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
-                if (guide != null) {
-                    item(key = "guide") { Box(listItemMotion(reduceMotion)) { guide() } }
-                }
                 item(key = "period") {
+                    guide()
                     HomePeriodControls(
                         period = period,
                         today = today,

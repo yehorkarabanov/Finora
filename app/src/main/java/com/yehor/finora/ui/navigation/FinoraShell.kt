@@ -31,10 +31,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.yehor.finora.R
@@ -49,19 +47,16 @@ import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.ui.navigation.entries.accountsEntries
-import com.yehor.finora.ui.guide.GuideViewModel
-import com.yehor.finora.ui.guide.GuideWelcome
-import com.yehor.finora.ui.guide.WelcomeState
-import com.yehor.finora.ui.navigation.entries.dashboardEntries
 import com.yehor.finora.ui.navigation.entries.guideEntries
-import com.yehor.finora.ui.navigation.entries.leaveWelcome
+import com.yehor.finora.ui.navigation.entries.dashboardEntries
 import com.yehor.finora.ui.navigation.entries.moreEntries
+import com.yehor.finora.ui.navigation.entries.rememberWelcomeHost
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
 import com.yehor.finora.ui.navigation.entries.transactionsEntries
 import kotlinx.coroutines.delay
 
 @Composable
-fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel(), guideViewModel: GuideViewModel = hiltViewModel()) {
+fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val navigator = rememberNavigationState().navigator
     // One stable holder: the entry provider below captures `tabResetUndo::offer` once.
     val tabResetUndo = remember { TabResetUndo() }
@@ -72,7 +67,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel(), guideViewModel
     val fabController = remember { ShellFabController() }
     val fabRegistration = fabController.registrationFor(navigator.currentTab)
     var showMore by remember { mutableStateOf(false) }
-    val welcome by guideViewModel.welcome.collectAsStateWithLifecycle()
+    val welcome = rememberWelcomeHost(navigator)
 
     val outcome = shellViewModel.restoreOutcome
     val accounts = outcome?.summary?.accounts ?: 0
@@ -117,8 +112,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel(), guideViewModel
         Box(Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            // The welcome covers all of this; a screen reader must not find it underneath.
-            .then(if (welcome == WelcomeState.GONE) Modifier else Modifier.clearAndSetSemantics {})) {
+            .then(welcome.coversBelow)) {
             // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
             // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here
             // (it is part of that padding), so a screen's Scaffold doesn't add it a second time.
@@ -174,14 +168,6 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel(), guideViewModel
             )
         }
 
-        GuideWelcome(
-            welcome,
-            onEnd = { end ->
-                guideViewModel.onWelcomeDone()
-                navigator.leaveWelcome(end)
-            },
-        )
-
         if (showMore) {
             MoreSheet(
                 onDismiss = { showMore = false },
@@ -192,6 +178,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel(), guideViewModel
                 },
             )
         }
+        welcome.Content()
     }
 }
 
