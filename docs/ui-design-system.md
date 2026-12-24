@@ -442,3 +442,5 @@ an unnamed spring).
   needs no code of its own. Its switch is in Settings → Security, off by default.
 - No total balance on Home. Home shows the net-over-time wave with paging, quick actions, upcoming and recent activity.
 - No greeting, avatar, notifications or "live sync" (local-only app).
+- **Google backup** (#14): Android's own encrypted backup carries one file, a snapshot of the database. On by default,
+  switched off on the Data screen. The owner allowed this exception to "local-only".

@@ -994,6 +994,20 @@
     <string name="data_wipe_wiping_note">Finora перезапустится без данных.</string>
     <string name="data_wipe_failed">Не удалось удалить данные. Ничего не удалено.</string>
     <string name="data_wipe_outcome">Все данные удалены. Finora начинает с чистого листа.</string>
+    <!-- Google backup -->
+    <string name="cloud_backup_title">Копия в Google</string>
+    <string name="cloud_backup_switch">Сохранять в аккаунт Google</string>
+    <string name="cloud_backup_off">Выключено</string>
+    <string name="cloud_backup_none_yet">С этого телефона копии пока нет</string>
+    <string name="cloud_backup_last">Последняя копия: %1$s · %2$s</string>
+    <string name="cloud_backup_help">Данные вернутся, когда вы установите Finora на новый телефон. Android сам делает копию примерно раз в день, когда телефон заряжается и подключён к Wi-Fi, и шифрует её блокировкой экрана. В настройках Google на телефоне резервное копирование тоже должно быть включено.</string>
+    <string name="cloud_backup_too_large_help">Данных слишком много для копии в Google, там осталась более старая. Сохраните копию в файл ниже.</string>
+    <string name="cloud_backup_no_lock">Копии нет: нужна блокировка экрана</string>
+    <string name="cloud_backup_no_lock_action">Включить блокировку</string>
+    <string name="cloud_backup_no_lock_notice">Данные не копируются: чтобы их зашифровать, Google нужна блокировка экрана на телефоне.</string>
+    <string name="cloud_backup_notice_dismiss">Не сейчас</string>
+    <string name="cloud_backup_outcome_success">Данные вернулись из копии Google: %1$s, %2$s.</string>
+    <string name="cloud_backup_outcome_failed">Не удалось открыть копию из Google. Установите последнюю версию Finora и попробуйте снова.</string>
     <string name="data_restore_preview_title">Восстановление копии</string>
     <string name="data_restore_preview_warning">Все данные в Finora будут заменены содержимым этого файла. Это действие нельзя отменить.</string>
     <string name="data_restore_preview_upgrade_note">Файл создан в более старой версии Finora и будет обновлён.</string>

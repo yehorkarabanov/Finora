@@ -72,8 +72,9 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val outcomeMessage = when {
         outcome == null -> null
         outcome.reason == ImportOutcome.REASON_WIPED -> stringResource(R.string.data_wipe_outcome)
+        outcome.reason == ImportOutcome.REASON_CLOUD && !outcome.success -> stringResource(R.string.cloud_backup_outcome_failed)
         outcome.success -> stringResource(
-            R.string.data_restore_outcome_success,
+            if (outcome.reason == ImportOutcome.REASON_CLOUD) R.string.cloud_backup_outcome_success else R.string.data_restore_outcome_success,
             pluralStringResource(R.plurals.data_restore_outcome_accounts, accounts, accounts),
             pluralStringResource(R.plurals.data_restore_outcome_transactions, transactions, transactions),
         )

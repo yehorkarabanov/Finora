@@ -1,17 +1,14 @@
 package com.yehor.finora.data.dataio
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.provider.DocumentsContract
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.domain.dataio.ImportFailure
-import com.yehor.finora.domain.dataio.KnownSchemas
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileInputStream
-import java.nio.charset.StandardCharsets
 import java.util.UUID
 
 data class BackupExportResult(val fileName: String, val sizeBytes: Long)
@@ -42,14 +39,8 @@ class BackupExporter(
             var destinationTouched = false
 
             try {
-                // Step 2: VACUUM INTO
-                db.openHelper.writableDatabase.execSQL(
-                    "VACUUM INTO ?",
-                    arrayOf<Any>(tempFile.absolutePath),
-                )
-
-                // Step 3: Verify snapshot
-                verifySnapshot(tempFile)
+                // Steps 2 and 3: a checked copy
+                DatabaseSnapshot.create(tempFile, db.openHelper.writableDatabase::execSQL)
 
                 // Step 4: Stream to destination
                 destinationTouched = true
@@ -89,52 +80,4 @@ class BackupExporter(
                 }
             }
         }
-
-    private fun verifySnapshot(file: File) {
-        if (!file.exists() || file.length() < 16) {
-            file.delete()
-            throw BackupException(ImportFailure.CORRUPT, "Snapshot is missing or empty")
-        }
-
-        // Header check
-        val header = ByteArray(16)
-        FileInputStream(file).use { it.read(header) }
-        val headerStr = String(header, StandardCharsets.US_ASCII)
-        if (headerStr != "SQLite format 3\u0000") {
-            file.delete()
-            throw BackupException(ImportFailure.NOT_SQLITE, "Snapshot header is not SQLite")
-        }
-
-        // Open framework database
-        var sqliteDb: SQLiteDatabase? = null
-        try {
-            sqliteDb = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY)
-
-            // PRAGMA user_version
-            val version = sqliteDb.rawQuery("PRAGMA user_version", null).use { c ->
-                if (c.moveToFirst()) c.getInt(0) else -1
-            }
-            if (version != FinoraDatabase.VERSION) {
-                throw BackupException(ImportFailure.UNKNOWN_SCHEMA, "Snapshot user_version ($version) != ${FinoraDatabase.VERSION}")
-            }
-
-            // room_master_table check
-            val identity = sqliteDb.rawQuery("SELECT identity_hash FROM room_master_table", null).use { c ->
-                if (c.moveToFirst() && c.count == 1) c.getString(0) else null
-            }
-            if (identity != KnownSchemas.identityHashes[FinoraDatabase.VERSION]) {
-                throw BackupException(ImportFailure.UNKNOWN_SCHEMA, "Snapshot identity hash mismatch")
-            }
-
-            // PRAGMA quick_check
-            val quickCheck = sqliteDb.rawQuery("PRAGMA quick_check", null).use { c ->
-                if (c.moveToFirst()) c.getString(0) else "error"
-            }
-            if (quickCheck != "ok") {
-                throw BackupException(ImportFailure.CORRUPT, "Snapshot quick_check failed: $quickCheck")
-            }
-        } finally {
-            sqliteDb?.close()
-        }
-    }
 }

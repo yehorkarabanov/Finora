@@ -74,6 +74,7 @@ fun DataScreen(
         },
         onOpenCsvExport = onOpenCsvExport,
         onDeleteAll = viewModel::requestWipe,
+        cloudBackupSection = { CloudBackupSection() },
     )
 
     when (val wipe = state.wipeState) {

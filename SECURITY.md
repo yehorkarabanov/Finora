@@ -25,7 +25,8 @@ and the reporter is credited unless they ask not to be.
 
 ## Scope
 
-Finora keeps all data on the device. In scope:
+Finora keeps all data on the device. The one copy outside it is Android's own Google backup, encrypted with the
+phone's screen lock; it can be switched off in More > Data. In scope:
 
 - the app's local database, backup creation and restore (a backup is an SQLite file that
   restore must validate), and CSV export;
