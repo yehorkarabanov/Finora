@@ -218,6 +218,30 @@ class PaymentRepositoryTest {
     }
 
     @Test
+    fun anyPartOpensTheWholePayment() = test {
+        val id = rent(owed = 350_000)
+        val item = base.item(id)
+        assertEquals(SplitFixture.pln(400_000), item.total)
+        assertEquals(listOf(parents to 300_000L, card to 100_000L), item.payment?.parts?.map { it.account.id to it.paid.amountMinor })
+        assertEquals(listOf(denys to 350_000L), item.split?.shares?.map { it.account.id to it.share.amountMinor })
+        assertEquals(SplitFixture.pln(50_000), item.split?.mine)
+        assertEquals(item, base.item(partsOf(id).last().operationId).copy(createdAt = item.createdAt, updatedAt = item.updatedAt))
+    }
+
+    @Test
+    fun aSavedDraftWritesTheSameAgain() = test {
+        val euro = money("Euro", 100_000, "EUR")
+        base.rate("PLN", "EUR", "0.25")
+        val id = transactions.create(draft(others = listOf(SplitPerson(card, ShareRule.Fraction(3)), SplitPerson(euro, ShareRule.Fraction(4))), debts = owes(150_000), bill = 400_001))
+        val before = listOf(parents, card, euro, denys).map { balance(it) }
+        base.rate("PLN", "EUR", "0.20")
+        val item = base.item(id)
+        val payment = item.payment!!.toDraft()
+        update(id, draft(main = payment.mainId, me = payment.parts.me, others = payment.parts.people, debts = item.split!!.toDraft(), bill = item.total.amountMinor))
+        assertEquals(before, listOf(parents, card, euro, denys).map { balance(it) })
+    }
+
+    @Test
     fun aSchedulesEntryStaysWithTheMainAccount() = test {
         val id = transactions.create(TransactionDraft(TransactionKind.EXPENSE, parents, 400_000, rent, LocalDate.of(2026, 12, 5).atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli(), null))
         db.openHelper.writableDatabase.execSQL("INSERT INTO recurring_schedule (id, name, kind, amount_minor, account_id, category_id, start_date, unit, interval_count, next_date, status, created_at, updated_at) VALUES (1, 'Rent', 'EXPENSE', 400000, $parents, $rent, 0, 'MONTH', 1, 99999, 'ACTIVE', 0, 0)")

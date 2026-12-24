@@ -103,7 +103,7 @@ fun TransactionRow(
             description ?: transferLabel,
             if (pairDiffers) "${transferSides.first.money.format().removePrefix("-")} → ${transferSides.second.money.format()}" else null,
         ).joinToString(" · ")
-        split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payer.name)
+        split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payers.joinToString { it.name })
         split is SplitView.Whole && !showShares -> stringResource(
             R.string.split_line,
             shortAmount(split.mine.amountMinor, split.mine.currency, signed = false),

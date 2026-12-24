@@ -51,8 +51,7 @@ data class ExpenseSplit(val total: Money, val mine: Money, val myRule: ShareRule
             .filter { it.status == AccountStatus.ACTIVE && it.type == AccountType.DEBT }
             .map { it.id }
         val draft = toDraft()
-        val people = draft.people.filter { it.accountId in allowed }
-            .map { if (it.recorded is Recorded.AtRate) it.copy(recorded = null) else it }
+        val people = draft.people.filter { it.accountId in allowed }.map { it.atLatestRate() }
         return if (people.isEmpty()) null else draft.copy(people = people)
     }
 }

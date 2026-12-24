@@ -10,20 +10,20 @@ sealed interface SplitView {
     /** The full amount [paid]: its account is among the chosen ones. */
     data class Whole(val paid: Money, val mine: Money, val shares: List<ExpenseShare>) : SplitView
 
-    /** Only the chosen debts' [shares] of what [payer] paid. */
-    data class Shares(val shares: List<ExpenseShare>, val sum: Money, val paid: Money, val payer: Account) : SplitView
+    /** Only the chosen debts' [shares] of what [payers] paid. */
+    data class Shares(val shares: List<ExpenseShare>, val sum: Money, val paid: Money, val payers: List<Account>) : SplitView
 }
 
 /** How [item] is shown when only [accountIds] are chosen (none means all); null when it is not a shared expense. */
 fun splitView(item: TransactionItem, accountIds: Set<Long>): SplitView? {
-    val split = item.split ?: return null
-    val payer = item.payer.account
+    val split = item.shownFor(accountIds).split ?: return null
+    val payers = item.payment?.accounts ?: listOf(item.payer.account)
     val chosen = split.shares.filter { it.account.id in accountIds }
-    if (accountIds.isEmpty() || payer.id in accountIds || chosen.isEmpty()) return SplitView.Whole(split.total, split.mine, split.shares)
+    if (accountIds.isEmpty() || payers.any { it.id in accountIds } || chosen.isEmpty()) return SplitView.Whole(split.total, split.mine, split.shares)
     // Debts in different currencies can only be added up in the expense's one.
     val sameCurrency = chosen.map { it.recorded.currency }.distinct().size == 1
     val sum = chosen.map { if (sameCurrency) it.recorded else it.share }.reduce(Money::plus)
-    return SplitView.Shares(chosen, sum, split.total, payer)
+    return SplitView.Shares(chosen, sum, split.total, payers)
 }
 
 /**
@@ -33,7 +33,7 @@ fun splitView(item: TransactionItem, accountIds: Set<Long>): SplitView? {
 fun dayAmount(item: TransactionItem, accountIds: Set<Long>): Money? = when {
     item.type == OperationType.TRANSFER -> null
     else -> when (val split = splitView(item, accountIds)) {
-        null -> item.payer.money
+        null -> if (item.type == OperationType.EXPENSE) -item.shownFor(accountIds).total else item.payer.money
         is SplitView.Whole -> -split.mine
         is SplitView.Shares -> null
     }

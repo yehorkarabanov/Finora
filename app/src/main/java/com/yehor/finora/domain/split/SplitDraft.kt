@@ -17,6 +17,9 @@ sealed interface Recorded {
 /** One person a bill is shared with, by the id of their debt. */
 data class SplitPerson(val accountId: Long, val rule: ShareRule = ShareRule.Equal, val recorded: Recorded? = null)
 
+/** For a copy of the bill: an amount that was converted is converted again at the latest rate, a typed one stays. */
+internal fun SplitPerson.atLatestRate(): SplitPerson = if (recorded is Recorded.AtRate) copy(recorded = null) else this
+
 /**
  * A bill shared with [people], as it is being edited: only how each share was set, the amounts follow from the total
  * (see [SplitCalculator]). [me] is null when I am not in the split.

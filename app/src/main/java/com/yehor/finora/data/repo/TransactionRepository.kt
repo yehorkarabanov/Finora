@@ -7,7 +7,9 @@ import androidx.paging.map
 import com.yehor.finora.data.db.ExpenseShareEntity
 import com.yehor.finora.data.db.ExpenseSplitEntity
 import com.yehor.finora.data.db.FinoraDatabase
+import com.yehor.finora.data.db.LedgerEntryEntity
 import com.yehor.finora.data.db.OperationWithDetails
+import com.yehor.finora.data.db.PartWithPayment
 import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -29,9 +31,11 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.operation.joinedPayment
 import com.yehor.finora.domain.split.ExpenseShare
 import com.yehor.finora.domain.split.ExpenseSplit
 import com.yehor.finora.domain.payment.PartWrite
+import com.yehor.finora.domain.payment.PaymentPart
 import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.shareRuleOf
@@ -293,20 +297,7 @@ class TransactionRepository @Inject constructor(
         val tags = details.tags
             .map { Tag(it.id, it.name, it.color, it.createdAt) }
             .sortedBy { it.name.lowercase() }
-        val entries = details.entries.sortedBy { it.id }.map { e ->
-            val account = accountMap[e.accountId] ?: Account(
-                id = e.accountId,
-                name = "?",
-                currency = CurrencyRegistry.get(e.currencyCode),
-                type = AccountType.OTHER,
-                icon = null,
-                color = null,
-                description = null,
-                status = AccountStatus.ACTIVE,
-                createdAt = 0L,
-            )
-            TransactionEntryView(account = account, money = Money(e.amountMinor, account.currency))
-        }
+        val entries = details.entries.sortedBy { it.id }.map { mapToEntry(it, accountMap) }
         val item = TransactionItem(
             id = op.id,
             type = op.type,
@@ -320,13 +311,59 @@ class TransactionRepository @Inject constructor(
             updatedAt = op.updatedAt,
             recurringScheduleId = details.occurrences.firstOrNull()?.scheduleId,
         )
-        return if (details.split == null) item else item.copy(split = mapToSplit(item, details.split, details.shares))
+        val payment = details.part ?: return if (details.split == null) item else item.copy(split = mapToSplit(entries, details.split, details.shares))
+        return item.copy(recurringScheduleId = payment.parts.firstNotNullOfOrNull { it.occurrences.firstOrNull() }?.scheduleId)
+            .joinedPayment(payment.part.paymentId, mapToParts(payment, accountMap))
     }
 
-    private fun mapToSplit(item: TransactionItem, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>): ExpenseSplit {
-        val total = -item.payer.money
+    private fun mapToParts(payment: PartWithPayment, accountMap: Map<Long, Account>): List<PaymentPart> {
+        val sorted = payment.parts.sortedBy { it.part.position }
+        val entries = sorted.map { part -> part.entries.sortedBy { it.id }.map { mapToEntry(it, accountMap) } }
+        fun paidIn(part: List<TransactionEntryView>) = part.first { it.money.amountMinor < 0 }
+        val currency = paidIn(entries.first()).account.currency
+        val bill = Money(sorted.sumOf { it.part.shareMinor }, currency)
+        return sorted.mapIndexed { i, details ->
+            val paid = paidIn(entries[i])
+            val row = details.part
+            val share = Money(row.shareMinor, currency)
+            PaymentPart(
+                operationId = row.operationId,
+                account = paid.account,
+                share = share,
+                paid = -paid.money,
+                rule = shareRuleOf(row.rule, share, bill),
+                rate = mapToRate(currency, row.rate, row.rateDate),
+                split = details.split?.let { mapToSplit(entries[i], it, details.shares) },
+            )
+        }
+    }
+
+    private fun mapToEntry(entry: LedgerEntryEntity, accountMap: Map<Long, Account>): TransactionEntryView {
+        val account = accountMap[entry.accountId] ?: Account(
+            id = entry.accountId,
+            name = "?",
+            currency = CurrencyRegistry.get(entry.currencyCode),
+            type = AccountType.OTHER,
+            icon = null,
+            color = null,
+            description = null,
+            status = AccountStatus.ACTIVE,
+            createdAt = 0L,
+        )
+        return TransactionEntryView(account = account, money = Money(entry.amountMinor, account.currency))
+    }
+
+    /** The saved rate of an amount that was converted from [from]; null for a typed one. */
+    private fun mapToRate(from: Currency, rate: String?, date: String?): Recorded.AtRate? {
+        val value = rate?.toBigDecimalOrNull() ?: return null
+        return runCatching { LocalDate.parse(date) }.getOrNull()?.let { Recorded.AtRate(from, value, it) }
+    }
+
+    /** The shares written on one expense, whose [entries] are the paying account's and the debts'. */
+    private fun mapToSplit(entries: List<TransactionEntryView>, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>): ExpenseSplit {
+        val total = -entries.first { it.money.amountMinor < 0 }.money
         val mine = Money(split.myShareMinor, total.currency)
-        val debts = item.entries.filter { it.money.amountMinor > 0 }.associateBy { it.account.id }
+        val debts = entries.filter { it.money.amountMinor > 0 }.associateBy { it.account.id }
         return ExpenseSplit(
             total = total,
             mine = mine,
@@ -339,9 +376,7 @@ class TransactionRepository @Inject constructor(
                     share = share,
                     recorded = debt.money,
                     rule = shareRuleOf(row.rule, share, total),
-                    rate = row.rate?.toBigDecimalOrNull()?.let { rate ->
-                        runCatching { LocalDate.parse(row.rateDate) }.getOrNull()?.let { Recorded.AtRate(total.currency, rate, it) }
-                    },
+                    rate = mapToRate(total.currency, row.rate, row.rateDate),
                 )
             },
         )

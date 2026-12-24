@@ -60,7 +60,7 @@ class SplitViewTest {
         assertEquals(listOf(denys), view.shares.map { it.account })
         assertEquals(Money(6_000, pln), view.sum)
         assertEquals(Money(18_000, pln), view.paid)
-        assertEquals(card, view.payer)
+        assertEquals(listOf(card), view.payers)
         assertEquals(Money(12_000, pln), (splitView(restaurant, setOf(2, 3)) as SplitView.Shares).sum)
     }
 
