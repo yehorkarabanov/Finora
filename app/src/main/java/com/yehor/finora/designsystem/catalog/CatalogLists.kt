@@ -99,6 +99,11 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             ActionTile(AppIcons.Income, "Income", {})
             ActionTile(AppIcons.Event, "Events", {}, badge = 2)
         }
+        EqualColumns(FinoraSpacing.sm) {
+            ActionTile(AppIcons.Account, "Selected", {}, selected = true)
+            ActionTile(AppIcons.Income, "Option", {}, selected = false)
+            ActionTile(AppIcons.Receipt, "Option", {}, selected = false)
+        }
         Text("Numbered steps", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         NumberedStep(1, "Copy the text", text = "This is all the AI will see.")
         NumberedStep(2, "Paste the answer") { SecondaryButton("Paste", {}, Modifier.fillMaxWidth(), icon = AppIcons.Paste) }
