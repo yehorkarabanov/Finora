@@ -74,6 +74,16 @@ class GuideCardsTest {
     }
 
     @Test
+    fun `operations are counted only while the count can still matter`() {
+        assertTrue(GuideCards.countsOperations(newcomer))
+        assertTrue("two tips are left", GuideCards.countsOperations(settledIn))
+        val seen = settledIn.copy(openedTopics = setOf(GuideTopic.GESTURES), closedCards = setOf(GuideCard.TIP_BACKUP))
+        assertFalse(GuideCards.countsOperations(seen))
+        assertNull(pick(seen, GuideFacts(hasAccounts = true, hasDebts = false, operations = Int.MAX_VALUE)))
+        assertFalse(GuideCards.countsOperations(regular))
+    }
+
+    @Test
     fun `somebody who knew the app before hears once that the guide is there, and nothing else`() {
         assertEquals(GuideCard.INTRO, pick(regular, busy))
         assertNull(pick(regular.copy(guideOpened = true), busy))

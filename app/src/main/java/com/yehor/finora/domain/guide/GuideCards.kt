@@ -50,6 +50,20 @@ object GuideCards {
     /** The full-screen welcome: only for an empty app that has never shown it. */
     fun showsWelcome(progress: GuideProgress): Boolean = progress.newcomer == true && !progress.welcomed
 
+    /** Whether the number of operations can still bring up a card: once it can't, nobody has to count them. */
+    fun countsOperations(progress: GuideProgress): Boolean =
+        progress.newcomer == true && GuideCard.entries.any { it in AfterOperations && isPending(it, progress) }
+
+    private val AfterOperations = setOf(GuideCard.SEE_MORE, GuideCard.TIP_GESTURES, GuideCard.TIP_BACKUP)
+
+    /** Not closed yet, and what it leads to was not opened some other way. */
+    private fun isPending(card: GuideCard, progress: GuideProgress): Boolean = when {
+        card in progress.closedCards -> false
+        card == GuideCard.SEE_MORE || card == GuideCard.INTRO -> !progress.guideOpened
+        card.topic != null -> card.topic !in progress.openedTopics
+        else -> true
+    }
+
     /**
      * The card for Home, or null. Somebody new is led to the first expense and then to the guide; tips come later, one at
      * a time, never about a topic that was opened already. After a closed card nothing new comes up the same day.
@@ -60,15 +74,15 @@ object GuideCards {
         if (!facts.hasAccounts) return GuideCard.NO_ACCOUNT
         if (progress.lastClosed == today) return null
         val due = when {
-            !newcomer -> listOf(GuideCard.INTRO.takeIf { !progress.guideOpened })
+            !newcomer -> listOf(GuideCard.INTRO)
             facts.operations == 0 -> listOf(GuideCard.FIRST_EXPENSE)
             else -> listOf(
-                GuideCard.SEE_MORE.takeIf { !progress.guideOpened },
+                GuideCard.SEE_MORE,
                 GuideCard.TIP_DEBTS.takeIf { facts.hasDebts },
                 GuideCard.TIP_GESTURES.takeIf { facts.operations >= GESTURES_AFTER },
                 GuideCard.TIP_BACKUP.takeIf { facts.operations >= BACKUP_AFTER && !GuideFeatures.GOOGLE_BACKUP },
             )
         }
-        return due.filterNotNull().firstOrNull { it !in progress.closedCards && (it.topic == null || it.topic !in progress.openedTopics) }
+        return due.filterNotNull().firstOrNull { isPending(it, progress) }
     }
 }

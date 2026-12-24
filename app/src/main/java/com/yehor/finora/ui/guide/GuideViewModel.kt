@@ -19,11 +19,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -55,24 +53,15 @@ class GuideViewModel @Inject constructor(
     val openedTopics: StateFlow<Set<GuideTopic>> = guide.progress.map { it.openedTopics }
         .stateIn(viewModelScope, SharingStarted.Eagerly, guide.progress.value.openedTopics)
 
-    /** The card for Home, or null. The operations are only looked at while there may still be a card to show. */
-    val homeCard: StateFlow<GuideCard?> = guide.progress
-        .map { it.closedCards.size < GuideCard.entries.size }
-        .distinctUntilChanged()
-        .flatMapLatest { mayShow ->
-            if (!mayShow) return@flatMapLatest flowOf(null)
-            combine(
-                guide.progress,
-                accounts.observeAll(),
-                transactions.observeRecent(TransactionFilter(), GuideCards.BACKUP_AFTER),
-            ) { progress, all, recent ->
-                val facts = GuideFacts(
-                    hasAccounts = all.isNotEmpty(),
-                    hasDebts = all.any { it.account.type == AccountType.DEBT },
-                    operations = recent.size,
-                )
-                GuideCards.pick(progress, facts, LocalDate.now())
-            }
+    /** The card for Home, or null. Balances change with every operation, so the accounts are also the signal to count again. */
+    val homeCard: StateFlow<GuideCard?> = combine(guide.progress, accounts.observeAll(), ::Pair)
+        .mapLatest { (progress, all) ->
+            val facts = GuideFacts(
+                hasAccounts = all.isNotEmpty(),
+                hasDebts = all.any { it.account.type == AccountType.DEBT },
+                operations = if (GuideCards.countsOperations(progress)) transactions.count(TransactionFilter()) else Int.MAX_VALUE,
+            )
+            GuideCards.pick(progress, facts, LocalDate.now())
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
 
