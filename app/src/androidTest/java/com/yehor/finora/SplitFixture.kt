@@ -18,11 +18,13 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransferDraft
+import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitCalculator
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.domain.split.toWrite
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
@@ -93,8 +95,12 @@ class SplitFixture {
 
     suspend fun balance(id: Long): Long = operations.balanceMinor(id)
 
-    suspend fun rate(from: String, to: String, rate: String, date: String = "2026-12-23") =
+    /** Returns once [rates] has the rate: its table is shared and still gives the previous one right after a write. */
+    suspend fun rate(from: String, to: String, rate: String, date: String = "2026-12-23") {
         db.rateDao().upsertAll(listOf(ExchangeRateEntity(from, to, rate, "test", date, 0)))
+        val written = RateQuote(BigDecimal(rate), LocalDate.parse(date), 0)
+        rates.observeTable().first { it.directQuote(CurrencyRegistry.get(from), CurrencyRegistry.get(to)) == written }
+    }
 
     fun close() {
         scope.cancelAndJoinBlocking()
