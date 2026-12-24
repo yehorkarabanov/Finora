@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
@@ -108,7 +107,8 @@ class GuidePlayerTest {
         step = chapter.steps.lastIndex
         show(DpSize(320.dp, 600.dp), fontScale = 2f)
         rule.onNodeWithText("end").assertIsDisplayed()
-        rule.onNodeWithText(text(GuideAction.ADD_EXPENSE.label)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText(text(GuideAction.ADD_EXPENSE.label)).assertIsDisplayed()
+        rule.onNodeWithText(text(chapter.steps.last().title)).assertIsDisplayed()
     }
 
     private fun hasAction() = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)

@@ -14,7 +14,6 @@
 
     <string name="guide_next">Next</string>
     <string name="guide_previous">Previous step</string>
-    <string name="guide_next_topic">Next topic</string>
     <string name="guide_done">Done</string>
     <string name="guide_close">Close</string>
     <string name="guide_step_of">Step %1$d of %2$d</string>
@@ -61,12 +60,11 @@
     <!-- Nora's card on Home -->
     <string name="guide_card_close">Don\'t show again</string>
     <string name="guide_card_show">Show me</string>
-    <string name="guide_card_first_title">First steps</string>
-    <string name="guide_card_first_text">Three things and you\'re set.</string>
-    <string name="guide_first_account">Add an account</string>
-    <string name="guide_first_operation">Record your first expense</string>
-    <string name="guide_first_guide">See what else is here</string>
-    <string name="guide_first_done">%1$s, done</string>
+    <string name="guide_card_open">Open the guide</string>
+    <string name="guide_card_expense_title">You have an account</string>
+    <string name="guide_card_expense_text">Now an expense: type the amount, pick a category, and the chart comes to life.</string>
+    <string name="guide_card_more_title">You know the basics</string>
+    <string name="guide_card_more_text">There are also debts, tags and a few gestures you\'d hardly guess.</string>
     <string name="guide_card_intro_title">We haven\'t met, I\'m Nora</string>
     <string name="guide_card_intro_text">Finora has a guide now: debts, gestures and things that are easy to miss. It\'s under More.</string>
     <string name="guide_card_debts_title">Your first debt is in</string>

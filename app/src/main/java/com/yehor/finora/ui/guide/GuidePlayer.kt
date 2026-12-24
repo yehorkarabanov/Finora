@@ -42,7 +42,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.guide.Nora
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
@@ -51,8 +51,8 @@ import com.yehor.finora.designsystem.component.guide.StoryProgress
 import com.yehor.finora.designsystem.component.guide.phoneFrameWidth
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideStage
@@ -74,6 +74,9 @@ private val SideBySideBelow = 520.dp
 /** Below this the picture would only be a smudge, so the words get its room (large text on a small phone). */
 private val StageMinHeight = 140.dp
 
+/** "Next" beside the button to try it: a short word next to a longer one. */
+private const val NEXT_BESIDE_TRY = 0.7f
+
 /** The words never take more than this part of the height; past it they scroll. */
 private const val WORDS_MAX = 0.62f
 
@@ -81,7 +84,7 @@ private const val WORDS_MAX = 0.62f
  * Plays [chapter]: the phone with its scene, Nora in front of it, and what she says. The reader moves on with the
  * button, a tap on the picture's right half or a swipe, and back the same way; nothing moves on by itself.
  *
- * [doneLabel] and [onDone] end the last step; [action] is offered there as a way to try the thing at once.
+ * [doneLabel] and [onDone] end the last step; [action] is offered beside them as a way to try the thing at once.
  */
 @Composable
 internal fun GuidePlayer(
@@ -121,19 +124,24 @@ internal fun GuidePlayer(
                 skipped = skipped,
                 onSkip = { skipped = true },
                 onSpoken = { spokenStep = step },
-                action = action,
-                onAction = onAction,
                 maxHeight = maxHeight,
             )
         }
         val buttons: @Composable () -> Unit = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                RoundIconButton(AppIcons.Previous, stringResource(R.string.guide_previous), previous, enabled = step > 0)
-                PrimaryButton(
-                    if (step < last) stringResource(R.string.guide_next) else doneLabel,
-                    next,
-                    Modifier.weight(1f),
-                )
+            val offered = action.takeIf { step == last }
+            // Side by side the two labels would break into pieces at a large font scale.
+            val stacked = isLargeText()
+            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                if (offered != null && stacked) TryButton(offered, onAction, Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                    RoundIconButton(AppIcons.Previous, stringResource(R.string.guide_previous), previous, enabled = step > 0)
+                    if (offered != null && !stacked) TryButton(offered, onAction, Modifier.weight(1f))
+                    PrimaryButton(
+                        if (step < last) stringResource(R.string.guide_next) else doneLabel,
+                        next,
+                        Modifier.weight(if (offered != null && !stacked) NEXT_BESIDE_TRY else 1f),
+                    )
+                }
             }
         }
         val header: @Composable () -> Unit = {
@@ -221,6 +229,8 @@ private fun Stage(
         Nora(
             mood = chapter.steps[step].mood,
             speaking = speaking,
+            // The bubble has a margin, so her cut edge would show beside it.
+            fades = true,
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .width(NoraWidth)
@@ -241,8 +251,6 @@ private fun Words(
     skipped: Boolean,
     onSkip: () -> Unit,
     onSpoken: () -> Unit,
-    action: GuideAction?,
-    onAction: (GuideAction) -> Unit,
     maxHeight: Dp,
 ) {
     val currentOnSkip by rememberUpdatedState(onSkip)
@@ -250,29 +258,22 @@ private fun Words(
         val scroll = rememberScrollState()
         LaunchedEffect(step) { scroll.scrollTo(0) }
         Box(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {
-            chapter.steps.forEachIndexed { index, reserved ->
-                if (index != step) StepWords(reserved, action.takeIf { index == chapter.steps.lastIndex }, shown = false)
-            }
-            StepWords(
-                chapter.steps[step],
-                action.takeIf { step == chapter.steps.lastIndex },
-                shown = true,
-                skipped = skipped,
-                onSpoken = onSpoken,
-                onAction = onAction,
-            )
+            chapter.steps.forEachIndexed { index, reserved -> if (index != step) StepWords(reserved, shown = false) }
+            StepWords(chapter.steps[step], shown = true, skipped = skipped, onSpoken = onSpoken)
         }
     }
 }
 
 @Composable
+private fun TryButton(action: GuideAction, onAction: (GuideAction) -> Unit, modifier: Modifier) =
+    SecondaryButton(stringResource(action.label), { onAction(action) }, modifier)
+
+@Composable
 private fun StepWords(
     step: GuideStep,
-    action: GuideAction?,
     shown: Boolean,
     skipped: Boolean = true,
     onSpoken: () -> Unit = {},
-    onAction: (GuideAction) -> Unit = {},
 ) {
     val title = stringResource(step.title)
     val text = step.words()
@@ -294,11 +295,8 @@ private fun StepWords(
                 skipped = skipped,
                 onSpoken = onSpoken,
             )
-            if (action != null) SoftButton(stringResource(action.label), { onAction(action) }, Modifier.padding(top = FinoraSpacing.xs))
         } else {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Transparent)
-            // The room of the button, without a second button for a finger or a screen reader to find.
-            if (action != null) Box(Modifier.padding(top = FinoraSpacing.xs).heightIn(min = FinoraSize.touch))
         }
     }
 }

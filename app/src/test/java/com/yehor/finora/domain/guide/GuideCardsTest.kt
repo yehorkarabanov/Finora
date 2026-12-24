@@ -15,7 +15,7 @@ class GuideCardsTest {
     private val oneAccount = GuideFacts(hasAccounts = true, hasDebts = false, operations = 0)
     private val busy = GuideFacts(hasAccounts = true, hasDebts = true, operations = GuideCards.BACKUP_AFTER)
 
-    /** A newcomer who has done the first steps. */
+    /** Somebody new who has seen the guide's contents. */
     private val settledIn = newcomer.copy(guideOpened = true)
 
     private fun pick(progress: GuideProgress, facts: GuideFacts) = GuideCards.pick(progress, facts, today)
@@ -36,16 +36,17 @@ class GuideCardsTest {
     }
 
     @Test
-    fun `the first steps stay until all three are done`() {
-        assertEquals(GuideCard.FIRST_STEPS, pick(newcomer, oneAccount))
-        assertEquals(GuideCard.FIRST_STEPS, pick(newcomer, oneAccount.copy(operations = 1)))
+    fun `somebody new is led to the first expense, then to the guide`() {
+        assertEquals(GuideCard.FIRST_EXPENSE, pick(newcomer, oneAccount))
+        assertEquals(GuideCard.SEE_MORE, pick(newcomer, oneAccount.copy(operations = 1)))
         assertNull(pick(settledIn, oneAccount.copy(operations = 1)))
-        assertEquals(setOf(FirstStep.ACCOUNT, FirstStep.OPERATION), GuideCards.doneSteps(newcomer, oneAccount.copy(operations = 1)))
     }
 
     @Test
-    fun `closed first steps do not come back`() {
-        assertNull(pick(newcomer.copy(closedCards = setOf(GuideCard.FIRST_STEPS)), oneAccount))
+    fun `a closed card does not come back`() {
+        val closed = newcomer.copy(closedCards = setOf(GuideCard.FIRST_EXPENSE), lastClosed = today.minusDays(1))
+        assertNull(pick(closed, oneAccount))
+        assertEquals(GuideCard.SEE_MORE, pick(closed, oneAccount.copy(operations = 1)))
     }
 
     @Test

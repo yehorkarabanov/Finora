@@ -62,7 +62,6 @@ internal fun homeGuideCard(navigate: (FinoraRoute) -> Unit, viewModel: GuideView
     val shown = viewModel.homeCard.collectAsStateWithLifecycle().value ?: return null
     val actions = remember(navigate) {
         GuideCardActions(
-            onAddAccount = { navigate(AccountNew) },
             onAddExpense = { navigate(TransactionNew(EditorMode.EXPENSE)) },
             onOpenGuide = { navigate(Guide) },
             onOpenTopic = { navigate(GuideChapterRoute(it)) },

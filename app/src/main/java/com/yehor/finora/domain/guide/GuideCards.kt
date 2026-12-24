@@ -2,23 +2,23 @@ package com.yehor.finora.domain.guide
 
 import java.time.LocalDate
 
-/** What Nora can say on Home. One card at a time, each until it is closed or followed. */
+/** What Nora can say on Home. One card at a time, each until it is followed or closed. */
 enum class GuideCard(
-    /** What the card opens; null for the first steps, which have an action of their own. */
-    val topic: GuideTopic?,
+    /** The chapter the card opens; null when it leads somewhere else. */
+    val topic: GuideTopic? = null,
 ) {
-    /** For somebody new: add an account, record an expense, see what else there is. */
-    FIRST_STEPS(null),
+    /** For somebody new who has an account and nothing in it yet: record the first expense. */
+    FIRST_EXPENSE,
+
+    /** For somebody new who has got that far: there is more, in the guide. */
+    SEE_MORE,
 
     /** For somebody who used the app before the guide existed: it is there now. */
-    INTRO(null),
+    INTRO,
     TIP_DEBTS(GuideTopic.DEBTS),
     TIP_GESTURES(GuideTopic.GESTURES),
     TIP_BACKUP(GuideTopic.BACKUP),
 }
-
-/** One of the [GuideCard.FIRST_STEPS]. */
-enum class FirstStep { ACCOUNT, OPERATION, GUIDE }
 
 /** What is known about the user's data. */
 data class GuideFacts(val hasAccounts: Boolean, val hasDebts: Boolean, val operations: Int)
@@ -47,28 +47,24 @@ object GuideCards {
     /** The full-screen welcome: only for an empty app that has never shown it. */
     fun showsWelcome(progress: GuideProgress): Boolean = progress.newcomer == true && !progress.welcomed
 
-    fun doneSteps(progress: GuideProgress, facts: GuideFacts): Set<FirstStep> = buildSet {
-        if (facts.hasAccounts) add(FirstStep.ACCOUNT)
-        if (facts.operations > 0) add(FirstStep.OPERATION)
-        if (progress.guideOpened) add(FirstStep.GUIDE)
-    }
-
-    /** The card for Home, or null. A tip never shows for a topic that was opened already, nor on the day a card was closed. */
+    /**
+     * The card for Home, or null. Somebody new is led to the first expense and then to the guide; tips come later, one at
+     * a time, never about a topic that was opened already. After a closed card nothing new comes up the same day.
+     */
     fun pick(progress: GuideProgress, facts: GuideFacts, today: LocalDate): GuideCard? {
         val newcomer = progress.newcomer ?: return null
         // An empty Home has its own card about the first account.
-        if (!facts.hasAccounts || showsWelcome(progress)) return null
-        if (newcomer && isOpen(GuideCard.FIRST_STEPS, progress) && doneSteps(progress, facts).size < FirstStep.entries.size) {
-            return GuideCard.FIRST_STEPS
+        if (!facts.hasAccounts || showsWelcome(progress) || progress.lastClosed == today) return null
+        val due = when {
+            !newcomer -> listOf(GuideCard.INTRO.takeIf { !progress.guideOpened })
+            facts.operations == 0 -> listOf(GuideCard.FIRST_EXPENSE)
+            else -> listOf(
+                GuideCard.SEE_MORE.takeIf { !progress.guideOpened },
+                GuideCard.TIP_DEBTS.takeIf { facts.hasDebts },
+                GuideCard.TIP_GESTURES.takeIf { facts.operations >= GESTURES_AFTER },
+                GuideCard.TIP_BACKUP.takeIf { facts.operations >= BACKUP_AFTER && !GuideFeatures.GOOGLE_BACKUP },
+            )
         }
-        if (!newcomer) return GuideCard.INTRO.takeIf { isOpen(it, progress) && !progress.guideOpened }
-        if (progress.lastClosed == today) return null
-        return listOfNotNull(
-            GuideCard.TIP_DEBTS.takeIf { facts.hasDebts },
-            GuideCard.TIP_GESTURES.takeIf { facts.operations >= GESTURES_AFTER },
-            GuideCard.TIP_BACKUP.takeIf { facts.operations >= BACKUP_AFTER && !GuideFeatures.GOOGLE_BACKUP },
-        ).firstOrNull { isOpen(it, progress) && it.topic !in progress.openedTopics }
+        return due.filterNotNull().firstOrNull { it !in progress.closedCards && (it.topic == null || it.topic !in progress.openedTopics) }
     }
-
-    private fun isOpen(card: GuideCard, progress: GuideProgress) = card !in progress.closedCards
 }

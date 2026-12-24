@@ -39,13 +39,13 @@ class GuideRepositoryTest {
         repository.finishWelcome()
         repository.openGuide()
         repository.openTopic(GuideTopic.DEBTS)
-        repository.closeCard(GuideCard.FIRST_STEPS, today)
+        repository.closeCard(GuideCard.FIRST_EXPENSE, today)
         val expected = GuideProgress(
             newcomer = true,
             welcomed = true,
             guideOpened = true,
             openedTopics = setOf(GuideTopic.DEBTS),
-            closedCards = setOf(GuideCard.FIRST_STEPS),
+            closedCards = setOf(GuideCard.FIRST_EXPENSE),
             lastClosed = today,
         )
         assertEquals(expected, repository.progress.value)

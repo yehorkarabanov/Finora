@@ -450,7 +450,7 @@ an unnamed spring).
 Nora, the girl from the app's icon, shows people around (#72). She has four places and stays out of the way in all of them:
 
 1. **Welcome** (`GuideWelcome`): full screen, once, on the first launch of an app without accounts. Hello, four steps, the first account. "Skip" is always there. Someone with accounts (an update, a restored backup) never sees it.
-2. **First steps** (`GuideHomeCard` on Home): add an account, record an expense, open the guide. The ticks come from the data, not from taps. It leaves by itself when all three are done, or when closed.
+2. **First steps** (`GuideHomeCard` on Home): once there is an account, record an expense; after that, see what else there is. One card with one button, gone as soon as it is done or closed.
 3. **Tips** (the same slot on Home): one at a time, at the moment it helps (the first debt, the tenth entry, the thirtieth), never on the day another card was closed, never for a topic that was already opened. `GuideCards.pick` is the only place that decides. Someone who used the app before the guide gets one card that says it exists, and no tips.
 4. **Guide** (More, `GuideScreen`): every topic, any time. Each is a chapter of 2 to 6 steps.
 
