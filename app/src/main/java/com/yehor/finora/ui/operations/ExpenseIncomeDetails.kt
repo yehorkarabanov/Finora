@@ -50,10 +50,13 @@ internal fun expenseIncomeCtaLabel(state: TransactionEditUiState): String {
         state.canSave -> null
         TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
         state.selectedAccountId == null -> R.string.transaction_form_error_account_missing
+        TransactionDraftError.PAYMENT_TOO_MUCH in state.errors -> R.string.payment_too_much_short
+        TransactionDraftError.PAYMENT_AMOUNT_MISSING in state.errors -> R.string.payment_missing
         TransactionDraftError.CATEGORY_MISSING in state.errors -> R.string.transaction_form_error_category_missing
         TransactionDraftError.SPLIT_FROM_DEBT in state.errors -> R.string.split_from_debt
         TransactionDraftError.SPLIT_TOO_MUCH in state.errors -> R.string.split_too_much_short
         TransactionDraftError.SPLIT_AMOUNT_MISSING in state.errors -> R.string.split_enter_recorded_any
+        TransactionDraftError.DEBTS_DONT_FIT in state.errors || TransactionDraftError.MAIN_PAYS_NOTHING in state.errors -> R.string.payment_check
         else -> null
     }
     return stringResource(blocker ?: if (isIncome) R.string.editor_save_income else R.string.editor_save_expense)
@@ -114,21 +117,26 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         }
     }
     GroupedCard(Modifier.fillMaxWidth()) {
-        val (accountNote, accountNoteIsError) = accountSupporting(
-            archived = selectedAccount?.status == AccountStatus.ARCHIVED,
-            balance = balance,
-            balanceAfter = balanceAfter,
-            symbols = symbols,
-        )
-        AccountShelfRow(
-            label = stringResource(R.string.transaction_form_account),
-            account = selectedAccount,
-            balance = balance,
-            symbols = symbols,
-            supporting = accountNote,
-            supportingIsError = accountNoteIsError,
-            onClick = { pickers.account = true },
-        )
+        val payment = state.severalPay
+        if (payment != null) {
+            PaymentShelfRow(payment, state.resolvedPayment, state.paymentPlan, selectedAccount, state.paymentAccounts, onOpen = { pickers.payment = true })
+        } else {
+            val (accountNote, accountNoteIsError) = accountSupporting(
+                archived = selectedAccount?.status == AccountStatus.ARCHIVED,
+                balance = balance,
+                balanceAfter = balanceAfter,
+                symbols = symbols,
+            )
+            AccountShelfRow(
+                label = stringResource(R.string.transaction_form_account),
+                account = selectedAccount,
+                balance = balance,
+                symbols = symbols,
+                supporting = accountNote,
+                supportingIsError = accountNoteIsError,
+                onClick = { pickers.account = true },
+            )
+        }
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         CategoryShelfRow(
             tree = tree,

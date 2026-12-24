@@ -151,7 +151,7 @@ private val PillNameMaxWidth = 180.dp
 /** Column of one recent category: its badge and a one-line name. */
 private val RecentCategoryWidth = 68.dp
 
-/** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker. */
+/** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker or the payment sheet. */
 @Composable
 internal fun AccountSelectorPill(
     account: Account?,
@@ -159,8 +159,10 @@ internal fun AccountSelectorPill(
     symbols: DecimalFormatSymbols,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** "2 accounts" in place of one account and its balance. */
+    several: String? = null,
 ) {
-    val name = account?.name ?: stringResource(R.string.transaction_form_account)
+    val name = several ?: account?.name ?: stringResource(R.string.transaction_form_account)
     val changeAccount = stringResource(R.string.transaction_form_change_account)
     val interaction = remember { MutableInteractionSource() }
     Row(
@@ -181,7 +183,11 @@ internal fun AccountSelectorPill(
             )
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
-        IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
+        if (several != null) {
+            RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeSm)
+        } else {
+            IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
+        }
         NameAndBalance(
             name = {
                 Text(
@@ -194,7 +200,9 @@ internal fun AccountSelectorPill(
                 )
             },
             balance = {
-                if (account?.isUnsaved == true) {
+                if (several != null) {
+                    Unit
+                } else if (account?.isUnsaved == true) {
                     NewAccountBadge()
                 } else if (balance != null) {
                     Text(

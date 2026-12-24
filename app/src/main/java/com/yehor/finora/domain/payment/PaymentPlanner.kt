@@ -7,6 +7,7 @@ import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.ShareWrite
 import com.yehor.finora.domain.split.SplitWrite
 import com.yehor.finora.domain.split.toWrite
+import com.yehor.finora.domain.split.withDebtsOn
 
 /** One expense of a payment, as a save writes it: [shareMinor] is in the bill's currency, [paidMinor] in the account's. */
 data class PartWrite(
@@ -18,6 +19,9 @@ data class PartWrite(
     /** The debts the app put on this part. */
     val split: SplitWrite?,
 )
+
+/** The part with its debts moved to the accounts that [resolve] gives. */
+fun PartWrite.withDebtsOn(resolve: (Long) -> Long): PartWrite = copy(split = split?.withDebtsOn(resolve))
 
 /** What a payment writes, or what stops it. */
 sealed interface PaymentPlan {

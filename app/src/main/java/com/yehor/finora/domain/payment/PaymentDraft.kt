@@ -12,6 +12,9 @@ data class PaymentDraft(val mainId: Long, val parts: SplitDraft) {
     /** False when one account pays everything: then it is an ordinary expense. */
     val isSeveral: Boolean get() = parts.people.isNotEmpty()
 
+    /** [parts] when there are several accounts, null when the main one pays alone. */
+    val others: SplitDraft? get() = parts.takeIf { isSeveral }
+
     /** The next account takes the place of a main one that was unticked. */
     fun normalized(): PaymentDraft {
         if (parts.me != null) return this

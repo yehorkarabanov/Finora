@@ -278,14 +278,14 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
             val calculator = rememberAmountCalculator()
             KeypadScreen(
                 topBar = overlay.topBar,
-                amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, actions.onAmountChange, onAccountClick = { pickers.account = true }) },
+                amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, actions.onAmountChange, onAccountClick = { pickers.openAccounts(state) }) },
                 keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret, calculator) },
-                // A share that was typed for the old amount is shown first: nothing says so on this screen.
-                ctaLabel = if (state.splitNeedsLook) stringResource(R.string.editor_next) else ctaLabel,
-                ctaEnabled = (state.canSave || state.splitNeedsLook) && !calculator.hasError,
+                // A share or part that was typed for the old amount is shown first: nothing says so on this screen.
+                ctaLabel = if (state.billNeedsLook) stringResource(R.string.editor_next) else ctaLabel,
+                ctaEnabled = (state.canSave || state.billNeedsLook) && !calculator.hasError,
                 onCta = {
                     calculator.close()
-                    if (state.splitNeedsLook) overlay.acceptAmount() else controller.save()
+                    if (state.billNeedsLook) overlay.acceptAmount() else controller.save()
                 },
             )
         },
