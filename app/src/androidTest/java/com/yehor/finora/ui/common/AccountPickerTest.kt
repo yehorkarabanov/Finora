@@ -49,6 +49,7 @@ class AccountPickerTest {
         accounts: List<PickableAccount> = listOf(card, denys, max),
         canAdd: Boolean = true,
         selectedId: Long? = null,
+        several: SeveralAccountsOption? = null,
     ) = rule.setContent {
         PreviewTheme(dark = false) {
             AccountPickerContent(
@@ -57,6 +58,7 @@ class AccountPickerTest {
                 selectedAccountId = selectedId,
                 onSelect = { selected += it },
                 newDebt = if (canAdd) NewDebtOption(pln) { name, currency -> added += name to currency.code } else null,
+                several = several,
             )
         }
     }
@@ -126,6 +128,33 @@ class AccountPickerTest {
         rule.onNodeWithText("New debt").performScrollTo().performClick()
         field.assertIsFocused()
         assertEquals(emptyList<Any>(), added)
+    }
+
+    @Test
+    fun severalAccountsAreTheLastRowOfTheAccounts() {
+        var opened = 0
+        show(several = SeveralAccountsOption(note = null) { opened++ })
+        val row = rule.onNodeWithText("Pay from several accounts")
+        val top = row.getUnclippedBoundsInRoot().top
+        assertTrue(rule.onNodeWithText("Main card").getUnclippedBoundsInRoot().top < top)
+        assertTrue(top < rule.onNodeWithText("DEBTS").getUnclippedBoundsInRoot().top)
+        row.performClick()
+        rule.runOnIdle { assertEquals(1 to emptyList<Long>(), opened to selected) }
+    }
+
+    @Test
+    fun severalAccountsNeedAnAmount() {
+        var opened = 0
+        show(several = SeveralAccountsOption(note = "Enter the amount first") { opened++ })
+        rule.onNodeWithText("Enter the amount first").assertExists()
+        rule.onNodeWithText("Pay from several accounts").performClick()
+        rule.runOnIdle { assertEquals(0, opened) }
+    }
+
+    @Test
+    fun severalAccountsAreOnlyOfferedWhereTheyCanPay() {
+        show()
+        rule.onNodeWithText("Pay from several accounts").assertDoesNotExist()
     }
 
     @Test

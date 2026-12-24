@@ -105,11 +105,15 @@ object AccountPickerModel {
 /** Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. */
 class NewDebtOption(val currency: Currency, val onAdd: (name: String, currency: Currency) -> Unit)
 
+/** The way to pay from more than one account, offered by a picker; [note] says why it isn't possible yet. */
+class SeveralAccountsOption(val note: String?, val onOpen: () -> Unit)
+
 /**
  * The search field over the grouped accounts, the one place where a person is found or added by name. With [newDebt],
  * "Add ‹name›" is the last row under any matches, and "New debt" at the end of the Debts group puts the cursor in the
  * field. [row] draws one account and its second line, so a caller may use rows of its own (check boxes, say);
- * [showSettled] lists settled debts without a search too.
+ * [showSettled] lists settled debts without a search too. With [several], "Pay from several accounts" is the last row of
+ * the Accounts group.
  */
 @Composable
 fun AccountSearchColumn(
@@ -119,6 +123,7 @@ fun AccountSearchColumn(
     newDebt: NewDebtOption?,
     modifier: Modifier = Modifier,
     showSettled: Boolean = false,
+    several: SeveralAccountsOption? = null,
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -138,6 +143,7 @@ fun AccountSearchColumn(
                 AccountSections(
                     sections = AccountPickerModel.sections(accounts, data, selectedId, canAdd = newDebt != null, showSettled),
                     onNewDebt = newDebt?.let { { searchFocus.requestFocus() } },
+                    several = several,
                     row = row,
                 )
             } else {
@@ -153,6 +159,7 @@ fun AccountSearchColumn(
 private fun AccountSections(
     sections: List<AccountSection<PickableAccount>>,
     onNewDebt: (() -> Unit)?,
+    several: SeveralAccountsOption?,
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
     val titled = sections.titled()
@@ -171,6 +178,17 @@ private fun AccountSections(
                     subtitle = null,
                     trailing = {},
                     onClick = onNewDebt,
+                )
+            }
+            if (section.group == AccountGroup.ACCOUNTS && several != null) {
+                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
+                    title = stringResource(R.string.payment_open),
+                    subtitle = several.note,
+                    trailing = {},
+                    onClick = several.onOpen.takeIf { several.note == null },
+                    titleColor = if (several.note == null) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
@@ -260,8 +278,9 @@ fun AccountPickerContent(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
     newDebt: NewDebtOption? = null,
+    several: SeveralAccountsOption? = null,
 ) {
-    AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier) { pickable, subtitle ->
+    AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier, several = several) { pickable, subtitle ->
         val account = pickable.account
         val isSelected = account.id == selectedAccountId
         ListRow(

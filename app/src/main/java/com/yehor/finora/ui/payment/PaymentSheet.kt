@@ -1,0 +1,110 @@
+package com.yehor.finora.ui.payment
+
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.payment.PaymentDraft
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.ShareRule
+import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.domain.split.SplitPerson
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.split.BillPartsContent
+import com.yehor.finora.ui.split.BillPartsText
+import com.yehor.finora.ui.split.SplitSheetState
+import com.yehor.finora.ui.split.rememberSplitSheetState
+
+/** Never "me", "share" or "split": those are about people who owe a part, here money only leaves accounts. */
+private val PaymentText = BillPartsText(
+    title = R.string.payment_title,
+    searchHint = R.string.action_search,
+    change = R.string.editor_edit_amount,
+    partOf = R.string.payment_part_of,
+    recorded = R.string.payment_recorded,
+    missing = R.string.payment_missing,
+    tooMuch = R.string.payment_too_much,
+    footer = R.string.payment_footer,
+    rest = R.string.payment_rest,
+)
+
+/**
+ * Chooses the accounts that pay a bill of [total] and how much each. [main] has the first row and the bill's currency;
+ * [others] are the money accounts that may join in, in the order to show them. "Done" reports the payment: with a single
+ * account when that one pays everything, and with the next one as the main account when [main] was unticked.
+ */
+@Composable
+fun PaymentSheet(
+    total: Money,
+    main: Account,
+    initial: SplitDraft?,
+    others: List<PickableAccount>,
+    data: AccountPickerData,
+    rates: RateTable,
+    onDone: (PaymentDraft) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    // Outside of the sheet's window, so it is kept with the screen that opened it.
+    val state = rememberSplitSheetState(total, initial, others, data)
+    FinoraSheet(onDismiss = onDismiss) {
+        PaymentSheetContent(state, main, data, rates, onDone)
+    }
+}
+
+/** The sheet's content without its window, for previews. */
+@Composable
+private fun PaymentSheetContent(
+    state: SplitSheetState,
+    main: Account,
+    data: AccountPickerData,
+    rates: RateTable,
+    onDone: (PaymentDraft) -> Unit,
+    modifier: Modifier = Modifier,
+) = BillPartsContent(
+    state = state,
+    text = PaymentText,
+    footerAmount = { split -> split.excess?.let { split.total + it } ?: split.total },
+    data = data,
+    rates = rates,
+    onDone = { onDone(PaymentDraft(main.id, state.result(rates) ?: SplitDraft(ShareRule.Equal, emptyList())).normalized()) },
+    modifier = modifier,
+    first = main,
+)
+
+// ---- Previews ----
+
+@Composable
+private fun PaymentPreview(dark: Boolean, editing: Long? = null) = PreviewTheme(dark) {
+    val pln = CurrencyRegistry.get("PLN")
+    val accounts = listOf("Parents" to 0xFF7C3AED, "My card" to 0xFF2563EB, "Cash" to 0xFF16A34A).mapIndexed { i, (name, color) ->
+        Account(i + 1L, name, pln, AccountType.BANK, "bank", color, null, AccountStatus.ACTIVE, 0)
+    }
+    val state = remember {
+        SplitSheetState(Money(400_000, pln), SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4)))), accounts.drop(1))
+            .apply { if (editing != null) open(editing) }
+    }
+    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+        PaymentSheetContent(state, accounts.first(), AccountPickerData(), RateTable.EMPTY, onDone = {}, modifier = Modifier.padding(FinoraSpacing.xl))
+    }
+}
+
+@Preview(name = "Payment · light", widthDp = 380, heightDp = 760)
+@Composable
+private fun PaymentLightPreview() = PaymentPreview(dark = false)
+
+@Preview(name = "Payment, keypad · dark", widthDp = 380, heightDp = 760)
+@Composable
+private fun PaymentKeypadDarkPreview() = PaymentPreview(dark = true, editing = 2)

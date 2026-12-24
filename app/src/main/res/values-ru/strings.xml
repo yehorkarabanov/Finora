@@ -1239,4 +1239,12 @@
         <item quantity="many">%1$d расходов с нескольких счетов останутся без части этого счёта.</item>
         <item quantity="other">%1$d расхода с нескольких счетов останется без части этого счёта.</item>
     </plurals>
+    <string name="payment_open">Оплатить с нескольких счетов</string>
+    <string name="payment_title">Оплата %1$s</string>
+    <string name="payment_rest">остаток</string>
+    <string name="payment_footer">Спишется со счетов</string>
+    <string name="payment_part_of">Со счёта %1$s</string>
+    <string name="payment_recorded">Спишется в валюте счёта</string>
+    <string name="payment_missing">Введите сумму для счёта</string>
+    <string name="payment_too_much">Части больше суммы на %1$s</string>
 </resources>
