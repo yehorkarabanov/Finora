@@ -76,6 +76,7 @@ private fun ShareParagraphs(account: Account, deletion: AccountDeletion, canArch
         if (deletion.deletedOther > 0) {
             add(pluralStringResource(R.plurals.account_delete_others, deletion.deletedOther, deletion.deletedOther))
         }
+        if (deletion.deletedParts > 0) add(partsText(deletion))
         if (deletion.balanceChanges.isNotEmpty()) add(balanceChanges(deletion.balanceChanges))
     }
     if (gone.isNotEmpty()) AlertParagraph(gone.joinToString(" "))
@@ -89,6 +90,7 @@ private fun TransactionParagraphs(deletion: AccountDeletion) {
         if (count == 0) stringResource(R.string.account_delete_body)
         else pluralStringResource(R.plurals.account_delete_body_with_transactions, count, count),
     )
+    if (deletion.deletedParts > 0) AlertParagraph(partsText(deletion))
     if (deletion.deletedSplits > 0) {
         AlertParagraph(
             pluralStringResource(R.plurals.account_delete_shared, deletion.deletedSplits, deletion.deletedSplits) + " " +
@@ -96,6 +98,10 @@ private fun TransactionParagraphs(deletion: AccountDeletion) {
         )
     }
 }
+
+@Composable
+private fun partsText(deletion: AccountDeletion): String =
+    pluralStringResource(R.plurals.account_delete_parts, deletion.deletedParts, deletion.deletedParts)
 
 /** "Main card: −50.00 zł, Anna: +20.00 zł." */
 @Composable

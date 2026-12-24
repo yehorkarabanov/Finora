@@ -83,7 +83,7 @@ data class AccountSumRow(
 )
 
 /** Raw row of [OperationDao.deletedByAccount]. */
-data class DeletedOperationsRow(val type: OperationType, val operations: Int, val splits: Int)
+data class DeletedOperationsRow(val type: OperationType, val operations: Int, val parts: Int, val splits: Int)
 
 @Dao
 interface CurrencyDao {
@@ -317,10 +317,11 @@ interface OperationDao {
     @Query("DELETE FROM operation WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    /** The transactions that go with [accountId], per type. Expenses it only has a share in stay. */
+    /** The transactions that go with [accountId], per type; `parts` of them belong to payments. Expenses it only has a share in stay. */
     @Query("""
-        SELECT o.type, COUNT(*) AS operations, COUNT(s.operation_id) AS splits FROM operation o
+        SELECT o.type, COUNT(*) AS operations, COUNT(p.operation_id) AS parts, COUNT(s.operation_id) AS splits FROM operation o
         LEFT JOIN expense_split s ON s.operation_id = o.id
+        LEFT JOIN payment_part p ON p.operation_id = o.id
         WHERE o.type != 'OPENING_BALANCE'
           AND o.id IN (SELECT operation_id FROM ledger_entry WHERE account_id = :accountId)
           AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id = o.id AND h.account_id = :accountId)
@@ -535,6 +536,16 @@ interface PaymentDao {
     """)
     suspend fun partsOf(operationId: Long): List<PaymentPartEntity>
 
+    /** The parts [accountId] paid. */
+    @Query("""
+        SELECT p.* FROM payment_part p
+        JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0 WHERE e.account_id = :accountId
+    """)
+    suspend fun paidBy(accountId: Long): List<PaymentPartEntity>
+
+    @Query("UPDATE payment_part SET position = :position WHERE operation_id = :operationId")
+    suspend fun setPosition(operationId: Long, position: Int)
+
     /** Unties the parts; their expenses stay. */
     @Query("DELETE FROM payment_part WHERE payment_id = :paymentId")
     suspend fun untie(paymentId: Long)
@@ -620,6 +631,10 @@ interface RecurringDao {
 
     @Query("UPDATE recurring_occurrence SET operation_id = :operationId WHERE id = :occurrenceId")
     suspend fun setOccurrenceOperation(occurrenceId: Long, operationId: Long?)
+
+    /** What a schedule created is another part of the payment from now on. */
+    @Query("UPDATE recurring_occurrence SET operation_id = :toId WHERE operation_id = :fromId")
+    suspend fun moveOccurrence(fromId: Long, toId: Long)
 
     @Query("SELECT MAX(occurrence_date) FROM recurring_occurrence WHERE schedule_id = :scheduleId")
     suspend fun lastHandledDate(scheduleId: Long): Long?

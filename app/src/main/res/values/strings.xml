@@ -1194,4 +1194,10 @@
         <item quantity="one">%1$d of the expenses is shared, so debts change too:</item>
         <item quantity="other">%1$d of the expenses are shared, so debts change too:</item>
     </plurals>
+
+    <!-- Payment from several accounts -->
+    <plurals name="account_delete_parts">
+        <item quantity="one">%1$d expense paid from several accounts stays without this account\'s part.</item>
+        <item quantity="other">%1$d expenses paid from several accounts stay without this account\'s part.</item>
+    </plurals>
 </resources>

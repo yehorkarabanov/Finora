@@ -340,6 +340,23 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         }
     }
 
+    /**
+     * Before the expenses [accountId] paid are deleted: takes them out of their payments. The bill keeps its currency, so
+     * when the main account goes, another one with that currency takes its place; without one, or with a single account
+     * left, what stays are ordinary expenses. What a schedule created stays with one of them.
+     */
+    suspend fun leavePayments(accountId: Long) = db.withTransaction {
+        val dao = db.paymentDao()
+        dao.paidBy(accountId).forEach { part ->
+            val all = dao.partsOf(part.operationId)
+            val currencies = all.associate { it.operationId to db.ledgerEntryDao().entriesOf(it.operationId).first { e -> e.amountMinor < 0 }.currencyCode }
+            val left = all.filter { it.operationId != part.operationId }
+            val main = left.firstOrNull { currencies[it.operationId] == currencies[all.first().operationId] }
+            db.recurringDao().moveOccurrence(part.operationId, (main ?: left.first()).operationId)
+            if (main == null || left.size == 1) dao.untie(part.paymentId) else dao.setPosition(main.operationId, all.first().position)
+        }
+    }
+
     /** Deletes an INCOME, EXPENSE or TRANSFER; of a payment from several accounts, every part. */
     suspend fun deleteOperation(id: Long) = db.withTransaction {
         val op = db.operationDao().getById(id)
