@@ -24,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraProgress
@@ -34,16 +32,16 @@ import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.NavigationRow
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
-import java.time.Instant
-import java.time.ZoneId
 import com.yehor.finora.ui.common.mediumRangeLabel
 import com.yehor.finora.ui.navigation.shellBottomPadding
+import java.time.Instant
+import java.time.ZoneId
 
 @Composable
 internal fun DataContent(
@@ -70,7 +68,7 @@ internal fun DataContent(
         ) {
             DataSummaryCard(state.summary, state.appVersion)
 
-            DataSection(R.string.data_backup_title) {
+            TitledSection(stringResource(R.string.data_backup_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         icon = AppIcons.Data,
@@ -114,7 +112,7 @@ internal fun DataContent(
                 }
             }
 
-            DataSection(R.string.data_restore_title) {
+            TitledSection(stringResource(R.string.data_restore_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         icon = AppIcons.Archive,
@@ -125,7 +123,7 @@ internal fun DataContent(
                 }
             }
 
-            DataSection(R.string.data_export_csv_title) {
+            TitledSection(stringResource(R.string.data_export_csv_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         icon = AppIcons.Export,
@@ -136,7 +134,7 @@ internal fun DataContent(
                 }
             }
 
-            DataSection(R.string.data_wipe_title) {
+            TitledSection(stringResource(R.string.data_wipe_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         icon = AppIcons.Delete,
@@ -149,14 +147,6 @@ internal fun DataContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
-        content()
     }
 }
 
@@ -175,7 +165,7 @@ private fun DataStatus(content: @Composable RowScope.() -> Unit) {
 @Composable
 private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
     val context = LocalContext.current
-    DataSection(R.string.data_summary_title) {
+    TitledSection(stringResource(R.string.data_summary_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 if (summary != null) {

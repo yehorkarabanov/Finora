@@ -26,7 +26,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,7 +47,7 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -160,28 +159,27 @@ internal fun CsvExportContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            SectionHeader(
+            TitledSection(
                 stringResource(R.string.csv_export_type),
-                Modifier.semantics { heading() },
                 actionLabel = if (filter.isActive) stringResource(R.string.filter_clear_all) else null,
                 onAction = if (filter.isActive) ({ if (!busy) onFilterChange(TransactionFilter()) }) else null,
-            )
-
-            val lockedText = stringResource(R.string.csv_export_type_locked)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
-                ExportTypes.forEach { type ->
-                    val active = isTypeOn(filter.types, type)
-                    val locked = filter.types == setOf(type)
-                    FilterPill(
-                        label = stringResource(type.exportLabelRes()),
-                        active = active,
-                        leadingIcon = if (active) AppIcons.Check else null,
-                        onClick = { if (!busy) onFilterChange(filter.copy(types = toggleType(filter.types, type))) },
-                        modifier = if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier,
-                    )
+                val lockedText = stringResource(R.string.csv_export_type_locked)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                ) {
+                    ExportTypes.forEach { type ->
+                        val active = isTypeOn(filter.types, type)
+                        val locked = filter.types == setOf(type)
+                        FilterPill(
+                            label = stringResource(type.exportLabelRes()),
+                            active = active,
+                            leadingIcon = if (active) AppIcons.Check else null,
+                            onClick = { if (!busy) onFilterChange(filter.copy(types = toggleType(filter.types, type))) },
+                            modifier = if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier,
+                        )
+                    }
                 }
             }
 
@@ -196,29 +194,30 @@ internal fun CsvExportContent(
                 )
             }
 
-            SectionHeader(stringResource(R.string.csv_export_in_file), Modifier.semantics { heading() })
-            val noInitial = stringResource(R.string.csv_export_no_initial)
-            GroupedCard(Modifier.fillMaxWidth()) {
-                ListRow(
-                    icon = {
-                        RoundIcon(
-                            AppIcons.Export,
-                            tint = scheme.onSurfaceVariant,
-                            container = scheme.surfaceContainerHighest,
-                        )
-                    },
-                    title = if (count > 0) {
-                        pluralStringResource(R.plurals.csv_export_rows, count, count)
-                    } else {
-                        stringResource(R.string.csv_export_count_zero)
-                    },
-                    subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
-                    trailing = {},
-                    // The subtitle is cut to one line; the sheet spells every part out.
-                    onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
-                    onClickLabel = stringResource(R.string.csv_export_details_open),
-                    role = Role.Button,
-                )
+            TitledSection(stringResource(R.string.csv_export_in_file)) {
+                val noInitial = stringResource(R.string.csv_export_no_initial)
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    ListRow(
+                        icon = {
+                            RoundIcon(
+                                AppIcons.Export,
+                                tint = scheme.onSurfaceVariant,
+                                container = scheme.surfaceContainerHighest,
+                            )
+                        },
+                        title = if (count > 0) {
+                            pluralStringResource(R.plurals.csv_export_rows, count, count)
+                        } else {
+                            stringResource(R.string.csv_export_count_zero)
+                        },
+                        subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
+                        trailing = {},
+                        // The subtitle is cut to one line; the sheet spells every part out.
+                        onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
+                        onClickLabel = stringResource(R.string.csv_export_details_open),
+                        role = Role.Button,
+                    )
+                }
             }
 
             state.exportResult?.let { result ->

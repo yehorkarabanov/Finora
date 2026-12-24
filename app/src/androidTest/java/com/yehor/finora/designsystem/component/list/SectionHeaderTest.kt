@@ -3,6 +3,7 @@ package com.yehor.finora.designsystem.component.list
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -59,6 +60,19 @@ class SectionHeaderTest {
 
     @Test
     fun aLinkDoesNotMoveItAt200PercentEither() = assertLinksAddNoHeight(2f)
+
+    @Test
+    fun whatATitleIsAboutStandsRightUnderIt() {
+        show {
+            TitledSection("Debts", actionLabel = "All", onAction = {}) {
+                Text("Denys")
+                Text("Anna")
+            }
+        }
+        fun bounds(text: String) = rule.onNodeWithText(text).getUnclippedBoundsInRoot()
+        assertEquals(8f, (bounds("Denys").top - bounds("DEBTS").bottom).value, 0.5f)
+        assertEquals(8f, (bounds("Anna").top - bounds("Denys").bottom).value, 0.5f)
+    }
 
     @Test
     fun theWholeTargetOfTheLinkIsTheLink() {

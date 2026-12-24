@@ -1,6 +1,8 @@
 package com.yehor.finora.designsystem.component.list
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -12,6 +14,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.LastBaseline
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.Overline
@@ -43,6 +47,22 @@ fun SectionHeader(
         } else {
             trailing?.invoke()
         }
+    }
+}
+
+/** A titled part of a screen: a [SectionHeader] with its [content] 8dp under it, and as much between the things in it. */
+@Composable
+fun TitledSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier) {
+        // The title has its gap already.
+        SectionHeader(title, Modifier.semantics { heading() }, actionLabel = actionLabel, onAction = onAction)
+        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = content)
     }
 }
 
