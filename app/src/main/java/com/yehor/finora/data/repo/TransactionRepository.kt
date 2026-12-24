@@ -31,7 +31,9 @@ import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
 import com.yehor.finora.domain.split.ExpenseShare
 import com.yehor.finora.domain.split.ExpenseSplit
+import com.yehor.finora.domain.payment.PartWrite
 import com.yehor.finora.domain.split.Recorded
+import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.shareRuleOf
 import com.yehor.finora.domain.tag.Tag
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -214,6 +216,17 @@ class TransactionRepository @Inject constructor(
             throw InvariantViolationException("Category is required when creating a transaction")
         }
         val type = if (draft.kind == TransactionKind.INCOME) OperationType.INCOME else OperationType.EXPENSE
+        if (draft.parts.isNotEmpty()) {
+            return operationRepository.insertPayment(
+                parts = draft.parts,
+                occurredAt = draft.occurredAt,
+                categoryId = draft.categoryId,
+                description = draft.description,
+                tagIds = draft.tagIds,
+                newTagNames = draft.newTagNames,
+                moveOpeningBalanceBack = moveOpeningBalanceBack,
+            )
+        }
         val signedAmount = if (draft.kind == TransactionKind.INCOME) draft.amountMinor else -draft.amountMinor
         return operationRepository.insertOperation(
             type = type,
@@ -234,6 +247,20 @@ class TransactionRepository @Inject constructor(
         moveOpeningBalanceBack: Boolean = false,
         confirmCurrencyChange: Boolean = false,
     ) {
+        if (draft.parts.isNotEmpty() || operationRepository.isPart(id)) {
+            operationRepository.updatePayment(
+                id = id,
+                parts = draft.parts.ifEmpty { listOf(PartWrite(draft.accountId, draft.amountMinor, draft.amountMinor, ShareRule.Equal, null, draft.split)) },
+                occurredAt = draft.occurredAt,
+                categoryId = draft.categoryId,
+                description = draft.description,
+                tagIds = draft.tagIds,
+                newTagNames = draft.newTagNames,
+                moveOpeningBalanceBack = moveOpeningBalanceBack,
+                confirmCurrencyChange = confirmCurrencyChange,
+            )
+            return
+        }
         operationRepository.updateOperation(
             id = id,
             accountId = draft.accountId,

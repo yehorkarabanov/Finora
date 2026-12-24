@@ -8,6 +8,7 @@ import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.LedgerEntryEntity
 import com.yehor.finora.data.db.OperationEntity
 import com.yehor.finora.data.db.OperationTagEntity
+import com.yehor.finora.data.db.PaymentPartEntity
 import com.yehor.finora.data.db.TagEntity
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.OpeningDatePolicy
@@ -16,6 +17,7 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransferDraft
+import com.yehor.finora.domain.payment.PartWrite
 import com.yehor.finora.domain.split.SplitWrite
 import com.yehor.finora.domain.split.store
 import com.yehor.finora.domain.tag.TagNameRules
@@ -111,7 +113,8 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
     /**
      * Rewrites an INCOME or EXPENSE operation. [amountMinor] is the positive magnitude in the
      * currency of the target account. A currency change needs [confirmCurrencyChange] (T12). The shares of an expense
-     * become those of [split]; null makes it an ordinary one.
+     * become those of [split]; null makes it an ordinary one. A part of a payment is only changed with the others, see
+     * [updatePayment].
      */
     suspend fun updateOperation(
         id: Long,
@@ -127,6 +130,33 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         now: Long = System.currentTimeMillis(),
         split: SplitWrite? = null,
     ) = db.withTransaction {
+        if (isPart(id)) throw InvariantViolationException("Operation $id is a part of a payment")
+        rewrite(
+            id, accountId, amountMinor, categoryId, occurredAt, description, tagIds, newTagNames, moveOpeningBalanceBack,
+            confirmCurrencyChange, now, split, keptPayers = emptySet(), keptShares = emptySet(),
+        )
+    }
+
+    /**
+     * [updateOperation] of one operation. [keptPayers] and [keptShares] were in its payment, so they may have been archived or
+     * changed their type since.
+     */
+    private suspend fun rewrite(
+        id: Long,
+        accountId: Long,
+        amountMinor: Long,
+        categoryId: Long?,
+        occurredAt: Long,
+        description: String?,
+        tagIds: Set<Long>,
+        newTagNames: List<String>,
+        moveOpeningBalanceBack: Boolean,
+        confirmCurrencyChange: Boolean,
+        now: Long,
+        split: SplitWrite?,
+        keptPayers: Set<Long>,
+        keptShares: Set<Long>,
+    ) {
         val op = db.operationDao().getById(id)
             ?: throw InvariantViolationException("Unknown operation $id")
         if (op.type != OperationType.INCOME && op.type != OperationType.EXPENSE) {
@@ -142,7 +172,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             ?: throw InvariantViolationException("Unknown account $accountId")
 
         // The target may be archived only when it is the operation's own original account.
-        if (targetAccount.status == AccountStatus.ARCHIVED && targetAccount.id != oldEntry.accountId) {
+        if (targetAccount.status == AccountStatus.ARCHIVED && targetAccount.id != oldEntry.accountId && targetAccount.id !in keptPayers) {
             throw InvariantViolationException("Cannot move operation to a different archived account")
         }
 
@@ -155,7 +185,8 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         val signedAmount = if (op.type == OperationType.INCOME) amountMinor else -amountMinor
         val payer = EntryDraft(accountId, signedAmount)
         if (split != null) {
-            validateSplit(op.type, payer, split, oldEntry.accountId.takeIf { oldShares.isNotEmpty() }, oldShares.map { it.accountId }.toSet())
+            val oldPayers = if (oldShares.isEmpty()) keptPayers else keptPayers + oldEntry.accountId
+            validateSplit(op.type, payer, split, oldPayers, keptShares + oldShares.map { it.accountId })
         }
         val newEntries = split.entries() + payer
         newEntries.forEach { enforceOpeningOrder(it.accountId, occurredAt, moveOpeningBalanceBack, now) }
@@ -192,13 +223,131 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         }
     }
 
+    // ---- Payments from several accounts ----
+
+    suspend fun isPart(id: Long): Boolean = db.paymentDao().partsOf(id).isNotEmpty()
+
+    /**
+     * Writes an expense per part and ties them together; one part is an ordinary expense. Returns the first part's id,
+     * the one of the main account, whose currency the bill has.
+     */
+    suspend fun insertPayment(
+        parts: List<PartWrite>,
+        occurredAt: Long,
+        categoryId: Long?,
+        description: String?,
+        tagIds: Set<Long> = emptySet(),
+        newTagNames: List<String> = emptyList(),
+        moveOpeningBalanceBack: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+    ): Long = db.withTransaction {
+        validateParts(parts, keptPayers = emptySet())
+        val ids = parts.map { insertPart(it, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now) }
+        tie(ids.first(), ids, parts)
+        ids.first()
+    }
+
+    /**
+     * Makes the expense [id], or the whole payment it is a part of, into [parts]. The first operation keeps its id, so
+     * what refers to it stays. Only another currency of the bill needs [confirmCurrencyChange] (T12).
+     */
+    suspend fun updatePayment(
+        id: Long,
+        parts: List<PartWrite>,
+        occurredAt: Long,
+        categoryId: Long?,
+        description: String?,
+        tagIds: Set<Long> = emptySet(),
+        newTagNames: List<String> = emptyList(),
+        moveOpeningBalanceBack: Boolean = false,
+        confirmCurrencyChange: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+    ) = db.withTransaction {
+        val old = db.paymentDao().partsOf(id)
+        val ids = old.map { it.operationId }.ifEmpty { listOf(id) }
+        val entries = ids.associateWith { db.ledgerEntryDao().entriesOf(it) }
+        val payers = entries.mapValues { (_, list) -> list.firstOrNull { it.amountMinor < 0 }?.accountId }
+        val keptPayers = payers.values.filterNotNull().toSet()
+        val keptShares = entries.values.flatten().filter { it.amountMinor > 0 }.map { it.accountId }.toSet()
+        validateParts(parts, keptPayers)
+
+        val free = ids.drop(1).toMutableList()
+        val targets = arrayOfNulls<Long>(parts.size)
+        targets[0] = ids.first()
+        val others = parts.indices.drop(1)
+        others.forEach { i -> targets[i] = free.find { payers[it] == parts[i].accountId }?.also(free::remove) }
+        // Accounts that were in the payment go before new ones: an archived one can only take over an existing record.
+        others.filter { targets[it] == null }.sortedByDescending { parts[it].accountId in keptPayers }
+            .forEach { i -> targets[i] = free.removeFirstOrNull() }
+
+        old.firstOrNull()?.let { db.paymentDao().untie(it.paymentId) }
+        free.forEach { db.operationDao().deleteById(it) }
+        val written = parts.mapIndexed { i, part ->
+            val target = targets[i] ?: return@mapIndexed insertPart(part, occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack, now)
+            rewrite(
+                target, part.accountId, part.paidMinor, categoryId, occurredAt, description, tagIds, newTagNames, moveOpeningBalanceBack,
+                confirmCurrencyChange || i > 0, now, part.split, keptPayers, keptShares,
+            )
+            target
+        }
+        tie(old.firstOrNull()?.paymentId ?: ids.first(), written, parts)
+    }
+
+    private suspend fun insertPart(
+        part: PartWrite,
+        occurredAt: Long,
+        categoryId: Long?,
+        description: String?,
+        tagIds: Set<Long>,
+        newTagNames: List<String>,
+        moveOpeningBalanceBack: Boolean,
+        now: Long,
+    ): Long = insertOperation(
+        type = OperationType.EXPENSE,
+        occurredAt = occurredAt,
+        entries = listOf(EntryDraft(part.accountId, -part.paidMinor)),
+        categoryId = categoryId,
+        description = description,
+        tagIds = tagIds,
+        newTagNames = newTagNames,
+        moveOpeningBalanceBack = moveOpeningBalanceBack,
+        now = now,
+        split = part.split,
+    )
+
+    private suspend fun tie(paymentId: Long, operationIds: List<Long>, parts: List<PartWrite>) {
+        if (parts.size < 2) return
+        db.paymentDao().insert(
+            parts.mapIndexed { i, part ->
+                PaymentPartEntity(operationIds[i], paymentId, part.shareMinor, part.rule.store(), part.rate?.rate?.toPlainString(), part.rate?.date?.toString(), i)
+            },
+        )
+    }
+
+    /** One part is an ordinary expense and has only its rules. [keptPayers] may have become debts since the payment was saved. */
+    private suspend fun validateParts(parts: List<PartWrite>, keptPayers: Set<Long>) {
+        fun fail(message: String): Nothing = throw InvariantViolationException(message)
+        if (parts.isEmpty()) fail("A payment needs an account")
+        if (parts.any { it.shareMinor <= 0 || it.paidMinor <= 0 }) fail("Parts must be positive")
+        if (parts.size == 1) return
+        if (parts.distinctBy { it.accountId }.size != parts.size) fail("An account can have only one part")
+        val accounts = parts.map { db.accountDao().getById(it.accountId) ?: fail("Unknown account ${it.accountId}") }
+        accounts.forEach { if (it.type == AccountType.DEBT.name && it.id !in keptPayers) fail("A debt can't pay a part") }
+        parts.zip(accounts).forEach { (part, account) ->
+            if (account.currencyCode == accounts.first().currencyCode && (part.paidMinor != part.shareMinor || part.rate != null)) {
+                fail("A part in the bill's currency is taken as it is")
+            }
+        }
+    }
+
+    /** Deletes an INCOME, EXPENSE or TRANSFER; of a payment from several accounts, every part. */
     suspend fun deleteOperation(id: Long) = db.withTransaction {
         val op = db.operationDao().getById(id)
             ?: throw InvariantViolationException("Unknown operation $id")
         if (op.type != OperationType.INCOME && op.type != OperationType.EXPENSE && op.type != OperationType.TRANSFER) {
             throw InvariantViolationException("Only INCOME, EXPENSE and TRANSFER operations can be deleted")
         }
-        db.operationDao().deleteById(id)
+        db.paymentDao().partsOf(id).map { it.operationId }.ifEmpty { listOf(id) }.forEach { db.operationDao().deleteById(it) }
     }
 
     /**
@@ -521,14 +670,14 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
     }
 
     /**
-     * The shares of an expense paid by [payer]. [oldPayerId] and [oldShareIds] are the accounts the split already had:
+     * The shares of an expense paid by [payer]. [oldPayerIds] and [oldShareIds] are the accounts the split already had:
      * those may since have been archived or changed their type.
      */
     private suspend fun validateSplit(
         type: OperationType,
         payer: EntryDraft,
         split: SplitWrite,
-        oldPayerId: Long? = null,
+        oldPayerIds: Set<Long> = emptySet(),
         oldShareIds: Set<Long> = emptySet(),
     ) {
         fun fail(message: String): Nothing = throw InvariantViolationException(message)
@@ -540,7 +689,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             fail("The shares must add up to the expense")
         }
         val payerAccount = db.accountDao().getById(payer.accountId) ?: fail("Unknown account ${payer.accountId}")
-        if (payerAccount.type == AccountType.DEBT.name && payer.accountId != oldPayerId) fail("An expense paid from a debt can't be shared")
+        if (payerAccount.type == AccountType.DEBT.name && payer.accountId !in oldPayerIds) fail("An expense paid from a debt can't be shared")
         split.shares.forEach { share ->
             val account = db.accountDao().getById(share.accountId) ?: fail("Unknown account ${share.accountId}")
             if (account.id == payer.accountId) fail("The paying account can't have a share")
