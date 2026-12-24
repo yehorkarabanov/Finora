@@ -18,6 +18,7 @@ import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.component.display.InlineMark
 import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.WarningLine
@@ -62,6 +63,11 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             action = { TextAction("Unarchive", onClick = {}) },
         )
         WarningLine("Denys: 80 zł not recalculated")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Apartment", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            InlineMark(AppIcons.Linked, "Paid from several accounts")
+            InlineMark(AppIcons.Recurring, "Recurring")
+        }
         StatusBanner("2 schedules need your attention.", tone = BannerTone.Error, icon = AppIcons.Warning)
         StatusBanner(
             "The next date is before the opening balance of the account.",
