@@ -83,12 +83,12 @@ fun DashboardScreen(
         onRange = viewModel::setHomeRange,
         onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
-        notices = homeNotices(onOpenPayments = actions.onOpenPayments),
+        notices = rememberHomeNotices(onOpenPayments = actions.onOpenPayments),
     )
 }
 
 @Composable
-fun DashboardContent(
+internal fun DashboardContent(
     state: DashboardUiState,
     actions: DashboardActions,
     chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
@@ -97,7 +97,7 @@ fun DashboardContent(
     onRange: (YearMonth, YearMonth) -> Unit,
     onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
-    notices: (@Composable () -> Unit)? = null,
+    notices: HomeNotices = HomeNotices.None,
 ) {
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
@@ -125,7 +125,7 @@ fun DashboardContent(
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
-                if (notices != null) item(key = "notices") { Box(listItemMotion(reduceMotion)) { notices() } }
+                notices.warning?.let { item(key = "warning") { Box(listItemMotion(reduceMotion)) { it() } } }
                 item(key = "period") {
                     HomePeriodControls(
                         period = period,
@@ -159,6 +159,7 @@ fun DashboardContent(
                     }
                 }
                 item(key = "quick") { QuickActions(state.canTransfer, actions) }
+                notices.payments?.let { item(key = "payments") { Box(listItemMotion(reduceMotion)) { it() } } }
                 if (state.upcoming.hasActiveSchedules) {
                     item(key = "upcoming") { Box(listItemMotion(reduceMotion)) { UpcomingSection(state.upcoming, actions) } }
                 }

@@ -51,6 +51,8 @@ class PaymentInbox internal constructor(
         val income: Boolean = false,
         val paidAt: Long,
         val decided: Boolean = false,
+        /** The app itself has shown it, so it does not pop up again. */
+        val seen: Boolean = false,
     ) {
         /** Null for a currency this version does not know. */
         fun toSuggestion(): PaymentSuggestion? = CurrencyRegistry.findOrNull(currency)?.let {
@@ -64,10 +66,15 @@ class PaymentInbox internal constructor(
     private val mutex = Mutex()
     private val entries = MutableStateFlow<List<Entry>?>(null)
 
-    /** Newest first. */
-    val pending: Flow<List<PaymentSuggestion>> = flow {
+    /** Everything that waits for a decision, newest first. */
+    val pending: Flow<List<PaymentSuggestion>> = observe { true }
+
+    /** The part of [pending] that the app has not shown yet. */
+    val fresh: Flow<List<PaymentSuggestion>> = observe { !it.seen }
+
+    private fun observe(filter: (Entry) -> Boolean): Flow<List<PaymentSuggestion>> = flow {
         mutex.withLock { load() }
-        emitAll(entries.filterNotNull().map { list -> list.pending() }.distinctUntilChanged())
+        emitAll(entries.filterNotNull().map { list -> list.filter(filter).pending() }.distinctUntilChanged())
     }
 
     suspend fun find(id: String): PaymentSuggestion? = mutex.withLock { load().pending().firstOrNull { it.id == id } }
@@ -87,6 +94,10 @@ class PaymentInbox internal constructor(
     /** Added or turned down; [decided] = false takes it back. */
     suspend fun setDecided(id: String, decided: Boolean = true) {
         change { list -> list.map { if (it.id == id) it.copy(decided = decided) else it } }
+    }
+
+    suspend fun setSeen(ids: Collection<String>) {
+        change { list -> list.map { if (it.id in ids) it.copy(seen = true) else it }.takeIf { it != list } }
     }
 
     private suspend fun change(block: (List<Entry>) -> List<Entry>?): Boolean = mutex.withLock {

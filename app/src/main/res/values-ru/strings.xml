@@ -113,6 +113,8 @@
         <item quantity="other">%1$d оплаты ждут добавления</item>
     </plurals>
     <string name="payments_waiting_help">Из Google Кошелька</string>
+    <string name="payments_popup_show">Посмотреть</string>
+    <string name="payments_popup_close">Не сейчас</string>
     <string name="feedback_sheet_title">Обратная связь</string>
     <string name="feedback_bug_title">Сообщить об ошибке</string>
     <string name="feedback_bug_subtitle">Что-то работает не так, как ожидалось</string>

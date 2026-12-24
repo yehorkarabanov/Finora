@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -133,7 +134,11 @@ internal fun PaymentSuggestionsContent(
             ) {
                 item {
                     GroupedCard(Modifier.fillMaxWidth()) {
-                        payments.forEach { payment -> PaymentRow(payment, onOpen = { onOpen(payment) }, onSkip = { onSkip(payment) }) }
+                        payments.forEach { payment ->
+                            PaymentRow(payment, paidWith(payment), onOpen = { onOpen(payment) }) {
+                                RoundIconButton(AppIcons.Close, stringResource(R.string.payments_skip), { onSkip(payment) }, contained = false)
+                            }
+                        }
                     }
                 }
             }
@@ -142,16 +147,29 @@ internal fun PaymentSuggestionsContent(
 }
 
 @Composable
-private fun PaymentRow(payment: PaymentSuggestion, onOpen: () -> Unit, onSkip: () -> Unit) {
+private fun paidWith(payment: PaymentSuggestion): String {
     val paidAt = DateUtils.formatDateTime(
         LocalContext.current, payment.paidAt,
         // Most are from today, and the card needs the room.
         if (DateUtils.isToday(payment.paidAt)) DateUtils.FORMAT_SHOW_TIME else DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH,
     )
+    return listOfNotNull(paidAt, payment.card).joinToString(" · ")
+}
+
+/** A payment in the list and in the popup: shop, [subtitle], amount and [action]. */
+@Composable
+internal fun PaymentRow(
+    payment: PaymentSuggestion,
+    subtitle: String,
+    onOpen: () -> Unit,
+    subtitleColor: Color = Color.Unspecified,
+    action: @Composable () -> Unit,
+) {
     ListRow(
         icon = { RoundIcon(AppIcons.Merchant, MaterialTheme.colorScheme.primary) },
         title = payment.shop,
-        subtitle = listOfNotNull(paidAt, payment.card).joinToString(" · "),
+        subtitle = subtitle,
+        subtitleColor = subtitleColor,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AmountText(
@@ -160,7 +178,7 @@ private fun PaymentRow(payment: PaymentSuggestion, onOpen: () -> Unit, onSkip: (
                     recurringSignedAmountColor(payment.kind),
                     animate = false,
                 )
-                RoundIconButton(AppIcons.Close, stringResource(R.string.payments_skip), onSkip, contained = false)
+                action()
             }
         },
         onClick = onOpen,
@@ -181,7 +199,7 @@ private fun PaymentSuggestionsDarkPreview() = PaymentSuggestionsPreview(dark = t
 @Composable
 private fun PaymentSuggestionsEmptyPreview() = PaymentSuggestionsPreview(dark = false, emptyList())
 
-private fun samplePayments(): List<PaymentSuggestion> {
+internal fun samplePayments(): List<PaymentSuggestion> {
     val pln = CurrencyRegistry.get("PLN")
     return listOf(
         PaymentSuggestion("1", "google_wallet", Money(4_520, pln), "Biedronka", "Visa ••1234", TransactionKind.EXPENSE, 1_766_588_400_000),

@@ -46,15 +46,13 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
-/** What Home says above the period, when there is something to say. */
+/** What Home has to say besides the numbers. */
 data class HomeNoticesState(
     /** The Google backup makes no copies, because the phone has no screen lock. */
     val notBackedUp: Boolean = false,
-    /** Payments from notifications that wait to be added. */
+    /** Payments from notifications that wait to be added. New ones come here after their popup is gone. */
     val payments: Int = 0,
-) {
-    val isEmpty: Boolean get() = !notBackedUp && payments == 0
-}
+)
 
 /** Enough to be sorry about: a few days of use or a dozen entries. Not on the first launch. */
 internal fun worthBackingUp(summary: DataSummary, now: Long): Boolean {
@@ -75,7 +73,7 @@ class HomeNoticesViewModel @Inject constructor(
 
     private val notBackedUp = MutableStateFlow(false)
     val state: StateFlow<HomeNoticesState> =
-        combine(notBackedUp, inbox.pending) { warn, payments -> HomeNoticesState(warn, payments.size) }
+        combine(notBackedUp, inbox.pending, inbox.fresh) { warn, all, fresh -> HomeNoticesState(warn, (all.size - fresh.size).coerceAtLeast(0)) }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeNoticesState())
 
     fun refresh() {
@@ -97,68 +95,84 @@ class HomeNoticesViewModel @Inject constructor(
     }
 }
 
-/** The notices as one item of Home's list, or null: an empty item would still take a gap. */
+/** Home's notices as items of its list. Null where there is nothing: an empty item would still take a gap. */
+internal class HomeNotices(
+    /** Above everything: something is wrong. */
+    val warning: (@Composable () -> Unit)?,
+    /**
+     * Under the quick actions, where the popup of a new payment has just been: it takes the popup's place, and nothing
+     * above it moves.
+     */
+    val payments: (@Composable () -> Unit)?,
+) {
+    companion object {
+        val None = HomeNotices(null, null)
+    }
+}
+
 @Composable
-internal fun homeNotices(onOpenPayments: () -> Unit, viewModel: HomeNoticesViewModel = hiltViewModel()): (@Composable () -> Unit)? {
+internal fun rememberHomeNotices(onOpenPayments: () -> Unit, viewModel: HomeNoticesViewModel = hiltViewModel()): HomeNotices {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     LifecycleResumeEffect(Unit) {
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    if (state.isEmpty) return null
-    return {
-        HomeNoticesContent(
-            state,
-            onOpenPayments = onOpenPayments,
-            onSetScreenLock = context::openSecuritySettings,
-            onDismissNotBackedUp = viewModel::dismissNotBackedUp,
+    return HomeNotices(
+        warning = if (state.notBackedUp) {
+            { NotBackedUpNotice(onSetScreenLock = context::openSecuritySettings, onDismiss = viewModel::dismissNotBackedUp) }
+        } else {
+            null
+        },
+        payments = if (state.payments > 0) {
+            { PaymentsNotice(state.payments, onOpenPayments) }
+        } else {
+            null
+        },
+    )
+}
+
+@Composable
+private fun PaymentsNotice(count: Int, onOpen: () -> Unit) {
+    GroupedCard(Modifier.fillMaxWidth()) {
+        NavigationRow(
+            icon = AppIcons.Merchant,
+            title = pluralStringResource(R.plurals.payments_waiting, count, count),
+            subtitle = stringResource(R.string.payments_waiting_help),
+            onClick = onOpen,
         )
     }
 }
 
 @Composable
-internal fun HomeNoticesContent(
-    state: HomeNoticesState,
-    onOpenPayments: () -> Unit,
-    onSetScreenLock: () -> Unit,
-    onDismissNotBackedUp: () -> Unit,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-        if (state.payments > 0) {
-            GroupedCard(Modifier.fillMaxWidth()) {
-                NavigationRow(
-                    icon = AppIcons.Merchant,
-                    title = pluralStringResource(R.plurals.payments_waiting, state.payments, state.payments),
-                    subtitle = stringResource(R.string.payments_waiting_help),
-                    onClick = onOpenPayments,
-                )
+private fun NotBackedUpNotice(onSetScreenLock: () -> Unit, onDismiss: () -> Unit) {
+    StatusBanner(
+        text = stringResource(R.string.cloud_backup_no_lock_notice),
+        tone = BannerTone.Neutral,
+        icon = AppIcons.Warning,
+        action = {
+            Row {
+                TextAction(stringResource(R.string.cloud_backup_notice_dismiss), onDismiss)
+                TextAction(stringResource(R.string.cloud_backup_no_lock_action), onSetScreenLock)
             }
-        }
-        if (state.notBackedUp) {
-            StatusBanner(
-                text = stringResource(R.string.cloud_backup_no_lock_notice),
-                tone = BannerTone.Neutral,
-                icon = AppIcons.Warning,
-                action = {
-                    Row {
-                        TextAction(stringResource(R.string.cloud_backup_notice_dismiss), onDismissNotBackedUp)
-                        TextAction(stringResource(R.string.cloud_backup_no_lock_action), onSetScreenLock)
-                    }
-                },
-            )
+        },
+    )
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun HomeNoticesLightPreview() = HomeNoticesPreview(dark = false)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412)
+@Composable
+private fun HomeNoticesDarkPreview() = HomeNoticesPreview(dark = true)
+
+@Composable
+private fun HomeNoticesPreview(dark: Boolean) {
+    PreviewTheme(dark = dark) {
+        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+            NotBackedUpNotice({}, {})
+            PaymentsNotice(2) {}
         }
     }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HomeNoticesLightPreview() {
-    PreviewTheme(dark = false) { HomeNoticesContent(HomeNoticesState(notBackedUp = true, payments = 2), {}, {}, {}) }
-}
-
-@Preview(showBackground = true)
-@Composable
-private fun HomeNoticesDarkPreview() {
-    PreviewTheme(dark = true) { HomeNoticesContent(HomeNoticesState(notBackedUp = true, payments = 2), {}, {}, {}) }
 }

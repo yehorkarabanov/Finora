@@ -23,9 +23,13 @@ notifications". The owner allows both for this one purpose. Conditions:
 2. A tap opens the usual form with the amount, the shop as the note, the time of the payment, the account and the
    category. "Don't add" drops it. Only the latest payment is in the shade: Android folds several into one group, and
    a tap on a group opens none of them.
-3. Whatever was missed waits: Home shows "2 payments to add", which opens the list. A row opens the form, its cross
+3. **Inside the app** the same offer is a small card over the tab bar: when Finora is opened with a new payment waiting,
+   or at once when it is open (then there is no notification). It dims nothing, does not cover forms, leaves after
+   8 seconds, by a swipe down or by its cross, and comes once per payment. Several new ones are one card, "3 payments to
+   add", that opens the list.
+4. Whatever was missed waits: Home shows "2 payments to add", which opens the list. A row opens the form, its cross
    drops it. A suggestion not used in 30 days goes away *(my call)*.
-4. The account is remembered by card and the category by shop, from the last save. The first time the account is one in
+5. The account is remembered by card and the category by shop, from the last save. The first time the account is one in
    the payment's currency.
 
 **Another currency.** Paying 10 EUR with a PLN card: the form shows the amount converted at the saved rate, and the note

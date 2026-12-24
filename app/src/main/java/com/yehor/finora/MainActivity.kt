@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.yehor.finora.data.capture.AppScreen
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.ui.navigation.FinoraShell
 import com.yehor.finora.ui.payments.PaymentLinks
@@ -32,12 +33,16 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var paymentLinks: PaymentLinks
 
+    @Inject
+    lateinit var appScreen: AppScreen
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleResolution.wrap(newBase))
     }
 
     override fun onStart() {
         super.onStart()
+        appScreen.started = true
         appLock.onForeground()
         // Before the first frame: the lock's own window needs one more to appear.
         showContent(!appLock.locked.value)
@@ -48,6 +53,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        appScreen.started = false
         // A rotation is not leaving the app.
         if (!isChangingConfigurations) appLock.onBackground()
         super.onStop()

@@ -59,6 +59,16 @@ class PaymentInboxTest {
     }
 
     @Test
+    fun `the app shows a payment once, and it still waits`() = runTest {
+        val inbox = inbox()
+        inbox.add(payment("a"))
+        inbox.add(payment("b", minor = 100))
+        inbox.setSeen(listOf("a"))
+        assertEquals(listOf("b"), inbox().fresh.first().map { it.id })
+        assertEquals(setOf("a", "b"), inbox().pending.first().map { it.id }.toSet())
+    }
+
+    @Test
     fun `an old one goes away`() = runTest {
         val inbox = inbox()
         inbox.add(payment("a"))

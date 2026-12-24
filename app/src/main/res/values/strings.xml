@@ -112,6 +112,8 @@
         <item quantity="other">%1$d payments to add</item>
     </plurals>
     <string name="payments_waiting_help">From Google Wallet</string>
+    <string name="payments_popup_show">Show them</string>
+    <string name="payments_popup_close">Not now</string>
     <string name="feedback_sheet_title">Send feedback</string>
     <string name="feedback_bug_title">Report a bug</string>
     <string name="feedback_bug_subtitle">Something doesn’t work as expected</string>
