@@ -14,7 +14,6 @@
 
     <string name="guide_next">Дальше</string>
     <string name="guide_previous">Предыдущий шаг</string>
-    <string name="guide_next_topic">Следующая тема</string>
     <string name="guide_done">Готово</string>
     <string name="guide_close">Закрыть</string>
     <string name="guide_step_of">Шаг %1$d из %2$d</string>
@@ -61,12 +60,11 @@
     <!-- Карточка Норы на «Обзоре» -->
     <string name="guide_card_close">Больше не показывать</string>
     <string name="guide_card_show">Показать</string>
-    <string name="guide_card_first_title">Первые шаги</string>
-    <string name="guide_card_first_text">Три дела, и всё заработает.</string>
-    <string name="guide_first_account">Добавить счёт</string>
-    <string name="guide_first_operation">Записать первую трату</string>
-    <string name="guide_first_guide">Узнать, что ещё есть</string>
-    <string name="guide_first_done">%1$s, сделано</string>
+    <string name="guide_card_open">Открыть гид</string>
+    <string name="guide_card_expense_title">Счёт есть, теперь трата</string>
+    <string name="guide_card_expense_text">Наберите сумму, выберите категорию, и график оживёт.</string>
+    <string name="guide_card_more_title">Главное вы уже умеете</string>
+    <string name="guide_card_more_text">Ещё есть долги, теги и пара жестов, о которых сразу не догадаешься.</string>
     <string name="guide_card_intro_title">Мы не знакомы, я Нора</string>
     <string name="guide_card_intro_text">Теперь в Finora есть гид: долги, жесты и то, чего не видно сразу. Он в «Ещё».</string>
     <string name="guide_card_debts_title">Первый долг записан</string>
@@ -145,6 +143,16 @@
     <string name="guide_several_2_text">Отметьте счета и впишите части, остаток посчитается сам. Под каждым видно, сколько на нём останется.</string>
     <string name="guide_several_3_title">В истории одна строка</string>
     <string name="guide_several_3_text">В списке и в отчётах это одна трата, а с каждого счёта ушла его часть.</string>
+
+    <!-- Оплата телефоном, #126 -->
+    <string name="guide_payments_title">Оплата телефоном</string>
+    <string name="guide_payments_summary">Заплатили, и расход уже почти записан</string>
+    <string name="guide_payments_1_title">Предложит сама</string>
+    <string name="guide_payments_1_text">Приложили телефон к терминалу? Finora прочитает уведомление Google Кошелька и предложит добавить расход.</string>
+    <string name="guide_payments_2_title">Останется сохранить</string>
+    <string name="guide_payments_2_text">Сумма, магазин и время уже вписаны, а счёт и категорию она запомнит с прошлого раза. Без вас ничего не запишется.</string>
+    <string name="guide_payments_3_title">Включить</string>
+    <string name="guide_payments_3_text">В настройках, раздел «Google Pay». Уведомления читаются на телефоне и никуда не уходят.</string>
 
     <!-- Долги -->
     <string name="guide_debts_title">Чем долг отличается от счёта</string>

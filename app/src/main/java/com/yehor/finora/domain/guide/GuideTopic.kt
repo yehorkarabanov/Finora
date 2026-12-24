@@ -17,6 +17,7 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
     TRANSFER(GuideSection.DAILY),
     HISTORY(GuideSection.DAILY),
     SEVERAL_ACCOUNTS(GuideSection.DAILY, ready = GuideFeatures.SEVERAL_ACCOUNTS),
+    PAYMENTS(GuideSection.DAILY, ready = GuideFeatures.PAYMENTS),
     DEBTS(GuideSection.PEOPLE),
     SPLIT(GuideSection.PEOPLE),
     EVENTS(GuideSection.PEOPLE, ready = GuideFeatures.EVENTS),
@@ -55,4 +56,7 @@ object GuideFeatures {
 
     /** App lock, #124. */
     const val APP_LOCK = false
+
+    /** A payment by phone offered as an expense, #126. */
+    const val PAYMENTS = false
 }

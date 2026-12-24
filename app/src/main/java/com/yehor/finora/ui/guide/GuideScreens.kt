@@ -146,7 +146,7 @@ internal fun GuideChapterScreen(
             chapter = chapter,
             step = step,
             onStep = { step = it },
-            doneLabel = stringResource(if (following != null) R.string.guide_next_topic else R.string.guide_done),
+            doneLabel = stringResource(if (following != null) R.string.guide_next else R.string.guide_done),
             onDone = { if (following != null) onNextTopic(following) else onBack() },
             onClose = onBack,
             action = chapter.action,

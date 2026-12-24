@@ -14,7 +14,6 @@
 
     <string name="guide_next">Next</string>
     <string name="guide_previous">Previous step</string>
-    <string name="guide_next_topic">Next topic</string>
     <string name="guide_done">Done</string>
     <string name="guide_close">Close</string>
     <string name="guide_step_of">Step %1$d of %2$d</string>
@@ -61,12 +60,11 @@
     <!-- Nora's card on Home -->
     <string name="guide_card_close">Don\'t show again</string>
     <string name="guide_card_show">Show me</string>
-    <string name="guide_card_first_title">First steps</string>
-    <string name="guide_card_first_text">Three things and you\'re set.</string>
-    <string name="guide_first_account">Add an account</string>
-    <string name="guide_first_operation">Record your first expense</string>
-    <string name="guide_first_guide">See what else is here</string>
-    <string name="guide_first_done">%1$s, done</string>
+    <string name="guide_card_open">Open the guide</string>
+    <string name="guide_card_expense_title">You have an account</string>
+    <string name="guide_card_expense_text">Now an expense: type the amount, pick a category, and the chart comes to life.</string>
+    <string name="guide_card_more_title">You know the basics</string>
+    <string name="guide_card_more_text">There are also debts, tags and a few gestures you\'d hardly guess.</string>
     <string name="guide_card_intro_title">We haven\'t met, I\'m Nora</string>
     <string name="guide_card_intro_text">Finora has a guide now: debts, gestures and things that are easy to miss. It\'s under More.</string>
     <string name="guide_card_debts_title">Your first debt is in</string>
@@ -145,6 +143,16 @@
     <string name="guide_several_2_text">Tick the accounts and enter the parts, the rest works itself out. Each one shows what will be left on it.</string>
     <string name="guide_several_3_title">One line in History</string>
     <string name="guide_several_3_text">Lists and Stats show one expense, and each account has lost its own part.</string>
+
+    <!-- Payments by phone, #126 -->
+    <string name="guide_payments_title">Paying by phone</string>
+    <string name="guide_payments_summary">Pay, and the expense is nearly done</string>
+    <string name="guide_payments_1_title">It offers by itself</string>
+    <string name="guide_payments_1_text">Paid with your phone? Finora reads the Google Wallet notification and offers to add the expense.</string>
+    <string name="guide_payments_2_title">Just save it</string>
+    <string name="guide_payments_2_text">Amount, shop and time are filled in, and it remembers the account and category from last time. Nothing is saved without you.</string>
+    <string name="guide_payments_3_title">Turn it on</string>
+    <string name="guide_payments_3_text">In Settings, under Google Pay. Notifications are read on the phone and go nowhere else.</string>
 
     <!-- Debts -->
     <string name="guide_debts_title">How a debt differs from an account</string>

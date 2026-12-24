@@ -26,7 +26,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
@@ -97,10 +100,11 @@ private const val SWAY = 0.5f
  * Nora, the girl from the app's icon, who hosts the guide. She blinks, breathes and moves her mouth while [speaking];
  * under reduced motion she holds still. A picture only: what she says is text beside her, so screen readers skip her.
  *
- * Give her a width; the height follows. The drawing is cut flat below the shoulders, so stand her on something.
+ * Give her a width; the height follows. The drawing is cut flat below the shoulders: stand her on something, or let her
+ * lower edge fade out with [fades].
  */
 @Composable
-fun Nora(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking: Boolean = false) {
+fun Nora(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking: Boolean = false, fades: Boolean = false) {
     val reduceMotion = rememberReduceMotion()
     val base = ImageBitmap.imageResource(R.drawable.nora_base)
     val patches = Patch.entries.associateWith { ImageBitmap.imageResource(it.image) }
@@ -127,6 +131,8 @@ fun Nora(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking
                 transformOrigin = TransformOrigin(0.5f, 1f)
                 scaleY = 1f + BREATH * lift
                 rotationZ = SWAY * (lift - 0.5f)
+                // The fade below erases from what is drawn, so it needs a layer of its own.
+                if (fades) compositingStrategy = CompositingStrategy.Offscreen
             },
     ) {
         val scale = size.width / BASE_WIDTH
@@ -140,8 +146,12 @@ fun Nora(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking
             )
         }
         drawGlint(Offset(Earring.x * size.width, Earring.y * size.height), GLINT * size.width, glint.value, light)
+        if (fades) drawRect(LowerEdge, blendMode = BlendMode.DstIn)
     }
 }
+
+/** Solid down to her shoulders, gone at the lower edge. */
+private val LowerEdge = Brush.verticalGradient(0.92f to Color.Black, 1f to Color.Transparent)
 
 /** What is on her face right now: at most one pair of eyes and one mouth over the drawing's own. */
 @Composable

@@ -6,7 +6,6 @@ import com.yehor.finora.data.guide.GuideRepository
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.guide.FirstStep
 import com.yehor.finora.domain.guide.GuideCard
 import com.yehor.finora.domain.guide.GuideCards
 import com.yehor.finora.domain.guide.GuideFacts
@@ -36,9 +35,6 @@ enum class WelcomeState {
     GONE,
 }
 
-/** A card on Home; [doneSteps] matters for [GuideCard.FIRST_STEPS] only. */
-data class HomeGuideCard(val card: GuideCard, val doneSteps: Set<FirstStep> = emptySet())
-
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class GuideViewModel @Inject constructor(
@@ -60,7 +56,7 @@ class GuideViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, guide.progress.value.openedTopics)
 
     /** The card for Home, or null. The operations are only looked at while there may still be a card to show. */
-    val homeCard: StateFlow<HomeGuideCard?> = guide.progress
+    val homeCard: StateFlow<GuideCard?> = guide.progress
         .map { it.closedCards.size < GuideCard.entries.size }
         .distinctUntilChanged()
         .flatMapLatest { mayShow ->
@@ -76,7 +72,6 @@ class GuideViewModel @Inject constructor(
                     operations = recent.size,
                 )
                 GuideCards.pick(progress, facts, LocalDate.now())
-                    ?.let { HomeGuideCard(it, GuideCards.doneSteps(progress, facts)) }
             }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), null)
