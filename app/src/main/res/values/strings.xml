@@ -71,6 +71,17 @@
     <string name="settings_feedback_title">Send feedback</string>
     <string name="settings_feedback_subtitle">Report a bug or suggest an idea</string>
     <string name="settings_feedback_action">Choose feedback type</string>
+    <!-- App lock -->
+    <string name="settings_section_security">Security</string>
+    <string name="app_lock_title">App lock</string>
+    <string name="app_lock_help">Fingerprint, face or phone PIN</string>
+    <string name="app_lock_no_screen_lock">Set a screen lock on the phone first</string>
+    <string name="app_lock_turn_on_title">Turn on app lock</string>
+    <string name="app_lock_turn_off_title">Turn off app lock</string>
+    <string name="app_lock_prompt_title">Open Finora</string>
+    <string name="app_lock_locked_title">Finora is locked</string>
+    <string name="app_lock_locked_body">Use your fingerprint, face or phone PIN to open it.</string>
+    <string name="app_lock_unlock">Unlock</string>
     <string name="feedback_sheet_title">Send feedback</string>
     <string name="feedback_bug_title">Report a bug</string>
     <string name="feedback_bug_subtitle">Something doesn’t work as expected</string>
