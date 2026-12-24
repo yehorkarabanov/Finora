@@ -29,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
@@ -100,6 +101,9 @@ class SplitSheetTest {
     private fun count(text: String) = rule.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size
     private fun press(vararg keys: String) = keys.forEach { rule.onNode(hasText(it) and isButton).performClick() }
 
+    /** Not by its place: the keyboard that has just opened may still be moving the sheet, and the tap would hit another row. */
+    private fun choose(row: String) = rule.onNodeWithText(row).performSemanticsAction(SemanticsActions.OnClick)
+
     private val isButton = SemanticsMatcher("button") { it.config.getOrNull(SemanticsProperties.Role) == androidx.compose.ui.semantics.Role.Button }
 
     private fun openShareOf(name: String, amount: String) =
@@ -142,11 +146,11 @@ class SplitSheetTest {
         field.performTextInput("Денис")
         rule.onNodeWithText("Anna").assertDoesNotExist()
         rule.onNodeWithText("Add “Денис”").assertExists()
-        rule.onNodeWithText("Denys").performClick()
+        choose("Denys")
         rule.onNodeWithText("Anna").assertExists()
         assertEquals(3, count("90.00 zł"))
         field.performTextInput("Igor")
-        rule.onNodeWithText("Add “Igor”").performClick()
+        choose("Add “Igor”")
         done.performClick()
         rule.runOnIdle {
             val (split, new) = result!!
