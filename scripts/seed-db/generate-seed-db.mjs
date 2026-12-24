@@ -30,6 +30,12 @@
 //   Museum in Berlin        paid in USD, Olga's part is in EUR at the saved rate; Souvenirs: her EUR typed
 //   Hotel in Warsaw         paid in PLN, Denys's part is in USD
 //   Moving van              600 days old, with the archived roommate; repeat it: he is not offered
+//
+// Payments from several accounts, each one row in the list; filter by one of the accounts to see its part:
+//   Flat rent               1000: 750 from Main card and a quarter from Savings; Denys owes 250 of it
+//   Ski trip                600: 300 each from Main card and Cash wallet; Anna's 400 don't fit on the first
+//                           account, so 100 of them are written on the second
+//   Train to Prague         90 USD from Main card, a third of it taken from Euro account at the saved rate
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -334,6 +340,32 @@ if (!V3) {
   share(card, daysAgo(1, 20), 180, 'Restaurants & Cafes', 'Dinner for three', [60, 'EQUAL'], [['Denys', 60, 'EQUAL'], ['Anna', 60, 'EQUAL']]);
 }
 
+// ---- payments from several accounts --------------------------------------------------------
+// One bill, an ordinary expense per account: the first account has the bill's currency, and its debts come first.
+if (!V3) {
+  const insPart = db.prepare('INSERT INTO payment_part (operation_id,payment_id,share_minor,rule,rate,rate_date,position) VALUES (?,?,?,?,?,?,?)');
+  // parts: [account, part in the bill's currency, rule, { paid: in the account's currency, rate }, [[who, part of the debt], …]]
+  const pay = (at, category, desc, debtRule, parts) => {
+    const main = parts[0][0];
+    let payment;
+    parts.forEach(([acc, part, rule, other, owed = []], i) => {
+      const legs = owed.map(([who, amt]) => [debts[who], amt]);
+      const op = addOp('EXPENSE', at, `EXPENSE:${category}`, desc, [[acc, -(other?.paid ?? part)], ...legs], 0);
+      payment ??= op;
+      insPart.run(op, payment, minor(main.ccy, part), rule, other?.rate ?? null, other?.rate ? new Date(at).toISOString().slice(0, 10) : null, i);
+      if (owed.length === 0) return;
+      run('INSERT INTO expense_split (operation_id,my_share_minor,my_rule) VALUES (?,?,?)', op, minor(main.ccy, part - owed.reduce((s, [, amt]) => s + amt, 0)), 'EQUAL');
+      owed.forEach(([who, amt], j) => {
+        run('INSERT INTO expense_share (operation_id,account_id,share_minor,rule,position) VALUES (?,?,?,?,?)', op, debts[who].id, minor(main.ccy, amt), debtRule, j);
+        debts[who].expected += amt;
+      });
+    });
+  };
+  pay(daysAgo(11, 18), 'Travel', 'Ski trip', 'EXACT', [[card, 300, 'EQUAL', null, [['Anna', 300]]], [byName['Cash wallet'], 300, '1/2', null, [['Anna', 100]]]]);
+  pay(daysAgo(6, 8), 'Travel', 'Train to Prague', 'EQUAL', [[card, 60, 'EQUAL'], [byName['Euro account'], 30, '1/3', { paid: 27.6, rate: '0.92' }]]);
+  pay(daysAgo(0, 7), 'Rent', 'Flat rent', '1/4', [[card, 750, 'EQUAL', null, [['Denys', 250]]], [byName['Savings'], 250, '1/4']]);
+}
+
 // The latest expense of all: a new one must not start with Vadym.
 paidBy('Vadym', NOW - 30000, 40, 'Restaurants & Cafes', 'Vadym paid for dinner');
 
@@ -383,5 +415,6 @@ const n = (t) => Number(db.prepare(`SELECT COUNT(*) c FROM ${t}`).get().c);
 console.log(`Wrote ${outPath} (schema ${VERSION})`);
 console.log(`  accounts ${n('account')}, categories ${n('category')}, tags ${n('tag')}, operations ${n('operation')}, ledger entries ${n('ledger_entry')}, schedules ${n('recurring_schedule')}, occurrences ${n('recurring_occurrence')}`);
 console.log(`  debts: ${Object.entries(debts).map(([name, d]) => `${name} ${rounded(d.ccy, d.expected)} ${d.ccy}`).join(', ')}`);
+if (!V3) console.log(`  payments from several accounts ${db.prepare('SELECT COUNT(DISTINCT payment_id) c FROM payment_part').get().c}, with ${n('payment_part')} parts`);
 if (!V3) console.log(`  shared expenses ${n('expense_split')}, with ${n('expense_share')} shares`);
 db.close();

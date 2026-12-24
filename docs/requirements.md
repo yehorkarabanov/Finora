@@ -183,6 +183,8 @@ Examples:
   Expenses decrease the balance of the associated account.
 
 An expense may be shared with other people. It is still one transaction: the paying account decreases by the full amount, the debt of each person increases by their share, and only the owner's own share counts as spending. An expense paid from a debt cannot be shared. Deleting a debt keeps the shared expenses; its shares become the owner's.
+
+An expense may be paid from several accounts. Each account keeps an expense of its own part; the application enters, shows, edits and counts them as one. Other people's shares are taken from the whole amount. Deleting one of the accounts removes only its part.
   5.3 Common Transaction Properties
   All ordinary transactions must contain:
   Property	Description
