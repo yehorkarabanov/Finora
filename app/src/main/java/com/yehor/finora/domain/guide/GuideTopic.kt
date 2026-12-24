@@ -8,7 +8,7 @@ enum class GuideSection { START, DAILY, PEOPLE, FIGURES, SHORTCUTS, DATA }
  * change.
  *
  * A topic about a feature that is not in the app yet has [ready] = false: it is written, tested and left out of the
- * guide. When the feature lands, make it `true`; `GuideFeaturesTest` lists what else to check.
+ * guide. `docs/guide.md` says what to do when the feature lands.
  */
 enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
     TOUR(GuideSection.START),

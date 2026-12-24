@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -71,7 +72,7 @@ private val NoraOffscreen = (-14).dp
 /** On a low screen (landscape, split screen) the phone stands beside the text instead of above it. */
 private val SideBySideBelow = 520.dp
 
-/** Below this the picture would only be a smudge, so the words get its room (large text on a small phone). */
+/** Below this the picture would only be a smudge: large text on a small phone leaves room for Nora alone. */
 private val StageMinHeight = 140.dp
 
 /** "Next" beside the button to try it: a short word next to a longer one. */
@@ -117,7 +118,7 @@ internal fun GuidePlayer(
                 modifier = stageModifier,
             )
         }
-        val words: @Composable (Dp) -> Unit = { maxHeight ->
+        val words: @Composable (Dp, Boolean) -> Unit = { maxHeight, below ->
             Words(
                 chapter = chapter,
                 step = step,
@@ -125,6 +126,7 @@ internal fun GuidePlayer(
                 onSkip = { skipped = true },
                 onSpoken = { spokenStep = step },
                 maxHeight = maxHeight,
+                belowNora = below,
             )
         }
         val buttons: @Composable () -> Unit = {
@@ -171,7 +173,7 @@ internal fun GuidePlayer(
                         Modifier.weight(1f).fillMaxHeight().padding(end = FinoraSpacing.xl, bottom = FinoraSpacing.lg),
                         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg, Alignment.Bottom),
                     ) {
-                        Box(Modifier.weight(1f, fill = false)) { words(this@BoxWithConstraints.maxHeight) }
+                        Box(Modifier.weight(1f, fill = false)) { words(this@BoxWithConstraints.maxHeight, false) }
                         buttons()
                     }
                 }
@@ -185,7 +187,7 @@ internal fun GuidePlayer(
                     Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = FinoraSpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
                 ) {
-                    words(wordsMax)
+                    words(wordsMax, true)
                     buttons()
                 }
             }
@@ -214,18 +216,19 @@ private fun Stage(
                 detectTapGestures { if (it.x < size.width / 3) currentPrevious() else currentNext() }
             },
     ) {
-        if (maxHeight < StageMinHeight) return@BoxWithConstraints
-        val phoneWidth = minOf(phoneFrameWidth(maxHeight), maxWidth - FinoraSpacing.xl * 2)
-        GuideStage(
-            chapter,
-            scene,
-            description = null,
-            Modifier
-                .align(if (phoneAtEnd) Alignment.CenterEnd else Alignment.Center)
-                .padding(end = if (phoneAtEnd) FinoraSpacing.xl else 0.dp)
-                .width(phoneWidth)
-                .fillMaxHeight(),
-        )
+        val showsPhone = maxHeight >= StageMinHeight
+        if (showsPhone) {
+            GuideStage(
+                chapter,
+                scene,
+                description = null,
+                Modifier
+                    .align(if (phoneAtEnd) Alignment.CenterEnd else Alignment.Center)
+                    .padding(end = if (phoneAtEnd) FinoraSpacing.xl else 0.dp)
+                    .width(minOf(phoneFrameWidth(maxHeight), maxWidth - FinoraSpacing.xl * 2))
+                    .fillMaxHeight(),
+            )
+        }
         Nora(
             mood = chapter.steps[step].mood,
             speaking = speaking,
@@ -233,9 +236,9 @@ private fun Stage(
             fades = true,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .width(NoraWidth)
                 // Her flat lower edge goes behind the bubble, past the gap and the tail.
-                .offset(x = NoraOffscreen, y = FinoraSpacing.xl),
+                .offset(x = if (showsPhone) NoraOffscreen else FinoraSpacing.xl, y = FinoraSpacing.xl)
+                .then(if (showsPhone) Modifier.width(NoraWidth) else Modifier.height(maxHeight)),
         )
     }
 }
@@ -252,9 +255,13 @@ private fun Words(
     onSkip: () -> Unit,
     onSpoken: () -> Unit,
     maxHeight: Dp,
+    belowNora: Boolean,
 ) {
     val currentOnSkip by rememberUpdatedState(onSkip)
-    SpeechBubble(Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { currentOnSkip() } }) {
+    SpeechBubble(
+        Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { currentOnSkip() } },
+        tailAt = if (belowNora) FinoraSpacing.huge else null,
+    ) {
         val scroll = rememberScrollState()
         LaunchedEffect(step) { scroll.scrollTo(0) }
         Box(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {

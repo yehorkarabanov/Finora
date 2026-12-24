@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraRadius
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -56,22 +57,22 @@ private const val LETTER_MS = 14L
 
 /**
  * What Nora says: a card with a tail that points up to her, [tailAt] from the start edge. The tail is part of the
- * component's height ([BubbleTailHeight]).
+ * component's height ([BubbleTailHeight]). Null for no tail, when she is not above it.
  */
 @Composable
 fun SpeechBubble(
     modifier: Modifier = Modifier,
-    tailAt: Dp = FinoraSpacing.huge,
+    tailAt: Dp? = FinoraSpacing.huge,
     color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = remember(tailAt) { BubbleShape(tailAt) }
+    val shape = remember(tailAt) { if (tailAt == null) FinoraShape.xl else BubbleShape(tailAt) }
     Column(
         modifier
             .clip(shape)
             .background(color, shape)
             .border(hairline(MaterialTheme.finance.isDark), shape)
-            .padding(top = BubbleTailHeight)
+            .padding(top = if (tailAt == null) 0.dp else BubbleTailHeight)
             .padding(FinoraSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
         content = content,
