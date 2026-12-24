@@ -337,11 +337,11 @@ interface OperationDao {
     suspend fun deleteAllTouchingAccount(accountId: Long)
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class])
     fun page(query: SupportSQLiteQuery): PagingSource<Int, OperationWithDetails>
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class])
     fun listWithDetails(query: SupportSQLiteQuery): Flow<List<OperationWithDetails>>
 
     @RawQuery
@@ -504,6 +504,24 @@ interface SplitDao {
 
     @Query("SELECT * FROM expense_share WHERE operation_id = :operationId ORDER BY position")
     suspend fun sharesOf(operationId: Long): List<ExpenseShareEntity>
+}
+
+/** What ties the expenses of a payment from several accounts together. */
+@Dao
+interface PaymentDao {
+    @Insert
+    suspend fun insert(parts: List<PaymentPartEntity>)
+
+    /** Every part of the payment that [operationId] belongs to, the main account first; empty for an ordinary expense. */
+    @Query("""
+        SELECT * FROM payment_part
+        WHERE payment_id = (SELECT payment_id FROM payment_part WHERE operation_id = :operationId) ORDER BY position
+    """)
+    suspend fun partsOf(operationId: Long): List<PaymentPartEntity>
+
+    /** Unties the parts; their expenses stay. */
+    @Query("DELETE FROM payment_part WHERE payment_id = :paymentId")
+    suspend fun untie(paymentId: Long)
 }
 
 @Dao

@@ -215,6 +215,35 @@ data class ExpenseShareEntity(
     val position: Int,
 )
 
+/**
+ * One account's part of a bill paid from several accounts. Every part is an ordinary expense; this row only ties it to the
+ * others. [paymentId] is the id the first part's operation had when the payment was made, [shareMinor] is in the bill's
+ * currency, which is the first part's one. What the account paid is the ledger entry; [rate] and [rateDate] are set only
+ * when that amount was converted.
+ */
+@Entity(
+    tableName = "payment_part",
+    foreignKeys = [
+        ForeignKey(
+            entity = OperationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["operation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["payment_id", "position"])],
+)
+data class PaymentPartEntity(
+    @PrimaryKey @ColumnInfo(name = "operation_id") val operationId: Long,
+    @ColumnInfo(name = "payment_id") val paymentId: Long,
+    @ColumnInfo(name = "share_minor") val shareMinor: Long,
+    val rule: String,
+    val rate: String?,
+    @ColumnInfo(name = "rate_date") val rateDate: String?,
+    /** Order in the payment; the lowest one is the main account. */
+    val position: Int,
+)
+
 @Entity(
     tableName = "operation_tag",
     primaryKeys = ["operation_id", "tag_id"],
