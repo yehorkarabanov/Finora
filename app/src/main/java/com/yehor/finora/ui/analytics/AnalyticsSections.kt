@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,9 +59,9 @@ import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.HeaderAction
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
 import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
@@ -215,7 +214,7 @@ internal fun StatsSectionTitle(
         modifier = modifier.padding(top = FinoraSpacing.sm),
     ) {
         if (link != null && onLink != null) {
-            TextAction(link, onLink, Modifier.offset(x = TextActionInnerPadding))
+            HeaderAction(link, onLink)
         }
         trailing?.invoke()
     }

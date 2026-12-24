@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -29,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -40,7 +38,6 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -136,12 +133,11 @@ fun AccountSearchColumn(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(if (newDebt != null) R.string.account_picker_search else R.string.action_search),
-            modifier = Modifier
-                .focusRequester(searchFocus)
-                .padding(bottom = FinoraSpacing.sm),
+            modifier = Modifier.focusRequester(searchFocus),
             capitalization = if (newDebt != null) KeyboardCapitalization.Words else KeyboardCapitalization.Unspecified,
         )
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        // The gap scrolls with the list: the first title's action may reach into it.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = FinoraSpacing.sm)) {
             if (query.isBlank()) {
                 AccountSections(
                     sections = AccountPickerModel.sections(accounts, data, selectedId, canAdd = newDebt != null, showSettled),
@@ -166,9 +162,11 @@ private fun AccountSections(
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
     val titled = sections.titled()
-    sections.forEach { section ->
+    sections.forEachIndexed { position, section ->
         val action = several.takeIf { section.group == AccountGroup.ACCOUNTS }
-        if (titled || action != null) GroupTitle(section.group, action)
+        if (titled || action != null) {
+            GroupTitle(section.group, action, if (position > 0) Modifier.padding(top = FinoraSpacing.sm) else Modifier)
+        }
         GroupedCard(Modifier.fillMaxWidth()) {
             section.open.forEachIndexed { index, item ->
                 if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -190,22 +188,15 @@ private fun AccountSections(
 
 /** The title of a group, with the way to choose several of its accounts at once. */
 @Composable
-private fun GroupTitle(group: AccountGroup, several: SeveralAccountsOption?) {
+private fun GroupTitle(group: AccountGroup, several: SeveralAccountsOption?, modifier: Modifier = Modifier) {
     var noteShown by rememberSaveable { mutableStateOf(false) }
     SectionHeader(
         stringResource(group.titleRes()),
-        Modifier.semantics { heading() },
-        trailing = several?.let {
-            {
-                TextAction(
-                    stringResource(R.string.payment_several),
-                    onClick = { if (it.note == null) it.onOpen() else noteShown = true },
-                    modifier = Modifier.offset(x = TextActionInnerPadding),
-                    icon = AppIcons.Linked,
-                    onClickLabel = stringResource(R.string.payment_open),
-                )
-            }
-        },
+        modifier.semantics { heading() },
+        actionLabel = several?.let { stringResource(R.string.payment_several) },
+        onAction = several?.let { { if (it.note == null) it.onOpen() else noteShown = true } },
+        actionIcon = AppIcons.Linked,
+        onActionLabel = stringResource(R.string.payment_open),
     )
     if (noteShown && several?.note != null) {
         Text(
