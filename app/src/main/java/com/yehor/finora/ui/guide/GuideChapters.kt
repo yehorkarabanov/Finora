@@ -15,6 +15,7 @@ import com.yehor.finora.ui.guide.scenes.ExpenseChapter
 import com.yehor.finora.ui.guide.scenes.GesturesChapter
 import com.yehor.finora.ui.guide.scenes.GoogleBackupChapter
 import com.yehor.finora.ui.guide.scenes.HistoryChapter
+import com.yehor.finora.ui.guide.scenes.PaymentsChapter
 import com.yehor.finora.ui.guide.scenes.RecurringChapter
 import com.yehor.finora.ui.guide.scenes.SeveralAccountsChapter
 import com.yehor.finora.ui.guide.scenes.SplitChapter
@@ -32,6 +33,7 @@ internal val GuideTopic.chapter: GuideChapter
         GuideTopic.TRANSFER -> TransferChapter
         GuideTopic.HISTORY -> HistoryChapter
         GuideTopic.SEVERAL_ACCOUNTS -> SeveralAccountsChapter
+        GuideTopic.PAYMENTS -> PaymentsChapter
         GuideTopic.DEBTS -> DebtsChapter
         GuideTopic.SPLIT -> SplitChapter
         GuideTopic.EVENTS -> EventsChapter

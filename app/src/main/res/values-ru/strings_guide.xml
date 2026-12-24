@@ -144,6 +144,16 @@
     <string name="guide_several_3_title">В истории одна строка</string>
     <string name="guide_several_3_text">В списке и в отчётах это одна трата, а с каждого счёта ушла его часть.</string>
 
+    <!-- Оплата телефоном, #126 -->
+    <string name="guide_payments_title">Оплата телефоном</string>
+    <string name="guide_payments_summary">Заплатили, и расход уже почти записан</string>
+    <string name="guide_payments_1_title">Предложит сама</string>
+    <string name="guide_payments_1_text">Приложили телефон к терминалу? Finora прочитает уведомление Google Кошелька и предложит добавить расход.</string>
+    <string name="guide_payments_2_title">Останется сохранить</string>
+    <string name="guide_payments_2_text">Сумма, магазин и время уже вписаны, а счёт и категорию она запомнит с прошлого раза. Без вас ничего не запишется.</string>
+    <string name="guide_payments_3_title">Включить</string>
+    <string name="guide_payments_3_text">В настройках, раздел «Google Pay». Уведомления читаются на телефоне и никуда не уходят.</string>
+
     <!-- Долги -->
     <string name="guide_debts_title">Чем долг отличается от счёта</string>
     <string name="guide_debts_summary">Кто кому должен и почему это не трата</string>

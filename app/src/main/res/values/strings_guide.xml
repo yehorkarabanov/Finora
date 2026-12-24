@@ -144,6 +144,16 @@
     <string name="guide_several_3_title">One line in History</string>
     <string name="guide_several_3_text">Lists and Stats show one expense, and each account has lost its own part.</string>
 
+    <!-- Payments by phone, #126 -->
+    <string name="guide_payments_title">Paying by phone</string>
+    <string name="guide_payments_summary">Pay, and the expense is nearly done</string>
+    <string name="guide_payments_1_title">It offers by itself</string>
+    <string name="guide_payments_1_text">Paid with your phone? Finora reads the Google Wallet notification and offers to add the expense.</string>
+    <string name="guide_payments_2_title">Just save it</string>
+    <string name="guide_payments_2_text">Amount, shop and time are filled in, and it remembers the account and category from last time. Nothing is saved without you.</string>
+    <string name="guide_payments_3_title">Turn it on</string>
+    <string name="guide_payments_3_text">In Settings, under Google Pay. Notifications are read on the phone and go nowhere else.</string>
+
     <!-- Debts -->
     <string name="guide_debts_title">How a debt differs from an account</string>
     <string name="guide_debts_summary">Who owes whom, and why it isn\'t spending</string>
