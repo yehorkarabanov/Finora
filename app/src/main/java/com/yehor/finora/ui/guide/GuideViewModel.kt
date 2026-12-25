@@ -11,6 +11,7 @@ import com.yehor.finora.domain.guide.GuideCards
 import com.yehor.finora.domain.guide.GuideFacts
 import com.yehor.finora.domain.guide.GuideProgress
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.domain.operation.TransactionFilter
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -53,6 +54,9 @@ class GuideViewModel @Inject constructor(
     val openedTopics: StateFlow<Set<GuideTopic>> = guide.progress.map { it.openedTopics }
         .stateIn(viewModelScope, SharingStarted.Eagerly, guide.progress.value.openedTopics)
 
+    val personality: StateFlow<NoraPersonality> = guide.progress.map { it.personality }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, guide.progress.value.personality)
+
     /** The card for Home, or null. Balances change with every operation, so the accounts are also the signal to count again. */
     val homeCard: StateFlow<GuideCard?> = combine(guide.progress, accounts.observeAll(), ::Pair)
         .mapLatest { (progress, all) ->
@@ -68,6 +72,8 @@ class GuideViewModel @Inject constructor(
     fun onWelcomeDone() = guide.finishWelcome()
 
     fun onGuideOpened() = guide.openGuide()
+
+    fun onPersonalityChosen(personality: NoraPersonality) = guide.choosePersonality(personality)
 
     fun onTopicOpened(topic: GuideTopic) = guide.openTopic(topic)
 

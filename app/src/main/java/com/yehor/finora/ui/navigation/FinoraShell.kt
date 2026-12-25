@@ -109,6 +109,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     CompositionLocalProvider(
         LocalShellFab provides fabController,
         LocalOpenMore provides { showMore = true },
+        welcome.nora,
     ) {
         Box(Modifier
             .fillMaxSize()

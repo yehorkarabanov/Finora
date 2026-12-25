@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.navigation.entries
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidedValue
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -10,6 +11,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
+import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
+import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.ui.guide.GuideCardActions
 import com.yehor.finora.ui.guide.GuideChapterScreen
 import com.yehor.finora.ui.guide.GuideHomeSlot
@@ -79,19 +82,28 @@ internal fun HomeGuide(navigate: (FinoraRoute) -> Unit, viewModel: GuideViewMode
 
 /** The first-launch welcome over the shell. */
 @Stable
-internal class WelcomeHost(private val state: State<WelcomeState>, private val onEnd: (WelcomeEnd) -> Unit) {
+internal class WelcomeHost(
+    private val state: State<WelcomeState>,
+    private val personality: State<NoraPersonality>,
+    private val onChoosePersonality: (NoraPersonality) -> Unit,
+    private val onEnd: (WelcomeEnd) -> Unit,
+) {
+    /** For the whole shell: Nora is the same everywhere. */
+    val nora: ProvidedValue<NoraPersonality> get() = LocalNoraPersonality provides personality.value
+
     /** For what the welcome covers: a screen reader must not find it underneath. */
     val coversBelow: Modifier get() = if (state.value == WelcomeState.GONE) Modifier else Modifier.clearAndSetSemantics {}
 
     @Composable
-    fun Content() = GuideWelcome(state.value, onEnd)
+    fun Content() = GuideWelcome(state.value, onEnd, onChoosePersonality)
 }
 
 @Composable
 internal fun rememberWelcomeHost(navigator: FinoraNavigator, viewModel: GuideViewModel = hiltViewModel()): WelcomeHost {
     val state = viewModel.welcome.collectAsStateWithLifecycle()
-    return remember(navigator, viewModel, state) {
-        WelcomeHost(state) { end ->
+    val personality = viewModel.personality.collectAsStateWithLifecycle()
+    return remember(navigator, viewModel, state, personality) {
+        WelcomeHost(state, personality, viewModel::onPersonalityChosen) { end ->
             viewModel.onWelcomeDone()
             when (end) {
                 WelcomeEnd.LOOK_AROUND -> Unit

@@ -3,6 +3,9 @@ package com.yehor.finora.ui.guide
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
@@ -10,13 +13,16 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.guide.NoraPersonality
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -31,14 +37,18 @@ class GuideWelcomeTest {
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private var end: WelcomeEnd? = null
+    private var chosen by mutableStateOf(NoraPersonality.CLASSIC)
 
     private fun text(id: Int) = context.getString(id)
 
     private fun show(size: DpSize, fontScale: Float) {
         rule.setContent {
             PreviewTheme(dark = true) {
-                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-                    Box(Modifier.requiredSize(size)) { GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }) }
+                CompositionLocalProvider(
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                    LocalNoraPersonality provides chosen,
+                ) {
+                    Box(Modifier.requiredSize(size)) { GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }, onChoosePersonality = { chosen = it }) }
                 }
             }
         }
@@ -50,6 +60,10 @@ class GuideWelcomeTest {
         rule.onNodeWithText(text(R.string.guide_welcome_show)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guide_welcome_skip)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guide_welcome_show)).performClick()
+        // Who she is can be chosen here, and need not be.
+        rule.onNodeWithText(text(R.string.nora_name_tsundere)).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(NoraPersonality.TSUNDERE, chosen) }
+        rule.onNodeWithText(text(R.string.guide_next)).assertIsDisplayed().performClick()
         // Leaving the story early still leads to the first account.
         rule.onNodeWithContentDescription(text(R.string.guide_welcome_skip)).performClick()
         rule.onNodeWithText(text(R.string.guide_welcome_restore)).assertIsDisplayed()

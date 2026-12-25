@@ -38,6 +38,7 @@ data class GuideProgress(
     val closedCards: Set<GuideCard> = emptySet(),
     /** The day the last card was closed: the next one waits for another day. */
     val lastClosed: LocalDate? = null,
+    val personality: NoraPersonality = NoraPersonality.CLASSIC,
 )
 
 object GuideCards {

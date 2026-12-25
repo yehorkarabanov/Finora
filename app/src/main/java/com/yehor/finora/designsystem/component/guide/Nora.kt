@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.component.guide
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -14,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +37,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
@@ -48,47 +50,35 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.domain.guide.NoraPersonality
 import kotlin.random.Random
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
-/** How Nora looks while she says something. */
-enum class NoraMood {
-    /** Her usual half smile. */
-    CALM,
+/** The Nora the user has chosen; every drawing of her below follows it. */
+val LocalNoraPersonality = compositionLocalOf { NoraPersonality.CLASSIC }
 
-    /** Eyes a little wider: something worth looking at. */
-    ATTENTIVE,
+/*
+ * The frame all drawings share, in units: its size, and where the first drawing (875 wide, only head and shoulders) lies
+ * in it. The eyelids, the mouth and the earring are given in that drawing's coordinates.
+ */
+private const val FRAME_WIDTH = 1630
+private const val FRAME_HEIGHT = 1300
+private const val FRAME_LEFT = 200
+private const val FRAME_TOP = 70
 
-    /** Eyes closed in a smile. */
-    HAPPY,
+/** Closed eyelids and an open mouth, where the first drawing has them. */
+private val Eyelids = IntOffset(401, 393)
+private val Mouth = IntOffset(552, 551)
 
-    /** A wink when she appears, then a smile. */
-    WINK,
-}
+/** The star earring: it catches the light now and then. */
+private val Earring = Offset(338f, 611f)
 
-/** The drawing's own proportions. */
-private const val BASE_WIDTH = 875
-private const val BASE_HEIGHT = 1140
-
-/** A part of her face that can change, and where it lies on the drawing. */
-private enum class Patch(@DrawableRes val image: Int, val x: Int, val y: Int) {
-    EYES_CLOSED(R.drawable.nora_eyes_closed, 401, 393),
-    EYES_HAPPY(R.drawable.nora_eyes_happy, 401, 393),
-    EYES_WINK(R.drawable.nora_eyes_wink, 625, 393),
-    EYES_WIDE(R.drawable.nora_eyes_wide, 414, 267),
-    MOUTH_TALK(R.drawable.nora_mouth_talk, 552, 551),
-    MOUTH_SMILE(R.drawable.nora_mouth_smile, 524, 533),
-    MOUTH_GRIN(R.drawable.nora_mouth_grin, 524, 533),
-}
-
-/** The star earring, as parts of the drawing: it catches the light now and then. */
-private val Earring = Offset(0.386f, 0.536f)
-
-/** The glint at its brightest, as a part of the drawing's width. */
-private const val GLINT = 0.065f
+/** The glint at its brightest. */
+private const val GLINT = 57f
 
 private const val BLINK_MS = 130L
-private const val WINK_MS = 1_100L
 private const val SYLLABLE_MS = 115L
 
 /** How far a breath lifts her. */
@@ -98,18 +88,26 @@ private const val BREATH = 0.008f
 private const val SWAY = 0.5f
 
 /**
- * Nora, the girl from the app's icon, who hosts the guide. She blinks, breathes and moves her mouth while [speaking];
- * under reduced motion she holds still. A picture only: what she says is text beside her, so screen readers skip her.
+ * Nora, the girl from the app's icon, who hosts the guide. She takes a new [pose] without moving her head, breathes, and
+ * where the drawing allows it blinks and moves her mouth while [speaking]; under reduced motion she holds still. A
+ * picture only: what she says is text beside her, so screen readers skip her.
  *
- * Give her a width; the height follows. The drawing is cut flat below the shoulders: stand her on something, or let her
- * lower edge fade out with [fades].
+ * Give her a width; the height follows. The drawing is cut flat at the waist: stand her on something, or let her lower
+ * edge fade out with [fades].
  */
 @Composable
-fun Nora(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking: Boolean = false, fades: Boolean = false) {
+fun Nora(
+    pose: NoraPose,
+    modifier: Modifier = Modifier,
+    speaking: Boolean = false,
+    fades: Boolean = false,
+    personality: NoraPersonality = LocalNoraPersonality.current,
+) {
     val reduceMotion = rememberReduceMotion()
-    val base = ImageBitmap.imageResource(R.drawable.nora_base)
-    val patches = Patch.entries.associateWith { ImageBitmap.imageResource(it.image) }
-    val face = rememberFace(mood, speaking, reduceMotion)
+    val figure = rememberFigure(noraDrawing(personality, pose), reduceMotion)
+    val face = rememberFace(speaking, reduceMotion)
+    val eyelids = ImageBitmap.imageResource(R.drawable.nora_eyes_closed)
+    val mouth = ImageBitmap.imageResource(R.drawable.nora_mouth_talk)
     val glint = remember { Animatable(0f) }
     LaunchedEffect(reduceMotion) {
         while (!reduceMotion) {
@@ -126,77 +124,103 @@ fun Nora(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking
     val light = MaterialTheme.colorScheme.primaryContainer
     Canvas(
         modifier
-            .aspectRatio(BASE_WIDTH.toFloat() / BASE_HEIGHT)
+            .aspectRatio(FRAME_WIDTH.toFloat() / FRAME_HEIGHT)
             .graphicsLayer {
                 val lift = breath?.value ?: 0f
                 transformOrigin = TransformOrigin(0.5f, 1f)
                 scaleY = 1f + BREATH * lift
                 rotationZ = SWAY * (lift - 0.5f)
-                // The fade below erases from what is drawn, so it needs a layer of its own.
-                if (fades) compositingStrategy = CompositingStrategy.Offscreen
+                // The dissolve and the fade work on what is drawn here, not on what is behind her.
+                compositingStrategy = CompositingStrategy.Offscreen
             },
     ) {
-        val scale = size.width / BASE_WIDTH
-        drawImage(base, dstSize = IntSize(size.width.toInt(), size.height.toInt()))
-        face.forEach { patch ->
-            val image = patches.getValue(patch)
-            drawImage(
-                image,
-                dstOffset = IntOffset((patch.x * scale).toInt(), (patch.y * scale).toInt()),
-                dstSize = IntSize((image.width * scale).toInt(), (image.height * scale).toInt()),
-            )
+        val current = figure.current ?: return@Canvas
+        val progress = figure.progress.value
+        // Two halves that add up to one: where both drawings are the same, her head, nothing flickers.
+        figure.previous?.takeIf { progress < 1f }?.let { drawFrame(it.image, 1f - progress) }
+        drawFrame(current.image, progress, if (progress < 1f) BlendMode.Plus else BlendMode.SrcOver)
+        if (progress == 1f) {
+            current.drawing.blink?.takeIf { face.blinking }?.let { drawPatch(eyelids, Eyelids + it) }
+            current.drawing.talk?.takeIf { face.mouthOpen }?.let { drawPatch(mouth, Mouth + it) }
         }
-        drawGlint(Offset(Earring.x * size.width, Earring.y * size.height), GLINT * size.width, glint.value, light)
+        val unit = size.width / FRAME_WIDTH
+        drawGlint(Offset(Earring.x + FRAME_LEFT, Earring.y + FRAME_TOP) * unit, GLINT * unit, glint.value, light)
         if (fades) drawRect(LowerEdge, blendMode = BlendMode.DstIn)
     }
 }
 
-/** Solid down to her shoulders, gone at the lower edge. */
-private val LowerEdge = Brush.verticalGradient(0.92f to Color.Black, 1f to Color.Transparent)
+/** A drawing with its picture decoded. */
+private class LoadedDrawing(val drawing: NoraDrawing, val image: ImageBitmap)
 
-/** What is on her face right now: at most one pair of eyes and one mouth over the drawing's own. */
+/** The drawing on show and, while [progress] runs from 0 to 1, the one it replaces. */
+private class Figure(first: LoadedDrawing?) {
+    var current by mutableStateOf(first)
+    var previous by mutableStateOf<LoadedDrawing?>(null)
+    val progress = Animatable(1f)
+}
+
+/** Decodes away from the main thread: the pose before stays until the new one is ready. */
 @Composable
-private fun rememberFace(mood: NoraMood, speaking: Boolean, reduceMotion: Boolean): List<Patch> {
-    var blinking by remember { mutableStateOf(false) }
-    var winking by remember(mood) { mutableStateOf(mood == NoraMood.WINK) }
-    var mouthOpen by remember { mutableStateOf(false) }
+private fun rememberFigure(drawing: NoraDrawing, reduceMotion: Boolean): Figure {
+    if (LocalInspectionMode.current) {
+        val image = ImageBitmap.imageResource(drawing.image)
+        return remember(drawing) { Figure(LoadedDrawing(drawing, image)) }
+    }
+    val resources = LocalContext.current.resources
+    val figure = remember { Figure(null) }
+    LaunchedEffect(drawing) {
+        if (figure.current?.drawing === drawing) return@LaunchedEffect
+        val image = withContext(Dispatchers.IO) { ImageBitmap.imageResource(resources, drawing.image) }
+        figure.previous = figure.current
+        figure.progress.snapTo(0f)
+        figure.current = LoadedDrawing(drawing, image)
+        figure.progress.animateTo(1f, if (reduceMotion) FinoraMotion.reducedFade() else FinoraMotion.fade())
+        figure.previous = null
+    }
+    return figure
+}
+
+private class Face {
+    var blinking by mutableStateOf(false)
+    var mouthOpen by mutableStateOf(false)
+}
+
+@Composable
+private fun rememberFace(speaking: Boolean, reduceMotion: Boolean): Face {
+    val face = remember { Face() }
     LaunchedEffect(reduceMotion) {
         while (!reduceMotion) {
             delay(Random.nextLong(2_200, 5_500))
-            blinking = true
+            face.blinking = true
             delay(BLINK_MS)
-            blinking = false
-        }
-    }
-    LaunchedEffect(mood, reduceMotion) {
-        if (winking && !reduceMotion) {
-            delay(WINK_MS)
-            winking = false
+            face.blinking = false
         }
     }
     LaunchedEffect(speaking, reduceMotion) {
         while (speaking && !reduceMotion) {
-            mouthOpen = !mouthOpen
+            face.mouthOpen = !face.mouthOpen
             delay(SYLLABLE_MS)
         }
-        mouthOpen = false
+        face.mouthOpen = false
     }
-    val eyes = when {
-        mood == NoraMood.HAPPY -> Patch.EYES_HAPPY
-        winking -> Patch.EYES_WINK
-        blinking -> Patch.EYES_CLOSED
-        mood == NoraMood.ATTENTIVE -> Patch.EYES_WIDE
-        else -> null
-    }
-    val smiling = mood == NoraMood.HAPPY || mood == NoraMood.WINK
-    val mouth = when {
-        smiling && mouthOpen -> Patch.MOUTH_GRIN
-        smiling -> Patch.MOUTH_SMILE
-        mouthOpen -> Patch.MOUTH_TALK
-        else -> null
-    }
-    return listOfNotNull(eyes, mouth)
+    return face
 }
+
+private fun DrawScope.drawFrame(image: ImageBitmap, alpha: Float, blendMode: BlendMode = BlendMode.SrcOver) =
+    drawImage(image, dstSize = IntSize(size.width.toInt(), size.height.toInt()), alpha = alpha, blendMode = blendMode)
+
+/** [image] at [at] in the first drawing's units. */
+private fun DrawScope.drawPatch(image: ImageBitmap, at: IntOffset) {
+    val unit = size.width / FRAME_WIDTH
+    drawImage(
+        image,
+        dstOffset = IntOffset(((at.x + FRAME_LEFT) * unit).toInt(), ((at.y + FRAME_TOP) * unit).toInt()),
+        dstSize = IntSize((image.width * unit).toInt(), (image.height * unit).toInt()),
+    )
+}
+
+/** Solid down to her waist, gone at the lower edge. */
+private val LowerEdge = Brush.verticalGradient(0.9f to Color.Black, 1f to Color.Transparent)
 
 /** A four-pointed star of light, [strength] 0 to 1. */
 private fun DrawScope.drawGlint(center: Offset, reach: Float, strength: Float, color: Color) {
@@ -216,24 +240,25 @@ private fun DrawScope.drawGlint(center: Offset, reach: Float, strength: Float, c
     drawPath(star, color, alpha = strength)
 }
 
-/** The arch behind her in the app's icon, as parts of the drawing: it reaches a little above it. */
-private const val ARCH_LEFT = 0.134f
-private const val ARCH_RIGHT = 0.946f
-private const val ARCH_TOP = -0.032f
+/** The arch behind her, like the one in the app's icon, in the frame's units: wide enough for both her arms. */
+private const val ARCH_LEFT = 40f
+private const val ARCH_RIGHT = 1440f
 
-/** Above this part of the height she may stand out of the arch (her bun and hair do); below it she is inside. */
-private const val STANDS_OUT_ABOVE = 0.7f
+/** Above this part of the height she may stand out of the arch (her bun and a hand do); below it she is inside. */
+private const val STANDS_OUT_ABOVE = 0.88f
 
-/**
- * Nora in the mint arch of the app's icon: her hair stands out of it, the rest is framed by it. For a page of her own.
- * Give it a width or a height; the other follows.
- */
+/** Nora in a mint arch: her hair stands out of it, the rest is framed by it. For a page of her own. */
 @Composable
-fun NoraPortrait(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, speaking: Boolean = false) {
+fun NoraPortrait(
+    pose: NoraPose,
+    modifier: Modifier = Modifier,
+    speaking: Boolean = false,
+    personality: NoraPersonality = LocalNoraPersonality.current,
+) {
     val mint = MaterialTheme.colorScheme.primaryContainer
-    // The arch is taller than the drawing by what it reaches above it.
-    Box(modifier.aspectRatio(BASE_WIDTH / (BASE_HEIGHT * (1f - ARCH_TOP))), Alignment.BottomCenter) {
+    Box(modifier.aspectRatio(FRAME_WIDTH.toFloat() / FRAME_HEIGHT), Alignment.BottomCenter) {
         Nora(
+            pose,
             Modifier
                 .fillMaxWidth()
                 .drawWithContent {
@@ -244,24 +269,27 @@ fun NoraPortrait(modifier: Modifier = Modifier, mood: NoraMood = NoraMood.CALM, 
                     }
                     clipPath(Path().apply { op(arch, above, PathOperation.Union) }) { this@drawWithContent.drawContent() }
                 },
-            mood,
             speaking,
+            personality = personality,
         )
     }
 }
 
 private fun DrawScope.archPath(): Path {
-    val left = size.width * ARCH_LEFT
-    val right = size.width * ARCH_RIGHT
+    val unit = size.width / FRAME_WIDTH
+    val left = ARCH_LEFT * unit
+    val right = ARCH_RIGHT * unit
     val round = CornerRadius((right - left) / 2)
     val foot = CornerRadius(FinoraRadius.sheet.toPx())
-    return Path().apply {
-        addRoundRect(RoundRect(left, size.height * ARCH_TOP, right, size.height, round, round, foot, foot))
-    }
+    return Path().apply { addRoundRect(RoundRect(left, 0f, right, size.height, round, round, foot, foot)) }
 }
 
 /** Her face in a mint circle, for a row or a card. */
 @Composable
-fun NoraAvatar(modifier: Modifier = Modifier, size: Dp = FinoraSize.badge) {
-    Image(painterResource(R.drawable.nora_avatar), contentDescription = null, modifier.size(size).clip(CircleShape))
+fun NoraAvatar(
+    modifier: Modifier = Modifier,
+    size: Dp = FinoraSize.badge,
+    personality: NoraPersonality = LocalNoraPersonality.current,
+) {
+    Image(painterResource(noraAvatar(personality)), contentDescription = null, modifier.size(size).clip(CircleShape))
 }

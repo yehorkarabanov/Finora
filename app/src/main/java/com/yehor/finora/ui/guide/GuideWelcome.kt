@@ -48,13 +48,14 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
+import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.ui.guide.scenes.WelcomeChapter
 
 /** The pages keep a phone's width on a tablet. */
@@ -67,17 +68,22 @@ private val PortraitMaxHeight = 380.dp
 private val PortraitMinHeight = 96.dp
 
 /** Where the first-launch welcome is. */
-private enum class WelcomePage { HELLO, STORY, START }
+private enum class WelcomePage { HELLO, WHO, STORY, START }
 
 /** What the welcome ends with. */
 internal enum class WelcomeEnd { LOOK_AROUND, ADD_ACCOUNT, RESTORE }
 
 /**
- * The welcome over the whole app on the first launch of an empty one: Nora says hello, shows the four things to know
- * and leads to the first account. It can be left at any moment and never comes back.
+ * The welcome over the whole app on the first launch of an empty one: Nora says hello, asks who she should be, shows the
+ * four things to know and leads to the first account. It can be left at any moment and never comes back.
  */
 @Composable
-internal fun GuideWelcome(state: WelcomeState, onEnd: (WelcomeEnd) -> Unit, modifier: Modifier = Modifier) {
+internal fun GuideWelcome(
+    state: WelcomeState,
+    onEnd: (WelcomeEnd) -> Unit,
+    onChoosePersonality: (NoraPersonality) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val reduceMotion = rememberReduceMotion()
     AnimatedVisibility(
         visible = state != WelcomeState.GONE,
@@ -93,21 +99,24 @@ internal fun GuideWelcome(state: WelcomeState, onEnd: (WelcomeEnd) -> Unit, modi
                 // Nothing below takes touches while the welcome is up.
                 .pointerInput(Unit) {},
         ) {
-            if (state != WelcomeState.UNDECIDED) WelcomePages(onEnd)
+            if (state != WelcomeState.UNDECIDED) WelcomePages(onEnd, onChoosePersonality)
         }
     }
 }
 
 @Composable
-private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit) {
+private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (NoraPersonality) -> Unit) {
     var page by rememberSaveable { mutableStateOf(WelcomePage.HELLO) }
     var step by rememberSaveable { mutableIntStateOf(0) }
+    // The story was closed before its end: she has a word to say about that.
+    var cutShort by rememberSaveable { mutableStateOf(false) }
     val skip = { onEnd(WelcomeEnd.LOOK_AROUND) }
     BackHandler {
         when {
             page == WelcomePage.START -> page = WelcomePage.STORY
             page == WelcomePage.STORY && step > 0 -> step--
-            page == WelcomePage.STORY -> page = WelcomePage.HELLO
+            page == WelcomePage.STORY -> page = WelcomePage.WHO
+            page == WelcomePage.WHO -> page = WelcomePage.HELLO
             else -> skip()
         }
     }
@@ -120,24 +129,45 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit) {
             WelcomePage.HELLO -> PortraitPage(
                 title = stringResource(R.string.guide_welcome_hello_title),
                 text = stringResource(R.string.guide_welcome_hello_text),
-                mood = NoraMood.CALM,
+                pose = NoraPose.HELLO,
             ) {
-                PrimaryButton(stringResource(R.string.guide_welcome_show), { page = WelcomePage.STORY })
+                PrimaryButton(stringResource(R.string.guide_welcome_show), { page = WelcomePage.WHO })
                 TextAction(stringResource(R.string.guide_welcome_skip), skip, Modifier.align(Alignment.CenterHorizontally))
+            }
+            WelcomePage.WHO -> PortraitPage(
+                title = stringResource(R.string.nora_title),
+                text = personalityIntro(),
+                pose = NoraPose.HELLO,
+                extra = { PersonalityPills(onChoosePersonality) },
+            ) {
+                PrimaryButton(stringResource(R.string.guide_next), { page = WelcomePage.STORY })
+                Text(
+                    stringResource(R.string.nora_later),
+                    Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
             WelcomePage.STORY -> GuidePlayer(
                 chapter = WelcomeChapter,
                 step = step,
                 onStep = { step = it },
                 doneLabel = stringResource(R.string.guide_next),
-                onDone = { page = WelcomePage.START },
-                onClose = { page = WelcomePage.START },
+                onDone = {
+                    cutShort = false
+                    page = WelcomePage.START
+                },
+                onClose = {
+                    cutShort = true
+                    page = WelcomePage.START
+                },
                 closeLabel = stringResource(R.string.guide_welcome_skip),
             )
             WelcomePage.START -> PortraitPage(
                 title = stringResource(R.string.guide_welcome_start_title),
-                text = stringResource(R.string.guide_welcome_start_text),
-                mood = NoraMood.WINK,
+                text = withRemark(NoraLine.LEAVING.takeIf { cutShort }, stringResource(R.string.guide_welcome_start_text)),
+                pose = NoraPose.DONE,
             ) {
                 PrimaryButton(stringResource(R.string.accounts_add), { onEnd(WelcomeEnd.ADD_ACCOUNT) })
                 SecondaryButton(stringResource(R.string.guide_welcome_restore), { onEnd(WelcomeEnd.RESTORE) }, Modifier.fillMaxWidth())
@@ -155,11 +185,12 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit) {
 private fun PortraitPage(
     title: String,
     text: String,
-    mood: NoraMood,
+    pose: NoraPose,
+    extra: @Composable () -> Unit = {},
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
-    var speaking by remember { mutableStateOf(true) }
-    val portrait = @Composable { NoraPortrait(mood = mood, speaking = speaking, modifier = Modifier.heightIn(max = PortraitMaxHeight)) }
+    var speaking by remember(text) { mutableStateOf(true) }
+    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = PortraitMaxHeight), speaking) }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.Center) {
         val wide = maxWidth > maxHeight
         Row(Modifier.fillMaxHeight().padding(FinoraSpacing.xl), verticalAlignment = Alignment.CenterVertically) {
@@ -169,7 +200,7 @@ private fun PortraitPage(
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl),
             ) {
                 PortraitAndWords(if (wide) null else portrait, Modifier.weight(1f)) {
-                    Words(title, text, onSpoken = { speaking = false })
+                    Words(title, text, extra, onSpoken = { speaking = false })
                 }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = buttons)
             }
@@ -178,7 +209,7 @@ private fun PortraitPage(
 }
 
 @Composable
-private fun Words(title: String, text: String, onSpoken: () -> Unit) {
+private fun Words(title: String, text: String, extra: @Composable () -> Unit, onSpoken: () -> Unit) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -197,6 +228,7 @@ private fun Words(title: String, text: String, onSpoken: () -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             onSpoken = onSpoken,
         )
+        extra()
     }
 }
 
@@ -231,8 +263,8 @@ private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modi
 
 @Preview(name = "Welcome light", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}) }
+private fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}) }
 
 @Preview(name = "Welcome dark", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeDarkPreview() = PreviewTheme(dark = true) { GuideWelcome(WelcomeState.SHOWN, {}) }
+private fun WelcomeDarkPreview() = PreviewTheme(dark = true) { GuideWelcome(WelcomeState.SHOWN, {}, {}) }

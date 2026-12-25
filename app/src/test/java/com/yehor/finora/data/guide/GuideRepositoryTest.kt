@@ -3,6 +3,7 @@ package com.yehor.finora.data.guide
 import com.yehor.finora.domain.guide.GuideCard
 import com.yehor.finora.domain.guide.GuideProgress
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.guide.NoraPersonality
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -40,6 +41,7 @@ class GuideRepositoryTest {
         repository.openGuide()
         repository.openTopic(GuideTopic.DEBTS)
         repository.closeCard(GuideCard.FIRST_EXPENSE, today)
+        repository.choosePersonality(NoraPersonality.TSUNDERE)
         val expected = GuideProgress(
             newcomer = true,
             welcomed = true,
@@ -47,6 +49,7 @@ class GuideRepositoryTest {
             openedTopics = setOf(GuideTopic.DEBTS),
             closedCards = setOf(GuideCard.FIRST_EXPENSE),
             lastClosed = today,
+            personality = NoraPersonality.TSUNDERE,
         )
         assertEquals(expected, repository.progress.value)
         assertEquals(expected, GuideRepository(store).progress.value)

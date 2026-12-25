@@ -32,7 +32,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.Nora
-import com.yehor.finora.designsystem.component.guide.NoraMood
+import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -46,11 +46,12 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.guide.GuideSection
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 /** Nora above her greeting in the table of contents. */
-private val HostWidth = 168.dp
+private val HostWidth = 280.dp
 
 /** The guide's table of contents. */
 @Composable
@@ -61,11 +62,16 @@ internal fun GuideScreen(
 ) {
     val opened by viewModel.openedTopics.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.onGuideOpened() }
-    GuideContent(opened, onBack, onOpenTopic)
+    GuideContent(opened, onBack, onOpenTopic, viewModel::onPersonalityChosen)
 }
 
 @Composable
-internal fun GuideContent(opened: Set<GuideTopic>, onBack: () -> Unit, onOpenTopic: (GuideTopic) -> Unit) {
+internal fun GuideContent(
+    opened: Set<GuideTopic>,
+    onBack: () -> Unit,
+    onOpenTopic: (GuideTopic) -> Unit,
+    onChoosePersonality: (NoraPersonality) -> Unit,
+) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = { TopBar(stringResource(R.string.guide_title), onBack) },
@@ -78,6 +84,7 @@ internal fun GuideContent(opened: Set<GuideTopic>, onBack: () -> Unit, onOpenTop
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xxl),
         ) {
             Greeting(finished = opened.containsAll(GuideTopic.shown))
+            PersonalityRow(onChoosePersonality)
             GuideSection.entries.forEach { section ->
                 val topics = GuideTopic.shown.filter { it.section == section }
                 if (topics.isNotEmpty()) TopicSection(section, topics, opened, onOpenTopic)
@@ -91,13 +98,17 @@ private fun Greeting(finished: Boolean) {
     var speaking by remember { mutableStateOf(true) }
     Column(Modifier.fillMaxWidth()) {
         Nora(
-            mood = if (finished) NoraMood.HAPPY else NoraMood.CALM,
+            if (finished) NoraPose.DONE else NoraPose.HELLO,
             speaking = speaking,
             modifier = Modifier.align(Alignment.CenterHorizontally).width(HostWidth).offset(y = FinoraSpacing.sm),
         )
-        SpeechBubble(Modifier.fillMaxWidth(), tailAt = HostWidth) {
+        SpeechBubble(Modifier.fillMaxWidth(), tailAt = HostWidth / 2) {
             SpokenText(
-                stringResource(if (finished) R.string.guide_greeting_finished else R.string.guide_greeting),
+                if (finished) {
+                    stringResource(R.string.guide_greeting_finished)
+                } else {
+                    withRemark(NoraLine.HELLO, stringResource(R.string.guide_greeting))
+                },
                 MaterialTheme.typography.bodyMedium,
                 onSpoken = { speaking = false },
             )
@@ -157,7 +168,7 @@ internal fun GuideChapterScreen(
 
 @Composable
 private fun GuidePreviewBody(dark: Boolean) = PreviewTheme(dark) {
-    GuideContent(setOf(GuideTopic.TOUR, GuideTopic.EXPENSE), onBack = {}, onOpenTopic = {})
+    GuideContent(setOf(GuideTopic.TOUR, GuideTopic.EXPENSE), onBack = {}, onOpenTopic = {}, onChoosePersonality = {})
 }
 
 @Preview(name = "Guide light", showBackground = true, heightDp = 1400)

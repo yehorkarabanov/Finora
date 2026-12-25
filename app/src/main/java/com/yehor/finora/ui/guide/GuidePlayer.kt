@@ -230,7 +230,7 @@ private fun Stage(
             )
         }
         Nora(
-            mood = chapter.steps[step].mood,
+            poseFor(chapter.topic, step, chapter.steps[step].mood),
             speaking = speaking,
             // The bubble has a margin, so her cut edge would show beside it.
             fades = true,
@@ -265,8 +265,10 @@ private fun Words(
         val scroll = rememberScrollState()
         LaunchedEffect(step) { scroll.scrollTo(0) }
         Box(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {
-            chapter.steps.forEachIndexed { index, reserved -> if (index != step) StepWords(reserved, shown = false) }
-            StepWords(chapter.steps[step], shown = true, skipped = skipped, onSpoken = onSpoken)
+            chapter.steps.forEachIndexed { index, reserved ->
+                if (index != step) StepWords(reserved, lineFor(chapter.topic, index), shown = false)
+            }
+            StepWords(chapter.steps[step], lineFor(chapter.topic, step), shown = true, skipped = skipped, onSpoken = onSpoken)
         }
     }
 }
@@ -278,12 +280,13 @@ private fun TryButton(action: GuideAction, onAction: (GuideAction) -> Unit, modi
 @Composable
 private fun StepWords(
     step: GuideStep,
+    remark: NoraLine?,
     shown: Boolean,
     skipped: Boolean = true,
     onSpoken: () -> Unit = {},
 ) {
     val title = stringResource(step.title)
-    val text = step.words()
+    val text = withRemark(remark, step.words())
     Column(
         if (shown) Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clearAndSetSemantics {},
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),

@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Характеры Норы: реплики перед обычным объяснением. Само объяснение у всех одно (strings_guide.xml), поэтому реплика
+  шутит, а не учит. Пол того, кто читает, неизвестен. На «Обзоре» мягче, про удаление данных и ошибки не шутим.
+  Что где звучит: ui/guide/NoraLines.kt, как добавлять: docs/nora.md.
+-->
+<resources>
+    <string name="nora_title">Какой мне быть?</string>
+    <string name="nora_row">Характер Норы</string>
+    <string name="nora_classic_pick">Коротко и по делу. Иногда с иронией.</string>
+    <string name="nora_later">Сменить можно в любой момент в гиде.</string>
+    <string name="nora_name_classic">Классика</string>
+    <string name="nora_name_tsundere">Цундере</string>
+    <string name="nora_name_shy">Стесняшка</string>
+    <string name="nora_name_deredere">Дередере</string>
+    <string name="nora_name_playful">С огоньком · 18+</string>
+
+    <!-- Цундере -->
+    <string name="nora_tsundere_pick">Я не ради кого-то это объясняю, ясно? Просто больно смотреть, как ищут кнопку.</string>
+    <string name="nora_tsundere_hello">Ну привет. И не надо так смотреть, мне просто было по пути.</string>
+    <string name="nora_tsundere_account">Мне вообще-то всё равно, сколько там. Просто без этого баланс не сойдётся.</string>
+    <string name="nora_tsundere_expense">Опять траты? Ладно, записывайте. Не то чтобы мне было интересно.</string>
+    <string name="nora_tsundere_first_expense">Неплохо. То есть… для первого раза сойдёт. И я не горжусь!</string>
+    <string name="nora_tsundere_calculator">В уме считать собрались? Вот калькулятор. Он тут случайно лежал.</string>
+    <string name="nora_tsundere_hold">Просто подержите палец, что тут сложного… Хм. Молодец. Забудьте, что я это сказала.</string>
+    <string name="nora_tsundere_transfer">Это не трата! Ладно, объясняю один раз. Смотрите.</string>
+    <string name="nora_tsundere_split">Ужин на троих? И меня не позвали? Н-нет, мне не обидно.</string>
+    <string name="nora_tsundere_repaid">Вернули? Ну и хорошо. Я совсем не переживала.</string>
+    <string name="nora_tsundere_recurring">Я сама всё запишу. Не потому что забочусь, просто вы забудете.</string>
+    <string name="nora_tsundere_compare">Потратили больше, чем в прошлом месяце. Я не слежу! Оно само посчиталось.</string>
+    <string name="nora_tsundere_backup">Сделайте копию. Если всё пропадёт, я плакать не буду. Почти.</string>
+    <string name="nora_tsundere_lock">Закройте на отпечаток. Нечего кому попало сюда заглядывать… кроме вас.</string>
+    <string name="nora_tsundere_leaving">Уходите? Ну и пожалуйста. Я не буду ждать.</string>
+
+    <!-- Стесняшка -->
+    <string name="nora_shy_pick">Эм… если не сложно… можно нажать вот сюда.</string>
+    <string name="nora_shy_hello">З-здравствуйте… Я постараюсь не мешать.</string>
+    <string name="nora_shy_account">Можно вписать, сколько там сейчас?.. Я отвернусь, честно.</string>
+    <string name="nora_shy_expense">Если вы что-то купили… это ничего. Давайте просто запишем.</string>
+    <string name="nora_shy_first_expense">Получилось… У нас получилось! Ой, простите, я громко.</string>
+    <string name="nora_shy_calculator">Тут… калькулятор. Я тоже всегда пересчитываю. По три раза.</string>
+    <string name="nora_shy_hold">Нужно подержать палец… чуть-чуть… всё, спасибо.</string>
+    <string name="nora_shy_transfer">Деньги просто переехали… Не волнуйтесь, пожалуйста.</string>
+    <string name="nora_shy_split">Вас было трое?.. Я бы, наверное, постеснялась. Давайте я посчитаю.</string>
+    <string name="nora_shy_repaid">Напоминать о долге неловко, я знаю… Поэтому помню я.</string>
+    <string name="nora_shy_recurring">Можно, я буду записывать сама? Вам даже говорить ничего не придётся.</string>
+    <string name="nora_shy_compare">В этом месяце чуть больше… Я никому не скажу.</string>
+    <string name="nora_shy_backup">Я немного боюсь всё потерять… Сделаем копию? Пожалуйста.</string>
+    <string name="nora_shy_lock">Мне спокойнее, когда закрыто… Можно по отпечатку?</string>
+    <string name="nora_shy_leaving">Вы уже?.. Ничего, я подожду. Тихонько.</string>
+
+    <!-- Дередере -->
+    <string name="nora_deredere_pick">Сэмпай, смотрите, вот сюда! У вас уже так хорошо получается!</string>
+    <string name="nora_deredere_hello">Вы пришли! Я так рада! Сейчас всё-всё покажу!</string>
+    <string name="nora_deredere_account">Сколько бы там ни было, я уже вами горжусь! Впишем?</string>
+    <string name="nora_deredere_expense">Сэмпай, что купили? Кофе? Хоть бы кофе!</string>
+    <string name="nora_deredere_first_expense">Ваша первая запись! Я запомню её навсегда!</string>
+    <string name="nora_deredere_calculator">Смотрите, калькулятор! Спрятался рядом с +50, какой милый!</string>
+    <string name="nora_deredere_hold">Нажмите и держите… держите… ура! Вы лучше всех!</string>
+    <string name="nora_deredere_transfer">Отложили денежку? Умница, сэмпай!</string>
+    <string name="nora_deredere_split">Ужин с друзьями, обожаю! Я всё поделю, а вы кушайте!</string>
+    <string name="nora_deredere_repaid">Вернули! Я знала, что у вас хорошие друзья!</string>
+    <string name="nora_deredere_recurring">Я буду записывать сама, каждый месяц, всегда-всегда!</string>
+    <string name="nora_deredere_compare">Давайте сравним! В следующем месяце получится ещё лучше!</string>
+    <string name="nora_deredere_backup">Наши записи слишком дороги, чтобы их потерять! Копию, скорее!</string>
+    <string name="nora_deredere_lock">Пусть это будет только наше! По отпечатку!</string>
+    <string name="nora_deredere_leaving">Уже пора? Я буду ждать! Каждый день!</string>
+
+    <!-- С огоньком · 18+ -->
+    <string name="nora_playful_pick">Показать, что у меня 18+? Калькулятор. А кто о чём подумал?</string>
+    <string name="nora_playful_hello">Ну что, покажем друг другу счета? Я первая.</string>
+    <string name="nora_playful_account">Сколько там? Не стесняемся, размер не важен. Важно, чтобы баланс сошёлся.</string>
+    <string name="nora_playful_expense">Ну и какие транзакции мы сегодня запишем, а? Я никому.</string>
+    <string name="nora_playful_first_expense">Первый раз всегда запоминается.</string>
+    <string name="nora_playful_calculator">А тут у меня 18+. Восемнадцать плюс сколько захочется, это же калькулятор.</string>
+    <string name="nora_playful_hold">Не торопимся. Нажать, подержать… вот так. И сразу открылось.</string>
+    <string name="nora_playful_transfer">Туда, обратно, снова туда. Это я про деньги между счетами.</string>
+    <string name="nora_playful_split">Втроём? Смело. Я про ужин.</string>
+    <string name="nora_playful_repaid">Можно было отдать и не деньгами… ладно, шучу. Переводом.</string>
+    <string name="nora_playful_recurring">Люблю, когда регулярно. Аренда, подписки, всё само.</string>
+    <string name="nora_playful_compare">Ого, в этом месяце больше, чем в прошлом. Траты, я про траты.</string>
+    <string name="nora_playful_backup">Всегда предохраняемся. Делаем копию.</string>
+    <string name="nora_playful_lock">Закроем дверь? Дальше только по отпечатку.</string>
+    <string name="nora_playful_leaving">Уже всё? А я только начала.</string>
+</resources>

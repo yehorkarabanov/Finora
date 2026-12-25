@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nora's personalities: a remark before the usual explanation. The explanation is the same for all of them
+  (strings_guide.xml), so a remark jokes and doesn't teach. The reader's gender is unknown. Milder on Home; no jokes
+  about deleting data or errors. What is said where: ui/guide/NoraLines.kt, how to add: docs/nora.md.
+-->
+<resources>
+    <string name="nora_title">Who should I be?</string>
+    <string name="nora_row">Nora\'s personality</string>
+    <string name="nora_classic_pick">Brief and to the point. A little dry at times.</string>
+    <string name="nora_later">You can change this in the guide at any time.</string>
+    <string name="nora_name_classic">Classic</string>
+    <string name="nora_name_tsundere">Tsundere</string>
+    <string name="nora_name_shy">Shy</string>
+    <string name="nora_name_deredere">Deredere</string>
+    <string name="nora_name_playful">Playful · 18+</string>
+
+    <!-- Tsundere -->
+    <string name="nora_tsundere_pick">I\'m not explaining this for anyone, okay? It just hurts to watch people look for a button.</string>
+    <string name="nora_tsundere_hello">Oh. Hi. Don\'t look at me like that, I was passing by anyway.</string>
+    <string name="nora_tsundere_account">I don\'t care how much is in there. It just won\'t add up without it.</string>
+    <string name="nora_tsundere_expense">Spending again? Fine, write it down. Not that I\'m curious.</string>
+    <string name="nora_tsundere_first_expense">Not bad. I mean… it\'ll do for a first time. And I\'m not proud!</string>
+    <string name="nora_tsundere_calculator">Going to do that in your head? Here, a calculator. It just happened to be lying around.</string>
+    <string name="nora_tsundere_hold">Just hold your finger down, how hard can it… Hm. Well done. Forget I said that.</string>
+    <string name="nora_tsundere_transfer">It\'s not spending! Fine, I\'ll explain it once. Watch.</string>
+    <string name="nora_tsundere_split">Dinner for three? And nobody asked me? N-no, I\'m not upset.</string>
+    <string name="nora_tsundere_repaid">They paid you back? Good. I wasn\'t worried at all.</string>
+    <string name="nora_tsundere_recurring">I\'ll write it down myself. Not because I care, you\'d just forget.</string>
+    <string name="nora_tsundere_compare">You spent more than last month. I\'m not keeping track! It counted itself.</string>
+    <string name="nora_tsundere_backup">Make a copy. If it all disappears, I won\'t cry. Hardly.</string>
+    <string name="nora_tsundere_lock">Lock it with your fingerprint. Not just anybody gets to look in here… except you.</string>
+    <string name="nora_tsundere_leaving">Leaving? Suit yourself. I won\'t be waiting.</string>
+
+    <!-- Shy -->
+    <string name="nora_shy_pick">Um… if it\'s no trouble… you could tap right here.</string>
+    <string name="nora_shy_hello">H-hello… I\'ll try not to be in the way.</string>
+    <string name="nora_shy_account">Could you put in how much there is now?.. I\'ll look away, honestly.</string>
+    <string name="nora_shy_expense">If you bought something… that\'s all right. Let\'s just write it down.</string>
+    <string name="nora_shy_first_expense">It worked… We did it! Oh, sorry, that was loud.</string>
+    <string name="nora_shy_calculator">There\'s… a calculator here. I always check my sums too. Three times.</string>
+    <string name="nora_shy_hold">You need to hold your finger down… a little… that\'s it, thank you.</string>
+    <string name="nora_shy_transfer">The money has only moved… Please don\'t worry.</string>
+    <string name="nora_shy_split">There were three of you?.. I\'d have been too shy. Let me do the sums.</string>
+    <string name="nora_shy_repaid">Reminding people about a debt is awkward, I know… So I\'ll remember it.</string>
+    <string name="nora_shy_recurring">May I write these down myself? You wouldn\'t even have to say anything.</string>
+    <string name="nora_shy_compare">A little more this month… I won\'t tell anyone.</string>
+    <string name="nora_shy_backup">I\'m a bit scared of losing it all… Shall we make a copy? Please.</string>
+    <string name="nora_shy_lock">I feel better when it\'s locked… Could we use your fingerprint?</string>
+    <string name="nora_shy_leaving">Already?.. That\'s all right, I\'ll wait. Quietly.</string>
+
+    <!-- Deredere -->
+    <string name="nora_deredere_pick">Senpai, look, right here! You\'re already so good at this!</string>
+    <string name="nora_deredere_hello">You came! I\'m so happy! I\'ll show you everything!</string>
+    <string name="nora_deredere_account">However much it is, I\'m already proud of you! Shall we put it in?</string>
+    <string name="nora_deredere_expense">Senpai, what did you buy? Coffee? Please say coffee!</string>
+    <string name="nora_deredere_first_expense">Your first entry! I\'ll remember it forever!</string>
+    <string name="nora_deredere_calculator">Look, a calculator! Hiding next to +50, how cute!</string>
+    <string name="nora_deredere_hold">Press and hold… hold… yay! You\'re the best!</string>
+    <string name="nora_deredere_transfer">You put some aside? Well done, senpai!</string>
+    <string name="nora_deredere_split">Dinner with friends, I love it! I\'ll split it, you enjoy the food!</string>
+    <string name="nora_deredere_repaid">They paid you back! I knew you had good friends!</string>
+    <string name="nora_deredere_recurring">I\'ll write it down myself, every month, always and always!</string>
+    <string name="nora_deredere_compare">Let\'s compare! Next month will be even better!</string>
+    <string name="nora_deredere_backup">Our records are too precious to lose! A copy, quick!</string>
+    <string name="nora_deredere_lock">Let this be just ours! With your fingerprint!</string>
+    <string name="nora_deredere_leaving">Time to go already? I\'ll be waiting! Every day!</string>
+
+    <!-- Playful · 18+ -->
+    <string name="nora_playful_pick">Want to see what I keep at 18+? A calculator. Why, what were you thinking of?</string>
+    <string name="nora_playful_hello">So, shall we show each other our accounts? I\'ll go first.</string>
+    <string name="nora_playful_account">How much is in there? Don\'t be shy, size doesn\'t matter. As long as it adds up.</string>
+    <string name="nora_playful_expense">So which transactions are we recording today, hm? I won\'t tell.</string>
+    <string name="nora_playful_first_expense">You never forget your first time.</string>
+    <string name="nora_playful_calculator">This part is 18+. Eighteen plus whatever you like, it\'s a calculator.</string>
+    <string name="nora_playful_hold">No rush. Press, hold… just like that. And it opens right up.</string>
+    <string name="nora_playful_transfer">Back and forth, and back again. The money between your accounts, I mean.</string>
+    <string name="nora_playful_split">The three of you? Bold. Dinner, I mean.</string>
+    <string name="nora_playful_repaid">There are other ways to pay me back… just kidding. A transfer will do.</string>
+    <string name="nora_playful_recurring">I do like it regular. Rent, subscriptions, all by itself.</string>
+    <string name="nora_playful_compare">Oh, bigger than last month. Your spending, I mean your spending.</string>
+    <string name="nora_playful_backup">Always use protection. Make a copy.</string>
+    <string name="nora_playful_lock">Shall we lock the door? From here on, fingerprints only.</string>
+    <string name="nora_playful_leaving">Done already? I was just getting started.</string>
+</resources>

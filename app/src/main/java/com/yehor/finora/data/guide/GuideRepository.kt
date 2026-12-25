@@ -6,6 +6,7 @@ import androidx.core.content.edit
 import com.yehor.finora.domain.guide.GuideCard
 import com.yehor.finora.domain.guide.GuideProgress
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.guide.NoraPersonality
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.time.LocalDate
 import javax.inject.Inject
@@ -35,6 +36,8 @@ private class PrefsGuideStore(context: Context) : GuideStore {
         openedTopics = prefs.names(KEY_OPENED_TOPICS, GuideTopic.entries),
         closedCards = prefs.names(KEY_CLOSED_CARDS, GuideCard.entries),
         lastClosed = prefs.getLong(KEY_LAST_CLOSED, NEVER).takeIf { it != NEVER }?.let(LocalDate::ofEpochDay),
+        personality = prefs.getString(KEY_PERSONALITY, null).let { name -> NoraPersonality.entries.firstOrNull { it.name == name } }
+            ?: NoraPersonality.CLASSIC,
     )
 
     override fun write(progress: GuideProgress) = prefs.edit {
@@ -44,6 +47,7 @@ private class PrefsGuideStore(context: Context) : GuideStore {
         putStringSet(KEY_OPENED_TOPICS, progress.openedTopics.mapTo(mutableSetOf()) { it.name })
         putStringSet(KEY_CLOSED_CARDS, progress.closedCards.mapTo(mutableSetOf()) { it.name })
         progress.lastClosed?.let { putLong(KEY_LAST_CLOSED, it.toEpochDay()) }
+        putString(KEY_PERSONALITY, progress.personality.name)
     }
 
     /** Names from another version of the app that mean nothing here are left out. */
@@ -59,6 +63,7 @@ private class PrefsGuideStore(context: Context) : GuideStore {
         const val KEY_OPENED_TOPICS = "opened_topics"
         const val KEY_CLOSED_CARDS = "closed_cards"
         const val KEY_LAST_CLOSED = "last_closed"
+        const val KEY_PERSONALITY = "personality"
         const val NEVER = Long.MIN_VALUE
     }
 }
@@ -80,6 +85,8 @@ class GuideRepository internal constructor(private val store: GuideStore) {
     fun openGuide() = change { it.copy(guideOpened = true) }
 
     fun openTopic(topic: GuideTopic) = change { it.copy(openedTopics = it.openedTopics + topic) }
+
+    fun choosePersonality(personality: NoraPersonality) = change { it.copy(personality = personality) }
 
     fun closeCard(card: GuideCard, today: LocalDate) =
         change { it.copy(closedCards = it.closedCards + card, lastClosed = today) }
