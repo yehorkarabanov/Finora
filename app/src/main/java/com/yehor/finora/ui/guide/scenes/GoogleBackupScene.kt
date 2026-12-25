@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.data.cloudbackup.CloudBackupStatus
+import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -104,7 +105,7 @@ private fun sampleSummary() = DataSummary(
     firstOperationAt = startOf(LocalDate.now().minusMonths(4)),
     lastOperationAt = startOf(LocalDate.now()),
     databaseBytes = 220_000,
-    schemaVersion = 8,
+    schemaVersion = FinoraDatabase.VERSION,
 )
 
 private fun startOf(day: LocalDate): Long = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
