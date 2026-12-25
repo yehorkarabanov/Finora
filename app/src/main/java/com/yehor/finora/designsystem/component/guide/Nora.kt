@@ -244,6 +244,9 @@ private fun DrawScope.drawGlint(center: Offset, reach: Float, strength: Float, c
 private const val ARCH_LEFT = 40f
 private const val ARCH_RIGHT = 1440f
 
+/** The arch ends a little above her lower edge, which tilts as she breathes: no mint may show below her. */
+private const val ARCH_BOTTOM = 0.985f
+
 /** Above this part of the height she may stand out of the arch (her bun and a hand do); below it she is inside. */
 private const val STANDS_OUT_ABOVE = 0.88f
 
@@ -281,7 +284,7 @@ private fun DrawScope.archPath(): Path {
     val right = ARCH_RIGHT * unit
     val round = CornerRadius((right - left) / 2)
     val foot = CornerRadius(FinoraRadius.sheet.toPx())
-    return Path().apply { addRoundRect(RoundRect(left, 0f, right, size.height, round, round, foot, foot)) }
+    return Path().apply { addRoundRect(RoundRect(left, 0f, right, size.height * ARCH_BOTTOM, round, round, foot, foot)) }
 }
 
 /** Her face in a mint circle, for a row or a card. */

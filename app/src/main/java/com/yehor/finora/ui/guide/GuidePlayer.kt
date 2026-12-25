@@ -64,10 +64,10 @@ import com.yehor.finora.ui.guide.stage.rememberGuideScene
 private val PlayerMaxWidth = 480.dp
 
 /** Nora beside the phone: wide enough to read her face, narrow enough to leave the phone its room. */
-private val NoraWidth = 136.dp
+private val NoraWidth = 196.dp
 
-/** Her shoulder is out of the picture, so that she covers no more than the phone's edge. */
-private val NoraOffscreen = (-14).dp
+/** Her elbow is out of the picture, so that only a hand reaches over the phone's edge. */
+private val NoraOffscreen = (-22).dp
 
 /** On a low screen (landscape, split screen) the phone stands beside the text instead of above it. */
 private val SideBySideBelow = 520.dp
