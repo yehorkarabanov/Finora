@@ -35,7 +35,6 @@ import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
-import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.shellSnackbarBottom
 import java.time.LocalDate
 import java.time.ZoneId
@@ -88,11 +87,10 @@ internal val GoogleBackupChapter = GuideChapter(
 
 @Composable
 private fun GuideScene.GoogleBackupPicture() {
-    SubScreen(stringResource(R.string.data_title)) {
+    MoreScreen(stringResource(R.string.data_title)) {
         DataSummaryCard(sampleSummary(), BuildConfig.VERSION_NAME)
         CloudSection(copied = step == STEP_BY_ITSELF && reached(STEP_BY_ITSELF, 1), phoneHasLock = step != STEP_NEEDS_LOCK)
     }
-    TabBar(Tab.DASHBOARD)
     Over(step == STEP_NEW_PHONE) { PhoneHome(installed = reached(STEP_NEW_PHONE, 1)) }
     Over(during(STEP_NEW_PHONE, 2)) {
         HomeTab(sampleRecent())
