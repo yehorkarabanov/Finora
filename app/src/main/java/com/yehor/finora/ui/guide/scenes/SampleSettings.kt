@@ -29,10 +29,23 @@ import com.yehor.finora.ui.settings.SettingsThemeBlock
 /** The row of the currency everything is shown in, on [SettingsWith]. */
 internal const val SETTINGS_CURRENCY_ANCHOR = "settings:currency"
 
-/** Settings from the top down to the [currency], then the [section] a chapter is about. */
+/** The part of [SettingsWith] about the currency, to scroll to. */
+internal const val SETTINGS_CURRENCY_PART_ANCHOR = "settings:currencyPart"
+
+/**
+ * Settings from the top down to the [currency], then the [sections] a chapter is about. [to] is the part to scroll to
+ * when they would be below the fold.
+ */
 @Composable
-internal fun GuideScene.SettingsWith(currency: Currency = Eur, section: @Composable ColumnScope.() -> Unit) {
+internal fun GuideScene.SettingsWith(currency: Currency = Eur, to: String? = null, sections: @Composable ColumnScope.() -> Unit) {
     MoreScreen(stringResource(R.string.settings_title)) {
+        ScenePage(to, below = FinoraSpacing.lg) { SettingsParts(currency, sections) }
+    }
+}
+
+@Composable
+private fun GuideScene.SettingsParts(currency: Currency, sections: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         SampleSection(stringResource(R.string.settings_section_appearance)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 SettingsThemeBlock(ThemeMode.SYSTEM, {})
@@ -45,7 +58,7 @@ internal fun GuideScene.SettingsWith(currency: Currency = Eur, section: @Composa
                 )
             }
         }
-        SampleSection(stringResource(R.string.settings_section_currency)) {
+        SampleSection(stringResource(R.string.settings_section_currency), Modifier.anchor(SETTINGS_CURRENCY_PART_ANCHOR)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 NavigationRow(
                     AppIcons.Currency,
@@ -62,7 +75,7 @@ internal fun GuideScene.SettingsWith(currency: Currency = Eur, section: @Composa
                 modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
             )
         }
-        section()
+        sections()
     }
 }
 

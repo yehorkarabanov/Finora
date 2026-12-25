@@ -141,7 +141,7 @@
     <string name="guide_several_3_title">One line in History</string>
     <string name="guide_several_3_text">Lists and Stats show one expense, and each account has lost its own part.</string>
 
-    <!-- Payments by phone, #126 -->
+    <!-- Payments by phone -->
     <string name="guide_payments_title">Paying by phone</string>
     <string name="guide_payments_summary">Pay, and the expense is nearly done</string>
     <string name="guide_payments_1_title">It offers by itself</string>
@@ -380,19 +380,4 @@
     <string name="guide_soon_event_ai_paste">Paste the answer</string> <!-- R.string.event_ai_paste -->
     <string name="guide_soon_event_answer_filled">Filled in from the AI\'s answer. Check it before you split.</string> <!-- R.string.event_answer_filled -->
     <string name="guide_soon_event_ai_prompt">Help me split shared purchases. The occasion: “%1$s”.\n\nPeople (use these names exactly):\n%2$s</string> <!-- R.string.event_ai_prompt, its beginning -->
-    <!-- Payments by phone, #126 -->
-    <string name="guide_soon_payments_section">Google Pay</string> <!-- R.string.payments_section -->
-    <string name="guide_soon_payments_switch">Suggest payments</string> <!-- R.string.payments_switch -->
-    <string name="guide_soon_payments_switch_help">Offers to add a payment right after it</string> <!-- R.string.payments_switch_help -->
-    <string name="guide_soon_payments_setup_title">Suggest payments</string> <!-- R.string.payments_setup_title -->
-    <string name="guide_soon_payments_setup_text">After you pay by phone, Finora reads the Google Wallet notification and offers to add the payment. It reads only Google Wallet, only on this phone, and saves nothing without you.</string> <!-- R.string.payments_setup_text -->
-    <string name="guide_soon_payments_setup_access">Notification access</string> <!-- R.string.payments_setup_access -->
-    <string name="guide_soon_payments_setup_access_help">Turn on Finora in the list</string> <!-- R.string.payments_setup_access_help -->
-    <string name="guide_soon_payments_setup_restricted">Can’t turn it on?</string> <!-- R.string.payments_setup_restricted -->
-    <string name="guide_soon_payments_setup_restricted_help">Allow restricted settings</string> <!-- R.string.payments_setup_restricted_help -->
-    <string name="guide_soon_payments_setup_notify">Finora’s notifications</string> <!-- R.string.payments_setup_notify -->
-    <string name="guide_soon_payments_setup_notify_help">To ask you right after a payment</string> <!-- R.string.payments_setup_notify_help -->
-    <string name="guide_soon_payments_setup_allowed">Allowed</string> <!-- R.string.payments_setup_allowed -->
-    <string name="guide_soon_payments_setup_done">Done</string> <!-- R.string.payments_setup_done -->
-    <string name="guide_soon_payments_ask_expense">Add this expense?</string> <!-- R.string.payments_ask_expense -->
 </resources>

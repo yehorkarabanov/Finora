@@ -38,7 +38,6 @@ A chapter can be written before its feature is in the app. It is tested with the
 |---|---|---|
 | #125 payments from several accounts | `SEVERAL_ACCOUNTS` | |
 | #120 shared events | `EVENTS` | the tour's More sheet shows Events by itself |
-| #126 payments by phone | `PAYMENTS` | the app lock's picture of Settings: "Google Pay" stands above "Security" |
 
 When one of them is merged:
 
@@ -48,4 +47,4 @@ When one of them is merged:
 4. Delete the constant.
 5. Run `GuideScenesTest` and look at its pictures.
 
-#125 moves `ShareRow` from `SplitSheet.kt` to `BillParts.kt`, the one conflict to expect. Take its version of `SplitSheet.kt`, make `ShareRow` and `SplitText` `internal` there, and give the row in `SplitScene.kt` its three new arguments: `text = SplitText`, `isRest = false`, `left = null`. #120 and #126 merge without conflicts (tried on 25 December 2026, with their constants on).
+#125 moves `ShareRow` from `SplitSheet.kt` to `BillParts.kt`, the one conflict to expect. Take its version of `SplitSheet.kt`, make `ShareRow` and `SplitText` `internal` there, and give the row in `SplitScene.kt` its three new arguments: `text = SplitText`, `isRest = false`, `left = null`. #120 merges without conflicts. Both were tried on 25 December 2026 with their constants on.
