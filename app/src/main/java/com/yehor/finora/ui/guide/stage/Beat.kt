@@ -7,11 +7,26 @@ internal sealed interface Beat {
     /** Time to look at the picture as it is. */
     data class Wait(val ms: Long) : Beat
 
-    /** The marker goes to the element marked [anchor] and taps it at [x], [y] (parts of its size); [hold] keeps it down. */
-    data class Tap(val anchor: String, val x: Float = 0.5f, val y: Float = 0.5f, val hold: Boolean = false) : Beat
+    /**
+     * The marker goes to the element marked [anchor] and taps it at [x], [y] (parts of its size); [hold] keeps it down
+     * for a while, [stay] until the end of the [Swipe] that has to follow: together they pick a thing up and drag it.
+     */
+    data class Tap(
+        val anchor: String,
+        val x: Float = 0.5f,
+        val y: Float = 0.5f,
+        val hold: Boolean = false,
+        val stay: Boolean = false,
+    ) : Beat
 
-    /** The marker drags across [anchor], from [fromX] to [toX] (parts of its width). */
-    data class Swipe(val anchor: String, val fromX: Float, val toX: Float, val y: Float = 0.5f) : Beat
+    /** The marker drags across [anchor], from [fromX] to [toX] (parts of its width) and from [y] to [toY] (of its height). */
+    data class Swipe(
+        val anchor: String,
+        val fromX: Float,
+        val toX: Float,
+        val y: Float = 0.5f,
+        val toY: Float = y,
+    ) : Beat
 }
 
 internal fun wait(ms: Long): Beat = Beat.Wait(ms)

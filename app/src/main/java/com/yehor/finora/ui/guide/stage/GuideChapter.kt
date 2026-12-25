@@ -18,10 +18,15 @@ internal class GuideStep(
     val beats: List<Beat> = emptyList(),
     /** An element to put a ring around while the step is on. */
     val spot: String? = null,
+    /** How many beats are over while the ring is there, for a [spot] that comes into the picture during the step. */
+    val spotBeats: IntRange = 0..Int.MAX_VALUE,
     /** An element for the camera to come closer to, so small print can be read. */
     val closeUp: String? = null,
     val mood: NoraMood = NoraMood.CALM,
 ) {
+    /** The element with the ring around it once [beat] beats are over. */
+    fun spotAt(beat: Int): String? = spot.takeIf { beat in spotBeats }
+
     /** What Nora says, with the [labels] in place. */
     @Composable
     fun words(): String = stringResource(text, *labels.map { stringResource(it) }.toTypedArray())

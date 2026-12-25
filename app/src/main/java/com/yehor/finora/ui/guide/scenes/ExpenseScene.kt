@@ -1,20 +1,13 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.display.FinoraBadge
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.guide.GuideTopic
-import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -22,16 +15,8 @@ import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.keys
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
-import com.yehor.finora.ui.operations.AccountShelfRow
-import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorMode
-import com.yehor.finora.ui.operations.RecentCategoriesRow
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 
-private const val RECENT = "recent"
-private const val SAVE = "save"
 private const val AGAIN = "again"
 
 /** What is typed on the keypad in the first step, after the tap that opens the form. */
@@ -59,9 +44,9 @@ internal val ExpenseChapter = GuideChapter(
         GuideStep(
             R.string.guide_expense_2_title,
             R.string.guide_expense_2_text,
-            beats = listOf(tap(EDITOR_NEXT_ANCHOR), tap(RECENT), wait(500)),
+            beats = listOf(tap(EDITOR_NEXT_ANCHOR), tap(EXPENSE_RECENT_ANCHOR), wait(500)),
         ),
-        GuideStep(R.string.guide_expense_3_title, R.string.guide_expense_3_text, beats = listOf(wait(700), wait(500), tap(SAVE), wait(900))),
+        GuideStep(R.string.guide_expense_3_title, R.string.guide_expense_3_text, beats = listOf(wait(700), wait(500), tap(EXPENSE_SAVE_ANCHOR), wait(900))),
         GuideStep(
             R.string.guide_expense_4_title,
             R.string.guide_expense_4_text,
@@ -96,41 +81,16 @@ private fun GuideScene.ExpensePicture() {
 
 @Composable
 private fun GuideScene.DetailsOfExpense(accounts: SampleAccounts) {
-    val recent = listOf("groceries", "restaurants_cafes", "taxi", "pharmacy", "clothing").map { sampleCategory(it) }
-    val chosen = recent.first().takeIf { reached(STEP_CATEGORY, 2) }
-    val filled = reached(STEP_REST, 1)
-    val tagged = reached(STEP_REST, 2)
-    val tree = CategoryTree(recent)
-    GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        AccountShelfRow(
-            stringResource(R.string.transaction_form_account),
-            accounts.card,
-            money("1240"),
-            sampleSymbols(),
-            supporting = null,
-            supportingIsError = false,
-            onClick = {},
-        )
-        CategoryShelfRow(tree, CategoryType.EXPENSE, chosen?.id, showUncategorized = false, showError = false, onClick = {})
-        ShelfRow({ ShelfIcon(AppIcons.Calendar) }, stringResource(R.string.transaction_form_date), {}, trailing = {
-            ShelfValue(stringResource(R.string.transactions_day_today))
-        })
-        ShelfRow({ ShelfIcon(AppIcons.Edit) }, stringResource(R.string.transaction_form_merchant_description), {}, trailing = {
-            ShelfValue(typed(stringResource(R.string.guide_sample_supermarket), filled))
-        })
-        ShelfRow({ ShelfIcon(AppIcons.Tag) }, stringResource(R.string.transaction_form_tags), {}, trailing = {
-            if (tagged) FinoraBadge("#" + stringResource(R.string.guide_sample_tag_home))
-        })
-    }
+    val chosen = sampleRecentCategories().first().takeIf { reached(STEP_CATEGORY, 2) }
+    val description = typed(stringResource(R.string.guide_sample_supermarket), reached(STEP_REST, 1))
+    val tag = stringResource(R.string.guide_sample_tag_home).takeIf { reached(STEP_REST, 2) }
     if (step == STEP_AGAIN) {
-        Box(Modifier.anchor(AGAIN)) {
-            SwitchRow(stringResource(R.string.editor_add_another), checked = reached(STEP_AGAIN, 1), onCheckedChange = {})
+        ExpenseDetails(accounts.card, money("1240"), chosen, description, tag) {
+            Box(Modifier.anchor(AGAIN)) {
+                SwitchRow(stringResource(R.string.editor_add_another), checked = reached(STEP_AGAIN, 1), onCheckedChange = {})
+            }
         }
     } else {
-        Box {
-            RecentCategoriesRow(tree, CategoryType.EXPENSE, chosen?.id, recent.map { it.id }, {}, null)
-            FirstRecentAnchor(RECENT)
-        }
+        ExpenseDetails(accounts.card, money("1240"), chosen, description, tag)
     }
-    PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE), enabled = chosen != null)
 }

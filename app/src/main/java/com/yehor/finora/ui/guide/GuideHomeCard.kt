@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,15 +67,18 @@ internal fun GuideHomeSlot(card: GuideCard?, actions: GuideCardActions, onClose:
     }
 }
 
+/** Marks the row below when the guide itself draws the More sheet, so its marker can find the row. */
+internal val LocalGuideRowMark = compositionLocalOf<Modifier> { Modifier }
+
 /** The guide's row in the More sheet: Nora's face instead of an icon. */
 @Composable
-internal fun GuideMoreRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun GuideMoreRow(onClick: () -> Unit) {
     ListRow(
         icon = { NoraAvatar() },
         title = stringResource(R.string.guide_title),
         subtitle = stringResource(R.string.guide_more_subtitle),
         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-        modifier = modifier,
+        modifier = LocalGuideRowMark.current,
         onClick = onClick,
         role = Role.Button,
     )
