@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.navigation
 
+import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.FilterScope
@@ -32,6 +33,8 @@ class FinoraRouteTest {
         AccountDetail(5),
         AccountEdit(5),
         AccountAnalytics(5, period = "YEAR|2026"),
+        Guide,
+        GuideChapterRoute(GuideTopic.DEBTS),
         Categories,
         CategoryNew(CategoryType.INCOME, parentId = 8, returnResult = true),
         CategoryEdit(8),
@@ -72,6 +75,8 @@ class FinoraRouteTest {
         val withoutBar = allKeys.filterNot { it.showsBottomBar }.map { it::class }.toSet()
         assertEquals(
             setOf(
+                // Not a form, but it has the whole screen as well.
+                GuideChapterRoute::class,
                 TransactionNew::class,
                 AccountNew::class,
                 AccountEdit::class,
