@@ -19,7 +19,8 @@ The lines are in `strings_nora.xml` (both languages), the moments in `NoraLine`,
 `lineFor` (`ui/guide/NoraLines.kt`). `NoraLinesTest` keeps them complete and at most 95 characters long.
 
 - A remark comes first, the explanation right after it.
-- The reader's gender is unknown: no forms that assume one. Russian lines say "вы", as the explanations do.
+- The reader's gender is unknown: no forms that assume one. In Russian every Nora says "ты", in the remarks and in the
+  explanations alike; the app itself stays with "вы".
 - Milder on Home, which others may see. No jokes where data is deleted or something has failed.
 - Playful flirts in words. On every drawing Nora is an adult, dressed and buttoned up.
 
