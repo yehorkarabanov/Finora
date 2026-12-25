@@ -20,9 +20,6 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.BucketUnit
-import com.yehor.finora.domain.analytics.Cell
-import com.yehor.finora.domain.money.Estimate
-import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.analytics.HomeChart
 import com.yehor.finora.ui.analytics.HomeHero
@@ -112,13 +109,11 @@ private fun sampleMonth(spent: Long) = HomeChart(
     unit = BucketUnit.DAY,
     buckets = emptyList(),
     values = SampleMonth.dropLast(1) + (109_500 - spent),
-    net = cell(109_500 - spent),
-    income = cell(191_800),
-    expense = cell(82_300 + spent),
+    net = sampleCell(109_500 - spent),
+    income = sampleCell(191_800),
+    expense = sampleCell(82_300 + spent),
     currencyApprox = false,
 )
-
-private fun cell(minor: Long) = Cell(Estimate(minor, Eur, EstimateBasis.NATIVE), 1, emptySet(), false, null)
 
 /** Three ordinary entries of today, for a list that needs something in it. */
 @Composable

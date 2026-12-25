@@ -1,26 +1,20 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -31,12 +25,10 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
@@ -203,39 +195,14 @@ private fun CategoryRow(category: Category, inside: Int = 0, open: Boolean = fal
     onDelete = {},
 )
 
-/** The category's menu as `FinoraMenu` shows it; the real one is a window of its own and cannot be on a drawn screen. */
 @Composable
-private fun FoodMenu() {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        Modifier
-            .width(MenuWidth)
-            .clip(FinoraShape.lg)
-            .background(scheme.surfaceContainerHigh)
-            .border(hairline(MaterialTheme.finance.isDark), FinoraShape.lg)
-            .padding(vertical = FinoraSpacing.sm),
-    ) {
-        MenuLine(AppIcons.Add, stringResource(R.string.category_add_subcategory))
-        MenuLine(AppIcons.Edit, stringResource(R.string.action_edit))
-        MenuLine(AppIcons.Delete, stringResource(R.string.action_delete), destructive = true)
-    }
-}
-
-/** Fits "Add subcategory" beside its icon in both languages. */
-private val MenuWidth = 260.dp
-
-@Composable
-private fun MenuLine(icon: ImageVector, label: String, destructive: Boolean = false) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = FinoraSize.touch).padding(horizontal = FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        Icon(icon, contentDescription = null, tint = if (destructive) scheme.error else scheme.onSurfaceVariant)
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = if (destructive) scheme.error else scheme.onSurface, maxLines = 1)
-    }
-}
+private fun GuideScene.FoodMenu() = SceneMenu(
+    listOf(
+        MenuAction(stringResource(R.string.category_add_subcategory), AppIcons.Add, {}),
+        MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, {}),
+        MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, {}, destructive = true),
+    ),
+)
 
 // ---- Tags ----
 

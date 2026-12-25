@@ -39,9 +39,7 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.guide.GuideTopic
-import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -49,15 +47,8 @@ import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.shellSnackbarBottom
-import com.yehor.finora.ui.operations.AccountShelfRow
-import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorMode
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 private const val OFFER = "offer"
 private const val SAVE = "save"
@@ -191,24 +182,7 @@ private fun GuideScene.Offer(shop: String) {
 /** The details of the form as they open: everything the payment told, and the account and category of the last time. */
 @Composable
 private fun GuideScene.FilledIn(accounts: SampleAccounts, shop: String) {
-    val category = sampleCategory("groceries")
-    val time = LocalTime.of(PAID_HOUR, PAID_MINUTE).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
-    GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        AccountShelfRow(
-            stringResource(R.string.transaction_form_account),
-            accounts.card,
-            money("1240"),
-            sampleSymbols(),
-            supporting = null,
-            supportingIsError = false,
-            onClick = {},
-        )
-        CategoryShelfRow(CategoryTree(listOf(category)), CategoryType.EXPENSE, category.id, showUncategorized = false, showError = false, onClick = {})
-        ShelfRow({ ShelfIcon(AppIcons.Calendar) }, stringResource(R.string.transaction_form_date), {}, trailing = {
-            ShelfValue(stringResource(R.string.transactions_day_today) + ", " + time)
-        })
-        ShelfRow({ ShelfIcon(AppIcons.Edit) }, stringResource(R.string.transaction_form_merchant_description), {}, trailing = { ShelfValue(shop) })
-    }
+    ExpenseDetailsCard(accounts.card, "1240", sampleCategory("groceries"), shop, after = "1215.70", time = LocalTime.of(PAID_HOUR, PAID_MINUTE))
     PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE))
 }
 

@@ -5,32 +5,43 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MenuItems
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
 import kotlin.math.roundToInt
@@ -117,5 +128,20 @@ internal fun GuideScene.SceneDialog(
                 over()
             }
         }
+    }
+}
+
+/** A `FinoraMenu` that is open: the real one is a window of its own, which the drawn phone cannot show. [tapped] is the item with [anchor]. */
+@Composable
+internal fun GuideScene.SceneMenu(items: List<MenuAction>, tapped: Int? = null, anchor: String = "") {
+    Column(
+        Modifier
+            .width(IntrinsicSize.Max)
+            .clip(FinoraShape.lg)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(hairline(MaterialTheme.finance.isDark), FinoraShape.lg)
+            .padding(vertical = FinoraSpacing.sm),
+    ) {
+        MenuItems(items, onChoose = {}) { if (it == tapped) Modifier.anchor(anchor) else Modifier }
     }
 }

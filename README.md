@@ -48,7 +48,7 @@ ___
 
 | Area             | What it does                                                                                                              |
 |------------------|---------------------------------------------------------------------------------------------------------------------------|
-| **Guide**        | Nora, the girl from the icon, shows a new user around: a short welcome, one tip at a time on Home, and 13 topics under More, each played on a live little phone in the app's own language and theme. |
+| **Guide**        | Nora, the girl from the icon, shows a new user around: a short welcome, one tip at a time on Home, and more than a dozen topics under More, each played on a live little phone in the app's own language and theme. |
 | **Accounts**     | Bank, cash, savings, investment. Own currency, icon, colour. Sparkline and per-category breakdown. Archive keeps history. |
 | **Debts**        | One account per person, created by typing a name in a transaction. Settled debts fold away and come back by themselves. Not in the total unless you say so. |
 | **Split expense** | One bill for several people: equally, by fractions, percent or exact amounts. The card shows the full amount, debts grow by the shares, only your share counts as spending. |

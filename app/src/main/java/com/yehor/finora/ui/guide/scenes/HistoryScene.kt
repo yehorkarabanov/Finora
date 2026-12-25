@@ -1,29 +1,18 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -31,13 +20,11 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.guide.GuideTopic
@@ -264,34 +251,15 @@ private fun GuideScene.EntryWithMenu(accounts: SampleAccounts) {
     PrimaryButton(stringResource(R.string.editor_save_expense), {})
 }
 
-/** The look of `FinoraMenu`: a real one opens a window of its own, which the drawn phone cannot show. */
 @Composable
-private fun GuideScene.EntryMenu() {
-    val scheme = MaterialTheme.colorScheme
-    Column(
-        Modifier
-            .width(IntrinsicSize.Max)
-            .clip(FinoraShape.lg)
-            .background(scheme.surfaceContainerHigh)
-            .border(hairline(MaterialTheme.finance.isDark), FinoraShape.lg)
-            .padding(vertical = FinoraSpacing.sm),
-    ) {
-        MenuLine(stringResource(R.string.transaction_form_duplicate), AppIcons.Duplicate, scheme.onSurface, scheme.onSurfaceVariant, Modifier.anchor(DUPLICATE))
-        MenuLine(stringResource(R.string.action_delete), AppIcons.Delete, scheme.error, scheme.error)
-    }
-}
-
-@Composable
-private fun MenuLine(label: String, icon: ImageVector, color: Color, iconColor: Color, modifier: Modifier = Modifier) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = FinoraSize.touch).padding(horizontal = FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(IconSize.Default))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = color)
-    }
-}
+private fun GuideScene.EntryMenu() = SceneMenu(
+    listOf(
+        MenuAction(stringResource(R.string.transaction_form_duplicate), AppIcons.Duplicate, {}),
+        MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, {}, destructive = true),
+    ),
+    tapped = 0,
+    anchor = DUPLICATE,
+)
 
 /** The new entry: everything as it was, only the date is today's. */
 @Composable
