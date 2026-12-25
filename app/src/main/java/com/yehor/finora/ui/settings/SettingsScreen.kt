@@ -73,6 +73,7 @@ fun SettingsScreen(
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
         onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
+        securitySection = { SecuritySection() },
     )
 }
 
@@ -87,6 +88,8 @@ internal fun SettingsContent(
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
     onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
+    /** A slot, because it has its own view model. */
+    securitySection: @Composable () -> Unit = {},
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
@@ -149,6 +152,8 @@ internal fun SettingsContent(
                     modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
                 )
             }
+
+            securitySection()
 
             SettingsSection(R.string.settings_section_data) {
                 GroupedCard(Modifier.fillMaxWidth()) {
@@ -241,7 +246,7 @@ internal fun SettingsContent(
 }
 
 @Composable
-private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
+internal fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()

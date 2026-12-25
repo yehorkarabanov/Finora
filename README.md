@@ -61,6 +61,7 @@ ___
 | **Google backup** | Android copies one encrypted snapshot to your Google account, about once a day, and brings it back when you install Finora on a new phone. Needs a screen lock. Can be switched off. |
 | **Rates**        | Frankfurter (ECB) rates, cached offline. Used only for transfers and `≈` totals.                                          |
 | **Updates**      | Checks GitHub for the latest release tag once a day and offers a newer version when you open the app. "Don’t show again" or the switch in Settings turns both off; manual checks remain available. Sends nothing about you or your data. |
+| **App lock**     | Off by default. Opens with the phone's fingerprint, face or PIN.                                                          |
 
 Privacy rule: Home shows no total-wealth figure. The valuation lives on the Accounts tab.
 
