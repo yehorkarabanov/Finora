@@ -118,7 +118,7 @@ private fun GuideScene.WelcomePicture() {
         }
     }
     Over(formOpen) {
-        AmountStage(EditorMode.EXPENSE, AMOUNT.take((beat - 1).coerceIn(0, AMOUNT.length)), accounts.card, money("1240"), quickTrailing = { CalculatorButton() })
+        AmountStage(EditorMode.EXPENSE, AMOUNT.take((beat - 1).coerceIn(0, AMOUNT.length)), accounts.card, money("1240"))
     }
     SceneSheet(open = formOpen && beat > TYPED, title = stringResource(R.string.editor_details)) {
         ExpenseDetails(accounts.card, "1240", after = "1198", sampleRecentCategories().first().takeIf { reached(STEP_EXPENSE, TYPED + 2) })

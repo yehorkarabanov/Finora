@@ -110,6 +110,7 @@ private fun GuideScene.PaymentsPicture() {
         sampleRecent(accounts),
         added = sampleEntry(9, shop, category, accounts.card, PAID, hour = PAID_HOUR, minute = PAID_MINUTE),
         addedShown = reached(STEP_SAVE, 3),
+        spent = if (reached(STEP_SAVE, 3)) money(PAID).amountMinor else 0,
     )
     val offered = reached(STEP_OFFER, 2) && !reached(STEP_SAVE, 1)
     SlideIn(offered, Alignment.BottomCenter, Modifier.padding(bottom = shellSnackbarBottom(fabBound = false))) { Offer(shop) }

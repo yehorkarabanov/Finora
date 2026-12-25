@@ -67,8 +67,9 @@ private fun GuideScene.ExpensePicture() {
     val saved = step == STEP_REST && reached(STEP_REST, 3)
     HomeTab(
         recent = sampleRecent(accounts),
-        added = sampleEntry(9, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, "42", hour = 18),
+        added = sampleEntry(9, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, AMOUNT, hour = 9, minute = 41),
         addedShown = saved,
+        spent = if (saved) money(AMOUNT).amountMinor else 0,
     )
     Over(formOpen && !saved) {
         val typedKeys = if (reached(STEP_CATEGORY)) AMOUNT.length else (beat - 1).coerceIn(0, AMOUNT.length)
