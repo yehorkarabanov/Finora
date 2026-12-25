@@ -53,6 +53,8 @@ internal fun DataContent(
     onRestore: () -> Unit,
     onOpenCsvExport: () -> Unit,
     onDeleteAll: () -> Unit,
+    /** A slot, because it has its own view model. */
+    cloudBackupSection: @Composable () -> Unit = {},
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -68,6 +70,8 @@ internal fun DataContent(
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             DataSummaryCard(state.summary, state.appVersion)
+
+            cloudBackupSection()
 
             TitledSection(stringResource(R.string.data_backup_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {

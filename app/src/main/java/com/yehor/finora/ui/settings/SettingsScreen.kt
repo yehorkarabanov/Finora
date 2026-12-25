@@ -72,6 +72,10 @@ fun SettingsScreen(
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
         onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
+        ownSections = {
+            PaymentCaptureSection()
+            SecuritySection()
+        },
     )
 }
 
@@ -86,6 +90,8 @@ internal fun SettingsContent(
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
     onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
+    /** A slot for the sections with view models of their own. */
+    ownSections: @Composable () -> Unit = {},
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
@@ -148,6 +154,8 @@ internal fun SettingsContent(
                     modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
                 )
             }
+
+            ownSections()
 
             TitledSection(stringResource(R.string.settings_section_data)) {
                 GroupedCard(Modifier.fillMaxWidth()) {

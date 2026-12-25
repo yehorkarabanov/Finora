@@ -12,7 +12,7 @@ import com.yehor.finora.ui.common.rememberCloseGuard
  * (see [EditorController.changeMode]).
  *
  * Layout: a keypad screen ([EditorStage.AMOUNT]) and a details shelf raised over the keypad ([EditorStage.DETAILS]).
- * New operations start on the keypad.
+ * New operations start on the keypad, unless a payment from a notification has filled the amount in ([filledIn]).
  */
 @Composable
 fun TransactionCreateScreen(
@@ -20,12 +20,19 @@ fun TransactionCreateScreen(
     onNavigateCreateCategory: ((String) -> Unit)? = null,
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
+    /** After a save, before the form closes. */
+    onSaved: () -> Unit = {},
+    filledIn: Boolean = false,
 ) {
     val controller = rememberEditorController(
         isEdit = false,
         viewModel = viewModel,
         transferViewModel = transferViewModel,
-        onSaved = onBack,
+        onSaved = {
+            onSaved()
+            onBack()
+        },
+        filledIn = filledIn,
     )
     val guard = rememberCloseGuard()
     val requestClose = { if (guard.request(controller.hasUnsavedChanges)) onBack() }

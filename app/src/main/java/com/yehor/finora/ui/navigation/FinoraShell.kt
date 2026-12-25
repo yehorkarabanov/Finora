@@ -51,6 +51,7 @@ import com.yehor.finora.ui.navigation.entries.dashboardEntries
 import com.yehor.finora.ui.navigation.entries.moreEntries
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
 import com.yehor.finora.ui.navigation.entries.transactionsEntries
+import com.yehor.finora.ui.payments.PaymentPopup
 import kotlinx.coroutines.delay
 
 @Composable
@@ -72,8 +73,9 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val outcomeMessage = when {
         outcome == null -> null
         outcome.reason == ImportOutcome.REASON_WIPED -> stringResource(R.string.data_wipe_outcome)
+        outcome.reason == ImportOutcome.REASON_CLOUD && !outcome.success -> stringResource(R.string.cloud_backup_outcome_failed)
         outcome.success -> stringResource(
-            R.string.data_restore_outcome_success,
+            if (outcome.reason == ImportOutcome.REASON_CLOUD) R.string.cloud_backup_outcome_success else R.string.data_restore_outcome_success,
             pluralStringResource(R.plurals.data_restore_outcome_accounts, accounts, accounts),
             pluralStringResource(R.plurals.data_restore_outcome_transactions, transactions, transactions),
         )
@@ -81,6 +83,13 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     }
     LaunchedEffect(outcomeMessage) {
         if (outcomeMessage != null) snackbarHostState.showSnackbar(outcomeMessage)
+    }
+
+    LaunchedEffect(navigator) {
+        shellViewModel.openedPayments.collect { payment ->
+            showMore = false
+            navigator.navigate(payment.formRoute())
+        }
     }
 
     // Leaving the tab drops the pending undo; that also closes its snackbar (see below).
@@ -151,6 +160,18 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                 )
                 ShellFabHost(fabRegistration)
             }
+
+            // In the snackbar's place, so it never covers the bar or the FAB; under the snackbar when both are there.
+            PaymentPopup(
+                route = navigator.currentRoute,
+                snackbarHostState = snackbarHostState,
+                onOpen = { navigator.navigate(it.formRoute()) },
+                onOpenAll = { navigator.navigate(PaymentSuggestions) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null)),
+            )
 
             // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
             FinoraSnackbarHost(

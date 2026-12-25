@@ -1,5 +1,7 @@
 package com.yehor.finora.ui.navigation
 
+import com.yehor.finora.domain.capture.PaymentSuggestion
+import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.operation.FilterScope
@@ -41,3 +43,7 @@ fun repeatLastRoute(source: RepeatSource): TransactionNew {
     }
     return TransactionNew(mode, duplicateOf = source.operationId)
 }
+
+/** The new-transaction form filled in from a payment. */
+fun PaymentSuggestion.formRoute(): TransactionNew =
+    TransactionNew(if (kind == TransactionKind.INCOME) EditorMode.INCOME else EditorMode.EXPENSE, suggestionId = id)

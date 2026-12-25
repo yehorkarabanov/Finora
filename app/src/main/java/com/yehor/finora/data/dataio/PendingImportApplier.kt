@@ -142,7 +142,7 @@ object PendingImportApplier {
         }
     }
 
-    private fun writeOutcome(outcomeFile: File, outcome: ImportOutcome) {
+    internal fun writeOutcome(outcomeFile: File, outcome: ImportOutcome) {
         try {
             val tmp = File(outcomeFile.parentFile, "${outcomeFile.name}.tmp")
             tmp.writeText(json.encodeToString(outcome))

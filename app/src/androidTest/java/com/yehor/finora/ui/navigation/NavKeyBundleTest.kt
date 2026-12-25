@@ -49,6 +49,7 @@ class NavKeyBundleTest {
             RecurringDetail(10),
             RecurringEdit(10),
             Settings,
+            PaymentSuggestions,
             Data,
             DataCsv("filter"),
         )

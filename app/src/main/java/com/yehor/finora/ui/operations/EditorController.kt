@@ -139,11 +139,12 @@ internal fun rememberEditorController(
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
     onSaved: () -> Unit,
+    filledIn: Boolean = false,
 ): EditorController {
     val stateHolder = viewModel.state.collectAsStateWithLifecycle()
     val transferStateHolder = transferViewModel.state.collectAsStateWithLifecycle()
     val transferSelectedHolder = rememberSaveable { mutableStateOf(viewModel.initialMode == EditorMode.TRANSFER) }
-    val stageHolder = rememberSaveable { mutableStateOf(initialStage(isEdit)) }
+    val stageHolder = rememberSaveable { mutableStateOf(initialStage(isEdit, filledIn)) }
     val transferTargetHolder = rememberSaveable { mutableStateOf(TransferTarget.SENT) }
     val addAnotherHolder = rememberSaveable { mutableStateOf(false) }
     val shelfScroll = rememberScrollState()
