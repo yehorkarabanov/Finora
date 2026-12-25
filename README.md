@@ -83,7 +83,8 @@ ___
 
 She explains what isn't obvious: how a debt differs from an account, how to split a bill, what the gestures do. The
 phone beside her is drawn with the app's real components, so it never goes out of date. How it works and how to add a
-topic: [`docs/guide.md`](docs/guide.md).
+topic: [`docs/guide.md`](docs/guide.md). She has five personalities to choose from, from classic to tsundere:
+[`docs/nora.md`](docs/nora.md).
 
 ___
 
