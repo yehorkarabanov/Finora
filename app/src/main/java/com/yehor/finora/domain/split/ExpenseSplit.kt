@@ -51,8 +51,7 @@ data class ExpenseSplit(val total: Money, val mine: Money, val myRule: ShareRule
             .filter { it.status == AccountStatus.ACTIVE && it.type == AccountType.DEBT }
             .map { it.id }
         val draft = toDraft()
-        val people = draft.people.filter { it.accountId in allowed }
-            .map { if (it.recorded is Recorded.AtRate) it.copy(recorded = null) else it }
+        val people = draft.people.filter { it.accountId in allowed }.map { it.atLatestRate() }
         return if (people.isEmpty()) null else draft.copy(people = people)
     }
 }
@@ -68,6 +67,9 @@ data class ShareWrite(
 
 /** What a save writes for a shared expense: my share and the others' add up to the full amount. */
 data class SplitWrite(val myShareMinor: Long, val myRule: ShareRule?, val shares: List<ShareWrite>)
+
+/** The same shares on the accounts that [resolve] gives: a person created with the expense has another id until then. */
+fun SplitWrite.withDebtsOn(resolve: (Long) -> Long): SplitWrite = copy(shares = shares.map { it.copy(accountId = resolve(it.accountId)) })
 
 /** Null when nobody else gets a share: then it is an ordinary expense. */
 fun ResolvedSplit.toWrite(): SplitWrite? {

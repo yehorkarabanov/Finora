@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -57,6 +58,7 @@ fun RoundIconButton(
     ) {
         Box(
             modifier = Modifier
+                .drawnPart()
                 .size(VisualCircle)
                 .pressScale(interaction)
                 .clip(CircleShape)

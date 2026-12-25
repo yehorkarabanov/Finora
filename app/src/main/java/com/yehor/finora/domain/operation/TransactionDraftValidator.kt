@@ -23,6 +23,18 @@ enum class TransactionDraftError {
 
     /** There is no rate for a debt in another currency, so its amount has to be typed. */
     SPLIT_AMOUNT_MISSING,
+
+    /** The accounts would pay more than the amount. */
+    PAYMENT_TOO_MUCH,
+
+    /** There is no rate for an account in another currency, so what it pays has to be typed. */
+    PAYMENT_AMOUNT_MISSING,
+
+    /** The debts are more than the accounts in the expense's currency pay. */
+    DEBTS_DONT_FIT,
+
+    /** Nothing is taken from the main account, though the expense is in its currency only. */
+    MAIN_PAYS_NOTHING,
 }
 
 object TransactionDraftValidator {

@@ -1,37 +1,21 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -50,10 +34,13 @@ internal fun expenseIncomeCtaLabel(state: TransactionEditUiState): String {
         state.canSave -> null
         TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
         state.selectedAccountId == null -> R.string.transaction_form_error_account_missing
+        TransactionDraftError.PAYMENT_TOO_MUCH in state.errors -> R.string.payment_too_much_short
+        TransactionDraftError.PAYMENT_AMOUNT_MISSING in state.errors -> R.string.payment_missing
         TransactionDraftError.CATEGORY_MISSING in state.errors -> R.string.transaction_form_error_category_missing
         TransactionDraftError.SPLIT_FROM_DEBT in state.errors -> R.string.split_from_debt
         TransactionDraftError.SPLIT_TOO_MUCH in state.errors -> R.string.split_too_much_short
         TransactionDraftError.SPLIT_AMOUNT_MISSING in state.errors -> R.string.split_enter_recorded_any
+        TransactionDraftError.DEBTS_DONT_FIT in state.errors || TransactionDraftError.MAIN_PAYS_NOTHING in state.errors -> R.string.payment_check
         else -> null
     }
     return stringResource(blocker ?: if (isIncome) R.string.editor_save_income else R.string.editor_save_expense)
@@ -88,47 +75,41 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
     val scheduleId = state.recurringScheduleId
     val scheduleName = state.recurringScheduleName
     if (scheduleId != null && scheduleName != null && onOpenSchedule != null) {
-        // TextAction has no icon slot and this is its only user, so the pill is composed here.
-        val interaction = remember { MutableInteractionSource() }
-        Row(
-            Modifier
-                .heightIn(min = FinoraSize.touch)
-                .pressScale(interaction)
-                .clip(PillShape)
-                .clickable(
-                    interactionSource = interaction,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClick = { onOpenSchedule(scheduleId) },
-                )
-                .padding(horizontal = FinoraSpacing.lg),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-        ) {
-            Icon(AppIcons.Recurring, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Text(
-                stringResource(R.string.transaction_form_created_by_schedule, scheduleName),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
+        TextAction(
+            stringResource(R.string.transaction_form_created_by_schedule, scheduleName),
+            onClick = { onOpenSchedule(scheduleId) },
+            icon = AppIcons.Recurring,
+        )
     }
     GroupedCard(Modifier.fillMaxWidth()) {
-        val (accountNote, accountNoteIsError) = accountSupporting(
-            archived = selectedAccount?.status == AccountStatus.ARCHIVED,
-            balance = balance,
-            balanceAfter = balanceAfter,
-            symbols = symbols,
-        )
-        AccountShelfRow(
-            label = stringResource(R.string.transaction_form_account),
-            account = selectedAccount,
-            balance = balance,
-            symbols = symbols,
-            supporting = accountNote,
-            supportingIsError = accountNoteIsError,
-            onClick = { pickers.account = true },
-        )
+        val payment = state.severalPay
+        if (payment != null) {
+            PaymentShelfRow(
+                payment = payment,
+                paid = state.resolvedPayment,
+                plan = state.paymentPlan,
+                main = selectedAccount,
+                accounts = state.paymentAccounts,
+                balances = state.payableBalances,
+                onOpen = { pickers.payment = true },
+            )
+        } else {
+            val (accountNote, accountNoteIsError) = accountSupporting(
+                archived = selectedAccount?.status == AccountStatus.ARCHIVED,
+                balance = balance,
+                balanceAfter = balanceAfter,
+                symbols = symbols,
+            )
+            AccountShelfRow(
+                label = stringResource(R.string.transaction_form_account),
+                account = selectedAccount,
+                balance = balance,
+                symbols = symbols,
+                supporting = accountNote,
+                supportingIsError = accountNoteIsError,
+                onClick = { pickers.account = true },
+            )
+        }
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         CategoryShelfRow(
             tree = tree,
@@ -176,6 +157,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         recentCategoryIds = state.recentCategoryIds,
         onSelectRecent = actions.onCategoryChange,
         onCreateCategory = onNavigateCreateCategory?.let { create -> { create(categoryType.name) } },
+        modifier = Modifier.padding(top = FinoraSpacing.lg),
     )
 }
 
@@ -188,7 +170,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsFooter(
     addAnother: Boolean,
     onAddAnotherChange: (Boolean) -> Unit,
 ) {
+    // The row's own padding makes the gap over the button.
     if (!state.isEdit) AddAnotherRow(addAnother, onAddAnotherChange)
-    Spacer(Modifier.height(FinoraSpacing.sm))
     PrimaryButton(ctaLabel, onClick = onSave, enabled = state.canSave)
 }

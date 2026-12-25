@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -89,7 +90,7 @@ fun CloudBackupSection(viewModel: CloudBackupViewModel = hiltViewModel()) {
 
 @Composable
 internal fun CloudBackupContent(state: CloudBackupUiState, onEnabledChange: (Boolean) -> Unit, onSetScreenLock: () -> Unit) {
-    DataSection(R.string.cloud_backup_title) {
+    TitledSection(stringResource(R.string.cloud_backup_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(
                 title = stringResource(R.string.cloud_backup_switch),

@@ -59,6 +59,7 @@ import com.yehor.finora.ui.operations.rememberAmountCalculator
 import com.yehor.finora.ui.split.FractionRow
 import com.yehor.finora.ui.split.ShareEdit
 import com.yehor.finora.ui.split.ShareRow
+import com.yehor.finora.ui.split.SplitText
 import com.yehor.finora.ui.split.SplitSheetState
 import com.yehor.finora.ui.split.fractionGlyph
 import java.time.LocalTime
@@ -209,6 +210,9 @@ private fun Person(state: SplitSheetState, person: Account?) {
     val share = split.people.find { it.accountId == person?.id }
     ShareRow(
         account = person,
+        text = SplitText,
+        isRest = false,
+        left = null,
         ticked = state.isTicked(person?.id),
         rule = if (person == null) split.myRule else state.ruleOf(person.id),
         share = share,

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -48,6 +47,8 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.layout.PillFlow
+import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
@@ -152,7 +153,7 @@ private val PillNameMaxWidth = 180.dp
 /** Column of one recent category: its badge and a one-line name. */
 private val RecentCategoryWidth = 68.dp
 
-/** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker. */
+/** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker or the payment sheet. */
 @Composable
 internal fun AccountSelectorPill(
     account: Account?,
@@ -160,8 +161,10 @@ internal fun AccountSelectorPill(
     symbols: DecimalFormatSymbols,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** "2 accounts" in place of one account and its balance. */
+    several: String? = null,
 ) {
-    val name = account?.name ?: stringResource(R.string.transaction_form_account)
+    val name = several ?: account?.name ?: stringResource(R.string.transaction_form_account)
     val changeAccount = stringResource(R.string.transaction_form_change_account)
     val interaction = remember { MutableInteractionSource() }
     Row(
@@ -182,7 +185,11 @@ internal fun AccountSelectorPill(
             )
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
-        IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
+        if (several != null) {
+            RoundIcon(AppIcons.Linked, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeSm)
+        } else {
+            IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT, size = FinoraSize.badgeSm)
+        }
         NameAndBalance(
             name = {
                 Text(
@@ -195,7 +202,9 @@ internal fun AccountSelectorPill(
                 )
             },
             balance = {
-                if (account?.isUnsaved == true) {
+                if (several != null) {
+                    Unit
+                } else if (account?.isUnsaved == true) {
                     NewAccountBadge()
                 } else if (balance != null) {
                     Text(
@@ -267,7 +276,8 @@ internal fun QuickAmountRow(
 
 /**
  * One row of the details card: round icon, muted [label], [trailing] value at the end; [supporting] is a
- * second line (red when [supportingIsError]); [below] holds extra controls under the row.
+ * second line (red when [supportingIsError]); [below] holds extra controls under the row. A control in a 48dp target
+ * at the end does not make the row taller.
  */
 @Composable
 internal fun ShelfRow(
@@ -308,7 +318,7 @@ internal fun ShelfRow(
             icon()
             Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Row(
-                Modifier.weight(1f),
+                Modifier.weight(1f).countTargetAs(FinoraSize.badge),
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
                 content = trailing,
@@ -457,14 +467,13 @@ internal fun RecentCategoriesRow(
     recentCategoryIds: List<Long>,
     onSelectRecent: (Long) -> Unit,
     onCreateCategory: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val hasCategoriesOfKind = remember(tree, categoryType) { tree.rootsOf(categoryType).isNotEmpty() }
     val recents = recentCategoryIds.mapNotNull { tree.category(it) }.take(6)
     val offerCreate = !hasCategoriesOfKind && onCreateCategory != null
     if (recents.isEmpty() && !offerCreate) return
-    Column(Modifier
-        .fillMaxWidth()
-        .padding(top = FinoraSpacing.md)) {
+    Column(modifier.fillMaxWidth()) {
         if (recents.isNotEmpty()) {
             Text(
                 stringResource(R.string.transaction_form_recent),
@@ -541,7 +550,7 @@ internal fun DateShelfRow(
         supportingIsError = isFuture,
         trailing = { ShelfValue(value, color = if (isFuture) MaterialTheme.colorScheme.error else null) },
         below = {
-            Row(Modifier.padding(start = ShelfContentInset), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            PillFlow(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm)) {
                 listOf(
                     today to R.string.transactions_day_today,
                     today.minusDays(1) to R.string.transactions_day_yesterday,
@@ -639,10 +648,7 @@ internal fun TagsShelfRow(
                         .padding(top = FinoraSpacing.sm),
                 )
             } else if (selected.isNotEmpty() || pendingTagNames.isNotEmpty()) {
-                FlowRow(
-                    Modifier.padding(start = ShelfContentInset),
-                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                ) {
+                PillFlow(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm)) {
                     selected.forEach { tag -> TagChip(tag = tag, onRemove = { onToggleTag(tag.id) }) }
                     pendingTagNames.forEach { name ->
                         PendingTagChip(name) { onRemovePendingTag(name) }

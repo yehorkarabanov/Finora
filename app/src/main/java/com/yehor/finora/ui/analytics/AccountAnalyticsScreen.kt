@@ -154,8 +154,7 @@ private fun AccountAnalyticsContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.md)
-                .padding(bottom = shellBottomPadding),
+                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {
@@ -304,7 +303,7 @@ private fun AccountFlowList(
     val rows = accountFlowRows(figures)
     GroupedCard(Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, row ->
-            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             AccountFlowItem(row, loaded, onShowAll, onOpenCategories)
         }
     }

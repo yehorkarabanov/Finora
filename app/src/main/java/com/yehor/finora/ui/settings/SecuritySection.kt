@@ -16,6 +16,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.ui.common.openSecuritySettings
 import com.yehor.finora.ui.security.AppLockViewModel
@@ -45,7 +46,7 @@ fun SecuritySection(viewModel: AppLockViewModel = hiltViewModel()) {
 
 @Composable
 internal fun SecuritySectionContent(enabled: Boolean, canLock: Boolean, onChange: (Boolean) -> Unit) {
-    SettingsSection(R.string.settings_section_security) {
+    TitledSection(stringResource(R.string.settings_section_security)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(
                 title = stringResource(R.string.app_lock_title),

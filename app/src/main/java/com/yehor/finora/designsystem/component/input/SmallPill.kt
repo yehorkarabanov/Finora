@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
@@ -55,6 +56,7 @@ fun SmallPill(
     ) {
         Row(
             Modifier
+                .drawnPart()
                 .heightIn(min = FinoraSize.pill)
                 .pressScale(interaction)
                 .clip(PillShape)

@@ -17,11 +17,8 @@ object TransactionQuery {
         sortFactors: Map<String, Double>? = null,
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
-        val whereClauses = buildWhereClauses(filter, categoryClosure, scopeCurrency, args)
-
-        val whereSql = if (whereClauses.isNotEmpty()) {
-            "WHERE " + whereClauses.joinToString(" AND ")
-        } else ""
+        val whereClauses = buildWhereClauses(filter, categoryClosure, scopeCurrency, args) + PaymentSql.listedOnce(filter.accountIds, args)
+        val whereSql = where(whereClauses)
 
         val orderSql = when (sort) {
             TransactionSort.DATE_DESC -> "ORDER BY o.occurred_at DESC, o.id DESC"
@@ -49,8 +46,8 @@ object TransactionQuery {
      * kept, which is only correct within one currency: callers with a mixed scope must pass factors
      * (as `TransactionRepository.observePage` does).
      *
-     * A shared expense sorts by the amount its row shows: the full one, or the sum of the chosen debts' shares when its
-     * paying account is not among [accountIds].
+     * An expense sorts by the amount its row shows: the full one, of a payment only what the chosen accounts paid, or the
+     * sum of the chosen debts' shares when no paying account is among [accountIds].
      */
     private fun amountOrderSql(
         direction: String,
@@ -63,7 +60,10 @@ object TransactionQuery {
         if (scopeCurrency == null && sortFactors?.isEmpty() == true) return "ORDER BY $tieBreak"
         val factors = sortFactors?.toSortedMap().takeIf { scopeCurrency == null }
 
-        /** [aggregate] of the operation's entries in the common unit; binds the factors, then the currency. */
+        /**
+         * The sum over the row's operations of [aggregate] of their entries in the common unit; binds the factors, then
+         * the currency.
+         */
         fun amount(aggregate: String, entry: String, condition: () -> String): String {
             val factor = factors?.let {
                 it.forEach { (code, factor) ->
@@ -74,14 +74,15 @@ object TransactionQuery {
             }.orEmpty()
             val where = condition()
             val currency = scopeCurrency?.let { args.add(it); " AND e.currency_code = ?" }.orEmpty()
-            return "(SELECT $aggregate($entry$factor) FROM ledger_entry e WHERE e.operation_id = o.id AND $where$currency)"
+            return "(SELECT SUM(shown) FROM (SELECT $aggregate($entry$factor) AS shown FROM ledger_entry e " +
+                "WHERE e.operation_id IN ${PaymentSql.ROW_OPERATIONS} AND $where$currency GROUP BY e.operation_id))"
         }
 
-        fun whole() = amount("MAX", "ABS(e.amount_minor)") { SplitSql.NOT_A_SHARE }
+        fun whole() = amount("MAX", "ABS(e.amount_minor)") { SplitSql.NOT_A_SHARE + chosenPayers(accountIds, args) }
         val shown = if (accountIds.isEmpty()) {
             whole()
         } else {
-            val onlyShares = SplitSql.onlyShares(accountIds, args)
+            val onlyShares = SplitSql.rowHasOnlyShares(accountIds, args)
             val shares = amount("SUM", "e.amount_minor") {
                 args.addAll(accountIds)
                 "e.account_id IN (${accountIds.joinToString(",") { "?" }})"
@@ -90,6 +91,13 @@ object TransactionQuery {
         }
         val nulls = if (factors != null) " NULLS LAST" else ""
         return "ORDER BY $shown $direction$nulls, $tieBreak"
+    }
+
+    /** Narrows the entries of an expense to what [accountIds] paid, when there are any. Binds the ids once. */
+    private fun chosenPayers(accountIds: Set<Long>, args: MutableList<Any>): String {
+        if (accountIds.isEmpty()) return ""
+        args.addAll(accountIds)
+        return " AND (o.type != 'EXPENSE' OR e.account_id IN (${accountIds.joinToString(",") { "?" }}))"
     }
 
     /**
@@ -105,10 +113,11 @@ object TransactionQuery {
         val chosen = accounts.joinToString(",") { "?" }
         // An expense shown by several shares is one operation, whatever currencies they are in.
         val countedEntry = if (accounts.isEmpty()) {
-            "1"
+            PaymentSql.LISTED_ONCE
         } else {
             args.addAll(accounts)
-            "${SplitSql.NOT_A_SHARE} OR e.id = (SELECT MIN(x.id) FROM ledger_entry x WHERE x.operation_id = o.id AND x.account_id IN ($chosen))"
+            "(${SplitSql.NOT_A_SHARE} OR e.id = (SELECT MIN(x.id) FROM ledger_entry x WHERE x.operation_id = o.id AND x.account_id IN ($chosen))) " +
+                "AND ${PaymentSql.listedOnce(accounts, args)}"
         }
         val clauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args).toMutableList()
         clauses += "o.type IN ('INCOME', 'EXPENSE')"
@@ -119,7 +128,7 @@ object TransactionQuery {
             "e.account_id IN ($chosen) AND (${SplitSql.NOT_A_SHARE} OR ${SplitSql.onlyShares(accounts, args)})"
         }
 
-        val whereSql = "WHERE " + clauses.joinToString(" AND ")
+        val whereSql = where(clauses)
         val sql = """
             SELECT e.currency_code AS currencyCode,
                    SUM(CASE WHEN o.type = 'INCOME' THEN e.amount_minor ELSE 0 END) AS incomeMinor,
@@ -141,13 +150,8 @@ object TransactionQuery {
         categoryClosure: Set<Long>,
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
-        val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
-        val whereSql = if (whereClauses.isNotEmpty()) {
-            "WHERE " + whereClauses.joinToString(" AND ")
-        } else {
-            ""
-        }
-        val sql = "SELECT COUNT(*) FROM operation o $whereSql"
+        val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args) + PaymentSql.listedOnce(filter.accountIds, args)
+        val sql = "SELECT COUNT(*) FROM operation o ${where(whereClauses)}"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
@@ -158,11 +162,7 @@ object TransactionQuery {
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
-        val whereSql = if (whereClauses.isNotEmpty()) {
-            "WHERE " + whereClauses.joinToString(" AND ")
-        } else {
-            ""
-        }
+        val whereSql = where(whereClauses)
         val sql = "SELECT COUNT(*) AS count, MIN(o.occurred_at) AS firstAt, MAX(o.occurred_at) AS lastAt FROM operation o $whereSql"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
@@ -174,15 +174,13 @@ object TransactionQuery {
     ): SimpleSQLiteQuery {
         val args = mutableListOf<Any>()
         val whereClauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args)
-        val whereSql = if (whereClauses.isNotEmpty()) {
-            "WHERE " + whereClauses.joinToString(" AND ")
-        } else {
-            ""
-        }
+        val whereSql = where(whereClauses)
         val sql = "SELECT DISTINCT le.currency_code FROM ledger_entry le " +
             "WHERE le.operation_id IN (SELECT o.id FROM operation o $whereSql) ORDER BY le.currency_code"
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
+
+    private fun where(clauses: List<String>): String = if (clauses.isEmpty()) "" else "WHERE " + clauses.joinToString(" AND ")
 
     internal fun buildWhereClauses(
         filter: TransactionFilter,
@@ -264,20 +262,25 @@ object TransactionQuery {
             requireNotNull(scopeCurrency) { "Scope currency required for amount filter" }
             val min = filter.amount.minMinor ?: 0L
             val max = filter.amount.maxMinor ?: Long.MAX_VALUE
-            // Of a shared expense the amount its row shows is compared: the full one when its paying account is chosen (or
-            // no account is), otherwise the sum of the chosen debts' shares.
-            val whole = "EXISTS (SELECT 1 FROM ledger_entry e WHERE e.operation_id = o.id AND ${SplitSql.NOT_A_SHARE} " +
-                "AND e.currency_code = ? AND ABS(e.amount_minor) >= ? AND ABS(e.amount_minor) <= ?)"
-            if (filter.accountIds.isEmpty()) {
-                clauses += whole
+            // Of an expense the amount its row shows is compared: the full one, of a payment what the chosen accounts paid,
+            // or the sum of the chosen debts' shares when no paying account is chosen.
+            fun whole(): String {
                 args.addAll(listOf(scopeCurrency, min, max))
+                val paid = "(SELECT SUM(ABS(e.amount_minor)) FROM ledger_entry e WHERE e.operation_id IN ${PaymentSql.ROW_OPERATIONS} " +
+                    "AND e.amount_minor < 0${chosenPayers(filter.accountIds, args)} AND e.currency_code = ?)"
+                args.addAll(listOf(scopeCurrency, min, max))
+                return "CASE WHEN o.type != 'EXPENSE' THEN EXISTS (SELECT 1 FROM ledger_entry e WHERE e.operation_id = o.id " +
+                    "AND e.currency_code = ? AND ABS(e.amount_minor) >= ? AND ABS(e.amount_minor) <= ?) ELSE $paid BETWEEN ? AND ? END"
+            }
+            clauses += if (filter.accountIds.isEmpty()) {
+                "(${whole()})"
             } else {
-                val onlyShares = SplitSql.onlyShares(filter.accountIds, args)
+                val onlyShares = SplitSql.rowHasOnlyShares(filter.accountIds, args)
                 args.addAll(filter.accountIds)
-                args.addAll(listOf(scopeCurrency, min, max, scopeCurrency, min, max))
-                clauses += "(CASE WHEN $onlyShares THEN (SELECT SUM(e.amount_minor) FROM ledger_entry e WHERE e.operation_id = o.id " +
+                args.addAll(listOf(scopeCurrency, min, max))
+                "(CASE WHEN $onlyShares THEN (SELECT SUM(e.amount_minor) FROM ledger_entry e WHERE e.operation_id IN ${PaymentSql.ROW_OPERATIONS} " +
                     "AND e.account_id IN (${filter.accountIds.joinToString(",") { "?" }}) AND e.currency_code = ?) BETWEEN ? AND ? " +
-                    "ELSE $whole END)"
+                    "ELSE ${whole()} END)"
             }
         }
 

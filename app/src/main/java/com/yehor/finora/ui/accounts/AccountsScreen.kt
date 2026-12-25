@@ -55,17 +55,18 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.ExpandRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
@@ -229,25 +230,7 @@ fun AccountsContent(
                     }
                 } else if (state.archived.isNotEmpty()) {
                     item(key = "no-active") {
-                        GroupedCard(Modifier.fillMaxWidth()) {
-                            Row(
-                                Modifier.padding(FinoraSpacing.md),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-                            ) {
-                                Icon(
-                                    AppIcons.Account,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(IconSize.Medium),
-                                )
-                                Text(
-                                    stringResource(R.string.account_list_no_active_hint),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        EmptyCard(stringResource(R.string.account_list_no_active_hint), icon = AppIcons.Account)
                     }
                 }
                 if (state.archived.isNotEmpty() && !state.reordering) {
@@ -520,7 +503,7 @@ private fun ArchivedSection(
                 .fillMaxWidth()
                 .padding(top = FinoraSpacing.sm)) {
                 archived.forEachIndexed { index, item ->
-                    if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                    if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     AccountRow(item, trend = null, onOpen = onOpen, onRestore = onRestore)
                 }
             }

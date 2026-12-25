@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -126,7 +127,7 @@ internal fun TagRankingSection(
     Column(modifier.fillMaxWidth()) {
         Row(Modifier
             .fillMaxWidth()
-            .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            .padding(top = FinoraSpacing.md, bottom = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
             BoxWithConstraints(Modifier
                 .weight(1f)
                 .padding(end = FinoraSpacing.sm)) {
@@ -160,20 +161,10 @@ internal fun TagRankingSection(
             )
         }
         if (rows.isEmpty()) {
-            Text(
-                stringResource(R.string.stats_tags_ranking_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = FinoraSpacing.xxl),
-            )
+            EmptyCard(stringResource(R.string.stats_tags_ranking_empty), icon = AppIcons.Tag)
             return@Column
         }
-        GroupedCard(Modifier
-            .fillMaxWidth()
-            .padding(top = FinoraSpacing.md)) {
+        GroupedCard(Modifier.fillMaxWidth()) {
             rows.forEach { row ->
                 val id = row.tag.id
                 TagRankItem(

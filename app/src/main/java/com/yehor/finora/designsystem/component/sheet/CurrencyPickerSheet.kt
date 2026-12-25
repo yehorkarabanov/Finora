@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.component.sheet
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -81,24 +80,26 @@ internal fun CurrencyPickerContent(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(R.string.account_form_currency_search),
-            modifier = Modifier.padding(vertical = FinoraSpacing.md),
+            modifier = Modifier.padding(bottom = FinoraSpacing.sm),
         )
         if (matches.isEmpty()) {
             EmptyCard(stringResource(R.string.settings_currency_no_results), icon = AppIcons.SearchEmpty)
         } else {
             LazyColumn(
                 Modifier.selectableGroup(),
-                contentPadding = PaddingValues(bottom = FinoraSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
+                // Every row brings the 4dp to the next one, so a title keeps the gaps it has over any other card.
+                contentPadding = PaddingValues(bottom = FinoraSpacing.md),
             ) {
                 if (current != null) {
                     item(key = "current") {
                         CurrencyRow(current, nameOf(current), selected = true, shape = sliceShape(0, 1), onClick = { onSelect(current) })
                     }
-                    item(key = "gap") { Spacer(Modifier.height(FinoraSpacing.md)) }
+                    if (sections.recent.isEmpty()) item(key = "gap") { Spacer(Modifier.height(FinoraSpacing.md)) }
                 }
                 if (sections.recent.isNotEmpty()) {
-                    item(key = "recent-header") { SectionHeader(stringResource(R.string.currency_picker_recent)) }
+                    item(key = "recent-header") {
+                        SectionHeader(stringResource(R.string.currency_picker_recent), if (current != null) Modifier.padding(top = FinoraSpacing.xs) else Modifier)
+                    }
                     itemsIndexed(sections.recent, key = { _, c -> "recent-${c.code}" }) { index, currency ->
                         CurrencyRow(
                             currency,
@@ -108,7 +109,7 @@ internal fun CurrencyPickerContent(
                             onClick = { onSelect(currency) },
                         )
                     }
-                    item(key = "all-header") { SectionHeader(stringResource(R.string.currency_picker_all)) }
+                    item(key = "all-header") { SectionHeader(stringResource(R.string.currency_picker_all), Modifier.padding(top = FinoraSpacing.xs)) }
                 }
                 itemsIndexed(rest, key = { _, c -> c.code }) { index, currency ->
                     CurrencyRow(
@@ -126,7 +127,7 @@ internal fun CurrencyPickerContent(
 
 @Composable
 private fun CurrencyRow(currency: Currency, name: String, selected: Boolean, shape: Shape, onClick: () -> Unit) {
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.xs)) {
         SelectableRow(
             title = "${currency.code} · $name",
             selected = selected,

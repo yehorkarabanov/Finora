@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -84,6 +85,8 @@ fun SelectableRow(
     value: (@Composable () -> Unit)? = null,
     titleColor: Color = Color.Unspecified,
     subtitleColor: Color = Color.Unspecified,
+    /** See [ListRow]. */
+    below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val look = rowLook(enabled, locked)
     var reasonShown by rememberSaveable { mutableStateOf(false) }
@@ -129,6 +132,7 @@ fun SelectableRow(
             },
             titleColor = titleColor,
             subtitleColor = subtitleColor,
+            below = below,
             modifier = Modifier
                 .alpha(look.titleAlpha)
                 .pressScale(interaction, PressScale.ROW)

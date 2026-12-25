@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
@@ -69,6 +70,7 @@ fun FilterPill(
     val content = if (isActive) scheme.primary else scheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
     var pill = Modifier
+        .drawnPart()
         .heightIn(min = FinoraSize.pill)
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)

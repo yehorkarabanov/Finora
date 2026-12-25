@@ -126,7 +126,7 @@ internal fun DashboardContent(
                     .fillMaxSize()
                     .padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.lg),
+                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
@@ -211,7 +211,7 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(stringResource(R.string.dashboard_first_account_action), onAdd, Modifier.padding(top = FinoraSpacing.xs))
+            PrimaryButton(stringResource(R.string.dashboard_first_account_action), onAdd)
         }
     }
 }
@@ -250,7 +250,7 @@ private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
 
 @Composable
 private fun UpcomingSection(upcoming: UpcomingState, actions: DashboardActions) {
-    Column {
+    Column(Modifier.padding(top = FinoraSpacing.xs)) {
         SectionHeader(
             stringResource(R.string.dashboard_upcoming),
             actionLabel = stringResource(R.string.dashboard_see_all),
@@ -300,21 +300,16 @@ private fun UpcomingRow(item: UpcomingItem, onOpen: (Long) -> Unit) {
 
 @Composable
 private fun RecentSection(recent: List<TransactionItem>, accountFilterIds: Set<Long>, actions: DashboardActions) {
-    Column {
+    Column(Modifier.padding(top = FinoraSpacing.xs)) {
         SectionHeader(
             stringResource(R.string.dashboard_recent),
             actionLabel = if (recent.isEmpty()) null else stringResource(R.string.dashboard_see_all),
             onAction = { actions.onOpenTransactions(TransactionFilter(accountIds = accountFilterIds)) },
         )
-        GroupedCard(Modifier.fillMaxWidth()) {
-            if (recent.isEmpty()) {
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Receipt, MaterialTheme.colorScheme.onSurfaceVariant) },
-                    title = stringResource(R.string.dashboard_no_recent),
-                    subtitle = null,
-                    trailing = {},
-                )
-            } else {
+        if (recent.isEmpty()) {
+            EmptyCard(stringResource(R.string.dashboard_no_recent), icon = AppIcons.Receipt)
+        } else {
+            GroupedCard(Modifier.fillMaxWidth()) {
                 recent.forEach { item ->
                     TransactionRow(
                         item,
