@@ -1,0 +1,68 @@
+package com.yehor.finora.ui.guide
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The first screen anyone sees: its ways on have to be in sight on any phone, whatever the size of the text. */
+@RunWith(AndroidJUnit4::class)
+class GuideWelcomeTest {
+
+    @get:Rule
+    val rule = createComposeRule()
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private var end: WelcomeEnd? = null
+
+    private fun text(id: Int) = context.getString(id)
+
+    private fun show(size: DpSize, fontScale: Float) {
+        rule.setContent {
+            PreviewTheme(dark = true) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+                    Box(Modifier.requiredSize(size)) { GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun aSmallPhoneWithLargeTextShowsEveryButton() {
+        show(DpSize(320.dp, 600.dp), fontScale = 2f)
+        rule.onNodeWithText(text(R.string.guide_welcome_show)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guide_welcome_skip)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guide_welcome_show)).performClick()
+        // Leaving the story early still leads to the first account.
+        rule.onNodeWithContentDescription(text(R.string.guide_welcome_skip)).performClick()
+        rule.onNodeWithText(text(R.string.guide_welcome_restore)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guide_welcome_look_around)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.accounts_add)).assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals(WelcomeEnd.ADD_ACCOUNT, end) }
+    }
+
+    @Test
+    fun aPhoneOnItsSideShowsTheButtonsBesideNora() {
+        show(DpSize(600.dp, 320.dp), fontScale = 1f)
+        rule.onNodeWithText(text(R.string.guide_welcome_show)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.guide_welcome_skip)).assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals(WelcomeEnd.LOOK_AROUND, end) }
+    }
+}

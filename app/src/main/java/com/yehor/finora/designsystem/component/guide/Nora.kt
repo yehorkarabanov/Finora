@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.IntSize
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraSize
 import kotlin.random.Random
@@ -84,7 +85,7 @@ private enum class Patch(@DrawableRes val image: Int, val x: Int, val y: Int) {
 private val Earring = Offset(0.386f, 0.536f)
 
 /** The glint at its brightest, as a part of the drawing's width. */
-private const val GLINT = 0.16f
+private const val GLINT = 0.065f
 
 private const val BLINK_MS = 130L
 private const val WINK_MS = 1_100L
@@ -200,6 +201,8 @@ private fun rememberFace(mood: NoraMood, speaking: Boolean, reduceMotion: Boolea
 /** A four-pointed star of light, [strength] 0 to 1. */
 private fun DrawScope.drawGlint(center: Offset, reach: Float, strength: Float, color: Color) {
     if (strength <= 0f) return
+    val halo = Brush.radialGradient(0f to color, 1f to Color.Transparent, center = center, radius = reach)
+    drawCircle(halo, reach, center, alpha = strength * FinoraAlpha.MUTED)
     val long = reach * strength
     val waist = long * 0.09f
     val star = Path().apply {

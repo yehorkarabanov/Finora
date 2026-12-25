@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -34,11 +36,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
@@ -59,8 +63,8 @@ private val PageMaxWidth = 480.dp
 /** Nora's portrait on the first and the last page, at its largest. */
 private val PortraitMaxHeight = 380.dp
 
-/** The portrait's share of a page's height: the words and the buttons need the rest. */
-private const val PORTRAIT_SHARE = 0.46f
+/** Below this there is more hair than face: then the words have the page to themselves. */
+private val PortraitMinHeight = 96.dp
 
 /** Where the first-launch welcome is. */
 private enum class WelcomePage { HELLO, STORY, START }
@@ -143,7 +147,10 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit) {
     }
 }
 
-/** A page that is Nora herself: her portrait in the arch of the app's icon, what she says, and the [buttons]. */
+/**
+ * A page that is Nora herself: her portrait in the arch of the app's icon, what she says, and the [buttons]. The buttons
+ * always show; the words scroll above them when the text is very large, and Nora gets the room that is left.
+ */
 @Composable
 private fun PortraitPage(
     title: String,
@@ -152,35 +159,72 @@ private fun PortraitPage(
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
     var speaking by remember { mutableStateOf(true) }
+    val portrait = @Composable { NoraPortrait(mood = mood, speaking = speaking, modifier = Modifier.heightIn(max = PortraitMaxHeight)) }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.Center) {
-        val portraitHeight = minOf(maxHeight * PORTRAIT_SHARE, PortraitMaxHeight)
-        Column(
-            Modifier
-                .widthIn(max = PageMaxWidth)
-                .fillMaxWidth()
-                .heightIn(min = maxHeight)
-                .verticalScroll(rememberScrollState())
-                .padding(FinoraSpacing.xl),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xxl, Alignment.CenterVertically),
-        ) {
-            NoraPortrait(mood = mood, speaking = speaking, modifier = Modifier.heightIn(max = portraitHeight))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.semantics { heading() },
-                )
-                SpokenText(
-                    text,
-                    MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    onSpoken = { speaking = false },
-                )
+        val wide = maxWidth > maxHeight
+        Row(Modifier.fillMaxHeight().padding(FinoraSpacing.xl), verticalAlignment = Alignment.CenterVertically) {
+            if (wide) Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { portrait() }
+            Column(
+                if (wide) Modifier.weight(1f) else Modifier.widthIn(max = PageMaxWidth).fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl),
+            ) {
+                PortraitAndWords(if (wide) null else portrait, Modifier.weight(1f)) {
+                    Words(title, text, onSpoken = { speaking = false })
+                }
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = buttons)
             }
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = buttons)
+        }
+    }
+}
+
+@Composable
+private fun Words(title: String, text: String, onSpoken: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() },
+        )
+        SpokenText(
+            text,
+            MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            onSpoken = onSpoken,
+        )
+    }
+}
+
+/** The [words] in the middle of the room, scrolling when they need more of it; the [portrait] above them as large as fits. */
+@Composable
+private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modifier, words: @Composable () -> Unit) {
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxHeight
+        Layout(
+            contents = listOf(portrait ?: {}, words),
+            modifier = Modifier.verticalScroll(rememberScrollState()),
+        ) { (portraits, texts), constraints ->
+            val said = texts.map { it.measure(constraints.copy(minHeight = 0)) }
+            val saidHeight = said.sumOf { it.height }
+            val gap = FinoraSpacing.xl.roundToPx()
+            val left = room - saidHeight - gap
+            val her = portraits.firstOrNull()
+                ?.takeIf { left >= PortraitMinHeight.roundToPx() }
+                ?.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = left))
+            val height = saidHeight + if (her != null) her.height + gap else 0
+            layout(constraints.maxWidth, maxOf(room, height)) {
+                var y = (maxOf(room, height) - height) / 2
+                her?.run {
+                    placeRelative((constraints.maxWidth - width) / 2, y)
+                    y += this.height + gap
+                }
+                said.forEach { it.placeRelative(0, y) }
+            }
         }
     }
 }
