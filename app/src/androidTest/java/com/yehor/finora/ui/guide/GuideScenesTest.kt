@@ -83,7 +83,9 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
 
     private fun save(file: String) {
         val dir = File(InstrumentationRegistry.getInstrumentation().targetContext.getExternalFilesDir(null), "guide").apply { mkdirs() }
-        val image = rule.onRoot().captureToImage().asAndroidBitmap()
+        // The first window of a run is not always drawn within the two seconds a capture waits for it.
+        val picture = runCatching { rule.onRoot().captureToImage() }.getOrElse { rule.onRoot().captureToImage() }
+        val image = picture.asAndroidBitmap()
         File(dir, "$file.png").outputStream().use { image.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
