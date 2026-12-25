@@ -67,6 +67,7 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
                 val touched = when (val next = content.beats.getOrNull(beat)) {
                     is Beat.Tap -> next.anchor
                     is Beat.Swipe -> next.anchor
+                    is Beat.Pinch -> next.anchor
                     is Beat.Wait, null -> null
                 }
                 rule.runOnIdle {

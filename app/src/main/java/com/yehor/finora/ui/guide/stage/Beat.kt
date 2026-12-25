@@ -12,6 +12,9 @@ internal sealed interface Beat {
 
     /** The marker drags across [anchor], from [fromX] to [toX] (parts of its width). */
     data class Swipe(val anchor: String, val fromX: Float, val toX: Float, val y: Float = 0.5f) : Beat
+
+    /** Two fingers on the middle of [anchor]: the room between them goes from [from] to [to] (parts of its width). */
+    data class Pinch(val anchor: String, val from: Float, val to: Float) : Beat
 }
 
 internal fun wait(ms: Long): Beat = Beat.Wait(ms)

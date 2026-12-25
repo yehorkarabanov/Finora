@@ -33,6 +33,7 @@ import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.Share
 import com.yehor.finora.domain.analytics.TopSplit
 import com.yehor.finora.domain.category.Category
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -162,16 +163,16 @@ internal fun GuideScene.AccountsTab(
 
 /** The big total of the Accounts tab, "3 accounts" or "2 of 4 accounts" beside it. */
 @Composable
-internal fun SampleTotal(total: String, counted: Int, all: Int, approximate: Boolean = false) {
+internal fun SampleTotal(total: String, counted: Int, all: Int, approximate: Boolean = false, currency: Currency = Eur) {
     val basis = EstimateBasis(usesConversion = approximate, hasOutdatedRate = false)
     val valuation = ValuationCardState(
-        Estimate(money(total).amountMinor, Eur, basis),
+        Estimate(money(total, currency).amountMinor, currency, basis),
         emptyList(),
         null,
         countedAccounts = counted,
         allAccounts = all,
     )
-    AccountsTotalHeader(AccountsUiState(loading = false, valuation = valuation, displayCurrency = Eur), valuation, {}, {})
+    AccountsTotalHeader(AccountsUiState(loading = false, valuation = valuation, displayCurrency = currency), valuation, {}, {})
 }
 
 private val SampleTrends = listOf(

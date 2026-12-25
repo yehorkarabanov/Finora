@@ -297,4 +297,7 @@
     <string name="guide_sample_tag_holiday">holiday</string>
     <string name="guide_sample_tag_home">home</string>
     <string name="guide_sample_event">New Year</string>
+    <string name="guide_sample_cloud">Cloud drive</string>
+    <string name="guide_sample_computer">Computer</string>
+    <string name="guide_sample_this_phone">This phone</string>
 </resources>

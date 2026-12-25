@@ -180,7 +180,7 @@ internal fun RestorePreviewDialog(
 }
 
 @Composable
-private fun ColumnScope.RestorePreviewBody(
+internal fun ColumnScope.RestorePreviewBody(
     current: DataSummary?,
     incoming: DataSummary,
     upgradedFrom: Int?,

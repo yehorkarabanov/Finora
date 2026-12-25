@@ -161,7 +161,7 @@ fun RecurringContent(
 private const val UPCOMING_LIMIT = 1000
 
 @Composable
-private fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
+internal fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
     val finance = MaterialTheme.finance
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
