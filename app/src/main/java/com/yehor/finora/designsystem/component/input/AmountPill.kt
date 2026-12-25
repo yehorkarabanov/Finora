@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -53,6 +54,7 @@ fun AmountPill(
     ) {
         Box(
             Modifier
+                .drawnPart()
                 .heightIn(min = FinoraSize.buttonSm)
                 .pressScale(interaction)
                 .clip(PillShape)

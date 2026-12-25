@@ -12,11 +12,13 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -130,7 +132,7 @@ internal fun ColumnScope.TransferDetailsBody(
                             onTargetChange(TransferTarget.RECEIVED)
                             onStageChange(EditorStage.AMOUNT)
                         },
-                        modifier = Modifier.padding(start = ShelfContentInset),
+                        modifier = Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm).trimTarget(),
                     )
                 }
             } else {
@@ -209,6 +211,7 @@ internal fun ColumnScope.TransferDetailsBody(
         recentCategoryIds = state.recentCategoryIds,
         onSelectRecent = actions.onCategoryChange,
         onCreateCategory = onNavigateCreateCategory?.let { create -> { create(CategoryType.TRANSFER.name) } },
+        modifier = Modifier.padding(top = FinoraSpacing.lg),
     )
 }
 

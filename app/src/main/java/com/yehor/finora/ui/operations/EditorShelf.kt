@@ -14,18 +14,15 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetDragState
+import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import com.yehor.finora.designsystem.component.sheet.rememberSheetDragState
 import com.yehor.finora.designsystem.gesture.SwipeCommit
@@ -210,21 +208,7 @@ internal fun EditorScaffold(
                     handleLabel = stringResource(R.string.editor_details),
                     maxHeight = shelfMaxHeight,
                     scroll = shelfScroll,
-                    header = {
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = FinoraSpacing.xs),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                stringResource(R.string.editor_details),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                    },
+                    header = { SheetHeader(stringResource(R.string.editor_details)) },
                     footer = shelfFooter,
                     content = shelfContent,
                 )

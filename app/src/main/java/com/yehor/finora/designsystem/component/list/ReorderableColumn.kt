@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -74,7 +75,7 @@ interface ReorderableItemScope {
 @Composable
 fun ReorderHandle(modifier: Modifier = Modifier) {
     Box(modifier.size(FinoraSize.touch), contentAlignment = Alignment.Center) {
-        Icon(AppIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(AppIcons.DragHandle, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.drawnPart())
     }
 }
 

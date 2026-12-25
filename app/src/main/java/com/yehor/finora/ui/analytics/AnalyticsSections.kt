@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -59,10 +58,12 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.HeaderAction
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
 import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
@@ -194,7 +195,10 @@ fun AnimatedSplitBar(parts: List<SplitPart>, modifier: Modifier = Modifier) {
 
 // ---- Rows ----
 
-/** A section title ("Categories") with an optional trailing link ("Show transactions"). */
+/**
+ * A section title ("Categories") with an optional trailing link ("Show transactions"). It owns the gaps around it: 24dp to
+ * the section above in the 12dp list, 8dp to its content.
+ */
 @Composable
 internal fun StatsSectionTitle(
     title: String,
@@ -212,10 +216,10 @@ internal fun StatsSectionTitle(
                 modifier = it.semantics { heading() },
             )
         },
-        modifier = modifier.padding(top = FinoraSpacing.sm),
+        modifier = modifier.padding(top = FinoraSpacing.md, bottom = FinoraSpacing.sm),
     ) {
         if (link != null && onLink != null) {
-            TextAction(link, onLink, Modifier.offset(x = TextActionInnerPadding))
+            HeaderAction(link, onLink)
         }
         trailing?.invoke()
     }
@@ -339,6 +343,7 @@ internal fun CategoryCard(
                         active = false,
                         onClick = { onBack(depth - 1) },
                         leadingIcon = AppIcons.Previous,
+                        modifier = Modifier.trimTarget(),
                     )
                     DrillHeader(
                         category = owner,
@@ -349,18 +354,14 @@ internal fun CategoryCard(
                     )
                 }
                 if (!level.showsAllDirect()) {
-                    CategorySplit(level, measure, categories, Modifier.padding(top = FinoraSpacing.md))
+                    CategorySplit(level, measure, categories, if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier)
                 }
                 when {
                     owner != null && level.showsAllDirect() ->
                         AllDirectNote(owner, level.emptyChildren, income, onShow = openLevel)
-                    level.lines.isEmpty() -> Text(
+                    level.lines.isEmpty() -> EmptyCard(
                         stringResource(R.string.stats_no_data),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = FinoraSpacing.lg),
+                        if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier,
                     )
                     else -> GroupedCard(Modifier
                         .fillMaxWidth()
@@ -435,7 +436,7 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
                 role = Role.Button,
                 onClick = onClick
             )
-            .padding(top = FinoraSpacing.xs),
+            .padding(top = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
@@ -550,7 +551,7 @@ private fun EmptyChildrenFold(
             ) { expanded = !expanded }
             .semantics { stateDescription = state }
             .heightIn(min = FinoraSize.touch)
-            .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.md),
+            .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
@@ -596,7 +597,7 @@ internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: 
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, Modifier.padding(top = FinoraSpacing.md))
+        AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, if (note != null) Modifier.padding(top = FinoraSpacing.md) else Modifier)
         GroupedCard(Modifier
             .fillMaxWidth()
             .padding(top = FinoraSpacing.md)) {

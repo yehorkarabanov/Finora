@@ -8,6 +8,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
@@ -18,6 +20,8 @@ import com.yehor.finora.ui.common.CategoryTreePickerContent
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.PickerMode
+import com.yehor.finora.ui.common.SeveralAccountsOption
+import com.yehor.finora.ui.payment.PaymentSheet
 import com.yehor.finora.ui.split.SplitSheet
 import java.time.LocalDate
 
@@ -27,6 +31,7 @@ internal class ExpenseIncomePickerState(
     private val categoryState: MutableState<Boolean>,
     private val dateTimeState: MutableState<Boolean>,
     private val splitState: MutableState<Boolean>,
+    private val paymentState: MutableState<Boolean>,
 ) {
     var account: Boolean
         get() = accountState.value
@@ -40,6 +45,17 @@ internal class ExpenseIncomePickerState(
     var split: Boolean
         get() = splitState.value
         set(value) { splitState.value = value }
+    var payment: Boolean
+        get() = paymentState.value
+        set(value) { paymentState.value = value }
+
+    /**
+     * From the pill under the amount: several accounts are changed in their sheet, one is chosen in the picker. Without an
+     * amount there is nothing to divide, and the picker says so.
+     */
+    fun openAccounts(state: TransactionEditUiState) {
+        if (state.severalPay != null && state.paymentTotal != null) payment = true else account = true
+    }
 }
 
 @Composable
@@ -48,10 +64,11 @@ internal fun rememberExpenseIncomePickerState(): ExpenseIncomePickerState {
     val category = rememberSaveable { mutableStateOf(false) }
     val dateTime = rememberSaveable { mutableStateOf(false) }
     val split = rememberSaveable { mutableStateOf(false) }
-    return remember(account, category, dateTime, split) { ExpenseIncomePickerState(account, category, dateTime, split) }
+    val payment = rememberSaveable { mutableStateOf(false) }
+    return remember(account, category, dateTime, split, payment) { ExpenseIncomePickerState(account, category, dateTime, split, payment) }
 }
 
-/** The account sheet, category sheet, split sheet and date/time flow of an Expense / Income. */
+/** The account sheet, payment sheet, category sheet, split sheet and date/time flow of an Expense / Income. */
 @Composable
 internal fun ExpenseIncomePickers(
     state: TransactionEditUiState,
@@ -89,14 +106,45 @@ internal fun ExpenseIncomePickers(
                     actions.onNewDebt(name, currency)
                     pickers.account = false
                 },
+                several = if (state.kind == TransactionKind.EXPENSE && state.paymentMain != null && state.paymentAccounts.isNotEmpty()) {
+                    SeveralAccountsOption(note = if (state.paymentTotal == null) stringResource(R.string.split_needs_amount) else null) {
+                        pickers.account = false
+                        pickers.payment = true
+                    }
+                } else {
+                    null
+                },
                 modifier = Modifier.padding(bottom = FinoraSpacing.lg),
             )
         }
     }
 
     val total = state.total
-    // A new form is empty after the process was killed; its split sheet must not come back with the first digit.
-    LaunchedEffect(state.baseline != null) { if (state.baseline != null && state.total == null) pickers.split = false }
+    // A new form is empty after the process was killed; its sheets must not come back with the first digit.
+    LaunchedEffect(state.baseline != null) {
+        if (state.baseline != null && state.total == null) {
+            pickers.split = false
+            pickers.payment = false
+        }
+    }
+    val main = state.paymentMain
+    val bill = state.paymentTotal
+    if (pickers.payment && bill != null && main != null) {
+        PaymentSheet(
+            total = bill,
+            main = main,
+            initial = state.payment,
+            others = state.paymentAccounts,
+            data = state.pickerData,
+            rates = state.rates,
+            balances = state.payableBalances,
+            onDone = {
+                actions.onPaymentChange(it)
+                pickers.payment = false
+            },
+            onDismiss = { pickers.payment = false },
+        )
+    }
     if (pickers.split && total != null) {
         SplitSheet(
             total = total,

@@ -99,6 +99,7 @@ class CsvExporter(
                         val entriesByOp = loadEntries(opIds)
                         val tagsByOp = loadTags(opIds)
                         val mySharesByOp = loadMyShares(opIds)
+                        val paymentsByOp = loadPayments(opIds)
 
                         for (op in batchOps) {
                             val entries = entriesByOp[op.id] ?: emptyList()
@@ -108,6 +109,7 @@ class CsvExporter(
                                 op = op,
                                 entries = entries,
                                 myShareMinor = mySharesByOp[op.id],
+                                paymentId = paymentsByOp[op.id],
                                 tags = tags,
                                 accountNames = accountNames,
                                 categoryTree = categoryTree,
@@ -242,9 +244,15 @@ class CsvExporter(
     }
 
     /** My share of each shared expense among [opIds]. */
-    private fun loadMyShares(opIds: List<Long>): Map<Long, Long> {
+    private fun loadMyShares(opIds: List<Long>): Map<Long, Long> = loadNumbers("SELECT operation_id, my_share_minor FROM expense_split", opIds)
+
+    /** The payment of each expense among [opIds] that is a part of one; the parts of a payment have the same number. */
+    private fun loadPayments(opIds: List<Long>): Map<Long, Long> = loadNumbers("SELECT operation_id, payment_id FROM payment_part", opIds)
+
+    /** One number per operation: [select] gives `operation_id` and the number. */
+    private fun loadNumbers(select: String, opIds: List<Long>): Map<Long, Long> {
         if (opIds.isEmpty()) return emptyMap()
-        val sql = "SELECT operation_id, my_share_minor FROM expense_split WHERE operation_id IN (${opIds.joinToString(",") { "?" }})"
+        val sql = "$select WHERE operation_id IN (${opIds.joinToString(",") { "?" }})"
         return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, opIds.toTypedArray())).use { c ->
             buildMap { while (c.moveToNext()) put(c.getLong(0), c.getLong(1)) }
         }
@@ -255,6 +263,7 @@ class CsvExporter(
         op: OperationRow,
         entries: List<EntryRow>,
         myShareMinor: Long?,
+        paymentId: Long?,
         tags: List<String>,
         accountNames: Map<Long, String>,
         categoryTree: CategoryTree,
@@ -348,6 +357,7 @@ class CsvExporter(
             updatedAtUtc,
             myShareStr,
             "",
+            paymentId?.toString().orEmpty(),
         )
         if (op.type != OperationType.EXPENSE) return listOf(row)
         val shares = entries.filter { it.amountMinor > 0 }.map { share ->
@@ -359,6 +369,7 @@ class CsvExporter(
                 this[column("currency")] = share.currencyCode
                 this[column("my_share")] = ""
                 this[column("split_of")] = op.id.toString()
+                this[column("payment")] = ""
             }
         }
         return listOf(row) + shares

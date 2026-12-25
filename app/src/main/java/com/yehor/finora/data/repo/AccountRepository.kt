@@ -295,7 +295,8 @@ class AccountRepository @Inject constructor(
             keptExpenses = db.splitDao().shareCount(id),
             sharesToMe = sum(db.splitDao().shareSums(id)),
             deletedTransfers = counts.filter { it.type == OperationType.TRANSFER }.sumOf { it.operations },
-            deletedOther = counts.filter { it.type != OperationType.TRANSFER }.sumOf { it.operations },
+            deletedOther = counts.filter { it.type != OperationType.TRANSFER }.sumOf { it.operations - it.parts },
+            deletedParts = counts.sumOf { it.parts },
             deletedSplits = counts.sumOf { it.splits },
             balanceChanges = db.operationDao().balancesLostWithAccount(id)
                 .filter { it.totalMinor != 0L }
@@ -307,7 +308,8 @@ class AccountRepository @Inject constructor(
     /**
      * Deletes the account together with its transactions and its opening balance. A transfer touching the account is
      * deleted as a whole, so the other account loses that entry too, and so is an expense it paid, shares included. An
-     * expense where the account only has a share stays: the share becomes mine.
+     * expense where the account only has a share stays: the share becomes mine. Of a payment from several accounts only
+     * its part goes.
      */
     suspend fun delete(id: Long) = db.withTransaction {
         db.recurringDao().deleteForAccount(id)
@@ -317,6 +319,7 @@ class AccountRepository @Inject constructor(
         db.splitDao().deleteShareEntries(id)
         db.splitDao().deleteShares(id)
         db.splitDao().deleteEmptySplits()
+        operationRepo.leavePayments(id)
         db.operationDao().deleteAllTouchingAccount(id)
         db.accountDao().deleteById(id)
     }

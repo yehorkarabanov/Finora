@@ -103,14 +103,14 @@ class SplitShelfRowTest {
     fun itSumsTheSplitUp() {
         show("180", split(SplitPerson(2), SplitPerson(3)))
         node("my share 60.00 zł").assertExists()
-        node("Denys 60 · Anna 60").assertExists()
+        node("Denys\u00A060 · Anna\u00A060").assertExists()
     }
 
     @Test
     fun itSaysWhatWasNotRecalculated() {
         show("210", split(SplitPerson(2, exact("80")), SplitPerson(3)))
         node("my share 65.00 zł").assertExists()
-        node("Denys 80 · Anna 65").assertExists()
+        node("Denys\u00A080 · Anna\u00A065").assertExists()
         node("Denys: 80 zł not recalculated").assertExists()
     }
 
@@ -143,7 +143,7 @@ class SplitShelfRowTest {
     @Test
     fun largeTextKeepsTheAmounts() {
         show("180", split(SplitPerson(2, exact("80")), SplitPerson(3)), fontScale = 2f)
-        val summary = "my share 50.00 zł\nDenys 80 · Anna 50"
+        val summary = "my share 50.00 zł\nDenys\u00A080 · Anna\u00A050"
         val layout = mutableListOf<TextLayoutResult>().also {
             node(summary).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(it)
         }.single()

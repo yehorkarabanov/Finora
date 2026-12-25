@@ -2,8 +2,6 @@ package com.yehor.finora.ui.common
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -16,7 +14,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.TintedBadge
@@ -24,6 +21,7 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -59,7 +57,6 @@ internal fun PendingTagChip(name: String, onRemove: () -> Unit) {
     TagPill(label = stringResource(R.string.tag_picker_new_suffix, name), color = null, onRemove = onRemove)
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagPicker(
     allTags: List<Tag>,
@@ -85,10 +82,7 @@ fun TagPicker(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         if (selectedTags.isNotEmpty() || pendingTagNames.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
-            ) {
+            PillFlow {
                 selectedTags.forEach { tag ->
                     TagChip(tag = tag, onRemove = { onToggleTag(tag.id) })
                 }
@@ -104,10 +98,7 @@ fun TagPicker(
             placeholder = stringResource(R.string.transaction_form_tags),
         )
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
+        PillFlow {
             matchingTags.take(10).forEach { tag ->
                 FilterPill(
                     label = tag.name,
@@ -132,7 +123,6 @@ fun TagPicker(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TagFilterPicker(
     allTags: List<Tag>,
@@ -154,10 +144,7 @@ fun TagFilterPicker(
             )
         }
 
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(0.dp),
-        ) {
+        PillFlow {
             allTags.forEach { tag ->
                 FilterPill(
                     label = tag.name,

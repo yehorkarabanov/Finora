@@ -250,7 +250,7 @@ fun PeriodSelector(
     if (showSheet) {
         FinoraSheet(onDismiss = { showSheet = false }) {
             SheetHeader(stringResource(R.string.period_sheet_title))
-            Column(Modifier.padding(bottom = FinoraSpacing.sm)) {
+            Column(Modifier.padding(bottom = FinoraSpacing.lg)) {
                 PeriodKind.entries.forEach { kind ->
                     val selected = state.kind == kind
                     SelectableRow(

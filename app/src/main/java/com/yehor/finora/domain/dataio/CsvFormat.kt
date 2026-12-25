@@ -26,6 +26,7 @@ object CsvFormat {
         "updated_at_utc",
         "my_share",
         "split_of",
+        "payment",
     )
 
     /** The type of an extra row with one person's share of an expense, so that nobody adds it up as income. */

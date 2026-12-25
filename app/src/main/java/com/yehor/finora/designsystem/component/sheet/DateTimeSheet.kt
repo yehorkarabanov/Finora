@@ -98,12 +98,12 @@ internal fun DateTimeContent(
             minute = pickedTime.minute,
             onChange = { h, m -> pickedTime = LocalTime.of(h, m) },
         )
-        Spacer(Modifier.height(FinoraSpacing.md))
+        Spacer(Modifier.height(FinoraSpacing.lg))
         PrimaryButton(
             text = if (future) stringResource(R.string.date_time_future) else stringResource(R.string.date_time_set, summary),
             onClick = { onConfirm(pickedDate, pickedTime) },
             enabled = !future,
         )
-        Spacer(Modifier.height(FinoraSpacing.xxl))
+        Spacer(Modifier.height(FinoraSpacing.lg))
     }
 }

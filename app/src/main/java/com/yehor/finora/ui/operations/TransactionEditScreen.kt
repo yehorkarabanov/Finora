@@ -24,6 +24,7 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.domain.payment.PaymentDraft
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.ui.analytics.signedMoney
 import java.text.DecimalFormatSymbols
@@ -180,6 +181,7 @@ internal class ExpenseIncomeActions(
     val onRemovePendingTag: (String) -> Unit = {},
     val onSplitChange: (SplitDraft?, List<NewDebt>) -> Unit = { _, _ -> },
     val onRemoveSplit: () -> Unit = {},
+    val onPaymentChange: (PaymentDraft) -> Unit = {},
 )
 
 internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
@@ -195,6 +197,7 @@ internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
     onRemovePendingTag = ::onRemovePendingTag,
     onSplitChange = ::onSplitChange,
     onRemoveSplit = ::onRemoveSplit,
+    onPaymentChange = ::onPaymentChange,
 )
 
 /** Keypad screen + details shelf for Expense and Income, with the pickers that belong to them. */
@@ -223,7 +226,7 @@ internal fun ExpenseIncomeEditor(
         stage = stage,
         onStageChange = onStageChange,
         topBar = topBar,
-        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, actions.onAmountChange, onAccountClick = { pickers.account = true }) },
+        amount = { layout -> ExpenseIncomeAmount(state, layout, caret, calculator, actions.onAmountChange, onAccountClick = { pickers.openAccounts(state) }) },
         keypad = { layout -> ExpenseIncomeKeypad(state, actions.onAmountChange, layout, caret, calculator) },
         ctaEnabled = !calculator.hasError,
         onBeforeNext = { calculator.close() },
@@ -281,7 +284,7 @@ internal fun ExpenseIncomeAmount(
         spacing = layout.amountSpacing,
     ) {
         AccountPillRow(!layout.showQuickAmounts, calculator, state.amountText, onAmountChange) { modifier ->
-            AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick, modifier = modifier)
+            AccountSelectorPill(selectedAccount, selectedAccount?.let { state.balances[it.id] }, symbols, onClick = onAccountClick, modifier = modifier, several = state.severalPay?.let { severalAccounts(it) })
         }
     }
 }
@@ -350,14 +353,17 @@ internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: Tran
     }
 }
 
-/** The one balance an ordinary transaction changes, or a line per account for a shared expense. */
+/** The one balance an ordinary transaction changes, or a line per account for a shared expense or one that several paid. */
 @Composable
-private fun deleteText(changes: List<BalanceChange>): String =
+internal fun deleteText(changes: List<BalanceChange>): String =
     if (changes.size < 2) {
         stringResource(R.string.transaction_form_delete_body, changes.firstOrNull()?.money?.format().orEmpty())
     } else {
         val lines = changes.map { stringResource(R.string.balance_change, it.account.name, signedMoney(it.money)) }
-        (listOf(stringResource(R.string.transaction_form_delete_split_body)) + lines).joinToString("\n")
+        // What a debt loses is a share; accounts only get their money back.
+        val shared = changes.any { it.money.amountMinor < 0 }
+        val body = stringResource(if (shared) R.string.transaction_form_delete_split_body else R.string.payment_delete_body)
+        (listOf(body) + lines).joinToString("\n")
     }
 
 // ---------------------------------------------------------------------------

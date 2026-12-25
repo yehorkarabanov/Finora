@@ -1251,4 +1251,30 @@
         <item quantity="one">%1$d of the expenses is shared, so debts change too:</item>
         <item quantity="other">%1$d of the expenses are shared, so debts change too:</item>
     </plurals>
+
+    <!-- Payment from several accounts -->
+    <plurals name="account_delete_parts">
+        <item quantity="one">%1$d expense paid from several accounts stays without this account\'s part.</item>
+        <item quantity="other">%1$d expenses paid from several accounts stay without this account\'s part.</item>
+    </plurals>
+    <string name="payment_several">Several</string>
+    <string name="payment_open">Pay from several accounts</string>
+    <string name="payment_title">Pay %1$s</string>
+    <string name="payment_rest">the rest</string>
+    <string name="payment_footer">Taken from accounts</string>
+    <string name="payment_part_of">From %1$s</string>
+    <string name="payment_recorded">Taken in its currency</string>
+    <string name="payment_will_take">%1$s will be taken</string>
+    <string name="payment_will_take_at_rate">%1$s will be taken, rate %2$s from %3$s</string>
+    <string name="payment_missing">Enter the amount for the account</string>
+    <string name="payment_too_much">The parts exceed the amount by %1$s</string>
+    <string name="payment_too_much_short">The parts exceed the amount</string>
+    <string name="payment_missing_for">%1$s: enter the amount for the account</string>
+    <string name="payment_debts_dont_fit">The debts don\'t fit on the accounts in %1$s</string>
+    <string name="payment_main_pays_nothing">Nothing is taken from %1$s: untick it</string>
+    <string name="payment_check">Check the accounts</string>
+    <string name="payment_left">%1$s left</string>
+    <string name="payment_below_zero">below zero: %1$s</string>
+    <string name="payment_mark">Paid from several accounts</string>
+    <string name="payment_delete_body">The expense will be deleted from every account. Balances will change:</string>
 </resources>

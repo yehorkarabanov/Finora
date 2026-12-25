@@ -35,9 +35,11 @@ import com.yehor.finora.data.capture.PaymentCaptureSettings
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -97,7 +99,7 @@ fun PaymentCaptureSection(viewModel: PaymentCaptureViewModel = hiltViewModel()) 
 
 @Composable
 internal fun PaymentCaptureSectionContent(enabled: Boolean, onChange: (Boolean) -> Unit) {
-    SettingsSection(R.string.payments_section) {
+    TitledSection(stringResource(R.string.payments_section)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(
                 title = stringResource(R.string.payments_switch),
@@ -129,10 +131,10 @@ internal fun PaymentSetupContent(
         GroupedCard(Modifier.fillMaxWidth()) {
             SetupStep(R.string.payments_setup_access, R.string.payments_setup_access_help, hasAccess, onGiveAccess)
             if (!hasAccess) {
-                FinoraDivider(start = ListRowInset, end = ListRowInset)
+                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 SetupStep(R.string.payments_setup_restricted, R.string.payments_setup_restricted_help, done = false, onAllowRestricted)
             }
-            FinoraDivider(start = ListRowInset, end = ListRowInset)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             SetupStep(R.string.payments_setup_notify, R.string.payments_setup_notify_help, canNotify, onAllowNotifications)
         }
         if (!hasAccess) {

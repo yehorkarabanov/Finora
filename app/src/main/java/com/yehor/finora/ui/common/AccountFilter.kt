@@ -111,7 +111,7 @@ fun AccountChecklist(
             control = RowControl.TriState(allState),
             icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
         )
-        FinoraDivider(start = FinoraSpacing.lg, end = FinoraSpacing.lg)
+        FinoraDivider(start = ListRowInset, end = ListRowInset)
         sections.forEach { section ->
             // With the header's own padding the title starts where the rows do.
             if (titled) {
@@ -191,7 +191,7 @@ fun AccountsSheet(
             onChange = onChange,
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = FinoraSpacing.sm),
+                .padding(bottom = FinoraSpacing.lg),
         )
     }
 }
