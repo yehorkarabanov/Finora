@@ -23,6 +23,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -32,18 +33,20 @@ import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsTotalHeader
 import com.yehor.finora.ui.accounts.AccountsUiState
-import com.yehor.finora.ui.accounts.DebtTotals
 import com.yehor.finora.ui.accounts.DebtTotalsText
 import com.yehor.finora.ui.accounts.TypeTotal
 import com.yehor.finora.ui.accounts.ValuationCardState
 import com.yehor.finora.ui.accounts.accountShares
+import com.yehor.finora.ui.accounts.debtTotals
 import com.yehor.finora.ui.analytics.StatsTab
 import com.yehor.finora.ui.analytics.StatsTabs
+import com.yehor.finora.ui.common.SettledFold
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
@@ -148,7 +151,10 @@ private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier
     }
 }
 
-/** Accounts: the [total] (left out when null), my [own] accounts with their balances and the [debts]; [below] follows. */
+/**
+ * Accounts: the [total] (left out when null), my [own] accounts with their balances and the [debts] with their two sums;
+ * [below] follows.
+ */
 @Composable
 internal fun GuideScene.AccountsTab(
     own: List<Pair<Account, String>>,
@@ -156,9 +162,11 @@ internal fun GuideScene.AccountsTab(
     total: String? = null,
     /** How many of the [own] and [debts] the total counts, for the line beside it. */
     counted: Int = own.size,
-    /** The types in use, so that the line under the total can name those it leaves out. */
-    types: List<TypeTotal> = emptyList(),
-    /** All the app has on this tab: the add button, the total's bar, the debts it leaves out and their two sums. */
+    /** How many debts are folded away because nobody owes anybody. */
+    settled: Int = 0,
+    /** The types in use, for the line under the total that names those it leaves out. */
+    types: List<TypeTotal> = if (debts.isEmpty()) emptyList() else listOf(sampleTypeTotal(AccountType.DEBT, debts, counted = false)),
+    /** All the app has on this tab: the add button and the bar under the total as well. */
     complete: Boolean = false,
     /** An account's month, from the usual one: for a picture in which its balance changes (see [after]). */
     trend: (Account, AccountTrend) -> AccountTrend = { _, usual -> usual },
@@ -175,8 +183,8 @@ internal fun GuideScene.AccountsTab(
                     SampleTotal(
                         total,
                         counted,
-                        own.size + debts.size,
-                        types = if (complete) listOf(sampleTypeTotal(AccountType.DEBT, debts, counted = false)) else types,
+                        own.size + debts.size + settled,
+                        types = types,
                         parts = if (complete) own else emptyList(),
                     )
                 }
@@ -189,21 +197,31 @@ internal fun GuideScene.AccountsTab(
                 }
             }
         }
-        if (debts.isNotEmpty()) {
-            Column {
-                SectionHeader(
-                    stringResource(R.string.account_group_debts),
-                    trailing = { if (complete) DebtTotalsText(sumsOf(debts)) },
-                )
-                GroupedCard(Modifier.fillMaxWidth().anchor(ACCOUNTS_DEBTS_ANCHOR)) {
-                    debts.forEachIndexed { index, (person, balance) ->
-                        if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-                        AccountRow(person.with(balance), null, {}, null)
-                    }
+        if (debts.isNotEmpty() || settled > 0) Debts(debts, settled)
+        below()
+    }
+}
+
+@Composable
+private fun GuideScene.Debts(debts: List<Pair<Account, String>>, settled: Int) {
+    val people = debts.map { (person, balance) -> person.with(balance) }
+    Column {
+        SectionHeader(
+            stringResource(R.string.account_group_debts),
+            trailing = { debtTotals(people, Eur, RateTable.EMPTY, now = 0)?.let { DebtTotalsText(it) } },
+        )
+        GroupedCard(Modifier.fillMaxWidth().anchor(ACCOUNTS_DEBTS_ANCHOR)) {
+            people.forEachIndexed { index, person ->
+                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                AccountRow(person, null, {}, null)
+            }
+            Appear(settled > 0) {
+                Column {
+                    if (people.isNotEmpty()) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                    SettledFold(settled, iconShape = TileIconShape) {}
                 }
             }
         }
-        below()
     }
 }
 
@@ -244,13 +262,6 @@ internal fun SampleTotal(
         shares = accountShares(parts.map { (account, balance) -> account.id to money(balance, currency).amountMinor }),
     )
     AccountsTotalHeader(state, valuation, {}, {})
-}
-
-/** What is owed to me and what I owe. */
-private fun sumsOf(debts: List<Pair<Account, String>>): DebtTotals {
-    val amounts = debts.map { money(it.second).amountMinor }
-    fun sum(side: List<Long>) = if (side.isEmpty()) null else Estimate(side.sum(), Eur, EstimateBasis.NATIVE)
-    return DebtTotals(owedToMe = sum(amounts.filter { it > 0 }), iOwe = sum(amounts.filter { it < 0 }))
 }
 
 /** All accounts of a [type] together, for the total's sheet and the line under the total. */

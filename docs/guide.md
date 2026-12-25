@@ -19,4 +19,34 @@ Nora, the girl from the app's icon, shows people around (#72). She has four plac
 
 **Nora** (`Nora`, `NoraPortrait`, `NoraAvatar`) is one drawing with small patches for eyes and mouth. She blinks, breathes and moves her mouth while her words appear; under reduced motion she holds still. She is decoration: screen readers get her words, not her. Use her only where the guide speaks, never as an ornament on ordinary screens.
 
-**When a feature changes or appears**, its chapter changes with it. `GuideScenesTest` walks through every beat of every chapter and fails when something the marker taps is gone. A chapter written before its feature is switched off in `GuideFeatures`.
+**When a feature changes**, its chapter changes with it. `GuideScenesTest` walks through every beat of every chapter and fails when something the marker taps is gone.
+
+## Adding a chapter
+
+1. A topic in `GuideTopic`, in its section and in reading order. Its name is stored on phones, so it never changes afterwards.
+2. The words in both `strings_guide.xml` files: `guide_<topic>_title`, `_summary`, then `_1_title`, `_1_text` and so on.
+3. A `<Topic>Scene.kt` in `ui/guide/scenes/` with the `GuideChapter` and its picture, and one line in `GuideChapters.kt`. Look into the kit first: `SampleHome` and `SampleTabs` (the four tabs), `SampleScreens` (a page behind a tab, a page that scrolls, a dialog), `SampleExpenseForm`, `SampleTransferForm`, `SampleStats`, `SampleSettings`, and `Samples` for the accounts, people and entries every chapter shares. A part of a screen that is private becomes `internal`; one the guide needs without its click gets a small `...Picture()` beside it, as in `MoreSheet`.
+4. Look at every moment: `GuideScenesTest` with the runner arguments `guideShots=true` and `guideTheme=dark` or `light` saves a picture of each beat to the app's external files, folder `guide`. Check both languages.
+
+Numbers tell one story: an expense of 42 takes 42 off the balance and adds 42 to the month.
+
+## Chapters that wait for their feature
+
+A chapter can be written before its feature is in the app. It is tested with the others and left out of the guide by its constant in `GuideFeatures`.
+
+| Pull request | Constant | Also changes |
+|---|---|---|
+| #125 payments from several accounts | `SEVERAL_ACCOUNTS` | |
+| #120 shared events | `EVENTS` | the tour's More sheet shows Events by itself |
+| #123 Google backup | `GOOGLE_BACKUP` | welcome step 4, backup step 1, and the "make a copy" tip goes |
+| #124 app lock | `APP_LOCK` | |
+| #126 payments by phone | `PAYMENTS` | |
+
+When one of them is merged:
+
+1. Set its constant to `true`. The chapter is in the guide now, and that is enough to ship.
+2. Follow the list in the comment above the chapter in its scene file. It names the components that can now replace what the scene draws itself, and what to check in case the feature changed on its way.
+3. Replace its `guide_soon_*` strings with the app's own and delete them; the real name stands at the end of each line.
+4. Run `GuideScenesTest` and look at its pictures.
+
+#125 moves `ShareRow` from `SplitSheet.kt` to `BillParts.kt`, which is the one conflict to expect: take its version of `SplitSheet.kt` and make `ShareRow` `internal` where it is now, for the "One bill for everyone" chapter.

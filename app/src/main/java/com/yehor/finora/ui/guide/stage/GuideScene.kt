@@ -60,7 +60,9 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
 
     /** Every place of an element that is on the screen: a tab bar, for one, is there twice while one tab covers another. */
     private val anchors = mutableStateMapOf<String, List<LayoutCoordinates>>()
-    private var screen: LayoutCoordinates? = null
+
+    /** A state, so that whoever asks for [bounds] before the first layout asks again after it. */
+    private var screen by mutableStateOf<LayoutCoordinates?>(null)
 
     /** True once [beat] beats of [step] are over, and in every later step. */
     fun reached(step: Int, beat: Int = 0): Boolean = this.step > step || (this.step == step && this.beat >= beat)

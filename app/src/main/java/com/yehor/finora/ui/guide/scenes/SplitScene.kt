@@ -32,7 +32,6 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
@@ -292,11 +291,6 @@ private fun GuideScene.AccountsAfter(accounts: SampleAccounts) {
         own = listOf(accounts.card to "1060", accounts.cash to "60"),
         debts = listOf(accounts.vadym to "60", accounts.anna to "60"),
         total = "1120",
-        types = listOf(
-            sampleTypeTotal(AccountType.BANK, "1060", counted = true),
-            sampleTypeTotal(AccountType.CASH, "60", counted = true),
-            sampleTypeTotal(AccountType.DEBT, "120", counted = false),
-        ),
         trend = { account, usual -> if (account == accounts.card) usual.after("-180") else usual },
     )
 }
