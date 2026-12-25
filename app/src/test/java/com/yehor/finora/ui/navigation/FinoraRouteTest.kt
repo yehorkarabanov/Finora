@@ -44,6 +44,7 @@ class FinoraRouteTest {
         RecurringDetail(6),
         RecurringEdit(6),
         Settings,
+        PaymentSuggestions,
         Data,
         DataCsv(FilterCodec.encode(TransactionFilter(tagIds = setOf(1)))),
     )

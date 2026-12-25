@@ -60,6 +60,7 @@ ___
 | **Statistics**   | Expenses, income, tags, accounts. Week, month, year. Daily curve, category split, drill-down.                             |
 | **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). |
 | **Google backup** | Android copies one encrypted snapshot to your Google account, about once a day, and brings it back when you install Finora on a new phone. Needs a screen lock. Can be switched off. |
+| **Google Pay**   | Off by default. After a payment by phone, offers to add it with the shop, amount, account and category filled in. Reads only Google Wallet notifications, on the phone. |
 | **Rates**        | Frankfurter (ECB) rates, cached offline. Used only for transfers and `≈` totals.                                          |
 | **Updates**      | Checks GitHub for the latest release tag once a day and offers a newer version when you open the app. "Don’t show again" or the switch in Settings turns both off; manual checks remain available. Sends nothing about you or your data. |
 | **App lock**     | Off by default. Opens with the phone's fingerprint, face or PIN.                                                          |
