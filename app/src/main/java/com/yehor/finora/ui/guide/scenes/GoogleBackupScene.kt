@@ -1,33 +1,28 @@
 package com.yehor.finora.ui.guide.scenes
 
-import android.text.format.DateUtils
-import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
+import com.yehor.finora.data.cloudbackup.CloudBackupStatus
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
-import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.NavigationRow
-import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.ui.data.CloudBackupContent
+import com.yehor.finora.ui.data.CloudBackupUiState
 import com.yehor.finora.ui.data.DataSummaryCard
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
@@ -57,16 +52,7 @@ private const val COPY_BYTES = 46_000L
 private const val COPY_HOUR = 3
 private const val COPY_MINUTE = 12
 
-/**
- * Android's own backup: it happens by itself, it needs a screen lock, and a new phone starts with everything in it.
- *
- * Belongs to pull request #123 (`feat/google-backup`). When it merges:
- * - replace every `guide_soon_*` label here with the app's own (the end of strings_guide.xml says which) and delete them;
- * - draw [CloudSection] with the app's `CloudBackupContent(CloudBackupUiState(CloudBackupStatus(...), phoneHasLock), ...)`;
- * - check that the section is still right under "Your data" on the Data screen, and that a restored phone still says so in
- *   a snackbar at the first start;
- * - `GuideFeatures.GOOGLE_BACKUP` also changes what the welcome and the backup chapter say: read both again.
- */
+/** Android's own backup: it happens by itself, it needs a screen lock, and a new phone starts with everything in it. */
 internal val GoogleBackupChapter = GuideChapter(
     topic = GuideTopic.GOOGLE_BACKUP,
     title = R.string.guide_google_title,
@@ -102,7 +88,7 @@ private fun GuideScene.GoogleBackupPicture() {
 
 @Composable
 private fun restoredText(): String = stringResource(
-    R.string.guide_soon_cloud_backup_outcome_success,
+    R.string.cloud_backup_outcome_success,
     pluralStringResource(R.plurals.data_restore_outcome_accounts, ACCOUNTS, ACCOUNTS),
     pluralStringResource(R.plurals.data_restore_outcome_transactions, TRANSACTIONS, TRANSACTIONS),
 )
@@ -123,46 +109,33 @@ private fun sampleSummary() = DataSummary(
 
 private fun startOf(day: LocalDate): Long = day.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
-/** The Google backup on the Data screen: its switch, the last copy, and what is in the way when the phone has no lock. */
+/** The Google backup on the Data screen. [copied] is after the first night on the charger. */
 @Composable
 private fun GuideScene.CloudSection(copied: Boolean, phoneHasLock: Boolean) {
-    SampleSection(stringResource(R.string.guide_soon_cloud_backup_title)) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            SwitchRow(
-                stringResource(R.string.guide_soon_cloud_backup_switch),
-                checked = true,
-                onCheckedChange = {},
-                modifier = Modifier.anchor(COPY),
-                subtitle = if (copied) lastCopy() else stringResource(R.string.guide_soon_cloud_backup_none_yet),
-            )
-            Appear(!phoneHasLock) {
-                Column {
-                    FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    NavigationRow(
-                        AppIcons.Warning,
-                        stringResource(R.string.guide_soon_cloud_backup_no_lock),
-                        {},
-                        Modifier.anchor(NO_LOCK),
-                        subtitle = stringResource(R.string.guide_soon_cloud_backup_no_lock_action),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+    Box {
+        CloudBackupContent(sampleCloudBackup(copied, phoneHasLock), onEnabledChange = {}, onSetScreenLock = {})
+        // The section's rows cannot be marked: these stand where they are, under its title.
+        Column(Modifier.padding(top = SectionTitleHeight).fillMaxWidth()) {
+            Spacer(Modifier.fillMaxWidth().height(SwitchRowHeight).anchor(COPY))
+            Spacer(Modifier.fillMaxWidth().height(WarningRowHeight).anchor(NO_LOCK))
         }
-        Text(
-            stringResource(R.string.guide_soon_cloud_backup_help),
-            Modifier.padding(horizontal = FinoraSpacing.xs),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
-/** "Last copy: 24 Dec, 03:12 · 46 kB". */
-@Composable
-private fun lastCopy(): String {
-    val context = LocalContext.current
+/** What stands above the rows of [CloudSection]. */
+private val SectionTitleHeight = 38.dp
+
+/** Its switch with the line about the last copy. */
+private val SwitchRowHeight = 65.dp
+
+/** The warning that there is no lock: two lines and what a tap does. */
+private val WarningRowHeight = 82.dp
+
+/** The state of the Google backup on a phone that has made its copy last night, or none yet. */
+internal fun sampleCloudBackup(copied: Boolean, phoneHasLock: Boolean = true): CloudBackupUiState {
     val copiedAt = LocalDate.now().atTime(COPY_HOUR, COPY_MINUTE).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-    val at = DateUtils.formatDateTime(context, copiedAt, DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_MONTH)
-    return stringResource(R.string.guide_soon_cloud_backup_last, at, Formatter.formatShortFileSize(context, COPY_BYTES))
+    return CloudBackupUiState(
+        CloudBackupStatus(enabled = true, copiedAt = copiedAt.takeIf { copied }, sizeBytes = if (copied) COPY_BYTES else 0),
+        phoneHasLock,
+    )
 }

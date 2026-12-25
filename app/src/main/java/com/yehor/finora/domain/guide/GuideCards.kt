@@ -20,7 +20,6 @@ enum class GuideCard(
     INTRO,
     TIP_DEBTS(GuideTopic.DEBTS),
     TIP_GESTURES(GuideTopic.GESTURES),
-    TIP_BACKUP(GuideTopic.BACKUP),
 }
 
 /** What is known about the user's data. */
@@ -44,9 +43,6 @@ object GuideCards {
     /** Enough operations to have found the usual way, and to want a faster one. */
     const val GESTURES_AFTER = 10
 
-    /** Enough operations to be sorry about if the phone is lost. */
-    const val BACKUP_AFTER = 30
-
     /** The full-screen welcome: only for an empty app that has never shown it. */
     fun showsWelcome(progress: GuideProgress): Boolean = progress.newcomer == true && !progress.welcomed
 
@@ -54,7 +50,7 @@ object GuideCards {
     fun countsOperations(progress: GuideProgress): Boolean =
         progress.newcomer == true && GuideCard.entries.any { it in AfterOperations && isPending(it, progress) }
 
-    private val AfterOperations = setOf(GuideCard.SEE_MORE, GuideCard.TIP_GESTURES, GuideCard.TIP_BACKUP)
+    private val AfterOperations = setOf(GuideCard.SEE_MORE, GuideCard.TIP_GESTURES)
 
     /** Not closed yet, and what it leads to was not opened some other way. */
     private fun isPending(card: GuideCard, progress: GuideProgress): Boolean = when {
@@ -80,7 +76,6 @@ object GuideCards {
                 GuideCard.SEE_MORE,
                 GuideCard.TIP_DEBTS.takeIf { facts.hasDebts },
                 GuideCard.TIP_GESTURES.takeIf { facts.operations >= GESTURES_AFTER },
-                GuideCard.TIP_BACKUP.takeIf { facts.operations >= BACKUP_AFTER && !GuideFeatures.GOOGLE_BACKUP },
             )
         }
         return due.filterNotNull().firstOrNull { isPending(it, progress) }

@@ -50,8 +50,7 @@
     <string name="guide_welcome_3_title">And you see where it went</string>
     <string name="guide_welcome_3_text">Stats sort your spending by category for a week, a month or a year.</string>
     <string name="guide_welcome_4_title">It\'s only yours</string>
-    <string name="guide_welcome_4_text">No sign-up, no ads, no servers. Your data stays on this phone.</string>
-    <string name="guide_welcome_4_text_google">No sign-up, no ads, no servers. Your data stays on this phone, with a copy in your Google account.</string>
+    <string name="guide_welcome_4_text">No sign-up, no ads, no servers. Your data stays on this phone, with a copy in your Google account.</string>
     <string name="guide_welcome_start_title">Shall we?</string>
     <string name="guide_welcome_start_text">Add your first account and I\'ll take it from there on Home. Every topic is under More, in the Guide.</string>
     <string name="guide_welcome_restore">I have a backup</string>
@@ -71,8 +70,6 @@
     <string name="guide_card_debts_text">A plain number means they owe you, a minus means you owe them. Want to see what to do when it\'s paid back?</string>
     <string name="guide_card_gestures_title">There\'s a faster way</string>
     <string name="guide_card_gestures_text">Hold the Home tab and a new expense opens right away. There are a few more gestures like that.</string>
-    <string name="guide_card_backup_title">That\'s a lot of records</string>
-    <string name="guide_card_backup_text">They are only on this phone. I\'ll show you how to make a backup.</string>
 
     <!-- Where things are -->
     <string name="guide_tour_title">Where things are</string>
@@ -255,11 +252,10 @@
     <string name="guide_gestures_6_text">Hold an account and drag it. Categories work the same way.</string>
 
     <!-- Backup -->
-    <string name="guide_backup_title">Backups and a new phone</string>
-    <string name="guide_backup_summary">How not to lose your records</string>
-    <string name="guide_backup_1_title">It\'s all on the phone</string>
-    <string name="guide_backup_1_text">Your records are only here. Lose the phone without a backup and not even I can bring them back.</string>
-    <string name="guide_backup_1_text_google">Your records are here, and a copy goes to your Google account about once a day. A file of your own helps when Google isn\'t at hand.</string>
+    <string name="guide_backup_title">A backup file of your own</string>
+    <string name="guide_backup_summary">Save it, bring it back, export a table</string>
+    <string name="guide_backup_1_title">Where your records are</string>
+    <string name="guide_backup_1_text">Your records are here, and a copy goes to your Google account about once a day. A file of your own helps when Google isn\'t at hand.</string>
     <string name="guide_backup_2_title">Make a backup</string>
     <string name="guide_backup_2_text">Under Data, tap “%1$s” and save the file somewhere other than the phone: a cloud drive or a computer.</string>
     <string name="guide_backup_3_title">Bring it back</string>
@@ -267,7 +263,7 @@
     <string name="guide_backup_4_title">Into a spreadsheet</string>
     <string name="guide_backup_4_text">There is a CSV export for Excel and Google Sheets. It can be a single account or a single month.</string>
 
-    <!-- Google backup, #123 -->
+    <!-- Google backup -->
     <string name="guide_google_title">Google backup</string>
     <string name="guide_google_summary">A new phone with your records in place</string>
     <string name="guide_google_1_title">Android does it</string>
@@ -277,7 +273,7 @@
     <string name="guide_google_3_title">On a new phone</string>
     <string name="guide_google_3_text">Install Finora with the same Google account and your records are already inside.</string>
 
-    <!-- App lock, #124 -->
+    <!-- App lock -->
     <string name="guide_lock_title">Open with a fingerprint</string>
     <string name="guide_lock_summary">So nobody else looks at your records</string>
     <string name="guide_lock_1_title">Turn it on</string>
@@ -384,24 +380,6 @@
     <string name="guide_soon_event_ai_paste">Paste the answer</string> <!-- R.string.event_ai_paste -->
     <string name="guide_soon_event_answer_filled">Filled in from the AI\'s answer. Check it before you split.</string> <!-- R.string.event_answer_filled -->
     <string name="guide_soon_event_ai_prompt">Help me split shared purchases. The occasion: “%1$s”.\n\nPeople (use these names exactly):\n%2$s</string> <!-- R.string.event_ai_prompt, its beginning -->
-    <!-- Google backup, #123 -->
-    <string name="guide_soon_cloud_backup_title">Google backup</string> <!-- R.string.cloud_backup_title -->
-    <string name="guide_soon_cloud_backup_switch">Back up to Google account</string> <!-- R.string.cloud_backup_switch -->
-    <string name="guide_soon_cloud_backup_none_yet">No copy from this phone yet</string> <!-- R.string.cloud_backup_none_yet -->
-    <string name="guide_soon_cloud_backup_last">Last copy: %1$s · %2$s</string> <!-- R.string.cloud_backup_last -->
-    <string name="guide_soon_cloud_backup_help">Your data comes back when you install Finora on a new phone. Android makes the copy about once a day, while the phone charges on Wi-Fi, and encrypts it with your screen lock. Backup must also be on in the phone’s Google settings.</string> <!-- R.string.cloud_backup_help -->
-    <string name="guide_soon_cloud_backup_no_lock">Not backing up: no screen lock</string> <!-- R.string.cloud_backup_no_lock -->
-    <string name="guide_soon_cloud_backup_no_lock_action">Set screen lock</string> <!-- R.string.cloud_backup_no_lock_action -->
-    <string name="guide_soon_cloud_backup_outcome_success">Restored from your Google backup: %1$s, %2$s.</string> <!-- R.string.cloud_backup_outcome_success -->
-    <!-- App lock, #124 -->
-    <string name="guide_soon_settings_section_security">Security</string> <!-- R.string.settings_section_security -->
-    <string name="guide_soon_app_lock_title">App lock</string> <!-- R.string.app_lock_title -->
-    <string name="guide_soon_app_lock_help">Fingerprint, face or phone PIN</string> <!-- R.string.app_lock_help -->
-    <string name="guide_soon_app_lock_turn_on_title">Turn on app lock</string> <!-- R.string.app_lock_turn_on_title -->
-    <string name="guide_soon_app_lock_prompt_title">Open Finora</string> <!-- R.string.app_lock_prompt_title -->
-    <string name="guide_soon_app_lock_locked_title">Finora is locked</string> <!-- R.string.app_lock_locked_title -->
-    <string name="guide_soon_app_lock_locked_body">Use your fingerprint, face or phone PIN to open it.</string> <!-- R.string.app_lock_locked_body -->
-    <string name="guide_soon_app_lock_unlock">Unlock</string> <!-- R.string.app_lock_unlock -->
     <!-- Payments by phone, #126 -->
     <string name="guide_soon_payments_section">Google Pay</string> <!-- R.string.payments_section -->
     <string name="guide_soon_payments_switch">Suggest payments</string> <!-- R.string.payments_switch -->

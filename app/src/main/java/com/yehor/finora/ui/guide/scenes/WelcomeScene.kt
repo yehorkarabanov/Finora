@@ -32,7 +32,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.PeriodKind
-import com.yehor.finora.domain.guide.GuideFeatures
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -86,7 +85,7 @@ internal val WelcomeChapter = GuideChapter(
         ),
         GuideStep(
             R.string.guide_welcome_4_title,
-            if (GuideFeatures.GOOGLE_BACKUP) R.string.guide_welcome_4_text_google else R.string.guide_welcome_4_text,
+            R.string.guide_welcome_4_text,
             beats = listOf(wait(300), wait(600), wait(600), wait(600)),
             mood = NoraMood.HAPPY,
         ),

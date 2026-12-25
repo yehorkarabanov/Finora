@@ -50,8 +50,7 @@
     <string name="guide_welcome_3_title">И видно, куда ушло</string>
     <string name="guide_welcome_3_text">Отчёты сами разложат траты по категориям за неделю, месяц или год.</string>
     <string name="guide_welcome_4_title">Это только ваше</string>
-    <string name="guide_welcome_4_text">Ни регистрации, ни рекламы, ни серверов. Данные лежат на этом телефоне.</string>
-    <string name="guide_welcome_4_text_google">Ни регистрации, ни рекламы, ни серверов. Данные лежат на этом телефоне, копия в вашем аккаунте Google.</string>
+    <string name="guide_welcome_4_text">Ни регистрации, ни рекламы, ни серверов. Данные лежат на этом телефоне, копия в вашем аккаунте Google.</string>
     <string name="guide_welcome_start_title">Начнём?</string>
     <string name="guide_welcome_start_text">Добавьте первый счёт, а дальше подскажу на главном экране. Все темы лежат в «Ещё», в разделе «Гид».</string>
     <string name="guide_welcome_restore">У меня есть копия</string>
@@ -71,8 +70,6 @@
     <string name="guide_card_debts_text">Просто число значит, что должны вам, с минусом, что должны вы. Показать, что делать, когда вернут?</string>
     <string name="guide_card_gestures_title">Можно быстрее</string>
     <string name="guide_card_gestures_text">Удержите вкладку «Обзор», и сразу откроется новый расход. Есть ещё пара таких жестов.</string>
-    <string name="guide_card_backup_title">Записей уже много</string>
-    <string name="guide_card_backup_text">Они хранятся только на этом телефоне. Покажу, как сделать копию.</string>
 
     <!-- Где что находится -->
     <string name="guide_tour_title">Где что находится</string>
@@ -255,11 +252,10 @@
     <string name="guide_gestures_6_text">Удержите счёт и перетащите. С категориями так же.</string>
 
     <!-- Копия данных -->
-    <string name="guide_backup_title">Копия и новый телефон</string>
-    <string name="guide_backup_summary">Как не потерять записи</string>
-    <string name="guide_backup_1_title">Всё на телефоне</string>
-    <string name="guide_backup_1_text">Записи хранятся только здесь. Потеряете телефон без копии, и вернуть их не смогу даже я.</string>
-    <string name="guide_backup_1_text_google">Записи хранятся здесь, а копия раз в день уходит в ваш аккаунт Google. Свой файл пригодится, если Google под рукой нет.</string>
+    <string name="guide_backup_title">Своя копия в файле</string>
+    <string name="guide_backup_summary">Сохранить, вернуть, выгрузить в таблицу</string>
+    <string name="guide_backup_1_title">Где ваши записи</string>
+    <string name="guide_backup_1_text">Записи хранятся здесь, а копия раз в день уходит в ваш аккаунт Google. Свой файл пригодится, если Google под рукой нет.</string>
     <string name="guide_backup_2_title">Сделать копию</string>
     <string name="guide_backup_2_text">В «Данных» нажмите «%1$s» и сохраните файл не на телефон: в облако или на компьютер.</string>
     <string name="guide_backup_3_title">Вернуть</string>
@@ -267,7 +263,7 @@
     <string name="guide_backup_4_title">В таблицу</string>
     <string name="guide_backup_4_text">Для Excel и Google Таблиц есть выгрузка в CSV. Можно взять один счёт или один месяц.</string>
 
-    <!-- Копия в Google, #123 -->
+    <!-- Копия в Google -->
     <string name="guide_google_title">Копия в Google</string>
     <string name="guide_google_summary">Новый телефон, а записи на месте</string>
     <string name="guide_google_1_title">Сохраняет сам Android</string>
@@ -277,7 +273,7 @@
     <string name="guide_google_3_title">На новом телефоне</string>
     <string name="guide_google_3_text">Поставьте Finora с тем же аккаунтом Google, и записи уже внутри.</string>
 
-    <!-- Блокировка приложения, #124 -->
+    <!-- Блокировка приложения -->
     <string name="guide_lock_title">Вход по отпечатку</string>
     <string name="guide_lock_summary">Чтобы в записи никто не заглянул</string>
     <string name="guide_lock_1_title">Включить</string>
@@ -388,24 +384,6 @@
     <string name="guide_soon_event_ai_paste">Вставить ответ</string> <!-- R.string.event_ai_paste -->
     <string name="guide_soon_event_answer_filled">Заполнено по ответу ИИ. Проверьте, прежде чем делить.</string> <!-- R.string.event_answer_filled -->
     <string name="guide_soon_event_ai_prompt">Помоги разделить общие покупки. Повод: «%1$s».\n\nУчастники (используй эти имена в точности):\n%2$s</string> <!-- R.string.event_ai_prompt, its beginning -->
-    <!-- Google backup, #123 -->
-    <string name="guide_soon_cloud_backup_title">Копия в Google</string> <!-- R.string.cloud_backup_title -->
-    <string name="guide_soon_cloud_backup_switch">Сохранять в аккаунт Google</string> <!-- R.string.cloud_backup_switch -->
-    <string name="guide_soon_cloud_backup_none_yet">С этого телефона копии пока нет</string> <!-- R.string.cloud_backup_none_yet -->
-    <string name="guide_soon_cloud_backup_last">Последняя копия: %1$s · %2$s</string> <!-- R.string.cloud_backup_last -->
-    <string name="guide_soon_cloud_backup_help">Данные вернутся, когда вы установите Finora на новый телефон. Android сам делает копию примерно раз в день, когда телефон заряжается и подключён к Wi-Fi, и шифрует её блокировкой экрана. В настройках Google на телефоне резервное копирование тоже должно быть включено.</string> <!-- R.string.cloud_backup_help -->
-    <string name="guide_soon_cloud_backup_no_lock">Копии нет: нужна блокировка экрана</string> <!-- R.string.cloud_backup_no_lock -->
-    <string name="guide_soon_cloud_backup_no_lock_action">Включить блокировку</string> <!-- R.string.cloud_backup_no_lock_action -->
-    <string name="guide_soon_cloud_backup_outcome_success">Данные вернулись из копии Google: %1$s, %2$s.</string> <!-- R.string.cloud_backup_outcome_success -->
-    <!-- App lock, #124 -->
-    <string name="guide_soon_settings_section_security">Безопасность</string> <!-- R.string.settings_section_security -->
-    <string name="guide_soon_app_lock_title">Блокировка приложения</string> <!-- R.string.app_lock_title -->
-    <string name="guide_soon_app_lock_help">Отпечаток, лицо или PIN телефона</string> <!-- R.string.app_lock_help -->
-    <string name="guide_soon_app_lock_turn_on_title">Включить блокировку</string> <!-- R.string.app_lock_turn_on_title -->
-    <string name="guide_soon_app_lock_prompt_title">Вход в Finora</string> <!-- R.string.app_lock_prompt_title -->
-    <string name="guide_soon_app_lock_locked_title">Finora заблокирована</string> <!-- R.string.app_lock_locked_title -->
-    <string name="guide_soon_app_lock_locked_body">Чтобы открыть, нужен отпечаток, лицо или PIN телефона.</string> <!-- R.string.app_lock_locked_body -->
-    <string name="guide_soon_app_lock_unlock">Разблокировать</string> <!-- R.string.app_lock_unlock -->
     <!-- Payments by phone, #126 -->
     <string name="guide_soon_payments_section">Google Pay</string> <!-- R.string.payments_section -->
     <string name="guide_soon_payments_switch">Предлагать оплаты</string> <!-- R.string.payments_switch -->

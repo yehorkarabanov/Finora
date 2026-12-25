@@ -26,9 +26,9 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
     RECURRING(GuideSection.FIGURES),
     CURRENCIES(GuideSection.FIGURES),
     GESTURES(GuideSection.SHORTCUTS),
+    GOOGLE_BACKUP(GuideSection.DATA),
     BACKUP(GuideSection.DATA),
-    GOOGLE_BACKUP(GuideSection.DATA, ready = GuideFeatures.GOOGLE_BACKUP),
-    APP_LOCK(GuideSection.DATA, ready = GuideFeatures.APP_LOCK),
+    APP_LOCK(GuideSection.DATA),
     ;
 
     companion object {
@@ -50,12 +50,6 @@ object GuideFeatures {
 
     /** Shared events, #120. */
     const val EVENTS = false
-
-    /** Google backup, #123. Also changes what the welcome and the backup chapter say about where the data is. */
-    const val GOOGLE_BACKUP = false
-
-    /** App lock, #124. */
-    const val APP_LOCK = false
 
     /** A payment by phone offered as an expense, #126. */
     const val PAYMENTS = false
