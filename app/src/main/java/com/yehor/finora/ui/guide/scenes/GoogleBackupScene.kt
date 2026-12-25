@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
@@ -25,12 +24,10 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.guide.GuideTopic
-import com.yehor.finora.ui.data.DataSection
 import com.yehor.finora.ui.data.DataSummaryCard
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
@@ -39,6 +36,7 @@ import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.navigation.shellSnackbarBottom
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -98,7 +96,7 @@ private fun GuideScene.GoogleBackupPicture() {
     Over(step == STEP_NEW_PHONE) { PhoneHome(installed = reached(STEP_NEW_PHONE, 1)) }
     Over(during(STEP_NEW_PHONE, 2)) {
         HomeTab(sampleRecent())
-        Box(Modifier.fillMaxSize().padding(bottom = AddFabBottomOffsetDp.dp), Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().padding(bottom = shellSnackbarBottom(fabBound = false)), Alignment.BottomCenter) {
             Appear(during(STEP_NEW_PHONE, 3)) { FinoraSnackbar(restoredText(), actionLabel = null, onAction = {}) }
         }
     }
@@ -130,7 +128,7 @@ private fun startOf(day: LocalDate): Long = day.atStartOfDay(ZoneId.systemDefaul
 /** The Google backup on the Data screen: its switch, the last copy, and what is in the way when the phone has no lock. */
 @Composable
 private fun GuideScene.CloudSection(copied: Boolean, phoneHasLock: Boolean) {
-    DataSection(R.string.guide_soon_cloud_backup_title) {
+    SampleSection(stringResource(R.string.guide_soon_cloud_backup_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(
                 stringResource(R.string.guide_soon_cloud_backup_switch),

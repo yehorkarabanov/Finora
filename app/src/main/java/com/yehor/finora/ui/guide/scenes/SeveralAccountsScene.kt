@@ -36,7 +36,6 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
-import com.yehor.finora.designsystem.component.list.TextActionInnerPadding
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconSize
@@ -161,7 +160,8 @@ private fun GuideScene.AccountChoice(accounts: SampleAccounts) {
                 TextAction(
                     stringResource(R.string.guide_soon_payment_several),
                     {},
-                    Modifier.offset(x = TextActionInnerPadding).anchor(SEVERAL),
+                    // Past its own inner padding, so the word ends where the card does.
+                    Modifier.offset(x = FinoraSpacing.lg).anchor(SEVERAL),
                 )
             },
         )

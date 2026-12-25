@@ -310,6 +310,7 @@
     <string name="guide_sample_ai_chat">ИИ-чат</string>
     <string name="guide_sample_ai_ready">Готово. Вставьте это в Finora:</string>
     <string name="guide_sample_chat_question">Так кто кому сколько должен?</string>
+    <string name="guide_sample_wallet">Google Кошелёк</string>
 
     <!--
       Labels of features in open pull requests, copied from there. When one merges, use the app's own string instead:
@@ -400,4 +401,19 @@
     <string name="guide_soon_app_lock_locked_title">Finora заблокирована</string> <!-- R.string.app_lock_locked_title -->
     <string name="guide_soon_app_lock_locked_body">Чтобы открыть, нужен отпечаток, лицо или PIN телефона.</string> <!-- R.string.app_lock_locked_body -->
     <string name="guide_soon_app_lock_unlock">Разблокировать</string> <!-- R.string.app_lock_unlock -->
+    <!-- Payments by phone, #126 -->
+    <string name="guide_soon_payments_section">Google Pay</string> <!-- R.string.payments_section -->
+    <string name="guide_soon_payments_switch">Предлагать оплаты</string> <!-- R.string.payments_switch -->
+    <string name="guide_soon_payments_switch_help">Сразу после оплаты предложит её добавить</string> <!-- R.string.payments_switch_help -->
+    <string name="guide_soon_payments_setup_title">Предлагать оплаты</string> <!-- R.string.payments_setup_title -->
+    <string name="guide_soon_payments_setup_text">Когда вы платите телефоном, Finora читает уведомление Google Кошелька и предлагает добавить оплату. Читает только Google Кошелёк, только на этом телефоне и ничего не сохраняет без вас.</string> <!-- R.string.payments_setup_text -->
+    <string name="guide_soon_payments_setup_access">Доступ к уведомлениям</string> <!-- R.string.payments_setup_access -->
+    <string name="guide_soon_payments_setup_access_help">Включите Finora в списке</string> <!-- R.string.payments_setup_access_help -->
+    <string name="guide_soon_payments_setup_restricted">Не включается?</string> <!-- R.string.payments_setup_restricted -->
+    <string name="guide_soon_payments_setup_restricted_help">Разрешите ограниченные настройки</string> <!-- R.string.payments_setup_restricted_help -->
+    <string name="guide_soon_payments_setup_notify">Уведомления Finora</string> <!-- R.string.payments_setup_notify -->
+    <string name="guide_soon_payments_setup_notify_help">Чтобы спросить сразу после оплаты</string> <!-- R.string.payments_setup_notify_help -->
+    <string name="guide_soon_payments_setup_allowed">Разрешено</string> <!-- R.string.payments_setup_allowed -->
+    <string name="guide_soon_payments_setup_done">Готово</string> <!-- R.string.payments_setup_done -->
+    <string name="guide_soon_payments_ask_expense">Добавить этот расход?</string> <!-- R.string.payments_ask_expense -->
 </resources>

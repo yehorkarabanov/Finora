@@ -1,32 +1,22 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyState
-import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
-import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.guide.GuideTopic
-import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
-import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
-import com.yehor.finora.ui.settings.SettingsSection
-import com.yehor.finora.ui.settings.SettingsThemeBlock
 
 private const val LOCK_SWITCH = "lock"
 
@@ -43,8 +33,9 @@ private const val STEP_ASKS = 1
  * - replace every `guide_soon_*` label here with the app's own (the end of strings_guide.xml says which) and delete them;
  * - draw [SecurityCard] with the app's `SecuritySectionContent(enabled, canLock = true) {}`, and make `LockScreen` in
  *   `ui/security/AppLockGate.kt` internal to draw it instead of [LockedScreen];
- * - check that "Security" is still between "Currency" and "Data" in Settings, that the app is still asked again after one
- *   minute (Nora says so), and that the prompt still opens by itself over the lock.
+ * - check that "Security" is still under "Currency" in Settings (with #126 "Google Pay" stands between them: add it to the
+ *   picture and leave "Appearance" out, or the switch is behind the tab bar), that Finora still asks again after one minute
+ *   away (Nora says so), and that the prompt still opens by itself over the lock.
  */
 internal val AppLockChapter = GuideChapter(
     topic = GuideTopic.APP_LOCK,
@@ -70,7 +61,7 @@ internal val AppLockChapter = GuideChapter(
 @Composable
 private fun GuideScene.AppLockPicture() {
     val accounts = sampleAccounts()
-    LockSettings()
+    SettingsWith { SecurityCard(on = reached(STEP_TURN_ON, 3)) }
     Over(step == STEP_ASKS) { AmountStage(EditorMode.EXPENSE, LEFT_AMOUNT, accounts.card, money("1240")) }
     // Away from Finora for a while, then back.
     Over(during(STEP_ASKS, 1) && !reached(STEP_ASKS, 2)) { PhoneHome() }
@@ -83,46 +74,17 @@ private fun GuideScene.AppLockPicture() {
     )
 }
 
-/** Settings from the top down to the section that has the lock. */
-@Composable
-private fun GuideScene.LockSettings() {
-    SubScreen(stringResource(R.string.settings_title)) {
-        SettingsSection(R.string.settings_section_appearance) {
-            GroupedCard(Modifier.fillMaxWidth()) {
-                SettingsThemeBlock(ThemeMode.SYSTEM, {})
-                FinoraDivider(start = ListRowInset, end = ListRowInset)
-                NavigationRow(
-                    AppIcons.Language,
-                    stringResource(R.string.settings_language),
-                    {},
-                    subtitle = stringResource(R.string.settings_language_system),
-                )
-            }
-        }
-        SettingsSection(R.string.settings_section_currency) {
-            GroupedCard(Modifier.fillMaxWidth()) {
-                NavigationRow(AppIcons.Currency, stringResource(R.string.settings_display_currency), {}, subtitle = rememberCurrencyLabel()(Eur))
-            }
-            Text(
-                stringResource(R.string.settings_display_currency_help),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        SettingsSection(R.string.guide_soon_settings_section_security) { SecurityCard(on = reached(STEP_TURN_ON, 3)) }
-    }
-    TabBar(Tab.DASHBOARD)
-}
-
 @Composable
 private fun GuideScene.SecurityCard(on: Boolean) {
-    GroupedCard(Modifier.fillMaxWidth().anchor(LOCK_SWITCH)) {
-        SwitchRow(
-            stringResource(R.string.guide_soon_app_lock_title),
-            checked = on,
-            onCheckedChange = {},
-            subtitle = stringResource(R.string.guide_soon_app_lock_help),
-        )
+    SampleSection(stringResource(R.string.guide_soon_settings_section_security)) {
+        GroupedCard(Modifier.fillMaxWidth().anchor(LOCK_SWITCH)) {
+            SwitchRow(
+                stringResource(R.string.guide_soon_app_lock_title),
+                checked = on,
+                onCheckedChange = {},
+                subtitle = stringResource(R.string.guide_soon_app_lock_help),
+            )
+        }
     }
 }
 
