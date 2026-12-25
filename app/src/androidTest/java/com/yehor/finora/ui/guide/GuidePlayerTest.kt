@@ -8,8 +8,6 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
@@ -98,8 +96,9 @@ class GuidePlayerTest {
         show()
         rule.onNode(hasContentDescription(context.getString(chapter.steps[0].text, text(R.string.transaction_kind_expense)))).assertExists()
         rule.onNode(hasText(text(chapter.steps[1].title))).assertDoesNotExist()
-        // The drawn phone is a picture: none of its buttons is there to be pressed.
-        rule.onNode(hasText(text(R.string.editor_next)) and hasAction()).assertDoesNotExist()
+        // The drawn phone is a picture: none of its tabs is there to be read or pressed.
+        rule.onNode(hasText(text(R.string.nav_accounts))).assertDoesNotExist()
+        rule.onNode(hasContentDescription(text(R.string.nav_accounts))).assertDoesNotExist()
     }
 
     @Test
@@ -110,6 +109,4 @@ class GuidePlayerTest {
         rule.onNodeWithText(text(GuideAction.ADD_EXPENSE.label)).assertIsDisplayed()
         rule.onNodeWithText(text(chapter.steps.last().title)).assertIsDisplayed()
     }
-
-    private fun hasAction() = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
 }
