@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
@@ -60,7 +61,7 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
         StatusBanner("This account is archived. It is read-only.", icon = AppIcons.Archive)
         StatusBanner(
             "This account is archived. Restore it to add transactions.",
-            action = { TextAction("Unarchive", onClick = {}) },
+            action = { BannerLinks { TextAction("Unarchive", onClick = {}) } },
         )
         WarningLine("Denys: 80 zł not recalculated")
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -73,7 +74,7 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             "The next date is before the opening balance of the account.",
             tone = BannerTone.Error,
             icon = AppIcons.Warning,
-            action = { TextAction("Move back", onClick = {}) },
+            action = { BannerLinks { TextAction("Move back", onClick = {}) } },
         )
         Text("Empty state", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         EmptyState(

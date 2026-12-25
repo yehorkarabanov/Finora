@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -37,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.button.trimTextAction
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.designsystem.component.input.CalendarMode
@@ -165,7 +165,7 @@ internal fun RangeWheelsContent(
                         stringResource(if (inCalendar) R.string.range_by_months else R.string.range_exact_dates),
                         onClick = { if (inCalendar) toWheels() else toCalendar() },
                         // Its text starts where the title does.
-                        modifier = Modifier.offset(x = -FinoraSpacing.lg).trimTarget(),
+                        modifier = Modifier.trimTextAction().trimTarget(),
                     )
                 }
                 if (inCalendar) {

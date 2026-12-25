@@ -19,6 +19,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.zIndex
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.button.TextActionInnerPadding
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -107,6 +108,3 @@ internal fun HeaderAction(label: String, onClick: () -> Unit, icon: ImageVector?
         onClickLabel = onClickLabel,
     )
 }
-
-/** The horizontal padding inside a [TextAction]'s pill. */
-private val TextActionInnerPadding = FinoraSpacing.lg

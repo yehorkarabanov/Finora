@@ -3,7 +3,6 @@ package com.yehor.finora.ui.analytics
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -23,6 +22,7 @@ import com.yehor.finora.data.capture.PaymentInbox
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.repo.BackupRepository
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -151,7 +151,7 @@ private fun NotBackedUpNotice(onSetScreenLock: () -> Unit, onDismiss: () -> Unit
         tone = BannerTone.Neutral,
         icon = AppIcons.Warning,
         action = {
-            Row {
+            BannerLinks {
                 TextAction(stringResource(R.string.cloud_backup_notice_dismiss), onDismiss)
                 TextAction(stringResource(R.string.cloud_backup_no_lock_action), onSetScreenLock)
             }

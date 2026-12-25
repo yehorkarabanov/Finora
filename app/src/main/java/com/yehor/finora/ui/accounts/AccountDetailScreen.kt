@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -199,7 +200,7 @@ internal fun AccountDetailContent(
                 if (archived) {
                     StatusBanner(
                         stringResource(R.string.account_detail_archived_banner),
-                        action = { TextAction(stringResource(R.string.action_unarchive), onClick = { onSetArchived(false) }) },
+                        action = { BannerLinks { TextAction(stringResource(R.string.action_unarchive), onClick = { onSetArchived(false) }) } },
                     )
                 }
 
