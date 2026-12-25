@@ -409,7 +409,7 @@ private fun GuideScene.AddPurchase(open: Boolean) {
         SpeedDialItem(stringResource(R.string.guide_soon_event_add_theirs), AppIcons.People) {},
         SpeedDialItem(stringResource(R.string.guide_soon_event_add_mine), AppIcons.Expense) {},
     )
-    AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.guide_soon_event_purchase_new), dial)
+    AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.guide_soon_event_purchase_new), dial, Modifier.underStatusBar())
     // The button and its rows cannot be marked: these stand where the button and the middle row are.
     Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp), Alignment.BottomEnd) {
         Spacer(Modifier.size(AddFabHeightDp.dp).anchor(EVENT_FAB_ANCHOR))

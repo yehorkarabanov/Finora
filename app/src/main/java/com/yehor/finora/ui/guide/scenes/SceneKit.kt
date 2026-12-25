@@ -176,7 +176,7 @@ internal fun GuideScene.TabScreen(
 }
 
 /** Lets what fills the picture fill the status bar above it too: the dimming under the open add button. */
-private fun Modifier.underStatusBar() = layout { measurable, constraints ->
+internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
     val bar = PhoneStatusBarHeight.roundToPx()
     val placeable = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight + bar))
     layout(placeable.width, constraints.maxHeight) { placeable.place(0, -bar) }

@@ -49,4 +49,4 @@ When one of them is merged:
 3. Replace its `guide_soon_*` strings with the app's own and delete them; the real name stands at the end of each line.
 4. Run `GuideScenesTest` and look at its pictures.
 
-#125 moves `ShareRow` from `SplitSheet.kt` to `BillParts.kt`, which is the one conflict to expect: take its version of `SplitSheet.kt` and make `ShareRow` `internal` where it is now, for the "One bill for everyone" chapter.
+#125 moves `ShareRow` from `SplitSheet.kt` to `BillParts.kt`, the one conflict to expect. Take its version of `SplitSheet.kt`, make `ShareRow` and `SplitText` `internal` there, and give the row in `SplitScene.kt` its three new arguments: `text = SplitText`, `isRest = false`, `left = null`. The other four merge without conflicts (tried on 25 December 2026, each with its constant on).
