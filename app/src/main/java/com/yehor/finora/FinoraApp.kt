@@ -2,6 +2,7 @@ package com.yehor.finora
 
 import android.app.Application
 import android.content.Context
+import com.yehor.finora.data.cloudbackup.CloudRestore
 import com.yehor.finora.data.dataio.PendingImportApplier
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.repo.RateRepository
@@ -33,6 +34,7 @@ class FinoraApp : Application() {
             val dbFile = base.getDatabasePath(FinoraDatabase.FILE_NAME)
             val dbDir = dbFile.parentFile ?: File(base.applicationInfo.dataDir, "databases")
             PendingImportApplier.run(dbDir, base.cacheDir)
+            CloudRestore.run(this)
         }
     }
 
