@@ -13,7 +13,7 @@
     <string name="nora_name_tsundere">Цундере</string>
     <string name="nora_name_shy">Стесняшка</string>
     <string name="nora_name_deredere">Дередере</string>
-    <string name="nora_name_playful">С огоньком · 18+</string>
+    <string name="nora_name_playful">С огоньком</string>
 
     <!-- Цундере -->
     <string name="nora_tsundere_pick">Я не ради тебя это объясняю, ясно? Просто больно смотреть, как ты ищешь кнопку.</string>
@@ -66,7 +66,7 @@
     <string name="nora_deredere_lock">Пусть это будет только наше! По отпечатку!</string>
     <string name="nora_deredere_leaving">Уже пора? Я буду ждать! Каждый день!</string>
 
-    <!-- С огоньком · 18+ -->
+    <!-- С огоньком -->
     <string name="nora_playful_pick">Показать, что у меня 18+? Калькулятор. А ты о чём?</string>
     <string name="nora_playful_hello">Ну что, покажешь мне свои счета?</string>
     <string name="nora_playful_account">Сколько у тебя там? Не стесняйся, размер не важен. Важно, чтобы баланс сошёлся.</string>

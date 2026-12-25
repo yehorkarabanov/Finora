@@ -13,7 +13,7 @@
     <string name="nora_name_tsundere">Tsundere</string>
     <string name="nora_name_shy">Shy</string>
     <string name="nora_name_deredere">Deredere</string>
-    <string name="nora_name_playful">Playful · 18+</string>
+    <string name="nora_name_playful">Playful</string>
 
     <!-- Tsundere -->
     <string name="nora_tsundere_pick">I\'m not explaining this for anyone, okay? It just hurts to watch people look for a button.</string>
@@ -66,7 +66,7 @@
     <string name="nora_deredere_lock">Let this be just ours! With your fingerprint!</string>
     <string name="nora_deredere_leaving">Time to go already? I\'ll be waiting! Every day!</string>
 
-    <!-- Playful · 18+ -->
+    <!-- Playful -->
     <string name="nora_playful_pick">Want to see what I keep at 18+? A calculator. Why, what were you thinking of?</string>
     <string name="nora_playful_hello">So, shall we show each other our accounts? I\'ll go first.</string>
     <string name="nora_playful_account">How much is in there? Don\'t be shy, size doesn\'t matter. As long as it adds up.</string>

@@ -11,7 +11,7 @@ anybody the point.
 | Tsundere | `hello`, `show`, `done` | helps, and insists that she doesn't care |
 | Shy | none yet: looks classic | afraid to be in the way |
 | Deredere | none yet: looks classic | adores the user, "senpai" |
-| Playful, 18+ | none yet: looks classic | double meanings that turn out to be about money |
+| Playful | none yet: looks classic | double meanings that turn out to be about money |
 
 ## What she says
 
