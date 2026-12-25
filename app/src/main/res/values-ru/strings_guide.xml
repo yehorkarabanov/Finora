@@ -310,4 +310,115 @@
     <string name="guide_sample_cloud">Облако</string>
     <string name="guide_sample_computer">Компьютер</string>
     <string name="guide_sample_this_phone">Этот телефон</string>
+    <string name="guide_sample_pizza">Пицца</string>
+    <string name="guide_sample_ai_note">Аня не ела пиццу</string>
+    <string name="guide_sample_ai_chat">ИИ-чат</string>
+    <string name="guide_sample_ai_ready">Готово. Вставьте это в Finora:</string>
+    <string name="guide_sample_chat_question">Так кто кому сколько должен?</string>
+    <string name="guide_sample_wallet">Google Кошелёк</string>
+
+    <!--
+      Labels of features in open pull requests, copied from there. When one merges, use the app's own string instead:
+      <name> → R.string.<real name>. The real name is the one here without "guide_soon_"; it also stands at the end of the line.
+    -->
+    <!-- Payments from several accounts, #125 -->
+    <string name="guide_soon_payment_several">Несколько</string> <!-- R.string.payment_several -->
+    <string name="guide_soon_payment_title">Оплата %1$s</string> <!-- R.string.payment_title -->
+    <string name="guide_soon_payment_rest">остаток</string> <!-- R.string.payment_rest -->
+    <string name="guide_soon_payment_footer">Спишется со счетов</string> <!-- R.string.payment_footer -->
+    <string name="guide_soon_payment_part_of">Со счёта %1$s</string> <!-- R.string.payment_part_of -->
+    <string name="guide_soon_payment_left">останется %1$s</string> <!-- R.string.payment_left -->
+    <string name="guide_soon_payment_below_zero">в минусе: %1$s</string> <!-- R.string.payment_below_zero -->
+    <!-- Shared events, #120 -->
+    <string name="guide_soon_event_new">Новое событие</string> <!-- R.string.event_new -->
+    <string name="guide_soon_event_name">Название</string> <!-- R.string.event_name -->
+    <string name="guide_soon_event_name_hint">например, Новый год</string> <!-- R.string.event_name_hint -->
+    <string name="guide_soon_event_cta_create">Создать событие</string> <!-- R.string.event_cta_create -->
+    <string name="guide_soon_event_people">Участники</string> <!-- R.string.event_people -->
+    <string name="guide_soon_event_people_empty">Кто участвует кроме вас</string> <!-- R.string.event_people_empty -->
+    <string name="guide_soon_event_people_note">Участников можно добавить позже. Новый человек остаётся просто именем, пока при разделении у него не появится долг.</string> <!-- R.string.event_people_note -->
+    <plurals name="guide_soon_event_people_with_me">
+        <item quantity="one">%1$d человек вместе с вами</item>
+        <item quantity="few">%1$d человека вместе с вами</item>
+        <item quantity="many">%1$d человек вместе с вами</item>
+        <item quantity="other">%1$d человека вместе с вами</item>
+    </plurals> <!-- R.plurals.event_people_with_me -->
+    <string name="guide_soon_event_spent_together">Потрачено вместе</string> <!-- R.string.event_spent_together -->
+    <string name="guide_soon_event_no_purchases_yet">Покупок пока нет</string> <!-- R.string.event_no_purchases_yet -->
+    <string name="guide_soon_event_no_purchases">Добавьте, что купили вы и другие</string> <!-- R.string.event_no_purchases -->
+    <string name="guide_soon_event_progress">Разделено %1$d из %2$d</string> <!-- R.string.event_progress -->
+    <string name="guide_soon_event_all_split">Всё разделено</string> <!-- R.string.event_all_split -->
+    <plurals name="guide_soon_event_split_cta">
+        <item quantity="one">Разделить %1$d покупку</item>
+        <item quantity="few">Разделить %1$d покупки</item>
+        <item quantity="many">Разделить %1$d покупок</item>
+        <item quantity="other">Разделить %1$d покупки</item>
+    </plurals> <!-- R.plurals.event_split_cta -->
+    <string name="guide_soon_event_split_ai">Разделить с ИИ</string> <!-- R.string.event_split_ai -->
+    <string name="guide_soon_event_split_ai_subtitle">Расскажите любому ИИ-чату, кто что брал</string> <!-- R.string.event_split_ai_subtitle -->
+    <string name="guide_soon_events_open">Не разделено</string> <!-- R.string.events_open -->
+    <string name="guide_soon_events_done">Разделено</string> <!-- R.string.events_done -->
+    <string name="guide_soon_event_paid_by_me">Оплата: я</string> <!-- R.string.event_paid_by_me -->
+    <string name="guide_soon_event_paid_by">Оплата: %1$s</string> <!-- R.string.event_paid_by -->
+    <string name="guide_soon_event_mark_unsplit">не разделено</string> <!-- R.string.event_mark_unsplit -->
+    <string name="guide_soon_event_draft">черновик</string> <!-- R.string.event_draft -->
+    <string name="guide_soon_event_purchase_new">Добавить покупку</string> <!-- R.string.event_purchase_new -->
+    <string name="guide_soon_event_add_saved">Из моих расходов</string> <!-- R.string.event_add_saved -->
+    <string name="guide_soon_event_add_theirs">Чужая покупка</string> <!-- R.string.event_add_theirs -->
+    <string name="guide_soon_event_add_mine">Моя покупка</string> <!-- R.string.event_add_mine -->
+    <string name="guide_soon_event_purchase_draft_note">Черновик: не меняет балансы, пока вы его не разделите</string> <!-- R.string.event_purchase_draft_note -->
+    <string name="guide_soon_event_purchase_what">Что купили</string> <!-- R.string.event_purchase_what -->
+    <string name="guide_soon_event_purchase_what_hint">например, пицца, такси, билеты</string> <!-- R.string.event_purchase_what_hint -->
+    <string name="guide_soon_event_cta_add_purchase">Добавить покупку</string> <!-- R.string.event_cta_add_purchase -->
+    <string name="guide_soon_event_split_title">Разделить</string> <!-- R.string.event_split_title -->
+    <string name="guide_soon_event_split_recorded">Будет записано</string> <!-- R.string.event_split_recorded -->
+    <string name="guide_soon_event_split_shares">Доли</string> <!-- R.string.event_split_shares -->
+    <string name="guide_soon_event_split_result">Итог</string> <!-- R.string.event_split_result -->
+    <string name="guide_soon_event_owed_title">Кто кому должен</string> <!-- R.string.event_owed_title -->
+    <string name="guide_soon_event_owed_others">Между другими, не попадает в ваши счета</string> <!-- R.string.event_owed_others -->
+    <string name="guide_soon_event_owes">%1$s → %2$s</string> <!-- R.string.event_owes -->
+    <string name="guide_soon_event_owes_me">мне</string> <!-- R.string.event_owes_me -->
+    <string name="guide_soon_event_share_result">Поделиться итогом</string> <!-- R.string.event_share_result -->
+    <string name="guide_soon_event_ai_step_notes">Расскажите, кто что брал</string> <!-- R.string.event_ai_step_notes -->
+    <string name="guide_soon_event_ai_step_send">Отправьте этот текст в любой ИИ-чат</string> <!-- R.string.event_ai_step_send -->
+    <string name="guide_soon_event_ai_step_send_text">Это всё, что он увидит. Сама Finora ничего не отправляет.</string> <!-- R.string.event_ai_step_send_text -->
+    <string name="guide_soon_event_ai_copy">Скопировать текст</string> <!-- R.string.event_ai_copy -->
+    <string name="guide_soon_event_ai_copied">Скопировано</string> <!-- R.string.event_ai_copied -->
+    <string name="guide_soon_event_ai_step_paste">Вернитесь с ответом</string> <!-- R.string.event_ai_step_paste -->
+    <string name="guide_soon_event_ai_paste">Вставить ответ</string> <!-- R.string.event_ai_paste -->
+    <string name="guide_soon_event_answer_filled">Заполнено по ответу ИИ. Проверьте, прежде чем делить.</string> <!-- R.string.event_answer_filled -->
+    <string name="guide_soon_event_ai_prompt">Помоги разделить общие покупки. Повод: «%1$s».\n\nУчастники (используй эти имена в точности):\n%2$s</string> <!-- R.string.event_ai_prompt, its beginning -->
+    <!-- Google backup, #123 -->
+    <string name="guide_soon_cloud_backup_title">Копия в Google</string> <!-- R.string.cloud_backup_title -->
+    <string name="guide_soon_cloud_backup_switch">Сохранять в аккаунт Google</string> <!-- R.string.cloud_backup_switch -->
+    <string name="guide_soon_cloud_backup_none_yet">С этого телефона копии пока нет</string> <!-- R.string.cloud_backup_none_yet -->
+    <string name="guide_soon_cloud_backup_last">Последняя копия: %1$s · %2$s</string> <!-- R.string.cloud_backup_last -->
+    <string name="guide_soon_cloud_backup_help">Данные вернутся, когда вы установите Finora на новый телефон. Android сам делает копию примерно раз в день, когда телефон заряжается и подключён к Wi-Fi, и шифрует её блокировкой экрана. В настройках Google на телефоне резервное копирование тоже должно быть включено.</string> <!-- R.string.cloud_backup_help -->
+    <string name="guide_soon_cloud_backup_no_lock">Копии нет: нужна блокировка экрана</string> <!-- R.string.cloud_backup_no_lock -->
+    <string name="guide_soon_cloud_backup_no_lock_action">Включить блокировку</string> <!-- R.string.cloud_backup_no_lock_action -->
+    <string name="guide_soon_cloud_backup_outcome_success">Данные вернулись из копии Google: %1$s, %2$s.</string> <!-- R.string.cloud_backup_outcome_success -->
+    <!-- App lock, #124 -->
+    <string name="guide_soon_settings_section_security">Безопасность</string> <!-- R.string.settings_section_security -->
+    <string name="guide_soon_app_lock_title">Блокировка приложения</string> <!-- R.string.app_lock_title -->
+    <string name="guide_soon_app_lock_help">Отпечаток, лицо или PIN телефона</string> <!-- R.string.app_lock_help -->
+    <string name="guide_soon_app_lock_turn_on_title">Включить блокировку</string> <!-- R.string.app_lock_turn_on_title -->
+    <string name="guide_soon_app_lock_prompt_title">Вход в Finora</string> <!-- R.string.app_lock_prompt_title -->
+    <string name="guide_soon_app_lock_locked_title">Finora заблокирована</string> <!-- R.string.app_lock_locked_title -->
+    <string name="guide_soon_app_lock_locked_body">Чтобы открыть, нужен отпечаток, лицо или PIN телефона.</string> <!-- R.string.app_lock_locked_body -->
+    <string name="guide_soon_app_lock_unlock">Разблокировать</string> <!-- R.string.app_lock_unlock -->
+    <!-- Payments by phone, #126 -->
+    <string name="guide_soon_payments_section">Google Pay</string> <!-- R.string.payments_section -->
+    <string name="guide_soon_payments_switch">Предлагать оплаты</string> <!-- R.string.payments_switch -->
+    <string name="guide_soon_payments_switch_help">Сразу после оплаты предложит её добавить</string> <!-- R.string.payments_switch_help -->
+    <string name="guide_soon_payments_setup_title">Предлагать оплаты</string> <!-- R.string.payments_setup_title -->
+    <string name="guide_soon_payments_setup_text">Когда вы платите телефоном, Finora читает уведомление Google Кошелька и предлагает добавить оплату. Читает только Google Кошелёк, только на этом телефоне и ничего не сохраняет без вас.</string> <!-- R.string.payments_setup_text -->
+    <string name="guide_soon_payments_setup_access">Доступ к уведомлениям</string> <!-- R.string.payments_setup_access -->
+    <string name="guide_soon_payments_setup_access_help">Включите Finora в списке</string> <!-- R.string.payments_setup_access_help -->
+    <string name="guide_soon_payments_setup_restricted">Не включается?</string> <!-- R.string.payments_setup_restricted -->
+    <string name="guide_soon_payments_setup_restricted_help">Разрешите ограниченные настройки</string> <!-- R.string.payments_setup_restricted_help -->
+    <string name="guide_soon_payments_setup_notify">Уведомления Finora</string> <!-- R.string.payments_setup_notify -->
+    <string name="guide_soon_payments_setup_notify_help">Чтобы спросить сразу после оплаты</string> <!-- R.string.payments_setup_notify_help -->
+    <string name="guide_soon_payments_setup_allowed">Разрешено</string> <!-- R.string.payments_setup_allowed -->
+    <string name="guide_soon_payments_setup_done">Готово</string> <!-- R.string.payments_setup_done -->
+    <string name="guide_soon_payments_ask_expense">Добавить этот расход?</string> <!-- R.string.payments_ask_expense -->
 </resources>

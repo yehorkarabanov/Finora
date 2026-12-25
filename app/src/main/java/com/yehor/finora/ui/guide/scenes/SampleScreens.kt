@@ -42,7 +42,7 @@ import kotlinx.coroutines.flow.first
  */
 
 /** Room under the last element of a page, so the floating tab bar never covers it. */
-private val BarRoom = 88.dp
+internal val BarRoom = 88.dp
 
 /** Marks the top of the page a [ScenePage] scrolls. */
 private const val PAGE_ANCHOR = "page"
