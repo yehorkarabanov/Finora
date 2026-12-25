@@ -88,6 +88,7 @@ internal val PaymentsChapter = GuideChapter(
         GuideStep(
             R.string.guide_payments_3_title,
             R.string.guide_payments_3_text,
+            labels = listOf(R.string.payments_section),
             beats = listOf(
                 Beat.Tap(SECTION, SWITCH_X, SWITCH_Y),
                 wait(1_200),

@@ -34,6 +34,7 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -199,7 +200,7 @@ private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
         ScenePage(OWN_COPY.takeIf { reached(STEP_BACK_UP) }, below = FinoraSpacing.lg) {
             Box(Modifier.anchor(SUMMARY)) { DataSummaryCard(summary, BuildConfig.VERSION_NAME) }
             CloudBackupContent(sampleCloudBackup(copied = summary.accounts > 0), onEnabledChange = {}, onSetScreenLock = {})
-            SampleSection(stringResource(R.string.data_backup_title), Modifier.anchor(OWN_COPY)) {
+            TitledSection(stringResource(R.string.data_backup_title), Modifier.anchor(OWN_COPY)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Data, stringResource(R.string.data_backup_button), {}, Modifier.anchor(BACK_UP))
                     Appear(saved != null) {
@@ -210,17 +211,17 @@ private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
                     }
                 }
             }
-            SampleSection(stringResource(R.string.data_restore_title)) {
+            TitledSection(stringResource(R.string.data_restore_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Archive, stringResource(R.string.data_restore_button), {}, Modifier.anchor(RESTORE))
                 }
             }
-            SampleSection(stringResource(R.string.data_export_csv_title)) {
+            TitledSection(stringResource(R.string.data_export_csv_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Export, stringResource(R.string.data_export_csv_button), {}, Modifier.anchor(CSV))
                 }
             }
-            SampleSection(stringResource(R.string.data_wipe_title)) {
+            TitledSection(stringResource(R.string.data_wipe_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         AppIcons.Delete,

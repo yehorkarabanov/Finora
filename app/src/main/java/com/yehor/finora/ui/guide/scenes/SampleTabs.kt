@@ -91,8 +91,6 @@ internal fun GuideScene.HistoryTab(
     dialOpen: Boolean = false,
     /** The category the list is narrowed to: the categories pill is on and says its name. */
     category: String? = null,
-    /** Lines that belong to today's first entry, under its row. */
-    underFirst: (@Composable () -> Unit)? = null,
 ) {
     TabScreen(
         Tab.TRANSACTIONS,
@@ -129,7 +127,7 @@ internal fun GuideScene.HistoryTab(
             }
         }
         if (today.isNotEmpty()) {
-            Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR), underFirst)
+            Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
         }
         if (yesterday.isNotEmpty()) {
             Entries(stringResource(R.string.transactions_day_yesterday), yesterday, Modifier.anchor(HISTORY_YESTERDAY_ANCHOR))
@@ -139,13 +137,12 @@ internal fun GuideScene.HistoryTab(
 
 /** A day of History; [first] marks its first entry, [underFirst] follows it. */
 @Composable
-private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier, underFirst: (@Composable () -> Unit)? = null) {
+private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier) {
     Column {
         SectionHeader(day)
         GroupedCard(Modifier.fillMaxWidth()) {
             entries.forEachIndexed { index, item ->
                 TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true)
-                if (index == 0) underFirst?.invoke()
             }
         }
     }

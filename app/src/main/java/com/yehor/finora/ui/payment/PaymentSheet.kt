@@ -29,7 +29,7 @@ import com.yehor.finora.ui.split.SplitSheetState
 import com.yehor.finora.ui.split.rememberSplitSheetState
 
 /** Never "me", "share" or "split": those are about people who owe a part, here money only leaves accounts. */
-private val PaymentText = BillPartsText(
+internal val PaymentText = BillPartsText(
     title = R.string.payment_title,
     searchHint = R.string.action_search,
     change = R.string.editor_edit_amount,

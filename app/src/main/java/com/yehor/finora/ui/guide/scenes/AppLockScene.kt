@@ -41,6 +41,7 @@ internal val AppLockChapter = GuideChapter(
         GuideStep(
             R.string.guide_lock_1_title,
             R.string.guide_lock_1_text,
+            labels = listOf(R.string.settings_section_security),
             beats = listOf(wait(900), Beat.Tap(SECURITY, SWITCH_X, SWITCH_Y), wait(700), tap(FINGERPRINT_ANCHOR)),
         ),
         GuideStep(

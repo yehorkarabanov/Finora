@@ -131,11 +131,11 @@
     <string name="guide_history_3_title">Same again</string>
     <string name="guide_history_3_text">An entry\'s menu has “%1$s”: the same entry with today\'s date. All that\'s left is to save it.</string>
 
-    <!-- Several accounts, #125 -->
+    <!-- Several accounts -->
     <string name="guide_several_title">Pay from two accounts</string>
     <string name="guide_several_summary">One expense, money from different places</string>
     <string name="guide_several_1_title">One expense, two accounts</string>
-    <string name="guide_several_1_text">Rent is 4000: three thousand from the card, one in cash. When you pick the account, tap “Several”.</string>
+    <string name="guide_several_1_text">Rent is 4000: three thousand from the card, one in cash. When you pick the account, tap “%1$s”.</string>
     <string name="guide_several_2_title">Who pays how much</string>
     <string name="guide_several_2_text">Tick the accounts and enter the parts, the rest works itself out. Each one shows what will be left on it.</string>
     <string name="guide_several_3_title">One line in History</string>
@@ -149,7 +149,7 @@
     <string name="guide_payments_2_title">Just save it</string>
     <string name="guide_payments_2_text">Amount, shop and time are filled in, and it remembers the account and category from last time. Nothing is saved without you.</string>
     <string name="guide_payments_3_title">Turn it on</string>
-    <string name="guide_payments_3_text">In Settings, under Google Pay. Notifications are read on the phone and go nowhere else.</string>
+    <string name="guide_payments_3_text">In Settings, under “%1$s”. Notifications are read on the phone and go nowhere else.</string>
 
     <!-- Debts -->
     <string name="guide_debts_title">How a debt differs from an account</string>
@@ -277,7 +277,7 @@
     <string name="guide_lock_title">Open with a fingerprint</string>
     <string name="guide_lock_summary">So nobody else looks at your records</string>
     <string name="guide_lock_1_title">Turn it on</string>
-    <string name="guide_lock_1_text">In Settings, under Security. Finora will ask for your fingerprint, face or phone PIN.</string>
+    <string name="guide_lock_1_text">In Settings, under “%1$s”. Finora will ask for your fingerprint, face or phone PIN.</string>
     <string name="guide_lock_2_title">When it asks</string>
     <string name="guide_lock_2_text">When you open the app, and after more than a minute away. A form you left open stays as it was.</string>
 
@@ -317,14 +317,6 @@
       Labels of features in open pull requests, copied from there. When one merges, use the app's own string instead:
       <name> → R.string.<real name>. The real name is the one here without "guide_soon_"; it also stands at the end of the line.
     -->
-    <!-- Payments from several accounts, #125 -->
-    <string name="guide_soon_payment_several">Several</string> <!-- R.string.payment_several -->
-    <string name="guide_soon_payment_title">Pay %1$s</string> <!-- R.string.payment_title -->
-    <string name="guide_soon_payment_rest">the rest</string> <!-- R.string.payment_rest -->
-    <string name="guide_soon_payment_footer">Taken from accounts</string> <!-- R.string.payment_footer -->
-    <string name="guide_soon_payment_part_of">From %1$s</string> <!-- R.string.payment_part_of -->
-    <string name="guide_soon_payment_left">%1$s left</string> <!-- R.string.payment_left -->
-    <string name="guide_soon_payment_below_zero">below zero: %1$s</string> <!-- R.string.payment_below_zero -->
     <!-- Shared events, #120 -->
     <string name="guide_soon_event_new">New event</string> <!-- R.string.event_new -->
     <string name="guide_soon_event_name">Name</string> <!-- R.string.event_name -->
