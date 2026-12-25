@@ -440,5 +440,9 @@ an unnamed spring).
 
 ## 8. Product decisions that override the PRD / templates
 
+- **App lock** (`AppLockGate`, #121) is a window over everything, so any screen, sheet or dialog may be open under it and
+  needs no code of its own. Its switch is in Settings → Security, off by default.
 - No total balance on Home. Home shows the net-over-time wave with paging, quick actions, upcoming and recent activity.
 - No greeting, avatar, notifications or "live sync" (local-only app).
+- **Google backup** (#14): Android's own encrypted backup carries one file, a snapshot of the database. On by default,
+  switched off on the Data screen. The owner allowed this exception to "local-only".

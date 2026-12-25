@@ -7,7 +7,7 @@
 <p align="center">
   <b>Finora</b> is a private, offline-first personal finance tracker for <b>Android</b>.
   Multiple accounts, each in its own currency, with <code>EN</code> and <code>RU</code> locales.
-  Built with <b>Kotlin</b>, <b>Jetpack Compose</b> and <b>Room</b>. No sign-up, no cloud, no ads.
+  Built with <b>Kotlin</b>, <b>Jetpack Compose</b> and <b>Room</b>. No sign-up, no servers, no ads.
 </p>
 
 <p align="center">
@@ -58,9 +58,11 @@ ___
 | **Tags**         | Free-form labels across categories. Tag ranking and tag statistics.                                                       |
 | **Recurring**    | Daily, weekly, monthly, yearly, custom. Pause, skip, edit future. Missed runs caught up exactly once.                     |
 | **Statistics**   | Expenses, income, tags, accounts. Week, month, year. Daily curve, category split, drill-down.                             |
-| **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). Android backup disabled. |
+| **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). |
+| **Google backup** | Android copies one encrypted snapshot to your Google account, about once a day, and brings it back when you install Finora on a new phone. Needs a screen lock. Can be switched off. |
 | **Rates**        | Frankfurter (ECB) rates, cached offline. Used only for transfers and `≈` totals.                                          |
 | **Updates**      | Checks GitHub for the latest release tag once a day and offers a newer version when you open the app. "Don’t show again" or the switch in Settings turns both off; manual checks remain available. Sends nothing about you or your data. |
+| **App lock**     | Off by default. Opens with the phone's fingerprint, face or PIN.                                                          |
 
 Privacy rule: Home shows no total-wealth figure. The valuation lives on the Accounts tab.
 

@@ -59,7 +59,7 @@ The application is designed to work entirely locally on the user's device. An in
 3. Out of Scope
    The following functionality is explicitly excluded from the initial version:
 - User registration and authentication.
-- Cloud storage.
+- Cloud storage. Exception: Android's own Google backup of one encrypted snapshot, which the user can switch off (#14).
 - Backend services.
 - Multi-device synchronization.
 - Automatic bank account integration.
@@ -841,7 +841,7 @@ The application must not require an internet connection to access or manage fina
 
 NFR-03 — Privacy
 
-Financial information must not be transmitted to external services except for explicitly required requests, such as retrieving exchange rates.
+Financial information must not be transmitted to external services except for explicitly required requests, such as retrieving exchange rates, and Android's own Google backup, which is encrypted with the phone's screen lock.
 
 NFR-04 — Data Protection
 

@@ -84,6 +84,7 @@ fun DashboardScreen(
         onRange = viewModel::setHomeRange,
         onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
+        notices = homeNotices(),
     )
 }
 
@@ -99,6 +100,7 @@ fun DashboardContent(
     onRange: (YearMonth, YearMonth) -> Unit,
     onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    notices: (@Composable () -> Unit)? = null,
 ) {
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
@@ -127,6 +129,7 @@ fun DashboardContent(
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
+                if (notices != null) item(key = "notices") { Box(listItemMotion(reduceMotion)) { notices() } }
                 item(key = "period") {
                     guide()
                     HomePeriodControls(
