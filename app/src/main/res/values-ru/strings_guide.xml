@@ -297,4 +297,6 @@
     <string name="guide_sample_tag_holiday">отпуск</string>
     <string name="guide_sample_tag_home">дом</string>
     <string name="guide_sample_event">Новый год</string>
+    <string name="guide_sample_broker">Брокер</string>
+    <string name="guide_sample_difference">Разница</string>
 </resources>

@@ -297,4 +297,6 @@
     <string name="guide_sample_tag_holiday">holiday</string>
     <string name="guide_sample_tag_home">home</string>
     <string name="guide_sample_event">New Year</string>
+    <string name="guide_sample_broker">Broker</string>
+    <string name="guide_sample_difference">Difference</string>
 </resources>

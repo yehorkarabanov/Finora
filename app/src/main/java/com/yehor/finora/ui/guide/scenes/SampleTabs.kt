@@ -25,6 +25,7 @@ import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.ui.analytics.CategoryLine
 import com.yehor.finora.ui.analytics.CategoryReport
 import com.yehor.finora.domain.analytics.Cell
@@ -41,6 +42,7 @@ import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsTotalHeader
 import com.yehor.finora.ui.accounts.AccountsUiState
+import com.yehor.finora.ui.accounts.TypeTotal
 import com.yehor.finora.ui.accounts.ValuationCardState
 import com.yehor.finora.ui.analytics.CategoryCard
 import com.yehor.finora.ui.analytics.StatsTab
@@ -57,8 +59,12 @@ import com.yehor.finora.ui.navigation.Tab
 internal const val HISTORY_SEARCH_ANCHOR = "history:search"
 internal const val HISTORY_FILTERS_ANCHOR = "history:filters"
 
-/** The first entry of today's group. */
+/** The filter pill for categories. */
+internal const val HISTORY_CATEGORIES_ANCHOR = "history:categories"
+
+/** The first entry of today's group, and of yesterday's. */
 internal const val HISTORY_FIRST_ANCHOR = "history:first"
+internal const val HISTORY_YESTERDAY_ANCHOR = "history:yesterday"
 
 /** Anchors of [AccountsTab]. */
 internal const val ACCOUNTS_TOTAL_ANCHOR = "accounts:total"
@@ -77,6 +83,8 @@ internal fun GuideScene.HistoryTab(
     /** The label of the pill that is on, if one is. */
     activeFilter: String? = null,
     dialOpen: Boolean = false,
+    /** The category the list is narrowed to: the categories pill is on and says its name. */
+    category: String? = null,
 ) {
     TabScreen(
         Tab.TRANSACTIONS,
@@ -99,13 +107,25 @@ internal fun GuideScene.HistoryTab(
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
                 if (activeFilter != null) FilterPill(activeFilter, active = true, onClick = {}, onClear = {})
-                listOf(R.string.nav_accounts, R.string.more_categories, R.string.more_tags, R.string.transaction_form_date)
+                FilterPill(stringResource(R.string.nav_accounts), active = false, onClick = {})
+                FilterPill(
+                    category ?: stringResource(R.string.more_categories),
+                    active = category != null,
+                    onClick = {},
+                    modifier = Modifier.anchor(HISTORY_CATEGORIES_ANCHOR),
+                    onClear = {},
+                )
+                listOf(R.string.more_tags, R.string.transaction_form_date, R.string.filter_amount_short)
                     .map { stringResource(it) }
                     .forEach { FilterPill(it, active = false, onClick = {}) }
             }
         }
-        Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
-        if (yesterday.isNotEmpty()) Entries(stringResource(R.string.transactions_day_yesterday), yesterday)
+        if (today.isNotEmpty()) {
+            Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
+        }
+        if (yesterday.isNotEmpty()) {
+            Entries(stringResource(R.string.transactions_day_yesterday), yesterday, Modifier.anchor(HISTORY_YESTERDAY_ANCHOR))
+        }
     }
 }
 
@@ -130,6 +150,10 @@ internal fun GuideScene.AccountsTab(
     total: String? = null,
     /** How many of the [own] and [debts] the total counts, for the line beside it. */
     counted: Int = own.size,
+    /** The types in use, so that the line under the total can name those it leaves out. */
+    types: List<TypeTotal> = emptyList(),
+    /** An account's month, from the usual one: for a picture in which its balance changes (see [after]). */
+    trend: (Account, AccountTrend) -> AccountTrend = { _, usual -> usual },
     below: @Composable ColumnScope.() -> Unit = {},
 ) {
     TabScreen(
@@ -141,11 +165,13 @@ internal fun GuideScene.AccountsTab(
     ) {
         Column {
             if (total != null) {
-                Column(Modifier.anchor(ACCOUNTS_TOTAL_ANCHOR)) { SampleTotal(total, counted, own.size + debts.size) }
+                Column(Modifier.anchor(ACCOUNTS_TOTAL_ANCHOR)) { SampleTotal(total, counted, own.size + debts.size, types = types) }
             }
             SectionHeader(stringResource(R.string.account_group_accounts))
             GroupedCard(Modifier.fillMaxWidth().anchor(ACCOUNTS_OWN_ANCHOR)) {
-                own.forEachIndexed { index, (account, balance) -> AccountRow(account.with(balance), SampleTrends[index % SampleTrends.size], {}, null) }
+                own.forEachIndexed { index, (account, balance) ->
+                    AccountRow(account.with(balance), trend(account, SampleTrends[index % SampleTrends.size]), {}, null)
+                }
             }
         }
         if (debts.isNotEmpty()) {
@@ -162,17 +188,38 @@ internal fun GuideScene.AccountsTab(
 
 /** The big total of the Accounts tab, "3 accounts" or "2 of 4 accounts" beside it. */
 @Composable
-internal fun SampleTotal(total: String, counted: Int, all: Int, approximate: Boolean = false) {
+internal fun SampleTotal(total: String, counted: Int, all: Int, approximate: Boolean = false, types: List<TypeTotal> = emptyList()) {
     val basis = EstimateBasis(usesConversion = approximate, hasOutdatedRate = false)
     val valuation = ValuationCardState(
         Estimate(money(total).amountMinor, Eur, basis),
         emptyList(),
         null,
+        types,
         countedAccounts = counted,
         allAccounts = all,
     )
     AccountsTotalHeader(AccountsUiState(loading = false, valuation = valuation, displayCurrency = Eur), valuation, {}, {})
 }
+
+/** All accounts of a [type] together, for the total's sheet and the line under the total. */
+internal fun sampleTypeTotal(type: AccountType, sum: String, counted: Boolean) =
+    TypeTotal(type, Estimate(money(sum).amountMinor, Eur, EstimateBasis.NATIVE), emptyList(), hasBalance = true, counted)
+
+/** What has just happened on the accounts, for the end of [AccountsTab]: an entry opens in its place once its flag is set. */
+@Composable
+internal fun GuideScene.AccountEntries(entries: List<Pair<TransactionItem, Boolean>>) {
+    Appear(entries.any { it.second }) {
+        Column {
+            SectionHeader(stringResource(R.string.nav_transactions))
+            GroupedCard(Modifier.fillMaxWidth()) {
+                entries.forEach { (entry, shown) -> Appear(shown) { TransactionRow(entry, {}) } }
+            }
+        }
+    }
+}
+
+/** The same month with [change] more on the account. */
+internal fun AccountTrend.after(change: String) = copy(monthChange = (monthChange ?: 0) + money(change).amountMinor)
 
 private val SampleTrends = listOf(
     AccountTrend(listOf(30, 34, 31, 38, 36, 42), 12_000),

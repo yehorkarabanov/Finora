@@ -215,7 +215,7 @@ private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?): String = st
 
 /** Name with the live icon badge, then the currency row (locked once the account exists). */
 @Composable
-private fun NameGroup(
+internal fun NameGroup(
     state: AccountFormState,
     nameError: Int?,
     onName: (String) -> Unit,
@@ -267,7 +267,7 @@ internal fun AccountTypeGrid(selected: AccountType, onSelect: (AccountType) -> U
 }
 
 @Composable
-private fun OpeningGroup(
+internal fun OpeningGroup(
     state: AccountFormState,
     enabled: Boolean,
     errors: Set<AccountDraftError>,
