@@ -292,7 +292,7 @@
     <string name="guide_sample_card">Карта</string>
     <string name="guide_sample_cash">Наличные</string>
     <string name="guide_sample_savings">Копилка</string>
-    <string name="guide_sample_travel_card">Карта в долларах</string>
+    <string name="guide_sample_travel_card">Карта в $</string>
     <string name="guide_sample_vadym">Вадим</string>
     <string name="guide_sample_anna">Аня</string>
     <string name="guide_sample_denys">Денис</string>
@@ -307,4 +307,7 @@
     <string name="guide_sample_event">Новый год</string>
     <string name="guide_sample_broker">Брокер</string>
     <string name="guide_sample_difference">Разница</string>
+    <string name="guide_sample_cloud">Облако</string>
+    <string name="guide_sample_computer">Компьютер</string>
+    <string name="guide_sample_this_phone">Этот телефон</string>
 </resources>

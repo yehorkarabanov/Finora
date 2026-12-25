@@ -285,7 +285,7 @@ internal fun CategoriesContent(
 }
 
 @Composable
-private fun CategoryListRow(
+internal fun CategoryListRow(
     row: PickerRow,
     subcategories: Int,
     onToggle: () -> Unit,

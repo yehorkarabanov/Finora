@@ -57,7 +57,9 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
         internal set
 
     internal val marker = GuideMarker()
-    private val anchors = mutableStateMapOf<String, LayoutCoordinates>()
+
+    /** Every place of an element that is on the screen: a tab bar, for one, is there twice while one tab covers another. */
+    private val anchors = mutableStateMapOf<String, List<LayoutCoordinates>>()
     private var screen: LayoutCoordinates? = null
 
     /** True once [beat] beats of [step] are over, and in every later step. */
@@ -67,14 +69,17 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
     fun during(step: Int, beat: Int = 0): Boolean = this.step == step && this.beat >= beat
 
     /** Marks an element the marker or the camera can go to. */
-    fun Modifier.anchor(name: String): Modifier = onGloballyPositioned { anchors[name] = it }
+    fun Modifier.anchor(name: String): Modifier = onGloballyPositioned { place ->
+        val known = anchors[name].orEmpty()
+        if (known.lastOrNull() !== place) anchors[name] = known.filter { it.isAttached && it !== place } + place
+    }
 
     internal fun Modifier.sceneRoot(): Modifier = onGloballyPositioned { screen = it }
 
     /** The bounds of [name] on the drawn screen, in its pixels; null while it is not there. */
     internal fun bounds(name: String): Rect? {
         val root = screen?.takeIf { it.isAttached } ?: return null
-        val element = anchors[name]?.takeIf { it.isAttached } ?: return null
+        val element = anchors[name]?.lastOrNull { it.isAttached } ?: return null
         return root.localBoundingBoxOf(element, clipBounds = false)
     }
 
@@ -84,6 +89,15 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
         val size = screen?.size ?: return null
         return Offset(center.x / size.width, center.y / size.height)
     }
+
+    /**
+     * How far the finger has dragged across [anchor] since it went down, in parts of its width. For a picture that moves
+     * with the finger; once the beat is over it has to stay there on its own.
+     */
+    fun dragged(anchor: String): Float = marker.dragged / (bounds(anchor)?.width ?: return 0f)
+
+    /** How many times further apart the two fingers of a pinch are than when they went down; 1 without one. */
+    val pinched: Float get() = marker.pinched
 
     internal fun show(step: Int, beat: Int) {
         this.step = step
@@ -129,6 +143,14 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
                 marker.drag(to)
                 marker.release()
             }
+            is Beat.Pinch -> {
+                val middle = awaitPoint(beat.anchor, 0.5f, 0.5f) ?: return
+                val width = bounds(beat.anchor)?.width ?: return
+                marker.moveTo(middle, fingers = width * beat.from)
+                marker.press()
+                marker.pinch(width * beat.to)
+                marker.release()
+            }
         }
     }
 
@@ -162,9 +184,22 @@ internal class GuideMarker {
 
     /** Grows from 0 to 1 after each release: the ring that spreads from the tapped place. */
     val ripple = Animatable(1f)
-    private var placed = false
 
-    suspend fun moveTo(target: Offset) {
+    /** The room between two fingers that pinch, half of it on each side of [position]; 0 for one finger. */
+    val fingers = Animatable(0f)
+    private var placed = false
+    private var dragFrom by mutableStateOf<Float?>(null)
+    private var pinchFrom by mutableStateOf<Float?>(null)
+
+    /** Sideways way of the drag so far. It stays after the release, until the finger goes elsewhere. */
+    val dragged: Float get() = dragFrom?.let { position.value.x - it } ?: 0f
+
+    /** How many times [fingers] has grown in the pinch so far; stays as [dragged] does. */
+    val pinched: Float get() = pinchFrom?.let { fingers.value / it } ?: 1f
+
+    suspend fun moveTo(target: Offset, fingers: Float = 0f) {
+        lift()
+        this.fingers.snapTo(fingers)
         if (!placed || shown.value == 0f) {
             position.snapTo(target)
             placed = true
@@ -185,13 +220,25 @@ internal class GuideMarker {
     }
 
     suspend fun drag(target: Offset) {
+        dragFrom = position.value.x
         position.animateTo(target, FinoraMotion.guideDrag())
+    }
+
+    suspend fun pinch(target: Float) {
+        pinchFrom = fingers.value
+        fingers.animateTo(target, FinoraMotion.guideDrag())
     }
 
     suspend fun hide() {
         if (shown.value > 0f) shown.animateTo(0f, FinoraMotion.reducedFade())
         // It may have been left down by a drag the reader did not wait for.
         pressed.snapTo(0f)
+        lift()
+    }
+
+    private fun lift() {
+        dragFrom = null
+        pinchFrom = null
     }
 }
 

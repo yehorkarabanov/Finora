@@ -120,7 +120,7 @@ internal fun CurrencyPickerContent(
 }
 
 @Composable
-private fun CurrencyRow(currency: Currency, name: String, selected: Boolean, shape: Shape, onClick: () -> Unit) {
+internal fun CurrencyRow(currency: Currency, name: String, selected: Boolean, shape: Shape, onClick: () -> Unit) {
     Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         SelectableRow(
             title = "${currency.code} · $name",

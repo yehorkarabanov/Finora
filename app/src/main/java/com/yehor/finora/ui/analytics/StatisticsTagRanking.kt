@@ -219,7 +219,7 @@ internal fun TagRankingSection(
 /** Tag icon (a check while picked), name and amount, a bar relative to the largest tag, and the count. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+internal fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val tint = tagTint(row.tag)
     val reduceMotion = rememberReduceMotion()

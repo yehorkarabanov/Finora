@@ -183,7 +183,7 @@ private fun Modifier.underStatusBar() = layout { measurable, constraints ->
 }
 
 @Composable
-private fun GuideScene.TabBar(selected: Tab) {
+internal fun GuideScene.TabBar(selected: Tab) {
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
         val items = Tab.entries.map { NavBarItem(stringResource(it.shortLabel), stringResource(it.label), it.icon, it.selectedIcon) }
         FinoraNavBar(items, selected.ordinal, {})
@@ -235,14 +235,7 @@ internal fun GuideScene.SceneSheet(open: Boolean, title: String? = null, content
         enter = if (still) EnterTransition.None else fadeIn(FinoraMotion.scrimIn()),
         exit = if (still) ExitTransition.None else fadeOut(FinoraMotion.editorExit()),
     ) {
-        val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = FinoraAlpha.SCRIM)
-        Box(
-            Modifier.fillMaxSize().drawBehind {
-                // The picture starts below the status bar; the dimming covers that as well, as on a real phone.
-                val bar = PhoneStatusBarHeight.toPx()
-                drawRect(scrim, Offset(0f, -bar), Size(size.width, size.height + bar))
-            },
-        )
+        SceneScrim()
     }
     AnimatedVisibility(
         open,
@@ -274,6 +267,19 @@ internal fun GuideScene.SceneSheet(open: Boolean, title: String? = null, content
             }
         }
     }
+}
+
+/** Dims the screen behind a sheet or a dialog. */
+@Composable
+internal fun SceneScrim() {
+    val scrim = MaterialTheme.colorScheme.scrim.copy(alpha = FinoraAlpha.SCRIM)
+    Box(
+        Modifier.fillMaxSize().drawBehind {
+            // The picture starts below the status bar; the dimming covers that as well, as on a real phone.
+            val bar = PhoneStatusBarHeight.toPx()
+            drawRect(scrim, Offset(0f, -bar), Size(size.width, size.height + bar))
+        },
+    )
 }
 
 /** Shows [content] while [visible]: it opens in place, or is simply there when the scene is still. */

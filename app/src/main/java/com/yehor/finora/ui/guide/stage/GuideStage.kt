@@ -115,6 +115,12 @@ private fun DrawScope.drawMarker(marker: GuideMarker, color: Color, ring: Color)
     val shown = marker.shown.value
     if (shown == 0f) return
     val at = marker.position.value
+    val apart = Offset(marker.fingers.value / 2, 0f)
+    drawFinger(marker, at - apart, color, ring, shown)
+    if (apart != Offset.Zero) drawFinger(marker, at + apart, color, ring, shown)
+}
+
+private fun DrawScope.drawFinger(marker: GuideMarker, at: Offset, color: Color, ring: Color, shown: Float) {
     val spread = marker.ripple.value
     val outline = Stroke(FinoraSize.ring.toPx())
     if (spread < 1f) {

@@ -204,7 +204,7 @@ private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: Recurring
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailsGroup(schedule: RecurringSchedule) {
+internal fun DetailsGroup(schedule: RecurringSchedule) {
     val categoryText = if (schedule.categoryPath.isEmpty()) {
         stringResource(R.string.picker_uncategorized)
     } else {
@@ -267,7 +267,7 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
 }
 
 @Composable
-private fun UpcomingCard(
+internal fun UpcomingCard(
     schedule: RecurringSchedule,
     upcoming: List<java.time.LocalDate>,
     displayState: ScheduleDisplayState,
@@ -314,7 +314,7 @@ private fun UpcomingCard(
 }
 
 @Composable
-private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
+internal fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             SectionHeader(stringResource(R.string.recurring_detail_history), Modifier.semantics { heading() })

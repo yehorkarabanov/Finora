@@ -322,7 +322,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
+internal fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
     val form = state.form
     val tooLong = ScheduleDraftError.NAME_TOO_LONG in state.errors
     val showEmpty = ScheduleDraftError.NAME_EMPTY in state.errors && form.amountText.isNotBlank()
@@ -347,7 +347,7 @@ private fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+internal fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     val frequency = state.form.frequency
     val intervalError = ScheduleDraftError.INTERVAL_OUT_OF_RANGE in state.errors
     ShelfRow(
@@ -430,7 +430,7 @@ private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+internal fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     val rangeError = ScheduleDraftError.DATE_OUT_OF_RANGE in state.errors
@@ -464,7 +464,7 @@ private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCa
 }
 
 @Composable
-private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+internal fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
@@ -502,7 +502,7 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 }
 
 @Composable
-private fun PreviewRow(state: RecurringEditUiState) {
+internal fun PreviewRow(state: RecurringEditUiState) {
     val (icon, text) = when (val preview = state.preview) {
         FormPreview.None -> return
         is FormPreview.Next ->

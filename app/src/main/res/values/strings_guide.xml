@@ -307,4 +307,7 @@
     <string name="guide_sample_event">New Year</string>
     <string name="guide_sample_broker">Broker</string>
     <string name="guide_sample_difference">Difference</string>
+    <string name="guide_sample_cloud">Cloud drive</string>
+    <string name="guide_sample_computer">Computer</string>
+    <string name="guide_sample_this_phone">This phone</string>
 </resources>
