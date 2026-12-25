@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- The app lock: the phone's own prompt. Granted at install. -->
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- "Add this expense?" after a payment. Asked for only when the user turns suggestions on. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".FinoraApp"
@@ -34,6 +36,19 @@
             android:exported="false"
             android:process=":restart"
             android:theme="@android:style/Theme.NoDisplay" />
+        <!-- Works only after the user gives Finora notification access in the phone's settings. -->
+        <service
+            android:name=".data.capture.PaymentNotificationListener"
+            android:exported="false"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver
+            android:name=".data.capture.PaymentSkipReceiver"
+            android:exported="false" />
         <!-- The backup agent runs without FinoraApp: starting the app there would create a database before the
              one from the backup is in place. -->
         <property

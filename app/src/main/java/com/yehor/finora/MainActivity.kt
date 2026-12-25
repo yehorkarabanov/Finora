@@ -1,6 +1,7 @@
 package com.yehor.finora
 
 import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
 import com.yehor.finora.data.settings.LocaleResolution
@@ -11,8 +12,10 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.yehor.finora.data.capture.AppScreen
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.ui.navigation.FinoraShell
+import com.yehor.finora.ui.payments.PaymentLinks
 import com.yehor.finora.ui.security.AppLockGate
 import com.yehor.finora.ui.settings.SettingsViewModel
 import com.yehor.finora.ui.update.UpdatePrompt
@@ -27,12 +30,19 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appLock: AppLockRepository
 
+    @Inject
+    lateinit var paymentLinks: PaymentLinks
+
+    @Inject
+    lateinit var appScreen: AppScreen
+
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleResolution.wrap(newBase))
     }
 
     override fun onStart() {
         super.onStart()
+        appScreen.started = true
         appLock.onForeground()
         // Before the first frame: the lock's own window needs one more to appear.
         showContent(!appLock.locked.value)
@@ -43,9 +53,15 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onStop() {
+        appScreen.started = false
         // A rotation is not leaving the app.
         if (!isChangingConfigurations) appLock.onBackground()
         super.onStop()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        paymentLinks.onIntent(intent)
     }
 
     private fun showContent(visible: Boolean) {
@@ -55,6 +71,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Only when it starts: a rotation has the same intent and must not open the form again.
+        if (savedInstanceState == null) paymentLinks.onIntent(intent)
         lifecycleScope.launch { appLock.locked.collect { showContent(!it) } }
         // With the lock on, the list of recent apps shows no amounts either.
         lifecycleScope.launch { appLock.enabled.collect { setRecentsScreenshotEnabled(!it) } }
