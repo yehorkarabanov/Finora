@@ -9,6 +9,7 @@ import androidx.navigation3.runtime.serialization.NavKeySerializer
 import androidx.savedstate.serialization.decodeFromSavedState
 import androidx.savedstate.serialization.encodeToSavedState
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.analytics.StatsTab
 import com.yehor.finora.ui.operations.EditorMode
@@ -40,6 +41,8 @@ class NavKeyBundleTest {
             AccountDetail(5),
             AccountEdit(5),
             AccountAnalytics(5, period = "MONTH|2026-11"),
+            Guide,
+            GuideChapterRoute(GuideTopic.DEBTS),
             Categories,
             CategoryNew(CategoryType.INCOME, parentId = 8, returnResult = true),
             CategoryEdit(9),
