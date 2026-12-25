@@ -45,18 +45,27 @@ private val HomeChartHeight = 120.dp
 /** A month that went well, in cents: salary early on, spending after it. */
 private val SampleMonth: List<Long?> = listOf(0L, -4_200, -9_800, 182_000, 171_500, 168_000, 149_000, 144_500, 139_000, 121_000, 118_400, 109_500)
 
-/** Home: the month's result, its chart, the quick buttons and [recent] entries; [added] opens a new one on top. */
+/**
+ * Home: the month's result, its chart, the quick buttons and [recent] entries; [added] opens a new one on top. [spent]
+ * (in cents) comes on top of the month's expenses, for a picture where the new entry has to add up.
+ */
 @Composable
-internal fun GuideScene.HomeTab(recent: List<TransactionItem>, added: TransactionItem? = null, addedShown: Boolean = false) {
+internal fun GuideScene.HomeTab(
+    recent: List<TransactionItem>,
+    added: TransactionItem? = null,
+    addedShown: Boolean = false,
+    spent: Long = 0,
+) {
+    val month = remember(spent) { sampleMonth(spent) }
     TabScreen(
         Tab.DASHBOARD,
         actions = { Box(Modifier.anchor(HOME_MORE_ANCHOR)) { RoundIconButton(AppIcons.NavMore, null, {}) } },
     ) {
         Column(Modifier.anchor(HOME_RESULT_ANCHOR)) {
-            SampleResult()
+            SampleResult(month)
             GroupedCard(Modifier.fillMaxWidth()) {
                 WaveChart(
-                    SampleMonth,
+                    month.values,
                     Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(HomeChartHeight),
                     zeroLine = true,
                     label = { "" },
@@ -93,19 +102,19 @@ internal fun GuideScene.HomeTab(recent: List<TransactionItem>, added: Transactio
 
 /** "Net in December" with a good number, as Home shows it. */
 @Composable
-private fun SampleResult() {
+private fun SampleResult(month: HomeChart) {
     val today = remember { LocalDate.now() }
     val period = remember(today) { HomePeriod.current(HomeMode.DAYS, today) }
-    HomeHero(period, today, SampleChart, onOpenTransactions = {})
+    HomeHero(period, today, month, onOpenTransactions = {})
 }
 
-private val SampleChart = HomeChart(
+private fun sampleMonth(spent: Long) = HomeChart(
     unit = BucketUnit.DAY,
     buckets = emptyList(),
-    values = SampleMonth,
-    net = cell(109_500),
+    values = SampleMonth.dropLast(1) + (109_500 - spent),
+    net = cell(109_500 - spent),
     income = cell(191_800),
-    expense = cell(82_300),
+    expense = cell(82_300 + spent),
     currencyApprox = false,
 )
 
@@ -117,4 +126,12 @@ internal fun sampleRecent(accounts: SampleAccounts = sampleAccounts()): List<Tra
     sampleEntry(1, stringResource(R.string.guide_sample_coffee), sampleCategory("restaurants_cafes"), accounts.card, "3.50", hour = 9),
     sampleEntry(2, null, sampleCategory("taxi"), accounts.cash, "11.00", hour = 8, minute = 30),
     sampleEntry(3, null, sampleCategory("pharmacy"), accounts.card, "7.90", hour = 8),
+)
+
+/** What was there the day before [sampleRecent]. */
+@Composable
+internal fun sampleYesterday(accounts: SampleAccounts = sampleAccounts()): List<TransactionItem> = listOf(
+    sampleEntry(4, stringResource(R.string.guide_sample_ticket), sampleCategory("entertainment"), accounts.card, "12", hour = 19),
+    sampleEntry(5, null, sampleCategory("taxi"), accounts.cash, "9.40", hour = 18, minute = 20),
+    sampleEntry(6, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, "31.80", hour = 17, minute = 45),
 )

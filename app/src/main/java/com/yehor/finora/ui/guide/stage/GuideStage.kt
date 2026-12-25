@@ -76,7 +76,7 @@ internal fun GuideStage(chapter: GuideChapter, scene: GuideScene, description: S
                 translationY = ((0.5f - focus.y) * zoom).coerceIn(-room, room) * size.height
             },
         description = description,
-        overlay = { SceneOverlay(scene, step.spot) },
+        overlay = { SceneOverlay(scene, step.spotAt(scene.beat)) },
     ) {
         chapter.picture(scene)
     }

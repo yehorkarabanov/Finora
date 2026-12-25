@@ -70,7 +70,7 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
                     is Beat.Wait, null -> null
                 }
                 rule.runOnIdle {
-                    listOfNotNull(touched, content.spot, content.closeUp)
+                    listOfNotNull(touched, content.spotAt(beat), content.closeUp)
                         .filter { scene.bounds(it) == null }
                         .forEach { missing += "step ${step + 1}, beat $beat: $it" }
                 }

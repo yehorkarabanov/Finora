@@ -119,11 +119,11 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
                 marker.moveTo(at)
                 marker.press()
                 delay(if (beat.hold) HOLD_MS else TAP_MS)
-                marker.release()
+                if (!beat.stay) marker.release()
             }
             is Beat.Swipe -> {
                 val from = awaitPoint(beat.anchor, beat.fromX, beat.y) ?: return
-                val to = awaitPoint(beat.anchor, beat.toX, beat.y) ?: return
+                val to = awaitPoint(beat.anchor, beat.toX, beat.toY) ?: return
                 marker.moveTo(from)
                 marker.press()
                 marker.drag(to)
@@ -190,6 +190,8 @@ internal class GuideMarker {
 
     suspend fun hide() {
         if (shown.value > 0f) shown.animateTo(0f, FinoraMotion.reducedFade())
+        // It may have been left down by a drag the reader did not wait for.
+        pressed.snapTo(0f)
     }
 }
 

@@ -42,11 +42,12 @@ private val AppEntries = listOf(
 /** Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen key. */
 @Composable
 fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit) {
-    FinoraSheet(onDismiss = onDismiss) { MoreSheetContent(onNavigate) }
+    FinoraSheet(onDismiss = onDismiss) { MoreSheetContent(onNavigate = onNavigate) }
 }
 
+/** What the sheet holds; [guideRow] lets the guide mark its own row when it shows this sheet. */
 @Composable
-internal fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
+internal fun MoreSheetContent(guideRow: Modifier = Modifier, onNavigate: (FinoraRoute) -> Unit) {
     SectionHeader(stringResource(R.string.more_section_organize))
     EqualColumns(FinoraSpacing.md) {
         OrganizeEntries.forEach { entry ->
@@ -65,6 +66,7 @@ internal fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
             title = stringResource(R.string.guide_title),
             subtitle = stringResource(R.string.guide_more_subtitle),
             trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+            modifier = guideRow,
             onClick = { onNavigate(Guide) },
             role = Role.Button,
         )

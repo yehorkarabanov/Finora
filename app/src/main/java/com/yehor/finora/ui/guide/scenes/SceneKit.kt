@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -7,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +39,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,8 +65,11 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.KEYPAD_ANCHOR
+import com.yehor.finora.ui.navigation.NavTransitions
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.AccountSelectorPill
+import com.yehor.finora.ui.operations.AmountCalculatorState
+import com.yehor.finora.ui.operations.CalculatorToggle
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMode
@@ -75,7 +83,7 @@ import kotlinx.coroutines.delay
  */
 
 /** Keys of the drawn keypad: the smallest the app itself uses, so an amount and its button fit below each other. */
-private val SceneKeyHeight = 52.dp
+internal val SceneKeyHeight = 52.dp
 
 /** The grab handle of a drawn sheet. */
 private val HandleWidth = 32.dp
@@ -94,6 +102,31 @@ internal fun tabAnchor(tab: Tab): String = "tab:${tab.name}"
 
 /** The anchor of the add button that [TabScreen] draws. */
 internal const val FAB_ANCHOR = "fab"
+
+/** False inside [SceneTabs], which draws one bar for all of its tabs. */
+private val LocalOwnTabBar = compositionLocalOf { true }
+
+/**
+ * The app's tabs with one bar between them, for a picture that goes from tab to tab: the bar's green pill travels as it
+ * does in the app, and [content] draws the screen of the open [tab]. A change fades as after a tap on the bar, or slides
+ * to the left when the tab was [swiped] away.
+ */
+@Composable
+internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, content: @Composable (Tab) -> Unit) {
+    val kind = if (swiped) NavTransitions.Kind.SLIDE_FROM_END else NavTransitions.Kind.CROSSFADE
+    Box(Modifier.fillMaxSize()) {
+        AnimatedContent(
+            tab,
+            transitionSpec = {
+                if (still) EnterTransition.None togetherWith ExitTransition.None else NavTransitions.transform(kind, reduceMotion = false)
+            },
+            label = "sceneTab",
+        ) { shown ->
+            CompositionLocalProvider(LocalOwnTabBar provides false) { content(shown) }
+        }
+        TabBar(tab)
+    }
+}
 
 /**
  * One of the four tabs: its title (the wordmark on Home), round [actions], the [content] below and the tab bar.
@@ -127,9 +160,9 @@ internal fun GuideScene.TabScreen(
             }
             content()
         }
-        TabBar(tab)
+        if (LocalOwnTabBar.current) TabBar(tab)
         if (fab != null) {
-            AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial)
+            AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
             // The button itself cannot be marked: this stands where it is.
             Spacer(
                 Modifier
@@ -140,6 +173,13 @@ internal fun GuideScene.TabScreen(
             )
         }
     }
+}
+
+/** Lets what fills the picture fill the status bar above it too: the dimming under the open add button. */
+private fun Modifier.underStatusBar() = layout { measurable, constraints ->
+    val bar = PhoneStatusBarHeight.roundToPx()
+    val placeable = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight + bar))
+    layout(placeable.width, constraints.maxHeight) { placeable.place(0, -bar) }
 }
 
 @Composable
@@ -286,6 +326,10 @@ internal fun GuideScene.SceneKeypad(modifier: Modifier = Modifier) {
     )
 }
 
+/** The button of the closed calculator: the app always has it beside the quick amounts. */
+@Composable
+internal fun CalculatorButton() = CalculatorToggle(remember { AmountCalculatorState.initial() }, "", {})
+
 /** Anchors of [AmountStage]. */
 internal const val EDITOR_NEXT_ANCHOR = "editor:next"
 internal const val EDITOR_ACCOUNT_ANCHOR = "editor:account"
@@ -300,6 +344,10 @@ internal fun GuideScene.AmountStage(
     balance: Money,
     modifier: Modifier = Modifier,
     cta: String = stringResource(R.string.editor_next),
+    /** Above the amount: the line with what is typed into the calculator. */
+    expression: (@Composable () -> Unit)? = null,
+    /** False while the calculator is open: the quick amounts step aside for it. */
+    quickAmounts: Boolean = true,
     /** Beside the quick amounts, where the calculator button is. */
     quickTrailing: (@Composable () -> Unit)? = null,
     /** Instead of the keypad, for the calculator. */
@@ -327,6 +375,7 @@ internal fun GuideScene.AmountStage(
             )
         }
         Spacer(Modifier.weight(1f))
+        expression?.invoke()
         EditorAmount(
             sign = when (mode) {
                 EditorMode.EXPENSE -> "−"
@@ -340,7 +389,7 @@ internal fun GuideScene.AmountStage(
         )
         AccountSelectorPill(account, balance, symbols, {}, Modifier.anchor(EDITOR_ACCOUNT_ANCHOR))
         Spacer(Modifier.weight(1f))
-        QuickAmountRow(amount, account.currency.symbol, {}, trailing = quickTrailing)
+        QuickAmountRow(amount, account.currency.symbol, {}, showAmountPills = quickAmounts, trailing = quickTrailing)
         pad()
         PrimaryButton(cta, {}, Modifier.anchor(EDITOR_NEXT_ANCHOR))
     }
