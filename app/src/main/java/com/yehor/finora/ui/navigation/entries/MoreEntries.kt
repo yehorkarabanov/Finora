@@ -17,6 +17,7 @@ import com.yehor.finora.ui.navigation.Data
 import com.yehor.finora.ui.navigation.DataCsv
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
+import com.yehor.finora.ui.navigation.PaymentSuggestions
 import com.yehor.finora.ui.navigation.Recurring
 import com.yehor.finora.ui.navigation.RecurringDetail
 import com.yehor.finora.ui.navigation.RecurringEdit
@@ -28,9 +29,11 @@ import com.yehor.finora.ui.navigation.TransactionEdit
 import com.yehor.finora.ui.navigation.TransactionsPreset
 import com.yehor.finora.ui.navigation.forCategory
 import com.yehor.finora.ui.navigation.forTag
+import com.yehor.finora.ui.navigation.formRoute
 import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.of
 import com.yehor.finora.ui.navigation.rememberNavigate
+import com.yehor.finora.ui.payments.PaymentSuggestionsScreen
 import com.yehor.finora.ui.recurring.RecurringDetailScreen
 import com.yehor.finora.ui.recurring.RecurringDetailViewModel
 import com.yehor.finora.ui.recurring.RecurringEditScreen
@@ -57,6 +60,10 @@ fun EntryProviderScope<FinoraRoute>.moreEntries(navigator: FinoraNavigator) {
     entry<Settings> {
         val navigate = rememberNavigate(navigator)
         SettingsScreen(onBack = navigator::goBack, onOpenData = { navigate(Data) })
+    }
+    entry<PaymentSuggestions> {
+        val navigate = rememberNavigate(navigator)
+        PaymentSuggestionsScreen(onBack = navigator::goBack, onOpen = { navigate(it.formRoute()) })
     }
     entry<Data> {
         val navigate = rememberNavigate(navigator)

@@ -13,7 +13,7 @@ class GuideCardsTest {
     private val newcomer = GuideProgress(newcomer = true, welcomed = true)
     private val regular = GuideProgress(newcomer = false)
     private val oneAccount = GuideFacts(hasAccounts = true, hasDebts = false, operations = 0)
-    private val busy = GuideFacts(hasAccounts = true, hasDebts = true, operations = GuideCards.BACKUP_AFTER)
+    private val busy = GuideFacts(hasAccounts = true, hasDebts = true, operations = GuideCards.GESTURES_AFTER)
 
     /** Somebody new who has seen the guide's contents. */
     private val settledIn = newcomer.copy(guideOpened = true)
@@ -76,8 +76,8 @@ class GuideCardsTest {
     @Test
     fun `operations are counted only while the count can still matter`() {
         assertTrue(GuideCards.countsOperations(newcomer))
-        assertTrue("two tips are left", GuideCards.countsOperations(settledIn))
-        val seen = settledIn.copy(openedTopics = setOf(GuideTopic.GESTURES), closedCards = setOf(GuideCard.TIP_BACKUP))
+        assertTrue("a tip is left", GuideCards.countsOperations(settledIn))
+        val seen = settledIn.copy(openedTopics = setOf(GuideTopic.GESTURES))
         assertFalse(GuideCards.countsOperations(seen))
         assertNull(pick(seen, GuideFacts(hasAccounts = true, hasDebts = false, operations = Int.MAX_VALUE)))
         assertFalse(GuideCards.countsOperations(regular))

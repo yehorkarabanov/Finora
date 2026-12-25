@@ -75,8 +75,8 @@ private fun ownLanguage(): String {
 
 /** A titled part of Settings or Data. */
 @Composable
-internal fun SampleSection(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+internal fun SampleSection(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(title)
         content()
     }

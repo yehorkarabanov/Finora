@@ -145,7 +145,6 @@ private fun GuideCard.words(): CardWords = when (this) {
     GuideCard.INTRO -> CardWords(R.string.guide_card_intro_title, R.string.guide_card_intro_text, R.string.guide_card_open)
     GuideCard.TIP_DEBTS -> CardWords(R.string.guide_card_debts_title, R.string.guide_card_debts_text, R.string.guide_card_show)
     GuideCard.TIP_GESTURES -> CardWords(R.string.guide_card_gestures_title, R.string.guide_card_gestures_text, R.string.guide_card_show)
-    GuideCard.TIP_BACKUP -> CardWords(R.string.guide_card_backup_title, R.string.guide_card_backup_text, R.string.guide_card_show)
 }
 
 @Composable

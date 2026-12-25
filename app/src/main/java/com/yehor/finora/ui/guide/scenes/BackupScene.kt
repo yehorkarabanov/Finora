@@ -42,10 +42,10 @@ import com.yehor.finora.domain.category.DefaultCategories
 import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.dataio.CsvFormat
 import com.yehor.finora.domain.dataio.DataSummary
-import com.yehor.finora.domain.guide.GuideFeatures
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.ui.data.CloudBackupContent
 import com.yehor.finora.ui.data.CsvExportContent
 import com.yehor.finora.ui.data.CsvExportUiState
 import com.yehor.finora.ui.data.DataSummaryCard
@@ -66,7 +66,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 private const val SUMMARY = "data:summary"
-private const val FIGURES = "data:figures"
+private const val OWN_COPY = "data:own"
 private const val BACK_UP = "data:backup"
 private const val RESTORE = "data:restore"
 private const val CSV = "data:csv"
@@ -93,7 +93,7 @@ internal val BackupChapter = GuideChapter(
     steps = listOf(
         GuideStep(
             R.string.guide_backup_1_title,
-            if (GuideFeatures.GOOGLE_BACKUP) R.string.guide_backup_1_text_google else R.string.guide_backup_1_text,
+            R.string.guide_backup_1_text,
             spot = SUMMARY,
             mood = NoraMood.ATTENTIVE,
         ),
@@ -101,7 +101,7 @@ internal val BackupChapter = GuideChapter(
             R.string.guide_backup_2_title,
             R.string.guide_backup_2_text,
             labels = listOf(R.string.data_backup_button),
-            beats = listOf(tap(BACK_UP), wait(1_300), tap(CLOUD), wait(700)),
+            beats = listOf(wait(900), tap(BACK_UP), wait(1_300), tap(CLOUD), wait(700)),
         ),
         GuideStep(
             R.string.guide_backup_3_title,
@@ -135,8 +135,8 @@ private fun GuideScene.BackupPicture() {
     val mine = remember(today) { myRecords(today, zone) }
     // The third step is on the new phone: nothing there until the file is in.
     val shown = if (step == STEP_RESTORE && !reached(STEP_RESTORE, 3)) emptyApp() else mine
-    DataPage(shown, saved = file.takeIf { step == STEP_BACK_UP && reached(STEP_BACK_UP, 4) })
-    SceneSheet(open = during(STEP_BACK_UP, 1) && !reached(STEP_BACK_UP, 4)) { SaveTo(file) }
+    DataPage(shown, saved = file.takeIf { step == STEP_BACK_UP && reached(STEP_BACK_UP, 5) })
+    SceneSheet(open = during(STEP_BACK_UP, 2) && !reached(STEP_BACK_UP, 5)) { SaveTo(file) }
     SceneDialog(
         open = during(STEP_RESTORE, 1) && !reached(STEP_RESTORE, 3),
         over = {
@@ -195,18 +195,11 @@ private val defaultCategories: Int = DefaultCategories.all.sumOf { (_, root) -> 
 @Composable
 private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
     MoreScreen(stringResource(R.string.data_title)) {
-        val to = when {
-            step == STEP_CSV || saved != null -> BACK_UP
-            // Just far enough for the row below to be clear of the tab bar.
-            step == STEP_RESTORE -> FIGURES
-            else -> null
-        }
-        ScenePage(to, below = FinoraSpacing.lg) {
-            Box(Modifier.anchor(SUMMARY)) {
-                DataSummaryCard(summary, BuildConfig.VERSION_NAME)
-                Spacer(Modifier.padding(top = FiguresTop).fillMaxWidth().anchor(FIGURES))
-            }
-            SampleSection(stringResource(R.string.data_backup_title)) {
+        // The figures first, then the file: what is Google's stands between them.
+        ScenePage(OWN_COPY.takeIf { reached(STEP_BACK_UP) }, below = FinoraSpacing.lg) {
+            Box(Modifier.anchor(SUMMARY)) { DataSummaryCard(summary, BuildConfig.VERSION_NAME) }
+            CloudBackupContent(sampleCloudBackup(copied = summary.accounts > 0), onEnabledChange = {}, onSetScreenLock = {})
+            SampleSection(stringResource(R.string.data_backup_title), Modifier.anchor(OWN_COPY)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Data, stringResource(R.string.data_backup_button), {}, Modifier.anchor(BACK_UP))
                     Appear(saved != null) {
@@ -242,9 +235,6 @@ private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
     }
 }
 
-/** Where the summary's card starts below its title. */
-private val FiguresTop = 40.dp
-
 /** What the Data screen says once the file is written. */
 @Composable
 private fun SavedNote(file: String, modifier: Modifier = Modifier) {
@@ -264,7 +254,7 @@ private fun SavedNote(file: String, modifier: Modifier = Modifier) {
 /** Where the file goes. On a phone this is the system's own window, here only the choice in it. */
 @Composable
 private fun GuideScene.SaveTo(file: String) {
-    val chosen = reached(STEP_BACK_UP, 3)
+    val chosen = reached(STEP_BACK_UP, 4)
     Text(file, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Place("internet", R.string.guide_sample_cloud, Modifier.anchor(CLOUD), chosen)

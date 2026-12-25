@@ -111,7 +111,7 @@ private fun LockWindow(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun LockScreen(onUnlock: () -> Unit) {
+internal fun LockScreen(onUnlock: () -> Unit) {
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         EmptyState(
             icon = AppIcons.Lock,
