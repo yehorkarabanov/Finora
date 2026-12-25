@@ -255,9 +255,9 @@ private fun PartRow(
     part: Money?,
     balance: Money,
     rule: String,
+    modifier: Modifier = Modifier,
     ruleIsSet: Boolean = false,
     edited: Boolean = false,
-    modifier: Modifier = Modifier,
     pillModifier: Modifier = Modifier,
 ) {
     Column(modifier) {

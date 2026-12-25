@@ -267,14 +267,14 @@ private fun GuideScene.SaveTo(file: String) {
     val chosen = reached(STEP_BACK_UP, 3)
     Text(file, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Place("internet", R.string.guide_sample_cloud, chosen, Modifier.anchor(CLOUD))
+        Place("internet", R.string.guide_sample_cloud, Modifier.anchor(CLOUD), chosen)
         Place("freelance", R.string.guide_sample_computer)
         Place("phone", R.string.guide_sample_this_phone)
     }
 }
 
 @Composable
-private fun Place(icon: String, name: Int, chosen: Boolean = false, modifier: Modifier = Modifier) {
+private fun Place(icon: String, name: Int, modifier: Modifier = Modifier, chosen: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
     ListRow(
         icon = { RoundIcon(IconCatalog.get(icon), if (chosen) scheme.primary else scheme.onSurfaceVariant) },
