@@ -82,8 +82,8 @@ private const val STEP_RESTORE = 2
 private const val STEP_CSV = 3
 
 /** The Accounts and the Period row of the CSV export, as a part of the screen's height: the screen is drawn whole. */
-private const val CSV_ACCOUNTS_Y = 0.385f
-private const val CSV_PERIOD_Y = 0.375f
+private const val CSV_ACCOUNTS_Y = 0.35f
+private const val CSV_PERIOD_Y = 0.25f
 
 /** A copy that isn't on this phone, the way back from it, and the spreadsheet. */
 internal val BackupChapter = GuideChapter(
