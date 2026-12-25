@@ -46,15 +46,17 @@ import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlert
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -120,8 +122,7 @@ fun RecurringDetailScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm)
-                .padding(bottom = shellBottomPadding),
+                .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }
@@ -254,7 +255,7 @@ internal fun DetailsGroup(schedule: RecurringSchedule) {
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                        PillFlow {
                             schedule.tags.forEach { TagChip(it) }
                         }
                     }
@@ -264,8 +265,8 @@ internal fun DetailsGroup(schedule: RecurringSchedule) {
     }
     GroupedCard(Modifier.fillMaxWidth()) {
         rows.forEachIndexed { index, content ->
-            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-            Box(Modifier.padding(FinoraSpacing.lg)) { content() }
+            if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            Box(Modifier.padding(ListRowInset)) { content() }
         }
     }
 }
@@ -278,7 +279,7 @@ internal fun UpcomingCard(
 ) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            SectionHeader(stringResource(R.string.recurring_detail_upcoming), Modifier.semantics { heading() })
+            Overline(stringResource(R.string.recurring_detail_upcoming), heading = true)
             if (displayState == ScheduleDisplayState.PAUSED) {
                 Text(
                     stringResource(R.string.recurring_detail_upcoming_paused),
@@ -295,21 +296,21 @@ internal fun UpcomingCard(
             } else {
                 val amount = RecurringListLogic.signedAmount(schedule.kind, schedule.money)
                 val dimmed = displayState != ScheduleDisplayState.ACTIVE
-                upcoming.forEach { date ->
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = FinoraSpacing.xs),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Text(formatScheduleDate(date), style = MaterialTheme.typography.bodyMedium)
-                        AmountText(
-                            amount,
-                            style = AmountStyle,
-                            color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else recurringSignedAmountColor(schedule.kind),
-                            animate = false,
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                    upcoming.forEach { date ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text(formatScheduleDate(date), style = MaterialTheme.typography.bodyMedium)
+                            AmountText(
+                                amount,
+                                style = AmountStyle,
+                                color = if (dimmed) MaterialTheme.colorScheme.onSurfaceVariant else recurringSignedAmountColor(schedule.kind),
+                                animate = false,
+                            )
+                        }
                     }
                 }
             }
@@ -319,19 +320,22 @@ internal fun UpcomingCard(
 
 @Composable
 private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
+    // The rows are 48dp tall around their text, which already makes the gaps above the first and under the last one.
+    val endsWithRow = history.rows.isNotEmpty() && !history.hasMore
     GroupedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            SectionHeader(stringResource(R.string.recurring_detail_history), Modifier.semantics { heading() })
+        Column(Modifier.padding(start = FinoraSpacing.lg, end = FinoraSpacing.lg, top = FinoraSpacing.lg, bottom = if (endsWithRow) FinoraSpacing.xs else FinoraSpacing.lg)) {
+            Overline(stringResource(R.string.recurring_detail_history), heading = true)
             if (history.rows.isEmpty()) {
                 Text(
                     stringResource(R.string.recurring_detail_history_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = FinoraSpacing.sm),
                 )
             } else {
                 Column {
                     history.rows.forEachIndexed { index, row ->
-                        if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                        if (index > 0) FinoraDivider()
                         HistoryItem(row, onOpenTransaction)
                     }
                 }
@@ -357,21 +361,23 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(formatScheduleDate(row.date), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            row.money?.let {
-                // Stored signed, like a transaction entry: red below zero, green above.
-                val color = when {
-                    it.amountMinor > 0 -> MaterialTheme.finance.income
-                    it.amountMinor < 0 -> MaterialTheme.finance.expense
-                    else -> MaterialTheme.colorScheme.onSurface
+            Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+                row.money?.let {
+                    // Stored signed, like a transaction entry: red below zero, green above.
+                    val color = when {
+                        it.amountMinor > 0 -> MaterialTheme.finance.income
+                        it.amountMinor < 0 -> MaterialTheme.finance.expense
+                        else -> MaterialTheme.colorScheme.onSurface
+                    }
+                    AmountText(if (it.amountMinor > 0) "+${it.format()}" else it.format(), style = AmountStyle, color = color, animate = false)
                 }
-                AmountText(if (it.amountMinor > 0) "+${it.format()}" else it.format(), style = AmountStyle, color = color, animate = false)
+                Icon(
+                    AppIcons.Next,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(IconSize.Default),
+                )
             }
-            Icon(
-                AppIcons.Next,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(IconSize.Default),
-            )
         }
         is HistoryRow.Deleted -> HistorySecondaryRow(row, stringResource(R.string.recurring_history_deleted))
         is HistoryRow.Skipped -> HistorySecondaryRow(row, stringResource(R.string.recurring_history_skipped))
@@ -437,7 +443,7 @@ private fun IssueBanner(
         icon = AppIcons.Warning,
         action = if (issue == GenerationIssue.BEFORE_OPENING_BALANCE) {
             {
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                     PrimaryButton(stringResource(R.string.recurring_issue_move_back), viewModel::onMoveBackRequest)
                     SecondaryButton(stringResource(R.string.recurring_issue_skip), viewModel::onSkipBlocked)
                 }

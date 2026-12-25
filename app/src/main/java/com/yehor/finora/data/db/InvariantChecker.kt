@@ -110,6 +110,42 @@ object InvariantChecker {
                OR rate GLOB '*[^0-9.]*' OR rate GLOB '*.*.*' OR rate NOT GLOB '*[1-9]*'
                OR rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
         """,
+        "payment needs several parts" to """
+            SELECT 'operation ' || MIN(operation_id) FROM payment_part GROUP BY payment_id HAVING COUNT(*) < 2
+        """,
+        "payment part is not an expense" to """
+            SELECT 'operation ' || p.operation_id FROM payment_part p
+            JOIN operation o ON o.id = p.operation_id
+            WHERE o.type <> 'EXPENSE'
+        """,
+        "payment account twice" to """
+            SELECT 'operation ' || MIN(p.operation_id) FROM payment_part p
+            JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0
+            GROUP BY p.payment_id, e.account_id HAVING COUNT(*) > 1
+        """,
+        "payment parts differ" to """
+            SELECT 'operation ' || MIN(p.operation_id) FROM payment_part p
+            JOIN operation o ON o.id = p.operation_id
+            GROUP BY p.payment_id
+            HAVING MIN(o.occurred_at) <> MAX(o.occurred_at) OR COUNT(DISTINCT COALESCE(o.category_id, 0)) > 1
+        """,
+        // The bill has the currency of the first part, so there a part is exactly what its account paid.
+        "payment part amount" to """
+            SELECT 'operation ' || p.operation_id FROM payment_part p WHERE p.share_minor <= 0
+            UNION
+            SELECT 'operation ' || p.operation_id FROM payment_part p
+            JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0
+            JOIN payment_part f ON f.payment_id = p.payment_id
+                AND f.position = (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = p.payment_id)
+            JOIN ledger_entry m ON m.operation_id = f.operation_id AND m.amount_minor < 0
+            WHERE e.currency_code = m.currency_code AND typeof(p.share_minor) = 'integer' AND p.share_minor <> -e.amount_minor
+        """,
+        "payment rate invalid" to """
+            SELECT 'operation ' || operation_id FROM payment_part
+            WHERE (rate IS NULL) <> (rate_date IS NULL)
+               OR rate GLOB '*[^0-9.]*' OR rate GLOB '*.*.*' OR rate NOT GLOB '*[1-9]*'
+               OR rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        """,
         "transfer shape" to """
             SELECT 'operation ' || o.id FROM operation o
             LEFT JOIN ledger_entry e ON e.operation_id = o.id
@@ -257,6 +293,10 @@ object InvariantChecker {
             SELECT 'operation ' || operation_id FROM expense_split WHERE typeof(my_share_minor) <> 'integer'
             UNION
             SELECT 'operation ' || operation_id FROM expense_share WHERE typeof(share_minor) <> 'integer'
+        """,
+        "payment storage class" to """
+            SELECT 'operation ' || operation_id FROM payment_part
+            WHERE typeof(share_minor) <> 'integer' OR typeof(position) <> 'integer'
         """,
         "timestamp storage class" to """
             SELECT 'operation ' || id FROM operation

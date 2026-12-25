@@ -3,8 +3,6 @@ package com.yehor.finora.ui.categories
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,7 +29,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
@@ -131,8 +129,7 @@ internal fun CategoryFormContent(
     ) {
         NameGroup(state, onName)
 
-        Spacer(Modifier.height(FinoraSpacing.xs))
-        GroupedCard(Modifier.fillMaxWidth().errorOutline(rejection != null)) {
+        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).errorOutline(rejection != null)) {
             val parent = state.parentId?.let { state.tree.category(it) }
             ShelfRow(
                 icon = {
@@ -163,18 +160,19 @@ internal fun CategoryFormContent(
             )
         }
 
-        SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm))
-        GroupedCard(Modifier.fillMaxWidth()) {
-            IconPicker(IconKeys.categoryGroups, state.icon, state.color, ColorPalette.defaultFor(state.type), onIcon)
-            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            Column(Modifier.padding(FinoraSpacing.lg)) {
-                Text(
-                    stringResource(R.string.picker_color),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = FinoraSpacing.md).semantics { heading() },
-                )
-                ColorPicker(state.color, onColor)
+        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                IconPicker(IconKeys.categoryGroups, state.icon, state.color, ColorPalette.defaultFor(state.type), onIcon)
+                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                Column(Modifier.padding(ListRowInset)) {
+                    Text(
+                        stringResource(R.string.picker_color),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = FinoraSpacing.md).semantics { heading() },
+                    )
+                    ColorPicker(state.color, onColor)
+                }
             }
         }
     }

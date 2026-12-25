@@ -16,8 +16,8 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
     EXPENSE(GuideSection.DAILY),
     TRANSFER(GuideSection.DAILY),
     HISTORY(GuideSection.DAILY),
-    SEVERAL_ACCOUNTS(GuideSection.DAILY, ready = GuideFeatures.SEVERAL_ACCOUNTS),
-    PAYMENTS(GuideSection.DAILY, ready = GuideFeatures.PAYMENTS),
+    SEVERAL_ACCOUNTS(GuideSection.DAILY),
+    PAYMENTS(GuideSection.DAILY),
     DEBTS(GuideSection.PEOPLE),
     SPLIT(GuideSection.PEOPLE),
     EVENTS(GuideSection.PEOPLE, ready = GuideFeatures.EVENTS),
@@ -45,12 +45,6 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
  * switch to `true` and the chapter appears. Nothing else in the guide has to change.
  */
 object GuideFeatures {
-    /** Payments from several accounts, #125. */
-    const val SEVERAL_ACCOUNTS = false
-
     /** Shared events, #120. */
     const val EVENTS = false
-
-    /** A payment by phone offered as an expense, #126. */
-    const val PAYMENTS = false
 }

@@ -1,26 +1,16 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.guide.NoraMood
-import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -28,8 +18,6 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.guide.GuideTopic
@@ -51,22 +39,15 @@ import com.yehor.finora.ui.guide.stage.keys
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
-import com.yehor.finora.ui.operations.CalculatorToggle
-import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.operations.SplitRowState
-import com.yehor.finora.ui.operations.rememberAmountCalculator
-import com.yehor.finora.ui.split.FractionRow
-import com.yehor.finora.ui.split.ShareEdit
-import com.yehor.finora.ui.split.ShareRow
+import com.yehor.finora.ui.split.SplitText
 import com.yehor.finora.ui.split.SplitSheetState
-import com.yehor.finora.ui.split.fractionGlyph
 import java.time.LocalTime
 
 private const val VADYM = "vadym"
 private const val SEARCH = "search"
 private const val ADD = "add"
-private const val HALF = "half"
 private const val SAVE = "save"
 
 private const val STEP_WHOLE = 0
@@ -99,7 +80,7 @@ internal val SplitChapter = GuideChapter(
             R.string.guide_split_3_title,
             R.string.guide_split_3_text,
             // The amount of the row, before its check box.
-            beats = listOf(Beat.Tap(VADYM, x = 0.74f), tap(HALF), wait(1_600), key('8'), key('0'), wait(900)),
+            beats = listOf(Beat.Tap(VADYM, x = 0.74f), tap(BILL_HALF_ANCHOR), wait(1_600), key('8'), key('0'), wait(900)),
         ),
         GuideStep(
             R.string.guide_split_4_title,
@@ -187,84 +168,22 @@ private fun GuideScene.Shares(accounts: SampleAccounts) {
         }
         GroupedCard(Modifier.fillMaxWidth()) {
             if (query.isEmpty()) {
-                Person(state, null)
+                BillRow(state, SplitText, null)
                 // With the keypad open there is no room for those who are not in the split.
                 state.rows.filter { edit == null || state.isTicked(it.id) }.forEach { person ->
                     FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    Box(if (person == accounts.vadym) Modifier.anchor(VADYM) else Modifier) { Person(state, person) }
+                    Box(if (person == accounts.vadym) Modifier.anchor(VADYM) else Modifier) { BillRow(state, SplitText, person) }
                 }
             } else {
                 Box(Modifier.anchor(ADD)) { AddPersonRow(query, NewDebtOption(Eur) { _, _ -> }, emptyList()) }
             }
         }
-        if (edit == null) MyShare(state) else ShareKeys(state, edit, accounts.vadym)
+        if (edit == null) {
+            BillFooter(stringResource(R.string.split_my_share), state.resolve(RateTable.EMPTY).mine)
+        } else {
+            BillKeys(state, edit, stringResource(R.string.split_share_of, accounts.vadym.name))
+        }
         PrimaryButton(stringResource(R.string.transaction_form_tags_done), {})
-    }
-}
-
-/** One row of the sheet; [person] is null for me. */
-@Composable
-private fun Person(state: SplitSheetState, person: Account?) {
-    val split = state.resolve(RateTable.EMPTY)
-    val share = split.people.find { it.accountId == person?.id }
-    ShareRow(
-        account = person,
-        ticked = state.isTicked(person?.id),
-        rule = if (person == null) split.myRule else state.ruleOf(person.id),
-        share = share,
-        amount = share?.share ?: split.mine,
-        stale = false,
-        edited = person != null && state.edit?.accountId == person.id,
-        onToggle = {},
-        onEdit = {},
-    )
-}
-
-@Composable
-private fun MyShare(state: SplitSheetState) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            stringResource(R.string.split_my_share),
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        AmountText(state.resolve(RateTable.EMPTY).mine.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
-    }
-}
-
-/**
- * The keypad half of the sheet: [person]'s share, the fractions and the keys. `ShareKeypad` itself would take the
- * phone's Back button for the drawn sheet.
- */
-@Composable
-private fun GuideScene.ShareKeys(state: SplitSheetState, edit: ShareEdit, person: Account) {
-    val text = state.editText(RateTable.EMPTY)
-    Column(Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            stringResource(R.string.split_share_of, person.name),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.size(FinoraSize.touch))
-            Box(Modifier.weight(1f), Alignment.Center) {
-                EditorAmount("", text, Eur.symbol, sampleSymbols(), isError = false, MaterialTheme.typography.headlineLarge.fontSize)
-            }
-            CalculatorToggle(rememberAmountCalculator(), text, {})
-        }
-        Box {
-            FractionRow(state, edit, Eur, onRule = {}, extra = null)
-            // Its pills cannot be marked: the same two, unseen, say where the half is in any language.
-            Row(Modifier.alpha(0f), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-                FilterPill(stringResource(R.string.split_equal), active = false, onClick = {})
-                FilterPill(fractionGlyph(2), active = false, onClick = {}, modifier = Modifier.anchor(HALF))
-            }
-        }
-        SceneKeypad()
     }
 }
 

@@ -5,6 +5,7 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.payment.Payment
 import com.yehor.finora.domain.split.ExpenseSplit
 import com.yehor.finora.domain.tag.Tag
 
@@ -27,10 +28,18 @@ data class TransactionItem(
     val recurringScheduleId: Long? = null,
     /** Set when the expense is shared with other people. */
     val split: ExpenseSplit? = null,
+    /** Set when several accounts paid the expense. The item is the whole payment then, whichever part it was read by. */
+    val payment: Payment? = null,
 ) {
-    /** The account an expense was paid from, or an income came to; a shared expense has the debts' entries besides. */
+    /**
+     * The account an expense was paid from, or an income came to; a shared expense has the debts' entries besides. Of a
+     * payment it is the main account with its part only: see [total].
+     */
     val payer: TransactionEntryView
         get() = entries.firstOrNull { type == OperationType.EXPENSE && it.money.amountMinor < 0 } ?: entries.first()
+
+    /** The full amount of an expense or income, positive. */
+    val total: Money get() = payment?.total ?: payer.money.let { if (it.amountMinor < 0) -it else it }
 }
 
 data class CurrencySummary(

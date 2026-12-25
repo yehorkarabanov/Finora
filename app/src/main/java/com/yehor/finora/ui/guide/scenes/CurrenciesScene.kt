@@ -16,6 +16,7 @@ import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.sheet.CurrencyRowPicture
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -72,7 +73,7 @@ private fun GuideScene.CurrenciesPicture() {
     TwoCurrencies(chosen)
     Over(during(STEP_TOTAL_CURRENCY) && !reached(STEP_TOTAL_CURRENCY, 4)) {
         SettingsWith(chosen) {
-            SampleSection(stringResource(R.string.settings_section_data)) {
+            TitledSection(stringResource(R.string.settings_section_data)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         AppIcons.Data,

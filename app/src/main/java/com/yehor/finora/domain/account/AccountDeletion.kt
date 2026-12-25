@@ -14,10 +14,12 @@ data class AccountDeletion(
     val deletedTransfers: Int = 0,
     /** Incomes and expenses of the account itself. */
     val deletedOther: Int = 0,
-    /** How many of [deletedOther] were shared with other people. */
+    /** How many of [deletedOther] and [deletedParts] were shared with other people. */
     val deletedSplits: Int = 0,
     /** On the other accounts; those that keep their balance are left out. */
     val balanceChanges: List<BalanceChange> = emptyList(),
+    /** Its parts of expenses that several accounts paid: they go, and the other accounts' parts stay. Not in [deletedOther]. */
+    val deletedParts: Int = 0,
 ) {
     val deletedTransactions: Int get() = deletedTransfers + deletedOther
 }

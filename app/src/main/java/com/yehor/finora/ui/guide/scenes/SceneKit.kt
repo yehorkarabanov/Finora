@@ -355,7 +355,7 @@ internal fun GuideScene.AmountStage(
     /** False while the calculator is open: the quick amounts step aside for it. */
     quickAmounts: Boolean = true,
     /** Beside the quick amounts, where the calculator button is. */
-    quickTrailing: (@Composable () -> Unit)? = null,
+    quickTrailing: @Composable () -> Unit = { CalculatorButton() },
     /** Instead of the keypad, for the calculator. */
     pad: @Composable () -> Unit = { SceneKeypad() },
 ) {

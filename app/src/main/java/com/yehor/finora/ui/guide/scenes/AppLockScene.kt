@@ -16,6 +16,7 @@ import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.security.LockScreen
+import com.yehor.finora.ui.settings.PaymentCaptureSectionContent
 import com.yehor.finora.ui.settings.SecuritySectionContent
 
 private const val SECURITY = "security"
@@ -40,7 +41,8 @@ internal val AppLockChapter = GuideChapter(
         GuideStep(
             R.string.guide_lock_1_title,
             R.string.guide_lock_1_text,
-            beats = listOf(Beat.Tap(SECURITY, SWITCH_X, SWITCH_Y), wait(700), tap(FINGERPRINT_ANCHOR)),
+            labels = listOf(R.string.settings_section_security),
+            beats = listOf(wait(900), Beat.Tap(SECURITY, SWITCH_X, SWITCH_Y), wait(700), tap(FINGERPRINT_ANCHOR)),
         ),
         GuideStep(
             R.string.guide_lock_2_title,
@@ -55,8 +57,9 @@ internal val AppLockChapter = GuideChapter(
 @Composable
 private fun GuideScene.AppLockPicture() {
     val accounts = sampleAccounts()
-    SettingsWith {
-        Box(Modifier.anchor(SECURITY)) { SecuritySectionContent(enabled = reached(STEP_TURN_ON, 3), canLock = true, onChange = {}) }
+    SettingsWith(to = SETTINGS_CURRENCY_PART_ANCHOR) {
+        PaymentCaptureSectionContent(enabled = false, onChange = {})
+        Box(Modifier.anchor(SECURITY)) { SecuritySectionContent(enabled = reached(STEP_TURN_ON, 4), canLock = true, onChange = {}) }
     }
     Over(step == STEP_ASKS) { AmountStage(EditorMode.EXPENSE, LEFT_AMOUNT, accounts.card, money("1240")) }
     // Away from Finora for a while, then back.
@@ -64,7 +67,7 @@ private fun GuideScene.AppLockPicture() {
     Over(during(STEP_ASKS, 2) && !reached(STEP_ASKS, 4)) { LockScreen(onUnlock = {}) }
     val turningOn = step == STEP_TURN_ON
     UnlockPrompt(
-        open = (during(STEP_TURN_ON, 1) && !reached(STEP_TURN_ON, 3)) || (during(STEP_ASKS, 3) && !reached(STEP_ASKS, 4)),
+        open = (during(STEP_TURN_ON, 2) && !reached(STEP_TURN_ON, 4)) || (during(STEP_ASKS, 3) && !reached(STEP_ASKS, 4)),
         title = stringResource(if (turningOn) R.string.app_lock_turn_on_title else R.string.app_lock_prompt_title),
         text = stringResource(R.string.app_lock_help),
     )

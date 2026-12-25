@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -41,6 +40,7 @@ import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -192,7 +192,7 @@ internal fun AccountDetailContent(
                 )
             }
             Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.md).padding(bottom = shellBottomPadding),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
             ) {
                 AccountHeaderCard(detail, archived, state.trend)
@@ -200,7 +200,7 @@ internal fun AccountDetailContent(
                 if (archived) {
                     StatusBanner(
                         stringResource(R.string.account_detail_archived_banner),
-                        action = { TextAction(stringResource(R.string.action_unarchive), onClick = { onSetArchived(false) }) },
+                        action = { BannerLinks { TextAction(stringResource(R.string.action_unarchive), onClick = { onSetArchived(false) }) } },
                     )
                 }
 

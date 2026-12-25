@@ -10,6 +10,7 @@ import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.domain.operation.TransactionSort
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -79,6 +80,28 @@ class AnalyticsPlanTest {
             val plan = explain(query).filter { it.matches(Regex(".*\\bs\\b.*")) }
             assertTrue(plan.toString(), plan.any { it.contains("SEARCH s USING INTEGER PRIMARY KEY") })
         }
+    }
+
+    @Test
+    fun partsOfAPaymentAreFoundByKey() {
+        val filter = TransactionFilter(accountIds = setOf(1, 2))
+        listOf(
+            TransactionQuery.build(TransactionFilter(), TransactionSort.DATE_DESC, emptySet(), limit = 50),
+            TransactionQuery.build(filter, TransactionSort.DATE_DESC, emptySet(), limit = 50),
+            TransactionQuery.build(filter, TransactionSort.AMOUNT_DESC, emptySet()),
+            TransactionQuery.buildSummary(filter, emptySet()),
+            AnalyticsQuery.byCategory(filter, Measure.EXPENSE, emptySet()),
+        ).forEach { query ->
+            val plan = explain(query)
+            assertTrue(plan.toString(), plan.any { it.contains("SEARCH a USING INTEGER PRIMARY KEY") })
+            assertTrue(plan.toString(), plan.none { it.matches(Regex("SCAN (a|b|payment_part)\\b.*")) })
+        }
+    }
+
+    @Test
+    fun aPageByDateStopsEarly() {
+        val plan = explain(TransactionQuery.build(TransactionFilter(), TransactionSort.DATE_DESC, emptySet(), limit = 50))
+        assertTrue(plan.toString(), plan.none { it.contains("TEMP B-TREE FOR ORDER BY") })
     }
 
     /** The plan of the real query; unbound parameters are NULL, which does not change it. */

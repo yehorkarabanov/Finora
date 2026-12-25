@@ -131,17 +131,17 @@
     <string name="guide_history_3_title">Такая же трата</string>
     <string name="guide_history_3_text">В меню операции есть «%1$s»: та же запись с сегодняшней датой. Останется сохранить.</string>
 
-    <!-- Несколько счетов, #125 -->
+    <!-- Несколько счетов -->
     <string name="guide_several_title">Оплата с двух счетов</string>
     <string name="guide_several_summary">Одна трата, деньги с разных счетов</string>
     <string name="guide_several_1_title">Одна трата, два счёта</string>
-    <string name="guide_several_1_text">Аренда 4000: три тысячи с карты, тысяча наличными. Когда выбираете счёт, нажмите «Несколько».</string>
+    <string name="guide_several_1_text">Аренда 4000: три тысячи с карты, тысяча наличными. Когда выбираете счёт, нажмите «%1$s».</string>
     <string name="guide_several_2_title">Кто сколько платит</string>
     <string name="guide_several_2_text">Отметьте счета и впишите части, остаток посчитается сам. Под каждым видно, сколько на нём останется.</string>
     <string name="guide_several_3_title">В истории одна строка</string>
     <string name="guide_several_3_text">В списке и в отчётах это одна трата, а с каждого счёта ушла его часть.</string>
 
-    <!-- Оплата телефоном, #126 -->
+    <!-- Оплата телефоном -->
     <string name="guide_payments_title">Оплата телефоном</string>
     <string name="guide_payments_summary">Заплатили, и расход уже почти записан</string>
     <string name="guide_payments_1_title">Предложит сама</string>
@@ -149,7 +149,7 @@
     <string name="guide_payments_2_title">Останется сохранить</string>
     <string name="guide_payments_2_text">Сумма, магазин и время уже вписаны, а счёт и категорию она запомнит с прошлого раза. Без вас ничего не запишется.</string>
     <string name="guide_payments_3_title">Включить</string>
-    <string name="guide_payments_3_text">В настройках, раздел «Google Pay». Уведомления читаются на телефоне и никуда не уходят.</string>
+    <string name="guide_payments_3_text">В настройках, раздел «%1$s». Уведомления читаются на телефоне и никуда не уходят.</string>
 
     <!-- Долги -->
     <string name="guide_debts_title">Чем долг отличается от счёта</string>
@@ -277,7 +277,7 @@
     <string name="guide_lock_title">Вход по отпечатку</string>
     <string name="guide_lock_summary">Чтобы в записи никто не заглянул</string>
     <string name="guide_lock_1_title">Включить</string>
-    <string name="guide_lock_1_text">В настройках, раздел «Безопасность». Finora будет спрашивать отпечаток, лицо или PIN телефона.</string>
+    <string name="guide_lock_1_text">В настройках, раздел «%1$s». Finora будет спрашивать отпечаток, лицо или PIN телефона.</string>
     <string name="guide_lock_2_title">Когда спросит</string>
     <string name="guide_lock_2_text">При запуске и если вы отошли больше чем на минуту. Открытая форма никуда не денется.</string>
 
@@ -317,14 +317,6 @@
       Labels of features in open pull requests, copied from there. When one merges, use the app's own string instead:
       <name> → R.string.<real name>. The real name is the one here without "guide_soon_"; it also stands at the end of the line.
     -->
-    <!-- Payments from several accounts, #125 -->
-    <string name="guide_soon_payment_several">Несколько</string> <!-- R.string.payment_several -->
-    <string name="guide_soon_payment_title">Оплата %1$s</string> <!-- R.string.payment_title -->
-    <string name="guide_soon_payment_rest">остаток</string> <!-- R.string.payment_rest -->
-    <string name="guide_soon_payment_footer">Спишется со счетов</string> <!-- R.string.payment_footer -->
-    <string name="guide_soon_payment_part_of">Со счёта %1$s</string> <!-- R.string.payment_part_of -->
-    <string name="guide_soon_payment_left">останется %1$s</string> <!-- R.string.payment_left -->
-    <string name="guide_soon_payment_below_zero">в минусе: %1$s</string> <!-- R.string.payment_below_zero -->
     <!-- Shared events, #120 -->
     <string name="guide_soon_event_new">Новое событие</string> <!-- R.string.event_new -->
     <string name="guide_soon_event_name">Название</string> <!-- R.string.event_name -->
@@ -384,19 +376,4 @@
     <string name="guide_soon_event_ai_paste">Вставить ответ</string> <!-- R.string.event_ai_paste -->
     <string name="guide_soon_event_answer_filled">Заполнено по ответу ИИ. Проверьте, прежде чем делить.</string> <!-- R.string.event_answer_filled -->
     <string name="guide_soon_event_ai_prompt">Помоги разделить общие покупки. Повод: «%1$s».\n\nУчастники (используй эти имена в точности):\n%2$s</string> <!-- R.string.event_ai_prompt, its beginning -->
-    <!-- Payments by phone, #126 -->
-    <string name="guide_soon_payments_section">Google Pay</string> <!-- R.string.payments_section -->
-    <string name="guide_soon_payments_switch">Предлагать оплаты</string> <!-- R.string.payments_switch -->
-    <string name="guide_soon_payments_switch_help">Сразу после оплаты предложит её добавить</string> <!-- R.string.payments_switch_help -->
-    <string name="guide_soon_payments_setup_title">Предлагать оплаты</string> <!-- R.string.payments_setup_title -->
-    <string name="guide_soon_payments_setup_text">Когда вы платите телефоном, Finora читает уведомление Google Кошелька и предлагает добавить оплату. Читает только Google Кошелёк, только на этом телефоне и ничего не сохраняет без вас.</string> <!-- R.string.payments_setup_text -->
-    <string name="guide_soon_payments_setup_access">Доступ к уведомлениям</string> <!-- R.string.payments_setup_access -->
-    <string name="guide_soon_payments_setup_access_help">Включите Finora в списке</string> <!-- R.string.payments_setup_access_help -->
-    <string name="guide_soon_payments_setup_restricted">Не включается?</string> <!-- R.string.payments_setup_restricted -->
-    <string name="guide_soon_payments_setup_restricted_help">Разрешите ограниченные настройки</string> <!-- R.string.payments_setup_restricted_help -->
-    <string name="guide_soon_payments_setup_notify">Уведомления Finora</string> <!-- R.string.payments_setup_notify -->
-    <string name="guide_soon_payments_setup_notify_help">Чтобы спросить сразу после оплаты</string> <!-- R.string.payments_setup_notify_help -->
-    <string name="guide_soon_payments_setup_allowed">Разрешено</string> <!-- R.string.payments_setup_allowed -->
-    <string name="guide_soon_payments_setup_done">Готово</string> <!-- R.string.payments_setup_done -->
-    <string name="guide_soon_payments_ask_expense">Добавить этот расход?</string> <!-- R.string.payments_ask_expense -->
 </resources>

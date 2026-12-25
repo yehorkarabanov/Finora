@@ -70,7 +70,6 @@ fun TagFilterSheet(
                     ),
                     selected = if (filter.tagMode == TagMatchMode.ANY) 0 else 1,
                     onSelect = { onFilterChange(filter.copy(tagMode = if (it == 0) TagMatchMode.ANY else TagMatchMode.ALL)) },
-                    modifier = Modifier.padding(vertical = FinoraSpacing.xs),
                 )
                 Text(
                     stringResource(
@@ -78,21 +77,16 @@ fun TagFilterSheet(
                     ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = FinoraSpacing.sm, vertical = FinoraSpacing.xs),
+                    modifier = Modifier.padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
                 )
             }
             if (tags.size > FILTER_SEARCH_THRESHOLD) {
-                SearchField(
-                    query,
-                    { query = it },
-                    stringResource(R.string.filter_tags_search),
-                    Modifier.padding(vertical = FinoraSpacing.sm),
-                )
+                SearchField(query, { query = it }, stringResource(R.string.filter_tags_search), Modifier.padding(bottom = FinoraSpacing.sm))
             }
 
             LazyColumn(
                 modifier = Modifier.weight(1f, fill = false),
-                contentPadding = PaddingValues(top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
+                contentPadding = PaddingValues(bottom = FinoraSpacing.sm),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 itemsIndexed(rows, key = { _, tag -> tag.id }) { index, tag ->

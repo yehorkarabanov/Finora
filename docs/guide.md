@@ -25,8 +25,8 @@ Nora, the girl from the app's icon, shows people around (#72). She has four plac
 
 1. A topic in `GuideTopic`, in its section and in reading order. Its name is stored on phones, so it never changes afterwards.
 2. The words in both `strings_guide.xml` files: `guide_<topic>_title`, `_summary`, then `_1_title`, `_1_text` and so on.
-3. A `<Topic>Scene.kt` in `ui/guide/scenes/` with the `GuideChapter` and its picture, and one line in `GuideChapters.kt`. Look into the kit first: `SampleHome` and `SampleTabs` (the four tabs), `SampleScreens` (a page behind a tab, a page that scrolls, a dialog), `SampleExpenseForm`, `SampleTransferForm`, `SampleStats`, `SampleSettings`, and `Samples` for the accounts, people and entries every chapter shares. A part of a screen that is private becomes `internal`; one the guide needs without its click gets a small `...Picture()` beside it, as in `MoreSheet`.
-4. Look at every moment: `GuideScenesTest` with the runner arguments `guideShots=true` and `guideTheme=dark` or `light` saves a picture of each beat to the app's external files, folder `guide`. Check both languages.
+3. A `<Topic>Scene.kt` in `ui/guide/scenes/` with the `GuideChapter` and its picture, and one line in `GuideChapters.kt`. Look into the kit first: `SampleHome` and `SampleTabs` (the four tabs), `SampleScreens` (a page behind a tab, a page that scrolls, a dialog), `SampleExpenseForm`, `SampleTransferForm`, `SampleStats`, `SampleSettings`, `SampleBill` (a bill divided between people or accounts), and `Samples` for the accounts, people and entries every chapter shares. A part of a screen that is private becomes `internal`; one the guide needs without its click gets a small `...Picture()` beside it, as in `MoreSheet`.
+4. Look at every moment: `GuideScenesTest` with the runner arguments `guideShots=true` and `guideTheme=dark` or `light` saves a picture of each beat to the app's external files, folder `guide`, with the marker where it goes next. Check both languages.
 
 Numbers tell one story: an expense of 42 takes 42 off the balance and adds 42 to the month.
 
@@ -36,9 +36,7 @@ A chapter can be written before its feature is in the app. It is tested with the
 
 | Pull request | Constant | Also changes |
 |---|---|---|
-| #125 payments from several accounts | `SEVERAL_ACCOUNTS` | |
 | #120 shared events | `EVENTS` | the tour's More sheet shows Events by itself |
-| #126 payments by phone | `PAYMENTS` | the app lock's picture of Settings: "Google Pay" stands above "Security" |
 
 When one of them is merged:
 
@@ -48,4 +46,4 @@ When one of them is merged:
 4. Delete the constant.
 5. Run `GuideScenesTest` and look at its pictures.
 
-#125 moves `ShareRow` from `SplitSheet.kt` to `BillParts.kt`, the one conflict to expect. Take its version of `SplitSheet.kt`, make `ShareRow` and `SplitText` `internal` there, and give the row in `SplitScene.kt` its three new arguments: `text = SplitText`, `isRest = false`, `left = null`. #120 and #126 merge without conflicts (tried on 25 December 2026, with their constants on).
+#120 has no conflict with the guide. It was tried on 25 December 2026 with its constant on.

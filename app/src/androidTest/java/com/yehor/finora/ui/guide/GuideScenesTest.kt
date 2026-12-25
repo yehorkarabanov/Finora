@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -23,6 +25,7 @@ import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStage
 import java.io.File
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -33,7 +36,8 @@ import org.junit.runners.Parameterized
  * Walks through every moment of a chapter: whatever a step's marker taps, rings or zooms in on has to be on the drawn
  * screen at that moment, chapters of features that are not in the app yet included.
  *
- * With the runner argument `guideShots=true` it also saves a picture of every moment to the app's external files.
+ * With the runner argument `guideShots=true` it also saves a picture of every moment to the app's external files, with the
+ * marker where it goes next.
  */
 @RunWith(Parameterized::class)
 internal class GuideScenesTest(private val name: String, private val chapter: GuideChapter) {
@@ -64,21 +68,32 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
             for (beat in 0..content.beats.size) {
                 rule.runOnIdle { moment = step to beat }
                 rule.waitForIdle()
-                val touched = when (val next = content.beats.getOrNull(beat)) {
-                    is Beat.Tap -> next.anchor
-                    is Beat.Swipe -> next.anchor
-                    is Beat.Pinch -> next.anchor
-                    is Beat.Wait, null -> null
+                val (touched, at) = when (val next = content.beats.getOrNull(beat)) {
+                    is Beat.Tap -> next.anchor to Offset(next.x, next.y)
+                    is Beat.Swipe -> next.anchor to Offset(next.fromX, next.y)
+                    is Beat.Pinch -> next.anchor to Offset(0.5f, 0.5f)
+                    is Beat.Wait, null -> null to Offset.Zero
                 }
                 rule.runOnIdle {
                     listOfNotNull(touched, content.spotAt(beat), content.closeUp)
                         .filter { scene.bounds(it) == null }
                         .forEach { missing += "step ${step + 1}, beat $beat: $it" }
                 }
-                if (shots) save("$name-${step + 1}-$beat")
+                if (shots) {
+                    touched?.let { scene.bounds(it) }?.let { point(it, at) }
+                    save("$name-${step + 1}-$beat")
+                }
             }
         }
         assertEquals("not on the screen", emptyList<String>(), missing)
+    }
+
+    /** Puts the marker where it goes next, so that a picture shows whether it hits what it is meant for. */
+    private fun point(target: Rect, at: Offset) = rule.runOnUiThread {
+        runBlocking {
+            scene.marker.position.snapTo(Offset(target.left + target.width * at.x, target.top + target.height * at.y))
+            scene.marker.shown.snapTo(1f)
+        }
     }
 
     private fun save(file: String) {

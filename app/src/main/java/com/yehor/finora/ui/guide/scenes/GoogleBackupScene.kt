@@ -123,10 +123,10 @@ private fun GuideScene.CloudSection(copied: Boolean, phoneHasLock: Boolean) {
 }
 
 /** What stands above the rows of [CloudSection]. */
-private val SectionTitleHeight = 38.dp
+private val SectionTitleHeight = 32.dp
 
 /** Its switch with the line about the last copy. */
-private val SwitchRowHeight = 65.dp
+private val SwitchRowHeight = 61.dp
 
 /** The warning that there is no lock: two lines and what a tap does. */
 private val WarningRowHeight = 82.dp

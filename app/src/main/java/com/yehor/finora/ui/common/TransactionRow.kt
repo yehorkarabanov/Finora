@@ -1,23 +1,17 @@
 package com.yehor.finora.ui.common
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,24 +26,21 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.InlineMark
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.model.OperationType
-import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.SplitView
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.domain.operation.shownFor
 import com.yehor.finora.domain.operation.splitView
-import com.yehor.finora.domain.split.ExpenseShare
-import com.yehor.finora.ui.accounts.shortAmount
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -61,6 +52,9 @@ import java.time.format.FormatStyle
  *
  * A shared expense shows the full amount, with who shared it: every share as a line when [showShares], else in one line
  * instead of the category and account. When only debts of it are among the chosen [accountIds], the row shows their shares.
+ *
+ * A payment from several accounts is one row with a link mark: what each account paid comes first among the lines, or their
+ * names stand in place of the account. Of the chosen [accountIds] only theirs is shown; a single one is an ordinary row.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -72,6 +66,14 @@ fun TransactionRow(
     showShares: Boolean = false,
 ) {
     val split = splitView(item, accountIds)
+    val shown = item.shownFor(accountIds)
+    // The accounts that have a line of their own.
+    val payers = when (split) {
+        // With only debts chosen it is about their shares, not about who paid.
+        is SplitView.Shares -> emptyList()
+        is SplitView.Apart -> split.payers
+        is SplitView.Whole, null -> shown.payment?.parts.orEmpty().takeIf { it.size > 1 }.orEmpty()
+    }
     val isTransfer = item.type == OperationType.TRANSFER
     val uncategorized = stringResource(R.string.picker_uncategorized)
     val transferLabel = stringResource(R.string.transaction_kind_transfer)
@@ -97,25 +99,31 @@ fun TransactionRow(
         transferSides != null -> "${transferSides.first.account.name} → ${transferSides.second.account.name}"
         else -> description ?: item.category?.name ?: if (isTransfer) transferLabel else uncategorized
     }
-    val accountName = if (item.entries.isEmpty()) "" else item.payer.account.name
+    val accountName = when {
+        // They are the row's lines.
+        payers.isNotEmpty() && showShares -> null
+        payers.isNotEmpty() -> payers.joinToString { it.account.name }
+        shown.entries.isEmpty() -> null
+        else -> shown.payer.account.name
+    }
     val subtitle = when {
         transferSides != null -> listOfNotNull(
             description ?: transferLabel,
             if (pairDiffers) "${transferSides.first.money.format().removePrefix("-")} → ${transferSides.second.money.format()}" else null,
         ).joinToString(" · ")
-        split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payer.name)
+        split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payers.joinToString { it.name })
         split is SplitView.Whole && !showShares -> stringResource(
             R.string.split_line,
-            shortAmount(split.mine.amountMinor, split.mine.currency, signed = false),
+            shortNumber(split.mine),
             split.shares.joinToString { it.account.name },
         )
         // When there is no description the title already is the category, so don't repeat it.
-        description != null -> "${item.category?.name ?: uncategorized} · $accountName"
-        else -> accountName
+        description != null -> listOfNotNull(item.category?.name ?: uncategorized, accountName).joinToString(" · ")
+        else -> accountName.orEmpty()
     }
 
     // What is mine must not be cut to "My…" beside a large amount.
-    val subtitleBelow = isLargeText() && (split is SplitView.Shares || (split != null && !showShares))
+    val subtitleBelow = isLargeText() && (split is SplitView.Shares || ((split != null || payers.isNotEmpty()) && !showShares))
 
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -154,16 +162,8 @@ fun TransactionRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (item.recurringScheduleId != null) {
-                        Icon(
-                            AppIcons.Recurring,
-                            contentDescription = stringResource(R.string.recurring_marker),
-                            modifier = Modifier
-                                .padding(start = FinoraSpacing.xs)
-                                .size(IconSize.Small),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                    if (item.payment != null) InlineMark(AppIcons.Linked, stringResource(R.string.payment_mark))
+                    if (item.recurringScheduleId != null) InlineMark(AppIcons.Recurring, stringResource(R.string.recurring_marker))
                 }
                 if (subtitle.isNotBlank() && !subtitleBelow) {
                     Text(
@@ -198,9 +198,14 @@ fun TransactionRow(
                     // Paid for someone is a debt, not an income: plain.
                     AmountText("+" + split.sum.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
                 } else {
-                    (if (split != null) listOf(item.payer) else item.entries).forEach { entry ->
-                        val minor = entry.money.amountMinor
-                        val amountText = if (minor > 0) "+${entry.money.format()}" else entry.money.format()
+                    val amounts = when {
+                        shown.payment != null -> listOf(-shown.total)
+                        split != null -> listOf(item.payer.money)
+                        else -> item.entries.map { it.money }
+                    }
+                    amounts.forEach { money ->
+                        val minor = money.amountMinor
+                        val amountText = if (minor > 0) "+${money.format()}" else money.format()
                         val color = when {
                             minor > 0 -> MaterialTheme.finance.income
                             minor < 0 -> MaterialTheme.finance.expense
@@ -222,64 +227,14 @@ fun TransactionRow(
         }
         if (showShares) {
             when (split) {
-                is SplitView.Whole -> ShareLines(split.mine, split.shares)
-                is SplitView.Shares -> if (split.shares.size > 1) ShareLines(null, split.shares)
-                null -> Unit
+                is SplitView.Whole -> BillLines(payers, split.mine, split.shares)
+                is SplitView.Apart -> BillLines(payers, null, split.shares)
+                is SplitView.Shares -> if (split.shares.size > 1) BillLines(emptyList(), null, split.shares)
+                null -> BillLines(payers, null, emptyList())
             }
         }
     }
 }
-
-/** My share and one line per person, behind a thin bar under the row's icon. */
-@Composable
-private fun ShareLines(mine: Money?, shares: List<ExpenseShare>) {
-    Row(
-        Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        Box(Modifier.width(FinoraSize.badge).fillMaxHeight(), Alignment.Center) {
-            Box(Modifier.width(FinoraSize.ring).fillMaxHeight().background(MaterialTheme.colorScheme.outlineVariant))
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-            if (mine != null) ShareLine(stringResource(R.string.split_my_share), mine.format())
-            shares.forEach { ShareLine(it.account.name, it.text()) }
-        }
-    }
-}
-
-/** "+60.00 zł"; a share recorded in another currency shows both, so that the lines still add up to the expense. */
-private fun ExpenseShare.text(): String =
-    if (recorded.currency == share.currency) "+" + share.format() else "${share.format()} → +${recorded.format()}"
-
-@Composable
-private fun ShareLine(name: String, amount: String) {
-    val nameText: @Composable (Modifier) -> Unit = {
-        Text(
-            name,
-            it,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-    val amountText: @Composable () -> Unit = { AmountText(amount, AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false) }
-    if (isLargeText()) {
-        Column {
-            nameText(Modifier)
-            amountText()
-        }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            nameText(Modifier.weight(1f))
-            amountText()
-        }
-    }
-}
-
-/** "180 zł": the amount without empty decimals. */
-internal fun shortWithSymbol(money: Money): String =
-    shortAmount(money.amountMinor, money.currency, signed = false) + " " + money.currency.symbol
 
 @Composable
 private fun NeutralBadge(icon: ImageVector) {

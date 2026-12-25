@@ -55,11 +55,14 @@ internal data class ShareUndo(val accountId: Long?, val text: String, val rule: 
 /**
  * State of the split sheet: who shares a bill of [total] and how each share was set. It only edits rules; every amount
  * comes from [SplitCalculator]. [accounts] are the debts that may be ticked, in the order to show them.
+ *
+ * With [firstHandsOver] the first row is an account that pays the bill, not me: unticking it gives its part to another
+ * one, and somebody always pays. A part nobody took is mine otherwise, so I would be ticked again.
  */
 @Stable
-class SplitSheetState internal constructor(val total: Money, accounts: List<Account>, data: SplitSheetData) {
+class SplitSheetState internal constructor(val total: Money, accounts: List<Account>, data: SplitSheetData, private val firstHandsOver: Boolean = false) {
 
-    constructor(total: Money, initial: SplitDraft?, accounts: List<Account>) : this(
+    constructor(total: Money, initial: SplitDraft?, accounts: List<Account>, firstHandsOver: Boolean = false) : this(
         total,
         accounts,
         SplitSheetData(
@@ -67,6 +70,7 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
             people = initial?.people.orEmpty(),
             order = (initial?.people.orEmpty().map { it.accountId } + accounts.map { it.id }).distinct(),
         ),
+        firstHandsOver,
     )
 
     /** Follows the accounts while the sheet is open. */
@@ -122,10 +126,30 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         val ticked = isTicked(id)
         val edit = data.edit.takeUnless { ticked && it != null && it.accountId == id }
         data = when {
+            id == null && ticked && firstHandsOver -> handedOver()?.copy(edit = edit) ?: return
             id == null -> data.copy(me = if (ticked) null else ShareRule.Equal, edit = edit)
             ticked -> data.copy(people = data.people.filter { it.accountId != id }, edit = edit)
             else -> data.copy(people = data.people + SplitPerson(id), order = (data.order + id).distinct())
         }
+        if (firstHandsOver && data.me == null && !canDoWithoutFirst()) data = data.copy(me = ShareRule.Equal)
+    }
+
+    /** One of the ticked accounts has the bill's currency, or a single one pays everything in its own. */
+    private fun canDoWithoutFirst(): Boolean {
+        val people = visiblePeople()
+        return people.size == 1 || people.any { known[it.accountId]?.currency == total.currency }
+    }
+
+    /**
+     * Without the first account. The bill keeps its currency, so one that has it takes over; a single one in another
+     * currency pays everything. Whoever it is gets what the set parts leave. Null when nobody can.
+     */
+    private fun handedOver(): SplitSheetData? {
+        if (!canDoWithoutFirst()) return null
+        val people = visiblePeople()
+        val next = people.firstOrNull { known[it.accountId]?.currency == total.currency } ?: people.single()
+        if (people.any { it.rule == ShareRule.Equal }) return data.copy(me = null)
+        return data.copy(me = null, people = data.people.map { if (it.accountId == next.accountId) it.copy(rule = ShareRule.Equal) else it })
     }
 
     /** Ticks someone found by name and moves them up to the ticked ones, where they can be seen. */
@@ -282,9 +306,9 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         const val PERCENT_SCALE = 2
 
         /** Keeps what was set and typed over a rotation and a restart of the app. */
-        fun saver(total: Money, accounts: List<Account>): Saver<SplitSheetState, Any> = listSaver(
+        fun saver(total: Money, accounts: List<Account>, firstHandsOver: Boolean = false): Saver<SplitSheetState, Any> = listSaver(
             save = { it.data.toList() },
-            restore = { SplitSheetState(total, accounts, dataOf(it)) },
+            restore = { SplitSheetState(total, accounts, dataOf(it), firstHandsOver) },
         )
     }
 }

@@ -96,7 +96,7 @@ private fun SceneOverlay(scene: GuideScene, spot: String?) {
             drawSpot(bounds.inflate(gap), ring, 1f)
             drawSpot(bounds.inflate(gap + gap * 2 * phase), ring, (1f - phase) * FinoraAlpha.MUTED)
         }
-        if (!scene.still) drawMarker(scene.marker, dot, ring)
+        drawMarker(scene.marker, dot, ring)
     }
 }
 

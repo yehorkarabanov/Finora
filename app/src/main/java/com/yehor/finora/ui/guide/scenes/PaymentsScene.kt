@@ -9,8 +9,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -22,24 +24,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -48,14 +46,26 @@ import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.shellSnackbarBottom
 import com.yehor.finora.ui.operations.EditorMode
+import com.yehor.finora.ui.payments.PaymentPopupContent
+import com.yehor.finora.ui.settings.PaymentCaptureSectionContent
+import com.yehor.finora.ui.settings.PaymentSetupContent
+import java.time.LocalDate
 import java.time.LocalTime
+import java.time.ZoneId
 
 private const val OFFER = "offer"
 private const val SAVE = "save"
-private const val SWITCH = "switch"
-private const val ACCESS = "access"
-private const val NOTIFY = "notify"
 private const val DONE = "done"
+private const val SECTION = "section"
+private const val SETUP = "setup"
+
+/** Where the switch is in its section, as parts of the section's size. */
+private const val SWITCH_X = 0.88f
+private const val SWITCH_Y = 0.68f
+
+/** What is tapped in the setup sheet, as a part of its height: access to notifications, then Finora's own ones. */
+private const val ACCESS_Y = 0.36f
+private const val NOTIFY_Y = 0.67f
 
 /** The payment: how much, and when, by the clock of the drawn phone. */
 private const val PAID = "24.30"
@@ -66,18 +76,7 @@ private const val STEP_OFFER = 0
 private const val STEP_SAVE = 1
 private const val STEP_TURN_ON = 2
 
-/**
- * A payment by phone: Finora offers it, its form is filled in already, and where all this is turned on.
- *
- * Belongs to pull request #126 (`feat/wallet-suggestions`), which needs #123 and #124 first. When it merges:
- * - replace every `guide_soon_*` label here with the app's own (the end of strings_guide.xml says which) and delete them;
- * - [Offer]: put `PaymentPopupContent` with one payment into it, and `FinoraPopup`'s card around it if that can be had
- *   without its timer (it closes itself after 8 seconds);
- * - [PaymentsCard] and [Setup]: use `PaymentCaptureSectionContent` and `PaymentSetupContent`. The latter also explains the
- *   "restricted settings" of Android in small print, which is left out here;
- * - check that "Google Pay" is still right under "Currency" in Settings, that a filled-in form still opens on its details,
- *   and that the offer is still a tap on the card, without a button of its own.
- */
+/** A payment by phone: Finora offers it, its form is filled in already, and where all this is turned on. */
 internal val PaymentsChapter = GuideChapter(
     topic = GuideTopic.PAYMENTS,
     title = R.string.guide_payments_title,
@@ -89,7 +88,14 @@ internal val PaymentsChapter = GuideChapter(
         GuideStep(
             R.string.guide_payments_3_title,
             R.string.guide_payments_3_text,
-            beats = listOf(tap(SWITCH), wait(1_200), tap(ACCESS), tap(NOTIFY), tap(DONE)),
+            labels = listOf(R.string.payments_section),
+            beats = listOf(
+                Beat.Tap(SECTION, SWITCH_X, SWITCH_Y),
+                wait(1_200),
+                Beat.Tap(SETUP, y = ACCESS_Y),
+                Beat.Tap(SETUP, y = NOTIFY_Y),
+                tap(DONE),
+            ),
         ),
     ),
     action = GuideAction.SETTINGS,
@@ -105,6 +111,7 @@ private fun GuideScene.PaymentsPicture() {
         sampleRecent(accounts),
         added = sampleEntry(9, shop, category, accounts.card, PAID, hour = PAID_HOUR, minute = PAID_MINUTE),
         addedShown = reached(STEP_SAVE, 3),
+        spent = if (reached(STEP_SAVE, 3)) money(PAID).amountMinor else 0,
     )
     val offered = reached(STEP_OFFER, 2) && !reached(STEP_SAVE, 1)
     SlideIn(offered, Alignment.BottomCenter, Modifier.padding(bottom = shellSnackbarBottom(fabBound = false))) { Offer(shop) }
@@ -114,13 +121,15 @@ private fun GuideScene.PaymentsPicture() {
     Over(formOpen) { AmountStage(EditorMode.EXPENSE, PAID, accounts.card, money("1240")) }
     SceneSheet(open = formOpen, title = stringResource(R.string.editor_details)) { FilledIn(accounts, shop) }
 
-    Over(step == STEP_TURN_ON) { SettingsWith { PaymentsCard(on = reached(STEP_TURN_ON, 5)) } }
-    SceneSheet(open = during(STEP_TURN_ON, 1) && !reached(STEP_TURN_ON, 5), title = stringResource(R.string.guide_soon_payments_setup_title)) {
+    Over(step == STEP_TURN_ON) { SettingsWith {
+            Box(Modifier.anchor(SECTION)) { PaymentCaptureSectionContent(enabled = reached(STEP_TURN_ON, 5), onChange = {}) }
+        } }
+    SceneSheet(open = during(STEP_TURN_ON, 1) && !reached(STEP_TURN_ON, 5)) {
         Setup(hasAccess = reached(STEP_TURN_ON, 3), canNotify = reached(STEP_TURN_ON, 4))
     }
 }
 
-/** A card that comes in from the edge it is [at], over whatever is there. */
+/** A card that comes in from the edge it is [at], over whatever is there: `FinoraPopup` without the timer that closes it. */
 @Composable
 private fun GuideScene.SlideIn(visible: Boolean, at: Alignment, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val from = if (at == Alignment.TopCenter) -1 else 1
@@ -165,18 +174,9 @@ private fun WalletNotification(shop: String) {
 /** Finora's offer over the tab bar. A tap on it opens the form. */
 @Composable
 private fun GuideScene.Offer(shop: String) {
-    ListRow(
-        icon = { RoundIcon(AppIcons.Merchant, MaterialTheme.colorScheme.primary) },
-        title = shop,
-        subtitle = stringResource(R.string.guide_soon_payments_ask_expense),
-        trailing = {
-            AmountText((-money(PAID)).format(), AmountStyle, MaterialTheme.finance.expense, animate = false)
-            RoundIconButton(AppIcons.Close, null, {}, contained = false)
-        },
-        modifier = Modifier.anchor(OFFER),
-        titleWeight = FontWeight.SemiBold,
-        subtitleColor = MaterialTheme.colorScheme.primary,
-    )
+    val paidAt = LocalDate.now().atTime(PAID_HOUR, PAID_MINUTE).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val payment = PaymentSuggestion("1", "wallet", money(PAID), shop, card = null, TransactionKind.EXPENSE, paidAt)
+    Box(Modifier.anchor(OFFER)) { PaymentPopupContent(listOf(payment), onOpen = {}, onOpenAll = {}, onClose = {}) }
 }
 
 /** The details of the form as they open: everything the payment told, and the account and category of the last time. */
@@ -186,49 +186,19 @@ private fun GuideScene.FilledIn(accounts: SampleAccounts, shop: String) {
     PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE))
 }
 
-@Composable
-private fun GuideScene.PaymentsCard(on: Boolean) {
-    SampleSection(stringResource(R.string.guide_soon_payments_section)) {
-        GroupedCard(Modifier.fillMaxWidth().anchor(SWITCH)) {
-            SwitchRow(
-                stringResource(R.string.guide_soon_payments_switch),
-                checked = on,
-                onCheckedChange = {},
-                subtitle = stringResource(R.string.guide_soon_payments_switch_help),
-            )
-        }
-    }
-}
-
 /** What Android has to allow before the switch stays on. */
 @Composable
 private fun GuideScene.Setup(hasAccess: Boolean, canNotify: Boolean) {
-    Text(
-        stringResource(R.string.guide_soon_payments_setup_text),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        SetupStep(R.string.guide_soon_payments_setup_access, R.string.guide_soon_payments_setup_access_help, hasAccess, Modifier.anchor(ACCESS))
-        FinoraDivider(start = ListRowInset, end = ListRowInset)
-        if (!hasAccess) {
-            SetupStep(R.string.guide_soon_payments_setup_restricted, R.string.guide_soon_payments_setup_restricted_help, done = false)
-            FinoraDivider(start = ListRowInset, end = ListRowInset)
-        }
-        SetupStep(R.string.guide_soon_payments_setup_notify, R.string.guide_soon_payments_setup_notify_help, canNotify, Modifier.anchor(NOTIFY))
+    Box(Modifier.anchor(SETUP)) {
+        PaymentSetupContent(hasAccess, canNotify, onGiveAccess = {}, onAllowRestricted = {}, onAllowNotifications = {}, onDone = {})
+        // The button cannot be marked: this stands where it is.
+        Spacer(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = FinoraSpacing.lg)
+                .fillMaxWidth()
+                .height(FinoraSize.button)
+                .anchor(DONE),
+        )
     }
-    PrimaryButton(stringResource(R.string.guide_soon_payments_setup_done), {}, Modifier.anchor(DONE))
-}
-
-@Composable
-private fun SetupStep(title: Int, help: Int, done: Boolean, modifier: Modifier = Modifier) {
-    NavigationRow(
-        if (done) AppIcons.Success else AppIcons.Settings,
-        stringResource(title),
-        {},
-        modifier,
-        subtitle = stringResource(if (done) R.string.guide_soon_payments_setup_allowed else help),
-        tint = if (done) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-        trailingIcon = if (done) AppIcons.Check else AppIcons.OpenExternal,
-    )
 }

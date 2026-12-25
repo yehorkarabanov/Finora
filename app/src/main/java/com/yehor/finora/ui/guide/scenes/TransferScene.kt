@@ -221,7 +221,7 @@ private fun GuideScene.ReceivedStage(from: Account, to: Account, sent: String, r
             topBar = { EditorTopBar(EditorMode.TRANSFER, isEdit = false, {}, {}, null, {}) },
             amount = { layout -> TransferAmount(state, TransferTarget.RECEIVED, {}, layout, caret, calculator, TransferFormActions(), {}) },
             keypad = {
-                QuickAmountRow(received, to.currency.symbol, {})
+                QuickAmountRow(received, to.currency.symbol, {}, trailing = { CalculatorButton() })
                 SceneKeypad()
             },
             ctaLabel = stringResource(R.string.editor_next),

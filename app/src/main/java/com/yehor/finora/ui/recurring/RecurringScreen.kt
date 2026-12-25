@@ -25,15 +25,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.IconSize
@@ -164,12 +165,14 @@ private const val UPCOMING_LIMIT = 1000
 internal fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
     val finance = MaterialTheme.finance
     GroupedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            SectionHeader(stringResource(R.string.recurring_next30_title), Modifier.padding(0.dp))
-            totals.forEach { total ->
-                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-                    NextThirtyDaysFigure(R.string.recurring_next30_out, "−" + total.out.format(), finance.expense, Modifier.weight(1f))
-                    NextThirtyDaysFigure(R.string.recurring_next30_in, "+" + total.income.format(), finance.income, Modifier.weight(1f))
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            Overline(stringResource(R.string.recurring_next30_title), heading = true)
+            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                totals.forEach { total ->
+                    Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+                        NextThirtyDaysFigure(R.string.recurring_next30_out, "−" + total.out.format(), finance.expense, Modifier.weight(1f))
+                        NextThirtyDaysFigure(R.string.recurring_next30_in, "+" + total.income.format(), finance.income, Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -211,7 +214,7 @@ private fun RecurringGroup(
         SectionHeader(stringResource(titleRes))
         GroupedCard(Modifier.fillMaxWidth()) {
             rows.forEachIndexed { index, row ->
-                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 RecurringListRow(row, today, onOpen)
             }
         }

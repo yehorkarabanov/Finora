@@ -1,11 +1,16 @@
 package com.yehor.finora.designsystem.component.list
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertLeftPositionInRootIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -29,6 +34,22 @@ class SelectableRowTest {
         rule.setContent { PreviewTheme(dark = false) { SelectableRow("Food", false, { n++ }) } }
         rule.onNodeWithText("Food").performClick()
         assertEquals(1, n)
+    }
+
+    @Test
+    fun moreLinesStandRightUnderTheSubtitle() {
+        rule.setContent {
+            PreviewTheme(dark = false) {
+                SelectableRow(
+                    "Parents", true, {}, icon = { Box(Modifier.size(36.dp)) }, subtitle = "the rest",
+                    value = { Box(Modifier.size(48.dp)) }, below = { Text("5500 left") },
+                )
+            }
+        }
+        fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // What the 48dp target of the value leaves under the text, and nothing more.
+        assertEquals(4f, (bounds("5500 left").top - bounds("the rest").bottom).value, 1f)
+        assertEquals(bounds("the rest").left.value, bounds("5500 left").left.value, 0.5f)
     }
 
     @Test
