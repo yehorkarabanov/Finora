@@ -188,8 +188,9 @@ private fun GuideScene.GesturesPicture() {
     SceneSheet(open = during(STEP_REPEAT, 3), title = stringResource(R.string.editor_details)) {
         ExpenseDetails(
             accounts.card,
-            money("1240"),
-            chosen = sampleCategory("restaurants_cafes"),
+            "1240",
+            after = "1156",
+            category = sampleCategory("restaurants_cafes"),
             description = stringResource(R.string.guide_sample_dinner),
         )
     }

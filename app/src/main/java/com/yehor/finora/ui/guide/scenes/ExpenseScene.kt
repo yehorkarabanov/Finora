@@ -85,12 +85,12 @@ private fun GuideScene.DetailsOfExpense(accounts: SampleAccounts) {
     val description = typed(stringResource(R.string.guide_sample_supermarket), reached(STEP_REST, 1))
     val tag = stringResource(R.string.guide_sample_tag_home).takeIf { reached(STEP_REST, 2) }
     if (step == STEP_AGAIN) {
-        ExpenseDetails(accounts.card, money("1240"), chosen, description, tag) {
+        ExpenseDetails(accounts.card, "1240", after = "1198", chosen, description, tag) {
             Box(Modifier.anchor(AGAIN)) {
                 SwitchRow(stringResource(R.string.editor_add_another), checked = reached(STEP_AGAIN, 1), onCheckedChange = {})
             }
         }
     } else {
-        ExpenseDetails(accounts.card, money("1240"), chosen, description, tag)
+        ExpenseDetails(accounts.card, "1240", after = "1198", chosen, description, tag)
     }
 }

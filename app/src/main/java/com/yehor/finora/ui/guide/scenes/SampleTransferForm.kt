@@ -36,6 +36,7 @@ import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMode
+import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.ShelfContentInset
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
@@ -46,11 +47,13 @@ internal const val TRANSFER_FROM_ANCHOR = "transfer:from"
 internal const val TRANSFER_TO_ANCHOR = "transfer:to"
 internal const val TRANSFER_SWAP_ANCHOR = "transfer:swap"
 internal const val TRANSFER_DIFFERENT_ANCHOR = "transfer:different"
+internal const val TRANSFER_RECEIVED_ANCHOR = "transfer:received"
 internal const val TRANSFER_SAVE_ANCHOR = "transfer:save"
 
 /**
  * The second stage of a new transfer: [sent] on top, then from, to and the category on the sheet, and the save button.
- * [received] adds the "they receive" row, with [rate] under it; [differentAmount] offers the pill that adds it.
+ * [received] adds the "they receive" row, grey while it is empty, with [rate] under it; [differentAmount] offers the
+ * pill that adds it.
  */
 @Composable
 internal fun GuideScene.TransferDetailsStage(
@@ -79,7 +82,7 @@ internal fun GuideScene.TransferDetailsStage(
                 menu = null,
             )
             Push()
-            EditorAmount("", sent, (from ?: to)?.currency?.symbol ?: Eur.symbol, symbols, isError = false)
+            EditorAmount(FORM_MINUS, sent, (from ?: to)?.currency?.symbol ?: Eur.symbol, symbols, isError = false)
             Push()
         }
         Column(
@@ -126,13 +129,16 @@ internal fun GuideScene.TransferDetailsStage(
                 }
                 if (received != null) {
                     FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    ShelfRow(
-                        { ShelfIcon(AppIcons.Currency) },
-                        stringResource(R.string.editor_they_receive),
-                        {},
-                        supporting = rate,
-                        trailing = { ShelfValue("+$received ${to?.currency?.symbol.orEmpty()}") },
-                    )
+                    Box(Modifier.anchor(TRANSFER_RECEIVED_ANCHOR)) {
+                        ShelfRow(
+                            { ShelfIcon(AppIcons.Currency) },
+                            stringResource(R.string.editor_they_receive),
+                            {},
+                            supporting = rate,
+                            // Without the "Same amount" pill of a same-currency transfer: in Russian it leaves no room for the amount.
+                            trailing = { ShelfValue("+$received ${to?.currency?.symbol.orEmpty()}", muted = received.isEmpty()) },
+                        )
+                    }
                 }
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 CategoryShelfRow(

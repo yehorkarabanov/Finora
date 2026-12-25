@@ -252,7 +252,7 @@ private fun keyHeightFor(available: Dp): Dp = ((available - RoomBesideKeys) / 4)
 
 /** One person ([account] is null for me): how the share was set, the amount to tap, and what to look at. */
 @Composable
-private fun ShareRow(
+internal fun ShareRow(
     account: Account?,
     ticked: Boolean,
     rule: ShareRule?,

@@ -237,7 +237,7 @@ private val UnitWidth = 88.dp
 
 /** Equal, ½, ⅓ and ¼ with one tap, and what typed digits mean. */
 @Composable
-private fun FractionRow(
+internal fun FractionRow(
     state: SplitSheetState,
     edit: ShareEdit,
     currency: Currency,

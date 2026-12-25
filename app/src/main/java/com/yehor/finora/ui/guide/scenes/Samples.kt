@@ -102,6 +102,7 @@ private fun categoryName(key: String): String = stringResource(
         "flights" -> R.string.default_category_flights
         "accommodation" -> R.string.default_category_accommodation
         "subscriptions" -> R.string.default_category_subscriptions
+        "other" -> R.string.default_category_other
         "salary" -> R.string.default_category_salary
         "own_account_transfer" -> R.string.default_category_own_account_transfer
         "currency_exchange" -> R.string.default_category_currency_exchange
