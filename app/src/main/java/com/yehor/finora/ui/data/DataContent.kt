@@ -153,7 +153,7 @@ internal fun DataContent(
 }
 
 @Composable
-internal fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
+private fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
         content()
@@ -161,7 +161,7 @@ internal fun DataSection(titleRes: Int, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun DataStatus(content: @Composable RowScope.() -> Unit) {
+private fun DataStatus(content: @Composable RowScope.() -> Unit) {
     FinoraDivider()
     Row(
         Modifier

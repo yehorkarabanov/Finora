@@ -176,6 +176,10 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
     }
 }
 
+/** What the schedule has recorded, as the guide draws it on its phone. */
+@Composable
+internal fun HistoryCardPicture(history: HistoryView) = HistoryCard(history, onOpenTransaction = {})
+
 @Composable
 private fun statusText(schedule: RecurringSchedule): String = statusLineText(
     when (schedule.displayState()) {
@@ -314,7 +318,7 @@ internal fun UpcomingCard(
 }
 
 @Composable
-internal fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
+private fun HistoryCard(history: HistoryView, onOpenTransaction: (Long) -> Unit) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             SectionHeader(stringResource(R.string.recurring_detail_history), Modifier.semantics { heading() })

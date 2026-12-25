@@ -62,7 +62,7 @@ import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.recurring.DetailsGroup
 import com.yehor.finora.ui.recurring.EndDateRow
 import com.yehor.finora.ui.recurring.FormPreview
-import com.yehor.finora.ui.recurring.HistoryCard
+import com.yehor.finora.ui.recurring.HistoryCardPicture
 import com.yehor.finora.ui.recurring.HistoryRow
 import com.yehor.finora.ui.recurring.HistoryView
 import com.yehor.finora.ui.recurring.NameRow
@@ -326,7 +326,7 @@ private fun GuideScene.SchedulePage(active: RecurringSchedule, recorded: LocalDa
             }
             DetailsGroup(schedule)
             Box(Modifier.anchor(UPCOMING)) { UpcomingCard(schedule, RecurringDetailLogic.upcoming(schedule), schedule.displayState()) }
-            HistoryCard(HistoryView(listOf(HistoryRow.Generated(recorded, operationId = 1, money = -schedule.money)), hasMore = false), {})
+            HistoryCardPicture(HistoryView(listOf(HistoryRow.Generated(recorded, operationId = 1, money = -schedule.money)), hasMore = false))
         }
     }
 }

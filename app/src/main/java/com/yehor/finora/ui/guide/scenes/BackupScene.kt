@@ -31,6 +31,7 @@ import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -47,8 +48,6 @@ import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.data.CsvExportContent
 import com.yehor.finora.ui.data.CsvExportUiState
-import com.yehor.finora.ui.data.DataSection
-import com.yehor.finora.ui.data.DataStatus
 import com.yehor.finora.ui.data.DataSummaryCard
 import com.yehor.finora.ui.data.RestorePreviewBody
 import com.yehor.finora.ui.guide.stage.Beat
@@ -207,23 +206,28 @@ private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
                 DataSummaryCard(summary, BuildConfig.VERSION_NAME)
                 Spacer(Modifier.padding(top = FiguresTop).fillMaxWidth().anchor(FIGURES))
             }
-            DataSection(R.string.data_backup_title) {
+            SampleSection(stringResource(R.string.data_backup_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Data, stringResource(R.string.data_backup_button), {}, Modifier.anchor(BACK_UP))
-                    Appear(saved != null) { DataStatus { SavedNote(saved.orEmpty()) } }
+                    Appear(saved != null) {
+                        Column {
+                            FinoraDivider(start = ListRowInset, end = ListRowInset)
+                            SavedNote(saved.orEmpty(), Modifier.padding(horizontal = ListRowInset, vertical = FinoraSpacing.md))
+                        }
+                    }
                 }
             }
-            DataSection(R.string.data_restore_title) {
+            SampleSection(stringResource(R.string.data_restore_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Archive, stringResource(R.string.data_restore_button), {}, Modifier.anchor(RESTORE))
                 }
             }
-            DataSection(R.string.data_export_csv_title) {
+            SampleSection(stringResource(R.string.data_export_csv_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(AppIcons.Export, stringResource(R.string.data_export_csv_button), {}, Modifier.anchor(CSV))
                 }
             }
-            DataSection(R.string.data_wipe_title) {
+            SampleSection(stringResource(R.string.data_wipe_title)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         AppIcons.Delete,
@@ -243,8 +247,8 @@ private val FiguresTop = 40.dp
 
 /** What the Data screen says once the file is written. */
 @Composable
-private fun SavedNote(file: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+private fun SavedNote(file: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             Icon(AppIcons.Success, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.data_backup_done_title) + " ($file)", style = MaterialTheme.typography.titleSmall)
