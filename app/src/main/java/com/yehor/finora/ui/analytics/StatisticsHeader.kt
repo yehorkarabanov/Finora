@@ -54,12 +54,16 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.FigureCard
+import com.yehor.finora.designsystem.component.layout.PairedControls
+import com.yehor.finora.designsystem.component.layout.PairedLabelStyle
 import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -67,6 +71,7 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -156,7 +161,8 @@ private val PeriodSegments = listOf(PeriodKind.WEEK, PeriodKind.MONTH, PeriodKin
 
 /**
  * Week | Month | Year (nothing selected for Today and custom ranges) and the `‹ name ▾ ›` stepper.
- * The name opens the range wheels with a "Today" quick option and exact dates.
+ * The name opens the range wheels with a "Today" quick option and exact dates. Where both stand in one row, the names are
+ * short and the stepper is one pill.
  */
 @Composable
 internal fun StatsPeriodBlock(
@@ -192,125 +198,144 @@ internal fun StatsPeriodBlock(
         lastShift = name to step
         onShift(step)
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        SegmentedPill(
-            options = listOf(
+    PairedControls(
+        secondLabel = name,
+        modifier = modifier,
+        first = { compact ->
+            val names = listOf(
                 stringResource(R.string.period_week),
                 stringResource(R.string.period_month),
                 stringResource(R.string.period_year),
-            ),
-            selected = PeriodSegments.indexOf(state.kind),
-            onSelect = { onSelect(PeriodSegments[it]) },
-        )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { shift(-1) })
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                val interaction = remember { MutableInteractionSource() }
-                Row(
-                    Modifier
-                        .heightIn(min = FinoraSize.touch)
-                        // Outside the graphicsLayer, so the drag is measured in coordinates that do not follow the
-                        // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
-                        .draggable(
-                            orientation = Orientation.Horizontal,
-                            state = rememberDraggableState { delta ->
-                                travelPx += delta
-                                dragPx = placeTitle(travelPx)
-                            },
-                            // Grabbed mid-settle: carry on from where the title is.
-                            onDragStarted = {
-                                settleJob?.cancel()
-                                travelPx = if (dragPx < 0f && !canShiftForward) rubberBandInverse(dragPx, edgeLimitPx) else dragPx
-                            },
-                            onDragStopped = { velocity ->
-                                val dragged = dragPx
-                                val step = periodSwipeStep(
-                                    dragPx = dragged,
-                                    velocityPx = velocity,
-                                    thresholdPx = thresholdPx,
-                                    minFlingVelocityPx = minFlingPx,
-                                    canShiftForward = canShiftForward,
-                                )
-                                if (step != 0) {
-                                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
-                                    shift(step)
-                                }
-                                // Committed or not, the offset springs home carrying the finger's velocity: on a commit
-                                // it moves both titles while they slide, so the old one leaves from where the finger
-                                // left it instead of jumping back to centre first.
-                                // In the give past the last period the title moves slower than the finger: hand over its own speed.
-                                val slope = if (travelPx < 0f && !canShiftForward) rubberBandSlope(travelPx, edgeLimitPx) else 1f
-                                travelPx = 0f
-                                if (reduceMotion) {
-                                    dragPx = 0f
-                                } else {
-                                    settleJob = scope.launch {
-                                        animate(
-                                            initialValue = dragged,
-                                            targetValue = 0f,
-                                            initialVelocity = velocity * slope,
-                                            animationSpec = FinoraMotion.settle(),
-                                        ) { value, _ ->
-                                            dragPx = value
+            )
+            SegmentedPill(
+                options = if (compact) {
+                    listOf(
+                        stringResource(R.string.period_week_short),
+                        stringResource(R.string.period_month_short),
+                        stringResource(R.string.period_year_short),
+                    )
+                } else {
+                    names
+                },
+                selected = PeriodSegments.indexOf(state.kind),
+                onSelect = { onSelect(PeriodSegments[it]) },
+                descriptions = names.takeIf { compact },
+            )
+        },
+        second = { compact ->
+            Row(Modifier.fillMaxWidth().then(if (compact) Modifier.controlSurface() else Modifier), verticalAlignment = Alignment.CenterVertically) {
+                RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { shift(-1) }, contained = !compact)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    val interaction = remember { MutableInteractionSource() }
+                    Row(
+                        Modifier
+                            .heightIn(min = FinoraSize.touch)
+                            // Outside the graphicsLayer, so the drag is measured in coordinates that do not follow the
+                            // finger. It also takes over from the tab swipe, which gives up once a child consumes a move.
+                            .draggable(
+                                orientation = Orientation.Horizontal,
+                                state = rememberDraggableState { delta ->
+                                    travelPx += delta
+                                    dragPx = placeTitle(travelPx)
+                                },
+                                // Grabbed mid-settle: carry on from where the title is.
+                                onDragStarted = {
+                                    settleJob?.cancel()
+                                    travelPx = if (dragPx < 0f && !canShiftForward) rubberBandInverse(dragPx, edgeLimitPx) else dragPx
+                                },
+                                onDragStopped = { velocity ->
+                                    val dragged = dragPx
+                                    val step = periodSwipeStep(
+                                        dragPx = dragged,
+                                        velocityPx = velocity,
+                                        thresholdPx = thresholdPx,
+                                        minFlingVelocityPx = minFlingPx,
+                                        canShiftForward = canShiftForward,
+                                    )
+                                    if (step != 0) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                                        shift(step)
+                                    }
+                                    // Committed or not, the offset springs home carrying the finger's velocity: on a commit
+                                    // it moves both titles while they slide, so the old one leaves from where the finger
+                                    // left it instead of jumping back to centre first.
+                                    // In the give past the last period the title moves slower than the finger: hand over its own speed.
+                                    val slope = if (travelPx < 0f && !canShiftForward) rubberBandSlope(travelPx, edgeLimitPx) else 1f
+                                    travelPx = 0f
+                                    if (reduceMotion) {
+                                        dragPx = 0f
+                                    } else {
+                                        settleJob = scope.launch {
+                                            animate(
+                                                initialValue = dragged,
+                                                targetValue = 0f,
+                                                initialVelocity = velocity * slope,
+                                                animationSpec = FinoraMotion.settle(),
+                                            ) { value, _ ->
+                                                dragPx = value
+                                            }
                                         }
                                     }
+                                },
+                            )
+                            .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
+                            .pressScale(interaction)
+                            // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
+                            .clip(FinoraShape.xl)
+                            .clickable(
+                                interactionSource = interaction,
+                                indication = LocalIndication.current,
+                                role = Role.Button,
+                                onClickLabel = stringResource(R.string.range_title)
+                            ) { onOpenPicker() }
+                            .padding(horizontal = if (compact) 0.dp else FinoraSpacing.md),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AnimatedContent(
+                            targetState = name,
+                            transitionSpec = {
+                                val step = lastShift?.takeIf { it.first == initialState }?.second ?: 0
+                                if (step != 0 && !reduceMotion) {
+                                    (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
+                                        (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
+                                        SizeTransform(clip = false) { _, _ -> FinoraMotion.settle() }
+                                } else {
+                                    (fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())) using
+                                        SizeTransform(clip = false) { _, _ -> snap() }
                                 }
                             },
-                        )
-                        .graphicsLayer { translationX = if (reduceMotion) 0f else dragPx }
-                        .pressScale(interaction)
-                        // 24dp corners equal the pill at one line but do not grow when the label wraps to two.
-                        .clip(FinoraShape.xl)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            role = Role.Button,
-                            onClickLabel = stringResource(R.string.range_title)
-                        ) { onOpenPicker() }
-                        .padding(horizontal = FinoraSpacing.md),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AnimatedContent(
-                        targetState = name,
-                        transitionSpec = {
-                            val step = lastShift?.takeIf { it.first == initialState }?.second ?: 0
-                            if (step != 0 && !reduceMotion) {
-                                (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
-                                    (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
-                                    SizeTransform(clip = false) { _, _ -> FinoraMotion.settle() }
-                            } else {
-                                (fadeIn(FinoraMotion.reducedFade()) togetherWith fadeOut(FinoraMotion.reducedFade())) using
-                                    SizeTransform(clip = false) { _, _ -> snap() }
-                            }
-                        },
-                        label = "periodTitle",
-                        modifier = Modifier.weight(1f, fill = false),
-                    ) { title ->
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                            label = "periodTitle",
+                            modifier = Modifier.weight(1f, fill = false),
+                        ) { title ->
+                            Text(
+                                title,
+                                style = if (compact) PairedLabelStyle else MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (!compact) {
+                            Icon(
+                                AppIcons.Dropdown,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(IconSize.Medium),
+                            )
+                        }
                     }
-                    Icon(
-                        AppIcons.Dropdown,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(IconSize.Medium),
-                    )
                 }
+                RoundIconButton(
+                    AppIcons.Next,
+                    stringResource(R.string.analytics_period_next),
+                    { shift(1) },
+                    enabled = canShiftForward,
+                    contained = !compact,
+                )
             }
-            RoundIconButton(
-                AppIcons.Next,
-                stringResource(R.string.analytics_period_next),
-                { shift(1) },
-                enabled = canShiftForward,
-            )
-        }
-    }
+        },
+    )
 }
 
 /** The period's range wheels with a "Today" quick option and exact dates; lives outside the list so it opens from anywhere. */
@@ -421,9 +446,7 @@ internal fun StatsHero(
 ) {
     val scheme = MaterialTheme.colorScheme
     val finance = MaterialTheme.finance
-    Column(modifier
-        .fillMaxWidth()
-        .padding(top = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
+    FigureCard(modifier) {
         Overline(heroLabel(measure, state, period, today), Modifier.shrinkToFit(), heading = true)
         Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed

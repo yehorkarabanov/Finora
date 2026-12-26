@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.ChartLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
-/** Horizontal bar split into rounded segments sized by normalised weight, 3dp gaps between. */
+/** Horizontal bar split into rounded segments sized by normalised weight, 3dp gaps between; or a hundred dots, as high as they need. */
 @Composable
 fun SplitBar(
     parts: List<Pair<Float, Color>>,
@@ -35,7 +35,8 @@ fun SplitBar(
     height: Dp = 10.dp,
 ) {
     when (LocalFinoraStyle.current.charts) {
-        ChartLook.Smooth, ChartLook.Dots -> RoundedSplitBar(parts, modifier, height)
+        ChartLook.Smooth -> RoundedSplitBar(parts, modifier, height)
+        ChartLook.Dots -> HundredDots(parts, modifier)
     }
 }
 

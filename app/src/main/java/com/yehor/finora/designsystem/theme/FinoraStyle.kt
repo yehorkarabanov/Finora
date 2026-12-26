@@ -90,6 +90,10 @@ data class StyleTraits(
     val capsTitles: Boolean,
     /** The rows of a day are one card with lines between them, not a stack of slices. */
     val joinedRows: Boolean,
+    /** A switcher and a stepper share a row where both fit. */
+    val pairedControls: Boolean,
+    /** The main figure of a screen has a card of its own, with its text at the left. */
+    val figureOnCard: Boolean,
 )
 
 /**
@@ -113,7 +117,7 @@ data class FinoraStyle(
     val traits: StyleTraits,
 ) {
     companion object {
-        private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false)
+        private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false, pairedControls = false, figureOnCard = false)
         private val FinoraLight = FinoraStyle(
             id = StyleId.FINORA,
             isDark = false,
