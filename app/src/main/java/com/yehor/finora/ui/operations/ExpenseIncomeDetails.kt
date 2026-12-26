@@ -75,6 +75,13 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         null
     }
 
+    state.paidInstead?.let { paid ->
+        StatusBanner(
+            text = stringResource(R.string.payments_not_recalculated, paid.format()),
+            modifier = Modifier.padding(bottom = FinoraSpacing.md),
+            icon = AppIcons.Warning,
+        )
+    }
     state.alreadyRecorded?.let { recorded ->
         StatusBanner(
             text = alreadyRecordedText(recorded),

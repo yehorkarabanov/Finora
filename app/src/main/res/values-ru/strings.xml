@@ -113,6 +113,7 @@
         <item quantity="other">%1$d оплаты ждут добавления</item>
     </plurals>
     <string name="payments_waiting_help">Из Google Кошелька</string>
+    <string name="payments_not_recalculated">Оплачено %1$s. Сумма не пересчитана, проверьте её</string>
     <string name="payments_already_recorded">Похоже, уже добавлено: %1$s</string>
     <string name="payments_popup_show">Посмотреть</string>
     <string name="payments_popup_close">Не сейчас</string>

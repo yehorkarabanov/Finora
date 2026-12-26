@@ -51,7 +51,7 @@ class PaymentRulesTest {
     @Test
     fun `the remembered card wins`() {
         val filled = prefill(accounts = listOf(account(1), account(2)), remembered = 2, lastUsed = 1)
-        assertEquals(PaymentPrefill(TransactionKind.EXPENSE, "45.20", 2, 7, "Biedronka", first.paidAt), filled)
+        assertEquals(PaymentPrefill(TransactionKind.EXPENSE, "45.20", 2, 7, "Biedronka", first.paidAt, paid = first.amount, currency = pln), filled)
     }
 
     @Test
@@ -72,6 +72,7 @@ class PaymentRulesTest {
         val abroad = payment(minor = 1_000, currency = eur, shop = "Lidl")
         val filled = prefill(abroad, listOf(account(1)), remembered = 1, convert = { _, to -> Money(4_250, to) })
         assertEquals("42.50", filled.amountText)
+        assertEquals("what was paid is known apart from what it was converted to", abroad.amount to pln, filled.paid to filled.currency)
         assertEquals("Lidl (10.00 EUR)", filled.note)
     }
 
@@ -87,5 +88,6 @@ class PaymentRulesTest {
     fun `without accounts there is nothing to choose`() {
         assertNull(prefill(accounts = emptyList()).accountId)
         assertEquals("45.20", prefill(accounts = emptyList()).amountText)
+        assertEquals("the number is still in the payment's currency", eur, prefill(payment(currency = eur), emptyList()).currency)
     }
 }

@@ -42,6 +42,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
@@ -51,7 +52,9 @@ import java.time.ZoneId
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuggestedPaymentFormTest {
     private val pln = CurrencyRegistry.get("PLN")
-    private val accounts = listOf(1L, 2L).map { Account(it, "a$it", pln, AccountType.BANK, null, null, null, AccountStatus.ACTIVE, 0) }
+    private val eur = CurrencyRegistry.get("EUR")
+    private val accounts = listOf(1L to pln, 2L to pln, 3L to eur)
+        .map { (id, currency) -> Account(id, "a$id", currency, AccountType.BANK, null, null, null, AccountStatus.ACTIVE, 0) }
     private val paidAt = LocalDateTime.of(2026, 12, 20, 18, 3).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private val writes = mutableListOf<TransactionDraft>()
@@ -77,7 +80,7 @@ class SuggestedPaymentFormTest {
 
     private fun form(scope: CoroutineScope, suggestionId: String? = "s"): TransactionEditViewModel {
         val accountRepository = mockk<AccountRepository> {
-            every { observeAll() } returns flowOf(accounts.map { AccountWithBalance(it, Balance.Value(Money(0, pln))) })
+            every { observeAll() } returns flowOf(accounts.map { AccountWithBalance(it, Balance.Value(Money(0, it.currency))) })
             coEvery { getAccounts() } returns accounts
             coEvery { withNewDebts<Any?>(any(), any(), any()) } coAnswers { thirdArg<suspend ((Long) -> Long) -> Any?>().invoke { it } }
         }
@@ -158,6 +161,36 @@ class SuggestedPaymentFormTest {
         val form = form(backgroundScope)
         form.save(createAnother = true)
         assertNull(form.state.value.alreadyRecorded)
+    }
+
+    @Test
+    fun `ten euros are not called ten zloty without a word`() = runTest {
+        prefill = PaymentPrefill(TransactionKind.EXPENSE, "10.00", 3, 7, "Lidl", paidAt, paid = Money(1_000, eur), currency = eur)
+        val form = form(backgroundScope)
+        assertNull(form.state.value.paidInstead)
+
+        form.onAccountChange(1)
+        assertEquals(Money(1_000, eur), form.state.value.paidInstead)
+        assertTrue("it is seen before the save", form.state.value.billNeedsLook)
+        assertTrue("and stops nothing", form.state.value.canSave)
+
+        form.onAmountChange("43.10")
+        assertNull("the user has corrected it", form.state.value.paidInstead)
+        form.onAmountChange("10.00")
+        form.onAccountChange(3)
+        assertNull("back to the account it is right for", form.state.value.paidInstead)
+    }
+
+    @Test
+    fun `a converted amount is wrong for the payment's own currency too`() = runTest {
+        prefill = PaymentPrefill(TransactionKind.EXPENSE, "43.10", 1, 7, "Lidl (10.00 EUR)", paidAt, paid = Money(1_000, eur), currency = pln)
+        val form = form(backgroundScope)
+        form.onAccountChange(2)
+        assertNull("another account in zloty", form.state.value.paidInstead)
+        form.onAccountChange(3)
+        assertEquals(Money(1_000, eur), form.state.value.paidInstead)
+        form.save(createAnother = true)
+        assertNull("the next entry was not paid by phone", form.state.value.suggested)
     }
 
     @Test

@@ -14,9 +14,9 @@ param(
     [hashtable] $RunnerArgs = @{},
     # Take the next even one when another thread uses this.
     [int] $Port = 5580,
-    # A second emulator with less than this makes the PC swap, and Android in both of them crashes.
-    [int] $NeedMB = 2000,
-    # Leaves the emulator on for the next run; -Stop turns it off.
+    # It takes about 2.8 GB. With less than this the PC swaps, and Android in the emulators crashes.
+    [int] $NeedMB = 2500,
+    # Leaves the emulator on for the next run; one without this turns it off.
     [switch] $Keep,
     [switch] $SkipBuild
 )

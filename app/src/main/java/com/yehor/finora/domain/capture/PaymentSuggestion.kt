@@ -49,6 +49,10 @@ data class PaymentPrefill(
     val occurredAt: Long,
     /** An entry that looks like this very payment. */
     val alreadyRecorded: RecordedAmount? = null,
+    /** What was paid, as the notification said. */
+    val paid: Money? = null,
+    /** What [amountText] is in: the account's currency, or that of [paid] while no account is known. */
+    val currency: Currency? = null,
 )
 
 /**
@@ -80,5 +84,7 @@ fun prefillFor(
         categoryId = rememberedCategoryId,
         note = if (foreign) "${payment.shop} (${payment.amount.toPlainString()} ${payment.amount.currency.code})" else payment.shop,
         occurredAt = payment.paidAt,
+        paid = payment.amount,
+        currency = account?.currency ?: payment.amount.currency,
     )
 }

@@ -112,6 +112,7 @@
         <item quantity="other">%1$d payments to add</item>
     </plurals>
     <string name="payments_waiting_help">From Google Wallet</string>
+    <string name="payments_not_recalculated">You paid %1$s. The amount is not recalculated, check it</string>
     <string name="payments_already_recorded">Looks already added: %1$s</string>
     <string name="payments_popup_show">Show them</string>
     <string name="payments_popup_close">Not now</string>

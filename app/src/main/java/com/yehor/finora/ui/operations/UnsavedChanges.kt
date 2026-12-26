@@ -141,6 +141,7 @@ internal fun TransactionEditUiState.nextEntry(now: LocalTime): TransactionEditUi
     isOverflow = false,
     reassignmentInfo = null,
     alreadyRecorded = null,
+    suggested = null,
     showOpeningOrderDialog = false,
     createAnother = false,
     savedAnotherCount = savedAnotherCount + 1,

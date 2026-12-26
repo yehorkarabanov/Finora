@@ -110,6 +110,8 @@ data class TransactionEditUiState(
     val saved: Boolean = false,
     /** For a payment from a notification: an entry that looks like the same one, so it would be there twice. */
     val alreadyRecorded: RecordedAmount? = null,
+    /** What the form was filled in with from a notification. */
+    val suggested: PaymentPrefill? = null,
     /** The schedule that created this transaction, while it still exists. Only set when editing. */
     val recurringScheduleId: Long? = null,
     val recurringScheduleName: String? = null,
@@ -155,6 +157,13 @@ data class TransactionEditUiState(
 
     /** [balances] for counting what a payment leaves; empty when editing, because the saved amounts are already in them. */
     val payableBalances: Map<Long, Money> get() = if (isEdit) emptyMap() else balances
+
+    /**
+     * What was really paid, while the number that was filled in stands for another currency because the account was changed:
+     * 10 € must not be saved as 10 zł without a word.
+     */
+    val paidInstead: Money?
+        get() = suggested?.takeIf { it.currency != null && it.currency != currency && amountText.isNotEmpty() && it.amountText == amountText }?.paid
 
     /** The amount as typed, when it is a valid one. */
     val total: Money? get() = amountIn(currency)
@@ -216,9 +225,9 @@ data class TransactionEditUiState(
     /** True when the "Split" row has a warning or an error, so the row should be seen before saving. */
     val splitNeedsLook: Boolean get() = (splitRow as? SplitRowState.Shared)?.split.needsLook()
 
-    /** [splitNeedsLook], or the same for the accounts of a payment. */
+    /** [splitNeedsLook], or the same for the accounts of a payment or for its amount. */
     val billNeedsLook: Boolean
-        get() = splitNeedsLook || resolvedPayment.needsLook() || paymentPlan is PaymentPlan.DebtsDontFit || paymentPlan is PaymentPlan.MainPaysNothing
+        get() = splitNeedsLook || paidInstead != null || resolvedPayment.needsLook() || paymentPlan is PaymentPlan.DebtsDontFit || paymentPlan is PaymentPlan.MainPaysNothing
 
     private fun ResolvedSplit?.needsLook(): Boolean =
         this != null && (excess != null || missingAmount != null || mineStale || people.any { it.shareStale || it.recordedStale })
@@ -291,6 +300,7 @@ internal fun TransactionEditUiState.prefilledFrom(payment: PaymentPrefill, zone:
         time = paidAt.time,
         dateTouched = true,
         alreadyRecorded = payment.alreadyRecorded,
+        suggested = payment,
     )
 }
 

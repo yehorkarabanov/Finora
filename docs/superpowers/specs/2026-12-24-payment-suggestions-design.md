@@ -34,7 +34,8 @@ notifications". The owner allows both for this one purpose. Conditions:
 
 **Another currency.** Paying 10 EUR with a PLN card: the form shows the amount converted at the saved rate, and the note
 says "Lidl (10.00 EUR)". The bank's own rate differs a little, so the user can correct it. Without a rate the amount is
-left empty: nothing is guessed.
+left empty: nothing is guessed. When the user then picks an account in another currency, the number stays and the form
+says "You paid 10.00 €. The amount is not recalculated, check it" until the amount is changed.
 
 **Already there.** A payment that looks like an entry the user typed in, or a schedule recorded, says so in the list, in
 the card and in the form: "Looks already added: Lunch, 12:10", with "Don't add" beside it in the form. The same amount,
