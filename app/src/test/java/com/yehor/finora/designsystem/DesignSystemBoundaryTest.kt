@@ -209,6 +209,10 @@ class DesignSystemBoundaryTest {
     }
 
     @Test
+    fun `only the emphasis draws a coloured shadow`() =
+        assertNone((kt(DS) + kt(UI)).filter { it.name != "Emphasis.kt" && "spotColor" in it.readText() }.map { it.name })
+
+    @Test
     fun `screens draw no page or card by hand`() =
         assertNone(scaleViolations(scaledFiles(UI)) { handmadePages(it) + handmadeCards(it) })
 

@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.list.sliceShape
@@ -181,6 +183,20 @@ class StyleSwitchTest {
             switchTo(light.copy(shapes = light.shapes.copy(xl = 10.dp)))
             assertFalse("tail at $at", before.sameAs(picture("bubble")))
         }
+    }
+
+    @Test
+    fun theGlowFollowsThePalette() {
+        rule.setContent {
+            ProvideStyle(style) {
+                Box(Modifier.testTag("around").padding(24.dp)) { PrimaryButton("Save", {}, fillWidth = false) }
+            }
+        }
+        val pictures = listOf(Color.Red, Color.Transparent).map { glow ->
+            switchTo(light.copy(palette = light.palette.copy(glow = glow)))
+            picture("around")
+        }
+        assertFalse(pictures[0].sameAs(pictures[1]))
     }
 
     private fun picture(tag: String): Bitmap = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()
