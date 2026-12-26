@@ -37,6 +37,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
@@ -161,7 +162,7 @@ internal fun ShareAmount(text: String, symbol: String, symbols: DecimalFormatSym
 
 @Composable
 private fun BigAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?) {
-    EditorAmount(sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false, maxFontSize = MaterialTheme.typography.headlineLarge.fontSize, caret = caret)
+    EditorAmount(sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false, maxFontSize = MaterialTheme.typography.headlineLarge.fontSize, figure = FigureSize.Hero, caret = caret)
 }
 
 /** "Denys's share 20.00 € → Recorded as debt 86 zł"; a tap on either one edits it. */
@@ -235,7 +236,7 @@ private fun RowScope.AmountBox(
         )
         EditorAmount(
             sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false,
-            maxFontSize = MaterialTheme.typography.headlineSmall.fontSize, caret = caret.takeIf { selected },
+            maxFontSize = MaterialTheme.typography.headlineSmall.fontSize, figure = null, caret = caret.takeIf { selected },
         )
     }
 }

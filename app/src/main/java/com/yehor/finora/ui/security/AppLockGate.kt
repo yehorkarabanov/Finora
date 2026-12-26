@@ -23,9 +23,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.designsystem.component.dialog.LocalWindowCover
-import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.display.LockNotice
 import com.yehor.finora.designsystem.component.layout.Page
-import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -116,8 +115,7 @@ private fun LockWindow(content: @Composable () -> Unit) {
 @Composable
 internal fun LockScreen(onUnlock: () -> Unit) {
     Page(Modifier.fillMaxSize()) {
-        EmptyState(
-            icon = AppIcons.Lock,
+        LockNotice(
             title = stringResource(R.string.app_lock_locked_title),
             body = stringResource(R.string.app_lock_locked_body),
             actionLabel = stringResource(R.string.app_lock_unlock),

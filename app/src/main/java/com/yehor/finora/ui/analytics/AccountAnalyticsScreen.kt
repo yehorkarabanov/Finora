@@ -19,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -38,7 +37,9 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.layout.PageScaffold
@@ -262,17 +263,17 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             if (figures == null) {
-                AccountBalanceAmount(loaded.detail.balance, MaterialTheme.typography.headlineLarge)
+                AccountBalanceAmount(loaded.detail.balance, MaterialTheme.typography.headlineLarge, figure = FigureSize.Hero)
             } else {
                 val end = figures.balanceAtEnd
-                val endText = end.format()
                 // An amount wider than the whole row steps down a size rather than being clipped.
-                var shrink by remember(endText) { mutableStateOf(false) }
-                AmountText(
-                    endText,
-                    style = if (shrink) MaterialTheme.typography.headlineLarge else AmountHeroStyle,
-                    color = if (end.amountMinor < 0) finance.negative else scheme.onSurface,
-                    onTextLayout = { if (it.hasVisualOverflow) shrink = true },
+                MainFigure(
+                    end.format(),
+                    FigureSize.Hero,
+                    AmountHeroStyle,
+                    if (end.amountMinor < 0) finance.negative else scheme.onSurface,
+                    animate = true,
+                    smaller = MaterialTheme.typography.headlineLarge,
                 )
                 figures.netChange?.let { net ->
                     when {

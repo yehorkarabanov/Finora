@@ -152,6 +152,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     backdrop = Backdrop.Folds(if (dark) SilkFolds else PearlLight),
     emphasis = Emphasis.None,
     charts = ChartLook.Smooth,
+    figures = FigureLook.Dots,
     icons = TablerSet,
     traits = StyleTraits(capsTitles = false, joinedRows = true),
 )

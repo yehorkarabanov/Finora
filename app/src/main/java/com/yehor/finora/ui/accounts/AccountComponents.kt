@@ -17,9 +17,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.list.AccentCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -79,9 +80,18 @@ internal fun AccountsEmptyState(
 internal fun accountTint(account: Account): Color =
     MaterialTheme.finance.accent(ColorPalette.resolve(account.color, ColorPalette.ACCOUNT_DEFAULT))
 
-/** A balance with the decimals and the currency symbol small; negative in the negative color, all grey when [muted]. */
+/**
+ * A balance with the decimals and the currency symbol small; negative in the negative color, all grey when [muted]. With a
+ * [figure] it is the main number of the screen.
+ */
 @Composable
-internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: Modifier = Modifier, muted: Boolean = false) {
+internal fun AccountBalanceAmount(
+    balance: Balance,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    figure: FigureSize? = null,
+) {
     when (balance) {
         Balance.Overflow -> Text(
             stringResource(R.string.accounts_balance_overflow),
@@ -96,7 +106,7 @@ internal fun AccountBalanceAmount(balance: Balance, style: TextStyle, modifier: 
                 money.amountMinor < 0 -> MaterialTheme.finance.negative
                 else -> MaterialTheme.colorScheme.onSurface
             }
-            AmountText(money.toPlainString(), style, color, modifier, animate = false, symbol = money.currency.symbol)
+            MainFigure(money.toPlainString(), figure, style, color, modifier, money.currency.symbol)
         }
     }
 }

@@ -1,0 +1,104 @@
+package com.yehor.finora.designsystem.component.display
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.dots.DotFigure
+import com.yehor.finora.designsystem.dots.figureParts
+import com.yehor.finora.designsystem.theme.FigureLook
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+
+/** The distance between two dots of a figure, and of its decimals and symbol, in sp. A figure is seven of them tall. */
+enum class FigureSize(val pitch: Float, val smallPitch: Float) {
+    /** The amount on the keypad screen. */
+    Keypad(7.6f, 4.3f),
+
+    /** The same amount over the details. */
+    Details(6.2f, 3.5f),
+
+    /** The total or the balance of a screen. */
+    Hero(5.4f, 3.2f),
+
+    /** Two figures side by side, decimals as large as the rest. */
+    Pair(2.5f, 2.5f),
+}
+
+/** Finds the places between the characters of a drawn figure, for a caret. */
+interface CaretMap {
+    /** The place nearest to [x] px, as an offset in the text. */
+    fun offsetAt(x: Float): Int
+
+    /** Where the caret before the character at [offset] stands, in px. */
+    fun xOf(offset: Int): Float
+
+    /** The caret is as tall as the figure, from its top. */
+    val height: Float
+}
+
+/** The [CaretMap] of a line of text. */
+class TextCaretMap(private val layout: TextLayoutResult) : CaretMap {
+    override fun offsetAt(x: Float): Int = layout.getOffsetForPosition(Offset(x, height / 2))
+
+    override fun xOf(offset: Int): Float = layout.getCursorRect(offset.coerceIn(0, layout.layoutInput.text.length)).left
+
+    override val height: Float get() = layout.getCursorRect(0).height
+}
+
+/**
+ * The one number a screen is about: an [AmountText] in [style], or [size] dots, where the style draws figures so. Amounts
+ * that repeat, in rows and tiles, are always an [AmountText]. Dots never cut a long number, they get smaller; a number
+ * they cannot spell is written. So is one without a [size], on a tile where the same component shows a smaller amount.
+ *
+ * As text it steps down to [smaller], when that is given, once it is wider than its room. [animate] is the change of a
+ * value: a roll of the text, or dots that light up.
+ */
+@Composable
+fun MainFigure(
+    text: String,
+    size: FigureSize?,
+    style: TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    symbol: String? = null,
+    animate: Boolean = false,
+    smaller: TextStyle? = null,
+    onCaretMap: (CaretMap) -> Unit = {},
+) {
+    val dots = size != null && LocalFinoraStyle.current.figures == FigureLook.Dots
+    val parts = remember(dots, text, symbol) { if (dots) figureParts(text, symbol) else null }
+    if (size != null && parts != null) {
+        DotFigure(
+            parts = parts,
+            read = if (symbol != null) "$text $symbol" else text,
+            pitch = size.pitch,
+            smallPitch = size.smallPitch,
+            color = color,
+            font = style,
+            modifier = modifier,
+            animate = animate,
+            onCaretMap = onCaretMap,
+        )
+        return
+    }
+    var overflows by remember(text) { mutableStateOf(false) }
+    AmountText(
+        text,
+        style = if (overflows && smaller != null) smaller else style,
+        color = color,
+        modifier = if (dots) modifier.shrinkToFit() else modifier,
+        animate = animate,
+        symbol = symbol,
+        onTextLayout = {
+            if (it.hasVisualOverflow) overflows = true
+            onCaretMap(TextCaretMap(it))
+        },
+    )
+}

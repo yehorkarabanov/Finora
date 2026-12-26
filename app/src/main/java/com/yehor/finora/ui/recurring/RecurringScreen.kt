@@ -34,6 +34,8 @@ import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.layout.PageScaffold
@@ -191,7 +193,7 @@ private fun NextThirtyDaysFigure(labelRes: Int, amount: String, color: Color, mo
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        AmountText(amount, MaterialTheme.typography.titleLarge, color, animate = false)
+        MainFigure(amount, FigureSize.Pair, MaterialTheme.typography.titleLarge, color)
     }
 }
 

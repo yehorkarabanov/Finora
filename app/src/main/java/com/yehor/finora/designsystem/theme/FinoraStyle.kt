@@ -71,6 +71,15 @@ sealed interface ChartLook {
     data object Smooth : ChartLook
 }
 
+/** How the one number a screen is about is drawn. */
+sealed interface FigureLook {
+    /** In the number font. */
+    data object Text : FigureLook
+
+    /** In round dots. */
+    data object Dots : FigureLook
+}
+
 /** Differences in how the pieces of the design system are arranged. Screens never read them. */
 @Immutable
 data class StyleTraits(
@@ -96,6 +105,7 @@ data class FinoraStyle(
     val backdrop: Backdrop,
     val emphasis: Emphasis,
     val charts: ChartLook,
+    val figures: FigureLook,
     val icons: IconSet,
     val traits: StyleTraits,
 ) {
@@ -117,6 +127,7 @@ data class FinoraStyle(
             backdrop = Backdrop.Plain,
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
+            figures = FigureLook.Text,
             icons = MaterialSymbolSet,
             traits = FinoraTraits,
         )
@@ -136,6 +147,7 @@ data class FinoraStyle(
             backdrop = Backdrop.Plain,
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
+            figures = FigureLook.Text,
             icons = MaterialSymbolSet,
             traits = FinoraTraits,
         )

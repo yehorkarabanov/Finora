@@ -56,7 +56,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.bleed
@@ -427,12 +428,14 @@ internal fun StatsHero(
         Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             val shown = total.estimate?.takeIf { !total.overflowed }
-            AmountText(
+            MainFigure(
                 (if (converted) "≈ " else "") + (shown?.toPlainString() ?: cellText(total)),
-                style = AmountHeroStyle,
-                color = scheme.onSurface,
+                FigureSize.Hero,
+                AmountHeroStyle,
+                scheme.onSurface,
                 modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
                 symbol = shown?.currency?.symbol,
+                animate = true,
             )
             if (total.partial) {
                 Icon(
