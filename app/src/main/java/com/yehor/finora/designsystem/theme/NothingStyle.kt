@@ -151,7 +151,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     card = if (dark) SilkGlass else PearlGlass,
     backdrop = Backdrop.Folds(if (dark) SilkFolds else PearlLight),
     emphasis = Emphasis.None,
-    charts = ChartLook.Smooth,
+    charts = ChartLook.Dots,
     figures = FigureLook.Dots,
     icons = TablerSet,
     traits = StyleTraits(capsTitles = false, joinedRows = true),

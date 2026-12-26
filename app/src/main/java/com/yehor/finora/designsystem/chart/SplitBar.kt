@@ -35,7 +35,7 @@ fun SplitBar(
     height: Dp = 10.dp,
 ) {
     when (LocalFinoraStyle.current.charts) {
-        ChartLook.Smooth -> RoundedSplitBar(parts, modifier, height)
+        ChartLook.Smooth, ChartLook.Dots -> RoundedSplitBar(parts, modifier, height)
     }
 }
 

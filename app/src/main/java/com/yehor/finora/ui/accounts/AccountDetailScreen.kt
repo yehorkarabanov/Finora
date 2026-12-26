@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.chart.chartHeight
 import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -321,7 +322,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
         if (trend.sparkline.size >= 2) {
             WaveChart(
                 values = trend.sparkline,
-                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(TrendHeight),
+                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).height(chartHeight(TrendHeight, DottedTrendHeight)),
                 color = tint,
                 label = { Money(trend.sparkline[it], account.currency).format() },
             )
@@ -364,6 +365,9 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
 
 /** The balance trend at the bottom of the header card. */
 private val TrendHeight = 56.dp
+
+/** The same with a board of dots, which needs its rows. */
+private val DottedTrendHeight = 78.dp
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
