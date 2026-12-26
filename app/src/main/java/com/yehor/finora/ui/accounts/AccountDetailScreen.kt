@@ -304,7 +304,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             .fillMaxWidth()
             .clip(shape)
             .grainyBackground(Brush.verticalGradient(listOf(tint.copy(alpha = FinoraAlpha.GRADIENT), scheme.surfaceContainerLow)), shape)
-            .border(hairline(MaterialTheme.finance.isDark), shape)
+            .border(hairline(), shape)
             .padding(FinoraSpacing.xl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {

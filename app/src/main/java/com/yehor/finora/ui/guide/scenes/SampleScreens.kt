@@ -38,7 +38,6 @@ import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.unlessStill
@@ -138,7 +137,7 @@ internal fun GuideScene.SceneMenu(items: List<MenuAction>, tapped: Int? = null, 
             .width(IntrinsicSize.Max)
             .clip(FinoraShape.lg)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(hairline(MaterialTheme.finance.isDark), FinoraShape.lg)
+            .border(hairline(), FinoraShape.lg)
             .padding(vertical = FinoraSpacing.sm),
     ) {
         MenuItems(items, onChoose = {}) { if (it == tapped) Modifier.anchor(anchor) else Modifier }

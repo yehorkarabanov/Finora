@@ -26,7 +26,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -53,7 +52,7 @@ fun ActionTile(
             .clip(shape)
             .background(scheme.surfaceContainer, shape)
             .then(if (selected == true) Modifier.background(scheme.primary.copy(alpha = FinoraAlpha.SOFT), shape) else Modifier)
-            .border(if (selected == true) BorderStroke(FinoraSize.ring, scheme.primary) else hairline(MaterialTheme.finance.isDark), shape)
+            .border(if (selected == true) BorderStroke(FinoraSize.ring, scheme.primary) else hairline(), shape)
             .then(
                 if (selected == null) {
                     Modifier.clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)

@@ -63,7 +63,6 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.GrainBrush
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.drawGrain
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -367,7 +366,7 @@ fun WaveChart(
             val shape = FinoraShape.md
             Text(
                 label(sel),
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = SpaceGrotesk, fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.labelLarge.copy(fontFamily = LocalFinoraStyle.current.type.numbers, fontFeatureSettings = "tnum"),
                 color = onSurface,
                 modifier = Modifier
                     .then(slideLayer)
@@ -380,7 +379,7 @@ fun WaveChart(
                         }
                     }
                     .background(scheme.surfaceContainerHighest, shape)
-                    .border(hairline(finance.isDark), shape)
+                    .border(hairline(), shape)
                     .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
             )
         }

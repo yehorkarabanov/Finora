@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
@@ -17,7 +19,7 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 
 /** Rounded-square shape for account tiles. */
-val TileIconShape = FinoraShape.md
+val TileIconShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = FinoraShape.md
 
 /**
  * Icon badge: [tint] glyph (half of [size]) on a [container] fill (tint at 16% by default) cut to [shape].

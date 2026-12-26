@@ -63,7 +63,6 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.isUnsaved
@@ -175,7 +174,7 @@ internal fun AccountSelectorPill(
             .pressScale(interaction)
             .clip(PillShape)
             .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
-            .border(hairline(MaterialTheme.finance.isDark), PillShape)
+            .border(hairline(), PillShape)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

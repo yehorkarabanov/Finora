@@ -36,7 +36,6 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -65,7 +64,7 @@ fun ExpandRow(
     val grey = MaterialTheme.colorScheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
     val outline = if (outlined) {
-        Modifier.clip(FinoraShape.xl).border(hairline(MaterialTheme.finance.isDark), FinoraShape.xl)
+        Modifier.clip(FinoraShape.xl).border(hairline(), FinoraShape.xl)
     } else {
         Modifier
     }

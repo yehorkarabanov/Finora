@@ -175,7 +175,7 @@ private fun SegmentedRow(index: Int, count: Int, modifier: Modifier = Modifier, 
         modifier
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .border(hairline(MaterialTheme.finance.isDark), shape),
+            .border(hairline(), shape),
     ) {
         content()
     }

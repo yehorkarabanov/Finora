@@ -3,64 +3,85 @@ package com.yehor.finora.designsystem.theme
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * Obsidian Wealth geometry: controls (buttons, chips, nav bar, FAB) are full pills ([PillShape]);
- * every other surface takes one radius from [FinoraRadius] / [FinoraShape]. No raw
- * `RoundedCornerShape(N.dp)` outside this package.
+ * Controls (buttons, chips, nav bar, FAB) are pills ([PillShape]); every other surface takes one radius from
+ * [FinoraRadius] / [FinoraShape]. All of them come from the theme ([FinoraStyle]). No raw `RoundedCornerShape(N.dp)` outside this
+ * package.
  */
 
-/** Corner radius scale. */
-object FinoraRadius {
+/** The corners of the app. The shapes are built once, not on every read. */
+@Immutable
+data class StyleShapes(
     /** Corners where connected slices of a stack meet (`sliceShape`). */
-    val xs: Dp = 4.dp
-
+    val xs: Dp,
     /** Small badges, thumbnails. */
-    val sm: Dp = 8.dp
-
+    val sm: Dp,
     /** Icon tiles, chart tooltips, small inner surfaces. */
-    val md: Dp = 12.dp
-
+    val md: Dp,
     /** Inner cards, tiles, wheels, inputs, snackbars. */
-    val lg: Dp = 16.dp
-
+    val lg: Dp,
     /** Cards and grouped lists. */
-    val xl: Dp = 24.dp
-
+    val xl: Dp,
     /** Sheets and dialogs. */
-    val sheet: Dp = 28.dp
+    val sheet: Dp,
+    /** Buttons, chips and selectors. */
+    val pill: RoundedCornerShape,
+) {
+    internal val smShape = RoundedCornerShape(sm)
+    internal val mdShape = RoundedCornerShape(md)
+    internal val lgShape = RoundedCornerShape(lg)
+    internal val xlShape = RoundedCornerShape(xl)
+    internal val sheetShape = RoundedCornerShape(sheet)
+    internal val sheetTopShape = RoundedCornerShape(topStart = sheet, topEnd = sheet)
 
-    /** The drawn phone of the guide: the corner of its screen ([sheet]) plus its 10dp rim. */
-    val phone: Dp = 38.dp
+    /** M3 slots on the same scale, for the M3 components that read `MaterialTheme.shapes`. */
+    val material = Shapes(extraSmall = smShape, small = mdShape, medium = lgShape, large = xlShape, extraLarge = sheetShape)
+}
+
+internal val FinoraShapes = StyleShapes(
+    xs = 4.dp,
+    sm = 8.dp,
+    md = 12.dp,
+    lg = 16.dp,
+    xl = 24.dp,
+    sheet = 28.dp,
+    pill = RoundedCornerShape(50),
+)
+
+/** Corner radius scale; what each step is for stands at [StyleShapes]. */
+object FinoraRadius {
+    val xs: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.xs
+    val sm: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.sm
+    val md: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.md
+    val lg: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.lg
+    val xl: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.xl
+    val sheet: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.sheet
 }
 
 /** Shapes for the [FinoraRadius] scale. */
 object FinoraShape {
-    val sm = RoundedCornerShape(FinoraRadius.sm)
-    val md = RoundedCornerShape(FinoraRadius.md)
-    val lg = RoundedCornerShape(FinoraRadius.lg)
-    val xl = RoundedCornerShape(FinoraRadius.xl)
-    val sheet = RoundedCornerShape(FinoraRadius.sheet)
-    val phone = RoundedCornerShape(FinoraRadius.phone)
+    val sm: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.smShape
+    val md: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.mdShape
+    val lg: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.lgShape
+    val xl: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.xlShape
+    val sheet: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.sheetShape
 
     /** Bottom sheet: only the top corners are rounded. */
-    val sheetTop = RoundedCornerShape(topStart = FinoraRadius.sheet, topEnd = FinoraRadius.sheet)
+    val sheetTop: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.sheetTopShape
 }
 
-/** M3 slots on the same scale, for the M3 components that read `MaterialTheme.shapes`. */
-val FinoraShapes = Shapes(
-    extraSmall = FinoraShape.sm,
-    small = FinoraShape.md,
-    medium = FinoraShape.lg,
-    large = FinoraShape.xl,
-    extraLarge = FinoraShape.sheet,
-)
-
 /** Pill for buttons, chips and selectors. */
-val PillShape = RoundedCornerShape(50)
+val PillShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.pill
 
-/** Layer-1 container outline: 1px white at 8% (dark). Light theme uses a black hairline instead. */
-fun hairline(isDark: Boolean) = BorderStroke(1.dp, if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f))
+/** The thin outline of cards, pills and dividers: white at 8% in dark, black at 6% in light. */
+@Composable
+@ReadOnlyComposable
+fun hairline(): BorderStroke = when (val card = LocalFinoraStyle.current.card) {
+    is CardLook.Outlined -> card.outline
+}

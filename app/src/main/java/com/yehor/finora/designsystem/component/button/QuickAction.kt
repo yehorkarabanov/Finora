@@ -28,7 +28,6 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.onAccent
 
@@ -72,7 +71,7 @@ fun QuickAction(
                 container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
             )
             // Hairline drawn over the fill.
-            if (!primary) Box(Modifier.size(QuickCircle).border(hairline(MaterialTheme.finance.isDark), CircleShape))
+            if (!primary) Box(Modifier.size(QuickCircle).border(hairline(), CircleShape))
         }
         Text(
             label,

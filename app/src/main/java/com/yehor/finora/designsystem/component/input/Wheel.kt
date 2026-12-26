@@ -47,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.launch
 
@@ -206,7 +205,7 @@ fun WheelGroup(modifier: Modifier = Modifier, content: @Composable RowScope.() -
                 .fillMaxWidth()
                 .height(WheelItemHeight)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
-                .border(hairline(MaterialTheme.finance.isDark), shape),
+                .border(hairline(), shape),
         )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, content = content)
     }

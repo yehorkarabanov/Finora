@@ -46,7 +46,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Currency
@@ -220,7 +219,7 @@ private fun RowScope.AmountBox(
             .fillMaxHeight()
             .clip(shape)
             .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SUBTLE) else scheme.surfaceContainerLow)
-            .then(if (selected) Modifier.border(FinoraSize.ring, scheme.primary, shape) else Modifier.border(hairline(MaterialTheme.finance.isDark), shape))
+            .then(if (selected) Modifier.border(FinoraSize.ring, scheme.primary, shape) else Modifier.border(hairline(), shape))
             .clickable(enabled = !selected, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { this.selected = selected }
             .padding(FinoraSpacing.sm),

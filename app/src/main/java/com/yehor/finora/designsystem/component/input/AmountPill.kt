@@ -27,7 +27,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -61,7 +60,7 @@ fun AmountPill(
                 .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SOFT) else scheme.surfaceContainerHighest)
                 .then(
                     if (selected) Modifier.border(FinoraSize.ring, scheme.primary, PillShape)
-                    else Modifier.border(hairline(MaterialTheme.finance.isDark), PillShape),
+                    else Modifier.border(hairline(), PillShape),
                 )
                 .indication(interaction, ripple())
                 .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),

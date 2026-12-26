@@ -28,7 +28,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -66,7 +65,7 @@ fun SecondaryButton(
                 .pressScale(interaction)
                 .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
                 .clip(PillShape)
-                .border(hairline(MaterialTheme.finance.isDark), PillShape)
+                .border(hairline(), PillShape)
                 .indication(interaction, ripple())
                 .padding(horizontal = FinoraSpacing.xxl),
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally),

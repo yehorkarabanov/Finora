@@ -22,7 +22,6 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /** One line of a [FinoraMenu]. [destructive] (Delete) draws the icon and the label in `error`. */
@@ -43,7 +42,7 @@ fun FinoraMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuAction>
         shape = FinoraShape.lg,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
-        border = hairline(MaterialTheme.finance.isDark),
+        border = hairline(),
     ) {
         MenuItems(items, onChoose = onDismiss)
     }

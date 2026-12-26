@@ -64,7 +64,6 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.onAccent
 
@@ -142,7 +141,7 @@ fun FinoraNavBar(
                 .height(BarHeight)
                 .clip(PillShape)
                 .background(scheme.surfaceContainer, PillShape)
-                .border(hairline(MaterialTheme.finance.isDark), PillShape)
+                .border(hairline(), PillShape)
                 .padding(horizontal = BarInnerPadding),
         ) {
             items.forEachIndexed { index, item ->

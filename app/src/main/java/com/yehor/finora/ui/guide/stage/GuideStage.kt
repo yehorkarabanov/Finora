@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
@@ -92,24 +93,25 @@ private fun SceneOverlay(scene: GuideScene, spot: String?) {
     val pulse = rememberInfiniteTransition(label = "guideSpot").animateFloat(0f, 1f, FinoraMotion.guideSpot(), label = "guideSpotPulse")
     val ring = MaterialTheme.colorScheme.primary
     val dot = MaterialTheme.colorScheme.onSurface
+    val corner = FinoraRadius.xl
     Canvas(Modifier.fillMaxSize().then(with(scene) { Modifier.sceneRoot() })) {
         val bounds = spot?.let { scene.bounds(it) }
         if (bounds != null) {
             val gap = FinoraSpacing.xs.toPx()
             val phase = if (scene.still) 0f else pulse.value
-            drawSpot(bounds.inflate(gap), ring, 1f)
-            drawSpot(bounds.inflate(gap + gap * 2 * phase), ring, (1f - phase) * FinoraAlpha.MUTED)
+            drawSpot(bounds.inflate(gap), corner, ring, 1f)
+            drawSpot(bounds.inflate(gap + gap * 2 * phase), corner, ring, (1f - phase) * FinoraAlpha.MUTED)
         }
         drawMarker(scene.marker, dot, ring)
     }
 }
 
-private fun DrawScope.drawSpot(bounds: Rect, color: Color, alpha: Float) {
+private fun DrawScope.drawSpot(bounds: Rect, corner: Dp, color: Color, alpha: Float) {
     drawRoundRect(
         color,
         topLeft = bounds.topLeft,
         size = bounds.size,
-        cornerRadius = CornerRadius(minOf(bounds.height / 2, FinoraRadius.xl.toPx())),
+        cornerRadius = CornerRadius(minOf(bounds.height / 2, corner.toPx())),
         alpha = alpha,
         style = Stroke(FinoraSize.ring.toPx()),
     )

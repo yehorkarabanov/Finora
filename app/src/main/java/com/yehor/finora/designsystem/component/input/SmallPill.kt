@@ -29,7 +29,6 @@ import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -61,7 +60,7 @@ fun SmallPill(
                 .pressScale(interaction)
                 .clip(PillShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .border(hairline(MaterialTheme.finance.isDark), PillShape)
+                .border(hairline(), PillShape)
                 .indication(interaction, ripple())
                 .padding(horizontal = FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
