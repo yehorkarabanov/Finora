@@ -15,8 +15,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 import com.yehor.finora.designsystem.theme.finance
@@ -38,6 +40,15 @@ fun TintedBadge(text: String, color: Color, modifier: Modifier = Modifier, icon:
         tintAlpha = FinoraAlpha.SOFT,
     )
     BadgeContent(text, textColor, color.copy(alpha = FinoraAlpha.SOFT), modifier, icon)
+}
+
+/** A share under its amount: a [TintedBadge], or plain grey text where the icon of the row alone has the colour. */
+@Composable
+fun ShareLabel(text: String, color: Color, modifier: Modifier = Modifier) {
+    when (LocalFinoraStyle.current.card) {
+        is CardLook.Outlined -> TintedBadge(text, color, modifier)
+        is CardLook.Glass -> Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    }
 }
 
 @Composable

@@ -9,12 +9,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,10 +27,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -44,6 +38,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.ShareBar
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
@@ -57,7 +52,6 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.tag.Tag
@@ -67,9 +61,6 @@ import com.yehor.finora.ui.common.TagBadge
 
 /** Width of the Spent | Earned switch beside a title. */
 private val TwoMeasuresWidth = 184.dp
-
-/** Thickness of the bar under a tag's name. */
-private val TagBarHeight = 4.dp
 
 /** The tint of a tag: its own color, else the accent. */
 @Composable
@@ -290,24 +281,7 @@ internal fun TagRankItem(
                 )
                 CellAmount(row.cell, color = scheme.onSurface)
             }
-            Box(
-                Modifier
-                    .padding(top = FinoraSpacing.sm)
-                    .fillMaxWidth()
-                    .height(TagBarHeight)
-                    .clip(PillShape)
-                    .background(scheme.surfaceContainerHighest)
-                    .drawBehind {
-                        val f = fraction.value.coerceIn(0f, 1f)
-                        if (f > 0f) {
-                            drawRoundRect(
-                                tint,
-                                size = Size(size.width * f, size.height),
-                                cornerRadius = CornerRadius(size.height / 2f)
-                            )
-                        }
-                    },
-            )
+            ShareBar({ fraction.value }, tint, Modifier.padding(top = FinoraSpacing.sm))
             Text(
                 pluralStringResource(R.plurals.analytics_operations, row.cell.operationCount, row.cell.operationCount),
                 style = MaterialTheme.typography.bodySmall,

@@ -56,7 +56,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.ShareLabel
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.layout.SplitCard
 import com.yehor.finora.designsystem.component.layout.trimTarget
@@ -254,7 +254,7 @@ internal fun StatRow(
         trailing = {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                 CellAmount(cell, color = if (muted) scheme.onSurfaceVariant else scheme.onSurface)
-                if (share != null) TintedBadge(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
+                if (share != null) ShareLabel(percentLabel(share), if (dimTitle) scheme.onSurfaceVariant else tint)
             }
         },
         modifier = modifier,

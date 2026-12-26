@@ -52,6 +52,7 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.badgeContainer
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -414,7 +415,7 @@ private fun AccountFlowItem(
 /** A transfer flow: the transfer glyph in the flow's colour, lighter than the income / expense icon. */
 @Composable
 private fun TransferIcon(tint: Color) {
-    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), container = tint.copy(alpha = FinoraAlpha.SOFT))
+    RoundIcon(AppIcons.Transfer, tint.copy(alpha = FinoraAlpha.MUTED), container = badgeContainer(tint, FinoraAlpha.SOFT))
 }
 
 /**
