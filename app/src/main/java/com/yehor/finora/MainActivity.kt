@@ -77,10 +77,11 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { appLock.locked.collect { showContent(!it) } }
         // With the lock on, the list of recent apps shows no amounts either.
         lifecycleScope.launch { appLock.enabled.collect { setRecentsScreenshotEnabled(!it) } }
+        val style = startStyle(intent.getStringExtra(STYLE_EXTRA), BuildConfig.STYLE_TRIAL)
         setContent {
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             val state by settingsViewModel.state.collectAsStateWithLifecycle()
-            FinoraTheme(StyleId.FINORA, themeMode = state.themeMode) {
+            FinoraTheme(style, themeMode = state.themeMode) {
                 AppLockGate {
                     FinoraShell()
                     UpdatePrompt()
@@ -89,3 +90,10 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
+
+/** The name of a [StyleId] in the intent that starts a trial build. */
+private const val STYLE_EXTRA = "style"
+
+/** The look the app starts in: in a [trial] build the one that is named, if there is such a one. */
+internal fun startStyle(name: String?, trial: Boolean): StyleId =
+    StyleId.entries.find { trial && it.name == name } ?: StyleId.FINORA
