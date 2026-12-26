@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +41,7 @@ import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -136,7 +136,7 @@ private fun AccountAnalyticsContent(
     onCloseCategories: () -> Unit,
 ) {
     val loaded = state as? AccountAnalyticsUiState.Loaded
-    Scaffold(
+    PageScaffold(
         topBar = {
             TopBar(loaded?.detail?.account?.name.orEmpty(), onBack)
         },
@@ -145,7 +145,7 @@ private fun AccountAnalyticsContent(
             Box(Modifier
                 .fillMaxSize()
                 .padding(padding))
-            return@Scaffold
+            return@PageScaffold
         }
         val env = loaded.env
         val account = loaded.detail.account

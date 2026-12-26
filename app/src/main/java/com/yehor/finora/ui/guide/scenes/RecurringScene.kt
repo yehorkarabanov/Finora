@@ -1,13 +1,11 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,6 +16,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -170,7 +169,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
     )
     val callbacks = remember { RecurringEditCallbacks() }
     val cta = RecurringCtaLogic.cta(state)
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         Box(Modifier.padding(horizontal = FinoraSpacing.xl).padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)) {
             EditorHeaderRow(
                 tabs = listOf(R.string.transaction_kind_expense, R.string.transaction_kind_income).map { stringResource(it) },

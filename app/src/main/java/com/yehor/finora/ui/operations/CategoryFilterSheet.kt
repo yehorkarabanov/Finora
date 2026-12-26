@@ -7,8 +7,8 @@ import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.sliceShape
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hairline
@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -241,7 +240,7 @@ private fun KindTabs(
 
 @Composable
 private fun UncategorizedRow(checked: Boolean, onToggle: () -> Unit) {
-    Surface(shape = FinoraShape.xl, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    SheetCard(Modifier.fillMaxWidth()) {
         SelectableRow(
             title = stringResource(R.string.picker_uncategorized),
             selected = checked,
@@ -279,7 +278,7 @@ private fun CategoryTreeRow(
     val childCount = row.node.children.size
     val hasChildren = childCount > 0
     val parentName = row.parentName
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    SheetCard(Modifier.fillMaxWidth(), shape) {
         val line = hairline().brush
         Row(
             Modifier

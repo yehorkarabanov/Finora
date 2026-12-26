@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +29,7 @@ import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -106,7 +105,7 @@ internal fun DashboardContent(
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
     // No FAB on Home (quick actions instead); the list keeps its last row clear of the floating bar.
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    PageScaffold { padding ->
         val period = state.homePeriod
         val today = state.today
         when {

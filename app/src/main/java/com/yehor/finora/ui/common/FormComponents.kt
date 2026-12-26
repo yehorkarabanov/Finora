@@ -15,7 +15,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -26,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.input.InlineTextField
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -85,9 +85,8 @@ private fun FormScaffold(
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Scaffold(
+    PageScaffold(
         modifier = modifier.imePadding(),
-        containerColor = MaterialTheme.colorScheme.background,
         topBar = topBar,
         bottomBar = bottomBar,
     ) { padding ->

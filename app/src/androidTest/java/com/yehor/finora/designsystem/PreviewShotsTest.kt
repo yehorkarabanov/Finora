@@ -148,7 +148,7 @@ class PreviewShotsTest {
         const val NOON = 1_798_286_400_000L
         const val SETTLE_MS = 2000L
         const val HEIGHT = 1000
-        const val CATALOG_HEIGHT = 10400
+        const val CATALOG_HEIGHT = 18000
         val PreviewName = Regex("Preview|Light$|Dark$")
     }
 }

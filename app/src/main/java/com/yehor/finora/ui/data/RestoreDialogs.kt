@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.data
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,6 +34,7 @@ import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.dialog.FinoraDialogFrame
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -343,7 +343,7 @@ private val PreviewIncoming = PreviewCurrent.copy(transactions = 4612, tags = 10
 private fun RestorePreviewSample(dark: Boolean, backedUp: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(FinoraSpacing.xl)) {
             DialogSurface {
                 RestorePreviewBody(PreviewCurrent, PreviewIncoming, upgradedFrom = if (backedUp) null else 2, backedUp, {}, {}, {})
@@ -364,7 +364,7 @@ private fun RestorePreviewDark() = RestorePreviewSample(dark = true, backedUp = 
 private fun RestoreRejectedSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(FinoraSpacing.xl)) {
             DialogSurface {
                 RestoreRejectedBody(
@@ -390,7 +390,7 @@ private fun RestoreRejectedDark() = RestoreRejectedSample(dark = true)
 private fun RestoreProgressSample(dark: Boolean) {
     PreviewTheme(dark = dark) {
         Column(Modifier
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(FinoraSpacing.xl)) {
             DialogSurface { RestoreProgressBody("Checking structure", null, onCancel = {}) }
         }

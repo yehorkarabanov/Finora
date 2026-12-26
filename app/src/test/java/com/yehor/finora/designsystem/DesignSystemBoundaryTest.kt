@@ -13,7 +13,7 @@ private const val DS = "src/main/java/com/yehor/finora/designsystem"
 private val BANNED_M3 = listOf("AlertDialog", "Card", "TextButton", "OutlinedButton", "Button", "HorizontalDivider", "VerticalDivider", "Switch",
     "TopAppBar", "IconButton", "ListItem", "ModalBottomSheet", "Checkbox", "TriStateCheckbox", "RadioButton",
     "OutlinedCard", "ElevatedCard", "ElevatedButton", "FilledTonalButton", "FilledIconButton", "FilledTonalIconButton",
-    "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold",
+    "OutlinedIconButton", "BasicAlertDialog", "Divider", "SearchBar", "DockedSearchBar", "BottomSheetScaffold", "Scaffold",
     "TimePicker", "rememberTimePickerState",
     "DatePicker", "DateRangePicker", "DatePickerDialog", "rememberDatePickerState", "rememberDateRangePickerState",
     "DropdownMenu", "DropdownMenuItem", "TextField", "OutlinedTextField", "CircularProgressIndicator", "LinearProgressIndicator")
@@ -207,6 +207,10 @@ class DesignSystemBoundaryTest {
             (uiFiles() + kt(DS)).filter { it.parentFile?.name != "theme" && own.containsMatchIn(it.readText()) }.map { it.name },
         )
     }
+
+    @Test
+    fun `screens draw no page or card by hand`() =
+        assertNone(scaleViolations(scaledFiles(UI)) { handmadePages(it) + handmadeCards(it) })
 
     // EditorAmount steps its font size down as digits are typed.
     @Test
