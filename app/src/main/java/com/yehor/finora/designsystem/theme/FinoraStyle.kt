@@ -59,6 +59,13 @@ sealed interface ChartLook {
     data object Smooth : ChartLook
 }
 
+/** Differences in how the pieces of the design system are arranged. Screens never read them. */
+@Immutable
+data class StyleTraits(
+    /** Titles of sections and figures are small capitals. */
+    val capsTitles: Boolean,
+)
+
 /**
  * Everything that makes the app look the way it does, for one theme. The design system reads it; screens use the names
  * it stands behind (`MaterialTheme.finance`, `FinoraShape.xl`, `AmountStyle`), not the object itself.
@@ -76,8 +83,10 @@ data class FinoraStyle(
     val emphasis: Emphasis,
     val charts: ChartLook,
     val icons: IconSet,
+    val traits: StyleTraits,
 ) {
     companion object {
+        private val FinoraTraits = StyleTraits(capsTitles = true)
         private val FinoraLight = FinoraStyle(
             id = StyleId.FINORA,
             isDark = false,
@@ -95,6 +104,7 @@ data class FinoraStyle(
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
             icons = MaterialSymbolSet,
+            traits = FinoraTraits,
         )
         private val FinoraDark = FinoraStyle(
             id = StyleId.FINORA,
@@ -113,6 +123,7 @@ data class FinoraStyle(
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
             icons = MaterialSymbolSet,
+            traits = FinoraTraits,
         )
 
         private fun finoraSelection(scheme: ColorScheme, segment: Color) =

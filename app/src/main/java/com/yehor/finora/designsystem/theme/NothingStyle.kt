@@ -136,12 +136,13 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
         worse = greys.secondary,
     ),
     shapes = NothingShapes,
-    type = FinoraType,
+    type = NothingType,
     card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Transparent)),
     backdrop = Backdrop.Plain,
     emphasis = Emphasis.None,
     charts = ChartLook.Smooth,
     icons = MaterialSymbolSet,
+    traits = StyleTraits(capsTitles = false),
 )
 
 internal val NothingDark = nothingStyle(Silk, dark = true)

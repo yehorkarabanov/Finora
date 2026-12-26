@@ -99,6 +99,53 @@ internal val FinoraType = StyleType(
     wordmark = grotesk(20, 28, FontWeight.Bold, 0.5f),
 )
 
+/** Geist has only two weights here: everything heavier than normal text, whatever weight a screen asks for, is drawn at 500. */
+@OptIn(ExperimentalTextApi::class)
+private val Geist = FontFamily(
+    listOf(400 to 400, 500 to 500, 600 to 500, 700 to 500).map { (asked, drawn) ->
+        Font(R.font.geist, weight = FontWeight(asked), variationSettings = FontVariation.Settings(FontVariation.weight(drawn)))
+    },
+)
+
+/** The same text in Geist: size and line height stay, so nothing has to be laid out anew. */
+private fun TextStyle.inGeist() = copy(
+    fontFamily = Geist,
+    fontWeight = if (fontWeight == FontWeight.Normal) FontWeight.Normal else FontWeight.Medium,
+    letterSpacing = 0.sp,
+)
+
+/** The type of the second style: one font for words and numbers. */
+internal val NothingType = with(FinoraType) {
+    StyleType(
+        typography = with(typography) {
+            Typography(
+                displayLarge = displayLarge.inGeist(),
+                displayMedium = displayMedium.inGeist(),
+                displaySmall = displaySmall.inGeist(),
+                headlineLarge = headlineLarge.inGeist(),
+                headlineMedium = headlineMedium.inGeist(),
+                headlineSmall = headlineSmall.inGeist(),
+                titleLarge = titleLarge.inGeist(),
+                titleMedium = titleMedium.inGeist(),
+                titleSmall = titleSmall.inGeist(),
+                bodyLarge = bodyLarge.inGeist(),
+                bodyMedium = bodyMedium.inGeist(),
+                bodySmall = bodySmall.inGeist(),
+                labelLarge = labelLarge.inGeist(),
+                labelMedium = labelMedium.inGeist(),
+                labelSmall = labelSmall.inGeist(),
+            )
+        },
+        numbers = Geist,
+        keypad = keypad.inGeist(),
+        amount = amount.inGeist(),
+        amountSmall = amountSmall.inGeist(),
+        amountHero = amountHero.inGeist(),
+        overline = overline.inGeist().copy(fontSize = 13.sp, lineHeight = 18.sp),
+        wordmark = wordmark.inGeist(),
+    )
+}
+
 /** keypad-num: number keys on the amount keypad. */
 val KeypadNumStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.type.keypad
 
@@ -111,7 +158,7 @@ val AmountSmallStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalFin
 /** The one big number of a screen: Home, Statistics and account analytics. */
 val AmountHeroStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.type.amountHero
 
-/** Small caps label above a figure or a section; draw it with `Overline`, which does the uppercasing. */
+/** Label above a figure or a section; draw it with `Overline`, which knows whether the style writes it in capitals. */
 val OverlineStyle: TextStyle @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.type.overline
 
 /** The "FINORA" wordmark on Home. */

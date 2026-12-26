@@ -9,13 +9,13 @@ import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 
 /**
- * A figure centered under its small caps [label] ("SPENT" over an amount), read as one node by screen readers. Both
+ * A figure centered under its [label] ("SPENT" over an amount), read as one node by screen readers. Both
  * are scaled down when their column is too narrow, so an amount never loses its last digits.
  */
 @Composable
 fun LabeledFigure(label: String, value: @Composable () -> Unit, modifier: Modifier = Modifier) {
     Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-        Overline(label, Modifier.shrinkToFit())
+        Overline(label, Modifier.shrinkToFit(), quiet = true)
         Box(Modifier.shrinkToFit()) { value() }
     }
 }
