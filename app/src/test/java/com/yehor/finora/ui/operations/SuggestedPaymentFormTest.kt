@@ -13,6 +13,7 @@ import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.capture.PaymentPrefill
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
@@ -40,6 +41,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
@@ -54,12 +56,18 @@ class SuggestedPaymentFormTest {
 
     private val writes = mutableListOf<TransactionDraft>()
     private val done = mutableListOf<Triple<String, Long, Long?>>()
+    private val skipped = mutableListOf<String>()
     private var prefill: PaymentPrefill? = PaymentPrefill(TransactionKind.EXPENSE, "45.20", accountId = 2, categoryId = 7, note = "Biedronka", occurredAt = paidAt)
 
     private val forms = object : PaymentForms {
         override suspend fun prefill(suggestionId: String) = prefill
-        override suspend fun onSaved(suggestionId: String, accountId: Long, categoryId: Long?) {
+        override suspend fun onSaved(suggestionId: String, operationId: Long, accountId: Long, categoryId: Long?) {
+            assertEquals("the operation that was made from it", 9L, operationId)
             done += Triple(suggestionId, accountId, categoryId)
+        }
+
+        override suspend fun onSkipped(suggestionId: String) {
+            skipped += suggestionId
         }
     }
 
@@ -128,6 +136,28 @@ class SuggestedPaymentFormTest {
         form.save()
         assertEquals(2, writes.size)
         assertEquals(1, done.size)
+    }
+
+    @Test
+    fun `an entry that looks the same is shown, and the payment can be turned down`() = runTest {
+        val lunch = RecordedAmount(5, TransactionKind.EXPENSE, setOf(Money(4_520, pln)), paidAt, "Lunch")
+        prefill = prefill!!.copy(alreadyRecorded = lunch)
+        val form = form(backgroundScope)
+        assertEquals(lunch, form.state.value.alreadyRecorded)
+
+        form.onSkipSuggestion()
+
+        assertEquals(listOf("s"), skipped)
+        assertEquals("the form closes", true, form.state.value.saved)
+        assertEquals("nothing is saved", 0, writes.size)
+    }
+
+    @Test
+    fun `the next entry is not compared with anything`() = runTest {
+        prefill = prefill!!.copy(alreadyRecorded = RecordedAmount(5, TransactionKind.EXPENSE, setOf(Money(4_520, pln)), paidAt, null))
+        val form = form(backgroundScope)
+        form.save(createAnother = true)
+        assertNull(form.state.value.alreadyRecorded)
     }
 
     @Test

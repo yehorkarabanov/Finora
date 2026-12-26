@@ -94,8 +94,8 @@ private fun PersonalitySheet(onChoose: (NoraPersonality) -> Unit, onDismiss: () 
         ) {
             NoraPortrait(NoraPose.HELLO, Modifier.heightIn(max = SheetPortraitHeight), voice)
             SpokenText(
-                personalityIntro(),
-                MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+                personalityIntro().tidied(),
+                MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center).forWords(),
                 voice,
                 Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -7,6 +7,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.cloudbackup.CloudRestore
+import com.yehor.finora.data.cloudbackup.CloudRestoreFailure
 import com.yehor.finora.data.dataio.ImportOutcomeStore
 import com.yehor.finora.data.db.AccountEntity
 import com.yehor.finora.data.db.FinoraDatabase
@@ -204,8 +205,68 @@ class CloudBackupTest {
         old.backup.snapshot.apply { parentFile!!.mkdirs(); writeText("not a backup") }
         new.receive(from = old)
         assertEquals(emptyList<String>(), new.accounts())
-        val outcome = new.outcome!!
-        assertFalse(outcome.success)
-        assertEquals(ImportOutcome.REASON_CLOUD, outcome.reason)
+        assertEquals(CloudRestoreFailure.UNREADABLE, new.backup.restoreFailure())
+        assertNull(new.outcome)
+    }
+
+    @Test
+    fun aFailedCopyIsKeptAndTriedAgainAtTheNextStart() {
+        old.addAccount("Wallet")
+        old.backup.refresh()
+        val good = old.backup.snapshot.readBytes()
+        old.backup.snapshot.writeBytes(good.copyOf(good.size / 2))
+        new.receive(from = old)
+        assertEquals(CloudRestoreFailure.UNREADABLE, new.backup.restoreFailure())
+
+        // Whatever is in the app by then, the next Google backup must not replace the copy.
+        new.addAccount("New")
+        val kept = new.backup.snapshot.readBytes()
+        new.backup.refresh()
+        assertTrue(kept.contentEquals(new.backup.snapshot.readBytes()))
+
+        new.getDatabasePath(FinoraDatabase.FILE_NAME).delete()
+        new.backup.snapshot.writeBytes(good)
+        CloudRestore.run(new)
+        assertEquals(listOf("Wallet"), new.accounts())
+        assertNull(new.backup.restoreFailure())
+    }
+
+    @Test
+    fun aCopyOfANewerVersionSaysSo() {
+        old.addAccount("Wallet")
+        old.database { it.openHelper.writableDatabase.execSQL("PRAGMA user_version = 999") }
+        old.backup.snapshot.parentFile!!.mkdirs()
+        old.getDatabasePath(FinoraDatabase.FILE_NAME).inputStream().use { input -> GZIPOutputStream(old.backup.snapshot.outputStream()).use(input::copyTo) }
+        new.receive(from = old)
+        assertEquals(CloudRestoreFailure.NEWER_VERSION, new.backup.restoreFailure())
+    }
+
+    @Test
+    fun goingOnWithoutTheCopyLetsNewDataReplaceIt() {
+        old.backup.snapshot.apply { parentFile!!.mkdirs(); writeText("not a backup") }
+        new.receive(from = old)
+        assertEquals("the app is open while it asks", emptyList<String>(), new.accounts())
+        new.backup.giveUpRestore()
+        assertNull(new.backup.restoreFailure())
+        CloudRestore.run(new)
+        assertNull("it is not tried again", new.backup.restoreFailure())
+        new.addAccount("New")
+        new.backup.refresh()
+        assertTrue(new.backup.status().copiedAt != null)
+    }
+
+    @Test
+    fun anAttemptThatEndedTheAppIsNotRepeatedByItself() {
+        old.addAccount("Wallet")
+        old.backup.refresh()
+        File(old.filesDir, CloudBackup.DIRECTORY).copyRecursively(File(new.filesDir, CloudBackup.DIRECTORY))
+        File(new.filesDir, "cloud-backup-restored").writeText("trying")
+        repeat(2) { CloudRestore.run(new) }
+        assertEquals(CloudRestoreFailure.UNREADABLE, new.backup.restoreFailure())
+        assertFalse(new.getDatabasePath(FinoraDatabase.FILE_NAME).exists())
+
+        CloudRestore.retryAtNextStart(new)
+        CloudRestore.run(new)
+        assertEquals(listOf("Wallet"), new.accounts())
     }
 }

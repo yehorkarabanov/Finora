@@ -112,6 +112,7 @@
         <item quantity="other">%1$d payments to add</item>
     </plurals>
     <string name="payments_waiting_help">From Google Wallet</string>
+    <string name="payments_already_recorded">Looks already added: %1$s</string>
     <string name="payments_popup_show">Show them</string>
     <string name="payments_popup_close">Not now</string>
     <string name="feedback_sheet_title">Send feedback</string>
@@ -556,7 +557,9 @@
 
     <!-- Cross-currency Reassignment Dialog -->
     <string name="currency_change_dialog_title">Change currency without converting?</string>
-    <string name="currency_change_dialog_body">%1$s will become %2$s. This is not a currency conversion. No exchange rate is used and the number stays the same. The balance of %3$s changes by %4$s and the balance of %5$s changes by %6$s.</string>
+    <string name="currency_change_dialog_body">%1$s will become %2$s. This is not a currency conversion. No exchange rate is used and the number stays the same.</string>
+    <string name="currency_change_dialog_title_other">Change the currency?</string>
+    <string name="currency_change_dialog_body_other">%1$s will become %2$s.</string>
     <string name="currency_change_dialog_confirm">Change currency</string>
 
     <!-- Filters and Sorting -->
@@ -1021,7 +1024,13 @@
     <string name="cloud_backup_no_lock_notice">Your data is not backed up: Google needs a screen lock on the phone to encrypt it.</string>
     <string name="cloud_backup_notice_dismiss">Not now</string>
     <string name="cloud_backup_outcome_success">Restored from your Google backup: %1$s, %2$s.</string>
-    <string name="cloud_backup_outcome_failed">Your Google backup could not be opened. Install the latest Finora and try again.</string>
+    <string name="cloud_restore_failed_title">Couldn’t restore your Google backup</string>
+    <string name="cloud_restore_failed_newer">It was made by a newer version of Finora. Update the app, then try again.</string>
+    <string name="cloud_restore_failed_no_space">There isn’t enough free space on the phone. Free some up, then try again.</string>
+    <string name="cloud_restore_failed_unreadable">Finora couldn’t read the copy.</string>
+    <string name="cloud_restore_failed_kept">The copy stays in your Google account until you start without it. After that, your new records replace it.</string>
+    <string name="cloud_restore_retry">Try again</string>
+    <string name="cloud_restore_give_up">Start without it</string>
     <string name="data_restore_preview_title">Restore backup</string>
     <string name="data_restore_preview_warning">This replaces all data in Finora with the contents of this file. It cannot be undone.</string>
     <string name="data_restore_preview_upgrade_note">The file is from an older version of Finora and will be upgraded.</string>
@@ -1224,6 +1233,7 @@
     <string name="split_from_debt">An expense from a debt can\'t be split</string>
     <string name="split_remove">Remove shares</string>
     <string name="split_not_recalculated">%1$s: %2$s not recalculated</string>
+    <string name="split_currency_changed">%1$s: %2$s became %3$s. Check the amount</string>
     <string name="split_enter_recorded_for">%1$s: enter the amount for the debt</string>
     <string name="split_too_much_short">Shares exceed the total</string>
     <string name="transaction_form_delete_split_body">The expense and its shares will be deleted. Balances will change:</string>
@@ -1231,6 +1241,7 @@
     <string name="account_delete_share_to_me">%1$s\'s share, %2$s, becomes yours, so your spending grows by as much.</string>
     <string name="account_delete_archive_hint">To keep the history, archive the account instead.</string>
     <string name="balance_change">%1$s: %2$s</string>
+    <string name="balances_will_change">Balances will change:</string>
     <plurals name="expenses_count">
         <item quantity="one">%1$d expense</item>
         <item quantity="other">%1$d expenses</item>

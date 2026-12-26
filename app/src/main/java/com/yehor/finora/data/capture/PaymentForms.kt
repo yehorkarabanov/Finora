@@ -23,13 +23,17 @@ interface PaymentForms {
     /** Null when the suggestion is gone: added, turned down or too old. */
     suspend fun prefill(suggestionId: String): PaymentPrefill?
 
-    /** The user saved the form: the suggestion is done, and their choice is remembered for the next one. */
-    suspend fun onSaved(suggestionId: String, accountId: Long, categoryId: Long?)
+    /** The user saved the form as [operationId]: the suggestion is done, and their choice is remembered for the next one. */
+    suspend fun onSaved(suggestionId: String, operationId: Long, accountId: Long, categoryId: Long?)
+
+    /** The user turned it down in the form. */
+    suspend fun onSkipped(suggestionId: String)
 
     /** For a form that has nothing to do with suggestions. */
     object None : PaymentForms {
         override suspend fun prefill(suggestionId: String): PaymentPrefill? = null
-        override suspend fun onSaved(suggestionId: String, accountId: Long, categoryId: Long?) = Unit
+        override suspend fun onSaved(suggestionId: String, operationId: Long, accountId: Long, categoryId: Long?) = Unit
+        override suspend fun onSkipped(suggestionId: String) = Unit
     }
 }
 
@@ -41,6 +45,7 @@ class InboxPaymentForms @Inject constructor(
     private val categories: CategoryRepository,
     private val transactions: TransactionRepository,
     private val rates: RateRepository,
+    private val duplicates: PaymentDuplicates,
 ) : PaymentForms {
 
     override suspend fun prefill(suggestionId: String): PaymentPrefill? {
@@ -54,11 +59,16 @@ class InboxPaymentForms @Inject constructor(
             rememberedCategoryId = memory.categoryFor(payment)?.takeIf { id -> categories.observeAll().first().any { it.id == id } },
             lastUsedAccountId = transactions.defaultAccountId(),
             convert = { money, to -> converter.convertOrNull(money, to) },
-        )
+        ).copy(alreadyRecorded = duplicates.found.first()[suggestionId])
     }
 
-    override suspend fun onSaved(suggestionId: String, accountId: Long, categoryId: Long?) {
+    override suspend fun onSaved(suggestionId: String, operationId: Long, accountId: Long, categoryId: Long?) {
         inbox.find(suggestionId)?.let { memory.learn(it, accountId, categoryId) }
+        inbox.setSaved(suggestionId, operationId)
+        notifier.cancel(suggestionId)
+    }
+
+    override suspend fun onSkipped(suggestionId: String) {
         inbox.setDecided(suggestionId)
         notifier.cancel(suggestionId)
     }

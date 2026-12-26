@@ -13,6 +13,7 @@ import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -331,6 +332,22 @@ class PaymentRepositoryTest {
         }
         transactions.create(good)
         assertEquals(350_000L, balance(denys))
+    }
+
+    @Test
+    fun whatIsRecordedCanBeComparedWithAPayment() = test {
+        val euro = money("Euro", 100_000, "EUR")
+        val typed = Recorded.Typed(SplitFixture.eur(23_400), SplitFixture.pln(100_000))
+        val id = transactions.create(draft(others = listOf(SplitPerson(euro, ShareRule.Fraction(4), typed)), debts = owes(100_000)))
+        transactions.create(TransactionDraft(TransactionKind.EXPENSE, card, 1_500, rent, day(9), "Late"))
+        val found = transactions.observeRecorded(day(5) - 1, day(5) + 1).first()
+        // Each account's part, and the bill with the first; never Denys's share.
+        assertEquals(
+            listOf(setOf(SplitFixture.pln(300_000), SplitFixture.pln(400_000)), setOf(SplitFixture.eur(23_400))),
+            found.sortedBy { it.operationId }.map { it.amounts },
+        )
+        assertEquals(id, found.minOf { it.operationId })
+        assertEquals("Apartment", found.first().note)
     }
 
     @Test

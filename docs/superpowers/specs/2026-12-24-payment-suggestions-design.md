@@ -36,6 +36,11 @@ notifications". The owner allows both for this one purpose. Conditions:
 says "Lidl (10.00 EUR)". The bank's own rate differs a little, so the user can correct it. Without a rate the amount is
 left empty: nothing is guessed.
 
+**Already there.** A payment that looks like an entry the user typed in, or a schedule recorded, says so in the list, in
+the card and in the form: "Looks already added: Lunch, 12:10", with "Don't add" beside it in the form. The same amount,
+currency and kind on the same day (or within six hours) is the same payment, one entry for one payment; what was saved
+from another suggestion doesn't count. It is a guess, so nothing is dropped by itself. *(added on 2026-12-26)*
+
 **Switching on.** Settings → "Google Pay suggestions" opens a sheet with the steps: notification access, and permission
 to show Finora's notifications. For an APK from GitHub, Android first refuses the access; the sheet says where "Allow
 restricted settings" is. The switch is on only while the access is there.

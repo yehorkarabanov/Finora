@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.data
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -74,6 +73,7 @@ import com.yehor.finora.ui.operations.CategoryFilterSheet
 import com.yehor.finora.ui.operations.DateFilterSheet
 import com.yehor.finora.ui.operations.TagFilterSheet
 import com.yehor.finora.ui.operations.dateLabel
+import com.yehor.finora.ui.security.rememberFileLauncher
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -85,12 +85,8 @@ fun CsvExportScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
 
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.exportCsv(uri, BackupFileNames.csv(System.currentTimeMillis(), zone), zone)
-        }
+    val launcher = rememberFileLauncher(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        viewModel.exportCsv(uri, BackupFileNames.csv(System.currentTimeMillis(), zone), zone)
     }
 
     CsvExportContent(

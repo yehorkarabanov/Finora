@@ -117,12 +117,12 @@ internal fun NoraSuggestion(title: String, text: String, closeLabel: String, onC
             NoraAvatar(size = FinoraSize.badgeLg)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
                 Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
+                    title.tidied(),
+                    style = MaterialTheme.typography.titleMedium.forTitle(),
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(text.tidied(), style = MaterialTheme.typography.bodyMedium.forWords(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             RoundIconButton(
                 AppIcons.Close,

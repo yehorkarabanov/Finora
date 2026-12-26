@@ -47,6 +47,8 @@ data class PaymentPrefill(
     val categoryId: Long?,
     val note: String,
     val occurredAt: Long,
+    /** An entry that looks like this very payment. */
+    val alreadyRecorded: RecordedAmount? = null,
 )
 
 /**

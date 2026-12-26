@@ -77,7 +77,7 @@ data class ImportOutcome(
         /** "Delete all data" ran: the app started from an empty database. */
         const val REASON_WIPED = "WIPED"
 
-        /** The data came back with the app from the Google backup, or could not. */
+        /** The data came back with the app from the Google backup. */
         const val REASON_CLOUD = "CLOUD"
     }
 }

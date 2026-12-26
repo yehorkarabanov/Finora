@@ -17,6 +17,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
+import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.ui.common.NBSP
 import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.shortNumber
@@ -85,13 +86,23 @@ internal fun billErrors(split: ResolvedSplit, names: Map<Long, String>, @StringR
     split.missingAmount?.let { add(stringResource(missing, names[it.accountId].orEmpty())) }
 }
 
+/** A typed [share] that was meant for another bill: another amount, or the same number in another currency. */
+@Composable
+private fun staleShare(name: String, share: Money, rule: ShareRule?): String {
+    if (rule !is ShareRule.Exact || rule.total.currency == share.currency) {
+        return stringResource(R.string.split_not_recalculated, name, shortWithSymbol(share))
+    }
+    val typed = "${rule.amount.toPlainString()} ${rule.total.currency.symbol}"
+    return stringResource(R.string.split_currency_changed, name, typed, shortWithSymbol(share))
+}
+
 /** What was typed by hand and is out of date; [first] is the name of the first part. */
 @Composable
 internal fun billWarnings(split: ResolvedSplit, first: String, names: Map<Long, String>): List<String> = buildList {
-    if (split.mineStale) add(stringResource(R.string.split_not_recalculated, first, shortWithSymbol(split.mine)))
+    if (split.mineStale) add(staleShare(first, split.mine, split.myRule))
     split.people.forEach { share ->
         val name = names[share.accountId].orEmpty()
-        if (share.shareStale) add(stringResource(R.string.split_not_recalculated, name, shortWithSymbol(share.share)))
+        if (share.shareStale) add(staleShare(name, share.share, share.rule))
         val recorded = share.recorded
         if (share.recordedStale && recorded != null) add(stringResource(R.string.split_not_recalculated, name, shortWithSymbol(recorded)))
     }

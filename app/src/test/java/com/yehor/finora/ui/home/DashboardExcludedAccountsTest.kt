@@ -110,26 +110,28 @@ class DashboardExcludedAccountsTest {
         return vm
     }
 
-    @Test fun excludingOneQueriesTheOtherActiveAccounts() = runTest {
+    /** Account 3 is archived: what it paid is still spent, as in Statistics. */
+    @Test fun excludingOneQueriesAllTheOthers() = runTest {
         val vm = started()
         vm.setExcludedAccounts(setOf(1))
-        assertEquals(setOf(2L), recentFilters.last().accountIds)
-        assertEquals(setOf(2L), vm.state.value.accountFilterIds)
+        assertEquals(setOf(2L, 3L), recentFilters.last().accountIds)
+        assertEquals(setOf(2L, 3L), vm.state.value.accountFilterIds)
         assertEquals(setOf(1L), vm.state.value.excludedAccountIds)
     }
 
     @Test fun oneAccountIsEnoughForATransfer() {
         assertEquals(false, DashboardUiState().canTransfer)
         assertEquals(true, DashboardUiState(accounts = listOf(account(1, AccountStatus.ACTIVE).account)).canTransfer)
+        assertEquals("an archived one can't pay", false, DashboardUiState(accounts = listOf(account(3, AccountStatus.ARCHIVED).account)).canTransfer)
     }
 
-    @Test fun archivingTheLastIncludedResetsToAll() = runTest {
+    @Test fun archivingAnAccountKeepsTheChoice() = runTest {
         val vm = started()
         vm.setExcludedAccounts(setOf(1))
         accountList.value = listOf(account(1, AccountStatus.ACTIVE), account(2, AccountStatus.ARCHIVED), account(3, AccountStatus.ARCHIVED))
-        assertEquals(emptySet<Long>(), vm.state.value.accountFilterIds)
-        assertEquals(emptySet<Long>(), vm.state.value.excludedAccountIds)
-        assertEquals(emptySet<Long>(), recentFilters.last().accountIds)
+        assertEquals(setOf(2L, 3L), vm.state.value.accountFilterIds)
+        assertEquals(setOf(1L), vm.state.value.excludedAccountIds)
+        assertEquals(setOf(2L, 3L), recentFilters.last().accountIds)
     }
 
     /** Hiding a settled debt from the list must not take it out of the numbers. */
@@ -137,17 +139,17 @@ class DashboardExcludedAccountsTest {
         layout.value = AccountLayout(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), settledIds = setOf(2))
         val vm = started()
         assertEquals(layout.value, vm.state.value.accountLayout)
-        assertEquals(listOf(1L, 2L), vm.state.value.accounts.map { it.id })
+        assertEquals("an archived account can be left out too", listOf(1L, 2L, 3L), vm.state.value.accounts.map { it.id })
         accountList.value = accountList.value + account(4, AccountStatus.ACTIVE)
         vm.setExcludedAccounts(setOf(1))
-        assertEquals(setOf(2L, 4L), recentFilters.last().accountIds)
+        assertEquals(setOf(2L, 3L, 4L), recentFilters.last().accountIds)
     }
 
     @Test fun aNewActiveAccountIsIncluded() = runTest {
         val vm = started()
         vm.setExcludedAccounts(setOf(1))
         accountList.value = accountList.value + account(4, AccountStatus.ACTIVE)
-        assertEquals(setOf(2L, 4L), vm.state.value.accountFilterIds)
-        assertEquals(setOf(2L, 4L), recentFilters.last().accountIds)
+        assertEquals(setOf(2L, 3L, 4L), vm.state.value.accountFilterIds)
+        assertEquals(setOf(2L, 3L, 4L), recentFilters.last().accountIds)
     }
 }

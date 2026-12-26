@@ -82,6 +82,18 @@ data class AccountSumRow(
     @ColumnInfo(name = "total_minor") val totalMinor: Long,
 )
 
+/** Raw row of [OperationDao.observeRecorded]. */
+data class RecordedAmountRow(
+    val id: Long,
+    val type: OperationType,
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+    val description: String?,
+    @ColumnInfo(name = "currency_code") val currencyCode: String,
+    @ColumnInfo(name = "amount_minor") val amountMinor: Long,
+    /** The whole bill, on the first part of a payment. */
+    @ColumnInfo(name = "bill_minor") val billMinor: Long?,
+)
+
 /** Raw row of [OperationDao.deletedByAccount]. */
 data class DeletedOperationsRow(val type: OperationType, val operations: Int, val parts: Int, val splits: Int)
 
@@ -295,6 +307,18 @@ interface TagDao {
 
 @Dao
 interface OperationDao {
+    /** What accounts paid and got from [from] until [to], transfers left out. Of a payment every part is a row. */
+    @Query("""
+        SELECT o.id, o.type, o.occurred_at, o.description, e.currency_code, ABS(e.amount_minor) AS amount_minor,
+               CASE WHEN ${PaymentSql.LISTED_ONCE} THEN (
+                   SELECT SUM(b.share_minor) FROM payment_part a JOIN payment_part b ON b.payment_id = a.payment_id WHERE a.operation_id = o.id
+               ) END AS bill_minor
+        FROM operation o JOIN ledger_entry e ON e.operation_id = o.id
+        WHERE o.occurred_at >= :from AND o.occurred_at < :to
+          AND (o.type = 'INCOME' OR (o.type = 'EXPENSE' AND e.amount_minor < 0))
+    """)
+    fun observeRecorded(from: Long, to: Long): Flow<List<RecordedAmountRow>>
+
     /** Earliest operation timestamp (opening balances included), or null when there are none. */
     @Query("SELECT MIN(occurred_at) FROM operation")
     fun observeEarliestOccurredAt(): Flow<Long?>

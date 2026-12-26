@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import androidx.compose.runtime.mutableStateOf
 import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.RecurringRepository
@@ -18,6 +19,7 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.ReassignmentDialogInfo
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionItem
@@ -82,6 +84,7 @@ class PaymentFormTest {
     private val stored = MutableStateFlow(listOf(parents, card, cash, euro, denys))
 
     private var saved: TransactionItem? = null
+    private var asksForCurrency = false
     private val writes = mutableListOf<TransactionDraft>()
     private val created = mutableListOf<NewDebt>()
 
@@ -105,7 +108,9 @@ class PaymentFormTest {
             coEvery { defaultAccountId() } returns 1L
             every { observeTransaction(any()) } answers { flowOf(saved) }
             coEvery { create(capture(writes), any()) } returns 9L
-            coEvery { update(any(), capture(writes), any(), any()) } returns Unit
+            coEvery { update(any(), capture(writes), any(), any()) } coAnswers {
+                if (asksForCurrency && !arg<Boolean>(3)) throw CurrencyChangeNotConfirmedException("PLN", "EUR")
+            }
         }
         val categories = mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }
         val tags = mockk<TagRepository> {
@@ -255,6 +260,40 @@ class PaymentFormTest {
         assertTrue(vm.now.canSave)
         vm.save()
         assertEquals(listOf("1 300000", "4 23400"), writes.single().lines())
+    }
+
+    /** What the form asks after [change] to a saved payment and a save. */
+    private fun TransactionEditViewModel.changedTo(change: TransactionEditViewModel.() -> Unit): ReassignmentDialogInfo {
+        change()
+        save()
+        return now.reassignmentInfo!!
+    }
+
+    @Test fun aConvertedAmountIsNotCalledTheSameNumber() = runTest {
+        saved = rent()
+        asksForCurrency = true
+        // The sheet converted 4000 zł at 0.25: everyone gets back what the parts took, and the euro account pays it all.
+        val info = form(backgroundScope, edit = true).changedTo {
+            onRemoveSplit()
+            onPaymentChange(PaymentDraft(4, SplitDraft(ShareRule.Equal, emptyList()), Money(100_000, eur)))
+        }
+        assertFalse(info.sameNumber)
+        assertEquals(Money(400_000, pln) to Money(100_000, eur), info.before to info.after)
+        assertEquals(
+            listOf("Parents" to 300_000L, "My card" to 100_000L, "Denys" to -100_000L, "Revolut" to -100_000L),
+            info.balanceChanges.map { it.account.name to it.money.amountMinor },
+        )
+    }
+
+    @Test fun theSameNumberInAnotherCurrencyIsNoConversion() = runTest {
+        saved = rent()
+        asksForCurrency = true
+        val info = form(backgroundScope, edit = true).changedTo {
+            onRemoveSplit()
+            onAccountChange(4)
+        }
+        assertTrue(info.sameNumber)
+        assertEquals(Money(-400_000, eur), info.balanceChanges.last().money)
     }
 
     @Test fun accountsAndDebtsAreIndependent() = runTest {

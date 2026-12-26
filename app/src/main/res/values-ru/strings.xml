@@ -113,6 +113,7 @@
         <item quantity="other">%1$d оплаты ждут добавления</item>
     </plurals>
     <string name="payments_waiting_help">Из Google Кошелька</string>
+    <string name="payments_already_recorded">Похоже, уже добавлено: %1$s</string>
     <string name="payments_popup_show">Посмотреть</string>
     <string name="payments_popup_close">Не сейчас</string>
     <string name="feedback_sheet_title">Обратная связь</string>
@@ -561,7 +562,9 @@
     <string name="transfer_currency_change_body">У одного из счетов этого перевода теперь другая валюта. Это не конвертация валюты. Курс не применяется, число остаётся прежним:\n%1$s</string>
     <string name="account_detail_transfer">Перевод</string>
     <string name="currency_change_dialog_title">Сменить валюту без конвертации?</string>
-    <string name="currency_change_dialog_body">%1$s станет %2$s. Это не конвертация валюты. Курс не применяется, число остаётся прежним. Баланс %3$s изменится на %4$s, а баланс %5$s — на %6$s.</string>
+    <string name="currency_change_dialog_body">%1$s станет %2$s. Это не конвертация валюты. Курс не применяется, число остаётся прежним.</string>
+    <string name="currency_change_dialog_title_other">Сменить валюту?</string>
+    <string name="currency_change_dialog_body_other">%1$s станет %2$s.</string>
     <string name="currency_change_dialog_confirm">Сменить валюту</string>
     <string name="filter_title">Фильтры</string>
     <string name="filter_type">Тип операции</string>
@@ -1041,7 +1044,13 @@
     <string name="cloud_backup_no_lock_notice">Данные не копируются: чтобы их зашифровать, Google нужна блокировка экрана на телефоне.</string>
     <string name="cloud_backup_notice_dismiss">Не сейчас</string>
     <string name="cloud_backup_outcome_success">Данные вернулись из копии Google: %1$s, %2$s.</string>
-    <string name="cloud_backup_outcome_failed">Не удалось открыть копию из Google. Установите последнюю версию Finora и попробуйте снова.</string>
+    <string name="cloud_restore_failed_title">Не удалось восстановить копию из Google</string>
+    <string name="cloud_restore_failed_newer">Её сделала более новая версия Finora. Обновите приложение и попробуйте снова.</string>
+    <string name="cloud_restore_failed_no_space">На телефоне не хватает места. Освободите его и попробуйте снова.</string>
+    <string name="cloud_restore_failed_unreadable">Finora не смогла прочитать копию.</string>
+    <string name="cloud_restore_failed_kept">Копия останется в аккаунте Google, пока вы не начнёте без неё. После этого её заменят новые записи.</string>
+    <string name="cloud_restore_retry">Попробовать снова</string>
+    <string name="cloud_restore_give_up">Начать без копии</string>
     <string name="data_restore_preview_title">Восстановление копии</string>
     <string name="data_restore_preview_warning">Все данные в Finora будут заменены содержимым этого файла. Это действие нельзя отменить.</string>
     <string name="data_restore_preview_upgrade_note">Файл создан в более старой версии Finora и будет обновлён.</string>
@@ -1253,6 +1262,7 @@
     <string name="split_from_debt">Расход с долга нельзя разделить</string>
     <string name="split_remove">Убрать доли</string>
     <string name="split_not_recalculated">%1$s: %2$s не пересчитаны</string>
+    <string name="split_currency_changed">%1$s: было %2$s, стало %3$s. Проверьте сумму</string>
     <string name="split_enter_recorded_for">%1$s: введите сумму для долга</string>
     <string name="split_too_much_short">Доли больше суммы</string>
     <string name="transaction_form_delete_split_body">Расход и доли будут удалены. Балансы изменятся:</string>
@@ -1260,6 +1270,7 @@
     <string name="account_delete_share_to_me">Доля %1$s, %2$s, станет вашей, и ваши траты вырастут на столько же.</string>
     <string name="account_delete_archive_hint">Чтобы сохранить историю, уберите счёт в архив.</string>
     <string name="balance_change">%1$s: %2$s</string>
+    <string name="balances_will_change">Балансы изменятся:</string>
     <plurals name="expenses_count">
         <item quantity="one">%1$d расход</item>
         <item quantity="few">%1$d расхода</item>

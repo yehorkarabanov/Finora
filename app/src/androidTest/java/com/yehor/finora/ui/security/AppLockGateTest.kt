@@ -1,8 +1,19 @@
 package com.yehor.finora.ui.security
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.LocalActivityResultRegistryOwner
+import androidx.activity.result.ActivityResultRegistry
+import androidx.activity.result.ActivityResultRegistryOwner
+import androidx.activity.result.contract.ActivityResultContract
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -11,11 +22,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.app.ActivityOptionsCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.data.security.AppLockStore
+import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -80,6 +93,64 @@ class AppLockGateTest {
 
         rule.runOnIdle { pass() }
         rule.onNodeWithText("count 1").assertIsDisplayed()
+    }
+
+    /** Two buttons' worth of state: a dialog that is open or not, and a file chooser that answers when told. */
+    private var dialogs by mutableStateOf(emptySet<String>())
+    private val picked = mutableListOf<Uri>()
+    private var answer: (Uri) -> Unit = {}
+
+    private fun showWithWindows(): AppLockRepository {
+        val lock = AppLockRepository(object : AppLockStore { override var enabled = true }, { true }, { now })
+        val registry = object : ActivityResultRegistry() {
+            override fun <I, O> onLaunch(requestCode: Int, contract: ActivityResultContract<I, O>, input: I, options: ActivityOptionsCompat?) {
+                answer = { dispatchResult(requestCode, Activity.RESULT_OK, Intent().setData(it)) }
+            }
+        }
+        val owner = object : ActivityResultRegistryOwner { override val activityResultRegistry = registry }
+        val viewModel = AppLockViewModel(lock)
+        rule.setContent {
+            CompositionLocalProvider(LocalActivityResultRegistryOwner provides owner) {
+                PreviewTheme(dark = true) {
+                    AppLockGate(viewModel, authentication = { _, onPassed -> pass = onPassed }) {
+                        val chooser = rememberFileLauncher(ActivityResultContracts.OpenDocument()) { picked += it }
+                        Text("choose", Modifier.clickable { chooser.launch(arrayOf("*/*")) })
+                        dialogs.forEach { name -> key(name) { FinoraAlert(name, {}, {}, "OK") } }
+                    }
+                }
+            }
+        }
+        rule.runOnIdle { pass() }
+        return lock
+    }
+
+    @Test
+    fun aDialogThatComesUnderTheLockWaitsForIt() {
+        val lock = showWithWindows()
+        rule.runOnIdle { dialogs = setOf("before") }
+        rule.onNodeWithText("before").assertIsDisplayed()
+
+        lock.leaveForAMinute()
+        rule.runOnIdle { dialogs = setOf("before", "during") }
+        rule.onNodeWithText(lockedTitle).assertIsDisplayed()
+        rule.onNodeWithText("during").assertDoesNotExist()
+        rule.onNodeWithText("before").assertExists("what was open stays below with its state")
+
+        rule.runOnIdle { pass() }
+        rule.onNodeWithText("during").assertIsDisplayed()
+    }
+
+    @Test
+    fun aFileChosenWhileTheAppLockedIsUsedAfterUnlocking() {
+        val lock = showWithWindows()
+        rule.onNodeWithText("choose").performClick()
+        lock.leaveForAMinute()
+        val file = Uri.parse("content://files/backup.db")
+        rule.runOnIdle { answer(file) }
+        rule.runOnIdle { assertEquals("nothing happens behind the lock", emptyList<Uri>(), picked) }
+
+        rule.runOnIdle { pass() }
+        rule.runOnIdle { assertEquals(listOf(file), picked) }
     }
 
     @Test

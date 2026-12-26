@@ -45,6 +45,9 @@ class GuidePlayerTest {
 
     private fun text(id: Int) = context.getString(id)
 
+    /** As it is drawn: with its short words kept off the ends of lines. */
+    private fun title(id: Int, longest: Int = 24) = withShortWordsKept(text(id), longest)
+
     private fun show(size: DpSize? = null, fontScale: Float = 1f) {
         rule.setContent {
             PreviewTheme(dark = true) {
@@ -71,10 +74,10 @@ class GuidePlayerTest {
         show()
         rule.onNodeWithContentDescription(text(R.string.guide_previous)).assertIsNotEnabled()
         chapter.steps.dropLast(1).forEach {
-            rule.onNodeWithText(text(it.title)).assertIsDisplayed()
+            rule.onNodeWithText(title(it.title)).assertIsDisplayed()
             rule.onNodeWithText(text(R.string.guide_next)).performClick()
         }
-        rule.onNodeWithText(text(chapter.steps.last().title)).assertIsDisplayed()
+        rule.onNodeWithText(title(chapter.steps.last().title)).assertIsDisplayed()
         rule.onNodeWithContentDescription(text(R.string.guide_previous)).performClick()
         rule.runOnIdle { assertEquals(chapter.steps.lastIndex - 1, step) }
         rule.onNodeWithText(text(R.string.guide_next)).performClick()
@@ -95,7 +98,7 @@ class GuidePlayerTest {
     fun aScreenReaderFindsOnlyTheCurrentWords() {
         show()
         rule.onNode(hasContentDescription(context.getString(chapter.steps[0].text, text(R.string.transaction_kind_expense)))).assertExists()
-        rule.onNode(hasText(text(chapter.steps[1].title))).assertDoesNotExist()
+        rule.onNode(hasText(title(chapter.steps[1].title))).assertDoesNotExist()
         // The drawn phone is a picture: none of its tabs is there to be read or pressed.
         rule.onNode(hasText(text(R.string.nav_accounts))).assertDoesNotExist()
         rule.onNode(hasContentDescription(text(R.string.nav_accounts))).assertDoesNotExist()
@@ -107,6 +110,6 @@ class GuidePlayerTest {
         show(DpSize(320.dp, 600.dp), fontScale = 2f)
         rule.onNodeWithText("end").assertIsDisplayed()
         rule.onNodeWithText(text(GuideAction.ADD_EXPENSE.label)).assertIsDisplayed()
-        rule.onNodeWithText(text(chapter.steps.last().title)).assertIsDisplayed()
+        rule.onNodeWithText(title(chapter.steps.last().title, longest = 14)).assertIsDisplayed()
     }
 }

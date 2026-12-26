@@ -13,6 +13,7 @@ import com.yehor.finora.data.db.PartWithPayment
 import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -209,6 +210,20 @@ class TransactionRepository @Inject constructor(
     }
 
     suspend fun defaultAccountId(): Long? = db.operationDao().latestAccountId()
+
+    /** Incomes and expenses from [from] until [to] to compare a payment with. */
+    fun observeRecorded(from: Long, to: Long): Flow<List<RecordedAmount>> = db.operationDao().observeRecorded(from, to).map { rows ->
+        rows.map { row ->
+            val currency = CurrencyRegistry.get(row.currencyCode)
+            RecordedAmount(
+                operationId = row.id,
+                kind = if (row.type == OperationType.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE,
+                amounts = listOfNotNull(row.amountMinor, row.billMinor).map { Money(it, currency) }.toSet(),
+                occurredAt = row.occurredAt,
+                note = row.description,
+            )
+        }
+    }
 
     fun observeLastRepeatable(): Flow<RepeatSource?> =
         db.operationDao().observeLastRepeatable()

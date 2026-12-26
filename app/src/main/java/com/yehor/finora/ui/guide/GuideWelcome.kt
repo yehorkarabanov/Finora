@@ -143,9 +143,9 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (Nora
             ) {
                 PrimaryButton(stringResource(R.string.guide_next), { page = WelcomePage.STORY })
                 Text(
-                    stringResource(R.string.nora_later),
+                    stringResource(R.string.nora_later).tidied(),
                     Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.forWords(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
@@ -220,15 +220,15 @@ private fun Words(title: String, text: String, voice: NoraVoice, extra: @Composa
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         Text(
-            title,
-            style = MaterialTheme.typography.headlineLarge,
+            title.tidied(),
+            style = MaterialTheme.typography.headlineLarge.forTitle(),
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
         SpokenText(
-            text,
-            MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+            text.tidied(),
+            MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center).forWords(),
             voice,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
