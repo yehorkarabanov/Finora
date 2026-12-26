@@ -247,13 +247,45 @@ data class PaymentPartEntity(
     val position: Int,
 )
 
-/** Purchases of several people that are split later. [code] ties an AI's answer to the event it was asked about. */
+/**
+ * Purchases of several people that are split later. [code] ties an AI's answer to the event it was asked about. With
+ * [fewestTransfers] debts are moved between its people, so that fewer payments are left (see [EventTransferEntity]).
+ */
 @Entity(tableName = "event")
 data class EventEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val code: String,
     @ColumnInfo(name = "created_at") val createdAt: Long,
+    @ColumnInfo(name = "fewest_transfers", defaultValue = "0") val fewestTransfers: Boolean = false,
+)
+
+/**
+ * A transfer that belongs to an event: a repayment, or with [isMove] a debt that the app moved from one person to another.
+ * Who it is between is said by its accounts, so one that is edited or deleted elsewhere needs nothing here.
+ */
+@Entity(
+    tableName = "event_transfer",
+    foreignKeys = [
+        ForeignKey(
+            entity = OperationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["operation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EventEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["event_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["event_id"])],
+)
+data class EventTransferEntity(
+    @PrimaryKey @ColumnInfo(name = "operation_id") val operationId: Long,
+    @ColumnInfo(name = "event_id") val eventId: Long,
+    @ColumnInfo(name = "is_move") val isMove: Boolean = false,
 )
 
 /**
@@ -363,6 +395,11 @@ data class EventPurchaseEntity(
     @ColumnInfo(name = "my_rate") val myRate: String? = null,
     @ColumnInfo(name = "my_rate_date") val myRateDate: String? = null,
     @ColumnInfo(name = "expense_id") val expenseId: Long? = null,
+    /**
+     * Who shares it once it is split, as text (`SplitDraft.save`): null while nobody chose, empty when it is its payer's
+     * alone. Gone after the split, which has the shares then.
+     */
+    val plan: String? = null,
 )
 
 /** A share of someone else's purchase, the payer's own included; mine is in [EventPurchaseEntity]. */

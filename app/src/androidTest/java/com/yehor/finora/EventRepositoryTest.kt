@@ -19,6 +19,7 @@ import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.event.TheirPurchaseDraft
+import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter

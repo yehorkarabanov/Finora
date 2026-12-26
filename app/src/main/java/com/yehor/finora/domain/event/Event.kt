@@ -40,6 +40,9 @@ sealed interface EventPurchase {
     val note: String?
     val category: Category?
 
+    /** Who had it, chosen before the split; null while nobody chose. */
+    val plan: PurchasePlan?
+
     /** Null is me. */
     val payer: EventPerson?
 
@@ -54,6 +57,7 @@ data class MyPurchase(
     val expense: TransactionItem,
     /** Nobody shares it, and it is not waiting for a split either. */
     val onlyMine: Boolean,
+    override val plan: PurchasePlan? = null,
 ) : EventPurchase {
     override val total: Money get() = expense.total
     override val occurredAt: Long get() = expense.occurredAt
@@ -74,6 +78,7 @@ data class TheirPurchase(
     /** How it was split; also kept after [expense] was deleted, but then it doesn't count. */
     val split: PurchaseSplit?,
     val expense: TransactionItem?,
+    override val plan: PurchasePlan? = null,
 ) : EventPurchase {
     override val myShare: Money?
         get() {
@@ -126,6 +131,10 @@ data class Event(
     val people: List<EventPerson>,
     /** Newest first. */
     val purchases: List<EventPurchase>,
+    /** Money that went between the people of the event because of it, the oldest first. */
+    val transfers: List<EventTransfer> = emptyList(),
+    /** Debts are folded together, so that everybody is even with as few payments as possible. */
+    val fewestTransfers: Boolean = false,
 ) {
     val unsplit: List<EventPurchase> get() = purchases.filter { !it.isSplit }
 
@@ -151,21 +160,8 @@ data class Event(
             }
         }.toSet()
 
-    /** Who owes whom after everything that is split so far, the oldest purchase first. Repayments are not a part of it. */
-    fun owed(): List<Owed> = purchases.asReversed().filter { it.isSplit }.flatMap { purchase ->
-        when (purchase) {
-            is MyPurchase -> purchase.expense.split?.shares.orEmpty().map { share ->
-                Owed(people.find { it.account?.id == share.account.id } ?: EventPerson.outside(share.account), null, share.recorded)
-            }
-            is TheirPurchase -> {
-                val mine = purchase.expense?.entries?.find { it.money.amountMinor < 0 && it.account.id == purchase.payer.account?.id }
-                listOfNotNull(mine?.let { Owed(null, purchase.payer, -it.money) }) +
-                    purchase.split?.shares.orEmpty()
-                        .filter { it.person.id != purchase.payer.id }
-                        .map { Owed(it.person, purchase.payer, it.share) }
-            }
-        }
-    }.netted()
+    /** What the split purchases cost me, per currency. */
+    val myPart: List<Money> get() = purchases.mapNotNull { it.myShare }.filter { it.amountMinor > 0 }.sumByCurrency()
 }
 
 /** A sum per currency; the currency used most often comes first. */

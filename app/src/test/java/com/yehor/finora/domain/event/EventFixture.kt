@@ -14,7 +14,9 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.CurrencyPair
 import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.ExpenseShare
 import com.yehor.finora.domain.split.ExpenseSplit
+import com.yehor.finora.domain.split.ShareRule
 import java.time.LocalDate
 
 /** The New Year of the spec: I paid 300 at Auchan, Vadym paid 120 for pizza. */
@@ -56,6 +58,25 @@ object EventFixture {
 
     fun event(purchases: List<EventPurchase> = listOf(auchan, pizza), people: List<EventPerson> = this.people) =
         Event(1, "New Year", "k7m2", 0, people, purchases.sortedWith(compareByDescending<EventPurchase> { it.occurredAt }.thenByDescending { it.id }))
+
+    /** Max once a split has given him a debt. */
+    val maxInDebt = max.copy(account = account(14, "Max"))
+
+    /** The New Year split equally among the five of us: 60 each at Auchan and 24 each for the pizza. */
+    fun splitNewYear(people: List<EventPerson> = listOf(vadym, anna, denys, maxInDebt)): Event {
+        val groceries = ExpenseSplit(
+            pln(30_000), pln(6_000), ShareRule.Equal,
+            people.map { ExpenseShare(it.account!!, pln(6_000), Money(6_000, it.account!!.currency), ShareRule.Equal, null) },
+        )
+        val slices = PurchaseSplit(pln(2_400), ShareRule.Equal, people.map { PersonShare(it, pln(2_400), ShareRule.Equal) })
+        return event(
+            listOf(
+                mine(1, pln(30_000), "Auchan: food, drinks", split = groceries),
+                theirs(2, vadym, pln(12_000), "Pizza", split = slices, expense = expense(9, pln(2_400), from = vadym.account!!)),
+            ),
+            people,
+        )
+    }
 
     /** "Anna → me 60.00" */
     fun List<Owed>.lines() = map { "${it.from?.name ?: "me"} → ${it.to?.name ?: "me"} ${it.amount.toPlainString()} ${it.amount.currency.code}" }

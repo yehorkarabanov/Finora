@@ -1,0 +1,20 @@
+package com.yehor.finora.domain.event
+
+import com.yehor.finora.domain.money.Money
+
+/**
+ * A transfer that belongs to an event: a person paid me back, I paid them, or a debt moved from one person to another.
+ * [from] and [to] are the people whose debts it is between; null is any account of mine.
+ */
+data class EventTransfer(
+    val operationId: Long,
+    val from: EventPerson?,
+    val to: EventPerson?,
+    /** What it took from [from]'s debt, in the currency of that debt. */
+    val sent: Money,
+    /** What it put on [to]'s. */
+    val received: Money,
+    val occurredAt: Long,
+    /** Written by the app to have fewer payments, and deleted by it when that is switched off. */
+    val isMove: Boolean = false,
+)

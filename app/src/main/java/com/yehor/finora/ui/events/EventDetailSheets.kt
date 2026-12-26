@@ -96,8 +96,7 @@ internal fun SplitPurchaseSheet(
 
 @Composable
 private fun shares(purchase: EventPurchase): List<Pair<AvatarPerson, Money>> {
-    val me = AvatarPerson(stringResource(R.string.split_me), MaterialTheme.colorScheme.primary)
-    val mine = purchase.myShare?.takeIf { it.amountMinor > 0 }?.let { me to it }
+    val mine = purchase.myShare?.takeIf { it.amountMinor > 0 }?.let { myAvatar() to it }
     return listOfNotNull(mine) + when (purchase) {
         is MyPurchase -> purchase.expense.split?.shares.orEmpty().map { EventPerson.outside(it.account).avatar() to it.share }
         is TheirPurchase -> purchase.split?.shares.orEmpty().map { it.person.avatar() to it.share }

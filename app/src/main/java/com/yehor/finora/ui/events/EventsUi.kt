@@ -24,10 +24,12 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.event.Event
+import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.Owed
+import com.yehor.finora.domain.event.PartyShare
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.analytics.stepDateLabel
 import com.yehor.finora.ui.common.ColorPalette
@@ -41,6 +43,14 @@ import java.time.ZoneId
 @Composable
 internal fun EventPerson.avatar(): AvatarPerson =
     AvatarPerson(name, MaterialTheme.finance.accent(ColorPalette.resolve(color, ColorPalette.ACCOUNT_DEFAULT)))
+
+/** Me among the people of an event. */
+@Composable
+internal fun myAvatar(): AvatarPerson = AvatarPerson(stringResource(R.string.split_me), MaterialTheme.colorScheme.primary)
+
+/** [person] with me standing for null, as [PartyShare] and [EventBalance] have it. */
+@Composable
+internal fun avatarOf(person: EventPerson?): AvatarPerson = person?.avatar() ?: myAvatar()
 
 /** "Auchan: food, drinks", or the category of a purchase without a note. */
 @Composable

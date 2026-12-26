@@ -56,6 +56,7 @@ import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.Owed
+import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge

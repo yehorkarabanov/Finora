@@ -10,6 +10,7 @@ import androidx.room.Query
 import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
 import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
@@ -589,11 +590,21 @@ interface EventDao {
     @Query("SELECT * FROM event ORDER BY created_at DESC, id DESC")
     fun observeAll(): Flow<List<EventWithDetails>>
 
+    @Transaction
+    @Query("SELECT * FROM event WHERE id = :id")
+    suspend fun event(id: Long): EventWithDetails?
+
     @Insert
     suspend fun insert(event: EventEntity): Long
 
     @Query("UPDATE event SET name = :name WHERE id = :id")
     suspend fun rename(id: Long, name: String)
+
+    @Query("UPDATE event SET fewest_transfers = :on WHERE id = :id")
+    suspend fun setFewestTransfers(id: Long, on: Boolean)
+
+    @Query("SELECT fewest_transfers FROM event WHERE id = :id")
+    suspend fun hasFewestTransfers(id: Long): Boolean?
 
     /** People, purchases and shares cascade; expenses stay. */
     @Query("DELETE FROM event WHERE id = :id")
@@ -643,6 +654,16 @@ interface EventDao {
 
     @Query("DELETE FROM event_purchase WHERE id = :id")
     suspend fun deletePurchase(id: Long)
+
+    // ---- Transfers ----
+
+    @Upsert
+    suspend fun putTransfer(transfer: EventTransferEntity)
+
+    @Query("SELECT operation_id FROM event_transfer WHERE event_id = :eventId AND is_move = 1")
+    suspend fun movesOf(eventId: Long): List<Long>
+
+    // ---- Shares ----
 
     @Insert
     suspend fun insertShares(shares: List<EventShareEntity>)

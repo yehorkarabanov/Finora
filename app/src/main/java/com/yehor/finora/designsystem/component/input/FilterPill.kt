@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.Avatar
+import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -47,7 +49,7 @@ import com.yehor.finora.designsystem.theme.hairline
 /**
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
  * [onClear] is given, a clear glyph (a separate 48dp target). [leadingIcon] / [trailingIcon] are 16dp and
- * tinted like the label. Press scale and ripple are drawn on the visible pill, not on the touch target.
+ * tinted like the label; [person] stands there as a 24dp [Avatar] instead, for a pill that takes somebody in or out. Press scale and ripple are drawn on the visible pill, not on the touch target.
  * Disabled ([enabled] = false) dims the pill to [FinoraAlpha.DISABLED] and never shows the active tint or the clear glyph;
  * it still calls [onClick] so the caller can explain why, and [disabledReason] is exposed as the state description.
  */
@@ -63,6 +65,7 @@ fun FilterPill(
     enabled: Boolean = true,
     disabledReason: String? = null,
     onClickLabel: String? = null,
+    person: AvatarPerson? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = active && enabled
@@ -90,10 +93,14 @@ fun FilterPill(
         Row(
             modifier = pill
                 .indication(interaction, ripple())
-                .padding(start = FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
+                // A circle at the end of a pill leaves the same room on all its sides.
+                .padding(start = if (person != null) (FinoraSize.pill - PersonSize) / 2 else FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (leadingIcon != null) {
+            if (person != null) {
+                Avatar(person, size = PersonSize)
+                Spacer(Modifier.width(FinoraSpacing.sm))
+            } else if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
                 Spacer(Modifier.width(FinoraSpacing.xs))
             }
@@ -122,3 +129,6 @@ fun FilterPill(
         }
     }
 }
+
+/** A person in a pill. */
+private val PersonSize = 24.dp

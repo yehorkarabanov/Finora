@@ -18,6 +18,9 @@ import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitCalculator
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
+import com.yehor.finora.domain.split.recordedFrom
+import com.yehor.finora.domain.split.ruleFrom
+import com.yehor.finora.domain.split.save
 import java.math.BigDecimal
 import java.math.RoundingMode
 

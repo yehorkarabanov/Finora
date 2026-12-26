@@ -50,10 +50,13 @@ data class TransactionNew(
     val kind: EditorMode = EditorMode.EXPENSE,
     val duplicateOf: Long? = null,
     val sourceAccountId: Long? = null,
-    /** The expense is a purchase of this event. */
+    /** The expense is a purchase of this event, or the transfer settles a part of it. */
     val eventId: Long? = null,
     /** A payment from a notification to fill the form in from. */
     val suggestionId: String? = null,
+    /** For a transfer: where the money goes, and how much in major units. */
+    val destAccountId: Long? = null,
+    val amount: String? = null,
 ) : FinoraRoute {
     override val showsBottomBar: Boolean get() = false
 }
@@ -177,11 +180,14 @@ data class EditorArgs(
     val sourceAccountId: Long?,
     val eventId: Long? = null,
     val suggestionId: String? = null,
+    val destAccountId: Long? = null,
+    val amount: String? = null,
 )
 
 fun TransactionNew.toEditorArgs(): EditorArgs =
     EditorArgs(
         mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId, eventId = eventId, suggestionId = suggestionId,
+        destAccountId = destAccountId, amount = amount,
     )
 
 fun TransactionEdit.toEditorArgs(): EditorArgs =

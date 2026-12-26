@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.TagRepository
@@ -127,10 +128,11 @@ class TransferEditViewModel @AssistedInject constructor(
     @Assisted args: EditorArgs,
     private val transferRepository: TransferRepository,
     private val accountRepository: AccountRepository,
-    categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
     settingsRepository: SettingsRepository,
     pickerSource: AccountPickerSource,
+    private val eventRepository: EventRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransferEditViewModel>
 
@@ -141,6 +143,11 @@ class TransferEditViewModel @AssistedInject constructor(
     private val duplicateOf: Long? =
         args.duplicateOf?.takeIf { it > 0 && isTransferMode }
     private val presetSourceId: Long? = args.sourceAccountId?.takeIf { it > 0 }
+    private val presetDestId: Long? = args.destAccountId?.takeIf { isTransferMode }
+    private val presetAmount: String? = args.amount?.takeIf { isTransferMode }
+
+    /** The event this new transfer settles a part of. */
+    private val eventId: Long? = args.eventId?.takeIf { isTransferMode && operationId == null }
 
     private val _state = MutableStateFlow(
         TransferEditUiState(isEdit = operationId != null, operationId = operationId ?: 0),
@@ -221,14 +228,23 @@ class TransferEditViewModel @AssistedInject constructor(
         if (source != null) {
             applySource(source)
         } else {
-            // From and To start empty. Only an account page can preselect From.
-            val presetSource = presetSourceId?.let { id ->
-                accountRepository.getAccounts()
-                    .firstOrNull { it.id == id && it.status == AccountStatus.ACTIVE }
+            // From and To start empty. Only an account page can preselect From, and an event all of a repayment.
+            val active = accountRepository.getAccounts().filter { it.status == AccountStatus.ACTIVE }
+            val source = active.find { it.id == presetSourceId }
+            val dest = active.find { it.id == presetDestId }
+            val event = eventId?.let { eventRepository.get(it) }
+            // Whoever settles up for the first time has no recent category; any one will do then.
+            val category = recent.firstOrNull() ?: if (event == null) null else {
+                categoryRepository.observeAll().first().firstOrNull { it.type == CategoryType.TRANSFER }?.id
             }
-            _state.value = _state.value.copy(
-                sourceAccountId = presetSource?.id ?: _state.value.sourceAccountId,
-                selectedCategoryId = _state.value.selectedCategoryId ?: recent.firstOrNull(),
+            val current = _state.value
+            _state.value = current.copy(
+                sourceAccountId = source?.id ?: current.sourceAccountId,
+                destAccountId = dest?.id ?: current.destAccountId,
+                sentText = presetAmount ?: current.sentText,
+                receivedText = presetAmount?.takeIf { source?.currency == dest?.currency } ?: current.receivedText,
+                description = event?.name ?: current.description,
+                selectedCategoryId = current.selectedCategoryId ?: category,
             )
         }
         _state.value = _state.value.copy(recentCategoryIds = recent)
@@ -418,7 +434,8 @@ class TransferEditViewModel @AssistedInject constructor(
                             confirmCurrencyChange = confirmCurrencyChange,
                         )
                     } else {
-                        transferRepository.create(resolved, moveOpeningBalanceBack)
+                        val id = transferRepository.create(resolved, moveOpeningBalanceBack)
+                        eventId?.let { eventRepository.addTransfer(it, id) }
                     }
                 }
                 _state.value = _state.value.copy(saved = true, currencyChangeLines = null, showOpeningOrderDialog = false)

@@ -82,6 +82,16 @@ data class EventWithDetails(
     val people: List<EventPersonEntity>,
     @Relation(entity = EventPurchaseEntity::class, parentColumn = "id", entityColumn = "event_id")
     val purchases: List<EventPurchaseWithDetails>,
+    @Relation(entity = EventTransferEntity::class, parentColumn = "id", entityColumn = "event_id")
+    val transfers: List<EventTransferWithDetails>,
+)
+
+data class EventTransferWithDetails(
+    @Embedded val transfer: EventTransferEntity,
+    @Relation(parentColumn = "operation_id", entityColumn = "id")
+    val operation: OperationEntity,
+    @Relation(parentColumn = "operation_id", entityColumn = "operation_id")
+    val entries: List<LedgerEntryEntity>,
 )
 
 data class TagWithUsageRow(
