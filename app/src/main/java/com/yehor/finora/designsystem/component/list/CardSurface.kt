@@ -11,39 +11,61 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.isSpecified
+import androidx.compose.ui.graphics.takeOrElse
+import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.foldedGlass
 import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.designsystem.theme.onAccent
 
 /**
  * Clip, fill and outline of a card, for one that cannot be a [GroupedCard]: a slice of a list, a tile. A selected card has
- * a [ring] in place of the outline.
+ * a [ring] in place of the outline. [color] is for a card that says something with its fill; without it, the look's own.
  */
 @Composable
 fun Modifier.cardSurface(
     shape: Shape = GroupedCardShape,
-    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    color: Color = Color.Unspecified,
     ring: BorderStroke? = null,
 ): Modifier = when (val card = LocalFinoraStyle.current.card) {
-    is CardLook.Outlined -> clip(shape).background(color, shape).border(ring ?: card.outline, shape)
+    is CardLook.Outlined -> clip(shape)
+        .background(color.takeOrElse { MaterialTheme.colorScheme.surfaceContainer }, shape)
+        .border(ring ?: card.outline, shape)
+
+    is CardLook.Glass -> {
+        val glass = clip(shape).glassFill(card)
+        val filled = if (color.isSpecified) glass.background(color) else glass
+        if (ring != null) filled.border(ring, shape) else filled
+    }
 }
 
-/** The account header: [tint] fades into the card under film grain. */
+/** The fill of [card] where this is: the page seen through smoked glass, or on a sheet a plain light fill. Not cut to any shape. */
+@Composable
+internal fun Modifier.glassFill(card: CardLook.Glass): Modifier {
+    val backdrop = LocalFinoraStyle.current.backdrop
+    return if (LocalOnSheet.current || backdrop !is Backdrop.Folds) background(card.onSheet) else foldedGlass(backdrop.look, card.tint)
+}
+
+/** The account header: [tint] fades into the card under film grain. Glass has no wash: there the icon alone has the colour. */
 @Composable
 fun Modifier.tintedCardSurface(tint: Color, shape: Shape = GroupedCardShape): Modifier {
     val fade = Brush.verticalGradient(listOf(tint.copy(alpha = FinoraAlpha.GRADIENT), MaterialTheme.colorScheme.surfaceContainerLow))
     return when (val card = LocalFinoraStyle.current.card) {
         is CardLook.Outlined -> clip(shape).grainyBackground(fade, shape).border(card.outline, shape)
+        is CardLook.Glass -> cardSurface(shape)
     }
 }
 
 /** A row's own card inside a sheet: one step lighter than the sheet, so it needs no outline. */
 @Composable
 fun SheetCard(modifier: Modifier = Modifier, shape: Shape = GroupedCardShape, content: @Composable () -> Unit) {
-    when (LocalFinoraStyle.current.card) {
+    when (val card = LocalFinoraStyle.current.card) {
         is CardLook.Outlined -> Surface(modifier, shape, MaterialTheme.colorScheme.surfaceContainerHigh, content = content)
+        is CardLook.Glass -> Surface(modifier, shape, card.onSheet, MaterialTheme.colorScheme.onSurface, content = content)
     }
 }
 

@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.LocalOnSheet
 import com.yehor.finora.designsystem.theme.hairline
 
 /** One line of a [FinoraMenu]. [destructive] (Delete) draws the icon and the label in `error`. */
@@ -44,7 +46,7 @@ fun FinoraMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuAction>
         tonalElevation = 0.dp,
         border = hairline(),
     ) {
-        MenuItems(items, onChoose = onDismiss)
+        CompositionLocalProvider(LocalOnSheet provides true) { MenuItems(items, onChoose = onDismiss) }
     }
 }
 

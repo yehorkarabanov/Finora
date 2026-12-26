@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -52,6 +51,7 @@ import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -63,7 +63,6 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.isUnsaved
 import com.yehor.finora.domain.category.CategoryTree
@@ -173,8 +172,7 @@ internal fun AccountSelectorPill(
             .heightIn(min = FinoraSize.touch)
             .pressScale(interaction)
             .clip(PillShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow, PillShape)
-            .border(hairline(), PillShape)
+            .controlSurface(color = MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable(
                 interactionSource = interaction,
                 indication = LocalIndication.current,

@@ -11,6 +11,7 @@ import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.dividerBrush
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -279,7 +280,7 @@ private fun CategoryTreeRow(
     val hasChildren = childCount > 0
     val parentName = row.parentName
     SheetCard(Modifier.fillMaxWidth(), shape) {
-        val line = hairline().brush
+        val line = dividerBrush()
         Row(
             Modifier
                 .drawBehind { if (row.depth > 0) drawRect(line, size = Size(FinoraSize.hairline.toPx(), size.height)) }

@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -90,8 +91,7 @@ fun SegmentedPill(
         modifier = modifier
             .fillMaxWidth()
             .clip(PillShape)
-            .background(scheme.surfaceContainerLow, PillShape)
-            .border(hairline(), PillShape)
+            .controlSurface(color = scheme.surfaceContainerLow)
             .padding(horizontal = FinoraSpacing.xs),
     ) {
         val share = maxWidth / options.size.coerceAtLeast(1)

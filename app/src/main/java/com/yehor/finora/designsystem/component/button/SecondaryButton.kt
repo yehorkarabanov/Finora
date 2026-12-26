@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.component.button
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,8 +19,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -32,7 +33,7 @@ import com.yehor.finora.designsystem.theme.hairline
 
 /**
  * Outlined pill for the secondary choice next to a [PrimaryButton]: 52dp tall (same as the primary),
- * transparent fill, hairline outline, `onSurface` text. Width comes from [modifier]
+ * transparent fill with a hairline outline, or a glass pill, `onSurface` text. Width comes from [modifier]
  * (`Modifier.fillMaxWidth()`, `Modifier.weight(1f)`); without it the button wraps its label.
  * [icon] is a decorative `primary` glyph before the label.
  * When disabled the whole pill (outline and text) is dimmed.
@@ -65,7 +66,7 @@ fun SecondaryButton(
                 .pressScale(interaction)
                 .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
                 .clip(PillShape)
-                .border(hairline(), PillShape)
+                .controlSurface(color = Color.Transparent)
                 .indication(interaction, ripple())
                 .padding(horizontal = FinoraSpacing.xxl),
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally),

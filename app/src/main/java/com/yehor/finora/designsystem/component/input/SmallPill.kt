@@ -1,7 +1,5 @@
 package com.yehor.finora.designsystem.component.input
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -20,16 +18,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import com.yehor.finora.designsystem.component.layout.drawnPart
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.hairline
 
 /**
  * A compact pill button: a 32dp visible pill inside a 48dp touch target.
@@ -59,8 +58,7 @@ fun SmallPill(
                 .heightIn(min = FinoraSize.pill)
                 .pressScale(interaction)
                 .clip(PillShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                .border(hairline(), PillShape)
+                .controlSurface(color = MaterialTheme.colorScheme.surfaceContainerLow, fillShape = RectangleShape)
                 .indication(interaction, ripple())
                 .padding(horizontal = FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,

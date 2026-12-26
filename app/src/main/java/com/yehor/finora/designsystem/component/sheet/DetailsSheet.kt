@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalOnSheet
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.hairline
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -261,57 +263,59 @@ fun DetailsSheet(
                 }
             },
     ) {
-        Column(
-            Modifier
-                .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
-                .padding(horizontal = FinoraSpacing.xl),
-        ) {
-            // Handle + header: tap or drag down to dismiss.
+        CompositionLocalProvider(LocalOnSheet provides true) {
             Column(
                 Modifier
-                    .fillMaxWidth()
-                    .draggable(
-                        state = dragState,
-                        orientation = Orientation.Vertical,
-                        // Grabbed mid-animation: stop it and carry on from where the sheet is.
-                        onDragStarted = {
-                            drag.offset.stop()
-                            val at = drag.offset.value
-                            drag.travel =
-                                if (at >= 0f) at else rubberBandInverse(at, overscrollLimit)
-                        },
-                        onDragStopped = { velocity -> release(velocity) },
-                    ),
+                    .windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))
+                    .padding(horizontal = FinoraSpacing.xl),
             ) {
-                Box(
+                // Handle + header: tap or drag down to dismiss.
+                Column(
                     Modifier
                         .fillMaxWidth()
-                        .height(HandleArea)
-                        .clickable(
-                            role = Role.Button,
-                            onClickLabel = handleLabel,
-                            onClick = { if (confirmDismiss()) onDismiss() }),
-                    contentAlignment = Alignment.Center,
+                        .draggable(
+                            state = dragState,
+                            orientation = Orientation.Vertical,
+                            // Grabbed mid-animation: stop it and carry on from where the sheet is.
+                            onDragStarted = {
+                                drag.offset.stop()
+                                val at = drag.offset.value
+                                drag.travel =
+                                    if (at >= 0f) at else rubberBandInverse(at, overscrollLimit)
+                            },
+                            onDragStopped = { velocity -> release(velocity) },
+                        ),
                 ) {
                     Box(
                         Modifier
-                            .size(HandleWidth, HandleThickness)
-                            .background(
-                                MaterialTheme.colorScheme.outlineVariant,
-                                PillShape
-                            ),
-                    )
+                            .fillMaxWidth()
+                            .height(HandleArea)
+                            .clickable(
+                                role = Role.Button,
+                                onClickLabel = handleLabel,
+                                onClick = { if (confirmDismiss()) onDismiss() }),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(HandleWidth, HandleThickness)
+                                .background(
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                    PillShape
+                                ),
+                        )
+                    }
+                    header()
                 }
-                header()
+                Column(
+                    Modifier
+                        .weight(1f, fill = false)
+                        .nestedScroll(contentDrag)
+                        .verticalScroll(scroll),
+                    content = content,
+                )
+                Column(Modifier.padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg), content = footer)
             }
-            Column(
-                Modifier
-                    .weight(1f, fill = false)
-                    .nestedScroll(contentDrag)
-                    .verticalScroll(scroll),
-                content = content,
-            )
-            Column(Modifier.padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg), content = footer)
         }
     }
 }

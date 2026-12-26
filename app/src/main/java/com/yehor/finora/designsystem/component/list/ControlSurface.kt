@@ -1,0 +1,38 @@
+package com.yehor.finora.designsystem.component.list
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import com.yehor.finora.designsystem.theme.CardLook
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.selection
+
+/**
+ * Fill and outline of a neutral control: a pill, a round button, a search field. A [chosen] one is in the colour of the
+ * choice and has no outline. [color] is the fill of a look with plain cards; glass is the same for every control.
+ * [fillShape] is for a control that cuts itself to [shape] already and must not be cut twice.
+ */
+@Composable
+fun Modifier.controlSurface(
+    shape: Shape = PillShape,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    chosen: Boolean = false,
+    fillShape: Shape = shape,
+): Modifier = when (val card = LocalFinoraStyle.current.card) {
+    is CardLook.Outlined -> if (chosen) {
+        background(MaterialTheme.selection.soft, fillShape)
+    } else {
+        background(color, fillShape).border(card.outline, shape)
+    }
+
+    is CardLook.Glass -> {
+        val glass = clip(shape).glassFill(card)
+        if (chosen) glass.background(MaterialTheme.selection.soft) else glass
+    }
+}

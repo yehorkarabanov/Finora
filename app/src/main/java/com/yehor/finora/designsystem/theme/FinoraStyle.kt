@@ -45,12 +45,21 @@ data class SelectionColors(
 sealed interface CardLook {
     /** A plain fill with a thin [outline]; pills and dividers use the same line. */
     data class Outlined(val outline: BorderStroke) : CardLook
+
+    /**
+     * Smoked glass without an outline: [tint] over the [Backdrop.Folds] behind it. On a sheet or inside another card, where
+     * there is nothing to see through, the fill is [onSheet]. Lines between rows are [divider].
+     */
+    data class Glass(val tint: Color, val onSheet: Color, val divider: Color) : CardLook
 }
 
 /** What a page is drawn on. */
 sealed interface Backdrop {
     /** One colour, `colorScheme.background`. */
     data object Plain : Backdrop
+
+    /** Soft light, dots and grain, fixed to the window while the page scrolls. */
+    data class Folds(val look: FoldLook) : Backdrop
 }
 
 /** How the charts draw their numbers. */

@@ -1,7 +1,5 @@
 package com.yehor.finora.designsystem.component.input
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -33,6 +31,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.drawnPart
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
@@ -40,8 +39,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.designsystem.theme.selection
 
 /**
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
@@ -68,14 +65,13 @@ fun FilterPill(
     val showClear = isActive && onClear != null
     val content = if (isActive) scheme.primary else scheme.onSurfaceVariant
     val interaction = remember { MutableInteractionSource() }
-    var pill = Modifier
+    val pill = Modifier
         .drawnPart()
         .heightIn(min = FinoraSize.pill)
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
-        .background(if (isActive) MaterialTheme.selection.soft else scheme.surfaceContainer, PillShape)
-    if (!isActive) pill = pill.border(hairline(), PillShape)
+        .controlSurface(chosen = isActive)
     Box(
         modifier
             .heightIn(min = FinoraSize.touch)

@@ -417,7 +417,6 @@ internal fun AccountRow(
             IconCatalog.get(a.icon),
             tint,
             if (archived) Modifier.alpha(FinoraAlpha.MUTED) else Modifier,
-            container = tint.copy(alpha = FinoraAlpha.TINT),
             shape = TileIconShape,
         )
         Column(Modifier.weight(1f)) {

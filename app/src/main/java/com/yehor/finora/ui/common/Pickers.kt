@@ -88,7 +88,7 @@ fun AccountGlyph(account: Account, modifier: Modifier = Modifier) = Icon(
 @Composable
 fun IconBadge(icon: String?, color: Long?, fallbackColor: Long, modifier: Modifier = Modifier, size: Dp = FinoraSize.badge) {
     val tint = storedTint(color, fallbackColor)
-    RoundIcon(IconCatalog.get(icon), tint, modifier, size, container = tint.copy(alpha = FinoraAlpha.TINT))
+    RoundIcon(IconCatalog.get(icon), tint, modifier, size)
 }
 
 @StringRes

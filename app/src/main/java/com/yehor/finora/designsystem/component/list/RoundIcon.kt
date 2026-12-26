@@ -8,21 +8,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.Dp
+import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.selection
 
 /** Rounded-square shape for account tiles. */
 val TileIconShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = FinoraShape.md
 
 /**
- * Icon badge: [tint] glyph (half of [size]) on a [container] fill (tint at 16% by default) cut to [shape].
+ * Icon badge: [tint] glyph (half of [size]) on a [container] fill cut to [shape]. Without a [container], tint at 16%, or in a
+ * look of glass cards the grey of what is chosen.
  * Pass a neutral [container] such as `surfaceContainerHighest` for a non-accent badge.
  */
 @Composable
@@ -31,13 +37,19 @@ fun RoundIcon(
     tint: Color,
     modifier: Modifier = Modifier,
     size: Dp = FinoraSize.badge,
-    container: Color = tint.copy(alpha = FinoraAlpha.TINT),
+    container: Color = Color.Unspecified,
     shape: Shape = CircleShape,
 ) {
     Box(
-        modifier = modifier.size(size).background(container, shape),
+        modifier = modifier.size(size).background(container.takeOrElse { ownContainer(tint) }, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
+}
+
+@Composable
+private fun ownContainer(tint: Color): Color = when (LocalFinoraStyle.current.card) {
+    is CardLook.Outlined -> tint.copy(alpha = FinoraAlpha.TINT)
+    is CardLook.Glass -> MaterialTheme.selection.soft
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -42,6 +43,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalOnSheet
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -140,6 +142,7 @@ internal fun PopupSurface(modifier: Modifier = Modifier, content: @Composable ()
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = FinoraSpacing.sm,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalOnSheet provides true, content = content)
+    }
 }
