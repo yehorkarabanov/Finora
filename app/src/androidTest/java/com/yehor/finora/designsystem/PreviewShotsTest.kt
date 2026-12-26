@@ -6,6 +6,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.currentComposer
@@ -22,6 +23,9 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.designsystem.catalog.ComponentCatalog
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.StyleId
 import java.io.File
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier.isStatic
@@ -32,7 +36,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * Takes a picture of every `@Preview` without parameters, to compare the look before and after a change. Runs only with
+ * Takes a picture of every `@Preview` without parameters and of the component catalog, to compare the look before and after a change. Runs only with
  * the runner argument `previewShots=true`; `scripts/preview-shots.ps1` starts it, collects the pictures and compares them.
  */
 class PreviewShotsTest {
@@ -49,10 +53,8 @@ class PreviewShotsTest {
     @Test
     fun everyPreview() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("previewShots") == "true")
-        val shots = previews()
+        val shots = previews() + catalog()
         assertTrue("only ${shots.size} previews found", shots.size >= 160)
-        val catalog = shots.count { it.name.startsWith("ComponentCatalog.") }
-        assertTrue("$catalog previews of the catalog found", catalog == 2)
 
         folder.deleteRecursively()
         folder.mkdirs()
@@ -63,7 +65,7 @@ class PreviewShotsTest {
                     // Charts are drawn whole in a preview, without their animation.
                     CompositionLocalProvider(LocalInspectionMode provides true) {
                         Box(Modifier.verticalScroll(shot.scroll)) {
-                            Box(Modifier.requiredHeight(shot.height.dp)) { shot.draw(currentComposer) }
+                            Box(Modifier.requiredHeight(shot.height.dp)) { shot.Draw() }
                         }
                     }
                 }
@@ -116,9 +118,21 @@ class PreviewShotsTest {
         File(folder, "$file.png").outputStream().use { picture.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
-    /** [draw] is the preview itself, called the way the compiler calls it. */
-    private class Shot(val name: String, val height: Int, val draw: (Composer) -> Unit) {
+    private class Shot(val name: String, val height: Int = HEIGHT, private val content: @Composable () -> Unit) {
         val scroll = ScrollState(0)
+
+        @Composable
+        fun Draw() = content()
+    }
+
+    /** Its previews take the look as a parameter, so they are not among [previews]. */
+    private fun catalog(): List<Shot> = StyleId.entries.flatMap { style ->
+        listOf(false, true).map { dark ->
+            val look = if (style == StyleId.FINORA) "" else style.name
+            Shot("ComponentCatalog.ComponentCatalog$look${if (dark) "Dark" else "Light"}Preview", CATALOG_HEIGHT) {
+                PreviewTheme(dark, style) { ComponentCatalog() }
+            }
+        }
     }
 
     private fun previews(): List<Shot> {
@@ -131,9 +145,8 @@ class PreviewShotsTest {
             .map { method ->
                 method.isAccessible = true
                 val file = method.declaringClass.simpleName.removeSuffix("Kt")
-                Shot("$file.${method.name}", if (file == "ComponentCatalog") CATALOG_HEIGHT else HEIGHT) { composer ->
-                    method.invoke(null, composer, 0)
-                }
+                // The way the compiler calls it.
+                Shot("$file.${method.name}") { method.invoke(null, currentComposer, 0) }
             }
             .sortedBy { it.name }
     }

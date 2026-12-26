@@ -261,6 +261,14 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+/** Cards that are not a [GroupedCard]. */
+@Composable
+internal fun CardsSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Tinted card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         Box(Modifier.fillMaxWidth().tintedCardSurface(scheme.primary).padding(16.dp)) {
             Text("Account header", color = scheme.onSurface)
