@@ -73,6 +73,7 @@ internal fun ShareKeypad(
     edit: ShareEdit,
     /** Whose part it is; null for mine. */
     person: Account?,
+    /** Whose share it is. */
     caption: String,
     /** Over the amount in [person]'s currency, when that isn't the bill's. */
     recordedCaption: String,

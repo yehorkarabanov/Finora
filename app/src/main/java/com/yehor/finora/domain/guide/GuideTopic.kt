@@ -20,7 +20,7 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
     PAYMENTS(GuideSection.DAILY),
     DEBTS(GuideSection.PEOPLE),
     SPLIT(GuideSection.PEOPLE),
-    EVENTS(GuideSection.PEOPLE, ready = GuideFeatures.EVENTS),
+    EVENTS(GuideSection.PEOPLE),
     CATEGORIES_AND_TAGS(GuideSection.FIGURES),
     STATISTICS(GuideSection.FIGURES),
     RECURRING(GuideSection.FIGURES),
@@ -38,13 +38,4 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
         /** The topic to offer after [topic]; null after the last one. */
         fun after(topic: GuideTopic): GuideTopic? = shown.getOrNull(shown.indexOf(topic) + 1)
     }
-}
-
-/**
- * Chapters written ahead of their feature. Each switch goes with one open pull request; once it is merged, set the
- * switch to `true` and the chapter appears. Nothing else in the guide has to change.
- */
-object GuideFeatures {
-    /** Shared events, #120. */
-    const val EVENTS = false
 }

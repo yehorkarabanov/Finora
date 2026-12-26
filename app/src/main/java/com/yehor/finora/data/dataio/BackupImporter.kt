@@ -405,6 +405,7 @@ class BackupImporter(
         val categories = mutableMapOf<Long, String>()
         val tags = mutableMapOf<Long, String>()
         val schedules = mutableMapOf<Long, String>()
+        val purchases = mutableMapOf<Long, String>()
 
         try {
             db.query("SELECT id, name FROM account").use { c ->
@@ -420,6 +421,9 @@ class BackupImporter(
             db.query("SELECT id, name FROM recurring_schedule").use { c ->
                 while (c.moveToNext()) schedules[c.getLong(0)] = c.getString(1)
             }
+            db.query("SELECT p.id, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id").use { c ->
+                while (c.moveToNext()) purchases[c.getLong(0)] = c.getString(1)
+            }
         } catch (_: Exception) {
             // Best effort
         }
@@ -431,6 +435,7 @@ class BackupImporter(
                 categories = categories,
                 tags = tags,
                 schedules = schedules,
+                purchases = purchases,
             )
             ImportProblem(p.check, enrichedSubject)
         }

@@ -12,6 +12,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.common.TransactionRow
+import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
@@ -30,20 +31,12 @@ private const val STEP_RESULT = 4
  * The sums, for me and three friends. I paid 300 for the groceries, 75 each. Vadym paid 120 for the pizza, 30 each: he owes
  * me 75 − 30 = 45, Anna and Denys owe me 75 and him 30. From the AI on nobody counts Anna for the pizza, 40 each: Vadym
  * owes me 35, Denys owes him 40. The numbers are in [EventShares].
- *
- * Belongs to pull request #120 (`feat/shared-events`). When it merges:
- * - replace every `guide_soon_*` label in this file and in SampleEvent.kt with the app's own (the end of strings_guide.xml
- *   says which) and delete them;
- * - SampleEvent.kt draws the event's screens; its own comment says which of the app's to use instead;
- * - give the chapter its icon `AppIcons.Event`, and an action that opens the events (a new `GuideAction`);
- * - check that a purchase of mine still counts as my spending until the split, and that the split page still starts with
- *   everybody in equal parts and shows who owes whom at its end.
  */
 internal val EventsChapter = GuideChapter(
     topic = GuideTopic.EVENTS,
     title = R.string.guide_events_title,
     summary = R.string.guide_events_summary,
-    icon = AppIcons.Calendar,
+    icon = AppIcons.Event,
     steps = listOf(
         GuideStep(
             R.string.guide_events_1_title,
@@ -75,6 +68,7 @@ internal val EventsChapter = GuideChapter(
             mood = NoraMood.HAPPY,
         ),
     ),
+    action = GuideAction.EVENTS,
     picture = { EventsPicture() },
 )
 
@@ -93,7 +87,7 @@ private fun GuideScene.EventsPicture() {
         dialOpen = step == STEP_PURCHASES && beat == 2,
     )
     Over(step == STEP_NEW && !reached(STEP_NEW, 6)) { NewEventForm(chosenPeople(accounts)) }
-    SceneSheet(open = during(STEP_NEW, 1) && !reached(STEP_NEW, 5), title = stringResource(R.string.guide_soon_event_people)) {
+    SceneSheet(open = during(STEP_NEW, 1) && !reached(STEP_NEW, 5), title = stringResource(R.string.event_people)) {
         PeopleChoice(accounts, chosen = chosenPeople(accounts))
     }
     Over(during(STEP_PURCHASES, 3) && !theirsAdded) { TheirPurchaseForm(accounts) }
@@ -118,7 +112,7 @@ private fun GuideScene.EventsPicture() {
     Over(during(STEP_SPLIT, 1) || step == STEP_AI) {
         SplitPage(accounts, if (answered) EventShares.WITHOUT_ANNA else EventShares.EQUAL, answered, toEnd = during(STEP_SPLIT, 2))
     }
-    SceneSheet(open = during(STEP_AI, 1) && !answered, title = stringResource(R.string.guide_soon_event_split_ai)) {
+    SceneSheet(open = during(STEP_AI, 1) && !answered, title = stringResource(R.string.event_split_ai)) {
         AiSteps(accounts, copied = reached(STEP_AI, 3))
     }
     Over(step == STEP_AI && beat == 4) { AiChat(accounts) }

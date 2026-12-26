@@ -104,8 +104,9 @@ internal class BillPartsText(
 
 /**
  * The body of a sheet that divides a bill: a search, the parts with their amounts, and the keypad for one of them. The
- * first row is [first], or "Me". "Done" closes the keypad, then calls [onDone]; the result is in the [state]. With [onAdd]
- * a name nobody has can be added. A part taken from one of [balances] says what is left there.
+ * first row is [first], or "Me"; when somebody else has it, I may be another row, [myId]. "Done" closes the keypad, then
+ * calls [onDone]; the result is in the [state]. With [onAdd] a name nobody has can be added, without a currency when they
+ * are [onlyNames] so far. A part taken from one of [balances] says what is left there.
  */
 @Composable
 internal fun BillPartsContent(
@@ -117,7 +118,9 @@ internal fun BillPartsContent(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
     first: Account? = null,
+    myId: Long? = null,
     balances: Map<Long, Money> = emptyMap(),
+    onlyNames: Boolean = false,
     onAdd: ((name: String, currency: Currency) -> Unit)? = null,
 ) {
     val total = state.total
@@ -126,6 +129,8 @@ internal fun BillPartsContent(
     val edit = state.edit
     val calculator = rememberAmountCalculator(edit?.accountId, edit?.target, edit?.unit, edit == null)
     val focus = LocalFocusManager.current
+    // Who a row or the keypad is about; null is me.
+    fun shown(account: Account?): Account? = if (account == null) first else account.takeIf { it.id != myId }
 
     BoxWithConstraints(modifier) {
         val keyHeight = keyHeightFor(maxHeight)
@@ -145,7 +150,7 @@ internal fun BillPartsContent(
                 val equalParts = split.people.count { it.rule == ShareRule.Equal } + if (split.myRule == ShareRule.Equal) 1 else 0
                 val row: @Composable (Account?, () -> Unit) -> Unit = { account, onToggle ->
                     ShareRow(
-                        account = account ?: first,
+                        account = shown(account),
                         text = text,
                         isRest = equalParts == 1,
                         ticked = state.isTicked(account?.id),
@@ -170,9 +175,9 @@ internal fun BillPartsContent(
                             row(account) { state.toggle(account.id) }
                         }
                     } else {
-                        val found = remember(state.rows, data, query) {
+                        val found = remember(state.rows, state.findable, data, query) {
                             val match = data.names.search(query)
-                            state.rows.filter { match(it.name) }
+                            (state.rows + state.findable).distinctBy { it.id }.filter { match(it.name) }
                         }
                         val firstFound = remember(first, data, query) { first != null && data.names.search(query)(first.name) }
                         if (firstFound) {
@@ -191,7 +196,7 @@ internal fun BillPartsContent(
                         val nobody = found.isEmpty() && !firstFound
                         if (onAdd != null) {
                             if (!nobody) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                            val add = NewDebtOption(total.currency) { name, currency ->
+                            val add = NewDebtOption(total.currency, onlyNames) { name, currency ->
                                 onAdd(name, currency)
                                 query = ""
                             }
@@ -213,7 +218,7 @@ internal fun BillPartsContent(
             if (edit != null) {
                 Column(Modifier.padding(top = FinoraSpacing.sm)) {
                     val account = if (edit.accountId == null) first else state.rows.find { it.id == edit.accountId }
-                    val caption = account?.let { stringResource(text.partOf, it.name) } ?: stringResource(R.string.split_my_share)
+                    val caption = account?.takeIf { it.id != myId }?.let { stringResource(text.partOf, it.name) } ?: stringResource(R.string.split_my_share)
                     ShareKeypad(state, edit, account, caption, stringResource(text.recorded), rates, calculator, keyHeight)
                 }
             } else {

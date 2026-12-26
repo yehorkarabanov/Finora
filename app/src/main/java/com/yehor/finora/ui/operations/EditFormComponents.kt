@@ -163,9 +163,11 @@ internal fun AccountSelectorPill(
     modifier: Modifier = Modifier,
     /** "2 accounts" in place of one account and its balance. */
     several: String? = null,
+    /** Shown while there is no [account]. */
+    placeholder: String = stringResource(R.string.transaction_form_account),
+    onClickLabel: String = stringResource(R.string.transaction_form_change_account),
 ) {
-    val name = several ?: account?.name ?: stringResource(R.string.transaction_form_account)
-    val changeAccount = stringResource(R.string.transaction_form_change_account)
+    val name = several ?: account?.name ?: placeholder
     val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -180,7 +182,7 @@ internal fun AccountSelectorPill(
                 interactionSource = interaction,
                 indication = LocalIndication.current,
                 role = Role.Button,
-                onClickLabel = changeAccount,
+                onClickLabel = onClickLabel,
                 onClick = onClick,
             )
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),

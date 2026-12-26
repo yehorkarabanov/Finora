@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
@@ -31,6 +32,7 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
+import com.yehor.finora.designsystem.component.list.NumberedStep
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
@@ -95,13 +97,16 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         EqualColumns(FinoraSpacing.md) {
             ActionTile(AppIcons.Receipt, "Categories", {})
             ActionTile(AppIcons.Income, "Income", {})
-            ActionTile(AppIcons.Account, "Accounts", {})
+            ActionTile(AppIcons.Event, "Events", {}, badge = 2)
         }
         EqualColumns(FinoraSpacing.sm) {
             ActionTile(AppIcons.Account, "Selected", {}, selected = true)
             ActionTile(AppIcons.Income, "Option", {}, selected = false)
             ActionTile(AppIcons.Receipt, "Option", {}, selected = false)
         }
+        Text("Numbered steps", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        NumberedStep(1, "Copy the text", text = "This is all the AI will see.")
+        NumberedStep(2, "Paste the answer") { SecondaryButton("Paste", {}, Modifier.fillMaxWidth(), icon = AppIcons.Paste) }
         Text("Chips rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         val tints = listOf(scheme.primary, MaterialTheme.finance.income, MaterialTheme.finance.expense)
         GroupedCard {

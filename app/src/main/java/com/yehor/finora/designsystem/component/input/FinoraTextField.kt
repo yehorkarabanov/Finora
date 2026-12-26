@@ -25,6 +25,8 @@ fun FinoraTextField(
     onValueChange: (String) -> Unit,
     label: String,
     modifier: Modifier = Modifier,
+    /** An example, shown while the field is focused and empty; [label] stays the field's name. */
+    placeholder: String? = null,
     error: String? = null,
     reserveErrorLine: Boolean = false,
     singleLine: Boolean = true,
@@ -37,6 +39,7 @@ fun FinoraTextField(
         state = rememberSyncedTextFieldState(value, onValueChange),
         modifier = if (error != null) modifier.semantics { error(error) } else modifier,
         label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
         supportingText = when {
             error != null -> ({ Text(error) })
             // A space, not an empty text: that one is a pixel shorter on some densities.

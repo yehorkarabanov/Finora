@@ -27,6 +27,7 @@ import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.events.noEvents
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -124,7 +125,7 @@ class NewDebtFormTest {
         val source = mockk<AccountPickerSource> { every { observe() } returns flowOf(pickerData) }
         val args = EditorArgs(mode, null, null, null)
         val rates = mockk<com.yehor.finora.data.repo.RateRepository> { every { observeTable() } returns flowOf(com.yehor.finora.domain.rate.RateTable.EMPTY) }
-        val vm = TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rates)
+        val vm = TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rates, noEvents())
         val transferVm = TransferEditViewModel(args, transfers, accounts, categories, tags, settings, source)
         vm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)
         transferVm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)

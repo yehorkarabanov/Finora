@@ -34,6 +34,7 @@
     <string name="guide_try_statistics">Open Stats</string>
     <string name="guide_try_categories">Open Categories</string>
     <string name="guide_try_recurring">Open Recurring</string>
+    <string name="guide_try_events">Open Events</string>
     <string name="guide_try_settings">Open Settings</string>
     <string name="guide_try_data">Open Data</string>
 
@@ -183,7 +184,7 @@
     <string name="guide_split_4_title">What you get</string>
     <string name="guide_split_4_text">180 left your account, but only your 60 counts as spending. Your friends owe you the rest.</string>
 
-    <!-- Events, #120 -->
+    <!-- Events -->
     <string name="guide_events_title">A trip or a party</string>
     <string name="guide_events_summary">Collect the receipts now, split them later</string>
     <string name="guide_events_1_title">One event</string>
@@ -306,6 +307,8 @@
     <string name="guide_sample_music">Music</string>
     <string name="guide_sample_tag_holiday">holiday</string>
     <string name="guide_sample_tag_home">home</string>
+    <!-- The beginning of event_ai_prompt: the rest does not fit into the drawn phone. -->
+    <string name="guide_sample_ai_prompt">Help me split shared purchases. The occasion: “%1$s”.\n\nPeople (use these names exactly):\n%2$s</string>
     <string name="guide_sample_event">New Year</string>
     <string name="guide_sample_broker">Broker</string>
     <string name="guide_sample_difference">Difference</string>
@@ -318,64 +321,4 @@
     <string name="guide_sample_ai_ready">Done. Paste this back into Finora:</string>
     <string name="guide_sample_chat_question">So who owes whom?</string>
     <string name="guide_sample_wallet">Google Wallet</string>
-
-    <!--
-      Labels of features in open pull requests, copied from there. When one merges, use the app's own string instead:
-      <name> → R.string.<real name>. The real name is the one here without "guide_soon_"; it also stands at the end of the line.
-    -->
-    <!-- Shared events, #120 -->
-    <string name="guide_soon_event_new">New event</string> <!-- R.string.event_new -->
-    <string name="guide_soon_event_name">Name</string> <!-- R.string.event_name -->
-    <string name="guide_soon_event_name_hint">e.g. New Year</string> <!-- R.string.event_name_hint -->
-    <string name="guide_soon_event_cta_create">Create event</string> <!-- R.string.event_cta_create -->
-    <string name="guide_soon_event_people">People</string> <!-- R.string.event_people -->
-    <string name="guide_soon_event_people_empty">Who takes part besides you</string> <!-- R.string.event_people_empty -->
-    <string name="guide_soon_event_people_note">You can add people later. Someone new is only a name until a split gives them a debt.</string> <!-- R.string.event_people_note -->
-    <plurals name="guide_soon_event_people_with_me">
-        <item quantity="one">%1$d person, you included</item>
-        <item quantity="other">%1$d people, you included</item>
-    </plurals> <!-- R.plurals.event_people_with_me -->
-    <string name="guide_soon_event_spent_together">Spent together</string> <!-- R.string.event_spent_together -->
-    <string name="guide_soon_event_no_purchases_yet">No purchases yet</string> <!-- R.string.event_no_purchases_yet -->
-    <string name="guide_soon_event_no_purchases">Add what was bought: yours and other people\'s</string> <!-- R.string.event_no_purchases -->
-    <string name="guide_soon_event_progress">%1$d of %2$d split</string> <!-- R.string.event_progress -->
-    <string name="guide_soon_event_all_split">Everything is split</string> <!-- R.string.event_all_split -->
-    <plurals name="guide_soon_event_split_cta">
-        <item quantity="one">Split %1$d purchase</item>
-        <item quantity="other">Split %1$d purchases</item>
-    </plurals> <!-- R.plurals.event_split_cta -->
-    <string name="guide_soon_event_split_ai">Split with AI</string> <!-- R.string.event_split_ai -->
-    <string name="guide_soon_event_split_ai_subtitle">Tell any AI chat who had what</string> <!-- R.string.event_split_ai_subtitle -->
-    <string name="guide_soon_events_open">Not split</string> <!-- R.string.events_open -->
-    <string name="guide_soon_events_done">Split</string> <!-- R.string.events_done -->
-    <string name="guide_soon_event_paid_by_me">I paid</string> <!-- R.string.event_paid_by_me -->
-    <string name="guide_soon_event_paid_by">%1$s paid</string> <!-- R.string.event_paid_by -->
-    <string name="guide_soon_event_mark_unsplit">not split</string> <!-- R.string.event_mark_unsplit -->
-    <string name="guide_soon_event_draft">draft</string> <!-- R.string.event_draft -->
-    <string name="guide_soon_event_purchase_new">Add a purchase</string> <!-- R.string.event_purchase_new -->
-    <string name="guide_soon_event_add_saved">From my expenses</string> <!-- R.string.event_add_saved -->
-    <string name="guide_soon_event_add_theirs">Someone else paid</string> <!-- R.string.event_add_theirs -->
-    <string name="guide_soon_event_add_mine">I paid</string> <!-- R.string.event_add_mine -->
-    <string name="guide_soon_event_purchase_draft_note">A draft: it changes no balance until you split it</string> <!-- R.string.event_purchase_draft_note -->
-    <string name="guide_soon_event_purchase_what">What was bought</string> <!-- R.string.event_purchase_what -->
-    <string name="guide_soon_event_purchase_what_hint">e.g. Pizza, taxi, tickets</string> <!-- R.string.event_purchase_what_hint -->
-    <string name="guide_soon_event_cta_add_purchase">Add purchase</string> <!-- R.string.event_cta_add_purchase -->
-    <string name="guide_soon_event_split_title">Split</string> <!-- R.string.event_split_title -->
-    <string name="guide_soon_event_split_recorded">Will be recorded</string> <!-- R.string.event_split_recorded -->
-    <string name="guide_soon_event_split_shares">Shares</string> <!-- R.string.event_split_shares -->
-    <string name="guide_soon_event_split_result">Result</string> <!-- R.string.event_split_result -->
-    <string name="guide_soon_event_owed_title">Who owes whom</string> <!-- R.string.event_owed_title -->
-    <string name="guide_soon_event_owed_others">Between others, not in your accounts</string> <!-- R.string.event_owed_others -->
-    <string name="guide_soon_event_owes">%1$s → %2$s</string> <!-- R.string.event_owes -->
-    <string name="guide_soon_event_owes_me">me</string> <!-- R.string.event_owes_me -->
-    <string name="guide_soon_event_share_result">Share the result</string> <!-- R.string.event_share_result -->
-    <string name="guide_soon_event_ai_step_notes">Say who had what</string> <!-- R.string.event_ai_step_notes -->
-    <string name="guide_soon_event_ai_step_send">Take this text to any AI chat</string> <!-- R.string.event_ai_step_send -->
-    <string name="guide_soon_event_ai_step_send_text">This is all it will see. Finora itself sends nothing.</string> <!-- R.string.event_ai_step_send_text -->
-    <string name="guide_soon_event_ai_copy">Copy the text</string> <!-- R.string.event_ai_copy -->
-    <string name="guide_soon_event_ai_copied">Copied</string> <!-- R.string.event_ai_copied -->
-    <string name="guide_soon_event_ai_step_paste">Bring its answer back</string> <!-- R.string.event_ai_step_paste -->
-    <string name="guide_soon_event_ai_paste">Paste the answer</string> <!-- R.string.event_ai_paste -->
-    <string name="guide_soon_event_answer_filled">Filled in from the AI\'s answer. Check it before you split.</string> <!-- R.string.event_answer_filled -->
-    <string name="guide_soon_event_ai_prompt">Help me split shared purchases. The occasion: “%1$s”.\n\nPeople (use these names exactly):\n%2$s</string> <!-- R.string.event_ai_prompt, its beginning -->
 </resources>

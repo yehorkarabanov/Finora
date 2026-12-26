@@ -24,6 +24,8 @@ object AppIcons {
     val Export: ImageVector get() = MaterialSymbols.Download.vector
     val Backspace: ImageVector get() = MaterialSymbols.Backspace.vector
     val Calculator: ImageVector get() = MaterialSymbols.Calculate.vector
+    val Share: ImageVector get() = MaterialSymbols.Share.vector
+    val Paste: ImageVector get() = MaterialSymbols.ContentPaste.vector
 
     // Search, filter, sort
     val Search: ImageVector get() = MaterialSymbols.Search.vector
@@ -40,6 +42,9 @@ object AppIcons {
     val Category: ImageVector get() = MaterialSymbols.Category.vector
     val Tag: ImageVector get() = MaterialSymbols.Sell.vector
     val People: ImageVector get() = MaterialSymbols.Group.vector
+    val AddPeople: ImageVector get() = MaterialSymbols.GroupAdd.vector
+    val Event: ImageVector get() = MaterialSymbols.Celebration.vector
+    val Ai: ImageVector get() = MaterialSymbols.AutoAwesome.vector
 
     /** Several accounts paying one bill: where it starts, in the form and in lists. */
     val Linked: ImageVector get() = MaterialSymbols.Link.vector

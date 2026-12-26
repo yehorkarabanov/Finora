@@ -9,6 +9,8 @@ import com.yehor.finora.ui.analytics.DashboardViewModel
 import com.yehor.finora.ui.common.AddOperationActions
 import com.yehor.finora.ui.navigation.AccountNew
 import com.yehor.finora.ui.navigation.DashboardRoute
+import com.yehor.finora.ui.navigation.EventDetail
+import com.yehor.finora.ui.navigation.Events
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.PaymentSuggestions
@@ -40,6 +42,8 @@ fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator,
                 onOpenTransaction = { navigate(it.editRoute()) },
                 onOpenSchedule = { navigate(RecurringDetail(it)) },
                 onOpenRecurring = { navigate(Recurring) },
+                onOpenEvents = { navigate(Events) },
+                onOpenEvent = { navigate(EventDetail(it)) },
                 onOpenPayments = { navigate(PaymentSuggestions) },
             ),
             viewModel,

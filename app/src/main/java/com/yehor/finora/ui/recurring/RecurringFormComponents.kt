@@ -1,12 +1,6 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -16,17 +10,7 @@ import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.operation.TransactionKind
-import com.yehor.finora.ui.operations.AccountSelectorPill
-import com.yehor.finora.ui.operations.AmountBlock
-import com.yehor.finora.ui.operations.AmountCalculatorState
-import com.yehor.finora.ui.operations.AmountEntryPad
-import com.yehor.finora.ui.operations.LargeAmountSize
-import com.yehor.finora.ui.operations.calculatorErrorText
-import com.yehor.finora.ui.operations.rememberAmountCaret
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 
 // Building blocks of the schedule form. Rows, pills, the amount hero and the keypad are the transaction
@@ -47,64 +31,6 @@ internal fun RecurringDeleteAlert(generatedCount: Int, onConfirm: () -> Unit, on
         confirmLabel = stringResource(R.string.action_delete),
         destructive = true,
     )
-}
-
-// ---------------------------------------------------------------------------
-// Amount hero + keypad
-// ---------------------------------------------------------------------------
-
-/** The editor's amount block: huge amount, account pill, quick-add pills and the shared keypad. */
-@Composable
-internal fun FormAmountSection(
-    amountText: String,
-    sign: String,
-    currencyScale: Int,
-    currencySymbol: String,
-    account: Account?,
-    archivedNote: String?,
-    errorText: String?,
-    symbols: DecimalFormatSymbols,
-    onAccountClick: () -> Unit,
-    onAmountChange: (String) -> Unit,
-    calculator: AmountCalculatorState,
-) {
-    val caret = rememberAmountCaret(amountText)
-    val shownError = calculatorErrorText(calculator) ?: errorText
-    Column(
-        Modifier.padding(top = FinoraSpacing.xs),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-    ) {
-        AmountBlock(
-            sign = sign,
-            amountText = amountText,
-            currencySymbol = currencySymbol,
-            symbols = symbols,
-            error = shownError,
-            maxFontSize = LargeAmountSize,
-            caret = caret,
-            calculator = calculator,
-            spacing = FinoraSpacing.sm,
-        ) {
-            AccountSelectorPill(account, balance = null, symbols = symbols, onClick = onAccountClick)
-        }
-        if (archivedNote != null) {
-            Text(
-                archivedNote,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        AmountEntryPad(
-            amountText = amountText,
-            scale = currencyScale,
-            currencySymbol = currencySymbol,
-            caret = caret,
-            calculator = calculator,
-            onAmountChange = onAmountChange,
-            showQuickAmounts = true,
-        )
-    }
 }
 
 // ---------------------------------------------------------------------------

@@ -16,11 +16,11 @@ import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.AccountPickerContent
-import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.NewDebtOption
-import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.SeveralAccountsOption
+import com.yehor.finora.ui.events.EventPickerSheet
 import com.yehor.finora.ui.payment.PaymentSheet
 import com.yehor.finora.ui.split.SplitSheet
 import java.time.LocalDate
@@ -32,6 +32,7 @@ internal class ExpenseIncomePickerState(
     private val dateTimeState: MutableState<Boolean>,
     private val splitState: MutableState<Boolean>,
     private val paymentState: MutableState<Boolean>,
+    private val eventState: MutableState<Boolean>,
 ) {
     var account: Boolean
         get() = accountState.value
@@ -56,6 +57,9 @@ internal class ExpenseIncomePickerState(
     fun openAccounts(state: TransactionEditUiState) {
         if (state.severalPay != null && state.paymentTotal != null) payment = true else account = true
     }
+    var event: Boolean
+        get() = eventState.value
+        set(value) { eventState.value = value }
 }
 
 @Composable
@@ -65,10 +69,13 @@ internal fun rememberExpenseIncomePickerState(): ExpenseIncomePickerState {
     val dateTime = rememberSaveable { mutableStateOf(false) }
     val split = rememberSaveable { mutableStateOf(false) }
     val payment = rememberSaveable { mutableStateOf(false) }
-    return remember(account, category, dateTime, split, payment) { ExpenseIncomePickerState(account, category, dateTime, split, payment) }
+    val event = rememberSaveable { mutableStateOf(false) }
+    return remember(account, category, dateTime, split, payment, event) {
+        ExpenseIncomePickerState(account, category, dateTime, split, payment, event)
+    }
 }
 
-/** The account sheet, payment sheet, category sheet, split sheet and date/time flow of an Expense / Income. */
+/** The account sheet, payment sheet, category sheet, split sheet, event sheet and date/time flow of an Expense / Income. */
 @Composable
 internal fun ExpenseIncomePickers(
     state: TransactionEditUiState,
@@ -160,20 +167,29 @@ internal fun ExpenseIncomePickers(
         )
     }
 
+    if (pickers.event) {
+        EventPickerSheet(
+            events = state.events,
+            selectedId = state.eventId,
+            onSelect = {
+                actions.onEventChange(it)
+                pickers.event = false
+            },
+            onDismiss = { pickers.event = false },
+        )
+    }
+
     if (pickers.category) {
-        FinoraSheet(onDismiss = { pickers.category = false }) {
-            CategoryTreePickerContent(
-                tree = tree,
-                type = categoryType,
-                mode = PickerMode.Assign(),
-                selectedId = state.selectedCategoryId,
-                onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(categoryType.name) } },
-                onSelect = {
-                    actions.onCategoryChange(it)
-                    pickers.category = false
-                },
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
-        }
+        CategoryPickerSheet(
+            tree = tree,
+            type = categoryType,
+            selectedId = state.selectedCategoryId,
+            onSelect = {
+                actions.onCategoryChange(it)
+                pickers.category = false
+            },
+            onDismiss = { pickers.category = false },
+            onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(categoryType.name) } },
+        )
     }
 }

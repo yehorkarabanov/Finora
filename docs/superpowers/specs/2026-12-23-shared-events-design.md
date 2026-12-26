@@ -1,8 +1,9 @@
 # Shared events: collect purchases now, split them later
 
 Issue: #114. Builds on [debts](2026-12-23-debts-design.md) and [split expense](2026-12-23-split-expense-design.md). Size: project,
-the last of the three. This is a first outline. Points marked *(my call)* were not discussed with the owner; check
-those first.
+the last of the three. On 2026-12-23 the owner handed over every open point: nothing here waits for an answer. Points
+marked *(my call)* were decided by the builder and are the ones to look at first; the screens are under
+[Screens](#screens).
 
 ## Intent
 
@@ -50,17 +51,22 @@ New Year                            not split
 - **Someone else's purchase** is a draft: who paid, amount, date, note, and optionally a category. It is seen only in
   the event and affects no balance and no statistics.
 - **Participants** can be added or removed at any time. A new person is just a name; their debt is created only when a
-  split gives them one. *(my call)*
+  split gives them one. *(my call)* Someone who paid for a purchase or has a share in a split one can't be removed until
+  that purchase is changed. *(my call)*
+- An expense paid from a debt can't be put into an event as mine: someone else paid for it, so it is a draft. *(my call)*
 - **State:** not split → partly split → split, worked out from its purchases. (Not called "settled": in the debts spec
   that means the money was paid back.)
-- Unfinished events are shown with a count, like unread mail. Where exactly is a UI question for later.
+- Unfinished events are shown on Home, under the quick actions, until everything in them is split, and as a count on the
+  Events tile of the More sheet. *(my call)*
 
 ## Splitting
 
 Each purchase is split on its own, so one day can be finished while the next is still open. A person who wasn't there
 on the second day simply isn't in that day's purchases.
 
-**By hand:** the same split section as in an expense. **With AI:** see below. Both lead to a preview:
+**By hand:** the same split sheet as in an expense. **With AI:** see below. Both fill the same page, and that page is the
+preview: nothing is hidden behind a second step. It starts with every purchase split equally among everybody, so the
+simplest event is one tap. *(my call: in an expense nobody is ticked in advance, but here the people were chosen)*
 
 ```
 Will be recorded
@@ -88,6 +94,9 @@ After confirming, everything is written together or not at all:
 
 **Taking it back:** a split purchase can be returned to "not split". That removes its shares, or deletes the expense
 created from a draft and restores the draft. *(my call)*
+
+Deleting that expense anywhere else does the same. A split draft can also be split again: its shares are replaced,
+and the expense keeps the category, note, date and tags it was given meanwhile.
 
 **Deleting an event** deletes its drafts, after a warning. My expenses and everything already split stay. *(my call)*
 
@@ -123,8 +132,11 @@ add up to the purchase; every name is known. A failed check names the purchase a
 be used. An unknown name asks whether to add a person or pick an existing one. Text around the answer is ignored. The
 answer can only affect this event's purchases.
 
-**"Open in Claude / ChatGPT / Gemini"** buttons are wanted. Whether each app can receive ready text is **not verified**;
-check it before designing the buttons. Copying always works.
+**Opening an AI app with the prompt.** Checked on 2026-12-23: Claude documents links with ready text only for its Code
+tab, ChatGPT's `?q=` is undocumented, and nothing was found for Gemini. A link would also send the purchases to a server
+inside a URL. So the app uses Android's own way to pass text: "Share" (`ACTION_SEND`, plain text). A button is shown for
+each of the three apps that is installed **and** says it takes shared text; "Other app" opens the system list. The prompt
+is copied to the clipboard at the same time, so an app that drops the text only needs a paste. *(my call)*
 
 Everything here can also be done by hand; the AI only fills in the split.
 
@@ -145,6 +157,27 @@ Everything here can also be done by hand; the AI only fills in the split.
 - Splitting the first day leaves the event partly split, with the second day untouched.
 - A wrong, incomplete or foreign AI answer never changes anything without a confirmed preview.
 
+## Screens
+
+All of it was decided by the builder.
+
+- **Events** (More → Events, or "See all" on Home): "Not split" and "Split" groups; a row has the name, "3 purchases · 5
+  people", what was spent and how many purchases are left.
+- **An event:** what was spent together, the people, how much of it is split; "Split" and "With AI"; the purchases,
+  unsplit ones first; "Who owes whom" with a tap to the person's debt and "Share" for the group chat. The add button
+  offers "I paid", "Someone else paid" and "From my expenses".
+- **"Who owes whom" is about this event only.** A repayment is an ordinary transfer and doesn't change it, so every line
+  also shows the person's debt as it is now.
+- **Someone else's purchase:** the schedule form's layout. The pill under the amount is who paid. Its currency can be any;
+  a new purchase starts with the event's latest one. While it is split the form is locked and offers to return it to "not
+  split".
+- **Split:** one card per purchase with a check box (off means "not now"), who shares it, the category when it needs one,
+  and anything that stops it; then the result. The button says what is missing.
+- **With AI:** the text to copy, an optional note ("Anna and Max didn't drink") that goes into it, the apps, and "Paste
+  the answer".
+- **In an expense's form** a row "Event" appears once there is an event. "Save and add another" keeps the event.
+- **A new debt's currency** is the one of the first purchase that needs it; later ones are converted to it.
+
 ## Later
 
 - **Fewest transfers.** Fold small debts into larger ones: if I owe Max 2 and Denys already owes Max 50, Denys pays Max
@@ -159,4 +192,5 @@ Everything here can also be done by hand; the AI only fills in the split.
 
 ## Left to the builder
 
-Layout, icons, wording (within `docs/ui-design-system.md`), the prompt text, and how events and drafts are stored.
+Layout, icons, wording (within `docs/ui-design-system.md`), the prompt text, and how events and drafts are stored: see
+the [plan](../plans/2026-12-23-shared-events.md).

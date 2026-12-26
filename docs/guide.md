@@ -35,18 +35,8 @@ Numbers tell one story: an expense of 42 takes 42 off the balance and adds 42 to
 
 ## Chapters that wait for their feature
 
-A chapter can be written before its feature is in the app. It is tested with the others and left out of the guide by its constant in `GuideFeatures`.
+A chapter can be written before its feature is in the app. Give its topic `ready = false` and its strings of the feature the prefix `guide_soon_`: it is tested with the others and left out of the guide. When the feature lands:
 
-| Pull request | Constant | Also changes |
-|---|---|---|
-| #120 shared events | `EVENTS` | the tour's More sheet shows Events by itself |
-
-When one of them is merged:
-
-1. Set its constant to `true`. The chapter is in the guide now, and that is enough to ship.
-2. Follow the list in the comment above the chapter in its scene file. It names the components that can now replace what the scene draws itself, and what to check in case the feature changed on its way.
-3. Replace its `guide_soon_*` strings with the app's own and delete them; the real name stands at the end of each line.
-4. Delete the constant.
-5. Run `GuideScenesTest` and look at its pictures.
-
-#120 has no conflict with the guide. It was tried on 25 December 2026 with its constant on.
+1. Remove `ready = false`. The chapter is in the guide now, and that is enough to ship.
+2. Replace what the scene draws itself with the feature's own components, and its `guide_soon_*` strings with the app's.
+3. Run `GuideScenesTest` and look at its pictures.

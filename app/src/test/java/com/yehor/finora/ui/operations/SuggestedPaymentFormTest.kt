@@ -23,6 +23,7 @@ import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.events.noEvents
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -94,12 +95,13 @@ class SuggestedPaymentFormTest {
             every { observeUsage() } returns flowOf(emptyList())
         }
         return TransactionEditViewModel(
-            EditorArgs(EditorMode.EXPENSE, null, null, null, suggestionId),
+            EditorArgs(EditorMode.EXPENSE, null, null, null, suggestionId = suggestionId),
             transactions, accountRepository, mockk<RecurringRepository>(),
             mockk<CategoryRepository> { every { observeAll() } returns flowOf(emptyList()) }, tags,
             mockk<SettingsRepository> { every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(pln, true)) },
             mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) },
             mockk<RateRepository> { every { observeTable() } returns flowOf(RateTable.EMPTY) },
+            noEvents(),
             forms,
         ).also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }

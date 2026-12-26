@@ -100,6 +100,7 @@ class CsvExporter(
                         val tagsByOp = loadTags(opIds)
                         val mySharesByOp = loadMyShares(opIds)
                         val paymentsByOp = loadPayments(opIds)
+                        val eventsByOp = loadEvents(opIds)
 
                         for (op in batchOps) {
                             val entries = entriesByOp[op.id] ?: emptyList()
@@ -110,6 +111,7 @@ class CsvExporter(
                                 entries = entries,
                                 myShareMinor = mySharesByOp[op.id],
                                 paymentId = paymentsByOp[op.id],
+                                event = eventsByOp[op.id],
                                 tags = tags,
                                 accountNames = accountNames,
                                 categoryTree = categoryTree,
@@ -258,12 +260,26 @@ class CsvExporter(
         }
     }
 
+    /** The event of each expense among [opIds]: my purchases with every part of their payments, and my shares of other people's. */
+    private fun loadEvents(opIds: List<Long>): Map<Long, String> {
+        if (opIds.isEmpty()) return emptyMap()
+        val chosen = opIds.joinToString(",") { "?" }
+        val sql = "SELECT COALESCE(other.operation_id, o.id) AS expense, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id " +
+            "JOIN operation o ON o.id = COALESCE(p.operation_id, p.expense_id) " +
+            "LEFT JOIN payment_part known ON known.operation_id = o.id " +
+            "LEFT JOIN payment_part other ON other.payment_id = known.payment_id WHERE expense IN ($chosen)"
+        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, opIds.toTypedArray())).use { c ->
+            buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) }
+        }
+    }
+
     /** One row, plus one per person for a shared expense. */
     private fun buildCsvRows(
         op: OperationRow,
         entries: List<EntryRow>,
         myShareMinor: Long?,
         paymentId: Long?,
+        event: String?,
         tags: List<String>,
         accountNames: Map<Long, String>,
         categoryTree: CategoryTree,
@@ -358,6 +374,7 @@ class CsvExporter(
             myShareStr,
             "",
             paymentId?.toString().orEmpty(),
+            CsvFormat.textField(event),
         )
         if (op.type != OperationType.EXPENSE) return listOf(row)
         val shares = entries.filter { it.amountMinor > 0 }.map { share ->

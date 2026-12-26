@@ -44,7 +44,7 @@ class PaymentExportTest {
         fixture.transactions.create(TransactionDraft(TransactionKind.EXPENSE, fixture.card, 1_500, fixture.rent, fixture.day(6), "Coffee"))
         CsvExporter(context, fixture.db, fixture.base.categories).export(TransactionFilter(), Uri.fromFile(file), "f.csv", ZoneOffset.UTC)
         val lines = file.readText().removePrefix("\uFEFF").trim().lines().map { it.trim().split(",") }
-        assertEquals("payment", lines.first().last())
+        assertEquals(listOf("payment", "event"), lines.first().takeLast(2))
         val rows = lines.drop(1).map { lines.first().zip(it).toMap() }
         assertEquals(
             listOf("EXPENSE Parents -3000.00 -2000.00 $id", "SHARE Denys 1000.00  ", "EXPENSE My card -1000.00 -1000.00 $id", "EXPENSE My card -15.00 -15.00 "),

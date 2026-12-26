@@ -33,6 +33,9 @@ data class OperationWithDetails(
     /** Set when this expense is a part of a payment from several accounts. */
     @Relation(entity = PaymentPartEntity::class, parentColumn = "id", entityColumn = "operation_id")
     val part: PartWithPayment? = null,
+    /** The event this expense is a purchase of; of a payment only its first part has one. */
+    @Relation(entity = EventPurchaseEntity::class, parentColumn = "id", entityColumn = "operation_id")
+    val purchase: PurchaseWithEvent? = null,
 )
 
 /** A part with all the parts of its payment, itself included, in no particular order. */
@@ -53,6 +56,32 @@ data class PartWithDetails(
     val shares: List<ExpenseShareEntity>,
     @Relation(parentColumn = "operation_id", entityColumn = "operation_id")
     val occurrences: List<RecurringOccurrenceEntity>,
+    @Relation(entity = EventPurchaseEntity::class, parentColumn = "operation_id", entityColumn = "operation_id")
+    val purchase: PurchaseWithEvent?,
+)
+
+data class PurchaseWithEvent(
+    @Embedded val purchase: EventPurchaseEntity,
+    @Relation(parentColumn = "event_id", entityColumn = "id")
+    val event: EventEntity,
+)
+
+data class EventPurchaseWithDetails(
+    @Embedded val purchase: EventPurchaseEntity,
+    @Relation(parentColumn = "id", entityColumn = "purchase_id")
+    val shares: List<EventShareEntity>,
+    @Relation(entity = OperationEntity::class, parentColumn = "operation_id", entityColumn = "id")
+    val operation: OperationWithDetails?,
+    @Relation(entity = OperationEntity::class, parentColumn = "expense_id", entityColumn = "id")
+    val expense: OperationWithDetails?,
+)
+
+data class EventWithDetails(
+    @Embedded val event: EventEntity,
+    @Relation(parentColumn = "id", entityColumn = "event_id")
+    val people: List<EventPersonEntity>,
+    @Relation(entity = EventPurchaseEntity::class, parentColumn = "id", entityColumn = "event_id")
+    val purchases: List<EventPurchaseWithDetails>,
 )
 
 data class TagWithUsageRow(

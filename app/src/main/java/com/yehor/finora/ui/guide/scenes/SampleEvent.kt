@@ -148,7 +148,7 @@ private fun owedToVadym(accounts: SampleAccounts, shares: EventShares) = listOfN
 /** "Vadym → me". */
 @Composable
 private fun Owes.text(): String =
-    stringResource(R.string.guide_soon_event_owes, from.name, to?.name ?: stringResource(R.string.guide_soon_event_owes_me))
+    stringResource(R.string.event_owes, from.name, to?.name ?: stringResource(R.string.event_owes_me))
 
 /** What "Share the result" sends: the event's name, then a line per debt. */
 @Composable
@@ -191,29 +191,29 @@ private fun GuideScene.EventScreen(
 @Composable
 internal fun GuideScene.NewEventForm(chosen: List<Account>) {
     EventScreen(
-        stringResource(R.string.guide_soon_event_new),
-        bottomBar = { FormCtaBar(stringResource(R.string.guide_soon_event_cta_create), enabled = true, {}, Modifier.anchor(EVENT_CREATE_ANCHOR)) },
+        stringResource(R.string.event_new),
+        bottomBar = { FormCtaBar(stringResource(R.string.event_cta_create), enabled = true, {}, Modifier.anchor(EVENT_CREATE_ANCHOR)) },
     ) {
         GroupedCard(Modifier.fillMaxWidth()) {
             FormTextRow(
                 icon = { RoundIcon(EventIcon, MaterialTheme.colorScheme.primary) },
-                label = stringResource(R.string.guide_soon_event_name),
+                label = stringResource(R.string.event_name),
                 value = typed(stringResource(R.string.guide_sample_event), started = true),
                 onValueChange = {},
-                hint = stringResource(R.string.guide_soon_event_name_hint),
+                hint = stringResource(R.string.event_name_hint),
             )
         }
         GroupedCard(Modifier.fillMaxWidth().anchor(EVENT_PEOPLE_ANCHOR)) {
             ChipsRow(
                 icon = AppIcons.People,
-                title = stringResource(R.string.guide_soon_event_people),
-                emptyText = stringResource(R.string.guide_soon_event_people_empty),
+                title = stringResource(R.string.event_people),
+                emptyText = stringResource(R.string.event_people_empty),
                 chips = chosen.map { RowChip(it.name, removeLabel = "", onRemove = {}, color = it.ink()) },
                 onClick = {},
             )
         }
         Text(
-            stringResource(R.string.guide_soon_event_people_note),
+            stringResource(R.string.event_people_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
@@ -277,10 +277,10 @@ internal fun GuideScene.EventPage(
         bottomRoom = BarRoom,
     ) {
         EventSum(accounts, purchases = listOf(groceries, pizza).count { it }, isSplit = split != null, spent = if (pizza) "420" else GROCERIES)
-        if (!groceries) EmptyCard(stringResource(R.string.guide_soon_event_no_purchases), icon = AppIcons.Receipt)
+        if (!groceries) EmptyCard(stringResource(R.string.event_no_purchases), icon = AppIcons.Receipt)
         if (split != null) WhoOwesWhom(accounts, split)
         if (groceries) {
-            TitledSection(stringResource(if (split == null) R.string.guide_soon_events_open else R.string.guide_soon_events_done)) {
+            TitledSection(stringResource(if (split == null) R.string.events_open else R.string.events_done)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     Appear(pizza) {
                         Column {
@@ -289,7 +289,7 @@ internal fun GuideScene.EventPage(
                                 sampleCategory("restaurants_cafes"),
                                 PIZZA,
                                 payer = accounts.vadym,
-                                note = split?.let { myShare(it.pizzaEach) } ?: stringResource(R.string.guide_soon_event_draft),
+                                note = split?.let { myShare(it.pizzaEach) } ?: stringResource(R.string.event_draft),
                             )
                             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                         }
@@ -299,7 +299,7 @@ internal fun GuideScene.EventPage(
                         sampleCategory("groceries"),
                         GROCERIES,
                         payer = null,
-                        note = split?.let { myShare(GROCERIES_EACH) } ?: stringResource(R.string.guide_soon_event_mark_unsplit),
+                        note = split?.let { myShare(GROCERIES_EACH) } ?: stringResource(R.string.event_mark_unsplit),
                     )
                 }
             }
@@ -319,10 +319,10 @@ private fun GuideScene.EventSum(accounts: SampleAccounts, purchases: Int, isSpli
     val people = listOf(accounts.vadym, accounts.anna, accounts.denys)
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            Overline(stringResource(R.string.guide_soon_event_spent_together))
+            Overline(stringResource(R.string.event_spent_together))
             if (purchases == 0) {
                 Text(
-                    stringResource(R.string.guide_soon_event_no_purchases_yet),
+                    stringResource(R.string.event_no_purchases_yet),
                     style = MaterialTheme.typography.titleMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -344,7 +344,7 @@ private fun GuideScene.EventSum(accounts: SampleAccounts, purchases: Int, isSpli
                 }
                 val count = people.size + 1
                 Text(
-                    pluralStringResource(R.plurals.guide_soon_event_people_with_me, count, count),
+                    pluralStringResource(R.plurals.event_people_with_me, count, count),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                 )
@@ -352,14 +352,14 @@ private fun GuideScene.EventSum(accounts: SampleAccounts, purchases: Int, isSpli
             if (purchases > 0) {
                 SplitBar(listOf(1f to if (isSplit) scheme.primary else scheme.surfaceContainerHighest))
                 Text(
-                    if (isSplit) stringResource(R.string.guide_soon_event_all_split) else stringResource(R.string.guide_soon_event_progress, 0, purchases),
+                    if (isSplit) stringResource(R.string.event_all_split) else stringResource(R.string.event_progress, 0, purchases),
                     style = MaterialTheme.typography.bodyMedium,
                     color = scheme.onSurfaceVariant,
                 )
             }
             if (purchases > 0 && !isSplit) {
                 PrimaryButton(splitLabel(purchases), {}, Modifier.anchor(EVENT_SPLIT_ANCHOR))
-                SecondaryButton(stringResource(R.string.guide_soon_event_split_ai), {}, Modifier.fillMaxWidth(), icon = AiIcon)
+                SecondaryButton(stringResource(R.string.event_split_ai), {}, Modifier.fillMaxWidth(), icon = AiIcon)
             }
         }
     }
@@ -367,7 +367,7 @@ private fun GuideScene.EventSum(accounts: SampleAccounts, purchases: Int, isSpli
 
 /** "Split 2 purchases". */
 @Composable
-private fun splitLabel(purchases: Int): String = pluralStringResource(R.plurals.guide_soon_event_split_cta, purchases, purchases)
+private fun splitLabel(purchases: Int): String = pluralStringResource(R.plurals.event_split_cta, purchases, purchases)
 
 /** One purchase: who paid ([payer], null for me) and when; [note] is under the amount. */
 @Composable
@@ -391,7 +391,7 @@ private fun CategoryIcon(category: Category) = IconBadge(category.icon, category
 /** "Vadym paid · 31 Dec". */
 @Composable
 private fun paidLine(payer: Account?): String {
-    val paid = if (payer == null) stringResource(R.string.guide_soon_event_paid_by_me) else stringResource(R.string.guide_soon_event_paid_by, payer.name)
+    val paid = if (payer == null) stringResource(R.string.event_paid_by_me) else stringResource(R.string.event_paid_by, payer.name)
     val today = LocalDate.now()
     return paid + " · " + stepDateLabel(today, today, LocalConfiguration.current.locales[0])
 }
@@ -400,11 +400,11 @@ private fun paidLine(payer: Account?): String {
 @Composable
 private fun GuideScene.AddPurchase(open: Boolean) {
     val dial = listOf(
-        SpeedDialItem(stringResource(R.string.guide_soon_event_add_saved), AppIcons.Receipt) {},
-        SpeedDialItem(stringResource(R.string.guide_soon_event_add_theirs), AppIcons.People) {},
-        SpeedDialItem(stringResource(R.string.guide_soon_event_add_mine), AppIcons.Expense) {},
+        SpeedDialItem(stringResource(R.string.event_add_saved), AppIcons.Receipt) {},
+        SpeedDialItem(stringResource(R.string.event_add_theirs), AppIcons.People) {},
+        SpeedDialItem(stringResource(R.string.event_add_mine), AppIcons.Expense) {},
     )
-    AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.guide_soon_event_purchase_new), dial, Modifier.underStatusBar())
+    AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.event_purchase_new), dial, Modifier.underStatusBar())
     // The button itself and the middle row.
     Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp), Alignment.BottomEnd) {
         StandIn(EVENT_FAB_ANCHOR, Modifier.size(AddFabHeightDp.dp))
@@ -420,9 +420,9 @@ private val MiddleDialRow = 122.dp
 internal fun GuideScene.TheirPurchaseForm(accounts: SampleAccounts) {
     val symbols = sampleSymbols()
     EventScreen(
-        stringResource(R.string.guide_soon_event_purchase_new),
+        stringResource(R.string.event_purchase_new),
         bottomBar = {
-            FormCtaBar(stringResource(R.string.guide_soon_event_cta_add_purchase), enabled = true, {}, Modifier.anchor(EVENT_ADD_PURCHASE_ANCHOR))
+            FormCtaBar(stringResource(R.string.event_cta_add_purchase), enabled = true, {}, Modifier.anchor(EVENT_ADD_PURCHASE_ANCHOR))
         },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
@@ -432,7 +432,7 @@ internal fun GuideScene.TheirPurchaseForm(accounts: SampleAccounts) {
                 FilterPill(Eur.code, active = false, onClick = {}, trailingIcon = AppIcons.Dropdown)
             }
             Text(
-                stringResource(R.string.guide_soon_event_purchase_draft_note),
+                stringResource(R.string.event_purchase_draft_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -441,8 +441,8 @@ internal fun GuideScene.TheirPurchaseForm(accounts: SampleAccounts) {
         }
         GroupedCard(Modifier.fillMaxWidth()) {
             NoteShelfRow(
-                stringResource(R.string.guide_soon_event_purchase_what),
-                stringResource(R.string.guide_soon_event_purchase_what_hint),
+                stringResource(R.string.event_purchase_what),
+                stringResource(R.string.event_purchase_what_hint),
                 stringResource(R.string.guide_sample_pizza),
                 isTooLong = false,
                 onChange = {},
@@ -462,20 +462,20 @@ internal fun GuideScene.TheirPurchaseForm(accounts: SampleAccounts) {
 @Composable
 internal fun GuideScene.SplitPage(accounts: SampleAccounts, shares: EventShares, answered: Boolean, toEnd: Boolean) {
     EventScreen(
-        stringResource(R.string.guide_soon_event_split_title),
+        stringResource(R.string.event_split_title),
         toEnd = toEnd,
         bottomBar = { FormCtaBar(splitLabel(2), enabled = true, {}) },
     ) {
         GroupedCard(Modifier.fillMaxWidth().anchor(EVENT_AI_ANCHOR)) {
             NavigationRow(
                 AiIcon,
-                stringResource(R.string.guide_soon_event_split_ai),
+                stringResource(R.string.event_split_ai),
                 {},
-                subtitle = stringResource(R.string.guide_soon_event_split_ai_subtitle),
+                subtitle = stringResource(R.string.event_split_ai_subtitle),
             )
         }
-        if (answered) StatusBanner(stringResource(R.string.guide_soon_event_answer_filled), icon = AiIcon)
-        TitledSection(stringResource(R.string.guide_soon_event_split_recorded)) {
+        if (answered) StatusBanner(stringResource(R.string.event_answer_filled), icon = AiIcon)
+        TitledSection(stringResource(R.string.event_split_recorded)) {
             Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                 PlannedPurchase(
                     stringResource(R.string.guide_sample_supermarket),
@@ -495,7 +495,7 @@ internal fun GuideScene.SplitPage(accounts: SampleAccounts, shares: EventShares,
                 )
             }
         }
-        TitledSection(stringResource(R.string.guide_soon_event_split_result)) {
+        TitledSection(stringResource(R.string.event_split_result)) {
             OwedLists(accounts, shares)
         }
     }
@@ -516,7 +516,7 @@ private fun PlannedPurchase(title: String, category: Category, amount: String, p
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         ShelfRow(
             icon = { RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary) },
-            label = stringResource(R.string.guide_soon_event_split_shares),
+            label = stringResource(R.string.event_split_shares),
             onClick = {},
             supporting = others.joinToString(" · ") { "${it.name} $each" },
             trailing = { ShelfValue(myShare(each)) },
@@ -539,10 +539,10 @@ private fun PlannedPurchase(title: String, category: Category, amount: String, p
 @Composable
 private fun GuideScene.WhoOwesWhom(accounts: SampleAccounts, shares: EventShares) {
     Column {
-        SectionHeader(stringResource(R.string.guide_soon_event_owed_title))
+        SectionHeader(stringResource(R.string.event_owed_title))
         OwedLists(accounts, shares)
         SecondaryButton(
-            stringResource(R.string.guide_soon_event_share_result),
+            stringResource(R.string.event_share_result),
             {},
             Modifier.fillMaxWidth().padding(top = FinoraSpacing.md).anchor(EVENT_SHARE_ANCHOR),
         )
@@ -555,7 +555,7 @@ private fun OwedLists(accounts: SampleAccounts, shares: EventShares) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         OwedCard(owedToMe(accounts, shares), MaterialTheme.colorScheme.onSurface)
         Text(
-            stringResource(R.string.guide_soon_event_owed_others),
+            stringResource(R.string.event_owed_others),
             Modifier.padding(start = FinoraSpacing.xs, top = FinoraSpacing.xs),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -585,11 +585,11 @@ private const val PROMPT_LINES = 6
 /** The way through an AI chat and back: say who had what, take the text there, bring the answer. */
 @Composable
 internal fun GuideScene.AiSteps(accounts: SampleAccounts, copied: Boolean) {
-    val note = stringResource(R.string.guide_soon_event_ai_step_notes)
+    val note = stringResource(R.string.event_ai_step_notes)
     AiStep(1, note) {
         FinoraTextField(typed(stringResource(R.string.guide_sample_ai_note), started = true), {}, label = note, Modifier.fillMaxWidth())
     }
-    AiStep(2, stringResource(R.string.guide_soon_event_ai_step_send), stringResource(R.string.guide_soon_event_ai_step_send_text)) {
+    AiStep(2, stringResource(R.string.event_ai_step_send), stringResource(R.string.event_ai_step_send_text)) {
         Text(
             aiPrompt(accounts),
             Modifier
@@ -602,13 +602,13 @@ internal fun GuideScene.AiSteps(accounts: SampleAccounts, copied: Boolean) {
             maxLines = PROMPT_LINES,
         )
         PrimaryButton(
-            stringResource(if (copied) R.string.guide_soon_event_ai_copied else R.string.guide_soon_event_ai_copy),
+            stringResource(if (copied) R.string.event_ai_copied else R.string.event_ai_copy),
             {},
             Modifier.anchor(EVENT_COPY_ANCHOR),
         )
     }
-    AiStep(3, stringResource(R.string.guide_soon_event_ai_step_paste)) {
-        SecondaryButton(stringResource(R.string.guide_soon_event_ai_paste), {}, Modifier.fillMaxWidth().anchor(EVENT_PASTE_ANCHOR))
+    AiStep(3, stringResource(R.string.event_ai_step_paste)) {
+        SecondaryButton(stringResource(R.string.event_ai_paste), {}, Modifier.fillMaxWidth().anchor(EVENT_PASTE_ANCHOR))
     }
 }
 
@@ -634,7 +634,7 @@ private fun AiStep(number: Int, title: String, text: String? = null, content: @C
 @Composable
 private fun aiPrompt(accounts: SampleAccounts): String {
     val people = listOf(stringResource(R.string.split_me), accounts.vadym.name, accounts.anna.name, accounts.denys.name)
-    return stringResource(R.string.guide_soon_event_ai_prompt, stringResource(R.string.guide_sample_event), people.joinToString("\n") { "- $it" })
+    return stringResource(R.string.guide_sample_ai_prompt, stringResource(R.string.guide_sample_event), people.joinToString("\n") { "- $it" })
 }
 
 /** Any AI chat with the text that was pasted there and its answer. The answer says who shared what; the app does the sums. */

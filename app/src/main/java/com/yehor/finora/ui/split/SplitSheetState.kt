@@ -8,7 +8,6 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.NewDebt
-import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
@@ -21,7 +20,6 @@ import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.LocalDate
 
 enum class ShareUnit { MONEY, PERCENT }
 
@@ -76,6 +74,9 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
     /** Follows the accounts while the sheet is open. */
     var accounts: List<Account> by mutableStateOf(accounts)
 
+    /** Debts that are found by typing but not listed; one that is ticked gets a row like the others. */
+    var findable: List<Account> by mutableStateOf(emptyList())
+
     private var data by mutableStateOf(data)
 
     val edit: ShareEdit? get() = data.edit
@@ -83,7 +84,7 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
     /** People created here; they exist only when the bill is saved. */
     val newDebts: List<NewDebt> get() = data.newDebts
 
-    private val known: Map<Long, Account> get() = (accounts + newDebts.map { it.toAccount() }).associateBy { it.id }
+    private val known: Map<Long, Account> get() = (accounts + findable + newDebts.map { it.toAccount() }).associateBy { it.id }
 
     /** The ticked people as they were at the start, then the others. */
     val rows: List<Account>
@@ -346,40 +347,3 @@ private fun dataOf(saved: List<Any>): SplitSheetData {
         },
     )
 }
-
-private fun Money.save() = "$amountMinor ${currency.code}"
-private fun moneyFrom(minor: String, code: String) = Money(minor.toLong(), CurrencyRegistry.get(code))
-
-private fun ShareRule.save(): String = when (this) {
-    ShareRule.Equal -> "EQUAL"
-    is ShareRule.Fraction -> "PART $parts"
-    is ShareRule.Percent -> "PERCENT ${value.toPlainString()}"
-    is ShareRule.Exact -> "EXACT ${amount.toPlainString()} ${total.save()}"
-}
-
-private fun ruleFrom(text: String): ShareRule {
-    val parts = text.split(' ')
-    return when (parts[0]) {
-        "PART" -> ShareRule.Fraction(parts[1].toInt())
-        "PERCENT" -> ShareRule.percent(parts[1])
-        "EXACT" -> ShareRule.exact(parts[1], moneyFrom(parts[2], parts[3]))
-        else -> ShareRule.Equal
-    }
-}
-
-private fun Recorded.save(): String = when (this) {
-    is Recorded.AtRate -> "RATE ${from.code} ${rate.toPlainString()} $date"
-    is Recorded.Typed -> "TYPED ${money.save()} ${share.save()}" + rate?.let { " " + it.save() }.orEmpty()
-}
-
-private fun recordedFrom(text: String): Recorded {
-    val parts = text.split(' ')
-    fun rate(at: Int) = Recorded.AtRate(currency(parts[at]), BigDecimal(parts[at + 1]), LocalDate.parse(parts[at + 2]))
-    return if (parts[0] == "RATE") {
-        rate(1)
-    } else {
-        Recorded.Typed(moneyFrom(parts[1], parts[2]), moneyFrom(parts[3], parts[4]), if (parts.size > 5) rate(6) else null)
-    }
-}
-
-private fun currency(code: String): Currency = CurrencyRegistry.get(code)

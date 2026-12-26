@@ -159,6 +159,57 @@ object InvariantChecker {
                OR rate GLOB '*[^0-9.]*' OR rate GLOB '*.*.*' OR rate NOT GLOB '*[1-9]*'
                OR rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
         """,
+        "event purchase shape" to """
+            SELECT 'purchase ' || id FROM event_purchase
+            WHERE (operation_id IS NULL) = (payer_id IS NULL)
+               OR only_mine NOT IN (0, 1)
+               OR (operation_id IS NOT NULL AND COALESCE(amount_minor, currency_code, occurred_at, note, category_id,
+                       my_share_minor, my_rule, my_rate, my_rate_date, expense_id) IS NOT NULL)
+               OR (payer_id IS NOT NULL AND (only_mine <> 0 OR amount_minor IS NULL OR amount_minor <= 0
+                       OR currency_code IS NULL OR occurred_at IS NULL))
+        """,
+        "event purchase is not an expense" to """
+            SELECT 'operation ' || o.id FROM event_purchase p
+            JOIN operation o ON o.id IN (p.operation_id, p.expense_id)
+            WHERE o.type <> 'EXPENSE'
+        """,
+        "event purchase is not the first part" to """
+            SELECT 'purchase ' || p.id FROM event_purchase p
+            JOIN payment_part part ON part.operation_id IN (p.operation_id, p.expense_id)
+            WHERE part.position > (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = part.payment_id)
+        """,
+        "event category is not an expense one" to """
+            SELECT 'category ' || c.id FROM event_purchase p JOIN category c ON c.id = p.category_id
+            WHERE c.type <> 'EXPENSE'
+        """,
+        "event person of another event" to """
+            SELECT 'purchase ' || p.id FROM event_purchase p
+            JOIN event_person e ON e.id = p.payer_id WHERE e.event_id <> p.event_id
+            UNION
+            SELECT 'purchase ' || p.id FROM event_purchase p
+            JOIN event_share h ON h.purchase_id = p.id
+            JOIN event_person e ON e.id = h.person_id WHERE e.event_id <> p.event_id
+        """,
+        "event shares differ from total" to """
+            SELECT 'purchase ' || p.id FROM event_purchase p
+            WHERE p.my_share_minor IS NOT NULL AND (p.my_share_minor < 0
+                OR (SELECT TOTAL(h.share_minor) FROM event_share h WHERE h.purchase_id = p.id) <> p.amount_minor - p.my_share_minor)
+            UNION
+            SELECT 'purchase ' || purchase_id FROM event_share WHERE share_minor <= 0
+            UNION
+            SELECT 'purchase ' || p.id FROM event_purchase p
+            WHERE p.my_share_minor IS NULL AND EXISTS (SELECT 1 FROM event_share h WHERE h.purchase_id = p.id)
+        """,
+        "event rate invalid" to """
+            SELECT 'purchase ' || id FROM event_purchase
+            WHERE (my_rate IS NULL) <> (my_rate_date IS NULL)
+               OR my_rate GLOB '*[^0-9.]*' OR my_rate GLOB '*.*.*' OR my_rate NOT GLOB '*[1-9]*'
+               OR my_rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        """,
+        "event expense without a share" to """
+            SELECT 'purchase ' || id FROM event_purchase
+            WHERE expense_id IS NOT NULL AND COALESCE(my_share_minor, 0) = 0
+        """,
         "transfer shape" to """
             SELECT 'operation ' || o.id FROM operation o
             LEFT JOIN ledger_entry e ON e.operation_id = o.id
@@ -310,6 +361,15 @@ object InvariantChecker {
         "payment storage class" to """
             SELECT 'operation ' || operation_id FROM payment_part
             WHERE typeof(share_minor) <> 'integer' OR typeof(position) <> 'integer'
+        """,
+        "event storage class" to """
+            SELECT 'purchase ' || id FROM event_purchase
+            WHERE typeof(amount_minor) NOT IN ('integer', 'null') OR typeof(my_share_minor) NOT IN ('integer', 'null')
+               OR typeof(occurred_at) NOT IN ('integer', 'null')
+            UNION
+            SELECT 'purchase ' || purchase_id FROM event_share WHERE typeof(share_minor) <> 'integer'
+            UNION
+            SELECT 'event ' || id FROM event WHERE typeof(created_at) <> 'integer'
         """,
         "timestamp storage class" to """
             SELECT 'operation ' || id FROM operation

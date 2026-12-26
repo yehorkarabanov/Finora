@@ -371,11 +371,11 @@ interface OperationDao {
     suspend fun deleteAllTouchingAccount(accountId: Long)
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventEntity::class])
     fun page(query: SupportSQLiteQuery): PagingSource<Int, OperationWithDetails>
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventEntity::class])
     fun listWithDetails(query: SupportSQLiteQuery): Flow<List<OperationWithDetails>>
 
     @RawQuery
@@ -573,6 +573,104 @@ interface PaymentDao {
     /** Unties the parts; their expenses stay. */
     @Query("DELETE FROM payment_part WHERE payment_id = :paymentId")
     suspend fun untie(paymentId: Long)
+}
+
+/** My expense that is a purchase, and the other parts of its payment when several accounts paid it. */
+private const val EXPENSES_OF_PURCHASE = """
+    SELECT event_purchase.operation_id
+    UNION SELECT other.operation_id FROM payment_part known JOIN payment_part other ON other.payment_id = known.payment_id
+    WHERE known.operation_id = event_purchase.operation_id
+"""
+
+/** Events with their people and purchases. What a split writes to accounts goes through `OperationRepository`. */
+@Dao
+interface EventDao {
+    @Transaction
+    @Query("SELECT * FROM event ORDER BY created_at DESC, id DESC")
+    fun observeAll(): Flow<List<EventWithDetails>>
+
+    @Insert
+    suspend fun insert(event: EventEntity): Long
+
+    @Query("UPDATE event SET name = :name WHERE id = :id")
+    suspend fun rename(id: Long, name: String)
+
+    /** People, purchases and shares cascade; expenses stay. */
+    @Query("DELETE FROM event WHERE id = :id")
+    suspend fun deleteById(id: Long)
+
+    // ---- People ----
+
+    @Insert
+    suspend fun insertPerson(person: EventPersonEntity): Long
+
+    @Query("SELECT * FROM event_person WHERE event_id = :eventId ORDER BY position, id")
+    suspend fun peopleOf(eventId: Long): List<EventPersonEntity>
+
+    @Query("UPDATE event_person SET position = :position WHERE id = :id")
+    suspend fun setPersonPosition(id: Long, position: Int)
+
+    @Query("UPDATE event_person SET account_id = :accountId WHERE id = :id")
+    suspend fun setPersonAccount(id: Long, accountId: Long)
+
+    /** Before the debt [accountId] is deleted: the person keeps the name they are known by now. */
+    @Query("UPDATE event_person SET name = (SELECT name FROM account WHERE id = :accountId) WHERE account_id = :accountId")
+    suspend fun keepNameOf(accountId: Long)
+
+    @Query("DELETE FROM event_person WHERE id = :id")
+    suspend fun deletePerson(id: Long)
+
+    // ---- Purchases ----
+
+    @Insert
+    suspend fun insertPurchase(purchase: EventPurchaseEntity): Long
+
+    @Update
+    suspend fun updatePurchase(purchase: EventPurchaseEntity)
+
+    @Query("SELECT * FROM event_purchase WHERE id = :id")
+    suspend fun purchase(id: Long): EventPurchaseEntity?
+
+    @Query("SELECT * FROM event_purchase WHERE event_id = :eventId")
+    suspend fun purchasesOf(eventId: Long): List<EventPurchaseEntity>
+
+    @Query("SELECT * FROM event_purchase WHERE operation_id = :operationId")
+    suspend fun purchaseOfMine(operationId: Long): EventPurchaseEntity?
+
+    /** The event an expense belongs to: as my purchase, or as my share of someone else's. */
+    @Query("SELECT event_id FROM event_purchase WHERE operation_id = :operationId OR expense_id = :operationId LIMIT 1")
+    suspend fun eventOfOperation(operationId: Long): Long?
+
+    @Query("DELETE FROM event_purchase WHERE id = :id")
+    suspend fun deletePurchase(id: Long)
+
+    @Insert
+    suspend fun insertShares(shares: List<EventShareEntity>)
+
+    @Query("DELETE FROM event_share WHERE purchase_id = :purchaseId")
+    suspend fun deleteShares(purchaseId: Long)
+
+    /**
+     * An expense whose last share was just taken over by me is still split, only not with anybody. Runs before
+     * [SplitDao.deleteEmptySplits], which would make it look like one that was never split.
+     */
+    @Query("""
+        UPDATE event_purchase SET only_mine = 1
+        WHERE EXISTS (SELECT 1 FROM expense_split s WHERE s.operation_id IN ($EXPENSES_OF_PURCHASE))
+          AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id IN ($EXPENSES_OF_PURCHASE))
+    """)
+    suspend fun keepEmptiedSplits()
+
+    /** What was the purchase, or my share of one, is the expense [toId] from now on: another part of its payment. */
+    @Query("""
+        UPDATE event_purchase SET operation_id = CASE operation_id WHEN :fromId THEN :toId ELSE operation_id END,
+            expense_id = CASE expense_id WHEN :fromId THEN :toId ELSE expense_id END
+        WHERE operation_id = :fromId OR expense_id = :fromId
+    """)
+    suspend fun moveExpense(fromId: Long, toId: Long)
+
+    @Query("UPDATE event_purchase SET category_id = :toId WHERE category_id = :fromId")
+    suspend fun reassignCategory(fromId: Long, toId: Long?)
 }
 
 @Dao

@@ -1,6 +1,8 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.domain.analytics.PeriodState
+import com.yehor.finora.domain.event.Event
 import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -83,6 +85,8 @@ data class DashboardUiState(
     val accountFilterIds: Set<Long> = emptySet(),
     val recent: List<TransactionItem> = emptyList(),
     val upcoming: UpcomingState = UpcomingState(),
+    /** Events with something left to split, the newest first. */
+    val openEvents: List<Event> = emptyList(),
 ) {
     /** One active account is enough for a transfer: the other side may be a new person. */
     val canTransfer: Boolean get() = accounts.any { it.status == AccountStatus.ACTIVE }
@@ -99,6 +103,7 @@ class DashboardViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     transactions: TransactionRepository,
     recurring: RecurringRepository,
+    events: EventRepository,
 ) : ViewModel(), ResettableTab {
 
     private val _excludedAccountIds = MutableStateFlow<Set<Long>>(emptySet())
@@ -154,8 +159,8 @@ class DashboardViewModel @Inject constructor(
         _excludedAccountIds,
         currentChart,
         recent,
-        upcoming,
-    ) { (env, firstDate), excluded, (period, chart), recent, upcoming ->
+        combine(upcoming, events.observeAll().map { list -> list.filter { it.isOpen } }.distinctUntilChanged(), ::Pair),
+    ) { (env, firstDate), excluded, (period, chart), recent, (upcoming, openEvents) ->
         val all = accountIds(env)
         DashboardUiState(
             loading = false,
@@ -171,6 +176,7 @@ class DashboardViewModel @Inject constructor(
             accountFilterIds = AccountSelection.toFilterIds(excluded, all),
             recent = recent,
             upcoming = upcoming,
+            openEvents = openEvents,
         )
     }.stateIn(viewModelScope, TabSharing, DashboardUiState())
 
