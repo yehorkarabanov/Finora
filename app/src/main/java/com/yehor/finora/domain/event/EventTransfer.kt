@@ -17,4 +17,7 @@ data class EventTransfer(
     val occurredAt: Long,
     /** Written by the app to have fewer payments, and deleted by it when that is switched off. */
     val isMove: Boolean = false,
-)
+) {
+    /** The app may take it back: it wrote it, and both debts can still be written to. One with an archived debt stays. */
+    val canUndo: Boolean get() = isMove && listOfNotNull(from, to).all { it.canOwe }
+}

@@ -12,6 +12,7 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.account.balances
@@ -236,11 +237,15 @@ class TransferEditViewModel @AssistedInject constructor(
                 categoryRepository.observeAll().first().firstOrNull { it.type == CategoryType.TRANSFER }?.id
             }
             val current = _state.value
+            // The amount is the debt's. What my account gives for it in another currency has to be typed.
+            val known = source == null || dest == null || source.currency == dest.currency
+            val mineIsKnown = known || dest?.type != AccountType.DEBT
             _state.value = current.copy(
                 sourceAccountId = source?.id ?: current.sourceAccountId,
                 destAccountId = dest?.id ?: current.destAccountId,
-                sentText = presetAmount ?: current.sentText,
-                receivedText = presetAmount?.takeIf { source?.currency == dest?.currency } ?: current.receivedText,
+                sentText = presetAmount?.takeIf { mineIsKnown } ?: current.sentText,
+                receivedText = presetAmount?.takeIf { known || !mineIsKnown } ?: current.receivedText,
+                receivedLinked = current.receivedLinked && (presetAmount == null || mineIsKnown),
                 description = event?.name ?: current.description,
                 selectedCategoryId = current.selectedCategoryId ?: category,
             )

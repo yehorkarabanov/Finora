@@ -8,6 +8,7 @@ import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.AnalyticsRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -47,7 +48,8 @@ class SplitFixture {
     val categories = CategoryRepository(db, scope, testDefaultCategoryNames())
     val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), scope, context)
     val rates = RateRepository(db, settings, UnusedFrankfurterClient, scope) { 0L }
-    val transactions = TransactionRepository(db, operations, accounts, categories, rates, settings)
+    val events = EventRepository(db, operations, accounts, categories, scope)
+    val transactions = TransactionRepository(db, operations, accounts, categories, rates, settings, events)
     val analytics = AnalyticsRepository(db, categories)
 
     var main = 0L; var denys = 0L; var anna = 0L

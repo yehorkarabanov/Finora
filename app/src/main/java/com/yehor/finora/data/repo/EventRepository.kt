@@ -36,6 +36,7 @@ import com.yehor.finora.domain.event.asPlan
 import com.yehor.finora.domain.event.debtMoves
 import com.yehor.finora.domain.event.equalAmong
 import com.yehor.finora.domain.event.savedDraft
+import com.yehor.finora.domain.event.withoutMoves
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
@@ -131,11 +132,14 @@ class EventRepository @Inject constructor(
     // ---- Purchases ----
 
     /** Puts my saved expense into [eventId], or out of its event when that is null. An expense has one event at most. */
-    suspend fun setEvent(operationId: Long, eventId: Long?) = db.withTransaction {
+    suspend fun setEvent(operationId: Long, eventId: Long?, now: Long = System.currentTimeMillis()) = db.withTransaction {
         val current = dao.purchaseOfMine(operationId)
         if (current?.eventId == eventId) return@withTransaction
         if (eventId == null) {
-            current?.let { dao.deletePurchase(it.id) }
+            current?.let {
+                dao.deletePurchase(it.id)
+                moveDebts(it.eventId, now)
+            }
             return@withTransaction
         }
         if (dao.eventOfOperation(operationId) != null && current == null) throw InvariantViolationException("A split wrote expense $operationId")
@@ -148,10 +152,22 @@ class EventRepository @Inject constructor(
         // Who had it was said about the people of the other event.
         if (current == null) dao.insertPurchase(EventPurchaseEntity(eventId = eventId, operationId = operationId))
         else dao.updatePurchase(current.copy(eventId = eventId, onlyMine = false, plan = null))
+        setOfNotNull(current?.eventId, eventId).forEach { moveDebts(it, now) }
     }
 
     /** The event an expense is in: as my purchase, or as my share of someone else's. */
     suspend fun eventOf(operationId: Long): Long? = dao.eventOfOperation(operationId)
+
+    /** Changes or deletes the expense [operationId] by [write]; its event follows, in the same transaction. */
+    suspend fun <T> following(operationId: Long, now: Long = System.currentTimeMillis(), write: suspend () -> T): T = db.withTransaction {
+        val eventId = dao.eventOfOperation(operationId)
+        write().also {
+            if (eventId == null) return@also
+            // What was planned ends with a split, also with one that was made in the expense's own form.
+            dao.purchasesOf(eventId).filter { it.plan != null && isSplitExpense(it) }.forEach { dao.updatePurchase(it.copy(plan = null)) }
+            moveDebts(eventId, now)
+        }
+    }
 
     /** Saves someone else's purchase, a new one when [id] is null. It touches no account. A split one can't be changed. */
     suspend fun savePurchase(eventId: Long, id: Long?, draft: TheirPurchaseDraft, now: Long = System.currentTimeMillis()): Long = db.withTransaction {
@@ -283,11 +299,13 @@ class EventRepository @Inject constructor(
 
     /** Works the moves between debts out anew after what they follow from has changed: those of before go first. */
     private suspend fun moveDebts(eventId: Long, now: Long) {
-        dao.movesOf(eventId).forEach { operations.deleteOperation(it) }
-        if (dao.hasFewestTransfers(eventId) != true) return
-        val event = load(eventId, categories = emptyList()) ?: return
+        val before = load(eventId, categories = emptyList()) ?: return
+        before.transfers.filter { it.canUndo }.forEach { operations.deleteOperation(it.operationId) }
+        if (!before.fewestTransfers) return
+        val event = before.withoutMoves()
+        val balances = event.people.mapNotNull { it.account }.associate { it.id to Money(operations.balanceMinor(it.id), it.currency) }
         val debts = Debts(eventId, now)
-        event.debtMoves().forEach { (from, to, amount) ->
+        event.debtMoves(balances::get).forEach { (from, to, amount) ->
             val draft = TransferDraft(
                 sourceAccountId = debts.of(from.id, amount.currency),
                 destAccountId = debts.of(to.id, amount.currency),
@@ -308,7 +326,10 @@ class EventRepository @Inject constructor(
         suspend fun of(personId: Long, currency: Currency?): Long {
             if (people.isEmpty()) dao.peopleOf(eventId).associateByTo(people) { it.id }
             val person = people[personId] ?: throw InvariantViolationException("Person $personId is not in event $eventId")
-            person.accountId?.let { return it }
+            person.accountId?.let { id ->
+                if (currency != null && db.accountDao().currencyCodeOf(id) != currency.code) throw InvariantViolationException("Person $personId has a debt in another currency")
+                return id
+            }
             val id = accounts.createDebt(person.name, currency ?: throw InvariantViolationException("Person $personId has no debt"), person.color, now)
             dao.setPersonAccount(personId, id)
             people[personId] = person.copy(accountId = id)
@@ -433,14 +454,16 @@ class EventRepository @Inject constructor(
             createdAt = event.createdAt,
             people = people,
             purchases = purchases.mapNotNull { it.toDomain(byId, items) }.sortedWith(compareByDescending<EventPurchase> { it.occurredAt }.thenByDescending { it.id }),
-            transfers = transfers.mapNotNull { it.toDomain(people) }.sortedWith(compareBy({ it.occurredAt }, { it.operationId })),
+            transfers = transfers.mapNotNull { it.toDomain(people, accounts) }.sortedWith(compareBy({ it.occurredAt }, { it.operationId })),
             fewestTransfers = event.fewestTransfers,
         )
     }
 
-    private fun EventTransferWithDetails.toDomain(people: List<EventPerson>): EventTransfer? {
+    private fun EventTransferWithDetails.toDomain(people: List<EventPerson>, accounts: Map<Long, Account>): EventTransfer? {
         val (sent, received) = entries.partition { it.amountMinor < 0 }
+        // Somebody may have a share in my expense without being in the event: they pay it back like the others.
         fun personOf(entry: LedgerEntryEntity) = people.find { it.account?.id == entry.accountId }
+            ?: accounts[entry.accountId]?.takeIf { it.type == AccountType.DEBT }?.let(EventPerson::outside)
         fun moneyOf(entry: LedgerEntryEntity) = Money(abs(entry.amountMinor), CurrencyRegistry.get(entry.currencyCode))
         val source = sent.singleOrNull() ?: return null
         val dest = received.singleOrNull() ?: return null

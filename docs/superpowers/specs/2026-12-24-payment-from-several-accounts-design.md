@@ -164,7 +164,7 @@ the card paid nothing for him. **Filtered by Denys:** `+1000 of
 ## Other features
 
 - **Shared events** (#114): a payment is one purchase of 4000. It is added to an event and split there as a whole. Not
-  part of this change: #120 isn't merged, so whichever comes second joins the two.
+  part of this change: #120 wasn't merged yet. It came second and joined the two.
 - **CSV:** every part is a row of its own, so the columns still add up. A new last column has the same value for the parts
   of one payment and is empty otherwise.
 - **Backups:** payments are included, older backups still restore. The database gets a new version. The integrity check

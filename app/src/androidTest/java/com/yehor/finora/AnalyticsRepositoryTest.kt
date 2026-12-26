@@ -10,6 +10,7 @@ import com.yehor.finora.data.db.TagEntity
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.AnalyticsRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -28,6 +29,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.tag.TagMatchMode
+import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +41,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
 
 class AnalyticsRepositoryTest {
 
@@ -64,7 +65,7 @@ class AnalyticsRepositoryTest {
         categoryRepo = CategoryRepository(db, appScope, testDefaultCategoryNames())
         val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         val rates = RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }
-        transactions = TransactionRepository(db, opRepo, accountsRepo, categoryRepo, rates, settings)
+        transactions = TransactionRepository(db, opRepo, accountsRepo, categoryRepo, rates, settings, EventRepository(db, opRepo, accountsRepo, categoryRepo, appScope))
         transfers = TransferRepository(db, opRepo, accountsRepo, categoryRepo)
         analyticsRepo = AnalyticsRepository(db, categoryRepo)
     }

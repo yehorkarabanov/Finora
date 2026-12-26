@@ -10,6 +10,7 @@ import com.yehor.finora.data.rates.FetchedQuote
 import com.yehor.finora.data.rates.FrankfurterClient
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -72,7 +73,7 @@ class SharedFlowsTest {
         tags = TagRepository(db, scope)
         settings = SettingsRepository(db.appSettingDao(), db.accountDao(), scope, context)
         rates = RateRepository(db, settings, NoClient(), scope) { System.currentTimeMillis() }
-        transactions = TransactionRepository(db, ops, accounts, categories, rates, settings)
+        transactions = TransactionRepository(db, ops, accounts, categories, rates, settings, EventRepository(db, ops, accounts, categories, scope))
     }
 
     @After

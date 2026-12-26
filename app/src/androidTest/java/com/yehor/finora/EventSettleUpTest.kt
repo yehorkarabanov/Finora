@@ -2,7 +2,6 @@ package com.yehor.finora
 
 import com.yehor.finora.SplitFixture.Companion.pln
 import com.yehor.finora.data.db.InvariantChecker
-import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventPersonDraft
@@ -20,9 +19,9 @@ import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.event.toggled
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransferDraft
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
+import com.yehor.finora.domain.split.ShareRule
+import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.domain.split.SplitPerson
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -37,8 +36,7 @@ import org.junit.Test
 /** The New Year from who had what to the last repayment, over the real database: 300 I paid, 120 Vadym paid. */
 class EventSettleUpTest {
     private val fixture = SplitFixture()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private lateinit var events: EventRepository
+    private val events get() = fixture.events
     private var newYear = 0L
     private var auchan = 0L
     private var vadym = 0L
@@ -47,7 +45,6 @@ class EventSettleUpTest {
     @Before
     fun setUp() = runBlocking {
         fixture.december()
-        events = EventRepository(fixture.db, fixture.operations, fixture.accounts, fixture.categories, scope)
         with(fixture) {
             vadym = account("Vadym")
             newYear = events.create("New Year", listOf(person("Vadym", vadym), person("Anna", anna), person("Denys", denys), person("Max")))
@@ -61,7 +58,6 @@ class EventSettleUpTest {
     @After
     fun tearDown() {
         val problems = InvariantChecker.check(fixture.db.openHelper.readableDatabase)
-        scope.cancelAndJoinBlocking()
         fixture.close()
         assertEquals(emptyList<String>(), problems)
     }
@@ -217,6 +213,111 @@ class EventSettleUpTest {
         val after = fixture.accounts.getAccounts().associate { it.id to pln(fixture.balance(it.id)) }
         assertTrue(event().isSettled(after::get))
         assertEquals(before + ("Max" to 0L), debts())
+    }
+
+    /** Everything between me and the people of the event, as the event has it. */
+    private suspend fun mine(): Map<String, Long> =
+        event().owed().filter { it.isMine }.associate { it.person!!.name to if (it.to == null) it.amount.amountMinor else -it.amount.amountMinor }
+
+    private suspend fun SplitFixture.outside(name: String, minor: Long): Long {
+        val debt = event().people.first { it.name == name }.account!!.id
+        return operations.insertTransfer(TransferDraft(debt, main, minor, minor, null, day(20), null))
+    }
+
+    @Test
+    fun whatCameBackOutsideTheEventIsNotMoved() = test {
+        splitAll()
+        // Vadym pays without a word about the event: nothing is left of his 36, and he is still to get 72 from the others.
+        outside("Vadym", 3_600)
+        events.setFewestTransfers(newYear, true)
+        assertEquals(mapOf("Anna" to 8_400L, "Denys" to 8_400L, "Max" to 1_200L), changed())
+        assertEquals(7_200L, lines()["Max Vadym"])
+        events.setFewestTransfers(newYear, false)
+        assertEquals(mapOf("Anna" to 6_000L, "Denys" to 6_000L, "Max" to 6_000L), changed())
+    }
+
+    @Test
+    fun someoneWithoutADebtGetsOneInASingleCurrency() = test {
+        rate("EUR", "PLN", "4.27")
+        val igor = account("Igor", "EUR")
+        events.addPeople(newYear, listOf(person("Igor", igor)))
+        val people = event().people.associateBy { it.name }
+        fun draftOf(name: String) = people.getValue(name).let { EventPersonDraft(it.id, it.name, 0, it.account?.id) }
+        // Max is only a name, and he had a part in what was paid in złoty and in what was paid in euros.
+        listOf("Vadym" to pln(4_800), "Igor" to SplitFixture.eur(3_000)).forEach { (payer, total) ->
+            events.savePurchase(newYear, null, TheirPurchaseDraft(draftOf(payer), total, day(12), "By $payer", restaurants, SharedBy.Only(listOf(null, draftOf("Max")))))
+        }
+        listOf("Pizza", "Auchan").forEach { note -> purchase(note).let { events.savePlan(it.id, PurchasePlan(null)) } }
+        splitAll()
+        events.setFewestTransfers(newYear, true)
+        assertEquals(changed().filterKeys { it != "Igor" }, mine().filterKeys { it != "Igor" })
+        assertEquals("PLN", event().people.first { it.name == "Max" }.account?.currency?.code ?: "PLN")
+    }
+
+    @Test
+    fun someoneOutsideOfTheEventKeepsTheirLineAndCanPayIt() = test {
+        val oleg = account("Oleg")
+        val dinner = transactions.create(draft(12_000, day(13), text = "Dinner", split = SplitDraft(ShareRule.Equal, listOf(SplitPerson(oleg)))))
+        events.setEvent(dinner, newYear)
+        splitAll()
+        events.setFewestTransfers(newYear, true)
+        assertEquals(6_000L, balance(oleg))
+        assertEquals(6_000L, lines()["Oleg me"])
+        events.addTransfer(newYear, operations.insertTransfer(TransferDraft(oleg, main, 6_000, 6_000, null, day(20), null)))
+        assertNull(lines()["Oleg me"])
+    }
+
+    @Test
+    fun whateverHappensToAnExpenseTheMovesFollow() = test {
+        splitAll()
+        events.setFewestTransfers(newYear, true)
+        // Deleted in the history, one after the other: nothing the event moved is left behind.
+        transactions.delete((purchase("Pizza") as TheirPurchase).expense!!.id)
+        assertEquals(mapOf("Vadym" to 6_000L, "Anna" to 6_000L, "Denys" to 6_000L, "Max" to 6_000L), changed())
+        transactions.delete(auchan)
+        assertEquals(emptyMap<String, Long>(), changed())
+        assertEquals(emptyList<Any>(), event().transfers)
+    }
+
+    @Test
+    fun anExpenseThatLeavesTheEventTakesItsPartOfTheMovesAlong() = test {
+        splitAll()
+        events.setFewestTransfers(newYear, true)
+        events.setEvent(auchan, null)
+        // Only the pizza is left in it: I owe Vadym my slice, and so do the others.
+        assertEquals(mapOf("Vadym" to -2_400L), mine())
+        assertEquals(emptyList<Any>(), event().transfers)
+        assertEquals(mapOf("Vadym" to 3_600L, "Anna" to 6_000L, "Denys" to 6_000L, "Max" to 6_000L), changed())
+    }
+
+    @Test
+    fun anArchivedDebtKeepsWhatWasMoved() = test {
+        splitAll()
+        events.setFewestTransfers(newYear, true)
+        accounts.setArchived(vadym, true)
+        payBack("Anna", 8_400)
+        val people = event().people
+        fun draftOf(name: String) = people.first { it.name == name }.let { EventPersonDraft(it.id, it.name, 0, it.account?.id) }
+        events.savePurchase(newYear, null, TheirPurchaseDraft(draftOf("Denys"), pln(4_000), day(12), "Taxi", transport, SharedBy.Only(listOf(null, draftOf("Denys")))))
+        splitAll()
+        // Vadym's debt stays at nothing, and Anna, who paid what she was asked for, stays even.
+        assertEquals(before["Vadym"], debts()["Vadym"])
+        assertEquals(before["Anna"], debts()["Anna"])
+        assertNull(mine()["Anna"])
+        accounts.setArchived(vadym, false)
+        events.setFewestTransfers(newYear, false)
+        assertEquals(3_600L, changed()["Vadym"])
+    }
+
+    @Test
+    fun aPlanEndsWithASplitInTheExpensesOwnForm() = test {
+        val people = event().people
+        purchase("Auchan").let { events.savePlan(it.id, it.toggled(people.last(), people)) }
+        transactions.update(auchan, draft(30_000, day(10), text = "Auchan", split = SplitDraft(ShareRule.Equal, listOf(SplitPerson(vadym)))))
+        assertNull(purchase("Auchan").plan)
+        // The debt goes, and the expense is mine alone: the check of a backup has nothing against it.
+        accounts.delete(vadym)
+        assertEquals(pln(30_000), purchase("Auchan").myShare)
     }
 
     @Test

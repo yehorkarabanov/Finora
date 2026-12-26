@@ -29,7 +29,6 @@ import com.yehor.finora.SplitFixture
 import com.yehor.finora.SplitFixture.Companion.pln
 import com.yehor.finora.cancelAndJoinBlocking
 import com.yehor.finora.data.db.InvariantChecker
-import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.event.EventPersonDraft
@@ -40,9 +39,6 @@ import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.ui.navigation.EventDetail
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -57,8 +53,7 @@ class EventDetailScreenTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val fixture = SplitFixture()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private lateinit var events: EventRepository
+    private val events get() = fixture.events
     private lateinit var viewModel: EventDetailViewModel
     private var event = 0L
     private var vadym = 0L
@@ -69,7 +64,6 @@ class EventDetailScreenTest {
     fun setUp() = runBlocking {
         with(fixture) {
             december()
-            events = EventRepository(db, operations, accounts, categories, scope)
             vadym = account("Vadym")
             event = events.create("New Year", listOf(person("Vadym", vadym), person("Anna", anna)))
             events.setEvent(transactions.create(draft(30_000, day(10), text = "Auchan")), event)
@@ -82,7 +76,6 @@ class EventDetailScreenTest {
     fun tearDown() {
         if (::viewModel.isInitialized) viewModel.viewModelScope.cancelAndJoinBlocking()
         val problems = InvariantChecker.check(fixture.db.openHelper.readableDatabase)
-        scope.cancelAndJoinBlocking()
         fixture.close()
         assertEquals(emptyList<String>(), problems)
     }

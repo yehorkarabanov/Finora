@@ -194,7 +194,7 @@ internal fun sampleParty(accounts: SampleAccounts, groceries: Boolean, pizza: Bo
             }
         },
     )
-    val folded = if (stage == PartyStage.SPLIT) split else split.withFewestTransfers()
+    val folded = if (stage == PartyStage.SPLIT) split else split.withFewestTransfers().first
     if (stage != PartyStage.PAID) return folded
     val due = folded.owed().first { it.from?.id == denys.id && it.isMine }.amount
     return folded.copy(transfers = folded.transfers + EventTransfer(1, denys, null, due, due, food.occurredAt + 2))
@@ -280,7 +280,7 @@ internal fun GuideScene.PeopleChoice(accounts: SampleAccounts, chosen: List<Acco
 /** The page of [event] with everything on it so far. [addShown] is the add button and [dialOpen] its three choices. */
 @Composable
 internal fun GuideScene.EventPage(event: Event, toEnd: Boolean, addShown: Boolean, dialOpen: Boolean) {
-    val state = EventDetailUiState(event, balances = event.debts(), fewest = event.fewerTransfers())
+    val state = EventDetailUiState(event, balances = event.debts(), fewest = event.fewerTransfers(event.debts()::get))
     EventScreen(
         event.name,
         toEnd = toEnd,

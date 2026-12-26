@@ -12,6 +12,7 @@ import com.yehor.finora.data.db.OperationEntity
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
@@ -26,6 +27,7 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransferDraft
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,7 +41,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import java.time.ZoneId
 
 class TransferRepositoryTest {
 
@@ -61,7 +62,7 @@ class TransferRepositoryTest {
         transfers = TransferRepository(db, opRepo, accounts, categories)
         val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         val rates = RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }
-        transactions = TransactionRepository(db, opRepo, accounts, categories, rates, settings)
+        transactions = TransactionRepository(db, opRepo, accounts, categories, rates, settings, EventRepository(db, opRepo, accounts, categories, appScope))
     }
 
     @After

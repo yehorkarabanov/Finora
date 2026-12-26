@@ -660,9 +660,6 @@ interface EventDao {
     @Upsert
     suspend fun putTransfer(transfer: EventTransferEntity)
 
-    @Query("SELECT operation_id FROM event_transfer WHERE event_id = :eventId AND is_move = 1")
-    suspend fun movesOf(eventId: Long): List<Long>
-
     // ---- Shares ----
 
     @Insert
@@ -676,7 +673,7 @@ interface EventDao {
      * [SplitDao.deleteEmptySplits], which would make it look like one that was never split.
      */
     @Query("""
-        UPDATE event_purchase SET only_mine = 1
+        UPDATE event_purchase SET only_mine = 1, plan = NULL
         WHERE EXISTS (SELECT 1 FROM expense_split s WHERE s.operation_id IN ($EXPENSES_OF_PURCHASE))
           AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id IN ($EXPENSES_OF_PURCHASE))
     """)

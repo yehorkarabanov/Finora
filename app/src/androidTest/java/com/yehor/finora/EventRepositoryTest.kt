@@ -4,7 +4,6 @@ import com.yehor.finora.SplitFixture.Companion.PLN
 import com.yehor.finora.SplitFixture.Companion.eur
 import com.yehor.finora.SplitFixture.Companion.pln
 import com.yehor.finora.data.db.InvariantChecker
-import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
@@ -26,9 +25,6 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -43,8 +39,7 @@ import org.junit.Test
 /** The New Year of the events spec, over the real database: Auchan 300 is mine, Vadym paid 120 for pizza. */
 class EventRepositoryTest {
     private val fixture = SplitFixture()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private lateinit var events: EventRepository
+    private val events get() = fixture.events
 
     private var newYear = 0L
     private var vadym = 0L
@@ -54,7 +49,6 @@ class EventRepositoryTest {
     @Before
     fun setUp() = runBlocking {
         fixture.december()
-        events = EventRepository(fixture.db, fixture.operations, fixture.accounts, fixture.categories, scope)
         with(fixture) {
             vadym = account("Vadym")
             newYear = events.create("New Year", listOf(person("Vadym", vadym), person("Anna", anna), person("Denys", denys), person("Max")))
@@ -67,7 +61,6 @@ class EventRepositoryTest {
     @After
     fun tearDown() {
         val problems = InvariantChecker.check(fixture.db.openHelper.readableDatabase)
-        scope.cancelAndJoinBlocking()
         fixture.close()
         assertEquals(emptyList<String>(), problems)
     }

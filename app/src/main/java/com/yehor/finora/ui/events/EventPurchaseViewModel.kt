@@ -84,6 +84,9 @@ data class EventPurchaseUiState(
     val total: Money? get() = (AmountParser.parse(input.amountText, input.currency) as? AmountParseResult.Value)?.let { Money(it.minor, input.currency) }
 
     fun takesPart(id: Long): Boolean = input.parties?.contains(id) ?: true
+
+    /** Nobody touched who shares it, and the same person pays: whatever was set stays. */
+    val keepsShares: Boolean get() = isEdit && input.parties == baseline?.parties && input.payerId == baseline?.payerId
     val canSave: Boolean get() = !loading && errors.isEmpty() && payer != null
     val hasUnsavedChanges: Boolean get() = baseline != null && input != baseline
 }
@@ -188,7 +191,7 @@ class EventPurchaseViewModel @AssistedInject constructor(
         viewModelScope.launch {
             try {
                 val sharedBy = when {
-                    current.isEdit && input.parties == current.baseline?.parties -> SharedBy.AsBefore
+                    current.keepsShares -> SharedBy.AsBefore
                     input.parties == null -> SharedBy.Everybody
                     else -> SharedBy.Only(
                         current.people.filter { it.id in input.parties }.map { it.draft } + listOf(null).filter { EventParty.ME in input.parties },

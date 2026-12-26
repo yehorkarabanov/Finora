@@ -173,10 +173,6 @@ object InvariantChecker {
             JOIN operation o ON o.id IN (p.operation_id, p.expense_id)
             WHERE o.type <> 'EXPENSE'
         """,
-        "event purchase planned after its split" to """
-            SELECT 'purchase ' || p.id FROM event_purchase p
-            WHERE p.plan IS NOT NULL AND (p.only_mine = 1 OR (p.my_share_minor IS NOT NULL AND (p.my_share_minor = 0 OR p.expense_id IS NOT NULL)))
-        """,
         "event transfer is not a transfer" to """
             SELECT 'operation ' || o.id FROM event_transfer t JOIN operation o ON o.id = t.operation_id
             WHERE o.type <> 'TRANSFER' OR t.is_move NOT IN (0, 1)

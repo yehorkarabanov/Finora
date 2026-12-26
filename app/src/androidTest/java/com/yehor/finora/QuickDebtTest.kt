@@ -76,6 +76,7 @@ class QuickDebtTest {
         settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         transactions = TransactionRepository(
             db, ops, accounts, categories, RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }, settings,
+            EventRepository(db, ops, accounts, categories, appScope),
         )
         transfers = TransferRepository(db, ops, accounts, categories)
         bank = accounts.create("Bank", "PLN", "BANK", null, null, null, openingMinor = 100_000, openingDate = null)

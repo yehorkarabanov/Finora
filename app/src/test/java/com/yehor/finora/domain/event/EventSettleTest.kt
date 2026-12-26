@@ -5,14 +5,19 @@ import com.yehor.finora.domain.event.EventFixture.account
 import com.yehor.finora.domain.event.EventFixture.anna
 import com.yehor.finora.domain.event.EventFixture.denys
 import com.yehor.finora.domain.event.EventFixture.eur
+import com.yehor.finora.domain.event.EventFixture.expense
 import com.yehor.finora.domain.event.EventFixture.lines
 import com.yehor.finora.domain.event.EventFixture.maxInDebt
 import com.yehor.finora.domain.event.EventFixture.mine
 import com.yehor.finora.domain.event.EventFixture.pln
 import com.yehor.finora.domain.event.EventFixture.splitNewYear
+import com.yehor.finora.domain.event.EventFixture.theirs
 import com.yehor.finora.domain.event.EventFixture.vadym
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.split.ExpenseShare
+import com.yehor.finora.domain.split.ExpenseSplit
+import com.yehor.finora.domain.split.ShareRule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -41,7 +46,7 @@ class EventSettleTest {
 
     @Test
     fun `four payments do instead of seven`() {
-        val fewest = event.withFewestTransfers()
+        val fewest = event.withFewestTransfers().first
         assertEquals(
             listOf("Anna → me 84.00 PLN", "Denys → me 84.00 PLN", "Max → me 48.00 PLN", "Max → Vadym 36.00 PLN"),
             fewest.owed().sortedBy { !it.isMine }.lines(),
@@ -50,7 +55,7 @@ class EventSettleTest {
         assertEquals(event.debts().values.sum(), fewest.debts().values.sum())
         assertEquals(event.owed(), fewest.withoutMoves().owed())
         // Folding twice changes nothing.
-        assertEquals(fewest.owed(), fewest.withFewestTransfers().owed())
+        assertEquals(fewest.owed(), fewest.withFewestTransfers().first.owed())
     }
 
     @Test
@@ -60,14 +65,14 @@ class EventSettleTest {
             after.merge(from.name, -amount.amountMinor, Long::plus)
             after.merge(to.name, amount.amountMinor, Long::plus)
         }
-        assertEquals(event.withFewestTransfers().debts(), after.filterValues { it != 0L })
+        assertEquals(event.withFewestTransfers().first.debts(), after.filterValues { it != 0L })
     }
 
     @Test
     fun `nothing is moved when it saves nothing`() {
         val alone = event.copy(purchases = event.purchases.filterIsInstance<MyPurchase>())
         assertEquals(emptyList<DebtMove>(), alone.debtMoves())
-        assertEquals(alone.owed(), alone.withFewestTransfers().owed())
+        assertEquals(alone.owed(), alone.withFewestTransfers().first.owed())
     }
 
     @Test
@@ -77,12 +82,43 @@ class EventSettleTest {
         val people = listOf(archived, anna, denys, maxInDebt)
         val before = splitNewYear(people)
         assertEquals(emptyList<DebtMove>(), before.debtMoves())
-        assertEquals(before.owed(), before.withFewestTransfers().owed())
+        assertEquals(before.owed(), before.withFewestTransfers().first.owed())
         // The same for a debt in euros: euros and złoty are never added together.
         val abroad = anna.copy(account = account(12, "Anna", currency = EUR))
-        val mixed = splitNewYear(listOf(vadym, abroad, denys, maxInDebt)).withFewestTransfers()
+        val mixed = splitNewYear(listOf(vadym, abroad, denys, maxInDebt)).withFewestTransfers().first
         assertEquals(Owed(abroad, null, eur(6_000)), mixed.owed().first { it.person?.id == abroad.id && it.isMine })
         assertTrue(mixed.transfers.none { it.from == abroad || it.to == abroad })
+    }
+
+    @Test
+    fun `the offer counts only what is still to be paid`() {
+        val all = mapOf(11L to pln(3_600), 12L to pln(6_000), 13L to pln(6_000), 14L to pln(6_000))
+        assertEquals(7 to 4, event.fewerTransfers(all::get))
+        // Vadym's debt is gone already: six payments are left, and four would do.
+        assertEquals(6 to 4, event.fewerTransfers((all + (11L to pln(0)))::get))
+        // With the moves in place, the debts have followed them: nothing more can be saved.
+        val moved = mapOf(11L to pln(0), 12L to pln(8_400), 13L to pln(8_400), 14L to pln(4_800))
+        assertEquals(null, event.withFewestTransfers().first.fewerTransfers(moved::get))
+        assertEquals(null, event.copy(purchases = emptyList()).fewerTransfers(all::get))
+    }
+
+    @Test
+    fun `whoever is only a name is moved in one currency`() {
+        val igor = EventPerson(5, "Igor", null, account(15, "Igor", currency = EUR))
+        val max = EventFixture.max
+        fun owes(id: Long, payer: EventPerson, each: Money) = theirs(
+            id, payer, each * 2, "By ${payer.name}", split = PurchaseSplit(each, ShareRule.Equal, listOf(PersonShare(max, each, ShareRule.Equal))),
+            expense = expense(id + 100, each, from = payer.account!!),
+        )
+        fun owesMe(id: Long, person: EventPerson, amount: Money) =
+            mine(id, amount, split = ExpenseSplit(amount, Money.zero(amount.currency), null, listOf(ExpenseShare(person.account!!, amount, amount, ShareRule.Equal, null))))
+        // Both of them owe me and are owed by Max: one line less with Max in between, but he can only have one debt.
+        val event = EventFixture.event(
+            listOf(owes(1, vadym, pln(2_400)), owesMe(2, vadym, pln(4_800)), owes(3, igor, eur(1_000)), owesMe(4, igor, eur(2_000))),
+            listOf(vadym, igor, max),
+        )
+        val moves = event.debtMoves()
+        assertEquals(setOf("PLN"), moves.filter { it.to == max || it.from == max }.map { it.amount.currency.code }.toSet())
     }
 
     @Test
@@ -125,7 +161,7 @@ class EventSettleTest {
 
     @Test
     fun `a line can be explained`() {
-        val moved = event.withFewestTransfers().with(paidBack(anna, null, 1_000))
+        val moved = event.withFewestTransfers().first.with(paidBack(anna, null, 1_000))
         fun reasons(event: Event, name: String) = event.owed().first { it.isMine && it.person?.name == name }.let { line -> line.amount to event.reasonsFor(line).map { it.first } }
         assertEquals(pln(3_600) to listOf(pln(6_000), pln(-2_400)), reasons(event, "Vadym"))
         val (amount, parts) = reasons(moved, "Anna")

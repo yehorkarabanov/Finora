@@ -40,6 +40,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What is open over the event's page. */
 sealed interface EventDialog {
@@ -111,12 +113,13 @@ class EventDetailViewModel @AssistedInject constructor(
     private val lastUsed = flow { emit(transactions.defaultAccountId()) }
 
     val state: StateFlow<EventDetailUiState> = combine(events.observe(key.id), accounts.observeAll(), dialog, lastUsed) { event, accounts, dialog, lastUsed ->
+        val balances = accounts.balances()
         EventDetailUiState(
             event = event,
             isMissing = event == null,
-            balances = accounts.balances(),
+            balances = balances,
             dialog = dialog,
-            fewest = event?.fewerTransfers(),
+            fewest = event?.fewerTransfers(balances::get),
             moneyAccounts = accounts.map { it.account }
                 .filter { it.status == AccountStatus.ACTIVE && it.type != AccountType.DEBT }.sortedByDescending { it.id == lastUsed },
         )
@@ -151,13 +154,18 @@ class EventDetailViewModel @AssistedInject constructor(
         viewModelScope.launch { ids.forEach { events.setEvent(it, key.id) } }
     }
 
+    /** One tap after another: each starts from what the one before has stored. */
+    private val planning = Mutex()
+
     /** A tap on somebody's pill of a purchase that isn't split, null for me. */
     fun onToggleParty(purchase: EventPurchase, person: EventPerson?) {
         viewModelScope.launch {
-            // Read anew: a tap a moment ago may not be on the screen yet.
-            val event = events.get(key.id) ?: return@launch
-            val current = event.purchases.find { it.id == purchase.id } ?: return@launch
-            events.savePlan(current.id, current.toggled(person, event.people))
+            planning.withLock {
+                // Read anew: the screen may not have followed the last tap yet.
+                val event = events.get(key.id) ?: return@launch
+                val current = event.purchases.find { it.id == purchase.id } ?: return@launch
+                events.savePlan(current.id, current.toggled(person, event.people))
+            }
         }
     }
 
