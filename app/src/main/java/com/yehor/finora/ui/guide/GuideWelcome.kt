@@ -7,7 +7,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -52,6 +51,7 @@ import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpokenText
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -96,7 +96,7 @@ internal fun GuideWelcome(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .pageBackground()
                 // Nothing below takes touches while the welcome is up.
                 .pointerInput(Unit) {},
         ) {

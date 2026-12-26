@@ -18,6 +18,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.SmallPill
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -67,7 +68,7 @@ internal fun GuideScene.TransferDetailsStage(
     differentAmount: Boolean = false,
 ) {
     val symbols = sampleSymbols()
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         Column(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = FinoraSpacing.lg).padding(top = FinoraSpacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,

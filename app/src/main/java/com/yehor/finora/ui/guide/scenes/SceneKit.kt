@@ -45,6 +45,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.guide.PhoneStatusBarHeight
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
 import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
@@ -206,7 +207,7 @@ private val NavBarHeight = 56.dp
 /** A screen opened from "More" or a row: the back button and [title], then the [content]. */
 @Composable
 internal fun SubScreen(title: String, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         TopBar(title, onBack = {}, actions = actions)
         Column(
             Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg),
@@ -290,7 +291,7 @@ internal fun GuideScene.Over(visible: Boolean, content: @Composable BoxScope.() 
         enter = unlessStill(fadeIn(FinoraMotion.fade())),
         exit = unlessStill(fadeOut(FinoraMotion.fade())),
     ) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)
+        Box(Modifier.fillMaxSize().pageBackground(), content = content)
     }
 }
 
@@ -353,7 +354,7 @@ internal fun GuideScene.AmountStage(
     Column(
         modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(horizontal = FinoraSpacing.lg)
             .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.xxl),
         horizontalAlignment = Alignment.CenterHorizontally,

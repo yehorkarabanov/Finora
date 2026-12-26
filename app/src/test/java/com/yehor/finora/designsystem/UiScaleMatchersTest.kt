@@ -49,6 +49,41 @@ class UiScaleMatchersTest {
     fun `raw radii`() = assertEquals(1, rawRadii("clip(RoundedCornerShape(12.dp))").size)
 
     @Test
+    fun `pages drawn by hand`() {
+        listOf(
+            "Box(Modifier\n    .fillMaxSize()\n    .background(MaterialTheme.colorScheme.background)\n    .statusBarsPadding()) {",
+            "Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {",
+            "androidx.compose.material3.Surface(\n    Modifier.padding(4.dp),\n    color = scheme.background,\n) {",
+        ).forEach { assertEquals(it, 1, handmadePages(it).size) }
+        listOf(
+            "Box(Modifier.pageBackground())",
+            "Surface(color = MaterialTheme.colorScheme.surfaceContainer) {\n    Text(\"\", color = MaterialTheme.colorScheme.background)",
+            "val background = MaterialTheme.colorScheme.background",
+            "// was .background(MaterialTheme.colorScheme.background)",
+        ).forEach { assertEquals(it, emptyList<String>(), handmadePages(it)) }
+        assertEquals(listOf("3: .background(scheme.background),"), handmadePages("Box(\n    Modifier\n        .background(scheme.background),\n)"))
+    }
+
+    @Test
+    fun `cards drawn by hand`() {
+        listOf(
+            ".grainyBackground(brush, shape)\n.border(hairline(), shape)",
+            ".border(\n    hairline(),\n    shape,\n)",
+            "Surface(shape = FinoraShape.xl, color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {",
+            "Surface(\n    modifier = modifier.fillMaxWidth(),\n    shape = sliceShape(index, count),\n    color = c,\n) {",
+        ).forEach { assertEquals(it, 1, handmadeCards(it).size) }
+        listOf(
+            "Surface(shape = PillShape, color = c) {",
+            "Surface(\n    shape = CircleShape,\n    border = hairline(),\n) {",
+            "Surface(color = c) {\n    Box(Modifier.clip(shape))",
+            ".border(hairline(), PillShape)",
+            ".border(hairline(), FinoraShape.lg)",
+            ".border(FinoraSize.ring, scheme.primary, shape)",
+            "Column(modifier.cardSurface(sliceShape(index, count)))",
+        ).forEach { assertEquals(it, emptyList<String>(), handmadeCards(it)) }
+    }
+
+    @Test
     fun `previews are skipped`() {
         val src = "fun Row() {\n    size(4.dp)\n}\n@Preview\nprivate fun RowPreview() {\n    size(5.dp)\n}"
         assertEquals(listOf("2: size(4.dp)"), rawSizes(withoutPreviews(src)))

@@ -2,8 +2,6 @@ package com.yehor.finora.ui.operations
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -19,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -31,8 +28,10 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
@@ -170,15 +169,7 @@ internal fun TransactionsList(
 /** One row of a day's list: its own [sliceShape] slice (fill and hairline), 2dp from its neighbours. */
 @Composable
 private fun SegmentedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    val shape = sliceShape(index, count)
-    Column(
-        modifier
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainer, shape)
-            .border(hairline(), shape),
-    ) {
-        content()
-    }
+    Column(modifier.cardSurface(sliceShape(index, count))) { content() }
 }
 
 // ---- Day header ----
@@ -199,7 +190,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .padding(start = FinoraSpacing.xxl, end = FinoraSpacing.xxl, top = FinoraSpacing.lg, bottom = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {

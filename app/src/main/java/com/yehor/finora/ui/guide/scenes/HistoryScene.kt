@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -173,11 +172,7 @@ private fun GuideScene.CategoryFilter() {
         Column(Modifier.padding(vertical = FinoraSpacing.sm), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
             categories.forEachIndexed { index, category ->
                 val chosen = index == TRANSPORT_INDEX
-                Surface(
-                    shape = sliceShape(index, categories.size),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = if (chosen) Modifier.anchor(FILTER_ROW) else Modifier,
-                ) {
+                SheetCard(if (chosen) Modifier.anchor(FILTER_ROW) else Modifier, sliceShape(index, categories.size)) {
                     SelectableRow(
                         title = category.name,
                         selected = chosen && ticked,

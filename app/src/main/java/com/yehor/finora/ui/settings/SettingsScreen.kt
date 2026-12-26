@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +30,7 @@ import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.data.update.ProjectLinks
 import com.yehor.finora.data.update.UpdateStatus
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -98,8 +98,7 @@ internal fun SettingsContent(
     var showFeedbackSheet by rememberSaveable { mutableStateOf(false) }
     val openUrl = rememberUrlOpener()
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    PageScaffold(
         topBar = { TopBar(stringResource(R.string.settings_title), onBack) },
     ) { padding ->
         Column(

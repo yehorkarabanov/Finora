@@ -20,7 +20,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.DetailRow
@@ -92,8 +92,7 @@ fun RecurringDetailScreen(
         if (state.isMissing) onBack()
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    PageScaffold(
         topBar = {
             TopBar(stringResource(R.string.recurring_detail_title), onBack) {
                 val schedule = state.schedule
@@ -113,7 +112,7 @@ fun RecurringDetailScreen(
             Box(Modifier
                 .fillMaxSize()
                 .padding(padding))
-            return@Scaffold
+            return@PageScaffold
         }
         val displayState = schedule.displayState()
 

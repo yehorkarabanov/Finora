@@ -3,7 +3,6 @@ package com.yehor.finora.ui.security
 import android.view.WindowManager
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -25,6 +24,7 @@ import com.yehor.finora.R
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.designsystem.component.dialog.LocalWindowCover
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -115,7 +115,7 @@ private fun LockWindow(content: @Composable () -> Unit) {
 
 @Composable
 internal fun LockScreen(onUnlock: () -> Unit) {
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Page(Modifier.fillMaxSize()) {
         EmptyState(
             icon = AppIcons.Lock,
             title = stringResource(R.string.app_lock_locked_title),

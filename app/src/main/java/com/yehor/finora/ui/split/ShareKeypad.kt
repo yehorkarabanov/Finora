@@ -219,7 +219,7 @@ private fun RowScope.AmountBox(
             .fillMaxHeight()
             .clip(shape)
             .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SUBTLE) else scheme.surfaceContainerLow)
-            .then(if (selected) Modifier.border(FinoraSize.ring, scheme.primary, shape) else Modifier.border(hairline(), shape))
+            .then(if (selected) Modifier.border(FinoraSize.ring, scheme.primary, shape) else Modifier.border(hairline(), FinoraShape.lg))
             .clickable(enabled = !selected, role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { this.selected = selected }
             .padding(FinoraSpacing.sm),

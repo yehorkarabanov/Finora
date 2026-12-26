@@ -1,7 +1,5 @@
 package com.yehor.finora.ui.accounts
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -25,8 +22,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -47,22 +42,21 @@ import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.TileIconShape
+import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.grainyBackground
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountType
@@ -123,7 +117,7 @@ fun AccountDetailScreen(
 
 @Composable
 private fun AccountDetailLoading(onBack: () -> Unit) {
-    Scaffold(
+    PageScaffold(
         topBar = {
             TopBar(stringResource(R.string.account_detail_title), onBack)
         },
@@ -164,7 +158,7 @@ internal fun AccountDetailContent(
         }
     }
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
+    PageScaffold { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             Row(
                 Modifier.padding(start = FinoraSpacing.md, end = FinoraSpacing.md, top = FinoraSpacing.sm),
@@ -298,13 +292,10 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
     val account = detail.account
     val scheme = MaterialTheme.colorScheme
     val tint = accountTint(account)
-    val shape = FinoraShape.xl
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .grainyBackground(Brush.verticalGradient(listOf(tint.copy(alpha = FinoraAlpha.GRADIENT), scheme.surfaceContainerLow)), shape)
-            .border(hairline(), shape)
+            .tintedCardSurface(tint)
             .padding(FinoraSpacing.xl),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {

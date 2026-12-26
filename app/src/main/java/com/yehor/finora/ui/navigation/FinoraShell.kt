@@ -37,6 +37,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
@@ -122,7 +123,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     ) {
         Box(Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pageBackground()
             .then(welcome.coversBelow)) {
             // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
             // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here

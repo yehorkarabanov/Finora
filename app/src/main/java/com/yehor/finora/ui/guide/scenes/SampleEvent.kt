@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -171,7 +172,7 @@ private fun GuideScene.EventScreen(
     LaunchedEffect(toEnd, still) {
         if (!still) scroll.animateScrollTo(if (toEnd) scroll.maxValue else 0, FinoraMotion.guideCamera())
     }
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize().pageBackground()) {
         TopBar(title, {}, actions = actions)
         Column(
             Modifier

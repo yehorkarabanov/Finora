@@ -31,6 +31,12 @@ sealed interface CardLook {
     data class Outlined(val outline: BorderStroke) : CardLook
 }
 
+/** What a page is drawn on. */
+sealed interface Backdrop {
+    /** One colour, `colorScheme.background`. */
+    data object Plain : Backdrop
+}
+
 /**
  * Everything that makes the app look the way it does, for one theme. The design system reads it; screens use the names
  * it stands behind (`MaterialTheme.finance`, `FinoraShape.xl`, `AmountStyle`), not the object itself.
@@ -44,6 +50,7 @@ data class FinoraStyle(
     val shapes: StyleShapes,
     val type: StyleType,
     val card: CardLook,
+    val backdrop: Backdrop,
 ) {
     companion object {
         private val FinoraLight = FinoraStyle(
@@ -54,6 +61,7 @@ data class FinoraStyle(
             shapes = FinoraShapes,
             type = FinoraType,
             card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Black.copy(alpha = 0.06f))),
+            backdrop = Backdrop.Plain,
         )
         private val FinoraDark = FinoraStyle(
             id = StyleId.FINORA,
@@ -63,6 +71,7 @@ data class FinoraStyle(
             shapes = FinoraShapes,
             type = FinoraType,
             card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.White.copy(alpha = 0.08f))),
+            backdrop = Backdrop.Plain,
         )
 
         /** Always the same object: a new one would redraw the whole app. */

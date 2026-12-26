@@ -1,8 +1,7 @@
 package com.yehor.finora.designsystem.catalog
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +15,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.list.AccentCard
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.ExpandRow
@@ -38,9 +37,12 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.component.list.moved
 import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -249,14 +251,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
         Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             listOf("Food", "Rent", "Transport").forEachIndexed { index, name ->
-                val shape = sliceShape(index, 3)
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(shape)
-                        .background(scheme.surfaceContainer, shape)
-                        .border(hairline(), shape),
-                ) {
+                Column(Modifier.fillMaxWidth().cardSurface(sliceShape(index, 3))) {
                     ListRow(
                         icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
                         title = name,
@@ -266,6 +261,18 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                     )
                 }
             }
+        }
+        Text("Tinted card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        Box(Modifier.fillMaxWidth().tintedCardSurface(scheme.primary).padding(16.dp)) {
+            Text("Account header", color = scheme.onSurface)
+        }
+        Text("Sheet card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        SheetCard(Modifier.fillMaxWidth()) {
+            ListRow(icon = { RoundIcon(AppIcons.Category, scheme.primary) }, title = "Uncategorized", subtitle = null, trailing = {}, onClick = {})
+        }
+        Text("Accent card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        AccentCard(Modifier.fillMaxWidth()) {
+            Text("Add your first account", Modifier.padding(16.dp))
         }
     }
 }
