@@ -73,6 +73,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
+import com.yehor.finora.designsystem.theme.onAccent
 import java.time.LocalDate
 
 /**
@@ -125,7 +126,7 @@ private fun ColorSwatches(modifier: Modifier = Modifier) {
         "container" to scheme.surfaceContainer,
         "primary" to scheme.primary,
         "mint" to scheme.primaryContainer,
-        "onMint" to finance.onMint,
+        "onMint" to MaterialTheme.onAccent,
         "onSurface" to scheme.onSurface,
         "variant" to scheme.onSurfaceVariant,
         "outline" to scheme.outlineVariant,

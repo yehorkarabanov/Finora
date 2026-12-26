@@ -53,8 +53,9 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.onAccent
 import kotlinx.coroutines.delay
 
 data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: () -> Unit)
@@ -164,7 +165,7 @@ private fun Fab(
     )
     // Stays mint while open: the X is the selected, active control of the dial.
     val container = scheme.primaryContainer
-    val content = MaterialTheme.finance.onMint
+    val content = MaterialTheme.onAccent
     val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
@@ -179,7 +180,7 @@ private fun Fab(
             .shadow(
                 if (open) 0.dp else FabElevation,
                 PillShape,
-                spotColor = MaterialTheme.finance.accentGlow
+                spotColor = LocalFinoraStyle.current.palette.glow
             )
             .heightIn(min = AddFabHeightDp.dp)
             // shadow() stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.

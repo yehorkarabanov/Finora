@@ -62,6 +62,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.GrainBrush
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.SpaceGrotesk
 import com.yehor.finora.designsystem.theme.drawGrain
 import com.yehor.finora.designsystem.theme.finance
@@ -175,7 +176,8 @@ fun WaveChart(
         WaveGeometryCache.build(values, compare, w, h, padTop, padBottom, zeroLine, sparkline)
     }
     val below = finance.negative
-    val glowAbove = if (color == null) finance.accentGlow else lineColor.copy(alpha = finance.accentGlow.alpha)
+    val glow = LocalFinoraStyle.current.palette.glow
+    val glowAbove = if (color == null) glow else lineColor.copy(alpha = glow.alpha)
     val paints = remember(geometry, lineColor, below, glowAbove, scheme.onSurfaceVariant, strokePx, density) {
         WavePaints(geometry, lineColor, below, glowAbove, scheme.onSurfaceVariant, strokePx, density.density)
     }

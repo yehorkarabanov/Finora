@@ -69,7 +69,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.onAccent
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -387,7 +387,7 @@ private fun DayCell(
                 day,
                 style = MaterialTheme.typography.bodyLarge,
                 color = when {
-                    selected -> MaterialTheme.finance.onMint
+                    selected -> MaterialTheme.onAccent
                     today -> scheme.primary
                     else -> scheme.onSurface
                 },
@@ -502,7 +502,7 @@ private fun MonthCell(
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (selected) MaterialTheme.finance.onMint else scheme.onSurface,
+                color = if (selected) MaterialTheme.onAccent else scheme.onSurface,
                 maxLines = 1,
             )
         }

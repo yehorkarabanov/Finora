@@ -30,6 +30,7 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.onAccent
 
 /**
  * A row-of-actions item: a 56dp circle (mint when [primary], else surfaceContainer with a hairline)
@@ -66,7 +67,7 @@ fun QuickAction(
         Box(contentAlignment = Alignment.Center) {
             RoundIcon(
                 icon,
-                if (primary) MaterialTheme.finance.onMint else scheme.onSurface,
+                if (primary) MaterialTheme.onAccent else scheme.onSurface,
                 size = QuickCircle,
                 container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
             )

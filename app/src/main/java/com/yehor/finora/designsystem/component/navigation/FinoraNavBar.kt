@@ -66,6 +66,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.onAccent
 
 data class NavBarItem(
     /** Short, drawn under or beside the icon. */
@@ -156,7 +157,7 @@ fun FinoraNavBar(
                 )
                 // The icon and label colour goes with the green, so it never sits dark on the dark bar.
                 val content = animateColorAsState(
-                    if (active) MaterialTheme.finance.onMint else scheme.onSurfaceVariant,
+                    if (active) MaterialTheme.onAccent else scheme.onSurfaceVariant,
                     animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                     label = "navContent",
                 )
