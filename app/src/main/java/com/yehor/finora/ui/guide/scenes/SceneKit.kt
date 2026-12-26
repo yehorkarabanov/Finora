@@ -337,8 +337,8 @@ internal fun GuideScene.AmountStage(
     mode: EditorMode,
     amount: String,
     account: Account,
-    balance: Money = money(CARD_BALANCE),
     modifier: Modifier = Modifier,
+    balance: Money = money(CARD_BALANCE),
     cta: String = stringResource(R.string.editor_next),
     /** Above the amount: the line with what is typed into the calculator. */
     expression: (@Composable () -> Unit)? = null,

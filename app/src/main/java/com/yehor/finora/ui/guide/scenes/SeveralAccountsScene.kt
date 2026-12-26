@@ -116,7 +116,7 @@ private fun GuideScene.SeveralAccountsPicture() {
             )
         }
     } else {
-        AmountStage(EditorMode.EXPENSE, BILL, accounts.card, money(ON_CARD))
+        AmountStage(EditorMode.EXPENSE, BILL, accounts.card, balance = money(ON_CARD))
     }
     SceneSheet(open = during(STEP_SEVERAL, 1) && !reached(STEP_SEVERAL, 3)) { AccountChoice(accounts) }
     SceneSheet(
