@@ -4,7 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
-import com.yehor.finora.designsystem.icon.MaterialSymbolSet
+import com.yehor.finora.designsystem.icon.TablerSet
 
 /*
  * The second style: black and white, dots as accents, smoked translucent cards. Only money and what the user coloured have
@@ -141,7 +141,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     backdrop = Backdrop.Plain,
     emphasis = Emphasis.None,
     charts = ChartLook.Smooth,
-    icons = MaterialSymbolSet,
+    icons = TablerSet,
     traits = StyleTraits(capsTitles = false),
 )
 
