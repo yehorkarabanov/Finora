@@ -161,13 +161,16 @@ Run from the repo root.
 | `:app:connectedDebugAndroidTest` | Instrumented tests, needs device API 33+    |
 | `:app:installDebug`              | Install debug build on the connected device |
 
+For a few instrumented classes use `pwsh scripts/device-tests.ps1 PaymentSheetTest, SplitSheetTest`: it builds,
+starts a small emulator of its own without a window and stops it afterwards. The whole suite runs on GitHub.
+
 ___
 
 ## CI and release
 
 | Trigger                                | Pipeline                                                   | Output                        |
 |----------------------------------------|------------------------------------------------------------|-------------------------------|
-| PR to `master`, push to it             | unit tests ‖ instrumented tests (API 35 emulator)          | required checks for merging   |
+| PR to `master`, push to it             | unit tests ‖ instrumented tests (API 35, 4 emulators)      | required checks for merging   |
 | push tag `vX.Y.Z`                      | the same tests ‖ signed build → publish once both pass     | signed APK on GitHub Releases |
 | push to `master` (build files), weekly | full Gradle dependency graph sent to GitHub                | Dependabot security alerts    |
 | weekly (Dependabot)                    | grouped update PRs for Gradle libraries and GitHub Actions | PRs that go through CI        |
