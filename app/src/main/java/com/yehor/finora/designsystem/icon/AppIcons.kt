@@ -107,7 +107,7 @@ object AppIcons {
     val NavMoreSelected: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.MoreHoriz.drawn
 }
 
-/** This symbol in the icon set that is on. */
+/** This symbol as the theme draws it. */
 internal val MaterialSymbol.drawn: ImageVector
     @Composable
     @ReadOnlyComposable
