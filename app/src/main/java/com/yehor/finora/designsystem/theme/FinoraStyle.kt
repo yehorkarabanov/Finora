@@ -11,6 +11,8 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import com.yehor.finora.designsystem.icon.IconSet
+import com.yehor.finora.designsystem.icon.MaterialSymbolSet
 
 /** Names a look of the app, drawn in light and in dark. */
 enum class StyleId { FINORA }
@@ -59,6 +61,7 @@ data class FinoraStyle(
     val backdrop: Backdrop,
     val emphasis: Emphasis,
     val charts: ChartLook,
+    val icons: IconSet,
 ) {
     companion object {
         private val FinoraLight = FinoraStyle(
@@ -72,6 +75,7 @@ data class FinoraStyle(
             backdrop = Backdrop.Plain,
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
+            icons = MaterialSymbolSet,
         )
         private val FinoraDark = FinoraStyle(
             id = StyleId.FINORA,
@@ -84,6 +88,7 @@ data class FinoraStyle(
             backdrop = Backdrop.Plain,
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
+            icons = MaterialSymbolSet,
         )
 
         /** Always the same object: a new one would redraw the whole app. */

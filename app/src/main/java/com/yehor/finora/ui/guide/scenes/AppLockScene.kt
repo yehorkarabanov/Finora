@@ -36,7 +36,7 @@ internal val AppLockChapter = GuideChapter(
     topic = GuideTopic.APP_LOCK,
     title = R.string.guide_lock_title,
     summary = R.string.guide_lock_summary,
-    icon = AppIcons.Lock,
+    icon = { AppIcons.Lock },
     steps = listOf(
         GuideStep(
             R.string.guide_lock_1_title,

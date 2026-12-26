@@ -80,7 +80,7 @@ internal val SeveralAccountsChapter = GuideChapter(
     topic = GuideTopic.SEVERAL_ACCOUNTS,
     title = R.string.guide_several_title,
     summary = R.string.guide_several_summary,
-    icon = AppIcons.Account,
+    icon = { AppIcons.Account },
     steps = listOf(
         GuideStep(
             R.string.guide_several_1_title,

@@ -135,12 +135,15 @@ fun TransactionsScreen(
     val expenseLabel = stringResource(R.string.transaction_kind_expense)
     val incomeLabel = stringResource(R.string.transaction_kind_income)
     val transferLabel = stringResource(R.string.transaction_kind_transfer)
-    val speedDial = remember(canTransfer, expenseLabel, incomeLabel, transferLabel) {
+    val expenseIcon = AppIcons.Remove
+    val incomeIcon = AppIcons.Add
+    val transferIcon = AppIcons.Transfer
+    val speedDial = remember(canTransfer, expenseLabel, incomeLabel, transferLabel, expenseIcon, incomeIcon, transferIcon) {
         // Listed top to bottom; the last item sits nearest the button.
         buildList {
-            if (canTransfer) add(SpeedDialItem(transferLabel, AppIcons.Transfer, { latestAddTransfer() }))
-            add(SpeedDialItem(incomeLabel, AppIcons.Add, { latestAddIncome() }))
-            add(SpeedDialItem(expenseLabel, AppIcons.Remove, { latestAddExpense() }))
+            if (canTransfer) add(SpeedDialItem(transferLabel, transferIcon, { latestAddTransfer() }))
+            add(SpeedDialItem(incomeLabel, incomeIcon, { latestAddIncome() }))
+            add(SpeedDialItem(expenseLabel, expenseIcon, { latestAddExpense() }))
         }
     }
     // Long press repeats the newest transaction; with none yet there is nothing to repeat and it opens the dial.

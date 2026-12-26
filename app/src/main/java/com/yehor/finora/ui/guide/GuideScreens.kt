@@ -135,7 +135,7 @@ private fun TopicSection(section: GuideSection, topics: List<GuideTopic>, opened
                 val chapter = topic.chapter
                 val seen = topic in opened
                 NavigationRow(
-                    icon = chapter.icon,
+                    icon = chapter.icon(),
                     title = stringResource(chapter.title),
                     subtitle = stringResource(chapter.summary),
                     onClick = { onOpenTopic(topic) },

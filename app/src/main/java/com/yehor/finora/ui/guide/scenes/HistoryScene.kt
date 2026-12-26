@@ -62,7 +62,7 @@ internal val HistoryChapter = GuideChapter(
     topic = GuideTopic.HISTORY,
     title = R.string.guide_history_title,
     summary = R.string.guide_history_summary,
-    icon = AppIcons.Receipt,
+    icon = { AppIcons.Receipt },
     steps = listOf(
         GuideStep(
             R.string.guide_history_1_title,

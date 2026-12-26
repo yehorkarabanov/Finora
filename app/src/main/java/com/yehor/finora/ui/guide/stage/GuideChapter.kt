@@ -52,7 +52,7 @@ internal class GuideChapter(
     val topic: GuideTopic?,
     @StringRes val title: Int,
     @StringRes val summary: Int,
-    val icon: ImageVector,
+    val icon: @Composable () -> ImageVector,
     val steps: List<GuideStep>,
     val action: GuideAction? = null,
     /** Draws the phone's screen for the scene's step and beat. */

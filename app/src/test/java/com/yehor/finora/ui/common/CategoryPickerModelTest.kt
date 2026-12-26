@@ -108,9 +108,9 @@ class CategoryPickerModelTest {
     @Test
     fun catalogHasAVectorForEveryKey() {
         assertEquals(IconKeys.all, IconCatalog.keys)
-        IconKeys.all.forEach { IconCatalog.get(it) }
-        IconCatalog.get("nope")
-        IconCatalog.get(null)
+        IconKeys.all.forEach { IconCatalog.symbol(it) }
+        IconCatalog.symbol("nope")
+        IconCatalog.symbol(null)
     }
 
     @Test

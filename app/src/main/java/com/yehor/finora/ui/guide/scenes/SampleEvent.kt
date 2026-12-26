@@ -18,11 +18,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -224,10 +226,16 @@ internal fun GuideScene.NewEventForm(chosen: List<Account>) {
 
 
 /** `AppIcons.Event` once it is there; the same picture. */
-private val EventIcon get() = IconCatalog.get("events")
+private val EventIcon: ImageVector
+    @Composable
+    @ReadOnlyComposable
+    get() = IconCatalog.get("events")
 
 /** Stands for `AppIcons.Ai`. */
-private val AiIcon get() = AppIcons.Idea
+private val AiIcon: ImageVector
+    @Composable
+    @ReadOnlyComposable
+    get() = AppIcons.Idea
 
 /** The account's own color, readable in both themes. */
 @Composable

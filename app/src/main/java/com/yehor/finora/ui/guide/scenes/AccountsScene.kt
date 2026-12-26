@@ -66,7 +66,7 @@ internal val AccountsChapter = GuideChapter(
     topic = GuideTopic.ACCOUNTS,
     title = R.string.guide_accounts_title,
     summary = R.string.guide_accounts_summary,
-    icon = AppIcons.Account,
+    icon = { AppIcons.Account },
     steps = listOf(
         GuideStep(
             R.string.guide_accounts_1_title,

@@ -51,7 +51,7 @@ internal val CurrenciesChapter = GuideChapter(
     topic = GuideTopic.CURRENCIES,
     title = R.string.guide_currencies_title,
     summary = R.string.guide_currencies_summary,
-    icon = AppIcons.Currency,
+    icon = { AppIcons.Currency },
     steps = listOf(
         GuideStep(R.string.guide_currencies_1_title, R.string.guide_currencies_1_text, spot = DOLLARS),
         GuideStep(R.string.guide_currencies_2_title, R.string.guide_currencies_2_text, spot = TOTAL, closeUp = TOTAL),

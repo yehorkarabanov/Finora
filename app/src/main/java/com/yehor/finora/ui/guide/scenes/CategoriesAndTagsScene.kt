@@ -63,7 +63,7 @@ internal val CategoriesAndTagsChapter = GuideChapter(
     topic = GuideTopic.CATEGORIES_AND_TAGS,
     title = R.string.guide_tags_title,
     summary = R.string.guide_tags_summary,
-    icon = AppIcons.Category,
+    icon = { AppIcons.Category },
     steps = listOf(
         GuideStep(
             R.string.guide_tags_1_title,
