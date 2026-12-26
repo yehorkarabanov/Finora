@@ -1,21 +1,16 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -23,17 +18,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.PopupSurface
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.operation.TransactionKind
@@ -43,6 +35,7 @@ import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
+import com.yehor.finora.ui.guide.stage.unlessStill
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.shellSnackbarBottom
 import com.yehor.finora.ui.operations.EditorMode
@@ -50,8 +43,6 @@ import com.yehor.finora.ui.payments.PaymentPopupContent
 import com.yehor.finora.ui.settings.PaymentCaptureSectionContent
 import com.yehor.finora.ui.settings.PaymentSetupContent
 import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
 
 private const val OFFER = "offer"
 private const val SAVE = "save"
@@ -67,10 +58,8 @@ private const val SWITCH_Y = 0.68f
 private const val ACCESS_Y = 0.36f
 private const val NOTIFY_Y = 0.67f
 
-/** The payment: how much, and when, by the clock of the drawn phone. */
+/** What was paid a moment ago. */
 private const val PAID = "24.30"
-private const val PAID_HOUR = 9
-private const val PAID_MINUTE = 41
 
 private const val STEP_OFFER = 0
 private const val STEP_SAVE = 1
@@ -106,24 +95,20 @@ internal val PaymentsChapter = GuideChapter(
 private fun GuideScene.PaymentsPicture() {
     val accounts = sampleAccounts()
     val shop = stringResource(R.string.guide_sample_supermarket)
-    val category = sampleCategory("groceries")
-    HomeTab(
-        sampleRecent(accounts),
-        added = sampleEntry(9, shop, category, accounts.card, PAID, hour = PAID_HOUR, minute = PAID_MINUTE),
-        addedShown = reached(STEP_SAVE, 3),
-        spent = if (reached(STEP_SAVE, 3)) money(PAID).amountMinor else 0,
-    )
+    HomeTab(sampleRecent(accounts), added = sampleGroceries(accounts, PAID), addedShown = reached(STEP_SAVE, 3))
     val offered = reached(STEP_OFFER, 2) && !reached(STEP_SAVE, 1)
     SlideIn(offered, Alignment.BottomCenter, Modifier.padding(bottom = shellSnackbarBottom(fabBound = false))) { Offer(shop) }
     SlideIn(during(STEP_OFFER, 1), Alignment.TopCenter) { WalletNotification(shop) }
 
     val formOpen = during(STEP_SAVE, 1) && !reached(STEP_SAVE, 3)
-    Over(formOpen) { AmountStage(EditorMode.EXPENSE, PAID, accounts.card, money("1240")) }
+    Over(formOpen) { AmountStage(EditorMode.EXPENSE, PAID, accounts.card) }
     SceneSheet(open = formOpen, title = stringResource(R.string.editor_details)) { FilledIn(accounts, shop) }
 
-    Over(step == STEP_TURN_ON) { SettingsWith {
+    Over(step == STEP_TURN_ON) {
+        SettingsWith {
             Box(Modifier.anchor(SECTION)) { PaymentCaptureSectionContent(enabled = reached(STEP_TURN_ON, 5), onChange = {}) }
-        } }
+        }
+    }
     SceneSheet(open = during(STEP_TURN_ON, 1) && !reached(STEP_TURN_ON, 5)) {
         Setup(hasAccess = reached(STEP_TURN_ON, 3), canNotify = reached(STEP_TURN_ON, 4))
     }
@@ -137,18 +122,10 @@ private fun GuideScene.SlideIn(visible: Boolean, at: Alignment, modifier: Modifi
         AnimatedVisibility(
             visible,
             modifier,
-            enter = if (still) EnterTransition.None else slideInVertically(FinoraMotion.settle()) { from * it / 2 } + fadeIn(FinoraMotion.fade()),
-            exit = if (still) ExitTransition.None else slideOutVertically(FinoraMotion.settle()) { from * it / 2 } + fadeOut(FinoraMotion.reducedFade()),
+            enter = unlessStill(slideInVertically(FinoraMotion.settle()) { from * it / 2 } + fadeIn(FinoraMotion.fade())),
+            exit = unlessStill(slideOutVertically(FinoraMotion.settle()) { from * it / 2 } + fadeOut(FinoraMotion.reducedFade())),
         ) {
-            val shape = FinoraShape.lg
-            Surface(
-                Modifier.padding(FinoraSpacing.md).fillMaxWidth().border(hairline(MaterialTheme.finance.isDark), shape),
-                shape = shape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                shadowElevation = FinoraSpacing.sm,
-                content = content,
-            )
+            PopupSurface(Modifier.padding(FinoraSpacing.md).fillMaxWidth(), content)
         }
     }
 }
@@ -174,7 +151,7 @@ private fun WalletNotification(shop: String) {
 /** Finora's offer over the tab bar. A tap on it opens the form. */
 @Composable
 private fun GuideScene.Offer(shop: String) {
-    val paidAt = LocalDate.now().atTime(PAID_HOUR, PAID_MINUTE).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    val paidAt = LocalDate.now().millis(PhoneTime)
     val payment = PaymentSuggestion("1", "wallet", money(PAID), shop, card = null, TransactionKind.EXPENSE, paidAt)
     Box(Modifier.anchor(OFFER)) { PaymentPopupContent(listOf(payment), onOpen = {}, onOpenAll = {}, onClose = {}) }
 }
@@ -182,8 +159,8 @@ private fun GuideScene.Offer(shop: String) {
 /** The details of the form as they open: everything the payment told, and the account and category of the last time. */
 @Composable
 private fun GuideScene.FilledIn(accounts: SampleAccounts, shop: String) {
-    ExpenseDetailsCard(accounts.card, "1240", sampleCategory("groceries"), shop, after = "1215.70", time = LocalTime.of(PAID_HOUR, PAID_MINUTE))
-    PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE))
+    ExpenseDetailsCard(accounts.card, sampleCategory("groceries"), shop, after = "1215.70")
+    SaveExpense(Modifier.anchor(SAVE))
 }
 
 /** What Android has to allow before the switch stays on. */
@@ -191,14 +168,6 @@ private fun GuideScene.FilledIn(accounts: SampleAccounts, shop: String) {
 private fun GuideScene.Setup(hasAccess: Boolean, canNotify: Boolean) {
     Box(Modifier.anchor(SETUP)) {
         PaymentSetupContent(hasAccess, canNotify, onGiveAccess = {}, onAllowRestricted = {}, onAllowNotifications = {}, onDone = {})
-        // The button cannot be marked: this stands where it is.
-        Spacer(
-            Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = FinoraSpacing.lg)
-                .fillMaxWidth()
-                .height(FinoraSize.button)
-                .anchor(DONE),
-        )
+        StandIn(DONE, Modifier.align(Alignment.BottomCenter).padding(bottom = FinoraSpacing.lg).fillMaxWidth().height(FinoraSize.button))
     }
 }

@@ -1,7 +1,12 @@
 package com.yehor.finora.ui.guide.stage
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.snap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -69,6 +74,15 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
 
     /** True while the reader is on [step] and at least [beat] of its beats are over. */
     fun during(step: Int, beat: Int = 0): Boolean = this.step == step && this.beat >= beat
+
+    /**
+     * How many beats of [step] are over: none before it and, as with [reached], all of them in every later step. A picture
+     * counts with this rather than with [beat]: what a step closes is still drawn in the next one, where [beat] is 0 again.
+     */
+    fun beatsOver(step: Int): Int = if (this.step > step) Int.MAX_VALUE else if (this.step == step) beat else 0
+
+    /** What is on the display when every beat of [step] after the first [after] types one more character of [text]. */
+    fun typedKeys(text: String, step: Int, after: Int = 0): String = text.take((beatsOver(step) - after).coerceAtLeast(0))
 
     /** Marks an element the marker or the camera can go to. */
     fun Modifier.anchor(name: String): Modifier = onGloballyPositioned { place ->
@@ -172,6 +186,16 @@ internal class GuideScene(step: Int = 0, beat: Int = 0) {
         return Offset(bounds.left + bounds.width * x, bounds.top + bounds.height * y)
     }
 }
+
+/** [spec], or no time at all when the scene is still. The same for whatever comes, goes or gives way to something else. */
+internal fun <T> GuideScene.unlessStill(spec: AnimationSpec<T>): AnimationSpec<T> = if (still) snap() else spec
+
+internal fun GuideScene.unlessStill(enter: EnterTransition): EnterTransition = if (still) EnterTransition.None else enter
+
+internal fun GuideScene.unlessStill(exit: ExitTransition): ExitTransition = if (still) ExitTransition.None else exit
+
+internal fun GuideScene.unlessStill(change: ContentTransform): ContentTransform =
+    if (still) ContentTransform(EnterTransition.None, ExitTransition.None, sizeTransform = null) else change
 
 /** The dot that stands for the reader's finger. */
 @Stable

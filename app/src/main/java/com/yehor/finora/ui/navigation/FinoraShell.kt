@@ -146,17 +146,8 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
 
             if (showBottomBar) {
                 BottomFade(Modifier.align(Alignment.BottomCenter))
-                val items = Tab.entries.map {
-                    NavBarItem(
-                        stringResource(it.shortLabel),
-                        stringResource(it.label),
-                        it.icon,
-                        it.selectedIcon,
-                        longClickLabel = stringResource(it.quickActionLabel),
-                    )
-                }
                 FinoraNavBar(
-                    items = items,
+                    items = navBarItems(),
                     selectedIndex = navigator.currentTab.ordinal,
                     // Another tab shows its history as it was left; the current tab resets to its root.
                     onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
@@ -309,5 +300,17 @@ private fun ShellFabHost(current: ShellFabRegistration?) {
         speedDial = dial,
         onLongClick = registration.onLongClick?.let { lc -> { expanded = false; lc() } },
         longClickLabel = registration.onLongClick?.let { stringResource(R.string.fab_repeat_last) },
+    )
+}
+
+/** The tabs as the bottom bar shows them. */
+@Composable
+internal fun navBarItems(): List<NavBarItem> = Tab.entries.map {
+    NavBarItem(
+        stringResource(it.shortLabel),
+        stringResource(it.label),
+        it.icon,
+        it.selectedIcon,
+        longClickLabel = stringResource(it.quickActionLabel),
     )
 }

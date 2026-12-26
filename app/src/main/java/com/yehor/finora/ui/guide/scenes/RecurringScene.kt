@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.layout.EqualColumns
@@ -24,7 +23,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
@@ -60,7 +59,6 @@ import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.QuickAmountRow
 import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.recurring.DetailsGroup
-import com.yehor.finora.ui.recurring.EndDateRow
 import com.yehor.finora.ui.recurring.FormPreview
 import com.yehor.finora.ui.recurring.HistoryCardPicture
 import com.yehor.finora.ui.recurring.HistoryRow
@@ -77,8 +75,7 @@ import com.yehor.finora.ui.recurring.RecurringFormState
 import com.yehor.finora.ui.recurring.RecurringHero
 import com.yehor.finora.ui.recurring.RecurringListRow
 import com.yehor.finora.ui.recurring.RecurringRow
-import com.yehor.finora.ui.recurring.RepeatsRow
-import com.yehor.finora.ui.recurring.StartDateRow
+import com.yehor.finora.ui.recurring.ScheduleCard
 import com.yehor.finora.ui.recurring.UpcomingCard
 import com.yehor.finora.ui.recurring.nextThirtyDaysByCurrency
 import com.yehor.finora.ui.recurring.recurringCtaLabel
@@ -156,7 +153,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
     val categories = listOf(housing, rent.copy(parentId = housing.id))
     val filled = reached(STEP_SET_UP, FILLED)
     val name = typed(stringResource(R.string.guide_sample_rent), filled)
-    val amount = RENT_AMOUNT.take(beat)
+    val amount = typedKeys(RENT_AMOUNT, STEP_SET_UP)
     val state = RecurringEditUiState(
         form = RecurringFormState(
             name = name,
@@ -193,13 +190,8 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 TagsShelfRow(emptyList(), emptySet(), emptyList(), {}, {}, {})
             }
-            SectionHeader(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm))
-            GroupedCard(Modifier.fillMaxWidth()) {
-                RepeatsRow(state, callbacks)
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                StartDateRow(state, callbacks)
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                EndDateRow(state, callbacks)
+            TitledSection(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm)) {
+                ScheduleCard(state, callbacks)
             }
             PreviewRow(state)
         }
@@ -287,8 +279,7 @@ private fun schedule(
 private fun GuideScene.ScheduleList(schedules: List<RecurringSchedule>, today: LocalDate) {
     MoreScreen(stringResource(R.string.more_recurring), fab = stringResource(R.string.recurring_add)) {
         NextThirtyDaysCard(nextThirtyDaysByCurrency(UpcomingOccurrences.build(schedules, emptySet(), today), today))
-        Column {
-            SectionHeader(stringResource(R.string.recurring_list_upcoming))
+        TitledSection(stringResource(R.string.recurring_list_upcoming)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 schedules.forEachIndexed { index, schedule ->
                     if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
@@ -308,10 +299,7 @@ private fun GuideScene.SchedulePage(active: RecurringSchedule, recorded: LocalDa
     val schedule = if (paused) active.copy(status = ScheduleStatus.PAUSED) else active
     MoreScreen(
         stringResource(R.string.recurring_detail_title),
-        actions = {
-            RoundIconButton(AppIcons.Edit, null, {})
-            RoundIconButton(AppIcons.More, null, {})
-        },
+        actions = { RoundActions(AppIcons.Edit, AppIcons.More) },
     ) {
         ScenePage(UPCOMING.takeIf { reached(STEP_PAUSE, 3) }, below = FinoraSpacing.lg) {
             RecurringHero(schedule)
@@ -343,10 +331,7 @@ private fun GuideScene.RecordedByItself(due: LocalDate) {
     val music = recorded(4, stringResource(R.string.guide_sample_music), sampleCategory("subscriptions"), accounts, "9.99")
     TabScreen(
         Tab.TRANSACTIONS,
-        actions = {
-            RoundIconButton(AppIcons.Sort, null, {})
-            RoundIconButton(AppIcons.More, null, {})
-        },
+        actions = { HistoryActions() },
         fab = stringResource(R.string.transactions_add),
     ) {
         SearchField("", {}, stringResource(R.string.transactions_search_hint))
@@ -375,8 +360,7 @@ private fun dayName(date: LocalDate): String = shortDate(date, date, LocalConfig
 
 @Composable
 private fun Day(name: String, entries: @Composable () -> Unit) {
-    Column(Modifier.padding(bottom = FinoraSpacing.lg)) {
-        SectionHeader(name)
+    TitledSection(name, Modifier.padding(bottom = FinoraSpacing.lg)) {
         GroupedCard(Modifier.fillMaxWidth()) { entries() }
     }
 }

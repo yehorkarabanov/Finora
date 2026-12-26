@@ -87,23 +87,7 @@ internal fun DataContent(
                             Spacer(Modifier.width(FinoraSpacing.sm))
                             Text(stringResource(R.string.data_backup_exporting))
                         }
-                        is ExportState.Done -> DataStatus {
-                            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(AppIcons.Success, null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(FinoraSpacing.sm))
-                                    Text(
-                                        stringResource(R.string.data_backup_done_title) + " (${exp.fileName})",
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                }
-                                Text(
-                                    stringResource(R.string.data_backup_notice),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        is ExportState.Done -> BackupDoneNote(exp.fileName)
                         is ExportState.Failed -> DataStatus {
                             Icon(AppIcons.Error, null, tint = MaterialTheme.colorScheme.error)
                             Spacer(Modifier.width(FinoraSpacing.sm))
@@ -165,6 +149,23 @@ private fun DataStatus(content: @Composable RowScope.() -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )
+}
+
+/** Under the backup button once the file is written: its name, and that the file is not encrypted. */
+@Composable
+internal fun BackupDoneNote(fileName: String) = DataStatus {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Success, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(FinoraSpacing.sm))
+            Text(stringResource(R.string.data_backup_done_title) + " ($fileName)", style = MaterialTheme.typography.titleSmall)
+        }
+        Text(
+            stringResource(R.string.data_backup_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

@@ -2,7 +2,6 @@ package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -13,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -133,7 +132,7 @@ private fun GuideScene.NewAccountForm(accounts: SampleAccounts) {
         currency = Eur,
         icon = icon?.icon,
         color = icon?.color,
-        amountText = typed(SAVED_UP, started = reached(STEP_BALANCE, 1)),
+        amountText = typed(SAVINGS_BALANCE, started = reached(STEP_BALANCE, 1)),
     )
     FormScreen(
         title = stringResource(R.string.account_form_new_title),
@@ -148,24 +147,21 @@ private fun GuideScene.NewAccountForm(accounts: SampleAccounts) {
         },
     ) {
         NameGroup(state, nameError = null, onName = {}, onCurrencyClick = {})
-        SectionHeader(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm))
-        AccountTypeGrid(type, {}, Modifier.anchor(TYPES))
-        SectionHeader(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm))
-        Box(Modifier.anchor(BALANCE)) {
-            OpeningGroup(state, enabled = true, errors = emptySet(), dateTooLate = false, onAmount = {}, onDateClick = {})
+        TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm)) {
+            AccountTypeGrid(type, {}, Modifier.anchor(TYPES))
         }
-        SectionHeader(
-            stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color),
-            Modifier.padding(top = FinoraSpacing.sm),
-        )
-        GroupedCard(Modifier.fillMaxWidth()) {
-            IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, {})
+        TitledSection(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm)) {
+            Box(Modifier.anchor(BALANCE)) {
+                OpeningGroup(state, enabled = true, errors = emptySet(), dateTooLate = false, onAmount = {}, onDateClick = {})
+            }
+        }
+        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, {})
+            }
         }
     }
 }
-
-/** What is typed as the balance of the savings account. */
-private const val SAVED_UP = "3200"
 
 /** The new account among the others, then an expense, an income and a difference: each changes a balance and the total. */
 @Composable
@@ -175,9 +171,9 @@ private fun GuideScene.AccountsAtWork(accounts: SampleAccounts) {
     val corrected = reached(STEP_COUNTS, 3)
     AccountsTab(
         own = listOf(
-            accounts.card to if (earned) "2998" else if (spent) "1198" else "1240",
-            accounts.cash to if (corrected) "55" else "60",
-            accounts.savings to SAVED_UP,
+            accounts.card to if (earned) "2998" else if (spent) "1198" else CARD_BALANCE,
+            accounts.cash to if (corrected) "55" else CASH_BALANCE,
+            accounts.savings to SAVINGS_BALANCE,
         ),
         total = if (corrected) "6253" else if (earned) "6258" else if (spent) "4458" else "4500",
         trend = { account, usual ->
@@ -203,7 +199,7 @@ private fun GuideScene.AccountsAtWork(accounts: SampleAccounts) {
 private fun GuideScene.AccountsWithTotal(accounts: SampleAccounts, broker: Account) {
     val more = reached(STEP_TOTAL, 4)
     AccountsTab(
-        own = listOf(accounts.card to "2998", accounts.cash to "55", accounts.savings to SAVED_UP, broker to INVESTED),
+        own = listOf(accounts.card to "2998", accounts.cash to "55", accounts.savings to SAVINGS_BALANCE, broker to INVESTED),
         debts = listOf(accounts.vadym to LENT),
         total = if (more) "11253" else "6253",
         counted = if (more) 4 else 3,
@@ -220,7 +216,7 @@ private fun GuideScene.AccountsWithTotal(accounts: SampleAccounts, broker: Accou
 }
 
 /** The month of the savings account: nothing, then its first balance. */
-private val JustCreated = AccountTrend(listOf(0, 0, 0, 0, 0, 1), money(SAVED_UP).amountMinor)
+private val JustCreated = AccountTrend(listOf(0, 0, 0, 0, 0, 1), money(SAVINGS_BALANCE).amountMinor)
 
 /** On the broker account. */
 private const val INVESTED = "5000"
@@ -232,7 +228,7 @@ private const val LENT = "50"
 private fun typesInUse(investments: Boolean): List<TypeTotal> = listOf(
     sampleTypeTotal(AccountType.BANK, "2998", counted = true),
     sampleTypeTotal(AccountType.CASH, "55", counted = true),
-    sampleTypeTotal(AccountType.SAVINGS, SAVED_UP, counted = true),
+    sampleTypeTotal(AccountType.SAVINGS, SAVINGS_BALANCE, counted = true),
     sampleTypeTotal(AccountType.INVESTMENT, INVESTED, counted = investments),
     sampleTypeTotal(AccountType.DEBT, LENT, counted = false),
 )
@@ -245,21 +241,15 @@ private fun GuideScene.WhatCounts() {
             // It keeps its own ticks, so it starts anew with one more.
             key(ticked) { TotalTypesContent(typesInUse(investments = ticked), {}, {}) }
         }
-        // Its rows cannot be marked: these stand where they are. Above "Investments": the title, "All types", three types.
-        Spacer(
-            Modifier
-                .padding(top = FinoraSize.touch + FinoraSize.row * 4)
-                .fillMaxWidth()
-                .height(FinoraSize.row)
-                .anchor(INVESTMENTS),
-        )
-        Spacer(
+        // Above "Investments": the title, "All types", three types.
+        StandIn(INVESTMENTS, Modifier.padding(top = FinoraSize.touch + FinoraSize.row * 4).fillMaxWidth().height(FinoraSize.row))
+        StandIn(
+            BY_DEFAULT,
             Modifier
                 .align(Alignment.BottomStart)
                 .padding(bottom = FinoraSpacing.lg)
                 .fillMaxWidth(0.5f)
-                .height(FinoraSize.button)
-                .anchor(BY_DEFAULT),
+                .height(FinoraSize.button),
         )
     }
 }

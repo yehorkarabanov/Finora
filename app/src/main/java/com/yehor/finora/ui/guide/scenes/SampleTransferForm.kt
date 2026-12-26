@@ -34,8 +34,8 @@ import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.operations.AccountShelfRow
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorAmount
-import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMode
+import com.yehor.finora.ui.operations.EditorTopBar
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.ShelfContentInset
 import com.yehor.finora.ui.operations.ShelfIcon
@@ -72,15 +72,7 @@ internal fun GuideScene.TransferDetailsStage(
             Modifier.fillMaxWidth().weight(1f).padding(horizontal = FinoraSpacing.lg).padding(top = FinoraSpacing.sm),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            EditorHeaderRow(
-                tabs = listOf(R.string.transaction_kind_expense, R.string.transaction_kind_income, R.string.transaction_kind_transfer)
-                    .map { stringResource(it) },
-                selected = EditorMode.TRANSFER.ordinal,
-                locked = false,
-                onSelect = {},
-                onClose = {},
-                menu = null,
-            )
+            EditorTopBar(EditorMode.TRANSFER, isEdit = false, {}, {}, null, {})
             Push()
             EditorAmount(FORM_MINUS, sent, (from ?: to)?.currency?.symbol ?: Eur.symbol, symbols, isError = false)
             Push()

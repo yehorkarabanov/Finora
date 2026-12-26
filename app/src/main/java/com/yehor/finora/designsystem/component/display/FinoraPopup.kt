@@ -104,9 +104,8 @@ private fun PopupCard(onHeld: (Boolean) -> Unit, onSwipedAway: () -> Unit, conte
     var height by remember { mutableIntStateOf(0) }
     val pullLimit = with(density) { PullLimit.toPx() }
     val fling = with(density) { FlingVelocity.toPx() }
-    val shape = FinoraShape.lg
-    Surface(
-        modifier = Modifier
+    PopupSurface(
+        Modifier
             .offset { IntOffset(0, back.value.roundToInt()) }
             .padding(FinoraSpacing.md)
             .fillMaxWidth()
@@ -127,11 +126,21 @@ private fun PopupCard(onHeld: (Boolean) -> Unit, onSwipedAway: () -> Unit, conte
                     if (travel > height / 3f || (velocity > fling && travel > 0f)) onSwipedAway() else back.animateTo(0f, FinoraMotion.settle(), velocity)
                 },
             )
-            .border(hairline(MaterialTheme.finance.isDark), shape)
             .semantics { liveRegion = LiveRegionMode.Polite },
+        content,
+    )
+}
+
+/** The card of a popup, without what it does. The guide's drawn phone shows its popups with it. */
+@Composable
+internal fun PopupSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    val shape = FinoraShape.lg
+    Surface(
+        modifier = modifier.border(hairline(MaterialTheme.finance.isDark), shape),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = FinoraSpacing.sm,
-    ) { content() }
+        content = content,
+    )
 }

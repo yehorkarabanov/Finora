@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +37,7 @@ import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.keys
 import com.yehor.finora.ui.guide.stage.tap
+import com.yehor.finora.ui.guide.stage.unlessStill
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
@@ -105,23 +105,16 @@ private fun GuideScene.WelcomePicture() {
     SceneTabs(tab) { shown ->
         when (shown) {
             Tab.ACCOUNTS -> FirstAccounts(accounts)
-            Tab.DASHBOARD -> {
-                val saved = reached(STEP_EXPENSE, TYPED + 3)
-                HomeTab(
-                    recent = sampleRecent(accounts),
-                    added = sampleEntry(9, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, AMOUNT, hour = 9, minute = 41),
-                    addedShown = saved,
-                    spent = if (saved) money(AMOUNT).amountMinor else 0,
-                )
-            }
+            Tab.DASHBOARD ->
+                HomeTab(sampleRecent(accounts), added = sampleGroceries(accounts, AMOUNT), addedShown = reached(STEP_EXPENSE, TYPED + 3))
             else -> WhereItWent()
         }
     }
     Over(formOpen) {
-        AmountStage(EditorMode.EXPENSE, AMOUNT.take((beat - 1).coerceIn(0, AMOUNT.length)), accounts.card, money("1240"))
+        AmountStage(EditorMode.EXPENSE, typedKeys(AMOUNT, STEP_EXPENSE, after = 1), accounts.card)
     }
-    SceneSheet(open = formOpen && beat > TYPED, title = stringResource(R.string.editor_details)) {
-        ExpenseDetails(accounts.card, "1240", after = "1198", sampleRecentCategories().first().takeIf { reached(STEP_EXPENSE, TYPED + 2) })
+    SceneSheet(open = formOpen && reached(STEP_EXPENSE, TYPED + 1), title = stringResource(R.string.editor_details)) {
+        ExpenseDetails(accounts.card, after = "1198", sampleRecentCategories().first().takeIf { reached(STEP_EXPENSE, TYPED + 2) })
     }
     Over(reached(STEP_PRIVACY)) { OnlyYours() }
 }
@@ -129,9 +122,9 @@ private fun GuideScene.WelcomePicture() {
 /** The Accounts tab of someone who has just begun: an account at a time, the total growing with them. */
 @Composable
 private fun GuideScene.FirstAccounts(accounts: SampleAccounts) {
-    val all = listOf(accounts.card to "1240", accounts.cash to "60", accounts.savings to "3200")
-    val count = if (reached(STEP_ACCOUNTS, 2)) all.size else beat + 1
-    val total = listOf("1240", "1300", "4500")[count - 1]
+    val all = listOf(accounts.card to CARD_BALANCE, accounts.cash to CASH_BALANCE, accounts.savings to SAVINGS_BALANCE)
+    val count = beatsOver(STEP_ACCOUNTS).coerceAtMost(all.lastIndex) + 1
+    val total = listOf(CARD_BALANCE, "1300", "4500")[count - 1]
     TabScreen(Tab.ACCOUNTS, actions = { AccountsActions() }, fab = stringResource(R.string.fab_account)) {
         Column {
             SampleTotal(total, counted = count, all = count, parts = all.take(count))
@@ -192,7 +185,7 @@ private fun GuideScene.OnlyYours() {
 /** A line that rises into the place kept for it, so nothing around it moves. */
 @Composable
 private fun GuideScene.Promise(text: String, shown: Boolean) {
-    val arrived by animateFloatAsState(if (shown) 1f else 0f, if (still) snap() else FinoraMotion.fade(), label = "promise")
+    val arrived by animateFloatAsState(if (shown) 1f else 0f, unlessStill(FinoraMotion.fade()), label = "promise")
     GroupedCard(
         Modifier.fillMaxWidth().graphicsLayer {
             alpha = arrived

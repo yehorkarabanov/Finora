@@ -1,27 +1,15 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -41,7 +29,7 @@ import com.yehor.finora.ui.analytics.Figures
 import com.yehor.finora.ui.analytics.StatsTab
 import com.yehor.finora.ui.analytics.TagChips
 import com.yehor.finora.ui.analytics.TagFigures
-import com.yehor.finora.ui.analytics.TagRankItem
+import com.yehor.finora.ui.analytics.TagRankingContent
 import com.yehor.finora.ui.analytics.periodShortName
 import com.yehor.finora.ui.analytics.rankTags
 import com.yehor.finora.ui.categories.CategoryListRow
@@ -146,10 +134,7 @@ private fun aDaysSpending(): List<Spent> = listOf(
 private fun GuideScene.CategoryTreeScreen() {
     MoreScreen(
         stringResource(R.string.categories_title),
-        actions = {
-            RoundIconButton(AppIcons.Reorder, null, {})
-            RoundIconButton(AppIcons.Add, null, {})
-        },
+        actions = { RoundActions(AppIcons.Reorder, AppIcons.Add) },
     ) {
         SegmentedPill(
             options = listOf(CategoryType.EXPENSE, CategoryType.INCOME, CategoryType.TRANSFER).map { stringResource(it.labelRes()) },
@@ -160,13 +145,7 @@ private fun GuideScene.CategoryTreeScreen() {
             GroupedCard {
                 Box {
                     CategoryRow(sampleCategory("food"), inside = 2, open = true)
-                    Spacer(
-                        Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = FinoraSpacing.md)
-                            .size(FinoraSize.touch)
-                            .anchor(FOOD_MENU),
-                    )
+                    StandIn(FOOD_MENU, Modifier.align(Alignment.CenterEnd).padding(end = FinoraSpacing.md).size(FinoraSize.touch))
                 }
                 CategoryRow(sampleCategory("groceries"), level = 1)
                 CategoryRow(sampleCategory("restaurants_cafes"), level = 1)
@@ -284,55 +263,28 @@ private fun GuideScene.TagRanking() {
     )
     val today = remember { LocalDate.now() }
     val month = remember(today) { PeriodState.preset(PeriodKind.MONTH).resolve(today, ZoneId.systemDefault(), DayOfWeek.MONDAY) }
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                // The month has its own line beside the switch, as in the app.
-                stringResource(R.string.stats_tags_ranking_title, "\n" + periodShortName(month, today)),
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f),
-            )
-            SegmentedPill(
-                options = listOf(stringResource(R.string.stats_measure_spent), stringResource(R.string.stats_measure_earned)),
-                selected = 0,
-                onSelect = {},
-                modifier = Modifier.width(MeasuresWidth),
-            )
-        }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.md)) {
-            rows.forEach { row ->
-                val anchor = when (row.tag.id) {
-                    holiday.id -> Modifier.anchor(HOLIDAY)
-                    newYear.id -> Modifier.anchor(NEW_YEAR)
-                    else -> Modifier
-                }
-                Box(anchor) { TagRankItem(row, selected = row.tag.id in picked, onClick = {}, onLongClick = {}) }
+    val name = periodShortName(month, today)
+    TagRankingContent(
+        rows,
+        picked,
+        Measure.EXPENSE,
+        measureEnabled = true,
+        title = stringResource(R.string.stats_tags_ranking_title, name),
+        onMeasure = {},
+        wrappedTitle = stringResource(R.string.stats_tags_ranking_title, "\n" + name),
+        onOpen = {},
+        onPicked = {},
+        onCombine = {},
+        rowModifier = {
+            when (it.id) {
+                holiday.id -> Modifier.anchor(HOLIDAY)
+                newYear.id -> Modifier.anchor(NEW_YEAR)
+                else -> Modifier
             }
-        }
-        if (picked.isEmpty()) {
-            Text(
-                stringResource(R.string.stats_tags_ranking_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.md),
-            )
-        } else {
-            Row(
-                Modifier.fillMaxWidth().padding(top = FinoraSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-            ) {
-                TextAction(stringResource(R.string.action_cancel), {})
-                PrimaryButton(stringResource(R.string.stats_tags_combine, picked.size), {}, Modifier.weight(1f).anchor(COMBINE))
-            }
-        }
-    }
+        },
+        combineModifier = Modifier.anchor(COMBINE),
+    )
 }
-
-/** Width of the Spent | Earned switch beside the title. */
-private val MeasuresWidth = 184.dp
 
 /** Stats of the [picked] tags: their sum, and the categories it is made of. */
 @Composable

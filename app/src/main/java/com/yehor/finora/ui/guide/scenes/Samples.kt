@@ -5,6 +5,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
@@ -13,6 +14,7 @@ import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.DefaultCategories
 import com.yehor.finora.domain.category.DefaultCategory
+import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
@@ -27,6 +29,7 @@ import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.tag.Tag
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 
 /*
@@ -39,6 +42,11 @@ internal val Usd: Currency = CurrencyRegistry.get("USD")
 
 /** `money("12.50")` in the guide's main currency. */
 internal fun money(text: String, currency: Currency = Eur): Money = Money.parse(text, currency)
+
+/** What is on my accounts before a chapter does anything to them. */
+internal const val CARD_BALANCE = "1240"
+internal const val CASH_BALANCE = "60"
+internal const val SAVINGS_BALANCE = "3200"
 
 internal class SampleAccounts(
     val card: Account,
@@ -172,8 +180,15 @@ internal fun sampleSplit(total: String, mine: String, people: List<Pair<Account,
     shares = people.map { (person, share) -> ExpenseShare(person, money(share), money(share), ShareRule.Equal, rate = null) },
 )
 
-private fun todayAt(hour: Int, minute: Int): Long =
-    LocalDate.now().atTime(hour, minute).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+/** The moment of [time] on this day, as the app keeps it. */
+internal fun LocalDate.millis(time: LocalTime = LocalTime.MIDNIGHT): Long = atTime(time).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+
+/** The groceries a chapter enters while the reader watches: a moment ago by the drawn phone's clock. */
+@Composable
+internal fun sampleGroceries(accounts: SampleAccounts, amount: String): TransactionItem =
+    sampleEntry(9, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, amount, PhoneTime.hour, PhoneTime.minute)
+
+private fun todayAt(hour: Int, minute: Int): Long = LocalDate.now().millis(LocalTime.of(hour, minute))
 
 /** Digit grouping and the decimal separator of the app's language. */
 @Composable
@@ -182,3 +197,20 @@ internal fun sampleSymbols(): DecimalFormatSymbols {
     return remember(locale) { DecimalFormatSymbols.getInstance(locale) }
 }
 
+/** How many categories Finora has before anybody adds one. */
+internal val DefaultCategoryCount: Int = DefaultCategories.all.sumOf { (_, root) -> 1 + root.children.size }
+
+/** What the Data screen counts after two years: my own records on every phone of the guide. */
+internal fun sampleRecords(today: LocalDate) = DataSummary(
+    accounts = 5,
+    activeAccounts = 5,
+    categories = DefaultCategoryCount + 3,
+    tags = 6,
+    transactions = 1_284,
+    transfers = 96,
+    schedules = 3,
+    firstOperationAt = today.minusYears(2).millis(),
+    lastOperationAt = today.millis(),
+    databaseBytes = 612_000,
+    schemaVersion = FinoraDatabase.VERSION,
+)

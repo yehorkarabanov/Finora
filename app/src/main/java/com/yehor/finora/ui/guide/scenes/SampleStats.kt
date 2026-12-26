@@ -3,7 +3,6 @@ package com.yehor.finora.ui.guide.scenes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
@@ -181,9 +180,8 @@ internal fun GuideScene.SpentCard(lines: List<Spent>, open: Spent? = null, compa
     val categories = lines.flatMap { line -> listOf(line.category) + line.inside.map { it.category.copy(parentId = line.category.id) } }
     Box {
         CategoryCard(report, Measure.EXPENSE, TransactionFilter(), compare, categories, {}, {}, {})
-        // The lines cannot be marked one by one: these stand where they are.
         Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.Bottom) {
-            level.indices.forEach { Spacer(Modifier.fillMaxWidth().height(SpentLineHeight).anchor(spentAnchor(it))) }
+            level.indices.forEach { StandIn(spentAnchor(it), Modifier.fillMaxWidth().height(SpentLineHeight)) }
         }
     }
 }

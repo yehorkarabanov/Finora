@@ -3,7 +3,6 @@ package com.yehor.finora.ui.guide.scenes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -112,11 +111,11 @@ private fun GuideScene.TwoCurrencies(display: Currency) {
                     currency = display,
                 )
                 // Only the sum, so that the sign in front of it is in the picture when the camera comes closer.
-                Spacer(Modifier.size(SumWidth, SumHeight).anchor(TOTAL))
+                StandIn(TOTAL, Modifier.size(SumWidth, SumHeight))
             }
             SectionHeader(stringResource(R.string.account_group_accounts))
             GroupedCard(Modifier.fillMaxWidth()) {
-                AccountRow(accounts.card.with("1240"), AccountTrend(listOf(30, 34, 31, 38, 36, 42), 12_000), {}, null)
+                AccountRow(accounts.card.with(CARD_BALANCE), AccountTrend(listOf(30, 34, 31, 38, 36, 42), 12_000), {}, null)
                 Box(Modifier.anchor(DOLLARS)) {
                     AccountRow(accounts.dollars.with("500"), AccountTrend(listOf(24, 22, 23, 20, 19, 18), -8_000), {}, null)
                 }

@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -48,6 +47,7 @@ import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.payment.PaymentText
+import com.yehor.finora.ui.split.BillFooter
 import com.yehor.finora.ui.split.SplitSheetState
 
 private const val SEVERAL = "several"
@@ -137,8 +137,8 @@ private fun GuideScene.AccountChoice(accounts: SampleAccounts) {
             newDebt = NewDebtOption(Eur) { _, _ -> },
             several = SeveralAccountsOption(note = null, onOpen = {}),
         )
-        // The word itself cannot be marked: this stands where it is, beside the title under the search.
-        Spacer(Modifier.align(Alignment.TopEnd).padding(top = SeveralTop).size(SeveralWidth, FinoraSize.touch).anchor(SEVERAL))
+        // Beside the title, under the search.
+        StandIn(SEVERAL, Modifier.align(Alignment.TopEnd).padding(top = SeveralTop).size(SeveralWidth, FinoraSize.touch))
     }
 }
 
@@ -153,7 +153,7 @@ private val SeveralWidth = 112.dp
 private fun GuideScene.PaymentParts(accounts: SampleAccounts) {
     val ticked = reached(STEP_PARTS, 1)
     val typing = reached(STEP_PARTS, 2)
-    val typed = if (typing) CASH_PART.take(beat - 2) else ""
+    val typed = typedKeys(CASH_PART, STEP_PARTS, after = 2)
     val state = remember(accounts.cash.id, ticked, typing, typed) {
         val rule = if (typed.isEmpty()) ShareRule.Equal else ShareRule.exact(typed, money(BILL))
         val paying = if (ticked) listOf(SplitPerson(accounts.cash.id, rule)) else emptyList()

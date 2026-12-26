@@ -3,7 +3,6 @@ package com.yehor.finora.ui.guide.scenes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -17,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.menu.MenuAction
@@ -112,7 +110,7 @@ private fun GuideScene.HistoryPicture() {
     SceneSheet(open = during(STEP_FIX, 2) && !reached(STEP_FIX, 3)) { CategoryChoice() }
     SceneSheet(open = during(STEP_AGAIN, 1) && !reached(STEP_AGAIN, 3)) { EntryWithMenu(accounts) }
     Over(during(STEP_AGAIN, 3) && !reached(STEP_AGAIN, 5)) {
-        AmountStage(EditorMode.EXPENSE, COFFEE_PRICE, accounts.card, money("1240"))
+        AmountStage(EditorMode.EXPENSE, COFFEE_PRICE, accounts.card)
     }
     SceneSheet(open = during(STEP_AGAIN, 4) && !reached(STEP_AGAIN, 5), title = stringResource(R.string.editor_details)) {
         Copy(accounts)
@@ -203,12 +201,11 @@ private fun GuideScene.WrongEntry(accounts: SampleAccounts) {
     DetailsAmountHeader(FORM_MINUS, "12.00", Eur.symbol, isError = false, onEditAmount = {}, onDuplicate = {}, onDelete = {})
     ExpenseDetailsCard(
         accounts.card,
-        "1240",
         if (reached(STEP_FIX, 3)) sampleCategory("entertainment") else sampleCategory("taxi"),
         stringResource(R.string.guide_sample_ticket),
         time = TicketTime,
     )
-    PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE))
+    SaveExpense(Modifier.anchor(SAVE))
 }
 
 /** The sheet of the category row. */
@@ -217,13 +214,13 @@ private fun GuideScene.CategoryChoice() {
     val categories = listOf("food", "transport", "entertainment", "shopping", "health", "travel").map { sampleCategory(it) }
     Box {
         CategoryTreePickerContent(CategoryTree(categories), CategoryType.EXPENSE, PickerMode.Assign(), onSelect = {}, onCreate = {})
-        // The picker's rows cannot be marked: this stands where "Entertainment" is, under the search and two rows.
-        Spacer(
+        // "Entertainment" is under the search and two rows.
+        StandIn(
+            RIGHT_CATEGORY,
             Modifier
                 .padding(top = SearchHeight + FinoraSpacing.sm + (FinoraSize.row + FinoraSize.hairline) * 2)
                 .fillMaxWidth()
-                .height(FinoraSize.row)
-                .anchor(RIGHT_CATEGORY),
+                .height(FinoraSize.row),
         )
     }
 }
@@ -237,18 +234,17 @@ private fun GuideScene.EntryWithMenu(accounts: SampleAccounts) {
     // Above the card that follows: the menu hangs over whatever is below its button.
     Box(Modifier.zIndex(1f)) {
         DetailsAmountHeader(FORM_MINUS, COFFEE_PRICE, Eur.symbol, isError = false, onEditAmount = {}, onDuplicate = {}, onDelete = {})
-        Spacer(Modifier.align(Alignment.TopEnd).size(FinoraSize.touch).anchor(MORE))
+        StandIn(MORE, Modifier.align(Alignment.TopEnd).size(FinoraSize.touch))
         Appear(reached(STEP_AGAIN, 2), Modifier.align(Alignment.TopEnd).padding(top = FinoraSize.touch)) { EntryMenu() }
     }
     ExpenseDetailsCard(
         accounts.card,
-        "1240",
         sampleCategory("restaurants_cafes"),
         stringResource(R.string.guide_sample_coffee),
         date = LocalDate.now().minusDays(1),
         time = CoffeeTime,
     )
-    PrimaryButton(stringResource(R.string.editor_save_expense), {})
+    SaveExpense()
 }
 
 @Composable
@@ -266,10 +262,9 @@ private fun GuideScene.EntryMenu() = SceneMenu(
 private fun GuideScene.Copy(accounts: SampleAccounts) {
     ExpenseDetailsCard(
         accounts.card,
-        "1240",
         sampleCategory("restaurants_cafes"),
         stringResource(R.string.guide_sample_coffee),
         after = "1236.50",
     )
-    PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE_COPY))
+    SaveExpense(Modifier.anchor(SAVE_COPY))
 }

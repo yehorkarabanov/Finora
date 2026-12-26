@@ -4,10 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,21 +14,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.ui.guide.stage.GuideScene
-import com.yehor.finora.ui.operations.CalculatorToggle
-import com.yehor.finora.ui.operations.EditorAmount
-import com.yehor.finora.ui.operations.rememberAmountCalculator
 import com.yehor.finora.ui.split.BillPartsText
 import com.yehor.finora.ui.split.FractionRow
+import com.yehor.finora.ui.split.ShareAmount
 import com.yehor.finora.ui.split.ShareEdit
 import com.yehor.finora.ui.split.ShareRow
 import com.yehor.finora.ui.split.SplitSheetState
@@ -71,36 +64,13 @@ internal fun BillRow(state: SplitSheetState, text: BillPartsText, part: Account?
     )
 }
 
-/** Under the parts: a [label] and an amount. */
-@Composable
-internal fun BillFooter(label: String, amount: Money) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = FinoraSpacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            label,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        AmountText(amount.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
-    }
-}
-
 /** The keypad half of the sheet while one part is typed: its [caption], the amount, the fractions and the keys. */
 @Composable
 internal fun GuideScene.BillKeys(state: SplitSheetState, edit: ShareEdit, caption: String) {
     val text = state.editText(RateTable.EMPTY)
     Column(Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(caption, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.size(FinoraSize.touch))
-            Box(Modifier.weight(1f), Alignment.Center) {
-                EditorAmount("", text, Eur.symbol, sampleSymbols(), isError = false, MaterialTheme.typography.headlineLarge.fontSize)
-            }
-            CalculatorToggle(rememberAmountCalculator(), text, {})
-        }
+        ShareAmount(text, Eur.symbol, sampleSymbols(), caret = null) { CalculatorButton() }
         Box {
             FractionRow(state, edit, Eur, onRule = {}, extra = null)
             // Its pills cannot be marked: the same two, unseen, say where the half is in any language.

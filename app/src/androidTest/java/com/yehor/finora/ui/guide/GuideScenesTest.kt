@@ -88,6 +88,32 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
         assertEquals("not on the screen", emptyList<String>(), missing)
     }
 
+    /**
+     * A page can be turned at any moment, and a finished step starts over. The sheets and screens it closes are drawn until they are
+     * gone, now by the numbers of the step after.
+     */
+    @Test
+    fun everyMomentCanBeLeft() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { PreviewTheme(dark = true) { GuideStage(chapter, scene, description = null, Modifier.fillMaxSize()) } }
+        chapter.steps.forEachIndexed { step, content ->
+            val last = content.beats.size
+            for (beat in 0..last) {
+                val after = listOfNotNull(step - 1, step + 1, step.takeIf { beat == last })
+                for (next in after.filter { it in chapter.steps.indices }) {
+                    draw(step, beat)
+                    draw(next, beat = 0)
+                }
+            }
+        }
+    }
+
+    /** A few frames of the moment: enough for what it opens to be there, and for what it closes to be on its way. */
+    private fun draw(step: Int, beat: Int) {
+        rule.runOnUiThread { scene.show(step, beat) }
+        repeat(FRAMES) { rule.mainClock.advanceTimeByFrame() }
+    }
+
     /** Puts the marker where it goes next, so that a picture shows whether it hits what it is meant for. */
     private fun point(target: Rect, at: Offset) = rule.runOnUiThread {
         runBlocking {
@@ -105,6 +131,8 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
     }
 
     companion object {
+        private const val FRAMES = 2
+
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun chapters(): List<Array<Any>> =

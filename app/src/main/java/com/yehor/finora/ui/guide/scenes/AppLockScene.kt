@@ -61,7 +61,7 @@ private fun GuideScene.AppLockPicture() {
         PaymentCaptureSectionContent(enabled = false, onChange = {})
         Box(Modifier.anchor(SECURITY)) { SecuritySectionContent(enabled = reached(STEP_TURN_ON, 4), canLock = true, onChange = {}) }
     }
-    Over(step == STEP_ASKS) { AmountStage(EditorMode.EXPENSE, LEFT_AMOUNT, accounts.card, money("1240")) }
+    Over(step == STEP_ASKS) { AmountStage(EditorMode.EXPENSE, LEFT_AMOUNT, accounts.card) }
     // Away from Finora for a while, then back.
     Over(during(STEP_ASKS, 1) && !reached(STEP_ASKS, 2)) { PhoneHome() }
     Over(during(STEP_ASKS, 2) && !reached(STEP_ASKS, 4)) { LockScreen(onUnlock = {}) }

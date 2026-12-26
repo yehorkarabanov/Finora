@@ -1,8 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -43,6 +41,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.guide.stage.GuideScene
+import com.yehor.finora.ui.guide.stage.unlessStill
 import com.yehor.finora.ui.navigation.Tab
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filterNotNull
@@ -118,8 +117,8 @@ internal fun GuideScene.SceneDialog(
 ) {
     AnimatedVisibility(
         open,
-        enter = if (still) EnterTransition.None else fadeIn(FinoraMotion.fade()),
-        exit = if (still) ExitTransition.None else fadeOut(FinoraMotion.fade()),
+        enter = unlessStill(fadeIn(FinoraMotion.fade())),
+        exit = unlessStill(fadeOut(FinoraMotion.fade())),
     ) {
         SceneScrim()
         Box(Modifier.fillMaxSize().padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xxl), Alignment.Center) {

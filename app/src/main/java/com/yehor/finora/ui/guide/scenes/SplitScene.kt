@@ -41,8 +41,9 @@ import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.operations.SplitRowState
-import com.yehor.finora.ui.split.SplitText
+import com.yehor.finora.ui.split.BillFooter
 import com.yehor.finora.ui.split.SplitSheetState
+import com.yehor.finora.ui.split.SplitText
 import java.time.LocalTime
 
 private const val VADYM = "vadym"
@@ -99,8 +100,7 @@ private fun GuideScene.SplitPicture() {
     val saved = reached(STEP_RESULT, 1)
     if (reached(STEP_RESULT, 3)) AccountsAfter(accounts) else HistoryWithBill(accounts, saved)
     Over(!saved) {
-        val typedKeys = if (step == STEP_WHOLE) beat.coerceAtMost(BILL.length) else BILL.length
-        AmountStage(EditorMode.EXPENSE, BILL.take(typedKeys), accounts.card, money("1240"))
+        AmountStage(EditorMode.EXPENSE, typedKeys(BILL, STEP_WHOLE), accounts.card)
     }
     SceneSheet(open = reached(STEP_WHOLE, 4) && !saved, title = stringResource(R.string.editor_details)) { BillDetails(accounts) }
     SceneSheet(open = reached(STEP_WHOLE, 6) && !reached(STEP_RESULT)) { Shares(accounts) }
@@ -115,7 +115,6 @@ private fun GuideScene.BillDetails(accounts: SampleAccounts) {
     val people = listOf(accounts.vadym, accounts.anna)
     ExpenseDetailsCard(
         accounts.card,
-        "1240",
         sampleCategory("restaurants_cafes"),
         if (step == STEP_WHOLE) typed(dinner, started = reached(STEP_WHOLE, 4)) else dinner,
         after = "1060",
@@ -127,7 +126,7 @@ private fun GuideScene.BillDetails(accounts: SampleAccounts) {
         },
         people = people,
     )
-    PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(SAVE))
+    SaveExpense(Modifier.anchor(SAVE))
 }
 
 private fun equally(people: List<Account>) = SplitDraft(ShareRule.Equal, people.map { SplitPerson(it.id) })
@@ -141,10 +140,10 @@ private fun GuideScene.shareState(accounts: SampleAccounts): SplitSheetState {
         val ticked = listOfNotNull(vadym.takeIf { reached(STEP_WITH_WHOM, 1) }, anna.takeIf { added })
         // Anna is not in the list until her name is typed.
         SplitSheetState(money(BILL), equally(ticked), if (added) listOf(vadym, anna, denys) else listOf(vadym, denys)).apply {
-            if (during(STEP_SHARES, 1)) open(vadym.id)
-            if (during(STEP_SHARES, 2)) setRule(ShareRule.Fraction(2))
-            if (during(STEP_SHARES, 4)) onText("8", RateTable.EMPTY)
-            if (during(STEP_SHARES, 5)) onText("80", RateTable.EMPTY)
+            if (reached(STEP_SHARES, 1)) open(vadym.id)
+            if (reached(STEP_SHARES, 2)) setRule(ShareRule.Fraction(2))
+            if (reached(STEP_SHARES, 4)) onText("8", RateTable.EMPTY)
+            if (reached(STEP_SHARES, 5)) onText("80", RateTable.EMPTY)
         }
     }
 }
@@ -207,7 +206,7 @@ private fun GuideScene.HistoryWithBill(accounts: SampleAccounts, saved: Boolean)
 @Composable
 private fun GuideScene.AccountsAfter(accounts: SampleAccounts) {
     AccountsTab(
-        own = listOf(accounts.card to "1060", accounts.cash to "60"),
+        own = listOf(accounts.card to "1060", accounts.cash to CASH_BALANCE),
         debts = listOf(accounts.vadym to "60", accounts.anna to "60"),
         total = "1120",
         trend = { account, usual -> if (account == accounts.card) usual.after("-180") else usual },

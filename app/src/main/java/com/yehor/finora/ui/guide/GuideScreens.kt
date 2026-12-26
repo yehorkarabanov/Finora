@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.guide
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -24,8 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -39,7 +37,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -118,8 +116,7 @@ private fun Greeting(finished: Boolean) {
 
 @Composable
 private fun TopicSection(section: GuideSection, topics: List<GuideTopic>, opened: Set<GuideTopic>, onOpenTopic: (GuideTopic) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        SectionHeader(stringResource(section.titleRes), Modifier.semantics { heading() })
+    TitledSection(stringResource(section.titleRes)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             topics.forEachIndexed { index, topic ->
                 if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)

@@ -2,8 +2,6 @@ package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -55,6 +53,7 @@ import com.yehor.finora.ui.guide.stage.KEYPAD_ANCHOR
 import com.yehor.finora.ui.guide.stage.hold
 import com.yehor.finora.ui.guide.stage.swipeLeft
 import com.yehor.finora.ui.guide.stage.tap
+import com.yehor.finora.ui.guide.stage.unlessStill
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.shellSnackbarBottom
@@ -63,7 +62,6 @@ import com.yehor.finora.ui.operations.AmountExpression
 import com.yehor.finora.ui.operations.CalculatorToggle
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.operations.ExpressionLine
-import com.yehor.finora.ui.operations.NumberPad
 import kotlin.math.roundToInt
 
 private const val CONTENT = "content"
@@ -188,7 +186,6 @@ private fun GuideScene.GesturesPicture() {
     SceneSheet(open = during(STEP_REPEAT, 3), title = stringResource(R.string.editor_details)) {
         ExpenseDetails(
             accounts.card,
-            "1240",
             after = "1156",
             category = sampleCategory("restaurants_cafes"),
             description = stringResource(R.string.guide_sample_dinner),
@@ -226,8 +223,8 @@ private fun GuideScene.ResetMessage(shown: Boolean) {
     Box(Modifier.fillMaxSize().padding(bottom = shellSnackbarBottom(fabBound = true)), Alignment.BottomCenter) {
         AnimatedVisibility(
             shown,
-            enter = if (still) EnterTransition.None else fadeIn(FinoraMotion.fade()),
-            exit = if (still) ExitTransition.None else fadeOut(FinoraMotion.reducedFade()),
+            enter = unlessStill(fadeIn(FinoraMotion.fade())),
+            exit = unlessStill(fadeOut(FinoraMotion.reducedFade())),
         ) {
             FinoraSnackbar(stringResource(R.string.tab_reset_filters), stringResource(R.string.action_undo), {})
         }
@@ -240,15 +237,14 @@ private fun GuideScene.ResetMessage(shown: Boolean) {
  */
 @Composable
 private fun GuideScene.Form(accounts: SampleAccounts) {
-    val copied = step == STEP_REPEAT || step == STEP_CALCULATOR
-    val open = during(STEP_CALCULATOR, 1)
-    val typed = if (open) MY_PART.take(beat - 1) else ""
+    val copied = reached(STEP_REPEAT, 1)
+    val open = reached(STEP_CALCULATOR, 1)
+    val typed = typedKeys(MY_PART, STEP_CALCULATOR, after = 1)
     val calculation = remember(copied, open, typed) { Calculation(if (copied) DINNER else "", open, typed) }
     AmountStage(
-        mode = if (during(STEP_SWIPE, 4)) EditorMode.INCOME else EditorMode.EXPENSE,
+        mode = if (reached(STEP_SWIPE, 4) && !copied) EditorMode.INCOME else EditorMode.EXPENSE,
         amount = calculation.amount,
         account = accounts.card,
-        balance = money("1240"),
         // Its room is always there, so opening the calculator moves nothing else.
         expression = {
             Box(Modifier.heightIn(min = lineHeight(MaterialTheme.typography.bodyLarge)), Alignment.Center) {
@@ -264,31 +260,18 @@ private fun GuideScene.Form(accounts: SampleAccounts) {
                 open,
                 contentAlignment = Alignment.BottomCenter,
                 transitionSpec = {
-                    if (still) {
-                        EnterTransition.None togetherWith ExitTransition.None using null
-                    } else {
+                    unlessStill(
                         fadeIn(FinoraMotion.fade()) togetherWith fadeOut(FinoraMotion.fade()) using
-                            SizeTransform(clip = true) { _, _ -> FinoraMotion.fade() }
-                    }
+                            SizeTransform(clip = true) { _, _ -> FinoraMotion.fade() },
+                    )
                 },
                 label = "scenePad",
             ) { calculating ->
-                if (calculating) CalculatorPad() else SceneKeypad()
+                if (calculating) SceneKeypad(CALCULATOR_PAD, calculator = true) else SceneKeypad()
             }
         },
     )
 }
-
-@Composable
-private fun GuideScene.CalculatorPad() = NumberPad(
-    decimalLabel = sampleSymbols().decimalSeparator.toString(),
-    decimalEnabled = true,
-    onKey = {},
-    onClear = {},
-    modifier = Modifier.anchor(CALCULATOR_PAD),
-    keyHeight = SceneKeyHeight,
-    calculator = true,
-)
 
 /** The app's calculator after [typed] was pressed on it, and the [amount] it has written. */
 private class Calculation(seed: String, open: Boolean, typed: String) {
@@ -319,9 +302,9 @@ private fun GuideScene.OrderTab(accounts: SampleAccounts) {
         GroupedCard(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS).anchor(ROWS)) {
                 val rows = listOf(
-                    accounts.card.with("1240"),
-                    accounts.cash.with("60"),
-                    accounts.savings.with("3200"),
+                    accounts.card.with(CARD_BALANCE),
+                    accounts.cash.with(CASH_BALANCE),
+                    accounts.savings.with(SAVINGS_BALANCE),
                 )
                 val lifted = reordering && !reached(STEP_ORDER, 2)
                 val rowHeight = with(LocalDensity.current) { FinoraSize.row.toPx() }
@@ -338,7 +321,7 @@ private fun GuideScene.OrderTab(accounts: SampleAccounts) {
                         HeldRow(item, over, lifted, reordering, rowHeight, dragged)
                     } else {
                         val slot = if (index in over until HELD_FROM) index + 1 else index
-                        val top by animateFloatAsState(slot * rowHeight, if (still) snap() else FinoraMotion.settle(), label = "rowTop")
+                        val top by animateFloatAsState(slot * rowHeight, unlessStill(FinoraMotion.settle()), label = "rowTop")
                         OrderRow(item, index, slot > 0, reordering, Modifier.graphicsLayer { translationY = top })
                     }
                 }
@@ -357,7 +340,7 @@ private fun GuideScene.HeldRow(
     rowHeight: Float,
     dragged: () -> Float,
 ) {
-    val lift by animateFloatAsState(if (lifted) 1f else 0f, if (still) snap() else FinoraMotion.settle(), label = "rowLift")
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, unlessStill(FinoraMotion.settle()), label = "rowLift")
     // Follows the marker without delay while it is held, glides into its slot after that.
     val top by animateFloatAsState(
         if (lifted) HELD_FROM * rowHeight + dragged() else over * rowHeight,

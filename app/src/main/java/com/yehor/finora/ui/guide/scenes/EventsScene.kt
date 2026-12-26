@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.guide.scenes
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -8,7 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.accounts.AccountTrend
@@ -101,12 +100,11 @@ private fun GuideScene.EventsPicture() {
     // What the two purchases did to my accounts: only the groceries are there.
     Over(during(STEP_PURCHASES, 6)) {
         AccountsTab(
-            listOf(accounts.card to "940", accounts.cash to "60"),
+            listOf(accounts.card to "940", accounts.cash to CASH_BALANCE),
             total = "1000",
             trend = { account, usual -> if (account == accounts.card) AfterGroceries else usual },
         ) {
-            Column {
-                SectionHeader(stringResource(R.string.nav_transactions))
+            TitledSection(stringResource(R.string.nav_transactions)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     TransactionRow(
                         sampleEntry(1, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, "300", hour = 17),

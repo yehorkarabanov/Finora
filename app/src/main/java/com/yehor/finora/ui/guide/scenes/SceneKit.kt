@@ -2,13 +2,10 @@ package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,9 +50,8 @@ import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
 import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
-import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
-import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -65,14 +62,16 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.KEYPAD_ANCHOR
+import com.yehor.finora.ui.guide.stage.unlessStill
 import com.yehor.finora.ui.navigation.NavTransitions
 import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.navigation.navBarItems
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.AmountCalculatorState
 import com.yehor.finora.ui.operations.CalculatorToggle
 import com.yehor.finora.ui.operations.EditorAmount
-import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMode
+import com.yehor.finora.ui.operations.EditorTopBar
 import com.yehor.finora.ui.operations.NumberPad
 import com.yehor.finora.ui.operations.QuickAmountRow
 import kotlinx.coroutines.delay
@@ -83,7 +82,7 @@ import kotlinx.coroutines.delay
  */
 
 /** Keys of the drawn keypad: the smallest the app itself uses, so an amount and its button fit below each other. */
-internal val SceneKeyHeight = 52.dp
+private val SceneKeyHeight = 52.dp
 
 /** The grab handle of a drawn sheet. */
 private val HandleWidth = 32.dp
@@ -118,7 +117,7 @@ internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, content: @C
         AnimatedContent(
             tab,
             transitionSpec = {
-                if (still) EnterTransition.None togetherWith ExitTransition.None else NavTransitions.transform(kind, reduceMotion = false)
+                unlessStill(NavTransitions.transform(kind, reduceMotion = false))
             },
             label = "sceneTab",
         ) { shown ->
@@ -163,17 +162,24 @@ internal fun GuideScene.TabScreen(
         if (LocalOwnTabBar.current) TabBar(tab)
         if (fab != null) {
             AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
-            // The button itself cannot be marked: this stands where it is.
-            Spacer(
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp)
-                    .size(AddFabHeightDp.dp)
-                    .anchor(FAB_ANCHOR),
+            StandIn(
+                FAB_ANCHOR,
+                Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp).size(AddFabHeightDp.dp),
             )
         }
     }
 }
+
+/** The round buttons beside a title. */
+@Composable
+internal fun RoundActions(vararg icons: ImageVector) = icons.forEach { RoundIconButton(it, null, {}) }
+
+/**
+ * An unseen stand-in for a part of a real component that cannot be marked itself. Its [modifier] puts it where that part
+ * is, and the marker goes there.
+ */
+@Composable
+internal fun GuideScene.StandIn(anchor: String, modifier: Modifier) = Spacer(modifier.anchor(anchor))
 
 /** Lets what fills the picture fill the status bar above it too: the dimming under the open add button. */
 internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
@@ -185,12 +191,10 @@ internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
 @Composable
 internal fun GuideScene.TabBar(selected: Tab) {
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-        val items = Tab.entries.map { NavBarItem(stringResource(it.shortLabel), stringResource(it.label), it.icon, it.selectedIcon) }
-        FinoraNavBar(items, selected.ordinal, {})
-        // The bar's tabs cannot be marked one by one: these stand where they are.
+        FinoraNavBar(navBarItems(), selected.ordinal, {})
         Row(Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xxl).padding(bottom = FinoraSpacing.lg)) {
             Tab.entries.forEach {
-                Spacer(Modifier.weight(if (it == selected) OPEN_TAB_WEIGHT else 1f).height(NavBarHeight).anchor(tabAnchor(it)))
+                StandIn(tabAnchor(it), Modifier.weight(if (it == selected) OPEN_TAB_WEIGHT else 1f).height(NavBarHeight))
             }
         }
     }
@@ -203,21 +207,7 @@ private val NavBarHeight = 56.dp
 @Composable
 internal fun SubScreen(title: String, actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = FinoraSpacing.md, end = FinoraSpacing.md, top = FinoraSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RoundIconButton(AppIcons.Back, null, {})
-            Text(
-                title,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f).padding(horizontal = FinoraSpacing.sm),
-            )
-            actions()
-        }
+        TopBar(title, onBack = {}, actions = actions)
         Column(
             Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
@@ -229,18 +219,17 @@ internal fun SubScreen(title: String, actions: @Composable RowScope.() -> Unit =
 /** A bottom sheet over the screen while [open], with an optional [title]. Place it last in the picture. */
 @Composable
 internal fun GuideScene.SceneSheet(open: Boolean, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val still = still
     AnimatedVisibility(
         open,
-        enter = if (still) EnterTransition.None else fadeIn(FinoraMotion.scrimIn()),
-        exit = if (still) ExitTransition.None else fadeOut(FinoraMotion.editorExit()),
+        enter = unlessStill(fadeIn(FinoraMotion.scrimIn())),
+        exit = unlessStill(fadeOut(FinoraMotion.editorExit())),
     ) {
         SceneScrim()
     }
     AnimatedVisibility(
         open,
-        enter = if (still) EnterTransition.None else slideInVertically(FinoraMotion.editorEnter()) { it },
-        exit = if (still) ExitTransition.None else slideOutVertically(FinoraMotion.editorExit()) { it },
+        enter = unlessStill(slideInVertically(FinoraMotion.editorEnter()) { it }),
+        exit = unlessStill(slideOutVertically(FinoraMotion.editorExit()) { it }),
     ) {
         Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
             Column(
@@ -288,8 +277,8 @@ internal fun GuideScene.Appear(visible: Boolean, modifier: Modifier = Modifier, 
     AnimatedVisibility(
         visible,
         modifier,
-        enter = if (still) EnterTransition.None else FinoraMotion.expandIn(reduceMotion = false),
-        exit = if (still) ExitTransition.None else FinoraMotion.collapseOut(reduceMotion = false),
+        enter = unlessStill(FinoraMotion.expandIn(reduceMotion = false)),
+        exit = unlessStill(FinoraMotion.collapseOut(reduceMotion = false)),
     ) { content() }
 }
 
@@ -298,8 +287,8 @@ internal fun GuideScene.Appear(visible: Boolean, modifier: Modifier = Modifier, 
 internal fun GuideScene.Over(visible: Boolean, content: @Composable BoxScope.() -> Unit) {
     AnimatedVisibility(
         visible,
-        enter = if (still) EnterTransition.None else fadeIn(FinoraMotion.fade()),
-        exit = if (still) ExitTransition.None else fadeOut(FinoraMotion.fade()),
+        enter = unlessStill(fadeIn(FinoraMotion.fade())),
+        exit = unlessStill(fadeOut(FinoraMotion.fade())),
     ) {
         Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), content = content)
     }
@@ -319,16 +308,17 @@ internal fun GuideScene.typed(text: String, started: Boolean): String {
     return if (started && still) text else text.take(count)
 }
 
-/** The amount keypad; [com.yehor.finora.ui.guide.stage.key] taps its keys. */
+/** The amount keypad; [com.yehor.finora.ui.guide.stage.key] taps its keys. With [calculator] it has the signs as well. */
 @Composable
-internal fun GuideScene.SceneKeypad(modifier: Modifier = Modifier) {
+internal fun GuideScene.SceneKeypad(anchor: String = KEYPAD_ANCHOR, calculator: Boolean = false) {
     NumberPad(
         decimalLabel = sampleSymbols().decimalSeparator.toString(),
         decimalEnabled = true,
         onKey = {},
         onClear = {},
-        modifier = modifier.anchor(KEYPAD_ANCHOR),
+        modifier = Modifier.anchor(anchor),
         keyHeight = SceneKeyHeight,
+        calculator = calculator,
     )
 }
 
@@ -347,7 +337,7 @@ internal fun GuideScene.AmountStage(
     mode: EditorMode,
     amount: String,
     account: Account,
-    balance: Money,
+    balance: Money = money(CARD_BALANCE),
     modifier: Modifier = Modifier,
     cta: String = stringResource(R.string.editor_next),
     /** Above the amount: the line with what is typed into the calculator. */
@@ -370,15 +360,7 @@ internal fun GuideScene.AmountStage(
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         Box(Modifier.fillMaxWidth().anchor(EDITOR_KINDS_ANCHOR)) {
-            EditorHeaderRow(
-                tabs = listOf(R.string.transaction_kind_expense, R.string.transaction_kind_income, R.string.transaction_kind_transfer)
-                    .map { stringResource(it) },
-                selected = mode.ordinal,
-                locked = false,
-                onSelect = {},
-                onClose = {},
-                menu = null,
-            )
+            EditorTopBar(mode, isEdit = false, {}, {}, null, {})
         }
         Spacer(Modifier.weight(1f))
         expression?.invoke()
@@ -405,10 +387,10 @@ internal fun GuideScene.AmountStage(
 @Composable
 internal fun ColumnScope.Push() = Spacer(Modifier.weight(1f))
 
-/** Marks the first category of a `RecentCategoriesRow`, which has no way to mark its items: this stands where it is. */
+/** Marks the first category of a `RecentCategoriesRow`. */
 @Composable
 internal fun GuideScene.FirstRecentAnchor(name: String) =
-    Spacer(Modifier.padding(top = RecentTop).size(RecentItem).anchor(name))
+    StandIn(name, Modifier.padding(top = RecentTop).size(RecentItem))
 
 /** How far the icons of `RecentCategoriesRow` are below its top: its gap, its label and the gap under it. */
 private val RecentTop = 40.dp

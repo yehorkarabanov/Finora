@@ -269,17 +269,11 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             val tooMany = ScheduleDraftError.TOO_MANY_PAST_OCCURRENCES in state.errors
             val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
             val intervalError = ScheduleDraftError.INTERVAL_OUT_OF_RANGE in state.errors
-            GroupedCard(
-                Modifier.fillMaxWidth().errorOutline(
-                    intervalError || rangeError || tooMany || endBeforeStart || state.handledConflict != null,
-                ),
-            ) {
-                RepeatsRow(state, callbacks)
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                StartDateRow(state, callbacks)
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                EndDateRow(state, callbacks)
-            }
+            ScheduleCard(
+                state,
+                callbacks,
+                Modifier.errorOutline(intervalError || rangeError || tooMany || endBeforeStart || state.handledConflict != null),
+            )
         }
         PreviewRow(state)
     }
@@ -345,8 +339,20 @@ internal fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit
 // Group 2: schedule
 // ---------------------------------------------------------------------------
 
+/** How often it repeats, from when and until when. */
 @Composable
-internal fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+internal fun ScheduleCard(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, modifier: Modifier = Modifier) {
+    GroupedCard(Modifier.fillMaxWidth().then(modifier)) {
+        RepeatsRow(state, callbacks)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        StartDateRow(state, callbacks)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        EndDateRow(state, callbacks)
+    }
+}
+
+@Composable
+private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     val frequency = state.form.frequency
     val intervalError = ScheduleDraftError.INTERVAL_OUT_OF_RANGE in state.errors
     ShelfRow(
@@ -429,7 +435,7 @@ private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
 }
 
 @Composable
-internal fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+private fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     val rangeError = ScheduleDraftError.DATE_OUT_OF_RANGE in state.errors
@@ -463,7 +469,7 @@ internal fun StartDateRow(state: RecurringEditUiState, callbacks: RecurringEditC
 }
 
 @Composable
-internal fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
+private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val form = state.form
     val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors

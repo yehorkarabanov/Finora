@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -105,10 +104,10 @@ private fun GuideScene.TransferPicture() {
     }
     SceneSheet(open = during(STEP_SIDES, 1) && !reached(STEP_SIDES, 2)) { AccountList(accounts) }
     Over(during(STEP_CURRENCIES, 1) && !reached(STEP_CURRENCIES, DOLLARS.length + 2)) {
-        ReceivedStage(accounts.card, accounts.dollars, "200", DOLLARS.take((beat - 1).coerceIn(0, DOLLARS.length)))
+        ReceivedStage(accounts.card, accounts.dollars, "200", typedKeys(DOLLARS, STEP_CURRENCIES, after = 1))
     }
     Over(during(STEP_FEE, 1) && !reached(STEP_FEE, FeeTyping.size + 1)) {
-        ReceivedStage(accounts.card, accounts.savings, "75", FeeTyping[(beat - 1).coerceIn(FeeTyping.indices)])
+        ReceivedStage(accounts.card, accounts.savings, "75", FeeTyping[(beatsOver(STEP_FEE) - 1).coerceIn(FeeTyping.indices)])
     }
 }
 
@@ -119,9 +118,9 @@ private fun GuideScene.AccountsBetween(accounts: SampleAccounts) {
     val putAside = reached(STEP_STILL_YOURS, 2)
     AccountsTab(
         own = listOf(
-            accounts.card to if (putAside) "940" else if (withdrawn) "1140" else "1240",
-            accounts.cash to if (withdrawn) "160" else "60",
-            accounts.savings to if (putAside) "3400" else "3200",
+            accounts.card to if (putAside) "940" else if (withdrawn) "1140" else CARD_BALANCE,
+            accounts.cash to if (withdrawn) "160" else CASH_BALANCE,
+            accounts.savings to if (putAside) "3400" else SAVINGS_BALANCE,
         ),
         total = "4500",
         trend = { account, usual ->
@@ -212,7 +211,7 @@ private fun GuideScene.ReceivedStage(from: Account, to: Account, sent: String, r
         sentText = sent,
         receivedText = received,
         receivedLinked = false,
-        balances = mapOf(from.id to money("1240"), to.id to if (to.currency == Eur) money("3200") else money("310", to.currency)),
+        balances = mapOf(from.id to money(CARD_BALANCE), to.id to if (to.currency == Eur) money(SAVINGS_BALANCE) else money("310", to.currency)),
     )
     val caret = rememberAmountCaret(received)
     val calculator = rememberAmountCalculator()
@@ -228,15 +227,14 @@ private fun GuideScene.ReceivedStage(from: Account, to: Account, sent: String, r
             ctaEnabled = true,
             onCta = {},
         )
-        // The button cannot be marked: this stands where it is.
-        Spacer(
+        StandIn(
+            RECEIVED_NEXT,
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = FinoraSpacing.xl)
                 .padding(bottom = FinoraSpacing.lg)
                 .fillMaxWidth()
-                .height(FinoraSize.button)
-                .anchor(RECEIVED_NEXT),
+                .height(FinoraSize.button),
         )
     }
 }

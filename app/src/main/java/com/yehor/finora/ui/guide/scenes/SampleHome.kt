@@ -13,10 +13,9 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.QuickAction
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.BucketUnit
@@ -43,20 +42,20 @@ private val HomeChartHeight = 120.dp
 private val SampleMonth: List<Long?> = listOf(0L, -4_200, -9_800, 182_000, 171_500, 168_000, 149_000, 144_500, 139_000, 121_000, 118_400, 109_500)
 
 /**
- * Home: the month's result, its chart, the quick buttons and [recent] entries; [added] opens a new one on top. [spent]
- * (in cents) comes on top of the month's expenses, for a picture where the new entry has to add up.
+ * Home: the month's result, its chart, the quick buttons and [recent] entries. Once [addedShown], the expense [added] opens
+ * on top of them and counts in the month.
  */
 @Composable
 internal fun GuideScene.HomeTab(
     recent: List<TransactionItem>,
     added: TransactionItem? = null,
     addedShown: Boolean = false,
-    spent: Long = 0,
 ) {
+    val spent = if (addedShown) added?.entries.orEmpty().sumOf { -it.money.amountMinor } else 0
     val month = remember(spent) { sampleMonth(spent) }
     TabScreen(
         Tab.DASHBOARD,
-        actions = { Box(Modifier.anchor(HOME_MORE_ANCHOR)) { RoundIconButton(AppIcons.NavMore, null, {}) } },
+        actions = { Box(Modifier.anchor(HOME_MORE_ANCHOR)) { RoundActions(AppIcons.NavMore) } },
     ) {
         Column(Modifier.anchor(HOME_RESULT_ANCHOR)) {
             SampleResult(month)
@@ -87,8 +86,7 @@ internal fun GuideScene.HomeTab(
             )
             QuickAction(stringResource(R.string.quick_recurring), AppIcons.Recurring, {})
         }
-        Column {
-            SectionHeader(stringResource(R.string.dashboard_recent))
+        TitledSection(stringResource(R.string.dashboard_recent)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 if (added != null) Appear(addedShown) { TransactionRow(added, {}) }
                 recent.forEach { TransactionRow(it, {}) }

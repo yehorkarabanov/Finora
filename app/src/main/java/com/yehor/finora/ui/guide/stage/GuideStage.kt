@@ -4,9 +4,11 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateOffsetAsState
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -55,18 +57,20 @@ internal fun GuideStage(chapter: GuideChapter, scene: GuideScene, description: S
     val closeUp = step.closeUp
     val zoom by animateFloatAsState(
         if (closeUp != null) CLOSE_UP else 1f,
-        animationSpec = if (scene.still) snap() else FinoraMotion.guideCamera(),
+        animationSpec = scene.unlessStill(FinoraMotion.guideCamera()),
         label = "guideZoom",
     )
     // Where the camera looks, as parts of the drawn screen; its middle while there is nothing to come close to.
     val focus by animateOffsetAsState(
         closeUp?.let { scene.centerOf(it) } ?: Offset(0.5f, 0.5f),
-        animationSpec = if (scene.still) snap() else FinoraMotion.guideCamera(),
+        animationSpec = scene.unlessStill(FinoraMotion.guideCamera()),
         label = "guideFocus",
     )
     PhoneFrame(
         modifier
             .onSizeChanged { size = it }
+            // Parts of the app that keep clear of the real status bar must not do so on the drawn phone.
+            .consumeWindowInsets(WindowInsets.safeDrawing)
             .graphicsLayer {
                 scaleX = zoom
                 scaleY = zoom

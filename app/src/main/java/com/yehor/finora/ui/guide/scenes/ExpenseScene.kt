@@ -65,15 +65,9 @@ private fun GuideScene.ExpensePicture() {
     val formOpen = reached(STEP_AMOUNT, 1)
     // Saved at the end of the third step; the fourth goes back to the form to show its switch.
     val saved = step == STEP_REST && reached(STEP_REST, 3)
-    HomeTab(
-        recent = sampleRecent(accounts),
-        added = sampleEntry(9, stringResource(R.string.guide_sample_supermarket), sampleCategory("groceries"), accounts.card, AMOUNT, hour = 9, minute = 41),
-        addedShown = saved,
-        spent = if (saved) money(AMOUNT).amountMinor else 0,
-    )
+    HomeTab(sampleRecent(accounts), added = sampleGroceries(accounts, AMOUNT), addedShown = saved)
     Over(formOpen && !saved) {
-        val typedKeys = if (reached(STEP_CATEGORY)) AMOUNT.length else (beat - 1).coerceIn(0, AMOUNT.length)
-        AmountStage(EditorMode.EXPENSE, AMOUNT.take(typedKeys), accounts.card, money("1240"))
+        AmountStage(EditorMode.EXPENSE, typedKeys(AMOUNT, STEP_AMOUNT, after = 1), accounts.card)
     }
     SceneSheet(open = reached(STEP_CATEGORY, 1) && !saved, title = stringResource(R.string.editor_details)) {
         DetailsOfExpense(accounts)
@@ -86,12 +80,12 @@ private fun GuideScene.DetailsOfExpense(accounts: SampleAccounts) {
     val description = typed(stringResource(R.string.guide_sample_supermarket), reached(STEP_REST, 1))
     val tag = stringResource(R.string.guide_sample_tag_home).takeIf { reached(STEP_REST, 2) }
     if (step == STEP_AGAIN) {
-        ExpenseDetails(accounts.card, "1240", after = "1198", chosen, description, tag) {
+        ExpenseDetails(accounts.card, after = "1198", chosen, description, tag) {
             Box(Modifier.anchor(AGAIN)) {
                 SwitchRow(stringResource(R.string.editor_add_another), checked = reached(STEP_AGAIN, 1), onCheckedChange = {})
             }
         }
     } else {
-        ExpenseDetails(accounts.card, "1240", after = "1198", chosen, description, tag)
+        ExpenseDetails(accounts.card, after = "1198", chosen, description, tag)
     }
 }

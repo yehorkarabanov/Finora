@@ -73,7 +73,7 @@ private fun GuideScene.AccountsWithPeople(accounts: SampleAccounts) {
     val lent = during(STEP_LENT, 4) || during(STEP_RETURNED) && !reached(STEP_RETURNED, 1)
     val (debts, settled) = people(accounts)
     AccountsTab(
-        own = listOf(accounts.card to if (lent) "1190" else "1240", accounts.cash to "60"),
+        own = listOf(accounts.card to if (lent) "1190" else CARD_BALANCE, accounts.cash to CASH_BALANCE),
         debts = debts,
         settled = settled,
         total = if (lent) "1250" else "1300",

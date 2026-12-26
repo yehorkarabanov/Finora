@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -33,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
@@ -53,6 +51,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
 import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
@@ -274,18 +273,14 @@ internal fun GuideScene.EventPage(
     EventScreen(
         stringResource(R.string.guide_sample_event),
         toEnd = toEnd,
-        actions = {
-            RoundIconButton(AppIcons.Edit, null, {})
-            RoundIconButton(AppIcons.More, null, {})
-        },
+        actions = { RoundActions(AppIcons.Edit, AppIcons.More) },
         bottomRoom = BarRoom,
     ) {
         EventSum(accounts, purchases = listOf(groceries, pizza).count { it }, isSplit = split != null, spent = if (pizza) "420" else GROCERIES)
         if (!groceries) EmptyCard(stringResource(R.string.guide_soon_event_no_purchases), icon = AppIcons.Receipt)
         if (split != null) WhoOwesWhom(accounts, split)
         if (groceries) {
-            Column {
-                SectionHeader(stringResource(if (split == null) R.string.guide_soon_events_open else R.string.guide_soon_events_done))
+            TitledSection(stringResource(if (split == null) R.string.guide_soon_events_open else R.string.guide_soon_events_done)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     Appear(pizza) {
                         Column {
@@ -410,10 +405,10 @@ private fun GuideScene.AddPurchase(open: Boolean) {
         SpeedDialItem(stringResource(R.string.guide_soon_event_add_mine), AppIcons.Expense) {},
     )
     AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.guide_soon_event_purchase_new), dial, Modifier.underStatusBar())
-    // The button and its rows cannot be marked: these stand where the button and the middle row are.
+    // The button itself and the middle row.
     Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp), Alignment.BottomEnd) {
-        Spacer(Modifier.size(AddFabHeightDp.dp).anchor(EVENT_FAB_ANCHOR))
-        Spacer(Modifier.padding(bottom = MiddleDialRow).size(FinoraSize.touch).anchor(EVENT_THEIRS_ANCHOR))
+        StandIn(EVENT_FAB_ANCHOR, Modifier.size(AddFabHeightDp.dp))
+        StandIn(EVENT_THEIRS_ANCHOR, Modifier.padding(bottom = MiddleDialRow).size(FinoraSize.touch))
     }
 }
 
@@ -480,8 +475,7 @@ internal fun GuideScene.SplitPage(accounts: SampleAccounts, shares: EventShares,
             )
         }
         if (answered) StatusBanner(stringResource(R.string.guide_soon_event_answer_filled), icon = AiIcon)
-        Column {
-            SectionHeader(stringResource(R.string.guide_soon_event_split_recorded))
+        TitledSection(stringResource(R.string.guide_soon_event_split_recorded)) {
             Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
                 PlannedPurchase(
                     stringResource(R.string.guide_sample_supermarket),
@@ -501,8 +495,7 @@ internal fun GuideScene.SplitPage(accounts: SampleAccounts, shares: EventShares,
                 )
             }
         }
-        Column {
-            SectionHeader(stringResource(R.string.guide_soon_event_split_result))
+        TitledSection(stringResource(R.string.guide_soon_event_split_result)) {
             OwedLists(accounts, shares)
         }
     }

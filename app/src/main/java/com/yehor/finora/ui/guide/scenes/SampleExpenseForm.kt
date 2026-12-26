@@ -55,17 +55,21 @@ internal fun sampleRecentCategories(): List<Category> =
 @Composable
 internal fun GuideScene.ExpenseDetails(
     account: Account,
-    balance: String,
     after: String,
     category: Category?,
     description: String = "",
     tag: String? = null,
     aboveSave: @Composable () -> Unit = { RecentCategories(category) },
 ) {
-    ExpenseDetailsCard(account, balance, category, description, after, tag = tag)
+    ExpenseDetailsCard(account, category, description, after, tag = tag)
     aboveSave()
-    PrimaryButton(stringResource(R.string.editor_save_expense), {}, Modifier.anchor(EXPENSE_SAVE_ANCHOR), enabled = category != null)
+    SaveExpense(Modifier.anchor(EXPENSE_SAVE_ANCHOR), enabled = category != null)
 }
+
+/** The button under the details of an expense. */
+@Composable
+internal fun SaveExpense(modifier: Modifier = Modifier, enabled: Boolean = true) =
+    PrimaryButton(stringResource(R.string.editor_save_expense), {}, modifier, enabled = enabled)
 
 @Composable
 private fun GuideScene.RecentCategories(chosen: Category?) {
@@ -77,13 +81,12 @@ private fun GuideScene.RecentCategories(chosen: Category?) {
 }
 
 /**
- * All details of an expense from [account] in one card, for a scene that opens or finishes one. With [after] the account
+ * All details of an expense from [account], my card, in one group, for a scene that opens or finishes one. With [after] the account
  * row says what the balance will be, as the form does for a new expense; [split] adds the last row, "Split".
  */
 @Composable
 internal fun GuideScene.ExpenseDetailsCard(
     account: Account,
-    balance: String,
     category: Category?,
     description: String,
     after: String? = null,
@@ -94,9 +97,10 @@ internal fun GuideScene.ExpenseDetailsCard(
     people: List<Account> = emptyList(),
 ) {
     val symbols = sampleSymbols()
-    val (supporting, isError) = accountSupporting(archived = false, money(balance), after?.let { money(it) }, symbols)
+    val balance = money(CARD_BALANCE)
+    val (supporting, isError) = accountSupporting(archived = false, balance, after?.let { money(it) }, symbols)
     GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        AccountShelfRow(stringResource(R.string.transaction_form_account), account, money(balance), symbols, supporting, isError, {})
+        AccountShelfRow(stringResource(R.string.transaction_form_account), account, balance, symbols, supporting, isError, {})
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         Box(Modifier.anchor(EXPENSE_CATEGORY_ANCHOR)) {
             CategoryShelfRow(

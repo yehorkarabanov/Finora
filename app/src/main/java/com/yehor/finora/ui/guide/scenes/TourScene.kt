@@ -87,7 +87,7 @@ private fun GuideScene.TourPicture() {
                 dialOpen = step == STEP_HISTORY && reached(STEP_HISTORY, 3),
             )
             Tab.ACCOUNTS -> AccountsTab(
-                own = listOf(accounts.card to "1240", accounts.cash to "60"),
+                own = listOf(accounts.card to CARD_BALANCE, accounts.cash to CASH_BALANCE),
                 debts = listOf(accounts.vadym to "50", accounts.anna to "-12"),
                 total = "1300",
                 complete = true,

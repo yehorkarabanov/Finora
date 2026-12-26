@@ -16,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -24,6 +23,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.TileIconShape
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -33,8 +33,8 @@ import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
-import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsTotalHeader
@@ -94,10 +94,7 @@ internal fun GuideScene.HistoryTab(
 ) {
     TabScreen(
         Tab.TRANSACTIONS,
-        actions = {
-            RoundIconButton(AppIcons.Sort, null, {})
-            RoundIconButton(AppIcons.More, null, {})
-        },
+        actions = { HistoryActions() },
         fab = stringResource(R.string.transactions_add),
         dial = listOf(
             SpeedDialItem(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
@@ -138,8 +135,7 @@ internal fun GuideScene.HistoryTab(
 /** A day of History; [first] marks its first entry, [underFirst] follows it. */
 @Composable
 private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier) {
-    Column {
-        SectionHeader(day)
+    TitledSection(day) {
         GroupedCard(Modifier.fillMaxWidth()) {
             entries.forEachIndexed { index, item ->
                 TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true)
@@ -222,12 +218,12 @@ private fun GuideScene.Debts(debts: List<Pair<Account, String>>, settled: Int) {
     }
 }
 
-/** The round buttons beside the title of Accounts. */
+/** The round buttons beside the title of History and of Accounts. */
 @Composable
-internal fun AccountsActions() {
-    RoundIconButton(AppIcons.Reorder, null, {})
-    RoundIconButton(AppIcons.Transfer, null, {})
-}
+internal fun HistoryActions() = RoundActions(AppIcons.Sort, AppIcons.More)
+
+@Composable
+internal fun AccountsActions() = RoundActions(AppIcons.Reorder, AppIcons.Transfer)
 
 /** The big total of the Accounts tab, "3 accounts" or "2 of 4 accounts" beside it. */
 @Composable
@@ -275,8 +271,7 @@ private fun sampleTypeTotal(type: AccountType, sum: Long, counted: Boolean) =
 @Composable
 internal fun GuideScene.AccountEntries(entries: List<Pair<TransactionItem, Boolean>>) {
     Appear(entries.any { it.second }) {
-        Column {
-            SectionHeader(stringResource(R.string.nav_transactions))
+        TitledSection(stringResource(R.string.nav_transactions)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 entries.forEach { (entry, shown) -> Appear(shown) { TransactionRow(entry, {}) } }
             }
@@ -297,7 +292,7 @@ internal val SampleTrends = listOf(
 /** Stats: its tabs with [tab] open, then the [content]. */
 @Composable
 internal fun GuideScene.StatisticsTab(tab: StatsTab = StatsTab.EXPENSES, content: @Composable ColumnScope.() -> Unit) {
-    TabScreen(Tab.STATISTICS, actions = { RoundIconButton(AppIcons.Filter, null, {}) }) {
+    TabScreen(Tab.STATISTICS, actions = { RoundActions(AppIcons.Filter) }) {
         StatsTabs(tab, {}, Modifier.anchor(STATS_TABS_ANCHOR))
         content()
     }

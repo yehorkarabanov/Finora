@@ -20,10 +20,9 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
-import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -147,7 +146,7 @@ private fun GuideScene.StatisticsPicture() {
     val scrollTo = CATEGORIES.takeIf { step == STEP_CATEGORY || reached(STEP_COMPARE, 4) }
     TabScreen(
         Tab.STATISTICS,
-        actions = { Box(Modifier.anchor(OPTIONS)) { RoundIconButton(AppIcons.Filter, null, {}) } },
+        actions = { Box(Modifier.anchor(OPTIONS)) { RoundActions(AppIcons.Filter) } },
     ) {
         ScenePage(scrollTo, spacing = FinoraSpacing.md) {
             StatsTabs(StatsTab.EXPENSES, {})
@@ -286,14 +285,13 @@ private fun GuideScene.PeriodBlock(stats: SampleStats) {
             onShift = {},
             onOpenPicker = {},
         )
-        // The block's own elements cannot be marked: these stand where they are.
         Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Row {
                 Spacer(Modifier.weight(1f))
-                Spacer(Modifier.weight(1f).height(FinoraSize.touch).anchor(MONTH))
+                StandIn(MONTH, Modifier.weight(1f).height(FinoraSize.touch))
                 Spacer(Modifier.weight(1f))
             }
-            Spacer(Modifier.fillMaxWidth().height(FinoraSize.touch).padding(horizontal = FinoraSize.touch).anchor(PERIOD))
+            StandIn(PERIOD, Modifier.fillMaxWidth().height(FinoraSize.touch).padding(horizontal = FinoraSize.touch))
         }
     }
 }
@@ -382,8 +380,7 @@ private fun GuideScene.Options(stats: SampleStats) {
             subtitle = stats.previous?.let { stringResource(R.string.stats_compare_previous, rangeLabel(it)) },
         )
     }
-    Column {
-        SectionHeader(stringResource(R.string.stats_tab_accounts))
+    TitledSection(stringResource(R.string.stats_tab_accounts)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             AccountChecklist(listOf(accounts.card, accounts.cash), AccountLayout(), emptySet(), {})
         }
