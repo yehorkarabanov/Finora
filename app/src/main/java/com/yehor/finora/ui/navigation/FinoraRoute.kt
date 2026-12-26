@@ -150,9 +150,12 @@ data class EventPurchaseForm(val eventId: Long, val purchaseId: Long? = null) : 
     override val showsBottomBar: Boolean get() = false
 }
 
-/** Splits what isn't split yet, or only [purchaseId], again if need be. [ai] opens the page with the AI sheet. */
+/**
+ * Splits what isn't split yet, or only [purchaseId], again if need be. [ai] opens the page with the AI sheet, and [shares]
+ * with the exact shares of [purchaseId].
+ */
 @Serializable
-data class EventSplit(val eventId: Long, val purchaseId: Long? = null, val ai: Boolean = false) : FinoraRoute {
+data class EventSplit(val eventId: Long, val purchaseId: Long? = null, val ai: Boolean = false, val shares: Boolean = false) : FinoraRoute {
     override val showsBottomBar: Boolean get() = false
 }
 

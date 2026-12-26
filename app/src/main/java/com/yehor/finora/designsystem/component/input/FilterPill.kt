@@ -49,7 +49,8 @@ import com.yehor.finora.designsystem.theme.hairline
 /**
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
  * [onClear] is given, a clear glyph (a separate 48dp target). [leadingIcon] / [trailingIcon] are 16dp and
- * tinted like the label; [person] stands there as a 24dp [Avatar] instead, for a pill that takes somebody in or out. Press scale and ripple are drawn on the visible pill, not on the touch target.
+ * tinted like the label; [person] stands there as a 24dp [Avatar] instead, for a pill that takes somebody in or out. A [value]
+ * after the label is never cut: a long label gives way to it. Press scale and ripple are drawn on the visible pill, not on the touch target.
  * Disabled ([enabled] = false) dims the pill to [FinoraAlpha.DISABLED] and never shows the active tint or the clear glyph;
  * it still calls [onClick] so the caller can explain why, and [disabledReason] is exposed as the state description.
  */
@@ -66,6 +67,7 @@ fun FilterPill(
     disabledReason: String? = null,
     onClickLabel: String? = null,
     person: AvatarPerson? = null,
+    value: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = active && enabled
@@ -104,7 +106,11 @@ fun FilterPill(
                 Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
                 Spacer(Modifier.width(FinoraSpacing.xs))
             }
-            Text(label, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (value != null) {
+                Spacer(Modifier.width(FinoraSpacing.xs))
+                Text(value, style = MaterialTheme.typography.labelMedium, color = content, maxLines = 1)
+            }
             if (trailingIcon != null) {
                 Spacer(Modifier.width(FinoraSpacing.xs))
                 Icon(trailingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))

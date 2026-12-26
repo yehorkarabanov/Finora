@@ -15,6 +15,8 @@ import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.SharedBy
 import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.event.TheirPurchaseDraft
+import com.yehor.finora.domain.event.draft
+import com.yehor.finora.domain.event.isSimple
 import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.money.AmountParseResult
 import com.yehor.finora.domain.money.AmountParser
@@ -70,6 +72,8 @@ data class EventPurchaseUiState(
     val pickerData: AccountPickerData = AccountPickerData(),
     val errors: Set<TransactionDraftError> = emptySet(),
     val confirmDelete: Boolean = false,
+    /** Somebody set the shares one by one, on the split page. */
+    val hasExactShares: Boolean = false,
     /** The form stays open for the next purchase. */
     val addAnother: Boolean = false,
     /** How many were saved that way. */
@@ -84,6 +88,9 @@ data class EventPurchaseUiState(
     val total: Money? get() = (AmountParser.parse(input.amountText, input.currency) as? AmountParseResult.Value)?.let { Money(it.minor, input.currency) }
 
     fun takesPart(id: Long): Boolean = input.parties?.contains(id) ?: true
+
+    /** Those who share it, by the ids of [EventPurchaseInput.parties]; nobody who was only about to pay for a moment. */
+    val sharing: List<Long> get() = (listOf(EventParty.ME) + people.map { it.id }).filter(::takesPart)
 
     /** Nobody touched who shares it, and the same person pays: whatever was set stays. */
     val keepsShares: Boolean get() = isEdit && input.parties == baseline?.parties && input.payerId == baseline?.payerId
@@ -139,7 +146,8 @@ class EventPurchaseViewModel @AssistedInject constructor(
                 currency = opened?.purchases?.firstOrNull()?.total?.currency ?: formCurrency(null, settings.displayCurrency.first().currency),
                 payerId = opened?.people?.singleOrNull()?.let { EventParty.idOf(it) },
             )
-            form.update { it.copy(loading = false, input = input, baseline = input, done = opened == null) }
+            val exact = saved != null && !saved.draft(opened.people).isSimple()
+            form.update { it.copy(loading = false, input = input, baseline = input, hasExactShares = exact, done = opened == null) }
         }
     }
 
@@ -194,7 +202,7 @@ class EventPurchaseViewModel @AssistedInject constructor(
                     current.keepsShares -> SharedBy.AsBefore
                     input.parties == null -> SharedBy.Everybody
                     else -> SharedBy.Only(
-                        current.people.filter { it.id in input.parties }.map { it.draft } + listOf(null).filter { EventParty.ME in input.parties },
+                        current.sharing.map { id -> current.people.find { it.id == id }?.draft },
                     )
                 }
                 val id = events.savePurchase(

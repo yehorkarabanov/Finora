@@ -24,7 +24,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
-import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -272,33 +271,28 @@ internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseA
                 onClick = actions.onPickCategory,
             )
         }
-        if (state.people.isNotEmpty()) PartiesCard(state, actions)
+        if (state.people.isNotEmpty()) FormParties(state, actions)
         if (!state.isEdit) AddAnotherRow(state.addAnother, actions.onAddAnother)
     }
 }
 
 /** For whom it was bought. Exact shares are set later, on the split page: here only who had it is likely to be known. */
 @Composable
-private fun PartiesCard(state: EventPurchaseUiState, actions: EventPurchaseActions) {
-    GroupedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            Overline(stringResource(R.string.event_for_whom), heading = true)
-            val me = PartyPill(myAvatar(), stringResource(R.string.split_me), state.takesPart(EventParty.ME), onClick = { actions.onToggleParty(EventParty.ME) })
-            PartyPills(
-                listOf(me) + state.people.map { person ->
-                    PartyPill(avatarOf(person.account), person.name, state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) })
-                },
-                note = partiesNote(state),
-            )
-        }
-    }
+private fun FormParties(state: EventPurchaseUiState, actions: EventPurchaseActions) = PartiesCard {
+    val me = PartyPill(myAvatar(), state.takesPart(EventParty.ME), onClick = { actions.onToggleParty(EventParty.ME) })
+    PartyPills(
+        listOf(me) + state.people.map { person -> PartyPill(avatarOf(person.account), state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) }) },
+        note = partiesNote(state),
+    )
 }
 
 @Composable
 private fun partiesNote(state: EventPurchaseUiState): String {
-    val parties = state.input.parties ?: return stringResource(R.string.event_for_everybody)
+    if (state.keepsShares && state.hasExactShares) return stringResource(R.string.event_exact_kept)
+    if (state.input.parties == null) return stringResource(R.string.event_for_everybody)
+    val parties = state.sharing
     val alone = parties.singleOrNull()
-    val each = state.total?.let { Money(it.amountMinor / parties.size, it.currency) }
+    val each = state.total?.let { Money(it.amountMinor / parties.size.coerceAtLeast(1), it.currency) }
     return when {
         alone == EventParty.ME -> stringResource(R.string.event_only_mine)
         alone != null -> stringResource(R.string.event_only_person, state.people.find { it.id == alone }?.name.orEmpty())

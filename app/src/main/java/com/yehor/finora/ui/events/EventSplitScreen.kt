@@ -79,10 +79,10 @@ internal class EventSplitActions(
 
 /**
  * Splits an event's purchases. The page is the preview: what each purchase comes to and who will owe whom, exactly as
- * "Split" writes it. [openAi] starts with the AI sheet.
+ * "Split" writes it. [openAi] starts with the AI sheet, [openShares] with the exact shares of that purchase.
  */
 @Composable
-fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitViewModel) {
+fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitViewModel, openShares: Long? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.done) {
@@ -96,7 +96,7 @@ fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitV
     var ai by rememberSaveable { mutableStateOf(openAi) }
     // Kept with the page, not with the sheet: it may be closed to look something up.
     var notes by rememberSaveable { mutableStateOf("") }
-    var peopleOf by rememberSaveable { mutableStateOf<Long?>(null) }
+    var peopleOf by rememberSaveable { mutableStateOf(openShares) }
     var categoryOf by rememberSaveable { mutableStateOf<Long?>(null) }
 
     EventSplitContent(

@@ -25,6 +25,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.balances
+import com.yehor.finora.ui.analytics.signedMoney
 import com.yehor.finora.ui.common.MoneyRow
 import com.yehor.finora.ui.common.isLargeText
 
@@ -53,11 +54,12 @@ internal fun EventBalancesContent(balances: List<EventBalance>, modifier: Modifi
                         title = person.name,
                         subtitle = if (large) paid else "$paid · $had",
                         note = had.takeIf { large },
-                        amounts = listOf(if (difference.amountMinor > 0) "+" + difference.format() else difference.format()),
+                        amounts = listOf(signedMoney(difference)),
+                        // Getting my own money back is no income, and what others owe is not my minus.
                         amountColor = when {
-                            difference.amountMinor > 0 -> MaterialTheme.finance.income
-                            difference.amountMinor < 0 -> MaterialTheme.finance.negative
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
+                            difference.amountMinor == 0L -> MaterialTheme.colorScheme.onSurfaceVariant
+                            difference.amountMinor < 0 && balance.person == null -> MaterialTheme.finance.negative
+                            else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
                 }

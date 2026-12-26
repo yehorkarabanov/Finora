@@ -40,6 +40,7 @@ import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.errorOutline
+import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.rememberCloseGuard
 
 /** A new event, or an event's name and people. [onSaved] gets the event's id. */
@@ -146,7 +147,11 @@ internal fun EventFormFields(
             state.offered?.let { last ->
                 FinoraDivider(start = ListRowInset, end = ListRowInset)
                 ListRow(
-                    icon = { AvatarStack(last.people.map { it.avatar() }) },
+                    icon = {
+                        // The names are read from the line under the title.
+                        if (isLargeText()) RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary)
+                        else AvatarStack(last.people.map { it.avatar() }, max = 4, description = "")
+                    },
                     title = stringResource(R.string.event_people_same, last.name),
                     subtitle = last.people.joinToString { it.name },
                     trailing = { Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },

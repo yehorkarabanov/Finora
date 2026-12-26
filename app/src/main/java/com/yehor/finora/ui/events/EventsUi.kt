@@ -178,7 +178,7 @@ private fun OwedCard(
                 // The rest came back, or was set off against another debt of theirs.
                 note = when (left) {
                     line.amount -> null
-                    else -> if (left.amountMinor == 0L) stringResource(R.string.event_state_settled) else stringResource(R.string.payment_left, left.format())
+                    else -> if (left.amountMinor == 0L) stringResource(R.string.event_state_settled) else stringResource(R.string.event_line_rest, left.format())
                 },
                 amountColor = when {
                     !line.isMine || left.amountMinor == 0L -> scheme.onSurfaceVariant

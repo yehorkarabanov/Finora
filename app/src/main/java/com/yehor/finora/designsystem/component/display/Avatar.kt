@@ -71,7 +71,7 @@ fun Avatar(
 
 /**
  * [people] as overlapping avatars, the first on top, and "+N" for those beyond [max]. Read as one node: all the names,
- * or [description] when the caller says it better.
+ * or [description] when the caller says it better; empty when the names are written beside it.
  */
 @Composable
 fun AvatarStack(
@@ -94,7 +94,7 @@ fun AvatarStack(
                 ) { Initial("+${people.size - shown}", MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         },
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        modifier = modifier.clearAndSetSemantics { if (description.isNotEmpty()) contentDescription = description },
     ) { circles, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val placeables = circles.map { it.measure(loose) }

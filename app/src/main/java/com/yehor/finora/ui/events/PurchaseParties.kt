@@ -14,9 +14,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AvatarPerson
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
+import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.HeaderAction
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -25,12 +28,29 @@ import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.PartyShare
 import com.yehor.finora.domain.event.isEverybody
 import com.yehor.finora.domain.event.parties
-import com.yehor.finora.ui.operations.NamedPart
-import com.yehor.finora.ui.operations.partText
+import com.yehor.finora.ui.common.shortNumber
 
 /** One person who may have a part in a purchase, as a pill. */
 @Immutable
-internal data class PartyPill(val person: AvatarPerson, val label: String, val takesPart: Boolean, val modifier: Modifier = Modifier, val onClick: () -> Unit)
+internal data class PartyPill(
+    val person: AvatarPerson,
+    val takesPart: Boolean,
+    /** What their share is, when it isn't the same as everybody's. */
+    val share: String? = null,
+    val modifier: Modifier = Modifier,
+    val onClick: () -> Unit,
+)
+
+/** The card "For whom" with its [content]: pills, on the sheet of a purchase and in its form. */
+@Composable
+internal fun PartiesCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    GroupedCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            Overline(stringResource(R.string.event_for_whom), heading = true)
+            content()
+        }
+    }
+}
 
 /**
  * "For whom": a pill per person, and a tap takes somebody in or out. Under them stands a [note] ("60 each"), with
@@ -40,7 +60,7 @@ internal data class PartyPill(val person: AvatarPerson, val label: String, val t
 internal fun PartyPills(pills: List<PartyPill>, note: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         PillFlow {
-            pills.forEach { pill -> FilterPill(pill.label, pill.takesPart, pill.onClick, pill.modifier, person = pill.person) }
+            pills.forEach { pill -> FilterPill(pill.person.name, pill.takesPart, pill.onClick, pill.modifier, value = pill.share, person = pill.person) }
         }
         TitleRow(title = { Text(note, it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
             action?.invoke()
@@ -63,14 +83,11 @@ internal fun PurchaseParties(
     modifier: Modifier = Modifier,
     pillModifier: (EventPerson?) -> Modifier = { Modifier },
 ) {
-    val me = stringResource(R.string.split_me)
     PartyPills(
         pills = parties.map { party ->
-            val name = party.person?.name ?: me
-            val share = party.share
             PartyPill(
                 person = avatarOf(party.person),
-                label = if (isSimple || share == null) name else partText(NamedPart(name, share)),
+                share = party.share?.takeIf { !isSimple }?.let(::shortNumber),
                 takesPart = party.takesPart,
                 modifier = pillModifier(party.person),
                 onClick = { if (isSimple) onToggle(party.person) else onShares() },

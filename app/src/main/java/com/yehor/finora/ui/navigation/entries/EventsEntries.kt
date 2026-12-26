@@ -78,6 +78,7 @@ fun EntryProviderScope<FinoraRoute>.eventsEntries(navigator: FinoraNavigator) {
                     )
                 },
                 onSplit = { navigate(EventSplit(key.id, it)) },
+                onShares = { navigate(EventSplit(key.id, it, shares = true)) },
                 onSplitWithAi = { navigate(EventSplit(key.id, ai = true)) },
             )
         }
@@ -87,6 +88,11 @@ fun EntryProviderScope<FinoraRoute>.eventsEntries(navigator: FinoraNavigator) {
         EventPurchaseScreen(onBack = navigator::goBack, viewModel = keyedViewModel<EventPurchaseViewModel.Factory, _, _>(key))
     }
     entry<EventSplit> { key ->
-        EventSplitScreen(openAi = key.ai, onBack = navigator::goBack, viewModel = keyedViewModel<EventSplitViewModel.Factory, _, _>(key))
+        EventSplitScreen(
+            openAi = key.ai,
+            onBack = navigator::goBack,
+            viewModel = keyedViewModel<EventSplitViewModel.Factory, _, _>(key),
+            openShares = key.purchaseId.takeIf { key.shares },
+        )
     }
 }

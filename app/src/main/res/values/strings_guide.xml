@@ -192,13 +192,13 @@
     <string name="guide_events_2_title">Purchases add up</string>
     <string name="guide_events_2_text">Add yours and other people\'s. Theirs don\'t touch your accounts until you split.</string>
     <string name="guide_events_3_title">Who had what</string>
-    <string name="guide_events_3_text">Tap “Split” and take out whoever had nothing of it: one tap each. Below you see at once who owes whom.</string>
+    <string name="guide_events_3_text">Tap “%1$s”, then tap anyone who had none of it to take them out. Below you see at once who owes whom.</string>
     <string name="guide_events_4_title">AI can help</string>
     <string name="guide_events_4_text">Write down who had what and send the text to any AI chat. Paste the answer back, Finora works out the amounts.</string>
     <string name="guide_events_5_title">The result for the chat</string>
     <string name="guide_events_5_text">“Share the result” sends your friends a ready list.</string>
     <string name="guide_events_6_title">Until everyone is even</string>
-    <string name="guide_events_6_text">“%1$s” folds the debts together. When someone pays, tap their line and “%2$s”.</string>
+    <string name="guide_events_6_text">“%1$s” combines the debts. When someone pays, tap their line, then “%2$s”.</string>
 
     <!-- Categories and tags -->
     <string name="guide_tags_title">Category or tag?</string>

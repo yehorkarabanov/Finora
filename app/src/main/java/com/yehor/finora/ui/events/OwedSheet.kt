@@ -167,7 +167,9 @@ private fun reminderText(event: Event, line: Owed, left: Money, reasons: List<Pa
             is OwedReason.Source.Transfer -> source.transfer.title(line.person)
         } + ": ${amount.format()}"
     }
-    val details = if (parts.size > 1) listOf("") + parts else emptyList()
+    val outside = (left - line.amount).takeIf { it.amountMinor != 0L && parts.isNotEmpty() }?.let { "${stringResource(R.string.event_line_outside)}: ${it.format()}" }
+    val lines = parts + listOfNotNull(outside)
+    val details = if (lines.size > 1) listOf("") + lines else emptyList()
     return (listOf(event.name, "${line.text()}: ${left.format()}") + details).joinToString("\n")
 }
 

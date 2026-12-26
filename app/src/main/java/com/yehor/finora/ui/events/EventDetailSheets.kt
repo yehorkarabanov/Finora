@@ -24,7 +24,6 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -72,6 +71,7 @@ internal fun UnsplitPurchaseSheet(
     people: List<EventPerson>,
     onToggleParty: (EventPerson?) -> Unit,
     onSplit: () -> Unit,
+    onShares: () -> Unit,
     onEdit: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -80,12 +80,9 @@ internal fun UnsplitPurchaseSheet(
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             PurchaseTitle(purchase)
             if (people.isNotEmpty()) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-                        Overline(stringResource(R.string.event_for_whom), heading = true)
-                        val draft = purchase.draft(people)
-                        PurchaseParties(purchase, purchase.parties(people, draft), draft.isSimple(), onToggleParty, onShares = onSplit)
-                    }
+                PartiesCard {
+                    val draft = purchase.draft(people)
+                    PurchaseParties(purchase, purchase.parties(people, draft), draft.isSimple(), onToggleParty, onShares)
                 }
             }
         }

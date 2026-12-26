@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -35,6 +36,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarStack
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
@@ -64,6 +66,7 @@ import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.balances
 import com.yehor.finora.domain.event.isSettled
+import com.yehor.finora.domain.event.openLines
 import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
@@ -90,6 +93,8 @@ class EventDetailActions(
     /** Splits everything that isn't split, or one purchase: now, or again. */
     val onSplit: (purchaseId: Long?) -> Unit = {},
     val onSplitWithAi: () -> Unit = {},
+    /** Sets the exact shares of one purchase that isn't split. */
+    val onShares: (purchaseId: Long) -> Unit = {},
 )
 
 @Composable
@@ -201,7 +206,7 @@ internal fun EventHero(
                 myPart.isEmpty() -> HeroFigure(spent, event.totals)
                 else -> EqualColumns(FinoraSpacing.lg, Modifier.fillMaxWidth()) {
                     HeroFigure(spent, event.totals)
-                    HeroFigure(stringResource(R.string.event_my_part), myPart)
+                    HeroFigure(stringResource(if (event.isOpen) R.string.event_my_share_so_far else R.string.split_my_share), myPart)
                 }
             }
             if (event.purchases.isNotEmpty()) EventProgress(event, state)
@@ -218,13 +223,17 @@ internal fun EventHero(
     }
 }
 
+/** Money of the event, one line per currency. */
 @Composable
-private fun HeroFigure(label: String, amounts: List<Money>) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-        Overline(label, Modifier.shrinkToFit())
-        amounts.forEach { AmountText(it.format(), MaterialTheme.typography.headlineMedium, MaterialTheme.colorScheme.onSurface, Modifier.shrinkToFit()) }
-    }
-}
+private fun HeroFigure(label: String, amounts: List<Money>) = LabeledFigure(
+    label,
+    value = {
+        Column {
+            amounts.forEach { AmountText(it.format(), MaterialTheme.typography.headlineMedium, MaterialTheme.colorScheme.onSurface, Modifier.shrinkToFit()) }
+        }
+    },
+    alignment = Alignment.Start,
+)
 
 /** "1 of 3 split", then "Everything is split · you get 216.00 zł", then that nothing is left to do. */
 @Composable
@@ -235,7 +244,8 @@ private fun EventProgress(event: Event, state: EventDetailUiState) {
     Text(
         when {
             event.isOpen -> stringResource(R.string.event_progress, done, event.purchases.size)
-            event.isSettled(state.balances::get) -> stringResource(R.string.event_all_settled)
+            // Alone, there was nobody to pay anything back.
+            event.isSettled(state.balances::get) -> stringResource(if (event.people.isEmpty()) R.string.event_all_split else R.string.event_all_settled)
             else -> listOfNotNull(stringResource(R.string.event_all_split), event.moneyText(state.balances::get)).joinToString(" · ")
         },
         style = MaterialTheme.typography.bodyMedium,
@@ -254,13 +264,13 @@ private fun PeopleRow(event: Event, actions: EventDetailActions, onOpen: (EventD
                 event.people.isEmpty() -> RoundIcon(AppIcons.AddPeople, MaterialTheme.colorScheme.primary)
                 // Beside a large text the circles would leave it no room.
                 isLargeText() -> RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary)
-                else -> AvatarStack(event.people.map { it.avatar() })
+                else -> AvatarStack(event.people.map { it.avatar() }, max = 4)
             }
         },
         title = if (event.people.isEmpty()) stringResource(R.string.event_add_people) else pluralStringResource(R.plurals.event_people_with_me, people, people),
         subtitle = when {
             event.people.isEmpty() -> stringResource(R.string.event_only_me)
-            hasBalances -> stringResource(R.string.event_balances_title)
+            hasBalances -> stringResource(R.string.event_who_paid_what)
             else -> null
         },
         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -320,7 +330,7 @@ internal fun OwedSection(
     modifiers: OwedModifiers = OwedModifiers(),
 ) {
     val context = LocalContext.current
-    val text = owedText(event, owed)
+    val text = owedText(event, event.openLines(state.balances::get) + owed.filterNot { it.isMine })
     val share = stringResource(R.string.event_share_result)
     TitledSection(stringResource(R.string.event_owed_title)) {
         OwedLists(owed, debtNow = { person -> person.account?.id?.let(state.balances::get) }, onOpen = { onOpen(EventDialog.Line(it)) }, rowModifier = modifiers.line)
@@ -331,7 +341,7 @@ internal fun OwedSection(
                     checked = event.fewestTransfers,
                     onCheckedChange = onFewestTransfers,
                     subtitle = state.fewest?.takeIf { !event.fewestTransfers }?.let { (now, folded) -> stringResource(R.string.event_fewest_offer, folded, now) }
-                        ?: stringResource(R.string.event_fewest_on),
+                        ?: stringResource(if (event.transfers.any { it.isMove }) R.string.event_fewest_on else R.string.event_fewest_none),
                 )
             }
             Text(
@@ -397,6 +407,7 @@ private fun EventDialogs(state: EventDetailUiState, actions: EventDetailActions,
                     people = event.people,
                     onToggleParty = { viewModel.onToggleParty(purchase, it) },
                     onSplit = split,
+                    onShares = { viewModel.onDismiss(); actions.onShares(purchase.id) },
                     onEdit = {
                         viewModel.onDismiss()
                         if (purchase is MyPurchase) actions.onOpenExpense(purchase.expense) else actions.onOpenDraft(purchase.id)

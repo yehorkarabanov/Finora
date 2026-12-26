@@ -64,6 +64,7 @@ internal val EventsChapter = GuideChapter(
         GuideStep(
             R.string.guide_events_3_title,
             R.string.guide_events_3_text,
+            labels = listOf(R.string.event_split_title),
             beats = listOf(tap(EVENT_SPLIT_ANCHOR), wait(900), tap(EVENT_ANNA_PILL_ANCHOR), wait(1_200), wait(2_000)),
         ),
         GuideStep(

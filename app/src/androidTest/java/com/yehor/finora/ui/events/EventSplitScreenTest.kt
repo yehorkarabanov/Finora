@@ -109,8 +109,8 @@ class EventSplitScreenTest {
     }
 
     /** The page's button: [label] is all it says, while a row that asks for the same has a label of its own too. */
-    private fun button(label: String) = SemanticsMatcher("button '$label'") { node ->
-        node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == listOf(label)
+    private fun button(vararg label: String) = SemanticsMatcher("button '${label.joinToString()}'") { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == label.toList()
     } and hasClickAction()
 
     private fun balance(id: Long) = runBlocking { fixture.balance(id) }
@@ -187,7 +187,7 @@ class EventSplitScreenTest {
         waitForText(text(R.string.event_answer_partly))
         rule.onNodeWithText(text(R.string.event_answer_too_little, pln(7_000).format()), substring = true).assertExists()
         // Everybody has another share now, so the pills say them.
-        listOf("Vadym\u00A050", "Denys\u00A0100", "${text(R.string.split_me)}\u00A0150").forEach { rule.onNodeWithText(it).assertExists() }
+        listOf("Vadym" to "50", "Denys" to "100", text(R.string.split_me) to "150").forEach { (name, share) -> rule.onNode(button(name, share)).assertExists() }
         // The sheet can be opened again for a corrected answer.
         rule.onNodeWithText(text(R.string.event_split_ai)).performScrollTo().performClick()
         waitForText(text(R.string.event_ai_paste))
