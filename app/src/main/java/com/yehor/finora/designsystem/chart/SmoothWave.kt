@@ -1,22 +1,16 @@
 package com.yehor.finora.designsystem.chart
 
 import android.graphics.BlurMaskFilter
-import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -47,13 +41,10 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.GrainBrush
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.drawGrain
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.rememberGrainAlpha
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -93,20 +84,8 @@ internal fun SmoothWave(
     val reduceMotion = rememberReduceMotion()
     val instant = reduceMotion || LocalInspectionMode.current
 
-    // Key of the values already drawn in: the same values coming back (tab return) do not draw in again.
-    val lastDrawn = rememberSaveable { mutableStateOf<Int?>(null) }
-    val valuesKey = values.hashCode()
-    val progress = remember { Animatable(drawInStart(instant, false, lastDrawn.value, valuesKey)) }
-    // Uptime of the last pan/pinch step: data arriving for a moving window must not replay the draw-in.
-    val lastGestureAt = remember { longArrayOf(Long.MIN_VALUE / 2) }
-    LaunchedEffect(values) {
-        // Fingers or the caller's glide moved the window lately: new values follow it, they do not draw in again.
-        val following = SystemClock.uptimeMillis() - maxOf(lastGestureAt[0], movedAt()) < GESTURE_SETTLE_MS
-        val start = drawInStart(instant, following, lastDrawn.value, valuesKey)
-        progress.snapTo(start)
-        if (start == 0f) progress.animateTo(1f, FinoraMotion.chartDraw())
-        lastDrawn.value = valuesKey
-    }
+    val drawIn = rememberDrawIn(values, instant, movedAt)
+    val progress = drawIn.progress
     // Runs only while live: a paused chart settles back to the resting dot and requests no frames.
     val pulse = remember { Animatable(0f) }
     val pulsing = live && !sparkline && !instant
@@ -174,7 +153,7 @@ internal fun SmoothWave(
             selectedIndex = selectedIndex,
             onSelect = onSelect,
             gestures = gestures,
-            onGestureStep = { lastGestureAt[0] = SystemClock.uptimeMillis() },
+            onGestureStep = drawIn::onGestureStep,
             onScrub = { scrubbing[0] = it },
         )
     }
@@ -288,31 +267,12 @@ internal fun SmoothWave(
         }
         val sel = selectedIndex
         if (showSelection && w > 0f) {
-            val shape = FinoraShape.md
-            Text(
-                label(sel),
-                style = MaterialTheme.typography.labelLarge.copy(fontFamily = LocalFinoraStyle.current.type.numbers, fontFeatureSettings = "tnum"),
-                color = onSurface,
-                modifier = Modifier
-                    .then(slideLayer)
-                    .layout { measurable, constraints ->
-                        val p = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-                        layout(p.width, p.height) {
-                            val px = (markerX() - p.width / 2f).roundToInt()
-                                .coerceIn(0, (w.roundToInt() - p.width).coerceAtLeast(0))
-                            p.place(px, 0)
-                        }
-                    }
-                    .background(scheme.surfaceContainerHighest, shape)
-                    .border(hairline(), shape)
-                    .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
-            )
+            ChartBubble(label(sel), slideLayer) { width ->
+                (markerX() - width / 2f).roundToInt().coerceIn(0, (w.roundToInt() - width).coerceAtLeast(0))
+            }
         }
     }
 }
-
-/** Data that arrives this soon after a pan/pinch step is following the fingers: no draw-in. */
-private const val GESTURE_SETTLE_MS = 1_000L
 
 /** Grows the node by [px] on every side without changing the size it reports to its parent. */
 private fun Modifier.bleed(px: Int): Modifier = layout { measurable, constraints ->

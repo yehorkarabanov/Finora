@@ -17,6 +17,7 @@ import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.theme.ChartLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import kotlin.math.abs
@@ -37,10 +38,6 @@ data class WaveGestures(
     val canPan: (forward: Boolean) -> Boolean = { true },
 )
 
-/** Draw-in progress to start from: 1f (fully drawn) when it is skipped or these values were already drawn. */
-internal fun drawInStart(instant: Boolean, following: Boolean, lastDrawnKey: Int?, valuesKey: Int): Float =
-    if (instant || following || lastDrawnKey == valuesKey) 1f else 0f
-
 /**
  * Area chart of money over time. Tap or hold-and-drag scrubs to the nearest index ([onSelect]); tapping the
  * selected index again clears it. [sparkline] draws only a 2dp line (no glow, fill, live point, scrub
@@ -50,6 +47,8 @@ internal fun drawInStart(instant: Boolean, following: Boolean, lastDrawnKey: Int
  * fraction of the width, read every frame, so a caller can move the wave with the fingers between
  * data updates. The live point breathes only while [live] (e.g. only on a pager's settled page), so an
  * idle or off-screen chart stops asking for frames.
+ *
+ * In a style with [ChartLook.Dots] it is a board of dots, and [sparkline] a dotted thread: no [compare], nothing breathes.
  */
 @Composable
 fun WaveChart(
@@ -72,7 +71,19 @@ fun WaveChart(
         ChartLook.Smooth -> SmoothWave(
             values, modifier, compare, zeroLine, selectedIndex, onSelect, label, gestures, sparkline, color, slide, live, movedAt,
         )
+        ChartLook.Dots -> if (sparkline) {
+            DotThread(values, modifier, color, movedAt)
+        } else {
+            DotBoard(values, modifier, zeroLine, selectedIndex, onSelect, label, gestures, color, slide, movedAt)
+        }
     }
+}
+
+/** The height a chart needs in this style: a board of dots needs more than a line to tell values apart. */
+@Composable
+fun chartHeight(smooth: Dp, dots: Dp): Dp = when (LocalFinoraStyle.current.charts) {
+    ChartLook.Smooth -> smooth
+    ChartLook.Dots -> dots
 }
 
 /**

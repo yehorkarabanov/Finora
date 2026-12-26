@@ -69,6 +69,9 @@ sealed interface Backdrop {
 sealed interface ChartLook {
     /** A smooth glowing line and a bar of rounded parts. */
     data object Smooth : ChartLook
+
+    /** A quiet board of dots, and a hundred dots for a split. */
+    data object Dots : ChartLook
 }
 
 /** How the one number a screen is about is drawn. */
