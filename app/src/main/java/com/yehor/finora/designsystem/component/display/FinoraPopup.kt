@@ -42,7 +42,6 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -136,7 +135,7 @@ private fun PopupCard(onHeld: (Boolean) -> Unit, onSwipedAway: () -> Unit, conte
 internal fun PopupSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val shape = FinoraShape.lg
     Surface(
-        modifier = modifier.border(hairline(MaterialTheme.finance.isDark), shape),
+        modifier = modifier.border(hairline(), shape),
         shape = shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         contentColor = MaterialTheme.colorScheme.onSurface,

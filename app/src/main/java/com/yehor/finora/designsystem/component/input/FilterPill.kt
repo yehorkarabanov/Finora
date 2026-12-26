@@ -41,7 +41,6 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -76,7 +75,7 @@ fun FilterPill(
         .pressScale(interaction)
         .clip(PillShape)
         .background(if (isActive) scheme.primary.copy(alpha = FinoraAlpha.SOFT) else scheme.surfaceContainer, PillShape)
-    if (!isActive) pill = pill.border(hairline(MaterialTheme.finance.isDark), PillShape)
+    if (!isActive) pill = pill.border(hairline(), PillShape)
     Box(
         modifier
             .heightIn(min = FinoraSize.touch)

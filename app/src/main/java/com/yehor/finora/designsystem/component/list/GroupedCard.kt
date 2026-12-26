@@ -7,30 +7,35 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /** Corner shape shared by [GroupedCard] and anything outlining it. */
-val GroupedCardShape = FinoraShape.xl
+val GroupedCardShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = FinoraShape.xl
 
 /** Outer corner of a stack of slices; equals [GroupedCardShape]'s radius. */
-val SliceOuterRadius = FinoraRadius.xl
+val SliceOuterRadius: Dp @Composable @ReadOnlyComposable get() = FinoraRadius.xl
 
 /** Corner facing a neighbouring slice. */
-val SliceInnerRadius = FinoraRadius.xs
+val SliceInnerRadius: Dp @Composable @ReadOnlyComposable get() = FinoraRadius.xs
 
 /**
  * Shape of slice [index] of [count] stacked rows: the first slice's top and the last slice's bottom corners are
  * [SliceOuterRadius], every corner facing a neighbour is [SliceInnerRadius] (D7).
  */
-fun sliceShape(index: Int, count: Int): RoundedCornerShape {
-    val top = if (index == 0) SliceOuterRadius else SliceInnerRadius
-    val bottom = if (index == count - 1) SliceOuterRadius else SliceInnerRadius
+@Composable
+@ReadOnlyComposable
+fun sliceShape(index: Int, count: Int): RoundedCornerShape = sliceShape(index, count, SliceOuterRadius, SliceInnerRadius)
+
+internal fun sliceShape(index: Int, count: Int, outer: Dp, inner: Dp): RoundedCornerShape {
+    val top = if (index == 0) outer else inner
+    val bottom = if (index == count - 1) outer else inner
     return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
@@ -46,7 +51,7 @@ fun GroupedCard(
         modifier = modifier
             .clip(shape)
             .background(color, shape)
-            .border(hairline(MaterialTheme.finance.isDark), shape),
+            .border(hairline(), shape),
         content = content,
     )
 }

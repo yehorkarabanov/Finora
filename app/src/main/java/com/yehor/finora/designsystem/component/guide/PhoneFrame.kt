@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +35,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
@@ -121,11 +121,16 @@ fun PhoneFrame(
     }
 }
 
-/** Outer corners of the phone: the screen's corner plus the rim. */
-private val PhoneShape = FinoraShape.phone
+// The phone is a drawing: its corners are its own.
+
+/** Outer corners of the phone: the screen's corner plus its 10dp rim. */
+private val PhoneRadius = 38.dp
 
 /** Corners of the drawn screen. */
-private val ScreenShape = FinoraShape.sheet
+private val ScreenRadius = 28.dp
+
+private val PhoneShape = RoundedCornerShape(PhoneRadius)
+private val ScreenShape = RoundedCornerShape(ScreenRadius)
 
 @Composable
 private fun StatusBar() {

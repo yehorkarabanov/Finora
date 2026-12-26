@@ -457,7 +457,7 @@ internal fun StatsHero(
                         color = MaterialTheme.textAccent(tint, scheme.surface, FinoraAlpha.SOFT),
                         modifier = Modifier
                             .background(tint.copy(alpha = FinoraAlpha.SOFT), PillShape)
-                            .border(hairline(finance.isDark), PillShape)
+                            .border(hairline(), PillShape)
                             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
                     )
                 }

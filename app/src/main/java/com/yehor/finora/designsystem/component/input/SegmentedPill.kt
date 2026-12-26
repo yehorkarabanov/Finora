@@ -90,7 +90,7 @@ fun SegmentedPill(
             .fillMaxWidth()
             .clip(PillShape)
             .background(scheme.surfaceContainerLow, PillShape)
-            .border(hairline(isDark), PillShape)
+            .border(hairline(), PillShape)
             .padding(horizontal = FinoraSpacing.xs),
     ) {
         val share = maxWidth / options.size.coerceAtLeast(1)
@@ -116,7 +116,7 @@ fun SegmentedPill(
                         .padding(vertical = FinoraSpacing.xs)
                         .graphicsLayer { alpha = indicatorAlpha }
                         .background(selectedFill, PillShape)
-                        .then(if (isDark) Modifier else Modifier.border(hairline(false), PillShape)),
+                        .then(if (isDark) Modifier else Modifier.border(hairline(), PillShape)),
                 )
             }
             Row(Modifier.width(segment * options.size)) {

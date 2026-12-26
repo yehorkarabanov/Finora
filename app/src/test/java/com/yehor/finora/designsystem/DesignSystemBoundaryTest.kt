@@ -190,9 +190,23 @@ class DesignSystemBoundaryTest {
     fun `sizes come from tokens or commented constants`() =
         assertNone(scaleViolations(scaledFiles(UI, "$DS/component"), ::rawSizes))
 
+    // The drawn phone of the guide has corners of its own.
     @Test
     fun `radii come from FinoraShape`() =
-        assertNone(scaleViolations(scaledFiles(UI, "$DS/component")) { rawRadii(withoutFunctions(it, "sliceShape")) })
+        assertNone(scaleViolations(scaledFiles(UI, "$DS/component").filter { it.name != "PhoneFrame.kt" }) { rawRadii(withoutFunctions(it, "sliceShape")) })
+
+    /** Everything else reads them through the theme, so the look is described in one place. */
+    @Test
+    fun `only the theme package reads the raw look values`() {
+        val own = Regex(
+            """\b(SpaceGrotesk|Manrope|FinoraTypography|FinoraShapes|FinoraLightColorScheme|FinoraDarkColorScheme|""" +
+                """LightFinanceColors|DarkFinanceColors)\b""",
+        )
+        assertEquals(
+            emptyList<String>(),
+            (uiFiles() + kt(DS)).filter { it.parentFile?.name != "theme" && own.containsMatchIn(it.readText()) }.map { it.name },
+        )
+    }
 
     // EditorAmount steps its font size down as digits are typed.
     @Test

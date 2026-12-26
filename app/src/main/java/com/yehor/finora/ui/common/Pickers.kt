@@ -251,7 +251,7 @@ private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Co
         Surface(
             shape = CircleShape,
             color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(MaterialTheme.finance.isDark),
+            border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(),
             modifier = Modifier
                 .size(FinoraSize.touch)
                 .pressScale(interaction)

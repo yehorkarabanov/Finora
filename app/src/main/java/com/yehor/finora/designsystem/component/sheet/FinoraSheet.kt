@@ -11,13 +11,15 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
-internal val FinoraSheetShape = FinoraShape.sheetTop
+internal val FinoraSheetShape: Shape @Composable @ReadOnlyComposable get() = FinoraShape.sheetTop
 
 /** The padded content column of [FinoraSheet]; the catalog draws it without the modal window. */
 @Composable

@@ -25,7 +25,6 @@ import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -66,7 +65,7 @@ fun RoundIconButton(
                     if (contained) {
                         Modifier
                             .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                            .border(hairline(MaterialTheme.finance.isDark), CircleShape)
+                            .border(hairline(), CircleShape)
                     } else {
                         Modifier
                     },

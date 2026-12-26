@@ -349,6 +349,7 @@ private fun GuideScene.HeldRow(
     )
     val fill = MaterialTheme.colorScheme.surfaceContainerHigh
     val raised = lift > 0f
+    val corners = FinoraShape.lg
     OrderRow(
         item,
         HELD_FROM,
@@ -361,10 +362,10 @@ private fun GuideScene.HeldRow(
                 scaleX = liftScaleOf(lift)
                 scaleY = liftScaleOf(lift)
                 shadowElevation = LiftElevation.toPx() * lift
-                shape = FinoraShape.lg
+                shape = corners
                 clip = raised
             }
-            .then(if (raised) Modifier.background(fill, FinoraShape.lg) else Modifier),
+            .then(if (raised) Modifier.background(fill, corners) else Modifier),
     )
 }
 

@@ -3,12 +3,15 @@ package com.yehor.finora.designsystem.component.display
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
-import com.yehor.finora.designsystem.theme.AmountHeroStyle
+import com.yehor.finora.designsystem.theme.FinoraStyle
+import com.yehor.finora.designsystem.theme.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AmountTextTest {
+    private val hero = FinoraStyle.of(StyleId.FINORA, dark = false).type.amountHero
+
     @Test
     fun groupedWholeNumbersHaveNoFraction() {
         assertEquals(AmountParts("1,234", "", ""), splitAmount("1,234"))
@@ -50,7 +53,7 @@ class AmountTextTest {
 
     @Test
     fun `decimals and symbol are small and keep the amount color`() {
-        val s = styledAmount("1 234.50", AmountHeroStyle, Color.Red, symbol = "$")
+        val s = styledAmount("1 234.50", hero, Color.Red, symbol = "$")
         assertEquals("1 234.50 $", s.text)
         assertEquals(listOf(".50", " $"), s.spanStyles.map { s.text.substring(it.start, it.end) })
         s.spanStyles.forEach {
@@ -61,5 +64,5 @@ class AmountTextTest {
 
     @Test
     fun `without a symbol nothing is appended`() =
-        assertEquals("48.20 $", styledAmount("48.20 $", AmountHeroStyle, Color.Red).text)
+        assertEquals("48.20 $", styledAmount("48.20 $", hero, Color.Red).text)
 }

@@ -255,7 +255,7 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
                         .fillMaxWidth()
                         .clip(shape)
                         .background(scheme.surfaceContainer, shape)
-                        .border(hairline(MaterialTheme.finance.isDark), shape),
+                        .border(hairline(), shape),
                 ) {
                     ListRow(
                         icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },

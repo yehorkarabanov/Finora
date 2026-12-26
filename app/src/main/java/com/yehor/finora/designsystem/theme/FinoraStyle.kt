@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.theme
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +25,12 @@ data class FinoraPalette(
     val glow: Color,
 )
 
+/** How a card is set off from the page. */
+sealed interface CardLook {
+    /** A plain fill with a thin [outline]; pills and dividers use the same line. */
+    data class Outlined(val outline: BorderStroke) : CardLook
+}
+
 /**
  * Everything that makes the app look the way it does, for one theme. The design system reads it; screens use the names
  * it stands behind (`MaterialTheme.finance`, `FinoraShape.xl`, `AmountStyle`), not the object itself.
@@ -34,6 +41,9 @@ data class FinoraStyle(
     val isDark: Boolean,
     val palette: FinoraPalette,
     val finance: FinanceColors,
+    val shapes: StyleShapes,
+    val type: StyleType,
+    val card: CardLook,
 ) {
     companion object {
         private val FinoraLight = FinoraStyle(
@@ -41,12 +51,18 @@ data class FinoraStyle(
             isDark = false,
             palette = FinoraPalette(FinoraLightColorScheme, OnMint, glow = Color(0xFF00A36C).copy(alpha = 0.25f)),
             finance = LightFinanceColors,
+            shapes = FinoraShapes,
+            type = FinoraType,
+            card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Black.copy(alpha = 0.06f))),
         )
         private val FinoraDark = FinoraStyle(
             id = StyleId.FINORA,
             isDark = true,
             palette = FinoraPalette(FinoraDarkColorScheme, OnMint, glow = Color(0xFF00E599).copy(alpha = 0.35f)),
             finance = DarkFinanceColors,
+            shapes = FinoraShapes,
+            type = FinoraType,
+            card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.White.copy(alpha = 0.08f))),
         )
 
         /** Always the same object: a new one would redraw the whole app. */
@@ -71,7 +87,7 @@ val MaterialTheme.onAccent: Color
 @Composable
 internal fun ProvideStyle(style: FinoraStyle, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalFinoraStyle provides style) {
-        MaterialTheme(colorScheme = style.palette.scheme, typography = FinoraTypography, shapes = FinoraShapes) {
+        MaterialTheme(colorScheme = style.palette.scheme, typography = style.type.typography, shapes = style.shapes.material) {
             // Default text/icon colour for anything outside a Surface (Typography sets no colour).
             CompositionLocalProvider(LocalContentColor provides style.palette.scheme.onSurface, content = content)
         }

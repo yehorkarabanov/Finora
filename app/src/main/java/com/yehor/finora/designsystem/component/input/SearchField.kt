@@ -20,7 +20,6 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -43,7 +42,7 @@ fun SearchField(
         state = rememberSyncedTextFieldState(query, onQueryChange),
         modifier = modifier
             .fillMaxWidth()
-            .border(hairline(MaterialTheme.finance.isDark), PillShape),
+            .border(hairline(), PillShape),
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {

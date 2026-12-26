@@ -38,7 +38,6 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.delay
 
@@ -62,12 +61,14 @@ fun SpeechBubble(
     color: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val shape = remember(tailAt) { if (tailAt == null) FinoraShape.xl else BubbleShape(tailAt) }
+    val card = FinoraShape.xl
+    val radius = FinoraRadius.xl
+    val shape = remember(tailAt, card, radius) { if (tailAt == null) card else BubbleShape(tailAt, radius) }
     Column(
         modifier
             .clip(shape)
             .background(color, shape)
-            .border(hairline(MaterialTheme.finance.isDark), shape)
+            .border(hairline(), shape)
             .padding(top = if (tailAt == null) 0.dp else BubbleTailHeight)
             .padding(FinoraSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
@@ -75,12 +76,12 @@ fun SpeechBubble(
     )
 }
 
-/** A card with a leaning tail on its top edge, [tailAt] from the start. */
-private class BubbleShape(private val tailAt: Dp) : Shape {
+/** A card with corners of [radius] and a leaning tail on its top edge, [tailAt] from the start. */
+private class BubbleShape(private val tailAt: Dp, private val radius: Dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
         val top = BubbleTailHeight.toPx()
-        val radius = CornerRadius(FinoraRadius.xl.toPx())
-        val card = Path().apply { addRoundRect(RoundRect(0f, top, size.width, size.height, radius)) }
+        val corner = CornerRadius(radius.toPx())
+        val card = Path().apply { addRoundRect(RoundRect(0f, top, size.width, size.height, corner)) }
         val fromStart = tailAt.toPx()
         val base = if (layoutDirection == LayoutDirection.Ltr) fromStart else size.width - fromStart
         val half = BubbleTailWidth.toPx() / 2
