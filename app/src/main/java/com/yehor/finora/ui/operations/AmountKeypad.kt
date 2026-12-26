@@ -7,9 +7,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,13 +40,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.input.KeypadCard
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
-import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.KeypadNumStyle
 import java.math.BigDecimal
 
@@ -273,7 +271,7 @@ internal fun NumberPad(
     equalsEnabled: Boolean = true,
 ) {
     val keys = if (calculator) AmountExpression.PAD_KEYS else AmountKeypad.PAD_KEYS
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+    KeypadCard(modifier) {
         keys.chunked(if (calculator) AmountExpression.PAD_COLUMNS else 3).forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 row.forEach { key ->

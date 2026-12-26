@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.component.list
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,7 +20,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.selection
 
@@ -30,7 +28,7 @@ import com.yehor.finora.designsystem.theme.selection
  * `surfaceContainer` card. Press scale and ripple are drawn on the tile itself.
  *
  * With [selected] set the tile is one option of a choice (`Role.RadioButton`): the selected one has a primary tint and
- * ring, the others a neutral icon. Its label is smaller, so three options fit a 320dp wide phone. Put the options in one `selectableGroup`.
+ * a ring where cards have borders, the others a neutral icon. Its label is smaller, so three options fit a 320dp wide phone. Put the options in one `selectableGroup`.
  */
 @Composable
 fun ActionTile(
@@ -46,7 +44,7 @@ fun ActionTile(
     Column(
         modifier = modifier
             .pressScale(interaction)
-            .cardSurface(shape, ring = if (selected == true) BorderStroke(FinoraSize.ring, scheme.primary) else null)
+            .cardSurface(shape, ring = if (selected == true) choiceRing() else null)
             .then(if (selected == true) Modifier.background(MaterialTheme.selection.soft, shape) else Modifier)
             .then(
                 if (selected == null) {

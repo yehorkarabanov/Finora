@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
+import com.yehor.finora.designsystem.theme.mark
 
 /**
  * Bare text field for a form row that already has its own icon, label and card: no box, no padding, [hint] while empty.
@@ -39,7 +40,7 @@ fun InlineTextField(
         keyboardOptions = keyboardOptions,
         onKeyboardAction = imeAction(onImeAction),
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
-        cursorBrush = SolidColor(scheme.primary),
+        cursorBrush = SolidColor(MaterialTheme.mark),
         decorator = { field ->
             Box {
                 if (state.text.isEmpty()) Text(hint, style = textStyle, color = scheme.onSurfaceVariant)

@@ -58,8 +58,8 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.SplitCard
 import com.yehor.finora.designsystem.component.layout.trimTarget
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.HeaderAction
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -353,19 +353,18 @@ internal fun CategoryCard(
                         onClick = openLevel,
                     )
                 }
-                if (!level.showsAllDirect()) {
-                    CategorySplit(level, measure, categories, if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier)
+                val split: (@Composable () -> Unit)? = if (level.showsAllDirect()) null else {
+                    { CategorySplit(level, measure, categories) }
                 }
+                val belowHeader = if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier
                 when {
                     owner != null && level.showsAllDirect() ->
                         AllDirectNote(owner, level.emptyChildren, income, onShow = openLevel)
-                    level.lines.isEmpty() -> EmptyCard(
-                        stringResource(R.string.stats_no_data),
-                        if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier,
-                    )
-                    else -> GroupedCard(Modifier
-                        .fillMaxWidth()
-                        .padding(top = FinoraSpacing.md)) {
+                    level.lines.isEmpty() -> {
+                        if (split != null) Box(belowHeader) { split() }
+                        EmptyCard(stringResource(R.string.stats_no_data), belowHeader)
+                    }
+                    else -> SplitCard(if (split != null) belowHeader else Modifier, split) {
                         val openRow = { row: DrillRow ->
                             if (row.categoryId != null && row.hasChildren && !row.isDirect) {
                                 onEnter(row.categoryId)
@@ -589,7 +588,7 @@ data class BreakdownItem(
     val onClick: (() -> Unit)?,
 )
 
-/** A titled breakdown: split bar over a grouped card of rows with amounts and shares. */
+/** A titled breakdown: split bar and rows with amounts and shares. */
 @Composable
 internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: Modifier = Modifier, note: String? = null) {
     Column(modifier.fillMaxWidth()) {
@@ -597,10 +596,10 @@ internal fun BreakdownCard(title: String, items: List<BreakdownItem>, modifier: 
         if (note != null) {
             Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }, if (note != null) Modifier.padding(top = FinoraSpacing.md) else Modifier)
-        GroupedCard(Modifier
-            .fillMaxWidth()
-            .padding(top = FinoraSpacing.md)) {
+        SplitCard(
+            if (note != null) Modifier.padding(top = FinoraSpacing.md) else Modifier,
+            split = { AnimatedSplitBar(items.map { SplitPart(it.key, splitWeight(it.cell), it.tint) }) },
+        ) {
             items.forEach { item ->
                 StatRow(
                     icon = { RoundIcon(item.icon, item.tint) },

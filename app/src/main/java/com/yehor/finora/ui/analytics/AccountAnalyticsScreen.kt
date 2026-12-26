@@ -42,6 +42,8 @@ import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -187,7 +189,7 @@ private fun AccountAnalyticsContent(
             if (loaded.series.isNotEmpty()) {
                 Column {
                     SectionHeader(stringResource(R.string.stats_account_balance_section))
-                    BalanceWave(loaded.series, loaded.seriesUnit)
+                    FigureCard(atStart = true) { BalanceWave(loaded.series, loaded.seriesUnit) }
                 }
             }
 
@@ -243,13 +245,14 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
         stringResource(R.string.stats_account_opened, currency.code, formatDate(opening.occurredAt), opening.money.format())
     }
     val press = remember { MutableInteractionSource() }
-    Column(Modifier.fillMaxWidth()) {
+    FigureCard(atStart = true) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         // A flow row: when the amount and the badge do not fit side by side, the badge wraps below
         // instead of being squeezed off screen.
         FlowRow(
             Modifier
                 .heightIn(min = FinoraSize.touch)
+                .figureAir()
                 .pressScale(press)
                 .clickable(
                     interactionSource = press,

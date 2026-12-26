@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.component.layout
 
-import android.os.ParcelFileDescriptor
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,9 +22,9 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.designsystem.withAnimations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -68,19 +67,19 @@ class TouchGlowTest {
     }
 
     @Test
-    fun theLightIsUnderTheFinger() {
+    fun theLightIsUnderTheFinger() = withAnimations(on = true) {
         show {}
         assertNotEquals(pixels(), pressed())
     }
 
     @Test
-    fun withoutItAPressChangesNothing() {
+    fun withoutItAPressChangesNothing() = withAnimations(on = true) {
         show(enabled = false) {}
         assertEquals(pixels(), pressed())
     }
 
     @Test
-    fun withReducedMotionAPressChangesNothing() = withoutAnimations {
+    fun withReducedMotionAPressChangesNothing() = withAnimations(on = false) {
         show {}
         assertEquals(pixels(), pressed())
     }
@@ -107,22 +106,6 @@ class TouchGlowTest {
         val seen = pixels()
         area().performTouchInput { up() }
         return seen
-    }
-
-    /** Runs [block] with the system's animations turned off, which is how a phone asks for reduced motion. */
-    private fun withoutAnimations(block: () -> Unit) {
-        val before = shell("settings get global animator_duration_scale").toFloatOrNull() ?: 1f
-        shell("settings put global animator_duration_scale 0")
-        try {
-            block()
-        } finally {
-            shell("settings put global animator_duration_scale $before")
-        }
-    }
-
-    private fun shell(command: String): String {
-        val output = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        return ParcelFileDescriptor.AutoCloseInputStream(output).use { it.readBytes() }.decodeToString().trim()
     }
 
     private fun area() = rule.onNodeWithTag(AREA)

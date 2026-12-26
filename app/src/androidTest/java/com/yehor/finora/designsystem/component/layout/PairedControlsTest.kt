@@ -135,7 +135,7 @@ class PairedControlsTest {
     @Composable
     private fun Framed(style: StyleId, fontScale: Float, content: @Composable () -> Unit) = PreviewTheme(dark = false, style = style) {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
-            Box(Modifier.requiredWidth(328.dp)) { content() }
+            Box(Modifier.requiredWidth(320.dp)) { content() }
         }
     }
 }

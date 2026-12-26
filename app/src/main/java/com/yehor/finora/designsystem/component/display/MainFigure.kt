@@ -1,6 +1,8 @@
 package com.yehor.finora.designsystem.component.display
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,6 +16,7 @@ import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.dots.DotFigure
 import com.yehor.finora.designsystem.dots.figureParts
 import com.yehor.finora.designsystem.theme.FigureLook
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
 /** The distance between two dots of a figure, and of its decimals and symbol, in sp. A figure is seven of them tall. */
@@ -29,6 +32,14 @@ enum class FigureSize(val pitch: Float, val smallPitch: Float) {
 
     /** Two figures side by side, decimals as large as the rest. */
     Pair(2.5f, 2.5f),
+}
+
+/** Room above and below a figure that stands between lines of text: a line has air of its own, dots begin at the very top. */
+@Composable
+@ReadOnlyComposable
+fun Modifier.figureAir(): Modifier = when (LocalFinoraStyle.current.figures) {
+    FigureLook.Text -> this
+    FigureLook.Dots -> padding(vertical = FinoraSpacing.sm)
 }
 
 /** Finds the places between the characters of a drawn figure, for a caret. */

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
@@ -25,6 +27,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetBody
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
 import org.junit.Assert.assertEquals
@@ -94,6 +97,17 @@ class CardSurfaceTest {
 
     @Test
     fun aSelectedGlassCardHasItsRing() = assertRing(StyleId.NOTHING)
+
+    /** What is chosen there is soft grey, without a border. */
+    @Test
+    fun aChosenGlassTileHasNoRing() {
+        show(StyleId.NOTHING) {
+            Page(Modifier.fillMaxSize()) { ActionTile(AppIcons.Account, "", onClick = {}, Modifier.testTag(CARD).width(100.dp), selected = true) }
+        }
+        val pixels = rule.onNodeWithTag(CARD).captureToImage().toPixelMap()
+        val (edge, inside) = pixels[pixels.width / 2, 0].luminance() to pixels[pixels.width / 2, 6].luminance()
+        assertEquals(inside, edge, 0.05f)
+    }
 
     private fun assertRing(style: StyleId) {
         show(style) {

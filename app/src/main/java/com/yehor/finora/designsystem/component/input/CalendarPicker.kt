@@ -69,6 +69,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.designsystem.theme.selection
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -378,7 +379,7 @@ private fun DayCell(
             .let {
                 when {
                     selected -> it.background(selection.solid, CircleShape)
-                    today -> it.border(TodayRing, scheme.primary, CircleShape)
+                    today -> it.border(TodayRing, MaterialTheme.mark, CircleShape)
                     else -> it
                 }
             }

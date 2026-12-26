@@ -28,6 +28,8 @@ data class FinoraPalette(
     /** The light under the main button, the add button and the chart line. */
     val glow: Color,
     val selection: SelectionColors,
+    /** What is now or needs a look: see `MaterialTheme.mark`. */
+    val mark: Color = scheme.primary,
 )
 
 /** What is chosen, as opposed to `scheme.primaryContainer`, the main thing to do. */
@@ -187,6 +189,13 @@ val MaterialTheme.selection: SelectionColors
     @Composable
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.palette.selection
+
+/** "Now" or "look here": the text cursor, the ring of today. A dot, a ring or a short line, never a fill, and never alone. */
+@Suppress("UnusedReceiverParameter")
+val MaterialTheme.mark: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalFinoraStyle.current.palette.mark
 
 /** Draws [content] in [style]. The only place that sets up `MaterialTheme`. */
 @Composable

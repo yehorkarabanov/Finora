@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalDensity
@@ -181,13 +180,13 @@ class AmountBlockTest {
             val display = AmountKeypad.rawToDisplay(typed, 2)
             val node = rule.onNodeWithText("$shown ₴", useUnmergedTree = true)
             // Between the 2 and the 3: one step past each side the caret must go elsewhere.
-            val places = (0..200).map { it / 200f }.map { part ->
+            val places = (1..199).map { it / 200f }.map { part ->
                 node.performTouchInput { click(Offset(width * part, centerY)) }
                 rule.runOnIdle { AmountKeypad.rawToDisplay(typed, caret.indexIn(typed)) }
             }
             assertTrue("$typed: $places", display in places)
             assertEquals("$typed: the caret runs along the number", places.sorted(), places)
-            val middle = places.indices.filter { places[it] == display }.let { it[it.size / 2] } / 200f
+            val middle = places.indices.filter { places[it] == display }.let { it[it.size / 2] + 1 } / 200f
             node.performTouchInput { click(Offset(width * middle, centerY)) }
             rule.waitForIdle()
             val x = caretX(node.captureToImage().toPixelMap())
@@ -195,10 +194,10 @@ class AmountBlockTest {
         }
     }
 
-    /** The caret is the one column that is dark from top to bottom, as a part of the width. */
+    /** The caret is the only thing with a colour of its own, as a part of the width; in a small number it is less than a pixel wide. */
     private fun caretX(map: PixelMap): Float {
-        fun dark(x: Int) = (0 until map.height).count { map[x, it].luminance() < 0.3f }
-        return (0 until map.width).maxBy(::dark) / map.width.toFloat()
+        fun colour(x: Int) = (0 until map.height).sumOf { y -> map[x, y].let { maxOf(it.red, it.green, it.blue) - minOf(it.red, it.green, it.blue) }.toDouble() }
+        return (0 until map.width).maxBy(::colour) / map.width.toFloat()
     }
 
     @Test

@@ -130,6 +130,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
         onAccent = greys.onText,
         glow = Color.Transparent,
         selection = SelectionColors(solid = greys.chosen, onSolid = greys.text, soft = greys.chosen, segment = greys.chosen),
+        mark = greys.red,
     ),
     finance = FinanceColors(
         income = greys.green,
