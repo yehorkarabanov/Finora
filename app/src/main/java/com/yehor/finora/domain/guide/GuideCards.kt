@@ -38,6 +38,10 @@ data class GuideProgress(
     /** The day the last card was closed: the next one waits for another day. */
     val lastClosed: LocalDate? = null,
     val personality: NoraPersonality = NoraPersonality.CLASSIC,
+    /** Offered on the page they are about, and closed or left behind there. */
+    val offeredTopics: Set<GuideTopic> = emptySet(),
+    /** Nora is to keep her suggestions to herself: no offers on pages, no cards on Home. */
+    val offersOff: Boolean = false,
 )
 
 object GuideCards {
@@ -49,15 +53,25 @@ object GuideCards {
 
     /** Whether the number of operations can still bring up a card: once it can't, nobody has to count them. */
     fun countsOperations(progress: GuideProgress): Boolean =
-        progress.newcomer == true && GuideCard.entries.any { it in AfterOperations && isPending(it, progress) }
+        progress.newcomer == true && !progress.offersOff && GuideCard.entries.any { it in AfterOperations && isPending(it, progress) }
 
     private val AfterOperations = setOf(GuideCard.SEE_MORE, GuideCard.TIP_GESTURES)
 
-    /** Not closed yet, and what it leads to was not opened some other way. */
+    /**
+     * Whether Nora offers [topic] when the page it is about is opened: the first time only, and not to somebody who knows
+     * the topic already or wants no offers.
+     */
+    fun offers(topic: GuideTopic, progress: GuideProgress): Boolean =
+        topic.ready && !progress.offersOff && progress.newcomer != null && !showsWelcome(progress) && isNews(topic, progress)
+
+    private fun isNews(topic: GuideTopic, progress: GuideProgress): Boolean =
+        topic !in progress.openedTopics && topic !in progress.offeredTopics
+
+    /** Not closed yet, and what it leads to was not opened or offered some other way. */
     private fun isPending(card: GuideCard, progress: GuideProgress): Boolean = when {
         card in progress.closedCards -> false
         card == GuideCard.SEE_MORE || card == GuideCard.INTRO -> !progress.guideOpened
-        card.topic != null -> card.topic !in progress.openedTopics
+        card.topic != null -> isNews(card.topic, progress)
         else -> true
     }
 
@@ -69,7 +83,7 @@ object GuideCards {
         val newcomer = progress.newcomer ?: return null
         if (showsWelcome(progress)) return null
         if (!facts.hasAccounts) return GuideCard.NO_ACCOUNT
-        if (progress.lastClosed == today) return null
+        if (progress.offersOff || progress.lastClosed == today) return null
         val due = when {
             !newcomer -> listOf(GuideCard.INTRO)
             facts.operations == 0 -> listOf(GuideCard.FIRST_EXPENSE)

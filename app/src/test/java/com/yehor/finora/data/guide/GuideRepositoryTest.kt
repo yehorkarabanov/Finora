@@ -42,6 +42,8 @@ class GuideRepositoryTest {
         repository.openTopic(GuideTopic.DEBTS)
         repository.closeCard(GuideCard.FIRST_EXPENSE, today)
         repository.choosePersonality(NoraPersonality.TSUNDERE)
+        repository.closeOffer(GuideTopic.HISTORY)
+        repository.setOffers(false)
         val expected = GuideProgress(
             newcomer = true,
             welcomed = true,
@@ -50,6 +52,8 @@ class GuideRepositoryTest {
             closedCards = setOf(GuideCard.FIRST_EXPENSE),
             lastClosed = today,
             personality = NoraPersonality.TSUNDERE,
+            offeredTopics = setOf(GuideTopic.HISTORY),
+            offersOff = true,
         )
         assertEquals(expected, repository.progress.value)
         assertEquals(expected, GuideRepository(store).progress.value)

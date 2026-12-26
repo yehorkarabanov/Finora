@@ -26,6 +26,7 @@
     <string name="nora_tsundere_first_expense">Not bad. I mean… it\'ll do for a first time. And I\'m not proud!</string>
     <string name="nora_tsundere_tip_debts">Relax, I\'ve got it all down. Who and how much.</string>
     <string name="nora_tsundere_tip_gestures">The long way round again? Fine, I\'ll show you the short one. Once.</string>
+    <string name="nora_tsundere_offer">First time here, isn\'t it? It shows. Fine, come on.</string>
     <string-array name="nora_tsundere_welcome">
         <item>Accounts first. And don\'t argue, I\'ve already thought this through.</item>
         <item>It\'s quick. I timed it. Don\'t ask why.</item>
@@ -148,6 +149,7 @@
     <string name="nora_shy_first_expense">It worked… We did it! Oh, sorry, that was loud.</string>
     <string name="nora_shy_tip_debts">I wrote it down in my neatest handwriting… There.</string>
     <string name="nora_shy_tip_gestures">May I suggest something?.. There\'s a shorter way.</string>
+    <string name="nora_shy_offer">It\'s easy to get lost here… Shall we go together?</string>
     <string-array name="nora_shy_welcome">
         <item>Could we start with accounts?.. I always do.</item>
         <item>It\'s quick… I don\'t even have time to get scared.</item>
@@ -270,6 +272,7 @@
     <string name="nora_deredere_first_expense">Your first entry! I\'ll remember it forever!</string>
     <string name="nora_deredere_tip_debts">Don\'t be scared, we\'ll remember it together!</string>
     <string name="nora_deredere_tip_gestures">Senpai, I know a secret! It\'s faster this way!</string>
+    <string name="nora_deredere_offer">Ooh, a new page! Shall we look at it together?</string>
     <string-array name="nora_deredere_welcome">
         <item>Our first account! I already know where to put it!</item>
         <item>You can do it with an ice cream in your hand! I\'ve tried!</item>
@@ -392,6 +395,7 @@
     <string name="nora_playful_first_expense">You never forget your first time.</string>
     <string name="nora_playful_tip_debts">There\'s something between you two now. A debt.</string>
     <string name="nora_playful_tip_gestures">The same thing, only faster. Few people know.</string>
+    <string name="nora_playful_offer">First time here? Don\'t worry, I\'ll show you everything.</string>
     <string-array name="nora_playful_welcome">
         <item>First, show me where you keep… your money.</item>
         <item>I don\'t usually like it this quick. Here it\'s fine.</item>

@@ -37,6 +37,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
+import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -59,8 +60,9 @@ internal fun GuideScreen(
     viewModel: GuideViewModel = hiltViewModel(),
 ) {
     val opened by viewModel.openedTopics.collectAsStateWithLifecycle()
+    val offersOn by viewModel.offersOn.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.onGuideOpened() }
-    GuideContent(opened, onBack, onOpenTopic, viewModel::onPersonalityChosen)
+    GuideContent(opened, onBack, onOpenTopic, viewModel::onPersonalityChosen, offersOn, viewModel::onOffersChanged)
 }
 
 @Composable
@@ -69,6 +71,8 @@ internal fun GuideContent(
     onBack: () -> Unit,
     onOpenTopic: (GuideTopic) -> Unit,
     onChoosePersonality: (NoraPersonality) -> Unit,
+    offersOn: Boolean,
+    onOffersChange: (Boolean) -> Unit,
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -82,7 +86,16 @@ internal fun GuideContent(
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xxl),
         ) {
             Greeting(finished = opened.containsAll(GuideTopic.shown))
-            PersonalityRow(onChoosePersonality)
+            GroupedCard(Modifier.fillMaxWidth()) {
+                PersonalityRow(onChoosePersonality)
+                FinoraDivider(start = ListRowInset, end = ListRowInset)
+                SwitchRow(
+                    stringResource(R.string.guide_offers_title),
+                    checked = offersOn,
+                    onCheckedChange = onOffersChange,
+                    subtitle = stringResource(R.string.guide_offers_subtitle),
+                )
+            }
             GuideSection.entries.forEach { section ->
                 val topics = GuideTopic.shown.filter { it.section == section }
                 if (topics.isNotEmpty()) TopicSection(section, topics, opened, onOpenTopic)
@@ -165,7 +178,14 @@ internal fun GuideChapterScreen(
 
 @Composable
 private fun GuidePreviewBody(dark: Boolean) = PreviewTheme(dark) {
-    GuideContent(setOf(GuideTopic.TOUR, GuideTopic.EXPENSE), onBack = {}, onOpenTopic = {}, onChoosePersonality = {})
+    GuideContent(
+        setOf(GuideTopic.TOUR, GuideTopic.EXPENSE),
+        onBack = {},
+        onOpenTopic = {},
+        onChoosePersonality = {},
+        offersOn = true,
+        onOffersChange = {},
+    )
 }
 
 @Preview(name = "Guide light", showBackground = true, heightDp = 1400)

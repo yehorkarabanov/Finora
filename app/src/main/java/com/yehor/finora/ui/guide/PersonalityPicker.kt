@@ -31,7 +31,6 @@ import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -72,15 +71,13 @@ internal fun personalityIntro(): String =
 @Composable
 internal fun PersonalityRow(onChoose: (NoraPersonality) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    GroupedCard(Modifier.fillMaxWidth()) {
-        ListRow(
-            icon = { NoraAvatar() },
-            title = stringResource(R.string.nora_row),
-            subtitle = stringResource(LocalNoraPersonality.current.nameRes),
-            trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-            onClick = { open = true },
-        )
-    }
+    ListRow(
+        icon = { NoraAvatar() },
+        title = stringResource(R.string.nora_row),
+        subtitle = stringResource(LocalNoraPersonality.current.nameRes),
+        trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        onClick = { open = true },
+    )
     if (open) PersonalitySheet(onChoose, onDismiss = { open = false })
 }
 

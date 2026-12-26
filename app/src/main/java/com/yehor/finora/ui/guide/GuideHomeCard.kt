@@ -5,6 +5,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.FlowRowScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -89,41 +91,55 @@ internal fun GuideMoreRow(onClick: () -> Unit) {
 internal fun GuideHomeCard(card: GuideCard, actions: GuideCardActions, onClose: (GuideCard) -> Unit, modifier: Modifier = Modifier) {
     val words = card.words()
     GroupedCard(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.padding(start = FinoraSpacing.md, top = FinoraSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        NoraSuggestion(
+            title = stringResource(words.title),
+            text = card.says(stringResource(words.text)),
+            closeLabel = stringResource(R.string.guide_card_close),
+            onClose = { onClose(card) },
         ) {
-            NoraAvatar(size = FinoraSize.badgeLg)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-                Text(
-                    stringResource(words.title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    card.says(stringResource(words.text)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                SoftButton(stringResource(words.button), {
-                    val topic = card.topic
-                    when {
-                        topic != null -> actions.onOpenTopic(topic)
-                        card == GuideCard.FIRST_EXPENSE -> actions.onAddExpense()
-                        else -> actions.onOpenGuide()
-                    }
-                }, Modifier.padding(bottom = FinoraSpacing.xs))
-            }
-            RoundIconButton(
-                AppIcons.Close,
-                stringResource(R.string.guide_card_close),
-                { onClose(card) },
-                // The cross itself lines up with the title, not its larger touch target.
-                Modifier.offset(y = -FinoraSpacing.md),
-                contained = false,
+            SoftButton(stringResource(words.button), {
+                val topic = card.topic
+                when {
+                    topic != null -> actions.onOpenTopic(topic)
+                    card == GuideCard.FIRST_EXPENSE -> actions.onAddExpense()
+                    else -> actions.onOpenGuide()
+                }
+            })
+        }
+    }
+}
+
+/** What is on a card with a suggestion of Nora's: her face, her words, the [buttons] and a cross. */
+@Composable
+internal fun NoraSuggestion(title: String, text: String, closeLabel: String, onClose: () -> Unit, buttons: @Composable FlowRowScope.() -> Unit) {
+    Row(
+        Modifier.padding(start = FinoraSpacing.md, top = FinoraSpacing.md),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+    ) {
+        NoraAvatar(size = FinoraSize.badgeLg)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.semantics { heading() },
+            )
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(
+                Modifier.padding(bottom = FinoraSpacing.xs),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                itemVerticalAlignment = Alignment.CenterVertically,
+                content = buttons,
             )
         }
+        RoundIconButton(
+            AppIcons.Close,
+            closeLabel,
+            onClose,
+            // The cross itself lines up with the title, not its larger touch target.
+            Modifier.offset(y = -FinoraSpacing.md),
+            contained = false,
+        )
     }
 }
 

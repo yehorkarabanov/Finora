@@ -36,8 +36,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.theme.FinoraAlpha
-import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
@@ -46,9 +44,12 @@ import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
+import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.domain.dataio.ImportOutcome
+import com.yehor.finora.ui.guide.GuideOffer
 import com.yehor.finora.ui.navigation.entries.accountsEntries
-import com.yehor.finora.ui.navigation.entries.guideEntries
 import com.yehor.finora.ui.navigation.entries.dashboardEntries
+import com.yehor.finora.ui.navigation.entries.guideEntries
 import com.yehor.finora.ui.navigation.entries.moreEntries
 import com.yehor.finora.ui.navigation.entries.rememberWelcomeHost
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
@@ -68,6 +69,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val fabController = remember { ShellFabController() }
     val fabRegistration = fabController.registrationFor(navigator.currentTab)
     var showMore by remember { mutableStateOf(false) }
+    var paymentShown by remember { mutableStateOf(false) }
     val welcome = rememberWelcomeHost(navigator)
 
     val outcome = shellViewModel.restoreOutcome
@@ -144,6 +146,17 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                 FinoraNavDisplay(navigator, entries, contentModifier)
             }
 
+            // Under the bar and the FAB, so the open add button covers it like the page itself.
+            GuideOffer(
+                navigator.currentRoute,
+                free = !paymentShown && snackbarHostState.currentSnackbarData == null,
+                onOpen = { navigator.navigate(GuideChapterRoute(it)) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null)),
+            )
+
             if (showBottomBar) {
                 BottomFade(Modifier.align(Alignment.BottomCenter))
                 FinoraNavBar(
@@ -167,6 +180,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null)),
+                onVisibleChange = { paymentShown = it },
             )
 
             // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.

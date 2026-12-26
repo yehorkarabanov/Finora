@@ -38,6 +38,8 @@ private class PrefsGuideStore(context: Context) : GuideStore {
         lastClosed = prefs.getLong(KEY_LAST_CLOSED, NEVER).takeIf { it != NEVER }?.let(LocalDate::ofEpochDay),
         personality = prefs.getString(KEY_PERSONALITY, null).let { name -> NoraPersonality.entries.firstOrNull { it.name == name } }
             ?: NoraPersonality.CLASSIC,
+        offeredTopics = prefs.names(KEY_OFFERED_TOPICS, GuideTopic.entries),
+        offersOff = prefs.getBoolean(KEY_OFFERS_OFF, false),
     )
 
     override fun write(progress: GuideProgress) = prefs.edit {
@@ -48,6 +50,8 @@ private class PrefsGuideStore(context: Context) : GuideStore {
         putStringSet(KEY_CLOSED_CARDS, progress.closedCards.mapTo(mutableSetOf()) { it.name })
         progress.lastClosed?.let { putLong(KEY_LAST_CLOSED, it.toEpochDay()) }
         putString(KEY_PERSONALITY, progress.personality.name)
+        putStringSet(KEY_OFFERED_TOPICS, progress.offeredTopics.mapTo(mutableSetOf()) { it.name })
+        putBoolean(KEY_OFFERS_OFF, progress.offersOff)
     }
 
     /** Names from another version of the app that mean nothing here are left out. */
@@ -64,6 +68,8 @@ private class PrefsGuideStore(context: Context) : GuideStore {
         const val KEY_CLOSED_CARDS = "closed_cards"
         const val KEY_LAST_CLOSED = "last_closed"
         const val KEY_PERSONALITY = "personality"
+        const val KEY_OFFERED_TOPICS = "offered_topics"
+        const val KEY_OFFERS_OFF = "offers_off"
         const val NEVER = Long.MIN_VALUE
     }
 }
@@ -90,6 +96,11 @@ class GuideRepository internal constructor(private val store: GuideStore) {
 
     fun closeCard(card: GuideCard, today: LocalDate) =
         change { it.copy(closedCards = it.closedCards + card, lastClosed = today) }
+
+    /** [topic] was offered on its page: it won't be again. */
+    fun closeOffer(topic: GuideTopic) = change { it.copy(offeredTopics = it.offeredTopics + topic) }
+
+    fun setOffers(on: Boolean) = change { it.copy(offersOff = !on) }
 
     private fun change(transform: (GuideProgress) -> GuideProgress) {
         _progress.update(transform)

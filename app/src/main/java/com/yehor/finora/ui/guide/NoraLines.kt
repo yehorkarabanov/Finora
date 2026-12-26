@@ -33,6 +33,9 @@ internal enum class NoraLine {
     FIRST_EXPENSE,
     TIP_DEBTS,
     TIP_GESTURES,
+
+    /** A page is open for the first time: shall she explain it? */
+    OFFER,
 }
 
 /** What the chosen personality says at this moment; null for the classic Nora. */
@@ -72,6 +75,7 @@ internal fun NoraLine.textFor(personality: NoraPersonality): Int? = when (person
         NoraLine.FIRST_EXPENSE -> R.string.nora_tsundere_first_expense
         NoraLine.TIP_DEBTS -> R.string.nora_tsundere_tip_debts
         NoraLine.TIP_GESTURES -> R.string.nora_tsundere_tip_gestures
+        NoraLine.OFFER -> R.string.nora_tsundere_offer
     }
     NoraPersonality.SHY -> when (this) {
         NoraLine.PICK -> R.string.nora_shy_pick
@@ -83,6 +87,7 @@ internal fun NoraLine.textFor(personality: NoraPersonality): Int? = when (person
         NoraLine.FIRST_EXPENSE -> R.string.nora_shy_first_expense
         NoraLine.TIP_DEBTS -> R.string.nora_shy_tip_debts
         NoraLine.TIP_GESTURES -> R.string.nora_shy_tip_gestures
+        NoraLine.OFFER -> R.string.nora_shy_offer
     }
     NoraPersonality.DEREDERE -> when (this) {
         NoraLine.PICK -> R.string.nora_deredere_pick
@@ -94,6 +99,7 @@ internal fun NoraLine.textFor(personality: NoraPersonality): Int? = when (person
         NoraLine.FIRST_EXPENSE -> R.string.nora_deredere_first_expense
         NoraLine.TIP_DEBTS -> R.string.nora_deredere_tip_debts
         NoraLine.TIP_GESTURES -> R.string.nora_deredere_tip_gestures
+        NoraLine.OFFER -> R.string.nora_deredere_offer
     }
     NoraPersonality.PLAYFUL -> when (this) {
         NoraLine.PICK -> R.string.nora_playful_pick
@@ -105,6 +111,7 @@ internal fun NoraLine.textFor(personality: NoraPersonality): Int? = when (person
         NoraLine.FIRST_EXPENSE -> R.string.nora_playful_first_expense
         NoraLine.TIP_DEBTS -> R.string.nora_playful_tip_debts
         NoraLine.TIP_GESTURES -> R.string.nora_playful_tip_gestures
+        NoraLine.OFFER -> R.string.nora_playful_offer
     }
 }
 

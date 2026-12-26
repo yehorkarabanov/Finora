@@ -72,6 +72,12 @@
     <string name="guide_card_gestures_title">Можно быстрее</string>
     <string name="guide_card_gestures_text">Удержи вкладку «Обзор», и сразу откроется новый расход. Есть ещё пара таких жестов.</string>
 
+    <!-- Nora's offer on a page that is opened for the first time, and the switch for it in the guide -->
+    <string name="guide_offer_text">Первый раз здесь? Покажу, что к чему.</string>
+    <string name="guide_offer_never">Больше не предлагать</string>
+    <string name="guide_offers_title">Предлагать темы на страницах</string>
+    <string name="guide_offers_subtitle">Один раз, когда страница открыта впервые</string>
+
     <!-- Где что находится -->
     <string name="guide_tour_title">Где что находится</string>
     <string name="guide_tour_summary">Четыре вкладки и три точки</string>

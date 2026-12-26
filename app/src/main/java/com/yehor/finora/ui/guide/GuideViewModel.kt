@@ -57,6 +57,19 @@ class GuideViewModel @Inject constructor(
     val personality: StateFlow<NoraPersonality> = guide.progress.map { it.personality }
         .stateIn(viewModelScope, SharingStarted.Eagerly, guide.progress.value.personality)
 
+    /** The topics Nora may still offer on their pages. */
+    val offers: StateFlow<Set<GuideTopic>> = guide.progress.map(::offersIn)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, offersIn(guide.progress.value))
+
+    /** Whether she may offer anything at all: a switch in the guide. */
+    val offersOn: StateFlow<Boolean> = guide.progress.map { !it.offersOff }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, !guide.progress.value.offersOff)
+
+    /** The accounts that are debts: their pages have a chapter of their own. */
+    val debts: StateFlow<Set<Long>> = accounts.observeAll()
+        .map { all -> all.filter { it.account.type == AccountType.DEBT }.mapTo(mutableSetOf()) { it.account.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), emptySet())
+
     /** The card for Home, or null. Balances change with every operation, so the accounts are also the signal to count again. */
     val homeCard: StateFlow<GuideCard?> = combine(guide.progress, accounts.observeAll(), ::Pair)
         .mapLatest { (progress, all) ->
@@ -78,6 +91,13 @@ class GuideViewModel @Inject constructor(
     fun onTopicOpened(topic: GuideTopic) = guide.openTopic(topic)
 
     fun onCardClosed(card: GuideCard) = guide.closeCard(card, LocalDate.now())
+
+    fun onOfferClosed(topic: GuideTopic) = guide.closeOffer(topic)
+
+    fun onOffersChanged(on: Boolean) = guide.setOffers(on)
+
+    private fun offersIn(progress: GuideProgress): Set<GuideTopic> =
+        GuideTopic.entries.filterTo(mutableSetOf()) { GuideCards.offers(it, progress) }
 
     private fun welcomeState(progress: GuideProgress): WelcomeState = when {
         progress.newcomer == null -> WelcomeState.UNDECIDED

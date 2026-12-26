@@ -89,4 +89,36 @@ class GuideCardsTest {
         assertNull(pick(regular.copy(guideOpened = true), busy))
         assertNull(pick(regular.copy(closedCards = setOf(GuideCard.INTRO), lastClosed = today.minusDays(9)), busy))
     }
+
+    @Test
+    fun `a topic is offered on its page until it was offered or opened`() {
+        assertTrue(GuideCards.offers(GuideTopic.HISTORY, newcomer))
+        assertTrue("somebody who knew the app before the guide", GuideCards.offers(GuideTopic.HISTORY, regular))
+        val closed = newcomer.copy(offeredTopics = setOf(GuideTopic.HISTORY), openedTopics = setOf(GuideTopic.ACCOUNTS))
+        assertFalse(GuideCards.offers(GuideTopic.HISTORY, closed))
+        assertFalse(GuideCards.offers(GuideTopic.ACCOUNTS, closed))
+        assertTrue("closed for one page only", GuideCards.offers(GuideTopic.STATISTICS, closed))
+    }
+
+    @Test
+    fun `no offers under the welcome, or before it is known who this is, or for a chapter that waits`() {
+        assertFalse(GuideCards.offers(GuideTopic.HISTORY, GuideProgress(newcomer = true)))
+        assertFalse(GuideCards.offers(GuideTopic.HISTORY, GuideProgress()))
+        GuideTopic.entries.filterNot { it.ready }.forEach { assertFalse("$it", GuideCards.offers(it, newcomer)) }
+    }
+
+    @Test
+    fun `without offers she suggests nothing anywhere, only the way to the guide stays`() {
+        val off = newcomer.copy(offersOff = true)
+        GuideTopic.entries.forEach { assertFalse("$it", GuideCards.offers(it, off)) }
+        assertNull(pick(off, oneAccount))
+        assertNull(pick(off.copy(guideOpened = true), busy))
+        assertNull(pick(regular.copy(offersOff = true), busy))
+        assertFalse(GuideCards.countsOperations(off))
+        assertEquals(GuideCard.NO_ACCOUNT, pick(off, GuideFacts(hasAccounts = false, hasDebts = false, operations = 0)))
+    }
+
+    @Test
+    fun `what was offered on its page is no tip on Home`() =
+        assertEquals(GuideCard.TIP_GESTURES, pick(settledIn.copy(offeredTopics = setOf(GuideTopic.DEBTS)), busy))
 }

@@ -59,7 +59,7 @@ private val PullLimit = 24.dp
 
 /**
  * A small card over the screen that asks for nothing: no scrim, everything around it still works, and it goes away by
- * itself after [POPUP_MS], by a swipe down, or by whatever [content] offers. Looks like [FinoraSnackbar], but [content]
+ * itself after [timeoutMs] (null: it stays), by a swipe down, or by whatever [content] offers. Looks like [FinoraSnackbar], but [content]
  * is a row with an icon and actions. The time stops while a finger holds it or the app is not in front, and starts
  * again for a new [contentKey].
  */
@@ -69,16 +69,19 @@ fun FinoraPopup(
     contentKey: Any?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    timeoutMs: Long? = POPUP_MS,
     content: @Composable () -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     var held by remember { mutableStateOf(false) }
-    val timeout = LocalAccessibilityManager.current
-        ?.calculateRecommendedTimeoutMillis(POPUP_MS, containsIcons = true, containsText = true, containsControls = true) ?: POPUP_MS
+    val accessibility = LocalAccessibilityManager.current
+    val timeout = timeoutMs?.let {
+        accessibility?.calculateRecommendedTimeoutMillis(it, containsIcons = true, containsText = true, containsControls = true) ?: it
+    }
 
-    if (visible && !held && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) {
+    if (timeout != null && visible && !held && lifecycle.isAtLeast(Lifecycle.State.RESUMED)) {
         LaunchedEffect(contentKey, timeout) {
             delay(timeout)
             currentOnDismiss()

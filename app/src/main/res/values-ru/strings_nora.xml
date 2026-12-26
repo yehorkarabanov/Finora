@@ -26,6 +26,7 @@
     <string name="nora_tsundere_first_expense">Неплохо. То есть… для первого раза сойдёт. И я не горжусь!</string>
     <string name="nora_tsundere_tip_debts">Спокойно, у меня всё записано. И кто, и сколько.</string>
     <string name="nora_tsundere_tip_gestures">Опять длинной дорогой? Ладно, покажу короткую. Один раз.</string>
+    <string name="nora_tsundere_offer">Первый раз здесь, да? Заметно. Ладно, пойдём.</string>
     <string-array name="nora_tsundere_welcome">
         <item>Счета сначала. И не спорь, я тут уже всё продумала.</item>
         <item>Это быстро. Я засекала. Не спрашивай зачем.</item>
@@ -148,6 +149,7 @@
     <string name="nora_shy_first_expense">Получилось… У нас получилось! Ой, прости, я громко.</string>
     <string name="nora_shy_tip_debts">Я записала его самым ровным почерком… Вот.</string>
     <string name="nora_shy_tip_gestures">Можно подсказать?.. Есть способ короче.</string>
+    <string name="nora_shy_offer">Тут легко потеряться… Может, пойдём вместе?</string>
     <string-array name="nora_shy_welcome">
         <item>Можно, мы начнём со счетов?.. Я так привыкла.</item>
         <item>Это быстро… Я даже испугаться не успеваю.</item>
@@ -270,6 +272,7 @@
     <string name="nora_deredere_first_expense">Твоя первая запись! Я запомню её навсегда!</string>
     <string name="nora_deredere_tip_debts">Не бойся, вместе мы его не забудем!</string>
     <string name="nora_deredere_tip_gestures">Сэмпай, у меня есть секрет! Так будет быстрее!</string>
+    <string name="nora_deredere_offer">Ой, новая страница! Давай посмотрим вместе?</string>
     <string-array name="nora_deredere_welcome">
         <item>Наш первый счёт! Я уже придумала, куда его поставить!</item>
         <item>Получится даже с мороженым в руке! Я проверяла!</item>
@@ -392,6 +395,7 @@
     <string name="nora_playful_first_expense">Первый раз всегда запоминается.</string>
     <string name="nora_playful_tip_debts">Между вами теперь что-то есть. Долг.</string>
     <string name="nora_playful_tip_gestures">То же самое, только быстрее. Мало кто знает.</string>
+    <string name="nora_playful_offer">Первый раз здесь? Не волнуйся, я покажу всё.</string>
     <string-array name="nora_playful_welcome">
         <item>Сначала покажи, где у тебя… деньги лежат.</item>
         <item>Обычно я не люблю, когда так быстро. Но тут можно.</item>

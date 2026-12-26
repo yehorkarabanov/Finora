@@ -2,12 +2,13 @@
 
 How the in-app guide works and how to add to it. The look follows `ui-design-system.md`.
 
-Nora, the girl from the app's icon, shows people around (#72). She has four places and stays out of the way in all of them:
+Nora, the girl from the app's icon, shows people around (#72). She has five places and stays out of the way in all of them:
 
 1. **Welcome** (`GuideWelcome`): full screen, once, on the first launch of an app without accounts. Hello, four steps, the first account. "Skip" is always there. Someone with accounts (an update, a restored backup) never sees it.
 2. **First steps** (`GuideHomeCard` on Home): once there is an account, record an expense; after that, see what else there is. One card with one button, gone as soon as it is done or closed.
-3. **Tips** (the same slot on Home): one at a time, at the moment it helps (the first debt, the tenth entry), never on the day another card was closed, never for a topic that was already opened. `GuideCards.pick` is the only place that decides. Someone who used the app before the guide gets one card that says it exists, and no tips.
-4. **Guide** (More, `GuideScreen`): every topic, any time. Each is a chapter of 2 to 6 steps.
+3. **Tips** (the same slot on Home): one at a time, at the moment it helps (the first debt, the tenth entry), never on the day another card was closed, never for a topic that was already opened. `GuideCards.pick` is the only place that decides. Someone who used the app before the guide gets one card that says it exists, and no tips; the offers on pages are for everybody.
+4. **Offers on pages** (`GuideOffer` in the shell): the first time a page with a chapter is opened, a small card over the bar offers to explain it. The cross, a swipe down or leaving the page closes it for this page; "Don't offer again" ends all of Nora's suggestions, Home's cards included, until the switch in the guide turns them back on. `FinoraRoute.explainedBy` says which page has which chapter, `GuideCards.offers` whether it is still news. Home has its cards instead, and forms get no offer: whoever opens one is in the middle of something.
+5. **Guide** (More, `GuideScreen`): every topic, any time. Each is a chapter of 2 to 6 steps.
 
 **A chapter** is a `GuideChapter`: the words are in `strings_guide.xml` (both languages), the picture in one file under `ui/guide/scenes/`. `GuidePlayer` shows it: progress on top, the drawn phone, Nora in front of its corner, her bubble below, back and next. Nothing moves on by itself. The bubble has the height of the longest step, so the phone keeps its size.
 
@@ -25,7 +26,7 @@ Nora, the girl from the app's icon, shows people around (#72). She has four plac
 
 ## Adding a chapter
 
-1. A topic in `GuideTopic`, in its section and in reading order. Its name is stored on phones, so it never changes afterwards.
+1. A topic in `GuideTopic`, in its section and in reading order. Its name is stored on phones, so it never changes afterwards. If it explains a page, add the page to `explainedBy` in `GuideOffer.kt`.
 2. The words in both `strings_guide.xml` files: `guide_<topic>_title`, `_summary`, then `_1_title`, `_1_text` and so on.
 3. A `<Topic>Scene.kt` in `ui/guide/scenes/` with the `GuideChapter` and its picture, and one line in `GuideChapters.kt`. Look into the kit first: `SampleHome` and `SampleTabs` (the four tabs), `SampleScreens` (a page behind a tab, a page that scrolls, a dialog), `SampleExpenseForm`, `SampleTransferForm`, `SampleStats`, `SampleSettings`, `SampleBill` (a bill divided between people or accounts), and `Samples` for the accounts, people and entries every chapter shares. A part of a screen that is private becomes `internal`; one the guide needs without its click gets a small `...Picture()` beside it, as in `MoreSheet`; one that keeps its own state is split, as `TagRankingSection` and `TagRankingContent`, and the scene passes the state and the modifiers for its anchors. A scene never repeats the code of a screen: the copy stays behind when the screen changes.
 4. Look at every moment: `GuideScenesTest` with the runner arguments `guideShots=true` and `guideTheme=dark` or `light` saves a picture of each beat to the app's external files, folder `guide`, with the marker where it goes next. Check both languages.
