@@ -40,6 +40,8 @@ Walked through as a user, with a party of five and a dozen receipts:
 ## Getting the money back
 
 - A tap on "Vadym → me 36" explains it: his share of each of my purchases, mine of his, what was moved and paid back.
+- The same tap works on the split page, before anything is written. Each share says how it was worked out ("300 zł ÷ 5"), and
+  one that goes on a debt in another currency says the amount before and the rate.
 - **"Money came back"** there opens the transfer form, filled in: from Vadym's debt to my account, 36. The transfer belongs to the
   event, so the line shrinks by it. Part of the sum, another account or another currency work as in any transfer.
 - **"Remind"** shares a text with this breakdown for that person alone.

@@ -162,7 +162,7 @@ class EventSettleTest {
     @Test
     fun `a line can be explained`() {
         val moved = event.withFewestTransfers().first.with(paidBack(anna, null, 1_000))
-        fun reasons(event: Event, name: String) = event.owed().first { it.isMine && it.person?.name == name }.let { line -> line.amount to event.reasonsFor(line).map { it.first } }
+        fun reasons(event: Event, name: String) = event.owed().first { it.isMine && it.person?.name == name }.let { line -> line.amount to event.owedReasons().partsOf(line).map { it.amount } }
         assertEquals(pln(3_600) to listOf(pln(6_000), pln(-2_400)), reasons(event, "Vadym"))
         val (amount, parts) = reasons(moved, "Anna")
         assertEquals(pln(7_400), amount)

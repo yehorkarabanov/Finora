@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -32,9 +33,13 @@ import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.Owed
+import com.yehor.finora.domain.event.OwedPart
+import com.yehor.finora.domain.event.OwedReason
 import com.yehor.finora.domain.event.PartyShare
+import com.yehor.finora.domain.event.beforeConversion
 import com.yehor.finora.domain.event.isSettled
 import com.yehor.finora.domain.event.openLines
+import com.yehor.finora.domain.event.partsOf
 import com.yehor.finora.domain.event.sumByCurrency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.analytics.stepDateLabel
@@ -130,19 +135,21 @@ internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier =
 
 /**
  * "Vadym → me 36.00 zł": who owes whom, with the debts between others in a card of their own, since they are never
- * written to accounts. [debtNow] is what a person's debt is at the moment; [onOpen] explains a line.
+ * written to accounts. [debtNow] is what a person's debt is at the moment; without it a line says which purchases it comes
+ * from, when [reasons] are given. [onOpen] explains a line.
  */
 @Composable
 internal fun OwedLists(
     owed: List<Owed>,
     modifier: Modifier = Modifier,
     debtNow: (EventPerson) -> Money? = { null },
+    reasons: List<OwedReason> = emptyList(),
     onOpen: ((Owed) -> Unit)? = null,
     rowModifier: (Owed) -> Modifier = { Modifier },
 ) {
     val (mine, others) = owed.partition { it.isMine }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        if (mine.isNotEmpty()) OwedCard(mine, debtNow, onOpen, rowModifier)
+        if (mine.isNotEmpty()) OwedCard(mine, debtNow, reasons, onOpen, rowModifier)
         if (others.isNotEmpty()) {
             Text(
                 stringResource(R.string.event_owed_others),
@@ -150,7 +157,7 @@ internal fun OwedLists(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OwedCard(others, onOpen = onOpen, rowModifier = rowModifier)
+            OwedCard(others, reasons = reasons, onOpen = onOpen, rowModifier = rowModifier)
         }
     }
 }
@@ -159,6 +166,7 @@ internal fun OwedLists(
 private fun OwedCard(
     owed: List<Owed>,
     debtNow: (EventPerson) -> Money? = { null },
+    reasons: List<OwedReason> = emptyList(),
     onOpen: ((Owed) -> Unit)? = null,
     rowModifier: (Owed) -> Modifier = { Modifier },
 ) {
@@ -169,15 +177,17 @@ private fun OwedCard(
             val person = line.from ?: requireNotNull(line.to)
             val debt = if (line.isMine) debtNow(person) else null
             val left = line.open(debt)
+            val parts = remember(reasons, line) { reasons.partsOf(line) }
             MoneyRow(
                 icon = { Avatar(person.avatar()) },
                 title = line.text(),
                 modifier = rowModifier(line),
-                subtitle = debt?.let { debtText(it) },
+                subtitle = debt?.let { debtText(it) } ?: parts.takeIf { it.isNotEmpty() }?.sourceText(),
                 amounts = listOf(line.amount.format()),
                 // The rest came back, or was set off against another debt of theirs.
                 note = when (left) {
-                    line.amount -> null
+                    // "25.41 €" for a purchase in dollars needs a word about where the euros come from.
+                    line.amount -> parts.beforeConversion()?.let { stringResource(R.string.event_line_converted, it.format()) }
                     else -> if (left.amountMinor == 0L) stringResource(R.string.event_state_settled) else stringResource(R.string.event_line_rest, left.format())
                 },
                 amountColor = when {
@@ -190,6 +200,13 @@ private fun OwedCard(
             )
         }
     }
+}
+
+/** The one purchase a line comes from, or how many there are. */
+@Composable
+private fun List<OwedPart>.sourceText(): String? {
+    val purchases = map { it.source }.filterIsInstance<OwedReason.Source.Purchase>()
+    return purchases.singleOrNull()?.purchase?.title() ?: purchases.size.takeIf { it > 1 }?.let { pluralStringResource(R.plurals.event_purchases, it, it) }
 }
 
 /** Where the debt stands today, in words: under "Vadym → me" a bare minus would say the opposite. */

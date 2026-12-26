@@ -20,27 +20,20 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
-import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.event.Event
-import com.yehor.finora.domain.event.EventPerson
-import com.yehor.finora.domain.event.EventTransfer
 import com.yehor.finora.domain.event.Owed
+import com.yehor.finora.domain.event.OwedPart
 import com.yehor.finora.domain.event.OwedReason
 import com.yehor.finora.domain.event.owed
-import com.yehor.finora.domain.event.reasonsFor
+import com.yehor.finora.domain.event.owedReasons
+import com.yehor.finora.domain.event.partsOf
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Money
-import com.yehor.finora.ui.common.MoneyRow
 import com.yehor.finora.ui.split.BillFooter
 
 /** What can be done about a line of "who owes whom". */
@@ -74,35 +67,20 @@ internal fun OwedSheetContent(
     settleModifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val reasons = remember(event, line) { event.reasonsFor(line) }
+    val parts = remember(event, line) { event.owedReasons().partsOf(line) }
     val left = line.open(debt)
     // Lines between others may be folded out of several debts, and then no purchase explains one of them.
-    val explained = reasons.isNotEmpty() && reasons.map { it.first }.reduce(Money::plus) == line.amount
-    val text = reminderText(event, line, left, if (explained) reasons else emptyList())
+    val explained = parts.isNotEmpty() && parts.map { it.amount }.reduce(Money::plus) == line.amount
+    val text = reminderText(event, line, left, if (explained) parts else emptyList())
     val remind = stringResource(R.string.event_remind)
     Column(modifier) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             if (explained) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    reasons.forEachIndexed { i, (amount, source) ->
-                        if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                        ReasonRow(amount, source, line)
-                    }
-                    if (left != line.amount) {
-                        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                        MoneyRow(
-                            { RoundIcon(AppIcons.Transfer, MaterialTheme.colorScheme.onSurfaceVariant) },
-                            stringResource(R.string.event_line_outside),
-                            null,
-                            listOf((left - line.amount).format()),
-                            amountStyle = AmountSmallStyle,
-                        )
-                    }
-                }
+                OwedPartsCard(parts, line, outside = (left - line.amount).takeIf { it.amountMinor != 0L })
             } else {
-                SheetNote(stringResource(R.string.event_line_folded))
+                OwedNote(stringResource(R.string.event_line_folded))
             }
-            if (left != line.amount) SheetNote(stringResource(R.string.event_line_outside_note))
+            if (left != line.amount) OwedNote(stringResource(R.string.event_line_outside_note))
             BillFooter(stringResource(R.string.event_line_left), left)
         }
         Column(
@@ -122,53 +100,17 @@ internal fun OwedSheetContent(
     }
 }
 
-@Composable
-private fun SheetNote(text: String) = Text(
-    text,
-    Modifier.padding(horizontal = FinoraSpacing.xs),
-    style = MaterialTheme.typography.bodyMedium,
-    color = MaterialTheme.colorScheme.onSurfaceVariant,
-)
-
-@Composable
-private fun ReasonRow(amount: Money, source: OwedReason.Source, line: Owed) {
-    when (source) {
-        is OwedReason.Source.Purchase -> MoneyRow(
-            { PurchaseIcon(source.purchase) },
-            source.purchase.title(),
-            "${source.purchase.paidBy()} · ${source.purchase.day()}",
-            listOf(amount.format()),
-            amountStyle = AmountSmallStyle,
-        )
-        is OwedReason.Source.Transfer -> MoneyRow(
-            { RoundIcon(if (source.transfer.isMove) AppIcons.People else AppIcons.Transfer, MaterialTheme.colorScheme.primary) },
-            source.transfer.title(line.person),
-            eventDay(source.transfer.occurredAt),
-            listOf(amount.format()),
-            amountStyle = AmountSmallStyle,
-        )
-    }
-}
-
-/** What a transfer was, seen from [person]'s line. */
-@Composable
-private fun EventTransfer.title(person: EventPerson?): String = when {
-    from != null && to != null -> stringResource(R.string.event_line_moved, (if (from.id == person?.id) to else from).name)
-    to == null -> stringResource(R.string.event_line_paid)
-    else -> stringResource(R.string.event_line_paid_by_me)
-}
-
 /** A message for the one who owes: the event, how much, and what for. */
 @Composable
-private fun reminderText(event: Event, line: Owed, left: Money, reasons: List<Pair<Money, OwedReason.Source>>): String {
-    val parts = reasons.map { (amount, source) ->
+private fun reminderText(event: Event, line: Owed, left: Money, parts: List<OwedPart>): String {
+    val reasons = parts.map { (amount, source) ->
         when (source) {
             is OwedReason.Source.Purchase -> source.purchase.title()
             is OwedReason.Source.Transfer -> source.transfer.title(line.person)
         } + ": ${amount.format()}"
     }
-    val outside = (left - line.amount).takeIf { it.amountMinor != 0L && parts.isNotEmpty() }?.let { "${stringResource(R.string.event_line_outside)}: ${it.format()}" }
-    val lines = parts + listOfNotNull(outside)
+    val outside = (left - line.amount).takeIf { it.amountMinor != 0L && reasons.isNotEmpty() }?.let { "${stringResource(R.string.event_line_outside)}: ${it.format()}" }
+    val lines = reasons + listOfNotNull(outside)
     val details = if (lines.size > 1) listOf("") + lines else emptyList()
     return (listOf(event.name, "${line.text()}: ${left.format()}") + details).joinToString("\n")
 }

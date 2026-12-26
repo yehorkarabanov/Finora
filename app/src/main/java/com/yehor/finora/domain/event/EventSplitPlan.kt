@@ -135,11 +135,14 @@ data class PersonShareWrite(val personId: Long, val shareMinor: Long, val rule: 
 /** Everything one tap would record: the split page shows it and the save writes exactly [writes]. */
 data class EventSplitPlan(
     val purchases: List<PlannedPurchase>,
-    /** Who owes whom from these purchases alone. */
-    val owed: List<Owed>,
+    /** What of each purchase makes somebody owe somebody. */
+    val reasons: List<OwedReason>,
     /** People who get a debt by this split, by id, with its currency. */
     val newDebts: Map<Long, Currency>,
 ) {
+    /** Who owes whom from these purchases alone. */
+    val owed: List<Owed> = reasons.map { it.owed }.netted()
+
     val isReady: Boolean get() = purchases.isNotEmpty() && purchases.all { it.problems.isEmpty() }
 
     fun writes(): List<PurchaseWrite> = purchases.map { planned ->
@@ -183,7 +186,7 @@ class EventSplitPlanner(private val people: List<EventPerson>, private val rates
             plan(purchase, draft, categories[purchase.id] ?: (purchase as? TheirPurchase)?.expense?.category ?: purchase.category, newDebts)
         }
         val order = purchases.map { it.id }
-        return EventSplitPlan(planned.sortedBy { order.indexOf(it.purchase.id) }, planned.flatMap { it.owed() }.netted(), newDebts)
+        return EventSplitPlan(planned.sortedBy { order.indexOf(it.purchase.id) }, planned.flatMap { it.reasons() }, newDebts)
     }
 
     /** The currency the share of a party would be recorded in: what the split sheet shows beside it. */
@@ -235,15 +238,17 @@ class EventSplitPlanner(private val people: List<EventPerson>, private val rates
         return listOfNotNull(payer.takeIf { split.sharing.any { it.accountId == EventParty.ME } })
     }
 
-    private fun PlannedPurchase.owed(): List<Owed> {
+    private fun PlannedPurchase.reasons(): List<OwedReason> {
         val payer = purchase.payer
-        return split?.sharing.orEmpty().mapNotNull { share ->
-            when {
-                payer == null -> Owed(byParty.getValue(share.accountId), null, share.recorded ?: share.share)
-                share.accountId == EventParty.ME -> if (paidFrom != null) null else Owed(null, payer, share.recorded ?: share.share)
+        val origins = split?.origins() ?: return emptyList()
+        return split.sharing.mapNotNull { share ->
+            val recorded = share.recorded ?: share.share
+            val owed = when {
+                payer == null -> Owed(byParty.getValue(share.accountId), null, recorded)
+                share.accountId == EventParty.ME -> if (paidFrom != null) return@mapNotNull null else Owed(null, payer, recorded)
                 else -> Owed(byParty.getValue(share.accountId), payer, share.share)
             }
+            OwedReason(owed, OwedReason.Source.Purchase(purchase), origins.of(share.share, share.rule, owed.amount, share.rate))
         }
     }
 }
-

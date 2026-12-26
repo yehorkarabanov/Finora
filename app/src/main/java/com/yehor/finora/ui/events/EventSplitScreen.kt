@@ -47,9 +47,11 @@ import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventSplitPlanner
+import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.PlanProblem
 import com.yehor.finora.domain.event.PlannedPurchase
 import com.yehor.finora.domain.event.isSimple
+import com.yehor.finora.domain.event.key
 import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.rate.RateTable
@@ -74,6 +76,8 @@ internal class EventSplitActions(
     val onToggleParty: (purchaseId: Long, person: EventPerson?) -> Unit = { _, _ -> },
     val onPickPeople: (purchaseId: Long) -> Unit = {},
     val onPickCategory: (purchaseId: Long) -> Unit = {},
+    /** Explains a line of the result. */
+    val onExplain: (Owed) -> Unit = {},
     val onSave: () -> Unit = {},
 )
 
@@ -98,11 +102,23 @@ fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitV
     var notes by rememberSaveable { mutableStateOf("") }
     var peopleOf by rememberSaveable { mutableStateOf(openShares) }
     var categoryOf by rememberSaveable { mutableStateOf<Long?>(null) }
+    var explained by rememberSaveable { mutableStateOf<String?>(null) }
 
     EventSplitContent(
         state,
-        EventSplitActions(requestClose, { ai = true }, viewModel::onToggle, viewModel::onToggleParty, { peopleOf = it }, { categoryOf = it }, { viewModel.save() }),
+        EventSplitActions(
+            onBack = requestClose,
+            onAi = { ai = true },
+            onToggle = viewModel::onToggle,
+            onToggleParty = viewModel::onToggleParty,
+            onPickPeople = { peopleOf = it },
+            onPickCategory = { categoryOf = it },
+            onExplain = { explained = it.key },
+            onSave = { viewModel.save() },
+        ),
     )
+
+    state.plan.owed.find { it.key == explained }?.let { line -> PlannedOwedSheet(state.plan, line, onDismiss = { explained = null }) }
 
     state.purchases.find { it.id == peopleOf }?.let { purchase ->
         PurchaseSplitSheet(
@@ -215,7 +231,7 @@ internal fun EventSplitSections(
             }
         }
         if (plan.owed.isNotEmpty()) {
-            TitledSection(stringResource(R.string.event_split_result)) { OwedLists(plan.owed) }
+            TitledSection(stringResource(R.string.event_split_result)) { OwedLists(plan.owed, reasons = plan.reasons, onOpen = actions.onExplain) }
         }
         val newDebts = state.event?.people.orEmpty().filter { it.id in plan.newDebts }
         if (newDebts.isNotEmpty()) {

@@ -32,7 +32,8 @@ private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color:
 
 /**
  * A [ListRow] that ends with money: [amounts], one per currency, and a [note] under them ("2 not split"). From a large
- * text on they stand under the title instead, so neither the name nor a digit is lost.
+ * text on they stand under the title instead, so neither the name nor a digit is lost. [details] take lines of their own
+ * under all of it: how the amount came about.
  */
 @Composable
 fun MoneyRow(
@@ -48,6 +49,7 @@ fun MoneyRow(
     titleWeight: FontWeight? = null,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    details: String? = null,
 ) {
     val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor) }
     val large = isLargeText()
@@ -61,7 +63,14 @@ fun MoneyRow(
         onClickLabel = onClickLabel,
         role = if (onClick != null) Role.Button else null,
         titleWeight = titleWeight,
-        below = money.takeIf { large },
+        below = if (large || details != null) {
+            {
+                if (large) money()
+                if (details != null) Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            null
+        },
     )
 }
 

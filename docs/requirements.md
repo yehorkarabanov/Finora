@@ -237,7 +237,7 @@ Users should be able to:
 - Who shares a purchase can be chosen before the split, when it is known. That is remembered in the event and changes no balance. Without a choice everybody shares it, also those who join later.
 - A split purchase can be returned to "not split", which removes what the split wrote and keeps who shared it. Deleting an event deletes its drafts only.
 - Debts between other people are shown but never written to accounts.
-- Every line of who owes whom can be explained: by the purchases, the debts moved and the money paid back.
+- Every line of who owes whom can be explained, before the split is confirmed as well as after it: by the purchases with how each share was worked out and the rate it was converted at, the debts moved and the money paid back.
 - Money that is paid back is an ordinary transfer that belongs to the event and makes the line smaller. An event is settled when everything is split and nothing is left between the owner and anybody.
 - On request the application folds the debts of an event so that as few payments as possible are left. Everybody pays and gets the same in total; in the accounts a debt moves from one person to another by a transfer between their debts. It can be undone, and each later split works it out anew.
 - An AI chat may fill in the split: the application makes a text, the user takes it to a chat and brings the answer back. The answer only says who shared what; the application checks it, calculates every amount itself and writes nothing before the user confirms.

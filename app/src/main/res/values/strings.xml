@@ -1428,6 +1428,16 @@
     <string name="event_line_outside">Settled outside the event</string>
     <string name="event_line_outside_note">In total this debt is smaller than the event says: part of it was paid back or cancelled out by another debt.</string>
     <string name="event_line_left">Left</string>
+    <string name="event_line_total">Total</string>
+    <string name="event_line_converted">from %1$s</string>
+    <string name="event_part_equal">%1$s ÷ %2$d</string>
+    <string name="event_part_whole">the whole purchase</string>
+    <string name="event_part_rest">the rest of %1$s</string>
+    <string name="event_part_rest_equal">the rest, %1$s ÷ %2$d</string>
+    <string name="event_part_of">%1$s of %2$s</string>
+    <string name="event_part_exact">exact share: %1$s of %2$s</string>
+    <string name="event_part_debt">The debt is in %1$s</string>
+    <string name="event_part_debt_at_rate">The debt is in %1$s, rate %2$s from %3$s</string>
     <string name="event_line_folded">Several debts between others are combined here, so there is no list of purchases.</string>
     <string name="event_paid_title">Paid back</string>
     <string name="event_paid_back">Money came back</string>

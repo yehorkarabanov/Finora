@@ -22,40 +22,67 @@ data class Owed(val from: EventPerson?, val to: EventPerson?, val amount: Money)
     }
 }
 
-/** One thing that makes up what two people owe each other. */
-data class OwedReason(val owed: Owed, val source: Source) {
+/** Tells a line from the others of its list, whatever its amount is at the moment. */
+val Owed.key: String get() = "${from?.id ?: 0} ${to?.id ?: 0} ${amount.currency.code}"
+
+/** One thing that makes up what two people owe each other; [origin] says how a share of a purchase was worked out. */
+data class OwedReason(val owed: Owed, val source: Source, val origin: ShareOrigin? = null) {
     sealed interface Source {
         data class Purchase(val purchase: EventPurchase) : Source
         data class Transfer(val transfer: EventTransfer) : Source
     }
 }
 
+/** A reason as one line of "who owes whom" has it: an [amount] that made the line smaller is negative. */
+data class OwedPart(val amount: Money, val source: OwedReason.Source, val origin: ShareOrigin?)
+
 /** Everything that says who owes whom, the split purchases first, each kind from the oldest on. */
 fun Event.owedReasons(): List<OwedReason> =
-    purchases.asReversed().filter { it.isSplit }.flatMap { purchase -> owedFor(purchase).map { OwedReason(it, OwedReason.Source.Purchase(purchase)) } } +
+    purchases.asReversed().filter { it.isSplit }.flatMap { owedFor(it) } +
         transfers.flatMap { transfer -> transfer.owed().map { OwedReason(it, OwedReason.Source.Transfer(transfer)) } }
 
-/** What [line] is made of: a reason that made it smaller is negative. */
-fun Event.reasonsFor(line: Owed): List<Pair<Money, OwedReason.Source>> = owedReasons().mapNotNull { (owed, source) ->
+/** What [line] is made of. */
+fun List<OwedReason>.partsOf(line: Owed): List<OwedPart> = mapNotNull { (owed, source, origin) ->
     when {
         owed.amount.currency != line.amount.currency -> null
-        owed.from?.id == line.from?.id && owed.to?.id == line.to?.id -> owed.amount to source
-        owed.from?.id == line.to?.id && owed.to?.id == line.from?.id -> -owed.amount to source
+        owed.from?.id == line.from?.id && owed.to?.id == line.to?.id -> OwedPart(owed.amount, source, origin)
+        owed.from?.id == line.to?.id && owed.to?.id == line.from?.id -> OwedPart(-owed.amount, source, origin)
         else -> null
     }
 }
 
-private fun Event.owedFor(purchase: EventPurchase): List<Owed> = when (purchase) {
-    is MyPurchase -> purchase.expense.split?.shares.orEmpty().map { share ->
-        Owed(people.find { it.account?.id == share.account.id } ?: EventPerson.outside(share.account), null, share.recorded)
-    }
-    is TheirPurchase -> {
-        // My share is owed only as far as their debt paid it.
-        val mine = purchase.expense?.entries?.find { it.money.amountMinor < 0 && it.account.id == purchase.payer.account?.id }
-        listOfNotNull(mine?.let { Owed(null, purchase.payer, -it.money) }) +
-            purchase.split?.shares.orEmpty()
-                .filter { it.person.id != purchase.payer.id }
-                .map { Owed(it.person, purchase.payer, it.share) }
+/**
+ * What a line that consists of these was before it was put on a debt in another currency; null when no part of it was, or
+ * not every one from the same currency.
+ */
+fun List<OwedPart>.beforeConversion(): Money? {
+    val shares = map { part -> part.origin?.share?.takeIf { it.currency != part.amount.currency }?.let { if (part.amount.amountMinor < 0) -it else it } ?: return null }
+    return shares.takeIf { all -> all.isNotEmpty() && all.all { it.currency == all.first().currency } }?.reduce(Money::plus)
+}
+
+private fun Event.owedFor(purchase: EventPurchase): List<OwedReason> {
+    val source = OwedReason.Source.Purchase(purchase)
+    return when (purchase) {
+        is MyPurchase -> purchase.expense.split?.let { split ->
+            val origins = split.origins()
+            split.shares.map { share ->
+                val person = people.find { it.account?.id == share.account.id } ?: EventPerson.outside(share.account)
+                OwedReason(Owed(person, null, share.recorded), source, origins.of(share.share, share.rule, share.recorded, share.rate))
+            }
+        }.orEmpty()
+        is TheirPurchase -> {
+            val split = purchase.split
+            val origins = split?.origins(purchase.total)
+            // My share is owed only as far as their debt paid it.
+            val spent = purchase.expense?.entries?.find { it.money.amountMinor < 0 && it.account.id == purchase.payer.account?.id }?.let { -it.money }
+            // An expense that was changed on its own since is no longer that share.
+            val mine = split?.mine?.takeIf { spent != null && (spent.currency != it.currency || spent == it) }
+            val myOrigin = if (mine != null && split.myRule != null && spent != null) origins?.of(mine, split.myRule, spent, split.myRate) else null
+            listOfNotNull(spent?.let { OwedReason(Owed(null, purchase.payer, it), source, myOrigin) }) +
+                split?.shares.orEmpty()
+                    .filter { it.person.id != purchase.payer.id }
+                    .map { OwedReason(Owed(it.person, purchase.payer, it.share), source, origins?.of(it.share, it.rule)) }
+        }
     }
 }
 

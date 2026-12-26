@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -113,6 +114,9 @@ class EventSplitScreenTest {
         node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == label.toList()
     } and hasClickAction()
 
+    /** The card of a purchase: the lines of the result name it too. */
+    private fun purchase(title: String) = rule.onNode(hasText(title) and isSelectable())
+
     private fun balance(id: Long) = runBlocking { fixture.balance(id) }
 
     private fun waitForText(text: String) = rule.waitUntil(5_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
@@ -139,13 +143,13 @@ class EventSplitScreenTest {
     fun aPurchaseLeftForLaterIsNotWritten() {
         val old = balance(vadym)
         show()
-        rule.onNodeWithText("Pizza").performScrollTo().performClick()
+        purchase("Pizza").performScrollTo().performClick()
         waitForText(count(R.plurals.event_split_cta, 1))
         rule.onNodeWithText(text(R.string.event_split_later)).assertExists()
-        rule.onNodeWithText("Auchan").performScrollTo().performClick()
+        purchase("Auchan").performScrollTo().performClick()
         waitForText(text(R.string.event_split_choose))
         rule.onNodeWithText(text(R.string.event_split_choose)).assertIsNotEnabled()
-        rule.onNodeWithText("Auchan").performScrollTo().performClick()
+        purchase("Auchan").performScrollTo().performClick()
         val one = count(R.plurals.event_split_cta, 1)
         waitForText(one)
         rule.onNodeWithText(one).performClick()
@@ -246,6 +250,36 @@ class EventSplitScreenTest {
         assertEquals(oldAnna, balance(fixture.anna))
     }
 
+    /** Before anything is written, a tap on a line of the result says which purchases it comes from and how it was worked out. */
+    @Test
+    fun aLineOfTheResultIsExplainedBeforeTheSplit() {
+        // Olga's debt is in euros, the purchases are not: 75 zł is 18.75 €.
+        runBlocking { fixture.rate("PLN", "EUR", "0.25") }
+        val olga = runBlocking { fixture.account("Olga", "EUR").also { events.addPeople(event, listOf(person("Olga", it))) } }
+        val before = listOf(vadym, fixture.anna, olga).map(::balance)
+        show()
+        rule.onNodeWithText("Vadym → me").performScrollTo().performClick()
+        waitForText(text(R.string.event_line_total))
+        fun inSheet(text: String, substring: Boolean = false) = rule.onNode(hasText(text, substring = substring) and hasAnyAncestor(isDialog()))
+        inSheet("Auchan").assertIsDisplayed()
+        inSheet(text(R.string.event_part_equal, pln(30_000).format(), 4)).assertIsDisplayed()
+        // His pizza makes it less by what I had of it.
+        inSheet(pln(-3_000).format()).assertIsDisplayed()
+        inSheet("${text(R.string.split_my_share)}: ${text(R.string.event_part_equal, pln(12_000).format(), 4)}").assertIsDisplayed()
+        inSheet(pln(4_500).format()).assertIsDisplayed()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(text(R.string.event_line_total)).fetchSemanticsNodes().isEmpty() }
+
+        rule.onNodeWithText(text(R.string.event_line_converted, pln(7_500).format())).assertExists()
+        rule.onNodeWithText("Olga → me").performScrollTo().performClick()
+        waitForText(text(R.string.event_line_total))
+        inSheet("= ${pln(7_500).format()}", substring = true).assertIsDisplayed()
+        inSheet(text(R.string.event_part_debt, "EUR"), substring = true).assertIsDisplayed()
+        // The share and what it comes to.
+        assertEquals(2, rule.onAllNodes(hasText("18.75", substring = true) and hasAnyAncestor(isDialog())).fetchSemanticsNodes().size)
+        assertEquals(before, listOf(vadym, fixture.anna, olga).map(::balance))
+    }
+
     /** CI's screen with the largest text: the button stays, and everything can be scrolled to. */
     @Test
     fun smallScreenAndLargeText() {
@@ -253,7 +287,7 @@ class EventSplitScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { Box(Modifier.requiredSize(320.dp, 640.dp)) { content() } }
         })
         rule.onNode(button(text(R.string.transaction_form_error_category_missing))).assertIsDisplayed()
-        rule.onNodeWithText("Pizza").performScrollTo().assertIsDisplayed()
+        purchase("Pizza").performScrollTo().assertIsDisplayed()
         rule.onAllNodesWithText("Anna → Vadym")[0].performScrollTo().assertIsDisplayed()
         assertTrue(rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty())
     }
