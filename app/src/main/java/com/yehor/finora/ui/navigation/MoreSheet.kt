@@ -22,21 +22,21 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.ui.guide.GuideMoreRow
 
-private data class MoreEntry(val icon: ImageVector, val title: Int, val subtitle: Int, val route: FinoraRoute)
+private data class MoreEntry(val icon: @Composable () -> ImageVector, val title: Int, val subtitle: Int, val route: FinoraRoute)
 
 /** The sheet's content as the guide draws it on its phone. */
 @Composable
 internal fun MoreSheetPicture() = MoreSheetContent(onNavigate = {})
 
 private val OrganizeEntries = listOf(
-    MoreEntry(AppIcons.Category, R.string.more_categories, R.string.more_categories_subtitle, Categories),
-    MoreEntry(AppIcons.Tag, R.string.more_tags, R.string.more_tags_subtitle, Tags),
-    MoreEntry(AppIcons.Recurring, R.string.more_recurring, R.string.more_recurring_subtitle, Recurring),
+    MoreEntry({ AppIcons.Category }, R.string.more_categories, R.string.more_categories_subtitle, Categories),
+    MoreEntry({ AppIcons.Tag }, R.string.more_tags, R.string.more_tags_subtitle, Tags),
+    MoreEntry({ AppIcons.Recurring }, R.string.more_recurring, R.string.more_recurring_subtitle, Recurring),
 )
 
 private val AppEntries = listOf(
-    MoreEntry(AppIcons.Data, R.string.more_data, R.string.more_data_subtitle, Data),
-    MoreEntry(AppIcons.Settings, R.string.more_settings, R.string.more_settings_subtitle, Settings),
+    MoreEntry({ AppIcons.Data }, R.string.more_data, R.string.more_data_subtitle, Data),
+    MoreEntry({ AppIcons.Settings }, R.string.more_settings, R.string.more_settings_subtitle, Settings),
 )
 
 /** Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen key. */
@@ -51,7 +51,7 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     EqualColumns(FinoraSpacing.sm) {
         OrganizeEntries.forEach { entry ->
             ActionTile(
-                icon = entry.icon,
+                icon = entry.icon(),
                 label = stringResource(entry.title),
                 onClick = { onNavigate(entry.route) },
             )
@@ -63,7 +63,7 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
         GuideMoreRow(onClick = { onNavigate(Guide) })
         AppEntries.forEach { entry ->
             NavigationRow(
-                icon = entry.icon,
+                icon = entry.icon(),
                 title = stringResource(entry.title),
                 subtitle = stringResource(entry.subtitle),
                 onClick = { onNavigate(entry.route) },

@@ -103,7 +103,7 @@ internal val RecurringChapter = GuideChapter(
     topic = GuideTopic.RECURRING,
     title = R.string.guide_recurring_title,
     summary = R.string.guide_recurring_summary,
-    icon = AppIcons.Recurring,
+    icon = { AppIcons.Recurring },
     steps = listOf(
         GuideStep(
             R.string.guide_recurring_1_title,

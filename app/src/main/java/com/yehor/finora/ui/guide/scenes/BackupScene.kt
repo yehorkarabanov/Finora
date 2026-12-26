@@ -86,7 +86,7 @@ internal val BackupChapter = GuideChapter(
     topic = GuideTopic.BACKUP,
     title = R.string.guide_backup_title,
     summary = R.string.guide_backup_summary,
-    icon = AppIcons.Data,
+    icon = { AppIcons.Data },
     steps = listOf(
         GuideStep(
             R.string.guide_backup_1_title,

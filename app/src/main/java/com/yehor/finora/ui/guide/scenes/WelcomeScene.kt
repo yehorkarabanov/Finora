@@ -68,7 +68,7 @@ internal val WelcomeChapter = GuideChapter(
     topic = null,
     title = R.string.guide_welcome_title,
     summary = R.string.guide_welcome_title,
-    icon = AppIcons.Idea,
+    icon = { AppIcons.Idea },
     steps = listOf(
         GuideStep(R.string.guide_welcome_1_title, R.string.guide_welcome_1_text, beats = listOf(wait(900), wait(1_000), wait(900))),
         GuideStep(

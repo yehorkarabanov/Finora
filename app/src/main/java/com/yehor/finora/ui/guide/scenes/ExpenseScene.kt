@@ -33,7 +33,7 @@ internal val ExpenseChapter = GuideChapter(
     topic = GuideTopic.EXPENSE,
     title = R.string.guide_expense_title,
     summary = R.string.guide_expense_summary,
-    icon = AppIcons.Expense,
+    icon = { AppIcons.Expense },
     steps = listOf(
         GuideStep(
             R.string.guide_expense_1_title,

@@ -43,7 +43,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.MaterialSymbols
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.FinoraTypography
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -61,7 +61,7 @@ class FinoraNavBarTest {
     val rule = createComposeRule()
 
     private fun items(vararg names: Pair<String, String>) = names.map { (label, description) ->
-        NavBarItem(label, description, AppIcons.NavDashboard, AppIcons.NavDashboardSelected)
+        NavBarItem(label, description, MaterialSymbols.Dashboard.vector, MaterialSymbols.DashboardFilled.vector)
     }
 
     private val ru = items("Обзор" to "Обзор", "Операции" to "Операции", "Счета" to "Счета", "Отчёты" to "Статистика")

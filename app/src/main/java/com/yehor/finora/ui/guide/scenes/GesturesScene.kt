@@ -96,7 +96,7 @@ internal val GesturesChapter = GuideChapter(
     topic = GuideTopic.GESTURES,
     title = R.string.guide_gestures_title,
     summary = R.string.guide_gestures_summary,
-    icon = AppIcons.Idea,
+    icon = { AppIcons.Idea },
     steps = listOf(
         GuideStep(
             R.string.guide_gestures_1_title,

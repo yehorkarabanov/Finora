@@ -1,6 +1,8 @@
 package com.yehor.finora.designsystem.icon
 
 import androidx.annotation.StringRes
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yehor.finora.R
 
@@ -124,7 +126,12 @@ object IconCatalog {
         "person" to IconEntry(MaterialSymbols.Person, R.string.icon_person),
     )
 
-    fun get(key: String?): ImageVector = icons.getValue(IconKeys.resolve(key)).symbol.vector
+    @Composable
+    @ReadOnlyComposable
+    fun get(key: String?): ImageVector = symbol(key).drawn
+
+    /** Which symbol [key] stands for, for code outside composition. */
+    fun symbol(key: String?): MaterialSymbol = icons.getValue(IconKeys.resolve(key)).symbol
 
     /** Readable name of an icon for search and accessibility. Unknown keys read as the default icon. */
     @StringRes

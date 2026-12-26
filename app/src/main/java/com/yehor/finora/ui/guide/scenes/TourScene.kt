@@ -30,7 +30,7 @@ internal val TourChapter = GuideChapter(
     topic = GuideTopic.TOUR,
     title = R.string.guide_tour_title,
     summary = R.string.guide_tour_summary,
-    icon = AppIcons.NavDashboard,
+    icon = { AppIcons.NavDashboard },
     steps = listOf(
         GuideStep(R.string.guide_tour_1_title, R.string.guide_tour_1_text, spot = HOME_RESULT_ANCHOR),
         GuideStep(

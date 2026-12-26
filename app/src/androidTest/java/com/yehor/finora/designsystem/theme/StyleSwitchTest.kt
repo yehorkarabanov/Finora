@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
@@ -38,6 +39,9 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.icon.MaterialSymbols
 import com.yehor.finora.domain.model.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -197,6 +201,16 @@ class StyleSwitchTest {
             picture("around")
         }
         assertFalse(pictures[0].sameAs(pictures[1]))
+    }
+
+    @Test
+    fun iconsFollowTheStyle() {
+        var drawn = emptyList<ImageVector>()
+        rule.setContent { ProvideStyle(style) { drawn = listOf(AppIcons.Back, IconCatalog.get("coffee"), IconCatalog.get(null)) } }
+        val icons = listOf(MaterialSymbols.ArrowBack, MaterialSymbols.LocalCafe, IconCatalog.symbol(null))
+        rule.runOnIdle { assertEquals(icons.map { it.vector }, drawn) }
+        switchTo(light.copy(icons = { MaterialSymbols.Add.vector }))
+        rule.runOnIdle { assertEquals(List(3) { MaterialSymbols.Add.vector }, drawn) }
     }
 
     private fun picture(tag: String): Bitmap = rule.onNodeWithTag(tag).captureToImage().asAndroidBitmap()

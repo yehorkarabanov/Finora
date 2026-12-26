@@ -103,7 +103,7 @@ internal val StatisticsChapter = GuideChapter(
     topic = GuideTopic.STATISTICS,
     title = R.string.guide_statistics_title,
     summary = R.string.guide_statistics_summary,
-    icon = AppIcons.NavStatistics,
+    icon = { AppIcons.NavStatistics },
     steps = listOf(
         GuideStep(
             R.string.guide_statistics_1_title,

@@ -52,7 +52,7 @@ internal val GoogleBackupChapter = GuideChapter(
     topic = GuideTopic.GOOGLE_BACKUP,
     title = R.string.guide_google_title,
     summary = R.string.guide_google_summary,
-    icon = AppIcons.Update,
+    icon = { AppIcons.Update },
     steps = listOf(
         GuideStep(R.string.guide_google_1_title, R.string.guide_google_1_text, beats = listOf(wait(1_800)), spot = COPY),
         GuideStep(R.string.guide_google_2_title, R.string.guide_google_2_text, spot = NO_LOCK, mood = NoraMood.ATTENTIVE),

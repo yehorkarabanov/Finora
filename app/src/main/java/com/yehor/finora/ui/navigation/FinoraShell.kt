@@ -316,8 +316,8 @@ internal fun navBarItems(): List<NavBarItem> = Tab.entries.map {
     NavBarItem(
         stringResource(it.shortLabel),
         stringResource(it.label),
-        it.icon,
-        it.selectedIcon,
+        it.icon(),
+        it.selectedIcon(),
         longClickLabel = stringResource(it.quickActionLabel),
     )
 }

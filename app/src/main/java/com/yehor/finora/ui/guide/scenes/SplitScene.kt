@@ -64,7 +64,7 @@ internal val SplitChapter = GuideChapter(
     topic = GuideTopic.SPLIT,
     title = R.string.guide_split_title,
     summary = R.string.guide_split_summary,
-    icon = AppIcons.People,
+    icon = { AppIcons.People },
     steps = listOf(
         GuideStep(
             R.string.guide_split_1_title,
