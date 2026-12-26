@@ -18,7 +18,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.StickyBar
 import com.yehor.finora.designsystem.component.list.AccentCard
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ChipsRow
@@ -29,6 +31,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ListSlice
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
@@ -39,9 +42,7 @@ import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SheetCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
-import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.component.list.moved
-import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
@@ -248,9 +249,10 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             }
         }
         Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column {
+            StickyBar { Overline("Today", quiet = true) }
             listOf("Food", "Rent", "Transport").forEachIndexed { index, name ->
-                Column(Modifier.fillMaxWidth().cardSurface(sliceShape(index, 3))) {
+                ListSlice(index, 3, Modifier.fillMaxWidth()) {
                     ListRow(
                         icon = { RoundIcon(AppIcons.Receipt, scheme.primary) },
                         title = name,

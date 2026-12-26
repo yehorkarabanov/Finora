@@ -8,8 +8,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.theme.Backdrop
+import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.LocalOnSheet
 import com.yehor.finora.designsystem.theme.foldedPage
@@ -34,6 +36,19 @@ fun Page(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 fun Modifier.pageBackground(): Modifier = when (val backdrop = LocalFinoraStyle.current.backdrop) {
     Backdrop.Plain -> background(MaterialTheme.colorScheme.background)
     is Backdrop.Folds -> foldedPage(backdrop.look)
+}
+
+/**
+ * Content fading into the page towards the bottom, under a floating bar, so the bar's edge stays readable over a busy row.
+ * A bar that blurs what is behind it needs none.
+ */
+@Composable
+fun Modifier.fadeIntoPage(): Modifier = when (LocalFinoraStyle.current.backdrop) {
+    Backdrop.Plain -> background(
+        Brush.verticalGradient(listOf(Color.Transparent, MaterialTheme.colorScheme.background.copy(alpha = FinoraAlpha.MUTED))),
+    )
+
+    is Backdrop.Folds -> this
 }
 
 /** A screen with a top bar: Material's `Scaffold` on the page backdrop. */

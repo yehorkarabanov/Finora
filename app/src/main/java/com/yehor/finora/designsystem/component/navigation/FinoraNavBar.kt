@@ -12,8 +12,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -57,6 +55,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.barSurface
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
@@ -64,7 +63,6 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.selection
 
 data class NavBarItem(
@@ -141,8 +139,7 @@ fun FinoraNavBar(
                 .fillMaxWidth()
                 .height(BarHeight)
                 .clip(PillShape)
-                .background(scheme.surfaceContainer, PillShape)
-                .border(hairline(), PillShape)
+                .barSurface()
                 .padding(horizontal = BarInnerPadding),
         ) {
             items.forEachIndexed { index, item ->

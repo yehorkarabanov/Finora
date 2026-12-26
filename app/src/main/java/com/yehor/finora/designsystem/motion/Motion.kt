@@ -89,6 +89,9 @@ object FinoraMotion {
     /** The live point settling back to rest when the chart stops being live. */
     fun <T> pulseRest(): FiniteAnimationSpec<T> = tween(PULSE_MS / 4, easing = EaseOut)
 
+    /** The light under the finger going out once the finger is gone. */
+    fun <T> glowOut(): FiniteAnimationSpec<T> = tween(3_000, easing = EaseOut)
+
     /** Default critically damped spring (page dots, nav pill, FAB hide, chart marker, sizes). */
     fun <T> settle(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
 

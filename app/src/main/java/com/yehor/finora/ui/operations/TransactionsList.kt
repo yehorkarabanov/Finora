@@ -28,11 +28,12 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.Overline
-import com.yehor.finora.designsystem.component.layout.pageBackground
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.StickyBar
+import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.list.FinoraVerticalDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.cardSurface
-import com.yehor.finora.designsystem.component.list.sliceShape
+import com.yehor.finora.designsystem.component.list.ListSlice
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -40,7 +41,6 @@ import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
@@ -129,46 +129,42 @@ internal fun TransactionsList(
     val accountIds = state.filter.accountIds
     val sections = remember(source, accountIds) { buildSections(source, accountIds = accountIds) }
     val reduceMotion = rememberReduceMotion()
-    LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
-        if (state.filter.isActive && state.summary.isNotEmpty()) {
-            item(key = "summary", contentType = "summary") {
-                SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm))
+    BlurScope {
+        LazyColumn(modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance)) {
+            if (state.filter.isActive && state.summary.isNotEmpty()) {
+                item(key = "summary", contentType = "summary") {
+                    SummaryCard(state, listItemMotion(reduceMotion).padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.sm).blurSource())
+                }
             }
-        }
-        sections.forEach { section ->
-            if (section.group != null) {
-                stickyHeader(key = section.key, contentType = "dayHeader") { DayHeader(section.group, section.net) }
-            }
-            val start = section.start
-            val rowCount = section.endExclusive - start
-            items(
-                count = rowCount,
-                key = { source.peek(start + it)?.key ?: "row_${start + it}" },
-                contentType = { "txRow" },
-            ) { i ->
-                // get() (not peek) so Paging prefetches around the rows that are actually composed.
-                val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
-                SegmentedRow(
-                    index = i,
+            sections.forEach { section ->
+                if (section.group != null) {
+                    stickyHeader(key = section.key, contentType = "dayHeader") { DayHeader(section.group, section.net) }
+                }
+                val start = section.start
+                val rowCount = section.endExclusive - start
+                items(
                     count = rowCount,
-                    // Added, deleted or moved rows slide their neighbours into place instead of jumping. No fade-in:
-                    // a paged placeholder that loads gets a new key without being a new row.
-                    modifier = listItemMotion(reduceMotion, fadeIn = false)
-                        .fillMaxWidth()
-                        .padding(horizontal = FinoraSpacing.xl)
-                        .padding(top = if (i > 0) FinoraSpacing.xs else if (section.group == null) FinoraSpacing.sm else 0.dp),
-                ) {
-                    TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true)
+                    key = { source.peek(start + it)?.key ?: "row_${start + it}" },
+                    contentType = { "txRow" },
+                ) { i ->
+                    // get() (not peek) so Paging prefetches around the rows that are actually composed.
+                    val entry = source.get(start + i) as? TransactionListRow.Entry ?: return@items
+                    ListSlice(
+                        index = i,
+                        count = rowCount,
+                        // Added, deleted or moved rows slide their neighbours into place instead of jumping. No fade-in:
+                        // a paged placeholder that loads gets a new key without being a new row.
+                        modifier = listItemMotion(reduceMotion, fadeIn = false)
+                            .fillMaxWidth()
+                            .padding(horizontal = FinoraSpacing.xl)
+                            .padding(top = if (i == 0 && section.group == null) FinoraSpacing.sm else 0.dp),
+                    ) {
+                        TransactionRow(item = entry.item, onClick = { onOpenTransaction(entry.item) }, accountIds = accountIds, showShares = true)
+                    }
                 }
             }
         }
     }
-}
-
-/** One row of a day's list: its own [sliceShape] slice (fill and hairline), 2dp from its neighbours. */
-@Composable
-private fun SegmentedRow(index: Int, count: Int, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier.cardSurface(sliceShape(index, count))) { content() }
 }
 
 // ---- Day header ----
@@ -186,13 +182,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
         is DayGroup.Date ->
             group.localDate.format(if (group.localDate.year == today.year) format else yearFormat)
     }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .pageBackground()
-            .padding(start = FinoraSpacing.xxl, end = FinoraSpacing.xxl, top = FinoraSpacing.lg, bottom = FinoraSpacing.sm),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    StickyBar {
         Overline(text, Modifier.weight(1f), heading = true, quiet = true)
         if (net != null) {
             val minor = net.amountMinor

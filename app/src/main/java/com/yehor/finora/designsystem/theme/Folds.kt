@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.positionInWindow
@@ -63,8 +65,17 @@ sealed class FoldLook {
 
     internal abstract fun build(size: IntSize, density: Float): FoldPaint
 
+    /** The light under a finger, at its brightest. */
+    protected abstract val glow: Color
+
+    /** Drawn around the origin: whoever draws it moves it under the finger. */
+    protected fun glowBrush(density: Float) =
+        ShaderBrush(RadialGradientShader(Offset.Zero, GLOW_RADIUS * density, listOf(glow, glow.copy(alpha = 0f))))
+
     private var last: FoldPaint? = null
 }
+
+private const val GLOW_RADIUS = 160f
 
 /** The light of one window, ready to be drawn: nothing is made anew while a screen is drawn. */
 internal class FoldPaint(
@@ -73,10 +84,23 @@ internal class FoldPaint(
     val page: List<ShaderBrush>,
     val glass: List<ShaderBrush>,
     val dots: ShaderBrush,
+    val glow: ShaderBrush,
 )
+
+/** The light that follows a finger over the page. Read only while drawing: it changes on every frame. */
+internal interface TouchGlow {
+    /** Its middle, in the window. */
+    val at: Offset
+
+    /** 0, dark, to 1. */
+    val strength: Float
+}
+
+internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticCompositionLocalOf { null }
 
 /** Dark: silver folds of cloth, turned by [TILT] and lit unevenly. */
 internal data object SilkFolds : FoldLook() {
+    override val glow = Color.White.copy(alpha = 0.10f)
 
     override fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color {
         val along = (x - width / 2) * cos(TILT) + (y - height / 2) * sin(TILT)
@@ -91,12 +115,13 @@ internal data object SilkFolds : FoldLook() {
             val stops = foldStops(blur, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
-        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)))
+        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)), glow = glowBrush(density))
     }
 }
 
 /** Light: daylight from the top right corner and a cool shade from the left. Soft as it is, so a card sees the same. */
 internal data object PearlLight : FoldLook() {
+    override val glow = Color.White.copy(alpha = 0.30f)
     private val Page = Color(0xFFDEDEDB)
     private val Light = Color.White.copy(alpha = 0.55f)
     private val Shade = Color(110, 113, 120).copy(alpha = 0.20f)
@@ -130,7 +155,7 @@ internal data object PearlLight : FoldLook() {
             },
         )
         val page = listOf(ShaderBrush(LinearGradientShader(Offset.Zero, Offset(1f, 0f), listOf(Page, Page))), ShaderBrush(light), ShaderBrush(shade))
-        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)))
+        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)), glow = glowBrush(density))
     }
 }
 
@@ -246,29 +271,40 @@ private fun FoldLook.rememberPaint(): FoldPaint {
 internal fun Modifier.foldedPage(look: FoldLook): Modifier {
     val paint = look.rememberPaint()
     val grain = rememberGrainAlpha()
-    return this then WindowPaintElement(PagePainter(paint, grain))
+    return this then WindowPaintElement(PagePainter(paint, grain, LocalTouchGlow.current))
 }
 
 /** Smoked glass over the page: the light behind it, more blurred, under [tint]. Not cut to any shape. */
 @Composable
-internal fun Modifier.foldedGlass(look: FoldLook, tint: Color): Modifier = this then WindowPaintElement(GlassPainter(look.rememberPaint(), tint))
+internal fun Modifier.foldedGlass(look: FoldLook, tint: Color): Modifier = this then WindowPaintElement(GlassPainter(look.rememberPaint(), tint, LocalTouchGlow.current))
 
 /** Paints in the coordinates of the window, [at] being where the painted piece begins. */
 private fun interface WindowPainter {
     fun DrawScope.paint(at: Offset)
 }
 
-private data class PagePainter(val paint: FoldPaint, val grain: Float) : WindowPainter {
+/** The light of [glow] on the piece of the window that begins at [at]. */
+private fun DrawScope.drawGlow(glow: TouchGlow?, paint: FoldPaint, at: Offset) {
+    val strength = glow?.strength ?: 0f
+    if (glow == null || strength == 0f) return
+    clipRect(at.x, at.y, at.x + size.width, at.y + size.height) {
+        translate(glow.at.x, glow.at.y) { drawCircle(paint.glow, GLOW_RADIUS * paint.density, Offset.Zero, alpha = strength) }
+    }
+}
+
+private data class PagePainter(val paint: FoldPaint, val grain: Float, val glow: TouchGlow?) : WindowPainter {
     override fun DrawScope.paint(at: Offset) {
         paint.page.forEach { drawRect(it, at, size) }
+        drawGlow(glow, paint, at)
         drawRect(paint.dots, at, size)
         drawRect(GrainBrush, at, size, alpha = grain)
     }
 }
 
-private data class GlassPainter(val paint: FoldPaint, val tint: Color) : WindowPainter {
+private data class GlassPainter(val paint: FoldPaint, val tint: Color, val glow: TouchGlow?) : WindowPainter {
     override fun DrawScope.paint(at: Offset) {
         paint.glass.forEach { drawRect(it, at, size) }
+        drawGlow(glow, paint, at)
         drawRect(tint, at, size)
     }
 }

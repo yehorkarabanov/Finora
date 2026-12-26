@@ -153,7 +153,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     emphasis = Emphasis.None,
     charts = ChartLook.Smooth,
     icons = TablerSet,
-    traits = StyleTraits(capsTitles = false),
+    traits = StyleTraits(capsTitles = false, joinedRows = true),
 )
 
 internal val NothingDark = nothingStyle(Silk, dark = true)
