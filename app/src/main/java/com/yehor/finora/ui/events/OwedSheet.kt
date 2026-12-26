@@ -57,12 +57,22 @@ internal class OwedActions(
  */
 @Composable
 internal fun OwedSheet(event: Event, line: Owed, debt: Money?, actions: OwedActions) {
-    FinoraSheet(onDismiss = actions.onDismiss) { OwedSheetContent(event, line, debt, actions) }
+    FinoraSheet(onDismiss = actions.onDismiss) {
+        SheetHeader(line.text())
+        OwedSheetContent(event, line, debt, actions)
+    }
 }
 
-/** The sheet's content without its window, for tests and previews. */
+/** The sheet's content without its window and title, for tests, previews and the guide. */
 @Composable
-internal fun OwedSheetContent(event: Event, line: Owed, debt: Money?, actions: OwedActions, modifier: Modifier = Modifier) {
+internal fun OwedSheetContent(
+    event: Event,
+    line: Owed,
+    debt: Money?,
+    actions: OwedActions,
+    modifier: Modifier = Modifier,
+    settleModifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val reasons = remember(event, line) { event.reasonsFor(line) }
     val left = line.open(debt)
@@ -71,7 +81,6 @@ internal fun OwedSheetContent(event: Event, line: Owed, debt: Money?, actions: O
     val text = reminderText(event, line, left, if (explained) reasons else emptyList())
     val remind = stringResource(R.string.event_remind)
     Column(modifier) {
-        SheetHeader(line.text())
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             if (explained) {
                 GroupedCard(Modifier.fillMaxWidth()) {
@@ -103,7 +112,7 @@ internal fun OwedSheetContent(event: Event, line: Owed, debt: Money?, actions: O
         ) {
             val account = line.person?.account?.takeIf { line.isMine }
             if (account?.status == AccountStatus.ACTIVE && left.amountMinor > 0) {
-                PrimaryButton(stringResource(if (line.to == null) R.string.event_paid_back else R.string.event_i_pay_back), actions.onSettle)
+                PrimaryButton(stringResource(if (line.to == null) R.string.event_paid_back else R.string.event_i_pay_back), actions.onSettle, settleModifier)
             }
             if (line.from != null && left.amountMinor > 0) {
                 SecondaryButton(remind, { AiApps.shareText(context, text, remind) }, Modifier.fillMaxWidth(), icon = AppIcons.Share)

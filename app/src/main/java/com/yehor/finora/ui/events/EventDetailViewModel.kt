@@ -13,9 +13,9 @@ import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.TheirPurchase
+import com.yehor.finora.domain.event.fewerTransfers
 import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.event.toggled
-import com.yehor.finora.domain.event.withFewestTransfers
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
@@ -111,14 +111,12 @@ class EventDetailViewModel @AssistedInject constructor(
     private val lastUsed = flow { emit(transactions.defaultAccountId()) }
 
     val state: StateFlow<EventDetailUiState> = combine(events.observe(key.id), accounts.observeAll(), dialog, lastUsed) { event, accounts, dialog, lastUsed ->
-        val now = event?.owed()?.size ?: 0
-        val folded = event?.withFewestTransfers()?.owed()?.size ?: 0
         EventDetailUiState(
             event = event,
             isMissing = event == null,
             balances = accounts.balances(),
             dialog = dialog,
-            fewest = (now to folded).takeIf { folded < now },
+            fewest = event?.fewerTransfers(),
             moneyAccounts = accounts.map { it.account }
                 .filter { it.status == AccountStatus.ACTIVE && it.type != AccountType.DEBT }.sortedByDescending { it.id == lastUsed },
         )

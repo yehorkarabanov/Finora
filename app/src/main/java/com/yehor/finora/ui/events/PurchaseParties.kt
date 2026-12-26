@@ -30,7 +30,7 @@ import com.yehor.finora.ui.operations.partText
 
 /** One person who may have a part in a purchase, as a pill. */
 @Immutable
-internal data class PartyPill(val person: AvatarPerson, val label: String, val takesPart: Boolean, val onClick: () -> Unit)
+internal data class PartyPill(val person: AvatarPerson, val label: String, val takesPart: Boolean, val modifier: Modifier = Modifier, val onClick: () -> Unit)
 
 /**
  * "For whom": a pill per person, and a tap takes somebody in or out. Under them stands a [note] ("60 each"), with
@@ -40,7 +40,7 @@ internal data class PartyPill(val person: AvatarPerson, val label: String, val t
 internal fun PartyPills(pills: List<PartyPill>, note: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         PillFlow {
-            pills.forEach { pill -> FilterPill(pill.label, pill.takesPart, pill.onClick, person = pill.person) }
+            pills.forEach { pill -> FilterPill(pill.label, pill.takesPart, pill.onClick, pill.modifier, person = pill.person) }
         }
         TitleRow(title = { Text(note, it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
             action?.invoke()
@@ -61,6 +61,7 @@ internal fun PurchaseParties(
     onToggle: (EventPerson?) -> Unit,
     onShares: () -> Unit,
     modifier: Modifier = Modifier,
+    pillModifier: (EventPerson?) -> Modifier = { Modifier },
 ) {
     val me = stringResource(R.string.split_me)
     PartyPills(
@@ -71,6 +72,7 @@ internal fun PurchaseParties(
                 person = avatarOf(party.person),
                 label = if (isSimple || share == null) name else partText(NamedPart(name, share)),
                 takesPart = party.takesPart,
+                modifier = pillModifier(party.person),
                 onClick = { if (isSimple) onToggle(party.person) else onShares() },
             )
         },

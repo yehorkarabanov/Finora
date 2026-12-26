@@ -15,9 +15,12 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -39,6 +42,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.event.EventPersonDraft
 import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.TheirPurchaseDraft
+import com.yehor.finora.domain.event.parties
 import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EventSplit
 import kotlinx.coroutines.CoroutineScope
@@ -188,7 +192,8 @@ class EventSplitScreenTest {
 
         waitForText(text(R.string.event_answer_partly))
         rule.onNodeWithText(text(R.string.event_answer_too_little, pln(7_000).format()), substring = true).assertExists()
-        rule.onNodeWithText("Vadym\u00A050 · Denys\u00A0100").assertExists()
+        // Everybody has another share now, so the pills say them.
+        listOf("Vadym\u00A050", "Denys\u00A0100", "${text(R.string.split_me)}\u00A0150").forEach { rule.onNodeWithText(it).assertExists() }
         // The sheet can be opened again for a corrected answer.
         rule.onNodeWithText(text(R.string.event_split_ai)).performScrollTo().performClick()
         waitForText(text(R.string.event_ai_paste))
@@ -205,18 +210,46 @@ class EventSplitScreenTest {
     @Test
     fun theSheetOfSomeoneElsesPurchase() {
         show()
-        rule.onNodeWithText("Vadym\u00A040 · Anna\u00A040").performScrollTo().performClick()
+        rule.onAllNodesWithText(text(R.string.event_exact_shares))[1].performScrollTo().performClick()
         waitForText(text(R.string.transaction_form_tags_done))
         // I leave it: what is left of the bill is the payer's and Anna's, and I have no expense to put into a category.
-        rule.onAllNodesWithText(text(R.string.split_me))[0].performScrollTo().performClick()
+        rule.onAllNodes(hasText(text(R.string.split_me)) and hasAnyAncestor(isDialog()))[0].performScrollTo().performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Денис")
         waitForText("Denys")
         rule.onNodeWithText("Denys").performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.transaction_form_tags_done)).performClick()
-        waitForText("Vadym\u00A040 · Anna\u00A040 · Denys\u00A040")
+        waitForText(text(R.string.event_each, pln(4_000).format()))
         rule.onNodeWithText(count(R.plurals.event_split_cta, 2)).assertIsEnabled()
         // Denys has joined the event, but not the purchase that was equal among the others.
-        rule.onNodeWithText("Vadym\u00A0100 · Anna\u00A0100").assertExists()
+        rule.onNodeWithText(text(R.string.event_each, pln(10_000).format())).assertExists()
+        assertEquals(listOf("me", "Vadym", "Anna"), sharing(auchan))
+        assertEquals(listOf("Vadym", "Anna", "Denys"), sharing(pizza))
+    }
+
+    /** Who has a part in a purchase as the event has it, whatever the page shows. */
+    private fun sharing(purchase: Long): List<String> = runBlocking { events.get(event) }!!.let { now ->
+        now.purchases.first { it.id == purchase }.parties(now.people).filter { it.takesPart }.map { it.person?.name ?: "me" }
+    }
+
+    @Test
+    fun aTapOnAPillTakesSomebodyOut() {
+        val (oldVadym, oldAnna) = balance(vadym) to balance(fixture.anna)
+        show()
+        rule.onNodeWithText(text(R.string.event_each, pln(10_000).format())).assertExists()
+        // The first Anna is in the groceries, the second in the pizza.
+        rule.onAllNodes(button("Anna"))[0].performScrollTo().performClick()
+        waitForText(text(R.string.event_each, pln(15_000).format()))
+        rule.onAllNodes(button(text(R.string.split_me)))[1].performScrollTo().performClick()
+        waitForText(text(R.string.event_each, pln(6_000).format()))
+        // Without a part of mine there is no expense, and so no category to choose.
+        val split = count(R.plurals.event_split_cta, 2)
+        waitForText(split)
+        rule.waitUntil(5_000) { sharing(auchan) == listOf("me", "Vadym") && sharing(pizza) == listOf("Vadym", "Anna") }
+        assertEquals(oldVadym, balance(vadym))
+        rule.onNodeWithText(split).performClick()
+        rule.waitUntil(5_000) { closed }
+        assertEquals(oldVadym + 15_000, balance(vadym))
+        assertEquals(oldAnna, balance(fixture.anna))
     }
 
     /** CI's screen with the largest text: the button stays, and everything can be scrolled to. */

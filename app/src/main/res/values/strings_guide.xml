@@ -191,12 +191,14 @@
     <string name="guide_events_1_text">Create an event and add the people. No need to split every receipt right away.</string>
     <string name="guide_events_2_title">Purchases add up</string>
     <string name="guide_events_2_text">Add yours and other people\'s. Theirs don\'t touch your accounts until you split.</string>
-    <string name="guide_events_3_title">Split it all at once</string>
-    <string name="guide_events_3_text">When everything is in, tap “Split”. Below you see at once who owes whom and how much.</string>
+    <string name="guide_events_3_title">Who had what</string>
+    <string name="guide_events_3_text">Tap “Split” and take out whoever had nothing of it: one tap each. Below you see at once who owes whom.</string>
     <string name="guide_events_4_title">AI can help</string>
     <string name="guide_events_4_text">Write down who had what and send the text to any AI chat. Paste the answer back, Finora works out the amounts.</string>
     <string name="guide_events_5_title">The result for the chat</string>
     <string name="guide_events_5_text">“Share the result” sends your friends a ready list.</string>
+    <string name="guide_events_6_title">Until everyone is even</string>
+    <string name="guide_events_6_text">“%1$s” folds the debts together. When someone pays, tap their line and “%2$s”.</string>
 
     <!-- Categories and tags -->
     <string name="guide_tags_title">Category or tag?</string>
@@ -316,7 +318,7 @@
     <string name="guide_sample_computer">Computer</string>
     <string name="guide_sample_this_phone">This phone</string>
     <string name="guide_sample_pizza">Pizza</string>
-    <string name="guide_sample_ai_note">Anna didn\'t have any pizza</string>
+    <string name="guide_sample_ai_note">Denys didn\'t drink</string>
     <string name="guide_sample_ai_chat">AI chat</string>
     <string name="guide_sample_ai_ready">Done. Paste this back into Finora:</string>
     <string name="guide_sample_chat_question">So who owes whom?</string>

@@ -180,7 +180,7 @@ internal fun EventDetailContent(
 
 /** What was spent together, what of it was for me, how far it has come, the two ways to split the rest, and the people. */
 @Composable
-private fun EventHero(event: Event, state: EventDetailUiState, actions: EventDetailActions, onOpen: (EventDialog) -> Unit) {
+internal fun EventHero(event: Event, state: EventDetailUiState, actions: EventDetailActions, onOpen: (EventDialog) -> Unit, splitModifier: Modifier = Modifier) {
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             val spent = stringResource(R.string.event_spent_together)
@@ -199,7 +199,7 @@ private fun EventHero(event: Event, state: EventDetailUiState, actions: EventDet
             if (event.purchases.isNotEmpty()) EventProgress(event, state)
             // Without other people a split says that everything was mine, and the event is finished.
             if (event.unsplit.isNotEmpty()) {
-                PrimaryButton(pluralStringResource(R.plurals.event_split_cta, event.unsplit.size, event.unsplit.size), { actions.onSplit(null) })
+                PrimaryButton(pluralStringResource(R.plurals.event_split_cta, event.unsplit.size, event.unsplit.size), { actions.onSplit(null) }, splitModifier)
             }
             if (event.unsplit.isNotEmpty() && event.people.isNotEmpty()) {
                 SecondaryButton(stringResource(R.string.event_split_ai), actions.onSplitWithAi, Modifier.fillMaxWidth(), icon = AppIcons.Ai)
@@ -255,7 +255,7 @@ private fun PeopleRow(event: Event, actions: EventDetailActions, onOpen: (EventD
 }
 
 @Composable
-private fun PurchaseGroup(title: String, purchases: List<EventPurchase>, people: List<EventPerson>, onOpen: (EventPurchase) -> Unit) {
+internal fun PurchaseGroup(title: String, purchases: List<EventPurchase>, people: List<EventPerson>, onOpen: (EventPurchase) -> Unit) {
     TitledSection(title) {
         GroupedCard(Modifier.fillMaxWidth()) {
             purchases.forEachIndexed { i, purchase ->
@@ -291,16 +291,26 @@ internal fun PurchaseIcon(purchase: EventPurchase) {
     else IconBadge(category.icon, category.color, ColorPalette.defaultFor(category.type))
 }
 
+/** What the guide's marker can be told apart by in [OwedSection]. */
+internal class OwedModifiers(val line: (Owed) -> Modifier = { Modifier }, val fewest: Modifier = Modifier, val share: Modifier = Modifier)
+
 /** Who owes whom so far, the switch that folds the debts, and the text for the group chat. */
 @Composable
-private fun OwedSection(event: Event, owed: List<Owed>, state: EventDetailUiState, onOpen: (EventDialog) -> Unit, onFewestTransfers: (Boolean) -> Unit) {
+internal fun OwedSection(
+    event: Event,
+    owed: List<Owed>,
+    state: EventDetailUiState,
+    onOpen: (EventDialog) -> Unit,
+    onFewestTransfers: (Boolean) -> Unit,
+    modifiers: OwedModifiers = OwedModifiers(),
+) {
     val context = LocalContext.current
     val text = owedText(event, owed)
     val share = stringResource(R.string.event_share_result)
     TitledSection(stringResource(R.string.event_owed_title)) {
-        OwedLists(owed, debtNow = { person -> person.account?.id?.let(state.balances::get) }, onOpen = { onOpen(EventDialog.Line(it)) })
+        OwedLists(owed, debtNow = { person -> person.account?.id?.let(state.balances::get) }, onOpen = { onOpen(EventDialog.Line(it)) }, rowModifier = modifiers.line)
         if (event.fewestTransfers || state.fewest != null) {
-            GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+            GroupedCard(modifiers.fewest.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
                 SwitchRow(
                     title = stringResource(R.string.event_fewest),
                     checked = event.fewestTransfers,
@@ -319,7 +329,7 @@ private fun OwedSection(event: Event, owed: List<Owed>, state: EventDetailUiStat
         SecondaryButton(
             share,
             onClick = { AiApps.shareText(context, text, share) },
-            modifier = Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm),
+            modifier = modifiers.share.fillMaxWidth().padding(top = FinoraSpacing.sm),
             icon = AppIcons.Share,
         )
     }
@@ -327,7 +337,7 @@ private fun OwedSection(event: Event, owed: List<Owed>, state: EventDetailUiStat
 
 /** The money that has come back so far, or that I gave back, the latest first. */
 @Composable
-private fun PaidSection(paid: List<EventTransfer>, onOpen: (operationId: Long) -> Unit) {
+internal fun PaidSection(paid: List<EventTransfer>, onOpen: (operationId: Long) -> Unit) {
     TitledSection(stringResource(R.string.event_paid_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             paid.asReversed().forEachIndexed { i, transfer ->
@@ -348,7 +358,7 @@ private fun PaidSection(paid: List<EventTransfer>, onOpen: (operationId: Long) -
 
 /** The result as a message: the event's name, then a line per debt. */
 @Composable
-private fun owedText(event: Event, owed: List<Owed>): String =
+internal fun owedText(event: Event, owed: List<Owed>): String =
     (listOf(event.name, "") + owed.map { "${it.text()}: ${it.amount.format()}" }).joinToString("\n")
 
 @Composable

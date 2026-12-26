@@ -181,10 +181,21 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
                 },
             )
         },
-    ) {
-        if (state.loading) return@FormScreen
+    ) { if (!state.loading) EventSplitSections(state, actions) }
+}
+
+/** The page without its bars: the way to an AI, the purchases, and what comes out. The modifiers are for the guide's marker. */
+@Composable
+internal fun EventSplitSections(
+    state: EventSplitUiState,
+    actions: EventSplitActions,
+    aiModifier: Modifier = Modifier,
+    pillModifier: (EventPurchase, EventPerson?) -> Modifier = { _, _ -> Modifier },
+) {
+    val plan = state.plan
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         if (!state.isAgain) {
-            GroupedCard(Modifier.fillMaxWidth()) {
+            GroupedCard(aiModifier.fillMaxWidth()) {
                 NavigationRow(
                     AppIcons.Ai,
                     stringResource(R.string.event_split_ai),
@@ -198,12 +209,12 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
         TitledSection(stringResource(R.string.event_split_recorded)) {
             Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
                 state.purchases.forEach { purchase ->
-                    PurchaseCard(state, purchase, plan.purchases.find { it.purchase.id == purchase.id }, tree, actions)
+                    PurchaseCard(state, purchase, plan.purchases.find { it.purchase.id == purchase.id }, tree, actions) { pillModifier(purchase, it) }
                 }
             }
         }
         if (plan.owed.isNotEmpty()) {
-            TitledSection(stringResource(R.string.event_split_result), Modifier.padding(top = FinoraSpacing.sm)) { OwedLists(plan.owed) }
+            TitledSection(stringResource(R.string.event_split_result)) { OwedLists(plan.owed) }
         }
         val newDebts = state.event?.people.orEmpty().filter { it.id in plan.newDebts }
         if (newDebts.isNotEmpty()) {
@@ -266,6 +277,7 @@ private fun PurchaseCard(
     planned: PlannedPurchase?,
     tree: CategoryTree,
     actions: EventSplitActions,
+    pillModifier: (EventPerson?) -> Modifier,
 ) {
     val reduceMotion = rememberReduceMotion()
     GroupedCard(Modifier.fillMaxWidth()) {
@@ -281,13 +293,19 @@ private fun PurchaseCard(
         var last by remember { mutableStateOf(planned) }
         if (planned != null) last = planned
         AnimatedVisibility(planned != null, enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
-            last?.let { PlannedRows(state, it, tree, actions) }
+            last?.let { PlannedRows(state, it, tree, actions, pillModifier) }
         }
     }
 }
 
 @Composable
-private fun PlannedRows(state: EventSplitUiState, planned: PlannedPurchase, tree: CategoryTree, actions: EventSplitActions) {
+private fun PlannedRows(
+    state: EventSplitUiState,
+    planned: PlannedPurchase,
+    tree: CategoryTree,
+    actions: EventSplitActions,
+    pillModifier: (EventPerson?) -> Modifier,
+) {
     val purchase = planned.purchase
     val people = state.event?.people.orEmpty()
     val draft = state.draftOf(purchase)
@@ -300,6 +318,7 @@ private fun PlannedRows(state: EventSplitUiState, planned: PlannedPurchase, tree
             onToggle = { actions.onToggleParty(purchase.id, it) },
             onShares = { actions.onPickPeople(purchase.id) },
             modifier = Modifier.padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
+            pillModifier = pillModifier,
         )
         if (planned.needsCategory) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)

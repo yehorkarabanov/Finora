@@ -21,9 +21,11 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.EventPerson
@@ -55,7 +57,7 @@ internal fun avatarOf(account: Account): AvatarPerson =
 
 /** Me among the people of an event. */
 @Composable
-internal fun myAvatar(): AvatarPerson = AvatarPerson(stringResource(R.string.split_me), MaterialTheme.colorScheme.primary)
+internal fun myAvatar(): AvatarPerson = AvatarPerson(stringResource(R.string.split_me), MaterialTheme.colorScheme.primary, IconCatalog.get(DEBT_ICON))
 
 /** [person] with me standing for null, as [PartyShare] and [EventBalance] have it. */
 @Composable
@@ -136,10 +138,11 @@ internal fun OwedLists(
     modifier: Modifier = Modifier,
     debtNow: (EventPerson) -> Money? = { null },
     onOpen: ((Owed) -> Unit)? = null,
+    rowModifier: (Owed) -> Modifier = { Modifier },
 ) {
     val (mine, others) = owed.partition { it.isMine }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        if (mine.isNotEmpty()) OwedCard(mine, debtNow, onOpen)
+        if (mine.isNotEmpty()) OwedCard(mine, debtNow, onOpen, rowModifier)
         if (others.isNotEmpty()) {
             Text(
                 stringResource(R.string.event_owed_others),
@@ -147,13 +150,18 @@ internal fun OwedLists(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OwedCard(others, onOpen = onOpen)
+            OwedCard(others, onOpen = onOpen, rowModifier = rowModifier)
         }
     }
 }
 
 @Composable
-private fun OwedCard(owed: List<Owed>, debtNow: (EventPerson) -> Money? = { null }, onOpen: ((Owed) -> Unit)? = null) {
+private fun OwedCard(
+    owed: List<Owed>,
+    debtNow: (EventPerson) -> Money? = { null },
+    onOpen: ((Owed) -> Unit)? = null,
+    rowModifier: (Owed) -> Modifier = { Modifier },
+) {
     val scheme = MaterialTheme.colorScheme
     GroupedCard(Modifier.fillMaxWidth()) {
         owed.forEachIndexed { i, line ->
@@ -164,6 +172,7 @@ private fun OwedCard(owed: List<Owed>, debtNow: (EventPerson) -> Money? = { null
             MoneyRow(
                 icon = { Avatar(person.avatar()) },
                 title = line.text(),
+                modifier = rowModifier(line),
                 subtitle = debt?.let { debtText(it) },
                 amounts = listOf(line.amount.format()),
                 // The rest came back, or was set off against another debt of theirs.

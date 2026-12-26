@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -95,24 +96,27 @@ fun EventPurchaseScreen(onBack: () -> Unit, viewModel: EventPurchaseViewModel) {
     BackHandler { requestClose() }
     var picker by rememberSaveable { mutableStateOf<PurchasePicker?>(null) }
 
-    EventPurchaseContent(
-        state,
-        EventPurchaseActions(
-            onClose = requestClose,
-            onAmount = viewModel::onAmount,
-            onPickPayer = { picker = PurchasePicker.PAYER },
-            onPickCurrency = { picker = PurchasePicker.CURRENCY },
-            onPickCategory = { picker = PurchasePicker.CATEGORY },
-            onPickDate = { picker = PurchasePicker.DATE },
-            onDate = viewModel::onDate,
-            onTime = viewModel::onTime,
-            onNote = viewModel::onNote,
-            onToggleParty = viewModel::onToggleParty,
-            onAddAnother = viewModel::onAddAnother,
-            onSave = viewModel::save,
-            onDelete = viewModel::onDeleteRequest,
-        ),
-    )
+    // The next purchase starts at the top again, where its amount is.
+    key(state.savedCount) {
+        EventPurchaseContent(
+            state,
+            EventPurchaseActions(
+                onClose = requestClose,
+                onAmount = viewModel::onAmount,
+                onPickPayer = { picker = PurchasePicker.PAYER },
+                onPickCurrency = { picker = PurchasePicker.CURRENCY },
+                onPickCategory = { picker = PurchasePicker.CATEGORY },
+                onPickDate = { picker = PurchasePicker.DATE },
+                onDate = viewModel::onDate,
+                onTime = viewModel::onTime,
+                onNote = viewModel::onNote,
+                onToggleParty = viewModel::onToggleParty,
+                onAddAnother = viewModel::onAddAnother,
+                onSave = viewModel::save,
+                onDelete = viewModel::onDeleteRequest,
+            ),
+        )
+    }
     PurchasePickers(state, picker, viewModel) { picker = null }
     if (state.confirmDelete) {
         FinoraAlert(
@@ -232,7 +236,16 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
                 )
             }
         }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+        PurchaseFields(state, actions, Modifier.padding(top = FinoraSpacing.sm))
+    }
+}
+
+/** What was bought, when and for whom: the form under its keypad. */
+@Composable
+internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseActions, modifier: Modifier = Modifier) {
+    val input = state.input
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+        GroupedCard(Modifier.fillMaxWidth()) {
             NoteShelfRow(
                 label = stringResource(R.string.event_purchase_what),
                 hint = stringResource(R.string.event_purchase_what_hint),
@@ -259,21 +272,21 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
                 onClick = actions.onPickCategory,
             )
         }
-        if (state.people.isNotEmpty()) PartiesCard(state, actions, Modifier.padding(top = FinoraSpacing.sm))
+        if (state.people.isNotEmpty()) PartiesCard(state, actions)
         if (!state.isEdit) AddAnotherRow(state.addAnother, actions.onAddAnother)
     }
 }
 
 /** For whom it was bought. Exact shares are set later, on the split page: here only who had it is likely to be known. */
 @Composable
-private fun PartiesCard(state: EventPurchaseUiState, actions: EventPurchaseActions, modifier: Modifier = Modifier) {
-    GroupedCard(modifier.fillMaxWidth()) {
+private fun PartiesCard(state: EventPurchaseUiState, actions: EventPurchaseActions) {
+    GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             Overline(stringResource(R.string.event_for_whom), heading = true)
-            val me = PartyPill(myAvatar(), stringResource(R.string.split_me), state.takesPart(EventParty.ME)) { actions.onToggleParty(EventParty.ME) }
+            val me = PartyPill(myAvatar(), stringResource(R.string.split_me), state.takesPart(EventParty.ME), onClick = { actions.onToggleParty(EventParty.ME) })
             PartyPills(
                 listOf(me) + state.people.map { person ->
-                    PartyPill(avatarOf(person.account), person.name, state.takesPart(person.id)) { actions.onToggleParty(person.id) }
+                    PartyPill(avatarOf(person.account), person.name, state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) })
                 },
                 note = partiesNote(state),
             )

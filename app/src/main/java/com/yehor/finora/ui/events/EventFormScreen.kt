@@ -1,6 +1,8 @@
 package com.yehor.finora.ui.events
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
@@ -98,7 +100,20 @@ internal fun EventFormContent(
                 onClick = onSave,
             )
         },
-    ) {
+    ) { EventFormFields(state, onName, onRemovePerson, onPickPeople, onSamePeople) }
+}
+
+/** The form without its bars. [peopleModifier] is for the guide's marker. */
+@Composable
+internal fun EventFormFields(
+    state: EventFormUiState,
+    onName: (String) -> Unit,
+    onRemovePerson: (Long) -> Unit,
+    onPickPeople: () -> Unit,
+    onSamePeople: () -> Unit,
+    peopleModifier: Modifier = Modifier,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         GroupedCard(Modifier.fillMaxWidth().errorOutline(state.nameTooLong)) {
             FormTextRow(
                 icon = { RoundIcon(AppIcons.Event, MaterialTheme.colorScheme.primary) },
@@ -109,7 +124,7 @@ internal fun EventFormContent(
                 notes = { if (state.nameTooLong) FieldNote(stringResource(R.string.event_name_long), isError = true) },
             )
         }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs)) {
+        GroupedCard(peopleModifier.fillMaxWidth()) {
             val remove = stringResource(R.string.action_remove)
             ChipsRow(
                 icon = AppIcons.People,

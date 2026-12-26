@@ -20,9 +20,13 @@ fun Event.debtMoves(): List<DebtMove> {
 
 /** The event as it would be with as few payments as possible. */
 fun Event.withFewestTransfers(): Event {
-    val moves = debtMoves().map { EventTransfer(0, it.from, it.to, it.amount, it.amount, occurredAt = Long.MAX_VALUE, isMove = true) }
+    val at = purchases.maxOfOrNull { it.occurredAt } ?: createdAt
+    val moves = debtMoves().map { EventTransfer(0, it.from, it.to, it.amount, it.amount, at, isMove = true) }
     return withoutMoves().let { it.copy(transfers = it.transfers + moves, fewestTransfers = true) }
 }
+
+/** How many payments are left now and how many there would be with the debts folded; null when that saves nothing. */
+fun Event.fewerTransfers(): Pair<Int, Int>? = (owed().size to withFewestTransfers().owed().size).takeIf { (now, folded) -> folded < now }
 
 /** The event as it is without folding anything. */
 fun Event.withoutMoves(): Event = copy(transfers = transfers.filterNot { it.isMove }, fewestTransfers = false)

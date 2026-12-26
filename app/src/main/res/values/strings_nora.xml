@@ -92,6 +92,7 @@
         <item>There, all split at once. You don\'t have to clap.</item>
         <item>Another helper?.. Fine. I\'m still the one doing the math, just so you know.</item>
         <item>Send them the result. And no arguing, I checked it. Twice.</item>
+        <item>Everybody has paid? Good. I wasn\'t worried. Not one bit.</item>
     </string-array>
     <string-array name="nora_tsundere_categories_and_tags">
         <item>What was it for? The truth, please. And pick just one.</item>
@@ -215,6 +216,7 @@
         <item>One button and it\'s all split… We didn\'t even have to talk.</item>
         <item>You could write to an AI… It doesn\'t laugh at mistakes.</item>
         <item>A ready list… Send it and hide. That\'s what I would do.</item>
+        <item>All debts are gone… Now nobody has to look away.</item>
     </string-array>
     <string-array name="nora_shy_categories_and_tags">
         <item>One expense, one shelf. That way nothing gets lost.</item>
@@ -338,6 +340,7 @@
         <item>And it\'s all split! A round of applause for senpai!</item>
         <item>Now there are three of us: you, me and a clever chat! Shall we start a group?</item>
         <item>Send it! And add a heart! Two hearts!</item>
+        <item>Everyone is even! Time to plan the next party, senpai!</item>
     </string-array>
     <string-array name="nora_deredere_categories_and_tags">
         <item>Every purchase has its place! Like me next to you!</item>
@@ -461,6 +464,7 @@
         <item>There, no more holding back. Press it.</item>
         <item>Three isn\'t a crowd if the third can read receipts.</item>
         <item>Send your friends the bare facts. Who owes whom.</item>
+        <item>Everyone has paid up, darling. Now you owe me a dance.</item>
     </string-array>
     <string-array name="nora_playful_categories_and_tags">
         <item>One category, no flings. Tags are less strict about that.</item>
