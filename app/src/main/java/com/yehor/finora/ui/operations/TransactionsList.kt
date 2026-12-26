@@ -193,7 +193,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
             .padding(start = FinoraSpacing.xxl, end = FinoraSpacing.xxl, top = FinoraSpacing.lg, bottom = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Overline(text, Modifier.weight(1f), heading = true)
+        Overline(text, Modifier.weight(1f), heading = true, quiet = true)
         if (net != null) {
             val minor = net.amountMinor
             val amount = when {

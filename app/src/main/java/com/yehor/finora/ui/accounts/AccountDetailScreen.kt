@@ -308,6 +308,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             Overline(
                 "${stringResource(account.type.labelRes())} · ${account.currency.code}",
                 Modifier.weight(1f, fill = false),
+                quiet = true,
             )
             if (archived) FinoraBadge(stringResource(R.string.account_status_archived))
         }
