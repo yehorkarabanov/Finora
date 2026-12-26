@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,7 +26,8 @@ class ContrastTest {
                 tooLow(theme, "income", finance.income, all) +
                 // Not on surfaceContainerHigh: 4.37 in light. No screen puts a negative amount there.
                 tooLow(theme, "negative", finance.negative, upToContainer) +
-                tooLow(theme, "onAccent", style.palette.onAccent, mapOf("primaryContainer" to scheme.primaryContainer))
+                tooLow(theme, "onAccent", style.palette.onAccent, mapOf("primaryContainer" to scheme.primaryContainer)) +
+                style.palette.selection.let { tooLow(theme, "onSolid", it.onSolid, mapOf("selection.solid" to it.solid.compositeOver(scheme.surface))) }
         }
         assertEquals("", low.joinToString("\n"))
     }

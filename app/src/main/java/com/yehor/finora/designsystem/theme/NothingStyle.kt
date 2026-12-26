@@ -1,0 +1,148 @@
+package com.yehor.finora.designsystem.theme
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.graphics.Color
+import com.yehor.finora.designsystem.icon.MaterialSymbolSet
+
+/*
+ * The second style: black and white, dots as accents, smoked translucent cards. Only money and what the user coloured have
+ * a colour. Only the main action is filled; what is chosen is soft grey.
+ */
+
+/** The greys of one theme, from the page up, with the text on them. */
+private class Greys(
+    val page: Color,
+    val lowest: Color,
+    /** The colour a card comes to over the backdrop: that is where text sits, so contrast is measured on it. */
+    val card: Color,
+    val sheet: Color,
+    val menu: Color,
+    val highest: Color,
+    val text: Color,
+    /** On a fill of the text colour or of the red. */
+    val onText: Color,
+    val secondary: Color,
+    val outline: Color,
+    val outlineVariant: Color,
+    val chosen: Color,
+    val red: Color,
+    val redContainer: Color,
+    val green: Color,
+    val greenContainer: Color,
+)
+
+private val Silk = Greys(
+    page = Color(0xFF070708),
+    lowest = Color(0xFF070708),
+    card = Color(0xFF131315),
+    sheet = Color(0xFF161618),
+    menu = Color(0xFF1F1F22),
+    highest = Color(0xFF2B2B2E),
+    text = Color(0xFFEDEDEB),
+    onText = Color(0xFF070708),
+    secondary = Color(0xFFA6A6A4),
+    outline = Color(0xFF6F6F6C),
+    outlineVariant = Color(0xFF3A3A3C),
+    chosen = Color.White.copy(alpha = 0.09f),
+    red = Color(0xFFF45D3C),
+    redContainer = Color(0xFF2A1512),
+    green = Color(0xFF6CC39B),
+    greenContainer = Color(0xFF12271F),
+)
+
+private val Pearl = Greys(
+    page = Color(0xFFDEDEDB),
+    lowest = Color(0xFFF6F6F4),
+    card = Color(0xFFEBEBE9),
+    sheet = Color(0xFFECECEA),
+    menu = Color(0xFFF6F6F4),
+    highest = Color(0xFFDCDCD9),
+    text = Color(0xFF141414),
+    onText = Color(0xFFF6F6F4),
+    secondary = Color(0xFF555552),
+    outline = Color(0xFF8A8A87),
+    outlineVariant = Color(0xFFC4C4C1),
+    chosen = Color.Black.copy(alpha = 0.065f),
+    red = Color(0xFFB53620),
+    redContainer = Color(0xFFF1D9D2),
+    green = Color(0xFF1F6848),
+    greenContainer = Color(0xFFCFE3D8),
+)
+
+/** Every role is given, so it does not matter which of Material's two builders fills the scheme. */
+private fun Greys.scheme(): ColorScheme = darkColorScheme(
+    primary = text,
+    onPrimary = onText,
+    primaryContainer = text,
+    onPrimaryContainer = onText,
+    inversePrimary = onText,
+    secondary = secondary,
+    onSecondary = onText,
+    secondaryContainer = menu,
+    onSecondaryContainer = text,
+    tertiary = secondary,
+    onTertiary = onText,
+    tertiaryContainer = menu,
+    onTertiaryContainer = text,
+    background = page,
+    onBackground = text,
+    surface = card,
+    onSurface = text,
+    surfaceVariant = highest,
+    onSurfaceVariant = secondary,
+    surfaceTint = text,
+    inverseSurface = text,
+    inverseOnSurface = onText,
+    error = red,
+    onError = onText,
+    errorContainer = redContainer,
+    onErrorContainer = text,
+    outline = outline,
+    outlineVariant = outlineVariant,
+    scrim = Color.Black,
+    surfaceBright = highest,
+    surfaceDim = page,
+    surfaceContainerLowest = lowest,
+    surfaceContainerLow = card,
+    surfaceContainer = sheet,
+    surfaceContainerHigh = menu,
+    surfaceContainerHighest = highest,
+)
+
+private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
+    id = StyleId.NOTHING,
+    isDark = dark,
+    palette = FinoraPalette(
+        scheme = greys.scheme(),
+        onAccent = greys.onText,
+        glow = Color.Transparent,
+        selection = SelectionColors(solid = greys.chosen, onSolid = greys.text, soft = greys.chosen, segment = greys.chosen),
+    ),
+    finance = FinanceColors(
+        income = greys.green,
+        incomeContainer = greys.greenContainer,
+        expense = greys.red,
+        expenseContainer = greys.redContainer,
+        negative = greys.red,
+        isDark = dark,
+        tones = if (dark) QuietDarkTones else QuietLightTones,
+        // A list of red amounts would drown a black and white screen; the minus tells them apart.
+        listExpense = greys.text,
+        dayIncome = greys.text,
+        dayExpense = greys.text,
+        better = greys.secondary,
+        worse = greys.secondary,
+    ),
+    shapes = NothingShapes,
+    type = FinoraType,
+    card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Transparent)),
+    backdrop = Backdrop.Plain,
+    emphasis = Emphasis.None,
+    charts = ChartLook.Smooth,
+    icons = MaterialSymbolSet,
+)
+
+internal val NothingDark = nothingStyle(Silk, dark = true)
+internal val NothingLight = nothingStyle(Pearl, dark = false)

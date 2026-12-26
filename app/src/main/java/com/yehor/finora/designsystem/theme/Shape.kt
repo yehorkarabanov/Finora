@@ -54,6 +54,9 @@ internal val FinoraShapes = StyleShapes(
     pill = RoundedCornerShape(50),
 )
 
+/** Squares and cards of the second style are less round than its pills. */
+internal val NothingShapes = FinoraShapes.copy(lg = 20.dp, xl = 20.dp)
+
 /** Corner radius scale; what each step is for stands at [StyleShapes]. */
 object FinoraRadius {
     val xs: Dp @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.xs

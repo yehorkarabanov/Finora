@@ -205,8 +205,8 @@ private fun DayHeader(group: DayGroup, net: Money?) {
                 amount,
                 AmountSmallStyle,
                 when {
-                    minor > 0 -> MaterialTheme.finance.income
-                    minor < 0 -> MaterialTheme.finance.expense
+                    minor > 0 -> MaterialTheme.finance.dayIncome
+                    minor < 0 -> MaterialTheme.finance.dayExpense
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
                 animate = false,

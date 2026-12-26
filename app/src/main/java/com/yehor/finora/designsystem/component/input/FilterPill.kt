@@ -40,8 +40,8 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.FinoraAlpha.SOFT
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.selection
 
 /**
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
@@ -74,7 +74,7 @@ fun FilterPill(
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
-        .background(if (isActive) scheme.primary.copy(alpha = FinoraAlpha.SOFT) else scheme.surfaceContainer, PillShape)
+        .background(if (isActive) MaterialTheme.selection.soft else scheme.surfaceContainer, PillShape)
     if (!isActive) pill = pill.border(hairline(), PillShape)
     Box(
         modifier

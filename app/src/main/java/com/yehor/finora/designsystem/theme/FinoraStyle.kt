@@ -15,7 +15,7 @@ import com.yehor.finora.designsystem.icon.IconSet
 import com.yehor.finora.designsystem.icon.MaterialSymbolSet
 
 /** Names a look of the app, drawn in light and in dark. */
-enum class StyleId { FINORA }
+enum class StyleId { FINORA, NOTHING }
 
 /** Surfaces and the accent. Income green and expense red are apart, in [FinanceColors]: they have a meaning. */
 @Immutable
@@ -25,6 +25,20 @@ data class FinoraPalette(
     val onAccent: Color,
     /** The light under the main button, the add button and the chart line. */
     val glow: Color,
+    val selection: SelectionColors,
+)
+
+/** What is chosen, as opposed to `scheme.primaryContainer`, the main thing to do. */
+@Immutable
+data class SelectionColors(
+    /** The active tab, the chosen day. */
+    val solid: Color,
+    /** Text and icons on [solid]: 4.5:1 or more. */
+    val onSolid: Color,
+    /** An active filter, a chosen pill or tile, the days between two dates. */
+    val soft: Color,
+    /** The chosen part of a switcher. */
+    val segment: Color,
 )
 
 /** How a card is set off from the page. */
@@ -67,7 +81,12 @@ data class FinoraStyle(
         private val FinoraLight = FinoraStyle(
             id = StyleId.FINORA,
             isDark = false,
-            palette = FinoraPalette(FinoraLightColorScheme, OnMint, glow = Color(0xFF00A36C).copy(alpha = 0.25f)),
+            palette = FinoraPalette(
+                FinoraLightColorScheme,
+                OnMint,
+                glow = Color(0xFF00A36C).copy(alpha = 0.25f),
+                selection = finoraSelection(FinoraLightColorScheme, segment = FinoraLightColorScheme.surfaceContainerLowest),
+            ),
             finance = LightFinanceColors,
             shapes = FinoraShapes,
             type = FinoraType,
@@ -80,7 +99,12 @@ data class FinoraStyle(
         private val FinoraDark = FinoraStyle(
             id = StyleId.FINORA,
             isDark = true,
-            palette = FinoraPalette(FinoraDarkColorScheme, OnMint, glow = Color(0xFF00E599).copy(alpha = 0.35f)),
+            palette = FinoraPalette(
+                FinoraDarkColorScheme,
+                OnMint,
+                glow = Color(0xFF00E599).copy(alpha = 0.35f),
+                selection = finoraSelection(FinoraDarkColorScheme, segment = FinoraDarkColorScheme.surfaceContainerHighest),
+            ),
             finance = DarkFinanceColors,
             shapes = FinoraShapes,
             type = FinoraType,
@@ -91,9 +115,13 @@ data class FinoraStyle(
             icons = MaterialSymbolSet,
         )
 
+        private fun finoraSelection(scheme: ColorScheme, segment: Color) =
+            SelectionColors(solid = scheme.primaryContainer, onSolid = OnMint, soft = scheme.primary.copy(alpha = FinoraAlpha.SOFT), segment = segment)
+
         /** Always the same object: a new one would redraw the whole app. */
         fun of(id: StyleId, dark: Boolean): FinoraStyle = when (id) {
             StyleId.FINORA -> if (dark) FinoraDark else FinoraLight
+            StyleId.NOTHING -> if (dark) NothingDark else NothingLight
         }
     }
 }
@@ -102,12 +130,19 @@ data class FinoraStyle(
 internal val LocalFinoraStyle: ProvidableCompositionLocal<FinoraStyle> =
     staticCompositionLocalOf { FinoraStyle.of(StyleId.FINORA, dark = false) }
 
-/** Text and icons on a solid accent fill (`colorScheme.primaryContainer`): the main button, the add button, a selection. */
+/** Text and icons on a solid accent fill (`colorScheme.primaryContainer`): the main button, the add button. */
 @Suppress("UnusedReceiverParameter")
 val MaterialTheme.onAccent: Color
     @Composable
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.palette.onAccent
+
+/** The colours of what is chosen: a tab, a day, a filter. */
+@Suppress("UnusedReceiverParameter")
+val MaterialTheme.selection: SelectionColors
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalFinoraStyle.current.palette.selection
 
 /** Draws [content] in [style]. The only place that sets up `MaterialTheme`. */
 @Composable

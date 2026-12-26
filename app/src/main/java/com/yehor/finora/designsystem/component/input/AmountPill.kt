@@ -23,11 +23,11 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
-import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.selection
 
 /**
  * An amount that a tap opens for editing: a 36dp pill in a 48dp target. While it is the one being edited ([selected]) it
@@ -57,7 +57,7 @@ fun AmountPill(
                 .heightIn(min = FinoraSize.buttonSm)
                 .pressScale(interaction)
                 .clip(PillShape)
-                .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SOFT) else scheme.surfaceContainerHighest)
+                .background(if (selected) MaterialTheme.selection.soft else scheme.surfaceContainerHighest)
                 .then(
                     if (selected) Modifier.border(FinoraSize.ring, scheme.primary, PillShape)
                     else Modifier.border(hairline(), PillShape),

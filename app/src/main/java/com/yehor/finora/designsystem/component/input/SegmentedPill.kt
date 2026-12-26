@@ -44,6 +44,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.selection
 import kotlin.math.roundToInt
 
 /**
@@ -63,7 +64,7 @@ fun SegmentedPill(
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = MaterialTheme.finance.isDark
-    val selectedFill = if (isDark) scheme.surfaceContainerHighest else scheme.surfaceContainerLowest
+    val selectedFill = MaterialTheme.selection.segment
     val reduce = rememberReduceMotion()
     val hasSelection = selected in options.indices
     // Where the indicator rests while nothing is selected, so it fades in place instead of sliding from 0.

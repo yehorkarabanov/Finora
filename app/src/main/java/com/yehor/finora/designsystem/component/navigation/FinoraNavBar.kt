@@ -65,7 +65,7 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.hairline
-import com.yehor.finora.designsystem.theme.onAccent
+import com.yehor.finora.designsystem.theme.selection
 
 data class NavBarItem(
     /** Short, drawn under or beside the icon. */
@@ -99,7 +99,7 @@ private const val FillStart = 0.3f
 
 /**
  * Floating 56dp pill nav bar. Inactive items show a 20dp icon with a one-line `labelSmall` label
- * under it; the active one grows into a primaryContainer pill with its label beside the icon (item weights
+ * under it; the active one grows into a `selection.solid` pill with its label beside the icon (item weights
  * spring with [FinoraMotion.settle], no overshoot). Labels are never shrunk: when the longest inactive one does not
  * fit its tab (a large font scale) no inactive tab draws its label, and an active label that does not fit is left
  * out too. A tapped tab turns green first and its icon fills in on the green; a tab left behind loses the fill first.
@@ -114,6 +114,7 @@ fun FinoraNavBar(
     onLongSelect: ((Int) -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    val selection = MaterialTheme.selection
     BoxWithConstraints(
         modifier
             .navigationBarsPadding()
@@ -150,13 +151,13 @@ fun FinoraNavBar(
                 val activeLabelFits = rememberLabelsFit(listOf(item.label), activeStyle, activeWidth)
                 // Read only in the pill's draw (below): the colour fade repaints, it does not recompose.
                 val container = animateColorAsState(
-                    if (active) scheme.primaryContainer else scheme.primaryContainer.copy(alpha = 0f),
+                    if (active) selection.solid else selection.solid.copy(alpha = 0f),
                     animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                     label = "navPill",
                 )
                 // The icon and label colour goes with the green, so it never sits dark on the dark bar.
                 val content = animateColorAsState(
-                    if (active) MaterialTheme.onAccent else scheme.onSurfaceVariant,
+                    if (active) selection.onSolid else scheme.onSurfaceVariant,
                     animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                     label = "navContent",
                 )

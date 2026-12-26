@@ -12,6 +12,9 @@ import androidx.compose.ui.unit.Dp
 sealed interface Emphasis {
     /** A coloured glow under the button. */
     data object Glow : Emphasis
+
+    /** The fill alone. */
+    data object None : Emphasis
 }
 
 /** The glow under the main button and the add button. [color] is the palette's glow unless the button is destructive. */
@@ -20,5 +23,6 @@ fun Modifier.emphasis(elevation: Dp, shape: Shape, color: Color = Color.Unspecif
     val style = LocalFinoraStyle.current
     return when (style.emphasis) {
         Emphasis.Glow -> shadow(elevation, shape, spotColor = color.takeOrElse { style.palette.glow })
+        Emphasis.None -> this
     }
 }
