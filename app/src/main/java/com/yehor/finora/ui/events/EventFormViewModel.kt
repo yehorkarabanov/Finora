@@ -26,6 +26,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -44,9 +45,14 @@ data class EventFormUiState(
     val pickerData: AccountPickerData = AccountPickerData(),
     /** For the stand-in of someone without a debt; never shown as theirs. */
     val currency: Currency = formCurrency(null, null),
+    /** The latest event, whose people a new one may have as well. */
+    val lastEvent: Event? = null,
     /** The event, once it is saved. */
     val savedId: Long? = null,
 ) {
+    /** The people of [lastEvent] who can be chosen, while nobody is; those who are only a name there are added by it. */
+    val offered: Event? get() = lastEvent?.takeIf { !isEdit && !loading && input.people.isEmpty() && it.people.isNotEmpty() }
+
     val selected: List<EventCandidate> get() = input.people.mapNotNull { id -> candidates.find { it.id == id } }
     val nameMissing: Boolean get() = input.name.isBlank()
     val nameTooLong: Boolean get() = input.name.trim().length > EventRules.NAME_MAX
@@ -87,7 +93,8 @@ class EventFormViewModel @AssistedInject constructor(
             val event = eventId?.let { events.get(it) }
             original.value = event
             val input = EventFormInput(event?.name.orEmpty(), event?.people.orEmpty().map { EventParty.idOf(it) })
-            form.update { it.copy(loading = false, input = input, baseline = input) }
+            val last = if (eventId == null) events.observeAll().first().firstOrNull() else null
+            form.update { it.copy(loading = false, input = input, baseline = input, lastEvent = last) }
         }
     }
 
@@ -113,6 +120,17 @@ class EventFormViewModel @AssistedInject constructor(
         val current = state.value
         val person = newPerson(name, current.currency, current.candidates.map { it.account })
         change { it.copy(people = it.people + person.id, typed = it.typed + person) }
+    }
+
+    /** Chooses everybody who was in the last event: those with a debt by it, the others by their name. */
+    fun onSamePeople() {
+        val current = state.value
+        val last = current.offered ?: return
+        val debts = current.candidates.map { it.id }.toSet()
+        val (known, named) = last.people.partition { it.account?.id in debts }
+        val taken = current.candidates.map { it.account }.toMutableList()
+        val typed = named.map { person -> newPerson(person.name, current.currency, taken).also { taken += it.toAccount() } }
+        change { it.copy(people = known.mapNotNull { person -> person.account?.id } + typed.map { person -> person.id }, typed = typed) }
     }
 
     private var saving = false

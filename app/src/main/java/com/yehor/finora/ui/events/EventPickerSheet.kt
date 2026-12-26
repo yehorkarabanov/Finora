@@ -29,7 +29,7 @@ internal fun EventPickerSheet(events: List<Event>, selectedId: Long?, onSelect: 
                 SelectableRow(stringResource(R.string.event_none), selectedId == null, { onSelect(null) }, control = RowControl.Radio)
                 events.sortedByDescending { it.isOpen }.forEach { event ->
                     FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    SelectableRow(event.name, event.id == selectedId, { onSelect(event.id) }, control = RowControl.Radio, subtitle = event.stateText())
+                    SelectableRow(event.name, event.id == selectedId, { onSelect(event.id) }, control = RowControl.Radio, subtitle = if (event.isOpen) event.stateText { null } else stringResource(R.string.event_state_split))
                 }
             }
         }

@@ -2,12 +2,14 @@ package com.yehor.finora.ui.events
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +37,7 @@ import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
@@ -43,6 +46,7 @@ import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AccountSelectorPill
+import com.yehor.finora.ui.operations.AddAnotherRow
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.DateShelfRow
 import com.yehor.finora.ui.operations.FormAmountSection
@@ -64,6 +68,9 @@ internal class EventPurchaseActions(
     val onDate: (LocalDate) -> Unit = {},
     val onTime: (LocalTime) -> Unit = {},
     val onNote: (String) -> Unit = {},
+    /** An [EventCandidate] id, or [EventParty.ME]. */
+    val onToggleParty: (Long) -> Unit = {},
+    val onAddAnother: (Boolean) -> Unit = {},
     val onSave: () -> Unit = {},
     val onDelete: () -> Unit = {},
 )
@@ -82,27 +89,33 @@ fun EventPurchaseScreen(onBack: () -> Unit, viewModel: EventPurchaseViewModel) {
         if (!deleting) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         onBack()
     }
+    LaunchedEffect(state.savedCount) { if (state.savedCount > 0) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     val guard = rememberCloseGuard()
     val requestClose = { if (guard.request(state.hasUnsavedChanges)) onBack() }
     BackHandler { requestClose() }
     var picker by rememberSaveable { mutableStateOf<PurchasePicker?>(null) }
 
-    EventPurchaseContent(
-        state,
-        EventPurchaseActions(
-            onClose = requestClose,
-            onAmount = viewModel::onAmount,
-            onPickPayer = { picker = PurchasePicker.PAYER },
-            onPickCurrency = { picker = PurchasePicker.CURRENCY },
-            onPickCategory = { picker = PurchasePicker.CATEGORY },
-            onPickDate = { picker = PurchasePicker.DATE },
-            onDate = viewModel::onDate,
-            onTime = viewModel::onTime,
-            onNote = viewModel::onNote,
-            onSave = viewModel::save,
-            onDelete = viewModel::onDeleteRequest,
-        ),
-    )
+    // The next purchase starts at the top again, where its amount is.
+    key(state.savedCount) {
+        EventPurchaseContent(
+            state,
+            EventPurchaseActions(
+                onClose = requestClose,
+                onAmount = viewModel::onAmount,
+                onPickPayer = { picker = PurchasePicker.PAYER },
+                onPickCurrency = { picker = PurchasePicker.CURRENCY },
+                onPickCategory = { picker = PurchasePicker.CATEGORY },
+                onPickDate = { picker = PurchasePicker.DATE },
+                onDate = viewModel::onDate,
+                onTime = viewModel::onTime,
+                onNote = viewModel::onNote,
+                onToggleParty = viewModel::onToggleParty,
+                onAddAnother = viewModel::onAddAnother,
+                onSave = viewModel::save,
+                onDelete = viewModel::onDeleteRequest,
+            ),
+        )
+    }
     PurchasePickers(state, picker, viewModel) { picker = null }
     if (state.confirmDelete) {
         FinoraAlert(
@@ -194,7 +207,8 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
             amountText = input.amountText,
             sign = "",
             currency = input.currency,
-            note = stringResource(R.string.event_purchase_draft_note),
+            // Said where the next amount is about to be typed.
+            note = stringResource(if (state.savedCount > 0 && input.amountText.isEmpty()) R.string.transaction_form_saved_another else R.string.event_purchase_draft_note),
             errorText = amountErrorText(state.errors),
             symbols = symbols,
             onAmountChange = actions.onAmount,
@@ -221,7 +235,16 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
                 )
             }
         }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+        PurchaseFields(state, actions, Modifier.padding(top = FinoraSpacing.sm))
+    }
+}
+
+/** What was bought, when and for whom: the form under its keypad. */
+@Composable
+internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseActions, modifier: Modifier = Modifier) {
+    val input = state.input
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+        GroupedCard(Modifier.fillMaxWidth()) {
             NoteShelfRow(
                 label = stringResource(R.string.event_purchase_what),
                 hint = stringResource(R.string.event_purchase_what_hint),
@@ -248,6 +271,33 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
                 onClick = actions.onPickCategory,
             )
         }
+        if (state.people.isNotEmpty()) FormParties(state, actions)
+        if (!state.isEdit) AddAnotherRow(state.addAnother, actions.onAddAnother)
+    }
+}
+
+/** For whom it was bought. Exact shares are set later, on the split page: here only who had it is likely to be known. */
+@Composable
+private fun FormParties(state: EventPurchaseUiState, actions: EventPurchaseActions) = PartiesCard {
+    val me = PartyPill(myAvatar(), state.takesPart(EventParty.ME), onClick = { actions.onToggleParty(EventParty.ME) })
+    PartyPills(
+        listOf(me) + state.people.map { person -> PartyPill(avatarOf(person.account), state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) }) },
+        note = partiesNote(state),
+    )
+}
+
+@Composable
+private fun partiesNote(state: EventPurchaseUiState): String {
+    if (state.keepsShares && state.hasExactShares) return stringResource(R.string.event_exact_kept)
+    if (state.input.parties == null) return stringResource(R.string.event_for_everybody)
+    val parties = state.sharing
+    val alone = parties.singleOrNull()
+    val each = state.total?.let { Money(it.amountMinor / parties.size.coerceAtLeast(1), it.currency) }
+    return when {
+        alone == EventParty.ME -> stringResource(R.string.event_only_mine)
+        alone != null -> stringResource(R.string.event_only_person, state.people.find { it.id == alone }?.name.orEmpty())
+        each != null -> stringResource(R.string.event_each, each.format())
+        else -> stringResource(R.string.event_planned_count, parties.size, state.people.size + 1)
     }
 }
 

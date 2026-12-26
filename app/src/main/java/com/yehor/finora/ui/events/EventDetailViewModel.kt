@@ -5,12 +5,20 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.TransactionRepository
+import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.event.Event
+import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
+import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.TheirPurchase
+import com.yehor.finora.domain.event.fewerTransfers
+import com.yehor.finora.domain.event.owed
+import com.yehor.finora.domain.event.toggled
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
@@ -27,15 +35,26 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What is open over the event's page. */
 sealed interface EventDialog {
-    /** Who had what of a split purchase. */
+    /** Who had what of a purchase, split or not. */
     data class Purchase(val id: Long) : EventDialog
+
+    /** What a line of "who owes whom" is made of; ids of people, null for me. */
+    data class Line(val fromId: Long?, val toId: Long?, val currency: Currency) : EventDialog {
+        constructor(line: Owed) : this(line.from?.id, line.to?.id, line.amount.currency)
+    }
+
+    /** Who paid and who had what, over everything that is split. */
+    data object Balances : EventDialog
     data class TakeBack(val id: Long) : EventDialog
     data object Delete : EventDialog
 
@@ -50,7 +69,21 @@ data class EventDetailUiState(
     /** Current balance per account id. */
     val balances: Map<Long, Money> = emptyMap(),
     val dialog: EventDialog? = null,
+    /** How many payments are left now, and how many there would be with the debts folded; null when that saves nothing. */
+    val fewest: Pair<Int, Int>? = null,
+    /** Accounts of mine that money can come back to, the likeliest first. */
+    val moneyAccounts: List<Account> = emptyList(),
 ) {
+    /** The line the open sheet explains; it is gone once it is paid, or the debts were folded another way. */
+    val dialogLine: Owed?
+        get() = (dialog as? EventDialog.Line)?.let { open ->
+            event?.owed()?.find { it.from?.id == open.fromId && it.to?.id == open.toId && it.amount.currency == open.currency }
+        }
+
+    /** Where the money of [line] goes, or comes from: the account used last, but rather one in the same currency. */
+    fun accountFor(line: Owed): Account? = moneyAccounts.firstOrNull { it.currency == line.amount.currency } ?: moneyAccounts.firstOrNull()
+
+
     /** The purchase the open dialog is about; it may have been changed or deleted meanwhile. */
     val dialogPurchase: EventPurchase?
         get() {
@@ -59,7 +92,7 @@ data class EventDetailUiState(
                 is EventDialog.TakeBack -> dialog.id
                 else -> null
             }
-            return event?.purchases?.find { it.id == id && it.isSplit }
+            return event?.purchases?.find { it.id == id && (it.isSplit || dialog is EventDialog.Purchase) }
         }
 }
 
@@ -76,12 +109,19 @@ class EventDetailViewModel @AssistedInject constructor(
     private val dialog = MutableStateFlow<EventDialog?>(null)
     private val query = MutableStateFlow("")
 
-    val state: StateFlow<EventDetailUiState> = combine(events.observe(key.id), accounts.observeAll(), dialog) { event, accounts, dialog ->
+    /** The account the latest entry was paid from. */
+    private val lastUsed = flow { emit(transactions.defaultAccountId()) }
+
+    val state: StateFlow<EventDetailUiState> = combine(events.observe(key.id), accounts.observeAll(), dialog, lastUsed) { event, accounts, dialog, lastUsed ->
+        val balances = accounts.balances()
         EventDetailUiState(
             event = event,
             isMissing = event == null,
-            balances = accounts.mapNotNull { row -> (row.balance as? Balance.Value)?.let { row.account.id to it.money } }.toMap(),
+            balances = balances,
             dialog = dialog,
+            fewest = event?.fewerTransfers(balances::get),
+            moneyAccounts = accounts.map { it.account }
+                .filter { it.status == AccountStatus.ACTIVE && it.type != AccountType.DEBT }.sortedByDescending { it.id == lastUsed },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), EventDetailUiState())
 
@@ -112,6 +152,25 @@ class EventDetailViewModel @AssistedInject constructor(
     fun addExpenses(ids: Set<Long>) {
         onDismiss()
         viewModelScope.launch { ids.forEach { events.setEvent(it, key.id) } }
+    }
+
+    /** One tap after another: each starts from what the one before has stored. */
+    private val planning = Mutex()
+
+    /** A tap on somebody's pill of a purchase that isn't split, null for me. */
+    fun onToggleParty(purchase: EventPurchase, person: EventPerson?) {
+        viewModelScope.launch {
+            planning.withLock {
+                // Read anew: the screen may not have followed the last tap yet.
+                val event = events.get(key.id) ?: return@launch
+                val current = event.purchases.find { it.id == purchase.id } ?: return@launch
+                events.savePlan(current.id, current.toggled(person, event.people))
+            }
+        }
+    }
+
+    fun onFewestTransfers(on: Boolean) {
+        viewModelScope.launch { events.setFewestTransfers(key.id, on) }
     }
 
     fun onConfirmTakeBack() {

@@ -15,9 +15,13 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -33,17 +37,15 @@ import com.yehor.finora.SplitFixture
 import com.yehor.finora.SplitFixture.Companion.pln
 import com.yehor.finora.cancelAndJoinBlocking
 import com.yehor.finora.data.db.InvariantChecker
-import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.event.EventPersonDraft
 import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.TheirPurchaseDraft
+import com.yehor.finora.domain.event.parties
 import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EventSplit
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -58,8 +60,7 @@ class EventSplitScreenTest {
     val rule = createAndroidComposeRule<ComponentActivity>()
 
     private val fixture = SplitFixture()
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private lateinit var events: EventRepository
+    private val events get() = fixture.events
     private lateinit var viewModel: EventSplitViewModel
     private var event = 0L
     private var auchan = 0L
@@ -71,7 +72,6 @@ class EventSplitScreenTest {
     fun setUp() = runBlocking {
         with(fixture) {
             december()
-            events = EventRepository(db, operations, accounts, categories, scope)
             vadym = account("Vadym")
             event = events.create("New Year", listOf(person("Vadym", vadym), person("Anna", anna)))
             val expense = transactions.create(draft(30_000, day(10), text = "Auchan"))
@@ -85,7 +85,6 @@ class EventSplitScreenTest {
     fun tearDown() {
         if (::viewModel.isInitialized) viewModel.viewModelScope.cancelAndJoinBlocking()
         val problems = InvariantChecker.check(fixture.db.openHelper.readableDatabase)
-        scope.cancelAndJoinBlocking()
         fixture.close()
         assertEquals(emptyList<String>(), problems)
     }
@@ -111,9 +110,12 @@ class EventSplitScreenTest {
     }
 
     /** The page's button: [label] is all it says, while a row that asks for the same has a label of its own too. */
-    private fun button(label: String) = SemanticsMatcher("button '$label'") { node ->
-        node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == listOf(label)
+    private fun button(vararg label: String) = SemanticsMatcher("button '${label.joinToString()}'") { node ->
+        node.config.getOrNull(SemanticsProperties.Text)?.map { it.text } == label.toList()
     } and hasClickAction()
+
+    /** The card of a purchase: the lines of the result name it too. */
+    private fun purchase(title: String) = rule.onNode(hasText(title) and isSelectable())
 
     private fun balance(id: Long) = runBlocking { fixture.balance(id) }
 
@@ -141,13 +143,13 @@ class EventSplitScreenTest {
     fun aPurchaseLeftForLaterIsNotWritten() {
         val old = balance(vadym)
         show()
-        rule.onNodeWithText("Pizza").performScrollTo().performClick()
+        purchase("Pizza").performScrollTo().performClick()
         waitForText(count(R.plurals.event_split_cta, 1))
         rule.onNodeWithText(text(R.string.event_split_later)).assertExists()
-        rule.onNodeWithText("Auchan").performScrollTo().performClick()
+        purchase("Auchan").performScrollTo().performClick()
         waitForText(text(R.string.event_split_choose))
         rule.onNodeWithText(text(R.string.event_split_choose)).assertIsNotEnabled()
-        rule.onNodeWithText("Auchan").performScrollTo().performClick()
+        purchase("Auchan").performScrollTo().performClick()
         val one = count(R.plurals.event_split_cta, 1)
         waitForText(one)
         rule.onNodeWithText(one).performClick()
@@ -188,7 +190,8 @@ class EventSplitScreenTest {
 
         waitForText(text(R.string.event_answer_partly))
         rule.onNodeWithText(text(R.string.event_answer_too_little, pln(7_000).format()), substring = true).assertExists()
-        rule.onNodeWithText("Vadym\u00A050 · Denys\u00A0100").assertExists()
+        // Everybody has another share now, so the pills say them.
+        listOf("Vadym" to "50", "Denys" to "100", text(R.string.split_me) to "150").forEach { (name, share) -> rule.onNode(button(name, share)).assertExists() }
         // The sheet can be opened again for a corrected answer.
         rule.onNodeWithText(text(R.string.event_split_ai)).performScrollTo().performClick()
         waitForText(text(R.string.event_ai_paste))
@@ -205,18 +208,76 @@ class EventSplitScreenTest {
     @Test
     fun theSheetOfSomeoneElsesPurchase() {
         show()
-        rule.onNodeWithText("Vadym\u00A040 · Anna\u00A040").performScrollTo().performClick()
+        rule.onAllNodesWithText(text(R.string.event_exact_shares))[1].performScrollTo().performClick()
         waitForText(text(R.string.transaction_form_tags_done))
         // I leave it: what is left of the bill is the payer's and Anna's, and I have no expense to put into a category.
-        rule.onAllNodesWithText(text(R.string.split_me))[0].performScrollTo().performClick()
+        rule.onAllNodes(hasText(text(R.string.split_me)) and hasAnyAncestor(isDialog()))[0].performScrollTo().performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Денис")
         waitForText("Denys")
         rule.onNodeWithText("Denys").performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.transaction_form_tags_done)).performClick()
-        waitForText("Vadym\u00A040 · Anna\u00A040 · Denys\u00A040")
+        waitForText(text(R.string.event_each, pln(4_000).format()))
         rule.onNodeWithText(count(R.plurals.event_split_cta, 2)).assertIsEnabled()
         // Denys has joined the event, but not the purchase that was equal among the others.
-        rule.onNodeWithText("Vadym\u00A0100 · Anna\u00A0100").assertExists()
+        rule.onNodeWithText(text(R.string.event_each, pln(10_000).format())).assertExists()
+        assertEquals(listOf("me", "Vadym", "Anna"), sharing(auchan))
+        assertEquals(listOf("Vadym", "Anna", "Denys"), sharing(pizza))
+    }
+
+    /** Who has a part in a purchase as the event has it, whatever the page shows. */
+    private fun sharing(purchase: Long): List<String> = runBlocking { events.get(event) }!!.let { now ->
+        now.purchases.first { it.id == purchase }.parties(now.people).filter { it.takesPart }.map { it.person?.name ?: "me" }
+    }
+
+    @Test
+    fun aTapOnAPillTakesSomebodyOut() {
+        val (oldVadym, oldAnna) = balance(vadym) to balance(fixture.anna)
+        show()
+        rule.onNodeWithText(text(R.string.event_each, pln(10_000).format())).assertExists()
+        // The first Anna is in the groceries, the second in the pizza.
+        rule.onAllNodes(button("Anna"))[0].performScrollTo().performClick()
+        waitForText(text(R.string.event_each, pln(15_000).format()))
+        rule.onAllNodes(button(text(R.string.split_me)))[1].performScrollTo().performClick()
+        waitForText(text(R.string.event_each, pln(6_000).format()))
+        // Without a part of mine there is no expense, and so no category to choose.
+        val split = count(R.plurals.event_split_cta, 2)
+        waitForText(split)
+        rule.waitUntil(5_000) { sharing(auchan) == listOf("me", "Vadym") && sharing(pizza) == listOf("Vadym", "Anna") }
+        assertEquals(oldVadym, balance(vadym))
+        rule.onNodeWithText(split).performClick()
+        rule.waitUntil(5_000) { closed }
+        assertEquals(oldVadym + 15_000, balance(vadym))
+        assertEquals(oldAnna, balance(fixture.anna))
+    }
+
+    /** Before anything is written, a tap on a line of the result says which purchases it comes from and how it was worked out. */
+    @Test
+    fun aLineOfTheResultIsExplainedBeforeTheSplit() {
+        // Olga's debt is in euros, the purchases are not: 75 zł is 18.75 €.
+        runBlocking { fixture.rate("PLN", "EUR", "0.25") }
+        val olga = runBlocking { fixture.account("Olga", "EUR").also { events.addPeople(event, listOf(person("Olga", it))) } }
+        val before = listOf(vadym, fixture.anna, olga).map(::balance)
+        show()
+        rule.onNodeWithText("Vadym → me").performScrollTo().performClick()
+        waitForText(text(R.string.event_line_total))
+        fun inSheet(text: String, substring: Boolean = false) = rule.onNode(hasText(text, substring = substring) and hasAnyAncestor(isDialog()))
+        inSheet("Auchan").assertIsDisplayed()
+        inSheet(text(R.string.event_part_equal, pln(30_000).format(), 4)).assertIsDisplayed()
+        // His pizza makes it less by what I had of it.
+        inSheet(pln(-3_000).format()).assertIsDisplayed()
+        inSheet("${text(R.string.split_my_share)}: ${text(R.string.event_part_equal, pln(12_000).format(), 4)}").assertIsDisplayed()
+        inSheet(pln(4_500).format()).assertIsDisplayed()
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(text(R.string.event_line_total)).fetchSemanticsNodes().isEmpty() }
+
+        rule.onNodeWithText(text(R.string.event_line_converted, pln(7_500).format())).assertExists()
+        rule.onNodeWithText("Olga → me").performScrollTo().performClick()
+        waitForText(text(R.string.event_line_total))
+        inSheet("= ${pln(7_500).format()}", substring = true).assertIsDisplayed()
+        inSheet(text(R.string.event_part_debt, "EUR"), substring = true).assertIsDisplayed()
+        // The share and what it comes to.
+        assertEquals(2, rule.onAllNodes(hasText("18.75", substring = true) and hasAnyAncestor(isDialog())).fetchSemanticsNodes().size)
+        assertEquals(before, listOf(vadym, fixture.anna, olga).map(::balance))
     }
 
     /** CI's screen with the largest text: the button stays, and everything can be scrolled to. */
@@ -226,7 +287,7 @@ class EventSplitScreenTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) { Box(Modifier.requiredSize(320.dp, 640.dp)) { content() } }
         })
         rule.onNode(button(text(R.string.transaction_form_error_category_missing))).assertIsDisplayed()
-        rule.onNodeWithText("Pizza").performScrollTo().assertIsDisplayed()
+        purchase("Pizza").performScrollTo().assertIsDisplayed()
         rule.onAllNodesWithText("Anna → Vadym")[0].performScrollTo().assertIsDisplayed()
         assertTrue(rule.onAllNodes(hasScrollAction()).fetchSemanticsNodes().isNotEmpty())
     }

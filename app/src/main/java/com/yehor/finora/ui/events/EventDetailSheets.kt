@@ -38,6 +38,9 @@ import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.TheirPurchase
+import com.yehor.finora.domain.event.draft
+import com.yehor.finora.domain.event.isSimple
+import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.analytics.stepDateLabel
@@ -48,6 +51,47 @@ import com.yehor.finora.ui.common.SelectableMoneyRow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+
+/** The purchase a sheet is about: what it was, who paid, when and how much. */
+@Composable
+private fun PurchaseTitle(purchase: EventPurchase) {
+    Text(purchase.title(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    Text(
+        "${purchase.paidBy()} · ${purchase.day()} · ${purchase.total.format()}",
+        Modifier.padding(bottom = FinoraSpacing.md),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
+/** Who shares a [purchase] that isn't split yet. What is chosen here is kept at once and touches no account. */
+@Composable
+internal fun UnsplitPurchaseSheet(
+    purchase: EventPurchase,
+    people: List<EventPerson>,
+    onToggleParty: (EventPerson?) -> Unit,
+    onSplit: () -> Unit,
+    onShares: () -> Unit,
+    onEdit: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    FinoraSheet(onDismiss = onDismiss) {
+        SheetHeader(stringResource(R.string.event_purchase_edit))
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            PurchaseTitle(purchase)
+            if (people.isNotEmpty()) {
+                PartiesCard {
+                    val draft = purchase.draft(people)
+                    PurchaseParties(purchase, purchase.parties(people, draft), draft.isSimple(), onToggleParty, onShares)
+                }
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            PrimaryButton(stringResource(R.string.event_split_this), onSplit)
+            SecondaryButton(stringResource(R.string.action_edit), onEdit, Modifier.fillMaxWidth(), icon = AppIcons.Edit)
+        }
+    }
+}
 
 /** Who had what of a split [purchase], and what can still be done with it. */
 @Composable
@@ -62,13 +106,7 @@ internal fun SplitPurchaseSheet(
         SheetHeader(stringResource(R.string.event_purchase_edit))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
             // Scrolls with the shares: a long note must not push the actions off the sheet.
-            Text(purchase.title(), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(
-                "${purchase.paidBy()} · ${purchase.day()} · ${purchase.total.format()}",
-                Modifier.padding(bottom = FinoraSpacing.md),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            PurchaseTitle(purchase)
             GroupedCard(Modifier.fillMaxWidth()) {
                 val shares = shares(purchase)
                 shares.forEachIndexed { i, (person, share) ->
@@ -96,8 +134,7 @@ internal fun SplitPurchaseSheet(
 
 @Composable
 private fun shares(purchase: EventPurchase): List<Pair<AvatarPerson, Money>> {
-    val me = AvatarPerson(stringResource(R.string.split_me), MaterialTheme.colorScheme.primary)
-    val mine = purchase.myShare?.takeIf { it.amountMinor > 0 }?.let { me to it }
+    val mine = purchase.myShare?.takeIf { it.amountMinor > 0 }?.let { myAvatar() to it }
     return listOfNotNull(mine) + when (purchase) {
         is MyPurchase -> purchase.expense.split?.shares.orEmpty().map { EventPerson.outside(it.account).avatar() to it.share }
         is TheirPurchase -> purchase.split?.shares.orEmpty().map { it.person.avatar() to it.share }
@@ -157,7 +194,7 @@ private fun ExpenseChoice(item: TransactionItem, chosen: Boolean, onToggle: () -
         icon = { IconBadge(category?.icon, category?.color, ColorPalette.ACCOUNT_DEFAULT) },
         title = item.description?.takeIf { it.isNotBlank() } ?: category?.name ?: stringResource(R.string.picker_uncategorized),
         subtitle = "${stepDateLabel(day, LocalDate.now())} · ${item.payer.account.name}",
-        amount = (-item.payer.money).format(),
+        amount = item.total.format(),
         selected = chosen,
         onClick = onToggle,
         amountStyle = AmountSmallStyle,

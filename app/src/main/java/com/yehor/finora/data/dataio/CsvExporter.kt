@@ -260,15 +260,19 @@ class CsvExporter(
         }
     }
 
-    /** The event of each expense among [opIds]: my purchases with every part of their payments, and my shares of other people's. */
+    /**
+     * The event of each operation among [opIds]: my purchases with every part of their payments, my shares of other
+     * people's, and the transfers that settled it.
+     */
     private fun loadEvents(opIds: List<Long>): Map<Long, String> {
         if (opIds.isEmpty()) return emptyMap()
         val chosen = opIds.joinToString(",") { "?" }
         val sql = "SELECT COALESCE(other.operation_id, o.id) AS expense, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id " +
             "JOIN operation o ON o.id = COALESCE(p.operation_id, p.expense_id) " +
             "LEFT JOIN payment_part known ON known.operation_id = o.id " +
-            "LEFT JOIN payment_part other ON other.payment_id = known.payment_id WHERE expense IN ($chosen)"
-        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, opIds.toTypedArray())).use { c ->
+            "LEFT JOIN payment_part other ON other.payment_id = known.payment_id WHERE expense IN ($chosen) " +
+            "UNION ALL SELECT t.operation_id, e.name FROM event_transfer t JOIN event e ON e.id = t.event_id WHERE t.operation_id IN ($chosen)"
+        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, (opIds + opIds).toTypedArray())).use { c ->
             buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) }
         }
     }

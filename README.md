@@ -53,7 +53,7 @@ ___
 | **Debts**        | One account per person, created by typing a name in a transaction. Settled debts fold away and come back by themselves. Not in the total unless you say so. |
 | **Split expense** | One bill for several people: equally, by fractions, percent or exact amounts. The card shows the full amount, debts grow by the shares, only your share counts as spending. |
 | **Several accounts** | One bill paid from two or more of your accounts: one entry in the list, and each account keeps its own part. |
-| **Events**       | Collect everybody's purchases before a party or on a trip and split them later, by hand or with the answer of any AI chat you paste. See who owes whom before anything is recorded. |
+| **Events**       | Collect everybody's purchases before a party or on a trip, tap who had what, and split them later, by hand or with the answer of any AI chat you paste. See who owes whom and why, settle it with the fewest transfers, and watch the money come back. |
 | **Transactions** | Expense, income, transfer from one keypad-first editor. Cross-currency transfers store both amounts.                      |
 | **Search**       | Description search plus filters by type, date range, categories, tags, amount. Paged, grouped by day.                     |
 | **Categories**   | Hierarchical. A transaction can sit on a parent. Parent totals roll up children.                                          |

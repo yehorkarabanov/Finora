@@ -48,6 +48,7 @@ class TransactionRepository @Inject constructor(
     private val categoryRepository: CategoryRepository,
     private val rateRepository: RateRepository,
     private val settingsRepository: SettingsRepository,
+    private val eventRepository: EventRepository,
 ) {
 
     /** Date of the earliest operation (opening balances included), or null when there is no data. */
@@ -238,7 +239,9 @@ class TransactionRepository @Inject constructor(
         draft: TransactionDraft,
         moveOpeningBalanceBack: Boolean = false,
         confirmCurrencyChange: Boolean = false,
-    ) {
+    ) = eventRepository.following(id) { write(id, draft, moveOpeningBalanceBack, confirmCurrencyChange) }
+
+    private suspend fun write(id: Long, draft: TransactionDraft, moveOpeningBalanceBack: Boolean, confirmCurrencyChange: Boolean) {
         if (draft.parts.isNotEmpty() || operationRepository.isPart(id)) {
             val parts = draft.parts.ifEmpty { listOf(PartWrite(draft.accountId, draft.amountMinor, draft.amountMinor, ShareRule.Equal, null, draft.split)) }
             operationRepository.updatePayment(id, parts, draft.details(moveOpeningBalanceBack), confirmCurrencyChange)
@@ -262,7 +265,7 @@ class TransactionRepository @Inject constructor(
     private fun TransactionDraft.details(moveOpeningBalanceBack: Boolean) =
         OperationDetails(occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack)
 
-    suspend fun delete(id: Long) = operationRepository.deleteOperation(id)
+    suspend fun delete(id: Long) = eventRepository.following(id) { operationRepository.deleteOperation(id) }
 
     private fun categoryClosure(filter: TransactionFilter, tree: CategoryTree): Set<Long> =
         FilterScope.categoryClosure(filter, tree)

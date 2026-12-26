@@ -104,7 +104,7 @@ class TagSuggestionsWiringTest {
     @Test fun transferFormRanksBySourceAccount() = runTest {
         val transfers = mockk<TransferRepository> { coEvery { recentCategoryIds(any()) } returns emptyList() }
         val transferVm = TransferEditViewModel(
-            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, tags, settings, picker,
+            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, tags, settings, picker, noEvents(),
         )
         transferVm.state.onEach { }.launchIn(backgroundScope + Dispatchers.Unconfined)
 

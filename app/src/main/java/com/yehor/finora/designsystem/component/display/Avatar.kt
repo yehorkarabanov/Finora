@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -25,9 +27,12 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 
-/** Someone to draw as an [Avatar]; [color] is already lifted for the theme (`finance.accent`). */
+/**
+ * Someone to draw as an [Avatar]; [color] is already lifted for the theme (`finance.accent`). An [icon] stands for the
+ * initial where that would say the name twice: "Я" for me.
+ */
 @Immutable
-data class AvatarPerson(val name: String, val color: Color)
+data class AvatarPerson(val name: String, val color: Color, val icon: ImageVector? = null)
 
 /** The first character of a name as people see it, so an emoji or a letter with an accent stays whole. */
 internal fun initialOf(name: String): String {
@@ -56,14 +61,17 @@ fun Avatar(
         tintAlpha = FinoraAlpha.TINT,
     )
     Box(
-        modifier.size(size).background(person.color.copy(alpha = FinoraAlpha.TINT).compositeOver(surface), CircleShape),
+        modifier.clearAndSetSemantics { }.size(size).background(person.color.copy(alpha = FinoraAlpha.TINT).compositeOver(surface), CircleShape),
         contentAlignment = Alignment.Center,
-    ) { Initial(initialOf(person.name).uppercase(LocalConfiguration.current.locales[0]), ink) }
+    ) {
+        if (person.icon != null) Icon(person.icon, contentDescription = null, tint = ink, modifier = Modifier.size(size * ICON_SHARE))
+        else Initial(initialOf(person.name).uppercase(LocalConfiguration.current.locales[0]), ink)
+    }
 }
 
 /**
  * [people] as overlapping avatars, the first on top, and "+N" for those beyond [max]. Read as one node: all the names,
- * or [description] when the caller says it better.
+ * or [description] when the caller says it better; empty when the names are written beside it.
  */
 @Composable
 fun AvatarStack(
@@ -86,7 +94,7 @@ fun AvatarStack(
                 ) { Initial("+${people.size - shown}", MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         },
-        modifier = modifier.clearAndSetSemantics { contentDescription = description },
+        modifier = modifier.clearAndSetSemantics { if (description.isNotEmpty()) contentDescription = description },
     ) { circles, constraints ->
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val placeables = circles.map { it.measure(loose) }
@@ -97,6 +105,9 @@ fun AvatarStack(
         }
     }
 }
+
+/** How much of the circle an icon takes: as in a `RoundIcon` of the usual size. */
+private const val ICON_SHARE = 0.56f
 
 /** One or a few characters in a circle: scaled down at a large font scale, the circle keeps its size. */
 @Composable

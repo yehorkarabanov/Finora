@@ -21,6 +21,7 @@ import com.yehor.finora.domain.money.CurrencyRegistry
         EventPersonEntity::class,
         EventPurchaseEntity::class,
         EventShareEntity::class,
+        EventTransferEntity::class,
         OperationTagEntity::class,
         AppSettingEntity::class,
         ExchangeRateEntity::class,
@@ -45,6 +46,8 @@ import com.yehor.finora.domain.money.CurrencyRegistry
         AutoMigration(from = 9, to = 10),
         // Adds event, event_person, event_purchase and event_share, all empty.
         AutoMigration(from = 10, to = 11),
+        // Adds event.fewest_transfers (off), event_purchase.plan (null) and event_transfer (empty).
+        AutoMigration(from = 11, to = 12),
     ],
 )
 abstract class FinoraDatabase : RoomDatabase() {
@@ -63,7 +66,7 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun recurringDao(): RecurringDao
 
     companion object {
-        const val VERSION = 11
+        const val VERSION = 12
         const val FILE_NAME = "finora.db"
     }
 }

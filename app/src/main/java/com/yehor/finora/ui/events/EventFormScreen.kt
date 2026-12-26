@@ -1,8 +1,11 @@
 package com.yehor.finora.ui.events
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,11 +16,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.AvatarStack
 import com.yehor.finora.designsystem.component.list.ChipsRow
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -32,6 +40,7 @@ import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.errorOutline
+import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.rememberCloseGuard
 
 /** A new event, or an event's name and people. [onSaved] gets the event's id. */
@@ -44,7 +53,12 @@ fun EventFormScreen(onBack: () -> Unit, onSaved: (Long) -> Unit, viewModel: Even
     BackHandler { requestClose() }
     var pickPeople by rememberSaveable { mutableStateOf(false) }
 
-    EventFormContent(state, requestClose, viewModel::onName, viewModel::onToggle, onPickPeople = { pickPeople = true }, onSave = viewModel::save)
+    EventFormContent(
+        state, requestClose, viewModel::onName, viewModel::onToggle,
+        onPickPeople = { pickPeople = true },
+        onSave = viewModel::save,
+        onSamePeople = viewModel::onSamePeople,
+    )
 
     if (pickPeople) {
         EventPeopleSheet(
@@ -69,6 +83,7 @@ internal fun EventFormContent(
     onRemovePerson: (Long) -> Unit,
     onPickPeople: () -> Unit,
     onSave: () -> Unit,
+    onSamePeople: () -> Unit = {},
 ) {
     FormScreen(
         title = stringResource(if (state.isEdit) R.string.event_edit else R.string.event_new),
@@ -86,7 +101,21 @@ internal fun EventFormContent(
                 onClick = onSave,
             )
         },
-    ) {
+    ) { EventFormFields(state, onName, onRemovePerson, onPickPeople, onSamePeople) }
+}
+
+/** The form without its bars. [peopleModifier] is for the guide's marker. */
+@Composable
+internal fun EventFormFields(
+    state: EventFormUiState,
+    onName: (String) -> Unit,
+    onRemovePerson: (Long) -> Unit,
+    onPickPeople: () -> Unit,
+    onSamePeople: () -> Unit,
+    modifier: Modifier = Modifier,
+    peopleModifier: Modifier = Modifier,
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         GroupedCard(Modifier.fillMaxWidth().errorOutline(state.nameTooLong)) {
             FormTextRow(
                 icon = { RoundIcon(AppIcons.Event, MaterialTheme.colorScheme.primary) },
@@ -97,7 +126,7 @@ internal fun EventFormContent(
                 notes = { if (state.nameTooLong) FieldNote(stringResource(R.string.event_name_long), isError = true) },
             )
         }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs)) {
+        GroupedCard(peopleModifier.fillMaxWidth()) {
             val remove = stringResource(R.string.action_remove)
             ChipsRow(
                 icon = AppIcons.People,
@@ -115,6 +144,21 @@ internal fun EventFormContent(
                 onClick = onPickPeople,
                 maxChips = Int.MAX_VALUE,
             )
+            state.offered?.let { last ->
+                FinoraDivider(start = ListRowInset, end = ListRowInset)
+                ListRow(
+                    icon = {
+                        // The names are read from the line under the title.
+                        if (isLargeText()) RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary)
+                        else AvatarStack(last.people.map { it.avatar() }, max = 4, description = "")
+                    },
+                    title = stringResource(R.string.event_people_same, last.name),
+                    subtitle = last.people.joinToString { it.name },
+                    trailing = { Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                    onClick = onSamePeople,
+                    role = Role.Button,
+                )
+            }
         }
         Text(
             stringResource(R.string.event_people_note),

@@ -1,7 +1,7 @@
 package com.yehor.finora.ui.events
 
-import com.yehor.finora.ui.split.save
-import com.yehor.finora.ui.split.splitDraftFrom
+import com.yehor.finora.domain.split.save
+import com.yehor.finora.domain.split.splitDraftFrom
 
 // What was chosen on the split page as plain text, for a restart of the app. An answer's report is not kept: the shares
 // it filled in are.

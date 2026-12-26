@@ -12,6 +12,7 @@ import com.yehor.finora.data.db.TagEntity
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.OperationRepository
@@ -33,6 +34,8 @@ import com.yehor.finora.domain.recurring.RecurrenceRule
 import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.ScheduleDraft
 import com.yehor.finora.domain.recurring.ScheduleStatus
+import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,8 +51,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
-import java.time.ZoneId
 
 class RecurringRepositoryTest {
 
@@ -89,7 +90,7 @@ class RecurringRepositoryTest {
         )
         val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         val rates = RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }
-        transactionRepo = TransactionRepository(db, opRepo, accountRepo, categoryRepo, rates, settings)
+        transactionRepo = TransactionRepository(db, opRepo, accountRepo, categoryRepo, rates, settings, EventRepository(db, opRepo, accountRepo, categoryRepo, appScope))
 
         // Seed basic entities
         runBlocking {

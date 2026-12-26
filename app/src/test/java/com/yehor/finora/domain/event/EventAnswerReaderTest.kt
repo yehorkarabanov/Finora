@@ -144,7 +144,7 @@ class EventAnswerReaderTest {
 
     @Test
     fun `the prompt itself is not an answer`() {
-        val parts = EventPrompt.parts(event.unsplit, names, { "$it paid" }, ZoneOffset.UTC)
+        val parts = EventPrompt.parts(event.unsplit, event.people, names, { "$it paid" }, { "shared by $it" }, ZoneOffset.UTC)
         assertEquals("- Me\n- Vadym\n- Anna\n- Denys\n- Max", parts.people)
         assertEquals(
             "#1 · 300.00 PLN · Me paid · 1970-01-01 · Auchan: food, drinks\n#2 · 120.00 PLN · Vadym paid · 1970-01-01 · Pizza",
@@ -155,6 +155,16 @@ class EventAnswerReaderTest {
         val filled = read(parts.example.replace(EventPrompt.EXAMPLE_CODE, event.code))
         assertEquals(emptyList<AnswerProblem>(), filled.problems)
         assertEquals(emptyList<String>(), filled.unknownNames)
+    }
+
+    @Test
+    fun `the prompt says who shares a purchase so far`() {
+        val exact = SplitDraft(ShareRule.exact("200", pln(30_000)), listOf(SplitPerson(EventParty.idOf(anna), ShareRule.exact("100", pln(30_000)))))
+        val planned = listOf(auchan.copy(plan = PurchasePlan(exact)), pizza.copy(plan = pizza.toggled(null, event.people)))
+        val parts = EventPrompt.parts(planned, event.people, names, { "$it paid" }, { "shared by $it" }, ZoneOffset.UTC)
+        val (first, second) = parts.purchases.lines()
+        assertTrue(first, first.endsWith("Auchan: food, drinks · shared by Me 200.00, Anna 100.00"))
+        assertTrue(second, second.endsWith("Pizza · shared by Vadym, Anna, Denys, Max"))
     }
 
     @Test
@@ -169,7 +179,7 @@ class EventAnswerReaderTest {
 
     @Test
     fun `an answer in typographic quotes under the prompt`() {
-        val prompt = EventPrompt.parts(event.unsplit, names, { "$it paid" }, ZoneOffset.UTC).example
+        val prompt = EventPrompt.parts(event.unsplit, event.people, names, { "$it paid" }, { "shared by $it" }, ZoneOffset.UTC).example
         val answer = answer(parts(2, part("\"rest\"", all))).replace('"', '”')
         assertEquals(1, read("$prompt\n$answer").purchases.size)
     }

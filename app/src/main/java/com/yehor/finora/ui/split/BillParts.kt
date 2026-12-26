@@ -54,6 +54,7 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.payment.leaves
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.domain.split.ShareRule
@@ -322,10 +323,14 @@ internal fun ShareRow(
 @Composable
 private fun ruleLabel(rule: ShareRule, @StringRes rest: Int?): String = when (rule) {
     ShareRule.Equal -> stringResource(rest ?: R.string.split_rule_equal)
-    is ShareRule.Fraction -> fractionGlyph(rule.parts)
-    is ShareRule.Percent -> rule.value.toPlainString().replace('.', DecimalFormatSymbols.getInstance().decimalSeparator) + "%"
     is ShareRule.Exact -> stringResource(R.string.split_rule_exact)
+    is ShareRule.Fraction -> rule.label()
+    is ShareRule.Percent -> rule.label()
 }
+
+internal fun ShareRule.Fraction.label(): String = fractionGlyph(parts)
+
+internal fun ShareRule.Percent.label(): String = value.toPlainString().replace('.', DecimalFormatSymbols.getInstance().decimalSeparator) + "%"
 
 /** What deserves a look: a typed amount the bill has left behind, and what an account in another currency gets or pays. */
 @Composable
@@ -340,14 +345,21 @@ private fun shareWarnings(share: ResolvedShare?, mineStale: Boolean, text: BillP
             stringResource(
                 text.willBeAtRate,
                 recorded.format(),
-                rate.rate.round(RateDigits).stripTrailingZeros().toPlainString(),
-                stepDateLabel(rate.date, LocalDate.now(), LocalConfiguration.current.locales[0]),
+                rate.shortRate(),
+                rate.day(),
             ),
         )
         else -> add(stringResource(text.willBe, recorded.format()))
     }
     if (share.recordedStale && recorded != null) add(stringResource(R.string.split_not_recalculated_amount, recorded.format()))
 }
+
+/** "0.92004", the rate of a converted share as a line of text has it. */
+internal fun Recorded.AtRate.shortRate(): String = rate.round(RateDigits).stripTrailingZeros().toPlainString()
+
+/** "25 Dec", the day the rate is from. */
+@Composable
+internal fun Recorded.AtRate.day(): String = stepDateLabel(date, LocalDate.now(), LocalConfiguration.current.locales[0])
 
 /** Significant digits of a shown rate. */
 private val RateDigits = MathContext(5, RoundingMode.HALF_UP)

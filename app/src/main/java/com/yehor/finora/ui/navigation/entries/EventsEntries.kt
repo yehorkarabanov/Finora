@@ -23,10 +23,12 @@ import com.yehor.finora.ui.navigation.EventSplit
 import com.yehor.finora.ui.navigation.Events
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
+import com.yehor.finora.ui.navigation.TransactionEdit
 import com.yehor.finora.ui.navigation.TransactionNew
 import com.yehor.finora.ui.navigation.editRoute
 import com.yehor.finora.ui.navigation.keyedViewModel
 import com.yehor.finora.ui.navigation.rememberNavigate
+import com.yehor.finora.ui.operations.EditorMode
 
 /** Events: the list, one event, its forms and the page that splits it. */
 fun EntryProviderScope<FinoraRoute>.eventsEntries(navigator: FinoraNavigator) {
@@ -62,7 +64,21 @@ fun EntryProviderScope<FinoraRoute>.eventsEntries(navigator: FinoraNavigator) {
                 onOpenExpense = { navigate(it.editRoute()) },
                 onOpenDraft = { navigate(EventPurchaseForm(key.id, it)) },
                 onOpenDebt = { navigate(AccountDetail(it)) },
+                onOpenTransfer = { navigate(TransactionEdit(it, EditorMode.TRANSFER)) },
+                onSettle = { line, left, account ->
+                    val debt = line.person?.account?.id
+                    navigate(
+                        TransactionNew(
+                            kind = EditorMode.TRANSFER,
+                            sourceAccountId = if (line.to == null) debt else account?.id,
+                            destAccountId = if (line.to == null) account?.id else debt,
+                            amount = left.toPlainString(),
+                            eventId = key.id,
+                        ),
+                    )
+                },
                 onSplit = { navigate(EventSplit(key.id, it)) },
+                onShares = { navigate(EventSplit(key.id, it, shares = true)) },
                 onSplitWithAi = { navigate(EventSplit(key.id, ai = true)) },
             )
         }
@@ -72,6 +88,11 @@ fun EntryProviderScope<FinoraRoute>.eventsEntries(navigator: FinoraNavigator) {
         EventPurchaseScreen(onBack = navigator::goBack, viewModel = keyedViewModel<EventPurchaseViewModel.Factory, _, _>(key))
     }
     entry<EventSplit> { key ->
-        EventSplitScreen(openAi = key.ai, onBack = navigator::goBack, viewModel = keyedViewModel<EventSplitViewModel.Factory, _, _>(key))
+        EventSplitScreen(
+            openAi = key.ai,
+            onBack = navigator::goBack,
+            viewModel = keyedViewModel<EventSplitViewModel.Factory, _, _>(key),
+            openShares = key.purchaseId.takeIf { key.shares },
+        )
     }
 }

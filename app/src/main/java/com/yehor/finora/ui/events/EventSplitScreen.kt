@@ -32,7 +32,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -44,11 +44,15 @@ import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.event.AnswerProblem
 import com.yehor.finora.domain.event.AnswerReason
 import com.yehor.finora.domain.event.EventParty
+import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventSplitPlanner
+import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.PlanProblem
 import com.yehor.finora.domain.event.PlannedPurchase
-import com.yehor.finora.domain.event.seenByMe
+import com.yehor.finora.domain.event.isSimple
+import com.yehor.finora.domain.event.key
+import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
@@ -60,11 +64,7 @@ import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.SelectableMoneyRow
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.CategoryShelfRow
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
-import com.yehor.finora.ui.operations.SplitRowState
-import com.yehor.finora.ui.operations.SplitShelfRow
+import com.yehor.finora.ui.operations.billWarnings
 import com.yehor.finora.ui.split.SplitPayer
 import com.yehor.finora.ui.split.SplitSheet
 
@@ -73,17 +73,20 @@ internal class EventSplitActions(
     val onBack: () -> Unit = {},
     val onAi: () -> Unit = {},
     val onToggle: (purchaseId: Long) -> Unit = {},
+    val onToggleParty: (purchaseId: Long, person: EventPerson?) -> Unit = { _, _ -> },
     val onPickPeople: (purchaseId: Long) -> Unit = {},
     val onPickCategory: (purchaseId: Long) -> Unit = {},
+    /** Explains a line of the result. */
+    val onExplain: (Owed) -> Unit = {},
     val onSave: () -> Unit = {},
 )
 
 /**
  * Splits an event's purchases. The page is the preview: what each purchase comes to and who will owe whom, exactly as
- * "Split" writes it. [openAi] starts with the AI sheet.
+ * "Split" writes it. [openAi] starts with the AI sheet, [openShares] with the exact shares of that purchase.
  */
 @Composable
-fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitViewModel) {
+fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitViewModel, openShares: Long? = null) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     LaunchedEffect(state.done) {
@@ -97,13 +100,25 @@ fun EventSplitScreen(openAi: Boolean, onBack: () -> Unit, viewModel: EventSplitV
     var ai by rememberSaveable { mutableStateOf(openAi) }
     // Kept with the page, not with the sheet: it may be closed to look something up.
     var notes by rememberSaveable { mutableStateOf("") }
-    var peopleOf by rememberSaveable { mutableStateOf<Long?>(null) }
+    var peopleOf by rememberSaveable { mutableStateOf(openShares) }
     var categoryOf by rememberSaveable { mutableStateOf<Long?>(null) }
+    var explained by rememberSaveable { mutableStateOf<String?>(null) }
 
     EventSplitContent(
         state,
-        EventSplitActions(requestClose, { ai = true }, viewModel::onToggle, { peopleOf = it }, { categoryOf = it }, { viewModel.save() }),
+        EventSplitActions(
+            onBack = requestClose,
+            onAi = { ai = true },
+            onToggle = viewModel::onToggle,
+            onToggleParty = viewModel::onToggleParty,
+            onPickPeople = { peopleOf = it },
+            onPickCategory = { categoryOf = it },
+            onExplain = { explained = it.key },
+            onSave = { viewModel.save() },
+        ),
     )
+
+    state.plan.owed.find { it.key == explained }?.let { line -> PlannedOwedSheet(state.plan, line, onDismiss = { explained = null }) }
 
     state.purchases.find { it.id == peopleOf }?.let { purchase ->
         PurchaseSplitSheet(
@@ -182,10 +197,22 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
                 },
             )
         },
-    ) {
-        if (state.loading) return@FormScreen
+    ) { if (!state.loading) EventSplitSections(state, actions) }
+}
+
+/** The page without its bars: the way to an AI, the purchases, and what comes out. The modifiers are for the guide's marker. */
+@Composable
+internal fun EventSplitSections(
+    state: EventSplitUiState,
+    actions: EventSplitActions,
+    modifier: Modifier = Modifier,
+    aiModifier: Modifier = Modifier,
+    pillModifier: (EventPurchase, EventPerson?) -> Modifier = { _, _ -> Modifier },
+) {
+    val plan = state.plan
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         if (!state.isAgain) {
-            GroupedCard(Modifier.fillMaxWidth()) {
+            GroupedCard(aiModifier.fillMaxWidth()) {
                 NavigationRow(
                     AppIcons.Ai,
                     stringResource(R.string.event_split_ai),
@@ -195,16 +222,16 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
             }
         }
         state.input.answerProblems?.let { AnswerBanner(it) }
-        SectionHeader(stringResource(R.string.event_split_recorded))
         val tree = remember(state.categories) { CategoryTree(state.categories) }
-        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            state.purchases.forEach { purchase ->
-                PurchaseCard(state, purchase, plan.purchases.find { it.purchase.id == purchase.id }, tree, actions)
+        TitledSection(stringResource(R.string.event_split_recorded)) {
+            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+                state.purchases.forEach { purchase ->
+                    PurchaseCard(state, purchase, plan.purchases.find { it.purchase.id == purchase.id }, tree, actions) { pillModifier(purchase, it) }
+                }
             }
         }
         if (plan.owed.isNotEmpty()) {
-            SectionHeader(stringResource(R.string.event_split_result), Modifier.padding(top = FinoraSpacing.sm))
-            OwedLists(plan.owed)
+            TitledSection(stringResource(R.string.event_split_result)) { OwedLists(plan.owed, reasons = plan.reasons, onOpen = actions.onExplain) }
         }
         val newDebts = state.event?.people.orEmpty().filter { it.id in plan.newDebts }
         if (newDebts.isNotEmpty()) {
@@ -267,6 +294,7 @@ private fun PurchaseCard(
     planned: PlannedPurchase?,
     tree: CategoryTree,
     actions: EventSplitActions,
+    pillModifier: (EventPerson?) -> Modifier,
 ) {
     val reduceMotion = rememberReduceMotion()
     GroupedCard(Modifier.fillMaxWidth()) {
@@ -282,37 +310,33 @@ private fun PurchaseCard(
         var last by remember { mutableStateOf(planned) }
         if (planned != null) last = planned
         AnimatedVisibility(planned != null, enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
-            last?.let { PlannedRows(state, it, tree, actions) }
+            last?.let { PlannedRows(state, it, tree, actions, pillModifier) }
         }
     }
 }
 
 @Composable
-private fun PlannedRows(state: EventSplitUiState, planned: PlannedPurchase, tree: CategoryTree, actions: EventSplitActions) {
+private fun PlannedRows(
+    state: EventSplitUiState,
+    planned: PlannedPurchase,
+    tree: CategoryTree,
+    actions: EventSplitActions,
+    pillModifier: (EventPerson?) -> Modifier,
+) {
     val purchase = planned.purchase
-    val payer = purchase.payer
-    val split = planned.split
+    val people = state.event?.people.orEmpty()
+    val draft = state.draftOf(purchase)
     Column {
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-        if (split == null) {
-            ShelfRow(
-                icon = { ShelfIcon(AppIcons.People) },
-                label = stringResource(R.string.event_split_shares),
-                onClick = { actions.onPickPeople(purchase.id) },
-                trailing = {
-                    ShelfValue(payer?.let { stringResource(R.string.event_only_person, it.name) } ?: stringResource(R.string.event_only_mine))
-                },
-            )
-        } else {
-            val people = state.event?.people.orEmpty().map { PickableAccount(EventParty.standIn(it, purchase.total.currency), false) }
-            SplitShelfRow(
-                SplitRowState.Shared(if (payer == null) split else split.seenByMe(payer)),
-                people,
-                onOpen = { actions.onPickPeople(purchase.id) },
-                onRemove = {},
-                label = stringResource(R.string.event_split_shares),
-            )
-        }
+        PurchaseParties(
+            purchase = purchase,
+            parties = remember(purchase, people, draft) { purchase.parties(people, draft) },
+            isSimple = draft.isSimple(),
+            onToggle = { actions.onToggleParty(purchase.id, it) },
+            onShares = { actions.onPickPeople(purchase.id) },
+            modifier = Modifier.padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
+            pillModifier = pillModifier,
+        )
         if (planned.needsCategory) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             CategoryShelfRow(
@@ -325,24 +349,30 @@ private fun PlannedRows(state: EventSplitUiState, planned: PlannedPurchase, tree
             )
         }
         val errors = planned.problems.mapNotNull { problemText(it) }
+        val me = stringResource(R.string.split_me)
+        val names = remember(people, me) { people.associate { EventParty.idOf(it) to it.name } + (EventParty.ME to me) }
+        val warnings = planned.split?.let { billWarnings(it, purchase.payer?.name ?: me, names) }.orEmpty()
         val converted = planned.myExpense?.recorded?.takeIf { it.currency != purchase.total.currency }
-        if (errors.isNotEmpty() || converted != null) {
+        if (errors.isNotEmpty() || warnings.isNotEmpty() || converted != null) {
             Column(
                 Modifier.padding(start = ListRowIconInset, end = ListRowInset, bottom = FinoraSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 converted?.let { WarningLine(stringResource(R.string.split_will_record, it.format())) }
+                warnings.forEach { WarningLine(it) }
                 errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
         }
     }
 }
 
-/** Null for what the rows above say themselves. */
+/** Null for what the category's row says itself. */
 @Composable
 private fun problemText(problem: PlanProblem): String? = when (problem) {
-    is PlanProblem.TooMuch, PlanProblem.CategoryMissing -> null
-    is PlanProblem.AmountMissing -> if (problem.person == null) stringResource(R.string.split_enter_recorded_any) else null
+    PlanProblem.CategoryMissing -> null
+    is PlanProblem.TooMuch -> stringResource(R.string.split_too_much, problem.excess.format())
+    is PlanProblem.AmountMissing ->
+        if (problem.person == null) stringResource(R.string.split_enter_recorded_any) else stringResource(R.string.split_enter_recorded_for, problem.person.name)
     is PlanProblem.DebtUnusable -> stringResource(R.string.event_debt_unusable, problem.person.name)
     PlanProblem.PaidFromDebt -> stringResource(R.string.split_from_debt)
 }

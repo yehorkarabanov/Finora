@@ -192,12 +192,14 @@
     <string name="guide_events_1_text">Создай событие и добавь участников. Делить каждый чек сразу не нужно.</string>
     <string name="guide_events_2_title">Покупки складываются</string>
     <string name="guide_events_2_text">Добавляй свои и чужие. Чужая покупка твои счета не трогает, пока ты не разделишь.</string>
-    <string name="guide_events_3_title">Разделить разом</string>
-    <string name="guide_events_3_text">Когда всё собрано, нажми «Разделить». Ниже сразу видно, кто кому и сколько должен.</string>
+    <string name="guide_events_3_title">Кто в чём участвовал</string>
+    <string name="guide_events_3_text">Нажми «%1$s» и коснись каждого, кто не участвовал, чтобы убрать его. Ниже сразу видно, кто кому должен.</string>
     <string name="guide_events_4_title">Поможет ИИ</string>
     <string name="guide_events_4_text">Напиши, кто что брал, и отправь текст в любой ИИ-чат. Ответ вставь обратно, суммы Finora посчитает сама.</string>
     <string name="guide_events_5_title">Итог в чат</string>
     <string name="guide_events_5_text">«Поделиться итогом» отправит друзьям готовый список.</string>
+    <string name="guide_events_6_title">Пока все не рассчитаются</string>
+    <string name="guide_events_6_text">«%1$s» объединяет долги. Когда кто-то вернёт деньги, коснись строки и нажми «%2$s».</string>
 
     <!-- Категории и теги -->
     <string name="guide_tags_title">Категория или тег?</string>
@@ -317,7 +319,7 @@
     <string name="guide_sample_computer">Компьютер</string>
     <string name="guide_sample_this_phone">Этот телефон</string>
     <string name="guide_sample_pizza">Пицца</string>
-    <string name="guide_sample_ai_note">Аня не ела пиццу</string>
+    <string name="guide_sample_ai_note">Денис не пил</string>
     <string name="guide_sample_ai_chat">ИИ-чат</string>
     <string name="guide_sample_ai_ready">Готово. Вставьте это в Finora:</string>
     <string name="guide_sample_chat_question">Так кто кому сколько должен?</string>

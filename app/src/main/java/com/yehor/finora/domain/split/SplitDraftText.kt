@@ -1,12 +1,8 @@
-package com.yehor.finora.ui.split
+package com.yehor.finora.domain.split
 
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
-import com.yehor.finora.domain.split.Recorded
-import com.yehor.finora.domain.split.ShareRule
-import com.yehor.finora.domain.split.SplitDraft
-import com.yehor.finora.domain.split.SplitPerson
 import java.math.BigDecimal
 import java.time.LocalDate
 
