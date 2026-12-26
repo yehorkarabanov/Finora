@@ -208,6 +208,13 @@ class DesignSystemBoundaryTest {
         )
     }
 
+    /** A screen reads `MaterialTheme`, `FinoraShape` and the components. How they are drawn is not its business. */
+    @Test
+    fun `screens do not ask how the app looks`() {
+        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|IconSet)\b""")
+        assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
     @Test
     fun `only the emphasis draws a coloured shadow`() =
         assertNone((kt(DS) + kt(UI)).filter { it.name != "Emphasis.kt" && "spotColor" in it.readText() }.map { it.name })
