@@ -319,7 +319,7 @@ class TransactionRepository @Inject constructor(
                 paid = -paid.money,
                 rule = shareRuleOf(row.rule, share, bill),
                 rate = mapToRate(currency, row.rate, row.rateDate),
-                split = details.split?.let { mapToSplit(entries[i], it, details.shares) },
+                split = details.split?.let { mapToSplit(entries[i], it, details.shares, bill = currency) },
             )
         }
     }
@@ -345,8 +345,11 @@ class TransactionRepository @Inject constructor(
         return runCatching { LocalDate.parse(date) }.getOrNull()?.let { Recorded.AtRate(from, value, it) }
     }
 
-    /** The shares written on one expense, whose [entries] are the paying account's and the debts'. */
-    private fun mapToSplit(entries: List<TransactionEntryView>, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>): ExpenseSplit {
+    /**
+     * The shares written on one expense, whose [entries] are the paying account's and the debts'; [bill] is the currency of
+     * the payment it is a part of. Once it is on its own, what was converted from another bill's currency counts as typed.
+     */
+    private fun mapToSplit(entries: List<TransactionEntryView>, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>, bill: Currency? = null): ExpenseSplit {
         val total = -entries.first { it.money.amountMinor < 0 }.money
         val mine = Money(split.myShareMinor, total.currency)
         val debts = entries.filter { it.money.amountMinor > 0 }.associateBy { it.account.id }
@@ -362,7 +365,8 @@ class TransactionRepository @Inject constructor(
                     share = share,
                     recorded = debt.money,
                     rule = shareRuleOf(row.rule, share, total),
-                    rate = mapToRate(total.currency, row.rate, row.rateDate),
+                    rate = if (row.billShareMinor != null && bill == null) null else mapToRate(bill ?: total.currency, row.rate, row.rateDate),
+                    billShare = if (bill == null || bill == total.currency) null else row.billShareMinor?.let { Money(it, bill) },
                 )
             },
         )

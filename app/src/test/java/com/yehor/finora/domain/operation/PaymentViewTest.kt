@@ -127,6 +127,29 @@ class PaymentViewTest {
     }
 
     @Test
+    fun `a debt on accounts in two currencies adds up in the bill's one`() {
+        val euro = account(5, "Revolut", eur)
+        val onEuro = ExpenseShare(denys, Money(12_500, eur), pln(50_000), ShareRule.Equal, null, billShare = pln(50_000))
+        val item = payment(
+            part(10, parents, 300_000, denys to 300_000),
+            part(11, euro, 100_000, paid = 25_000).copy(split = ExpenseSplit(Money(25_000, eur), Money(12_500, eur), ShareRule.Equal, listOf(onEuro))),
+        )
+        assertEquals(pln(400_000), item.total)
+        assertEquals(listOf("Denys" to 350_000L), item.split.debts())
+        assertEquals(pln(350_000), item.split!!.shares.single().recorded)
+        assertEquals(pln(50_000), item.split.mine)
+        // Alone, each account shows its part in its own currency.
+        assertEquals(Money(12_500, eur), item.shownFor(setOf(5)).split?.mine)
+        assertEquals(Money(-12_500, eur), dayAmount(item, setOf(5)))
+        assertEquals(listOf(Money(12_500, eur)), item.shownFor(setOf(5)).split?.shares?.map { it.share })
+        assertEquals(pln(350_000), (splitView(item, setOf(4)) as SplitView.Shares).sum)
+        // The euro account and the debt: his whole share, which only the bill's currency can hold.
+        val apart = splitView(item, setOf(4, 5)) as SplitView.Apart
+        assertEquals(Money(12_500, eur), apart.mine)
+        assertEquals(pln(350_000), apart.shares.single().share)
+    }
+
+    @Test
     fun `an ordinary expense is shown as it is`() {
         val coffee = TransactionItem(1, OperationType.EXPENSE, 0, null, null, emptyList(), emptyList(), listOf(TransactionEntryView(card, pln(-1_500))), 0, 0)
         assertSame(coffee, coffee.shownFor(setOf(2)))

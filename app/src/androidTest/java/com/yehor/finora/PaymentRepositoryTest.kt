@@ -9,6 +9,7 @@ import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.payment.PartWrite
 import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
+import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -260,6 +261,76 @@ class PaymentRepositoryTest {
         val payment = item.payment!!.toDraft()
         update(id, draft(main = payment.mainId, me = payment.parts.me, others = payment.parts.people, debts = item.split!!.toDraft(), bill = item.total.amountMinor))
         assertEquals(before, listOf(parents, card, euro, denys).map { balance(it) })
+    }
+
+    /** The case that could not be saved: half of a bill from an account in another currency, and more than the other half owed. */
+    private suspend fun PaymentFixture.sharedInTwoCurrencies(euro: Long, anna: Long): Long {
+        base.rate("PLN", "EUR", "0.23")
+        val debts = SplitDraft(ShareRule.Equal, listOf(SplitPerson(denys), SplitPerson(anna)))
+        return transactions.create(draft(others = listOf(SplitPerson(euro)), debts = debts, bill = 6_701))
+    }
+
+    @Test
+    fun debtsReachAnAccountInAnotherCurrency() = test {
+        val euro = money("Euro", 100_000, "EUR")
+        val anna = base.account("Anna", "EUR")
+        val id = sharedInTwoCurrencies(euro, anna)
+        // 67.01 zł: 33.51 + 33.50 (7.71 €); 22.35 is mine, 22.33 are Denys's, and Anna's 22.33 are 5.14 €.
+        assertEquals(listOf(1_246_649L, 99_229L, 2_233L, 514L), listOf(balance(parents), balance(euro), balance(denys), balance(anna)))
+        val item = base.item(id)
+        assertEquals(SplitFixture.pln(2_235), item.split?.mine)
+        assertEquals(listOf(2_233L, 2_233L), item.split?.shares?.map { it.share.amountMinor })
+        assertEquals(listOf(SplitFixture.pln(2_233), SplitFixture.eur(514)), item.split?.shares?.map { it.recorded })
+    }
+
+    @Test
+    fun savingItAgainKeepsEveryBalance() = test {
+        val euro = money("Euro", 100_000, "EUR")
+        val anna = base.account("Anna", "EUR")
+        val id = sharedInTwoCurrencies(euro, anna)
+        val all = listOf(parents, euro, denys, anna)
+        val before = all.map { balance(it) }
+        base.rate("PLN", "EUR", "0.30")
+        repeat(2) {
+            val item = base.item(id)
+            val payment = item.payment!!.toDraft()
+            assertEquals(listOf(ShareRule.Equal, ShareRule.Equal), item.split!!.toDraft().people.map { it.rule })
+            update(id, draft(main = payment.mainId, me = payment.parts.me, others = payment.parts.people, debts = item.split.toDraft(), bill = item.total.amountMinor))
+            assertEquals(before, all.map { balance(it) })
+        }
+        transactions.delete(id)
+        assertEquals(listOf(1_250_000L, 100_000L, 0L, 0L), all.map { balance(it) })
+    }
+
+    @Test
+    fun withoutTheMainAccountTheOtherPartStandsAlone() = test {
+        val euro = money("Euro", 100_000, "EUR")
+        val anna = base.account("Anna", "EUR")
+        val id = sharedInTwoCurrencies(euro, anna)
+        val alone = partsOf(id).last().operationId
+        accounts.delete(parents)
+        val item = base.item(alone)
+        assertEquals(null, item.payment)
+        assertEquals(SplitFixture.eur(771), item.total)
+        // Saved again as the ordinary expense it is now, with what each debt got.
+        val before = listOf(euro, denys, anna).map { balance(it) }
+        update(alone, base.draft(771, day(5), rent, "Alone", item.split!!.toDraft(), payer = euro))
+        assertEquals(before, listOf(euro, denys, anna).map { balance(it) })
+    }
+
+    @Test
+    fun aShareWithoutItsAmountInTheBillIsRefused() = test {
+        val euro = money("Euro", 100_000, "EUR")
+        val typed = Recorded.Typed(SplitFixture.eur(25_000), SplitFixture.pln(100_000))
+        val good = draft(others = listOf(SplitPerson(euro, ShareRule.Fraction(4), typed)), debts = owes(350_000))
+        listOf(null, 0L, 100_001L).forEach { wrong ->
+            val parts = good.parts.map { part ->
+                if (part.accountId != euro) part else part.copy(split = part.split!!.let { split -> split.copy(shares = split.shares.map { it.copy(billShareMinor = wrong) }) })
+            }
+            assertThrows<InvariantViolationException> { transactions.create(good.copy(parts = parts)) }
+        }
+        transactions.create(good)
+        assertEquals(350_000L, balance(denys))
     }
 
     @Test

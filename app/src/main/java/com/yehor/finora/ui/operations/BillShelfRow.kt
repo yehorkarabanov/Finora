@@ -15,6 +15,7 @@ import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.ui.common.NBSP
 import com.yehor.finora.ui.common.isLargeText
@@ -49,11 +50,23 @@ internal fun BillShelfRow(
     )
 }
 
-/** "Denys 80 · Anna 50", without those who have nothing. A line never breaks between a name and its amount. */
-internal fun partsText(parts: List<Pair<String, Money>>): String =
-    parts.filter { (_, money) -> money.amountMinor > 0 }.joinToString(" · ") { (name, money) -> partText(name, money) }
+/** One part of a bill as a row names it: the [share] of the bill, and what the account pays or gets when that is known. */
+internal data class NamedPart(val name: String, val share: Money, val recorded: Money? = null)
 
-internal fun partText(name: String, money: Money): String = "$name$NBSP${shortNumber(money)}"
+internal fun ResolvedShare.named(names: Map<Long, String>) = NamedPart(names[accountId].orEmpty(), share, recorded)
+
+/** "Denys 80 · Anna 50", without those who have nothing. */
+internal fun partsText(parts: List<NamedPart>): String = parts.filter { it.share.amountMinor > 0 }.joinToString(" · ", transform = ::partText)
+
+/**
+ * "Denys 80"; with an account in another currency "Main card 33.50 € → 36.41 $", so that a bare number is always the
+ * bill's currency. A line never breaks between a name and its amount.
+ */
+internal fun partText(part: NamedPart): String {
+    val (name, share, recorded) = part
+    if (recorded == null || recorded.currency == share.currency) return "$name$NBSP${shortNumber(share)}"
+    return "$name$NBSP" + listOf(share, recorded).joinToString("$NBSP→ ") { shortWithSymbol(it).replace(" ", NBSP.toString()) }
+}
 
 @Composable
 private fun BillLines(lines: (@Composable () -> Unit)?, errors: List<String>, warnings: List<String>) {

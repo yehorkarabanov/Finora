@@ -36,6 +36,8 @@
 //   Ski trip                600: 300 each from Main card and Cash wallet; Anna's 400 don't fit on the first
 //                           account, so 100 of them are written on the second
 //   Train to Prague         90 USD from Main card, a third of it taken from Euro account at the saved rate
+//   Dinner in Vienna        67 EUR, half each from Euro account and Main card (USD), in three with Denys and Anna:
+//                           a part of Anna's debt is written on the card, in another currency than the bill
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -344,25 +346,33 @@ if (!V3) {
 // One bill, an ordinary expense per account: the first account has the bill's currency, and its debts come first.
 if (!V3) {
   const insPart = db.prepare('INSERT INTO payment_part (operation_id,payment_id,share_minor,rule,rate,rate_date,position) VALUES (?,?,?,?,?,?,?)');
-  // parts: [account, part in the bill's currency, rule, { paid: in the account's currency, rate }, [[who, part of the debt], …]]
+  // parts: [account, part in the bill's currency, rule, { paid: in the account's currency, rate }, [[who, part of the debt,
+  // { got: what the debt gets, rate, own: the part in the account's currency, when it isn't the bill's }], …]]
   const pay = (at, category, desc, debtRule, parts) => {
+    const onDay = (rate) => (rate ? new Date(at).toISOString().slice(0, 10) : null);
     const main = parts[0][0];
     let payment;
     parts.forEach(([acc, part, rule, other, owed = []], i) => {
-      const legs = owed.map(([who, amt]) => [debts[who], amt]);
+      const legs = owed.map(([who, amt, o]) => [debts[who], o?.got ?? amt]);
       const op = addOp('EXPENSE', at, `EXPENSE:${category}`, desc, [[acc, -(other?.paid ?? part)], ...legs], 0);
       payment ??= op;
-      insPart.run(op, payment, minor(main.ccy, part), rule, other?.rate ?? null, other?.rate ? new Date(at).toISOString().slice(0, 10) : null, i);
+      insPart.run(op, payment, minor(main.ccy, part), rule, other?.rate ?? null, onDay(other?.rate), i);
       if (owed.length === 0) return;
-      run('INSERT INTO expense_split (operation_id,my_share_minor,my_rule) VALUES (?,?,?)', op, minor(main.ccy, part - owed.reduce((s, [, amt]) => s + amt, 0)), 'EQUAL');
-      owed.forEach(([who, amt], j) => {
-        run('INSERT INTO expense_share (operation_id,account_id,share_minor,rule,position) VALUES (?,?,?,?,?)', op, debts[who].id, minor(main.ccy, amt), debtRule, j);
-        debts[who].expected += amt;
+      run('INSERT INTO expense_split (operation_id,my_share_minor,my_rule) VALUES (?,?,?)', op, minor(acc.ccy, (other?.paid ?? part) - owed.reduce((s, [, amt, o]) => s + (o?.own ?? amt), 0)), 'EQUAL');
+      owed.forEach(([who, amt, o], j) => {
+        run('INSERT INTO expense_share (operation_id,account_id,share_minor,rule,rate,rate_date,position,bill_share_minor) VALUES (?,?,?,?,?,?,?,?)',
+          op, debts[who].id, minor(acc.ccy, o?.own ?? amt), debtRule, o?.rate ?? null, onDay(o?.rate), j, o?.own ? minor(main.ccy, amt) : null);
+        debts[who].expected += o?.got ?? amt;
       });
     });
   };
   pay(daysAgo(11, 18), 'Travel', 'Ski trip', 'EXACT', [[card, 300, 'EQUAL', null, [['Anna', 300]]], [byName['Cash wallet'], 300, '1/2', null, [['Anna', 100]]]]);
   pay(daysAgo(6, 8), 'Travel', 'Train to Prague', 'EQUAL', [[card, 60, 'EQUAL'], [byName['Euro account'], 30, '1/3', { paid: 27.6, rate: '0.92' }]]);
+  const inUsd = '1.086957';
+  pay(daysAgo(3, 20), 'Restaurants & Cafes', 'Dinner in Vienna', 'EQUAL', [
+    [byName['Euro account'], 33.5, 'EQUAL', null, [['Denys', 22.33, { got: 24.27, rate: inUsd }], ['Anna', 11.17, { got: 12.14, rate: inUsd }]]],
+    [card, 33.5, 'EQUAL', { paid: 36.41, rate: inUsd }, [['Anna', 11.16, { got: 12.13, rate: inUsd, own: 12.13 }]]],
+  ]);
   pay(daysAgo(0, 7), 'Rent', 'Flat rent', '1/4', [[card, 750, 'EQUAL', null, [['Denys', 250]]], [byName['Savings'], 250, '1/4']]);
 }
 

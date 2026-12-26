@@ -77,7 +77,7 @@ val MIGRATION_6_7: Migration = object : Migration(6, 7) {
 }
 
 /**
- * The manual production migration chain. Versions 2, 3 and 8 are `@AutoMigration`s declared on
+ * The manual production migration chain. Versions 2, 3, 8, 9 and 10 are `@AutoMigration`s declared on
  * [FinoraDatabase]. `fallbackToDestructiveMigration` must never be used. Every version bump adds a
  * migration plus a `MigrationTestHelper` test.
  */

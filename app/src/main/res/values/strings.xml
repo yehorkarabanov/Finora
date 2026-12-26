@@ -1270,7 +1270,7 @@
     <string name="payment_too_much">The parts exceed the amount by %1$s</string>
     <string name="payment_too_much_short">The parts exceed the amount</string>
     <string name="payment_missing_for">%1$s: enter the amount for the account</string>
-    <string name="payment_debts_dont_fit">The debts don\'t fit on the accounts in %1$s</string>
+    <string name="payment_debts_dont_fit">The amounts are too small to divide between the accounts</string>
     <string name="payment_main_pays_nothing">Nothing is taken from %1$s: untick it</string>
     <string name="payment_check">Check the accounts</string>
     <string name="payment_left">%1$s left</string>

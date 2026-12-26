@@ -104,8 +104,9 @@ Denys 1000
 - Accounts that take part in the payment are no debts, so "Split" is available as usual.
 - **Amount changed:** the parts follow the same rule as shares. A typed amount stays, with a ⚠. Parts above the total
   block saving, and the row says by how much.
-- **Debts that don't fit:** if they need the second account and it is in another currency than the bill, saving is
-  blocked and the row says so. *(my call: it would mean two conversions of one debt)*
+- **Debts that don't fit:** what the accounts in the bill's currency can't hold goes on one in another currency. The part
+  written there is converted to that account's currency, and the debt still gets exactly what the split showed. *(changed
+  on 2026-12-26: this used to block saving, though the bill was paid and the debts were smaller than it)*
 - **Switching a new expense to Income or Transfer** keeps the first account; switching back shows the parts again.
   *(my call)*
 

@@ -1311,7 +1311,7 @@
     <string name="payment_too_much">Части больше суммы на %1$s</string>
     <string name="payment_too_much_short">Части больше суммы</string>
     <string name="payment_missing_for">%1$s: введите сумму для счёта</string>
-    <string name="payment_debts_dont_fit">Долги не помещаются на счета в %1$s</string>
+    <string name="payment_debts_dont_fit">Суммы слишком малы, чтобы разделить их между счетами</string>
     <string name="payment_main_pays_nothing">С «%1$s» ничего не спишется: снимите отметку</string>
     <string name="payment_check">Проверьте счета</string>
     <string name="payment_left">останется %1$s</string>

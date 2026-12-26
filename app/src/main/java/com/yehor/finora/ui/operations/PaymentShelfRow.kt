@@ -32,7 +32,7 @@ internal fun PaymentShelfRow(
     val names = (accounts.map { it.account } + listOfNotNull(main)).associate { it.id to it.name }
     val mainName = main?.name.orEmpty()
     val blocked = when (plan) {
-        PaymentPlan.DebtsDontFit -> stringResource(R.string.payment_debts_dont_fit, main?.currency?.code.orEmpty())
+        PaymentPlan.DebtsDontFit -> stringResource(R.string.payment_debts_dont_fit)
         PaymentPlan.MainPaysNothing -> stringResource(R.string.payment_main_pays_nothing, mainName)
         is PaymentPlan.Ready, null -> null
     }
@@ -43,7 +43,7 @@ internal fun PaymentShelfRow(
         parts = if (paid == null) {
             stringResource(R.string.split_needs_amount)
         } else {
-            partsText(listOf(mainName to paid.mine) + paid.people.map { names[it.accountId].orEmpty() to it.share })
+            partsText(listOf(NamedPart(mainName, paid.mine)) + paid.people.map { it.named(names) })
         },
         errors = paid?.let { billErrors(it, names, R.string.payment_too_much, R.string.payment_missing_for) }.orEmpty() + listOfNotNull(blocked),
         warnings = paid?.let { billWarnings(it, mainName, names) }.orEmpty(),
@@ -52,8 +52,8 @@ internal fun PaymentShelfRow(
             null
         } else {
             {
-                if (paid.mine.amountMinor > 0) BalanceLeft(paid.leaves(null, balances[main?.id]), partText(mainName, paid.mine))
-                paid.sharing.forEach { BalanceLeft(paid.leaves(it.accountId, balances[it.accountId]), partText(names[it.accountId].orEmpty(), it.share)) }
+                if (paid.mine.amountMinor > 0) BalanceLeft(paid.leaves(null, balances[main?.id]), partText(NamedPart(mainName, paid.mine)))
+                paid.sharing.forEach { BalanceLeft(paid.leaves(it.accountId, balances[it.accountId]), partText(it.named(names))) }
             }
         },
     )

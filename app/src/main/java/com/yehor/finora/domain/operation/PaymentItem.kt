@@ -1,6 +1,7 @@
 package com.yehor.finora.domain.operation
 
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.payment.Payment
 import com.yehor.finora.domain.payment.PaymentPart
@@ -42,9 +43,10 @@ private fun TransactionItem.showing(payment: Payment, moreDebts: List<ExpenseSha
 
 /** The debts of the shown parts, one share per person however many parts they are written on. */
 private fun Payment.joinedSplit(moreDebts: List<ExpenseShare>): ExpenseSplit? {
-    val shares = parts.flatMap { it.split?.shares.orEmpty() } + moreDebts
+    val written = parts.flatMap { it.split?.shares.orEmpty() }.map { it.sharedIn(total.currency) }
+    val shares = written + moreDebts
     if (shares.isEmpty()) return null
-    val mine = total - parts.flatMap { it.split?.shares.orEmpty() }.fold(Money.zero(total.currency)) { sum, share -> sum + share.share }
+    val mine = total - written.fold(Money.zero(total.currency)) { sum, share -> sum + share.share }
     return ExpenseSplit(
         total = total,
         mine = mine,
@@ -54,8 +56,14 @@ private fun Payment.joinedSplit(moreDebts: List<ExpenseShare>): ExpenseSplit? {
     )
 }
 
+/** The share in [currency]: that of the account that paid it, or the bill's one. */
+private fun ExpenseShare.sharedIn(currency: Currency): ExpenseShare =
+    if (share.currency == currency || billShare == null) this else copy(share = billShare, billShare = null)
+
 private fun joinedShare(account: Account, pieces: List<ExpenseShare>, total: Money): ExpenseShare {
-    val share = pieces.map { it.share }.reduce(Money::plus)
+    // Pieces paid in different currencies only add up in the bill's one.
+    val sameCurrency = pieces.distinctBy { it.share.currency }.size == 1
+    val share = pieces.map { if (sameCurrency) it.share else it.billShare ?: it.share }.reduce(Money::plus)
     val first = pieces.first()
     return ExpenseShare(
         account = account,

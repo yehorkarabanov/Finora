@@ -217,11 +217,20 @@ class PaymentFormTest {
         assertTrue(vm.now.billNeedsLook)
     }
 
-    @Test fun debtsThatDontFitBlockSaving() = runTest {
+    @Test fun debtsMayTakeAnAccountInAnotherCurrency() = runTest {
         val vm = form(backgroundScope)
         vm.fill("4000", SplitPerson(4, ShareRule.Fraction(4)), owed = "3000")
         assertTrue(vm.now.canSave)
         vm.fill("4000", SplitPerson(4, ShareRule.Fraction(4)), owed = "3500")
+        assertEquals(emptySet<TransactionDraftError>(), vm.now.errors)
+        assertFalse(vm.now.billNeedsLook)
+        vm.save()
+        assertEquals(listOf("1 300000 | 0, 5=300000", "4 25000 | 12500, 5=12500"), writes.single().lines())
+    }
+
+    @Test fun anAmountTooSmallToDivideBlocksSaving() = runTest {
+        val vm = form(backgroundScope)
+        vm.fill("4000", SplitPerson(4, ShareRule.Fraction(4), Recorded.Typed(Money(1, eur), Money(100_000, pln))), owed = "3500")
         assertEquals(setOf(TransactionDraftError.DEBTS_DONT_FIT), vm.now.errors)
         assertTrue(vm.now.billNeedsLook)
     }

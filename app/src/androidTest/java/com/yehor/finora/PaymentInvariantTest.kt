@@ -70,6 +70,22 @@ class PaymentInvariantTest {
     fun anotherAmountInTheSameCurrency() = assertReported("payment part amount: operation $second", "UPDATE payment_part SET share_minor = 99999 WHERE operation_id = $second")
 
     @Test
+    fun aShareInAnotherCurrencyWithoutTheBills() {
+        // The second part is paid in euro, and Denys owes a half of it.
+        sql("PRAGMA foreign_keys = OFF")
+        sql("UPDATE account SET currency_code = 'EUR' WHERE id = $card")
+        sql("UPDATE ledger_entry SET currency_code = 'EUR', amount_minor = -25000 WHERE operation_id = $second")
+        sql("INSERT INTO ledger_entry (operation_id, account_id, currency_code, amount_minor, occurred_at) SELECT id, ${fixture.denys}, 'PLN', 50000, occurred_at FROM operation WHERE id = $second")
+        sql("INSERT INTO expense_split (operation_id, my_share_minor, my_rule) VALUES ($second, 12500, 'EQUAL')")
+        sql("INSERT INTO expense_share (operation_id, account_id, share_minor, rule, position, bill_share_minor) VALUES ($second, ${fixture.denys}, 12500, 'EQUAL', 0, 50000)")
+        assertEquals(emptyList<String>(), problems())
+        listOf("NULL", "0", "100001", "'abc'").forEach {
+            sql("UPDATE expense_share SET bill_share_minor = $it")
+            assertEquals(it, listOf("payment share amount: operation $second"), problems())
+        }
+    }
+
+    @Test
     fun rateWithoutADate() = assertReported("payment rate invalid: operation $second", "UPDATE payment_part SET rate = '4.27' WHERE operation_id = $second")
 
     @Test

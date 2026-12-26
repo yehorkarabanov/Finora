@@ -158,9 +158,16 @@ class PaymentShelfRowTest {
     }
 
     @Test
-    fun debtsThatDontFit() {
+    fun anAccountInAnotherCurrencySaysWhatItPays() {
         show("4000", SplitPerson(3, ShareRule.Fraction(4), Recorded.Typed(Money(23_400, eur), Money(100_000, pln))), debt = "3500")
-        node("The debts don't fit on the accounts in PLN").assertExists()
+        node("Parents\u00A03000 · Revolut\u00A01000\u00A0zł\u00A0→ 234\u00A0€").assertExists()
+        node("The amounts are too small to divide between the accounts").assertDoesNotExist()
+    }
+
+    @Test
+    fun anAmountTooSmallToDivide() {
+        show("4000", SplitPerson(3, ShareRule.Fraction(4), Recorded.Typed(Money(1, eur), Money(100_000, pln))), debt = "3500")
+        node("The amounts are too small to divide between the accounts").assertExists()
     }
 
     @Test

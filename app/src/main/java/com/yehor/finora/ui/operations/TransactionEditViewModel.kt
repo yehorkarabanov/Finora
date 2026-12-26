@@ -193,7 +193,7 @@ data class TransactionEditUiState(
             val main = selectedAccount ?: return null
             val debts = resolvedSplit
             if (listOfNotNull(paid, debts).any { it.excess != null || it.missingAmount != null }) return null
-            val currencies = paymentAccounts.currencies() + (main.id to main.currency)
+            val currencies = splitPeople.currencies() + paymentAccounts.currencies() + (main.id to main.currency)
             return PaymentPlanner.plan(main.id, paid, debts, currencies::getValue)
         }
 
