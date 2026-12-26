@@ -4,10 +4,8 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -92,7 +90,7 @@ private fun StatisticsBody(
         ) {
             item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null, onBack = onBack) }
             item(key = "tabs") {
-                PageGuide(Modifier.padding(bottom = FinoraSpacing.md))
+                PageGuide(PaddingValues(bottom = FinoraSpacing.md))
                 StatsTabs(controls.tab, vm::selectTab)
             }
             item(key = "period") {

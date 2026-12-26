@@ -2,6 +2,7 @@ package com.yehor.finora.ui.guide
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -34,9 +35,9 @@ import kotlinx.coroutines.delay
 internal const val NOTICED_AFTER_MS = 2_000L
 
 /** The gaps around the card under a title that does not scroll. */
-private val UnderTitle = Modifier.padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)
+private val UnderTitle = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.xs)
 
-private val LocalPageGuide = compositionLocalOf<@Composable (Modifier) -> Unit> { {} }
+private val LocalPageGuide = compositionLocalOf<@Composable (PaddingValues) -> Unit> { {} }
 
 /** A [page] with a chapter about it: [topic]. The page itself says where the offer goes, with [PageGuide]. */
 @Composable
@@ -50,7 +51,7 @@ internal fun GuidedPage(
     val offersOn by viewModel.offersOn.collectAsStateWithLifecycle()
     val opened by viewModel.openedTopics.collectAsStateWithLifecycle()
     CompositionLocalProvider(
-        LocalPageGuide provides { modifier ->
+        LocalPageGuide provides { gaps ->
             PageOffer(
                 topic,
                 isNews = topic in offers,
@@ -58,7 +59,7 @@ internal fun GuidedPage(
                 onOpen = { navigate(GuideChapterRoute(topic)) },
                 onOffered = { viewModel.onOffered(topic) },
                 onNever = { viewModel.onOffersChanged(false) },
-                modifier,
+                Modifier.padding(gaps),
             )
         },
         content = page,
@@ -67,10 +68,10 @@ internal fun GuidedPage(
 
 /**
  * The place for Nora's offer to explain this page, right under its title as on Home. Empty most of the time, and on a page
- * that is not a [GuidedPage]. [modifier] holds the gaps around the card.
+ * that is not a [GuidedPage]. The [gaps] around the card come and go with it.
  */
 @Composable
-internal fun PageGuide(modifier: Modifier = UnderTitle) = LocalPageGuide.current(modifier)
+internal fun PageGuide(gaps: PaddingValues = UnderTitle) = LocalPageGuide.current(gaps)
 
 /**
  * The offer is there from the start when the page [isNews], so nothing moves under a finger. It counts as made after a
