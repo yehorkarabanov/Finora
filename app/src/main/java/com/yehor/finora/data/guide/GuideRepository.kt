@@ -98,7 +98,7 @@ class GuideRepository internal constructor(private val store: GuideStore) {
         change { it.copy(closedCards = it.closedCards + card, lastClosed = today) }
 
     /** [topic] was offered on its page: it won't be again. */
-    fun closeOffer(topic: GuideTopic) = change { it.copy(offeredTopics = it.offeredTopics + topic) }
+    fun markOffered(topic: GuideTopic) = change { it.copy(offeredTopics = it.offeredTopics + topic) }
 
     fun setOffers(on: Boolean) = change { it.copy(offersOff = !on) }
 

@@ -38,7 +38,7 @@ data class GuideProgress(
     /** The day the last card was closed: the next one waits for another day. */
     val lastClosed: LocalDate? = null,
     val personality: NoraPersonality = NoraPersonality.CLASSIC,
-    /** Offered on the page they are about, and closed or left behind there. */
+    /** Offered on the page they are about, whether the reader followed or not. */
     val offeredTopics: Set<GuideTopic> = emptySet(),
     /** Nora is to keep her suggestions to herself: no offers on pages, no cards on Home. */
     val offersOff: Boolean = false,

@@ -39,35 +39,36 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.domain.tag.Tag
-import com.yehor.finora.domain.tag.TagNameError
-import com.yehor.finora.domain.tag.TagWithUsage
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.ui.common.ColorPicker
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.domain.tag.TagNameError
+import com.yehor.finora.domain.tag.TagWithUsage
+import com.yehor.finora.ui.common.ColorPicker
 import com.yehor.finora.ui.common.TagBadge
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
@@ -121,10 +122,13 @@ internal fun TagsContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopBar(stringResource(R.string.tags_title), onBack) {
-                if (state.tags.isNotEmpty()) {
-                    RoundIconButton(AppIcons.Add, stringResource(R.string.tags_add), onAdd)
+            Column {
+                TopBar(stringResource(R.string.tags_title), onBack) {
+                    if (state.tags.isNotEmpty()) {
+                        RoundIconButton(AppIcons.Add, stringResource(R.string.tags_add), onAdd)
+                    }
                 }
+                PageGuide()
             }
         },
     ) { padding ->

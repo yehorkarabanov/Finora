@@ -65,11 +65,6 @@ class GuideViewModel @Inject constructor(
     val offersOn: StateFlow<Boolean> = guide.progress.map { !it.offersOff }
         .stateIn(viewModelScope, SharingStarted.Eagerly, !guide.progress.value.offersOff)
 
-    /** The accounts that are debts: their pages have a chapter of their own. */
-    val debts: StateFlow<Set<Long>> = accounts.observeAll()
-        .map { all -> all.filter { it.account.type == AccountType.DEBT }.mapTo(mutableSetOf()) { it.account.id } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_MS), emptySet())
-
     /** The card for Home, or null. Balances change with every operation, so the accounts are also the signal to count again. */
     val homeCard: StateFlow<GuideCard?> = combine(guide.progress, accounts.observeAll(), ::Pair)
         .mapLatest { (progress, all) ->
@@ -92,7 +87,7 @@ class GuideViewModel @Inject constructor(
 
     fun onCardClosed(card: GuideCard) = guide.closeCard(card, LocalDate.now())
 
-    fun onOfferClosed(topic: GuideTopic) = guide.closeOffer(topic)
+    fun onOffered(topic: GuideTopic) = guide.markOffered(topic)
 
     fun onOffersChanged(on: Boolean) = guide.setOffers(on)
 

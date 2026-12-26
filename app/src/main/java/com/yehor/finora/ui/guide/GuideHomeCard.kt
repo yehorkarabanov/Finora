@@ -109,36 +109,35 @@ internal fun GuideHomeCard(card: GuideCard, actions: GuideCardActions, onClose: 
     }
 }
 
-/** What is on a card with a suggestion of Nora's: her face, her words, the [buttons] and a cross. */
+/** What is on a card with a suggestion of Nora's: her face, her words and a cross, the [buttons] below at the end. */
 @Composable
 internal fun NoraSuggestion(title: String, text: String, closeLabel: String, onClose: () -> Unit, buttons: @Composable FlowRowScope.() -> Unit) {
-    Row(
-        Modifier.padding(start = FinoraSpacing.md, top = FinoraSpacing.md),
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        NoraAvatar(size = FinoraSize.badgeLg)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(
-                Modifier.padding(bottom = FinoraSpacing.xs),
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                itemVerticalAlignment = Alignment.CenterVertically,
-                content = buttons,
+    Column(Modifier.padding(start = FinoraSpacing.md, top = FinoraSpacing.md, bottom = FinoraSpacing.xs)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+            NoraAvatar(size = FinoraSize.badgeLg)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            RoundIconButton(
+                AppIcons.Close,
+                closeLabel,
+                onClose,
+                // The cross itself lines up with the title, not its larger touch target.
+                Modifier.offset(y = -FinoraSpacing.md),
+                contained = false,
             )
         }
-        RoundIconButton(
-            AppIcons.Close,
-            closeLabel,
-            onClose,
-            // The cross itself lines up with the title, not its larger touch target.
-            Modifier.offset(y = -FinoraSpacing.md),
-            contained = false,
+        FlowRow(
+            Modifier.fillMaxWidth().padding(end = FinoraSpacing.md),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs, Alignment.End),
+            itemVerticalAlignment = Alignment.CenterVertically,
+            content = buttons,
         )
     }
 }

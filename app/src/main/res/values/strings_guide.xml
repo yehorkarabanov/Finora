@@ -72,7 +72,7 @@
     <string name="guide_card_gestures_text">Hold the Home tab and a new expense opens right away. There are a few more gestures like that.</string>
 
     <!-- Nora's offer on a page that is opened for the first time, and the switch for it in the guide -->
-    <string name="guide_offer_text">First time here? I\'ll show you around.</string>
+    <string name="guide_offer_text">First time here? Let me show you.</string>
     <string name="guide_offer_never">Don\'t offer again</string>
     <string name="guide_offers_title">Offer topics on their pages</string>
     <string name="guide_offers_subtitle">Once, the first time you open a page</string>

@@ -76,8 +76,6 @@ internal fun PaymentPopup(
     onOpen: (PaymentSuggestion) -> Unit,
     onOpenAll: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Whether the popup is there, for others that use the same place. */
-    onVisibleChange: (Boolean) -> Unit = {},
     viewModel: PaymentPopupViewModel = hiltViewModel(),
 ) {
     val fresh by viewModel.fresh.collectAsStateWithLifecycle()
@@ -94,7 +92,6 @@ internal fun PaymentPopup(
     val visible = allowed && settled && fresh.isNotEmpty()
     // What was shown is seen, whichever way it went: closed, ignored, or left behind on another screen.
     var shown by remember { mutableStateOf(emptyList<PaymentSuggestion>()) }
-    LaunchedEffect(visible) { onVisibleChange(visible) }
     LaunchedEffect(visible, fresh) {
         if (visible) {
             shown = fresh

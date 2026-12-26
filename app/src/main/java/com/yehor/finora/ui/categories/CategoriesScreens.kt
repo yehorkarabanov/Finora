@@ -90,6 +90,7 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.PickerRow
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 private val TabOrder = listOf(CategoryType.EXPENSE, CategoryType.INCOME, CategoryType.TRANSFER)
@@ -191,16 +192,19 @@ internal fun CategoriesContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            // In the mode the back arrow ends it and stays, like system back (BackHandler above).
-            TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack) {
-                if (state.reordering) {
-                    TextAction(stringResource(R.string.selector_done), onFinishReorder)
-                } else {
-                    if (state.canReorder) {
-                        RoundIconButton(AppIcons.Reorder, stringResource(R.string.categories_reorder), onStartReorder)
+            Column {
+                // In the mode the back arrow ends it and stays, like system back (BackHandler above).
+                TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack) {
+                    if (state.reordering) {
+                        TextAction(stringResource(R.string.selector_done), onFinishReorder)
+                    } else {
+                        if (state.canReorder) {
+                            RoundIconButton(AppIcons.Reorder, stringResource(R.string.categories_reorder), onStartReorder)
+                        }
+                        RoundIconButton(AppIcons.Add, stringResource(R.string.categories_add), { onAdd(state.type, null) })
                     }
-                    RoundIconButton(AppIcons.Add, stringResource(R.string.categories_add), { onAdd(state.type, null) })
                 }
+                if (!state.reordering) PageGuide()
             }
         },
     ) { padding ->

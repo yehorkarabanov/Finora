@@ -28,10 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import com.yehor.finora.designsystem.component.menu.MenuAction
-import com.yehor.finora.designsystem.component.menu.MoreMenuButton
-import com.yehor.finora.ui.navigation.QuickActionEffect
-import kotlinx.coroutines.channels.ReceiveChannel
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -43,6 +39,8 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -57,19 +55,22 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.Tag
-import com.yehor.finora.domain.operation.RepeatSource
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
+import com.yehor.finora.ui.navigation.QuickActionEffect
 import com.yehor.finora.ui.navigation.ShellFabClearance
+import com.yehor.finora.ui.navigation.shellBottomPadding
+import java.time.LocalDate
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
-import java.time.LocalDate
-import kotlin.time.Duration.Companion.seconds
-import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
 fun TransactionsScreen(
@@ -270,6 +271,7 @@ internal fun TransactionsContent(
         .fillMaxSize()
         .statusBarsPadding()) {
         TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv, onBack = onBack)
+        PageGuide()
         SearchField(
             query = searchInput,
             onQueryChange = onSearchInput,

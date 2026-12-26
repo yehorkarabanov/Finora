@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.ui.common.mediumRangeLabel
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.time.Instant
 import java.time.ZoneId
@@ -59,7 +60,12 @@ internal fun DataContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { FinoraSnackbarHost(snackbarHostState, Modifier.padding(bottom = shellBottomPadding)) },
-        topBar = { TopBar(stringResource(R.string.data_title), onBack) },
+        topBar = {
+            Column {
+                TopBar(stringResource(R.string.data_title), onBack)
+                PageGuide()
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier

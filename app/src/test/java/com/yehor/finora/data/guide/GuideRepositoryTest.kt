@@ -42,7 +42,7 @@ class GuideRepositoryTest {
         repository.openTopic(GuideTopic.DEBTS)
         repository.closeCard(GuideCard.FIRST_EXPENSE, today)
         repository.choosePersonality(NoraPersonality.TSUNDERE)
-        repository.closeOffer(GuideTopic.HISTORY)
+        repository.markOffered(GuideTopic.HISTORY)
         repository.setOffers(false)
         val expected = GuideProgress(
             newcomer = true,

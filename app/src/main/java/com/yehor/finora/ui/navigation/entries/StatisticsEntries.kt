@@ -3,12 +3,14 @@ package com.yehor.finora.ui.navigation.entries
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
+import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.analytics.AccountAnalyticsScreen
 import com.yehor.finora.ui.analytics.AccountAnalyticsViewModel
 import com.yehor.finora.ui.analytics.StatisticsActions
 import com.yehor.finora.ui.analytics.StatisticsScreen
 import com.yehor.finora.ui.analytics.StatisticsViewModel
 import com.yehor.finora.ui.analytics.StatsTab
+import com.yehor.finora.ui.guide.GuidedPage
 import com.yehor.finora.ui.navigation.AccountAnalytics
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
@@ -67,15 +69,17 @@ private fun StatisticsEntry(
         viewModel,
         onSnapshot = NoUndo
     )
-    StatisticsScreen(
-        StatisticsActions(
-            onOpenTransactions = { navigate(TransactionsPreset.of(it)) },
-            onOpenAccountAnalytics = { navigate(AccountAnalytics(it, viewModel.periodKey())) },
-            onOpenTransaction = { navigate(it.editRoute()) },
-        ),
-        viewModel = viewModel,
-        onBack = onBack,
-        listState = listState,
-        periodPickerEvents = if (isTabRoot) navigator.quickActionEvents(Tab.STATISTICS) else null,
-    )
+    GuidedPage(GuideTopic.STATISTICS, navigate) {
+        StatisticsScreen(
+            StatisticsActions(
+                onOpenTransactions = { navigate(TransactionsPreset.of(it)) },
+                onOpenAccountAnalytics = { navigate(AccountAnalytics(it, viewModel.periodKey())) },
+                onOpenTransaction = { navigate(it.editRoute()) },
+            ),
+            viewModel = viewModel,
+            onBack = onBack,
+            listState = listState,
+            periodPickerEvents = if (isTabRoot) navigator.quickActionEvents(Tab.STATISTICS) else null,
+        )
+    }
 }
