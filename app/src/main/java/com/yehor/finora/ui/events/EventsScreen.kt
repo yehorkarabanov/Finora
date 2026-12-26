@@ -21,20 +21,24 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
+import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.event.Event
+import com.yehor.finora.domain.event.isSettled
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
@@ -43,25 +47,38 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 @HiltViewModel
-class EventsViewModel @Inject constructor(repository: EventRepository) : ViewModel() {
+class EventsViewModel @Inject constructor(repository: EventRepository, accounts: AccountRepository) : ViewModel() {
     /** Null until loaded, so the empty state doesn't flash. */
-    val events: StateFlow<List<Event>?> = repository.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val events: StateFlow<EventsUiState?> = combine(repository.observeAll(), accounts.observeAll()) { events, accounts -> EventsUiState(events, accounts.balances()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+}
+
+/** Every event, and what every account has now: a debt says whether the money came back. */
+data class EventsUiState(val events: List<Event>, val balances: Map<Long, Money> = emptyMap()) {
+    /** By what they wait for: to be split, for money, for nothing. */
+    val groups: List<Pair<Int, List<Event>>>
+        get() {
+            val (open, split) = events.partition { it.isOpen }
+            val (settled, waiting) = split.partition { it.isSettled(balances::get) }
+            return listOf(R.string.events_open to open, R.string.events_waiting to waiting, R.string.events_settled to settled).filter { it.second.isNotEmpty() }
+        }
 }
 
 @Composable
 fun EventsScreen(onBack: () -> Unit, onAdd: () -> Unit, onOpen: (Long) -> Unit, viewModel: EventsViewModel = hiltViewModel()) {
-    val events by viewModel.events.collectAsStateWithLifecycle()
-    EventsContent(events, onBack, onAdd, onOpen)
+    val state by viewModel.events.collectAsStateWithLifecycle()
+    EventsContent(state, onBack, onAdd, onOpen)
 }
 
-/** Every event: those with something to split first, then the finished ones. */
+/** Every event: those with something to split first, then those that wait for money, then the settled ones. */
 @Composable
-internal fun EventsContent(events: List<Event>?, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
+internal fun EventsContent(state: EventsUiState?, onBack: () -> Unit, onAdd: () -> Unit, onOpen: (Long) -> Unit) {
     val listState = rememberLazyListState()
-    val isEmpty = events != null && events.isEmpty()
+    val isEmpty = state?.events?.isEmpty() == true
     if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.event_new), onClick = onAdd)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -83,7 +100,6 @@ internal fun EventsContent(events: List<Event>?, onBack: () -> Unit, onAdd: () -
             )
             return@Scaffold
         }
-        val (open, done) = events.orEmpty().partition { it.isOpen }
         val reduceMotion = rememberReduceMotion()
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
@@ -94,13 +110,10 @@ internal fun EventsContent(events: List<Event>?, onBack: () -> Unit, onAdd: () -
             ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            listOf(R.string.events_open to open, R.string.events_done to done).filter { it.second.isNotEmpty() }.forEach { (title, group) ->
+            state?.groups.orEmpty().forEach { (title, group) ->
                 item(key = title) {
                     Box(listItemMotion(reduceMotion)) {
-                        Column {
-                            SectionHeader(stringResource(title))
-                            EventGroup(group, onOpen)
-                        }
+                        TitledSection(stringResource(title)) { EventGroup(group, onOpen, state?.balances.orEmpty()::get) }
                     }
                 }
             }
@@ -110,11 +123,11 @@ internal fun EventsContent(events: List<Event>?, onBack: () -> Unit, onAdd: () -
 
 /** The card of [events] that the list and Home share. */
 @Composable
-internal fun EventGroup(events: List<Event>, onOpen: (Long) -> Unit) {
+internal fun EventGroup(events: List<Event>, onOpen: (Long) -> Unit, debtOf: (accountId: Long) -> Money? = { null }) {
     GroupedCard(Modifier.fillMaxWidth()) {
         events.forEachIndexed { i, event ->
             if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            EventRow(event, onOpen)
+            EventRow(event, onOpen, debtOf = debtOf)
         }
     }
 }
@@ -122,7 +135,7 @@ internal fun EventGroup(events: List<Event>, onOpen: (Long) -> Unit) {
 // ---- Previews ----
 
 @Composable
-private fun EventsPreview(dark: Boolean, events: List<Event>) = PreviewTheme(dark) { EventsContent(events, {}, {}, {}) }
+private fun EventsPreview(dark: Boolean, events: List<Event>) = PreviewTheme(dark) { EventsContent(EventsUiState(events), {}, {}, {}) }
 
 @Preview(name = "Events · light", heightDp = 640)
 @Composable

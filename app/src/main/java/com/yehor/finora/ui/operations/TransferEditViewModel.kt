@@ -8,20 +8,17 @@ import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
 import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
-import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
-import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
@@ -35,22 +32,25 @@ import com.yehor.finora.domain.operation.TransferItem
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.domain.tag.TagSuggestions
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import com.yehor.finora.ui.navigation.KeyedFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
 
 data class TransferEditUiState(
     val isEdit: Boolean = false,
@@ -169,9 +169,7 @@ class TransferEditViewModel @AssistedInject constructor(
         val destCurrency = accounts.find { it.id == current.destAccountId }?.currency
         current.copy(
             allAccounts = accounts,
-            balances = accountsWithBalance.mapNotNull { row ->
-                (row.balance as? Balance.Value)?.let { row.account.id to it.money }
-            }.toMap(),
+            balances = accountsWithBalance.balances(),
             sourceChoices = choices(current.originalSourceId),
             destChoices = choices(current.originalDestId),
             categories = categories,

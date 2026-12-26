@@ -144,7 +144,7 @@ class EventAnswerReaderTest {
 
     @Test
     fun `the prompt itself is not an answer`() {
-        val parts = EventPrompt.parts(event.unsplit, names, { "$it paid" }, ZoneOffset.UTC)
+        val parts = EventPrompt.parts(event.unsplit, event.people, names, { "$it paid" }, { "shared by $it" }, ZoneOffset.UTC)
         assertEquals("- Me\n- Vadym\n- Anna\n- Denys\n- Max", parts.people)
         assertEquals(
             "#1 · 300.00 PLN · Me paid · 1970-01-01 · Auchan: food, drinks\n#2 · 120.00 PLN · Vadym paid · 1970-01-01 · Pizza",
@@ -169,7 +169,7 @@ class EventAnswerReaderTest {
 
     @Test
     fun `an answer in typographic quotes under the prompt`() {
-        val prompt = EventPrompt.parts(event.unsplit, names, { "$it paid" }, ZoneOffset.UTC).example
+        val prompt = EventPrompt.parts(event.unsplit, event.people, names, { "$it paid" }, { "shared by $it" }, ZoneOffset.UTC).example
         val answer = answer(parts(2, part("\"rest\"", all))).replace('"', '”')
         assertEquals(1, read("$prompt\n$answer").purchases.size)
     }

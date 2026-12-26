@@ -54,7 +54,15 @@ object EventPrompt {
      */
     const val EXAMPLE_CODE = "CODE"
 
-    fun parts(purchases: List<EventPurchase>, names: EventNames, paid: (name: String) -> String, zone: ZoneId): EventPromptParts {
+    /** [planned] says who shares a purchase so far; one that is for everybody says nothing. */
+    fun parts(
+        purchases: List<EventPurchase>,
+        people: List<EventPerson>,
+        names: EventNames,
+        paid: (name: String) -> String,
+        planned: (names: String) -> String,
+        zone: ZoneId,
+    ): EventPromptParts {
         val everybody = listOf(names.me) + names.byPerson.values
         val first = purchases.minByOrNull { it.occurredAt }
         return EventPromptParts(
@@ -66,10 +74,20 @@ object EventPrompt {
                     paid(names.nameOf(purchase.payer)),
                     Instant.ofEpochMilli(purchase.occurredAt).atZone(zone).toLocalDate().toString(),
                     (purchase.note ?: purchase.category?.name)?.oneLine(),
+                    plan(purchase, people, names)?.let(planned),
                 ).joinToString(" · ")
             },
             example = example(first?.id ?: 1, everybody),
         )
+    }
+
+    /** "Vadym, Anna", or with their amounts once those were set; null while nobody was chosen. */
+    private fun plan(purchase: EventPurchase, people: List<EventPerson>, names: EventNames): String? {
+        if (purchase.plan == null) return null
+        val exact = !purchase.draft(people).isSimple()
+        return purchase.parties(people).filter { it.takesPart }.joinToString { party ->
+            names.nameOf(party.person) + if (exact) " ${party.share?.toPlainString()}" else ""
+        }
     }
 
     private fun example(id: Long, names: List<String>): String {

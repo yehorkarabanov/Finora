@@ -23,6 +23,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.EventPerson
@@ -30,6 +31,9 @@ import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventState
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.PartyShare
+import com.yehor.finora.domain.event.isSettled
+import com.yehor.finora.domain.event.openLines
+import com.yehor.finora.domain.event.sumByCurrency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.analytics.stepDateLabel
 import com.yehor.finora.ui.common.ColorPalette
@@ -43,6 +47,11 @@ import java.time.ZoneId
 @Composable
 internal fun EventPerson.avatar(): AvatarPerson =
     AvatarPerson(name, MaterialTheme.finance.accent(ColorPalette.resolve(color, ColorPalette.ACCOUNT_DEFAULT)))
+
+/** Somebody of a picker, who may have no place in the event yet. */
+@Composable
+internal fun avatarOf(account: Account): AvatarPerson =
+    AvatarPerson(account.name, MaterialTheme.finance.accent(ColorPalette.resolve(account.color, ColorPalette.ACCOUNT_DEFAULT)))
 
 /** Me among the people of an event. */
 @Composable
@@ -61,32 +70,47 @@ internal fun EventPurchase.title(): String = note ?: category?.name ?: stringRes
 internal fun EventPurchase.paidBy(): String =
     payer?.let { stringResource(R.string.event_paid_by, it.name) } ?: stringResource(R.string.event_paid_by_me)
 
-/** "31 Dec": purchases of an event are about days, not minutes. */
 @Composable
-internal fun EventPurchase.day(): String = stepDateLabel(
+internal fun EventPurchase.day(): String = eventDay(occurredAt)
+
+/** "31 Dec": what happens in an event is about days, not minutes. */
+@Composable
+internal fun eventDay(occurredAt: Long): String = stepDateLabel(
     Instant.ofEpochMilli(occurredAt).atZone(ZoneId.systemDefault()).toLocalDate(),
     LocalDate.now(),
     LocalConfiguration.current.locales[0],
 )
 
-/** "2 not split", "split" or "no purchases yet". */
+/** "you get 216.00 zł" and "you owe 24.00 zł": what is still open between me and the others; null when nothing is. */
 @Composable
-internal fun Event.stateText(): String = when (state) {
+internal fun Event.moneyText(debtOf: (accountId: Long) -> Money?): String? {
+    val (toMe, byMe) = openLines(debtOf).partition { it.to == null }
+    fun List<Owed>.sums() = map { it.amount }.sumByCurrency().joinToString(" + ") { it.format() }
+    return listOfNotNull(
+        toMe.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.event_state_to_get, it.sums()) },
+        byMe.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.event_state_to_pay, it.sums()) },
+    ).joinToString(" · ").ifEmpty { null }
+}
+
+/** "2 not split", then what is still to be paid, then "settled"; or "no purchases yet". */
+@Composable
+internal fun Event.stateText(debtOf: (accountId: Long) -> Money?): String = when (state) {
     EventState.EMPTY -> stringResource(R.string.event_state_empty)
-    EventState.SPLIT -> stringResource(R.string.event_state_split)
+    EventState.SPLIT -> moneyText(debtOf) ?: stringResource(R.string.event_state_settled)
     EventState.NOT_SPLIT, EventState.PARTLY_SPLIT -> pluralStringResource(R.plurals.event_state_unsplit, unsplit.size, unsplit.size)
 }
 
 /** Currencies a row has room for; the event's page has them all. */
 private const val SHOWN_CURRENCIES = 3
 
-/** One event in a list: what was spent together and how much of it still waits to be split. */
+/** One event in a list: what was spent together, and what it still waits for. [debtOf] is the balance of an account now. */
 @Composable
-internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier = Modifier) {
+internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, debtOf: (accountId: Long) -> Money? = { null }) {
     val scheme = MaterialTheme.colorScheme
+    val waits = !event.isSettled(debtOf)
     val people = event.people.size + 1
     MoneyRow(
-        icon = { RoundIcon(AppIcons.Event, if (event.isOpen) scheme.primary else scheme.onSurfaceVariant) },
+        icon = { RoundIcon(AppIcons.Event, if (waits) scheme.primary else scheme.onSurfaceVariant) },
         title = event.name,
         subtitle = listOf(
             pluralStringResource(R.plurals.event_purchases, event.purchases.size, event.purchases.size),
@@ -94,8 +118,8 @@ internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier =
         ).joinToString(" · "),
         // Currencies are never added together.
         amounts = event.totals.take(SHOWN_CURRENCIES).map { it.format() },
-        note = event.stateText(),
-        noteColor = if (event.isOpen && event.purchases.isNotEmpty()) scheme.primary else scheme.onSurfaceVariant,
+        note = event.stateText(debtOf),
+        noteColor = if (waits && event.purchases.isNotEmpty()) scheme.primary else scheme.onSurfaceVariant,
         modifier = modifier,
         onClick = { onOpen(event.id) },
         titleWeight = FontWeight.SemiBold,
@@ -104,18 +128,18 @@ internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier =
 
 /**
  * "Vadym → me 36.00 zł": who owes whom, with the debts between others in a card of their own, since they are never
- * written to accounts. [debtNow] is what a person's debt is at the moment, and a tap opens it.
+ * written to accounts. [debtNow] is what a person's debt is at the moment; [onOpen] explains a line.
  */
 @Composable
 internal fun OwedLists(
     owed: List<Owed>,
     modifier: Modifier = Modifier,
     debtNow: (EventPerson) -> Money? = { null },
-    onOpenDebt: ((accountId: Long) -> Unit)? = null,
+    onOpen: ((Owed) -> Unit)? = null,
 ) {
     val (mine, others) = owed.partition { it.isMine }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        if (mine.isNotEmpty()) OwedCard(mine, debtNow, onOpenDebt)
+        if (mine.isNotEmpty()) OwedCard(mine, debtNow, onOpen)
         if (others.isNotEmpty()) {
             Text(
                 stringResource(R.string.event_owed_others),
@@ -123,30 +147,36 @@ internal fun OwedLists(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            OwedCard(others)
+            OwedCard(others, onOpen = onOpen)
         }
     }
 }
 
 @Composable
-private fun OwedCard(owed: List<Owed>, debtNow: (EventPerson) -> Money? = { null }, onOpenDebt: ((accountId: Long) -> Unit)? = null) {
+private fun OwedCard(owed: List<Owed>, debtNow: (EventPerson) -> Money? = { null }, onOpen: ((Owed) -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
     GroupedCard(Modifier.fillMaxWidth()) {
         owed.forEachIndexed { i, line ->
             if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             val person = line.from ?: requireNotNull(line.to)
-            val account = person.account?.id?.takeIf { line.isMine }
+            val debt = if (line.isMine) debtNow(person) else null
+            val left = line.open(debt)
             MoneyRow(
                 icon = { Avatar(person.avatar()) },
                 title = line.text(),
-                subtitle = if (line.isMine) debtNow(person)?.let { debtText(it) } else null,
+                subtitle = debt?.let { debtText(it) },
                 amounts = listOf(line.amount.format()),
+                // The rest came back, or was set off against another debt of theirs.
+                note = when (left) {
+                    line.amount -> null
+                    else -> if (left.amountMinor == 0L) stringResource(R.string.event_state_settled) else stringResource(R.string.payment_left, left.format())
+                },
                 amountColor = when {
-                    !line.isMine -> scheme.onSurfaceVariant
+                    !line.isMine || left.amountMinor == 0L -> scheme.onSurfaceVariant
                     line.from == null -> MaterialTheme.finance.negative
                     else -> scheme.onSurface
                 },
-                onClick = if (account != null && onOpenDebt != null) ({ onOpenDebt(account) }) else null,
+                onClick = onOpen?.let { { it(line) } },
             )
         }
     }

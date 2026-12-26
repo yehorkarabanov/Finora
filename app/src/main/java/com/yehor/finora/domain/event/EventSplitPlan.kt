@@ -173,12 +173,12 @@ class EventSplitPlanner(private val people: List<EventPerson>, private val rates
 
     /**
      * [drafts] holds how each purchase is shared, null when nobody shares it with its payer; a purchase without an entry
-     * is split equally among everybody. [categories] replaces the purchases' own categories.
+     * is split as it was planned, or equally among everybody. [categories] replaces the purchases' own categories.
      */
     fun plan(purchases: List<EventPurchase>, drafts: Map<Long, SplitDraft?> = emptyMap(), categories: Map<Long, Category> = emptyMap()): EventSplitPlan {
         val newDebts = LinkedHashMap<Long, Currency>()
         val planned = purchases.sortedWith(compareBy({ it.occurredAt }, { it.id })).map { purchase ->
-            val draft = if (purchase.id in drafts) drafts[purchase.id] else equalSplit(purchase, people)
+            val draft = if (purchase.id in drafts) drafts[purchase.id] else purchase.draft(people)
             // Splitting again keeps the category the expense was given meanwhile.
             plan(purchase, draft, categories[purchase.id] ?: (purchase as? TheirPurchase)?.expense?.category ?: purchase.category, newDebts)
         }

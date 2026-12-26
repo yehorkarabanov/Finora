@@ -99,8 +99,9 @@ internal fun EventAiSheet(
 @Composable
 internal fun eventPrompt(event: Event, purchases: List<EventPurchase>, notes: String, me: String): String {
     val paid = stringResource(R.string.event_ai_paid)
-    val parts = remember(event, purchases, me, paid) {
-        EventPrompt.parts(purchases, EventNames(event.people, me), { paid.format(it) }, ZoneId.systemDefault())
+    val planned = stringResource(R.string.event_ai_planned)
+    val parts = remember(event, purchases, me, paid, planned) {
+        EventPrompt.parts(purchases, event.people, EventNames(event.people, me), { paid.format(it) }, { planned.format(it) }, ZoneId.systemDefault())
     }
     val known = notes.trim().takeIf { it.isNotEmpty() }?.let { stringResource(R.string.event_ai_notes, it) + "\n\n" }.orEmpty()
     return stringResource(R.string.event_ai_prompt, event.name, parts.people, me, parts.purchases, known, parts.example, event.code)

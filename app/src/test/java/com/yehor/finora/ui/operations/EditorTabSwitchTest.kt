@@ -99,7 +99,7 @@ class EditorTabSwitchTest {
         val vm = TransactionEditViewModel(expenseArgs, transactions, accounts, recurring, categories, tags, settings, picker, rates, noEvents())
         val transferVm = TransferEditViewModel(
             if (duplicateOfTransfer != null) transferArgs else expenseArgs,
-            transfers, accounts, categories, tags, settings, picker,
+            transfers, accounts, categories, tags, settings, picker, noEvents(),
         )
         vm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)
         transferVm.state.onEach { }.launchIn(scope + Dispatchers.Unconfined)

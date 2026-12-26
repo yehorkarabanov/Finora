@@ -11,15 +11,15 @@ import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.RecurringRepository
-import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.account.BalanceChange
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.capture.PaymentPrefill
 import com.yehor.finora.domain.capture.RecordedAmount
@@ -27,19 +27,6 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.domain.payment.PaymentDraft
-import com.yehor.finora.domain.payment.PaymentPlan
-import com.yehor.finora.domain.payment.PaymentPlanner
-import com.yehor.finora.domain.payment.withDebtsOn
-import com.yehor.finora.domain.rate.RateTable
-import com.yehor.finora.domain.split.ResolvedSplit
-import com.yehor.finora.domain.split.SplitCalculator
-import com.yehor.finora.domain.split.SplitDraft
-import com.yehor.finora.domain.split.toWrite
-import com.yehor.finora.domain.split.withDebtsOn
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
-import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.AmountParseResult
 import com.yehor.finora.domain.money.AmountParser
@@ -54,25 +41,38 @@ import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionDraftValidator
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.domain.payment.PaymentDraft
+import com.yehor.finora.domain.payment.PaymentPlan
+import com.yehor.finora.domain.payment.PaymentPlanner
+import com.yehor.finora.domain.payment.withDebtsOn
+import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.ResolvedSplit
+import com.yehor.finora.domain.split.SplitCalculator
+import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.domain.split.toWrite
+import com.yehor.finora.domain.split.withDebtsOn
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.domain.tag.TagSuggestions
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import com.yehor.finora.ui.navigation.KeyedFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
 
 data class TransactionEditUiState(
     val isEdit: Boolean = false,
@@ -417,9 +417,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 tagsWithUsage.map { it.tag }, usage, current.selectedAccountId, current.selectedCategoryId, current.selectedTagIds,
             ),
             displayCurrency = display.currency,
-            balances = accountsWithBalance.mapNotNull { row ->
-                (row.balance as? Balance.Value)?.let { row.account.id to it.money }
-            }.toMap(),
+            balances = accountsWithBalance.balances(),
         )
         withAccounts.copy(
             errors = TransactionDraftValidator.validate(

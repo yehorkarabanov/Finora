@@ -115,7 +115,7 @@ class QuickDebtTest {
 
     private suspend fun transferForm(): TransferEditViewModel = withContext(Dispatchers.Main) {
         TransferEditViewModel(
-            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, TagRepository(db, appScope), settings, source(),
+            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, TagRepository(db, appScope), settings, source(), EventRepository(db, ops, accounts, categories, appScope),
         ).also {
                 forms += it
                 it.state.launchIn(uiScope)

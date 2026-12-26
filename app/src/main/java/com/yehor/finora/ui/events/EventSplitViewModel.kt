@@ -20,12 +20,16 @@ import com.yehor.finora.domain.event.EventAnswer
 import com.yehor.finora.domain.event.EventAnswerReader
 import com.yehor.finora.domain.event.EventNames
 import com.yehor.finora.domain.event.EventParty
+import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPersonDraft
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventSplitPlan
 import com.yehor.finora.domain.event.EventSplitPlanner
 import com.yehor.finora.domain.event.TheirPurchase
+import com.yehor.finora.domain.event.asPlan
+import com.yehor.finora.domain.event.draft
 import com.yehor.finora.domain.event.equalSplit
+import com.yehor.finora.domain.event.toggled
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.rate.RateTable
@@ -48,9 +52,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What the page changes: nothing of it is written before "Split". */
+/**
+ * What the page changes. Who shares a purchase and its category are remembered in the event at once, unless a purchase is
+ * split again; accounts are not touched before "Split".
+ */
 data class EventSplitInput(
-    /** How a purchase is shared, null when nobody shares it with its payer; without an entry it is shared equally. */
+    /** How a purchase is shared, null when nobody shares it with its payer; without an entry it is as planned. */
     val drafts: Map<Long, SplitDraft?> = emptyMap(),
     /** Purchases left for another time. */
     val skipped: Set<Long> = emptySet(),
@@ -74,8 +81,10 @@ data class EventSplitUiState(
     /** What this page can split, the oldest first. */
     val purchases: List<EventPurchase> = emptyList(),
     val input: EventSplitInput = EventSplitInput(),
-    /** How the purchases were shared when the page opened; empty for those that weren't. */
+    /** How the purchase that is split again was split; empty for those that weren't. */
     val savedDrafts: Map<Long, SplitDraft?> = emptyMap(),
+    /** "Split" would write something else than there is: only for a purchase that is split again. */
+    val hasUnsavedChanges: Boolean = false,
     /** The chosen purchases exactly as they will be written. */
     val plan: EventSplitPlan = EventSplitPlan(emptyList(), emptyList(), emptyMap()),
     val categories: List<Category> = emptyList(),
@@ -83,7 +92,7 @@ data class EventSplitUiState(
     val otherDebts: List<Account> = emptyList(),
     val rates: RateTable = RateTable.EMPTY,
     val pickerData: AccountPickerData = AccountPickerData(),
-    /** Purchases are split again one at a time, without an AI. */
+    /** A purchase that is split already: one at a time, without an AI. */
     val isAgain: Boolean = false,
     val askMoveBalance: Boolean = false,
     val error: EventSplitError? = null,
@@ -92,11 +101,8 @@ data class EventSplitUiState(
     /** Written, or there is nothing left to split: the page closes. */
     val done: Boolean = false,
 ) {
-    val hasUnsavedChanges: Boolean
-        get() = input.drafts != savedDrafts || input.skipped.isNotEmpty() || input.categories.isNotEmpty()
-
     fun draftOf(purchase: EventPurchase): SplitDraft? =
-        if (purchase.id in input.drafts) input.drafts[purchase.id] else equalSplit(purchase, event?.people.orEmpty())
+        if (purchase.id in input.drafts) input.drafts[purchase.id] else purchase.draft(event?.people.orEmpty())
 }
 
 /** Splits purchases of an event: by hand, or filled in from an AI's answer. The page is the preview of the write. */
@@ -116,7 +122,7 @@ class EventSplitViewModel @AssistedInject constructor(
     private val input = MutableStateFlow(savedState.get<ArrayList<String>>(KEY_INPUT)?.let(::eventSplitInputFrom) ?: EventSplitInput())
 
     /** The parts of the state that a write changes. */
-    private val write = MutableStateFlow(EventSplitUiState(isAgain = key.purchaseId != null))
+    private val write = MutableStateFlow(EventSplitUiState())
 
     val state: StateFlow<EventSplitUiState> = combine(
         input,
@@ -130,14 +136,18 @@ class EventSplitViewModel @AssistedInject constructor(
             .sortedWith(compareBy({ it.occurredAt }, { it.id }))
         val byId = categories.associateBy { it.id }
         val inEvent = event?.people.orEmpty().mapNotNull { it.account?.id }.toSet()
+        val planner = EventSplitPlanner(event?.people.orEmpty(), rates)
+        val plan = planner.plan(
+            purchases.filter { it.id !in input.skipped }, input.drafts, input.categories.mapNotNull { (id, category) -> byId[category]?.let { id to it } }.toMap(),
+        )
+        val isAgain = write.savedDrafts.isNotEmpty()
         write.copy(
-            loading = false,
             event = event,
             purchases = purchases,
             input = input,
-            plan = EventSplitPlanner(event?.people.orEmpty(), rates).plan(
-                purchases.filter { it.id !in input.skipped }, input.drafts, input.categories.mapNotNull { (id, category) -> byId[category]?.let { id to it } }.toMap(),
-            ),
+            plan = plan,
+            isAgain = isAgain,
+            hasUnsavedChanges = isAgain && plan.writes() != planner.plan(purchases, write.savedDrafts).writes(),
             categories = categories,
             otherDebts = accounts.map { it.account }.filter { it.type == AccountType.DEBT && it.status == AccountStatus.ACTIVE && it.id !in inEvent },
             rates = rates,
@@ -151,12 +161,13 @@ class EventSplitViewModel @AssistedInject constructor(
             // A purchase that is split again starts as it was split.
             key.purchaseId?.let { id ->
                 val purchase = events.get(key.eventId)?.purchases?.find { it.id == id } as? TheirPurchase
-                if (purchase?.split != null) {
+                if (purchase?.isSplit == true) {
                     val saved = mapOf(id to purchase.toDraft())
                     write.update { it.copy(savedDrafts = saved) }
                     input.update { if (id in it.drafts) it else it.copy(drafts = it.drafts + saved) }
                 }
             }
+            write.update { it.copy(loading = false) }
             input.collect { savedState[KEY_INPUT] = it.save() }
         }
     }
@@ -165,8 +176,33 @@ class EventSplitViewModel @AssistedInject constructor(
         it.copy(skipped = if (purchaseId in it.skipped) it.skipped - purchaseId else it.skipped + purchaseId)
     }
 
-    fun onCategory(purchaseId: Long, categoryId: Long?) = input.update {
-        it.copy(categories = if (categoryId == null) it.categories - purchaseId else it.categories + (purchaseId to categoryId))
+    fun onCategory(purchaseId: Long, categoryId: Long?) {
+        input.update { it.copy(categories = if (categoryId == null) it.categories - purchaseId else it.categories + (purchaseId to categoryId)) }
+        if (!state.value.isAgain) viewModelScope.launch { events.setCategory(purchaseId, categoryId) }
+    }
+
+    /** A tap on somebody's pill, null for me: in with an equal part, or out. */
+    fun onToggleParty(purchaseId: Long, person: EventPerson?) {
+        val current = state.value
+        val people = current.event?.people ?: return
+        input.update { before ->
+            // From the latest choice: the state may still be on its way after a tap a moment ago.
+            val purchase = current.purchases.find { it.id == purchaseId } ?: return@update before
+            val now = if (purchaseId in before.drafts) before.drafts[purchaseId] else purchase.draft(people)
+            val plan = purchase.toggled(person, people, now)
+            before.copy(drafts = before.drafts + (purchaseId to if (plan == null) equalSplit(purchase, people) else plan.draft))
+        }
+        remember(setOf(purchaseId))
+    }
+
+    /** Keeps who shares the purchases with [ids] in the event, so that it is there after the page is closed. */
+    private fun remember(ids: Set<Long>) {
+        val current = state.value
+        val event = current.event ?: return
+        if (current.isAgain) return
+        val drafts = input.value.drafts
+        val plans = current.purchases.filter { it.id in ids && it.id in drafts }.associate { it.id to drafts[it.id].asPlan(it, event.people) }
+        viewModelScope.launch { events.savePlans(plans) }
     }
 
     /** The split sheet's result. People found or typed there join the event at once: until a split they are only names. */
@@ -176,7 +212,17 @@ class EventSplitViewModel @AssistedInject constructor(
             val joined = join(current, draft?.people.orEmpty().map { it.accountId }, typed)
             val split = draft?.let { d -> d.copy(people = d.people.map { person -> SplitPerson(joined[person.accountId] ?: person.accountId, person.rule, person.recorded) }) }
             input.update { it.copy(drafts = keep(current, it.drafts, joined) + (purchaseId to split)) }
+            if (joined.isEmpty()) remember(setOf(purchaseId)) else rememberAll()
         }
+    }
+
+    /** Everything chosen so far, after somebody joined the event: "everybody" of before is a list of names now. */
+    private suspend fun rememberAll() {
+        val before = state.value
+        if (before.isAgain) return
+        val people = events.get(key.eventId)?.people ?: return
+        val drafts = input.value.drafts
+        events.savePlans(before.purchases.filter { it.id in drafts }.associate { it.id to drafts[it.id].asPlan(it, people) })
     }
 
     // ---- The AI's answer ----
@@ -223,6 +269,7 @@ class EventSplitViewModel @AssistedInject constructor(
                     answerError = null,
                 )
             }
+            rememberAll()
             applying = false
         }
     }

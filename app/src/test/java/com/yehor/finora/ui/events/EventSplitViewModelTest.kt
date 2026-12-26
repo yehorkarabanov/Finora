@@ -24,10 +24,13 @@ import com.yehor.finora.domain.event.EventFixture.vadym
 import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPersonDraft
+import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.PersonShare
 import com.yehor.finora.domain.event.PlanProblem
+import com.yehor.finora.domain.event.PurchasePlan
 import com.yehor.finora.domain.event.PurchaseSplit
 import com.yehor.finora.domain.event.PurchaseWrite
+import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
@@ -91,6 +94,21 @@ class EventSplitViewModelTest {
                 stored.update { it!!.copy(people = before + new) }
                 new.map { it.id }
             }
+            coEvery { savePlans(any()) } coAnswers {
+                val plans = firstArg<Map<Long, PurchasePlan?>>()
+                stored.update { event ->
+                    event!!.copy(
+                        purchases = event.purchases.map {
+                            when {
+                                it.id !in plans -> it
+                                it is MyPurchase -> it.copy(plan = plans[it.id])
+                                else -> (it as TheirPurchase).copy(plan = plans[it.id])
+                            }
+                        },
+                    )
+                }
+            }
+            coEvery { setCategory(any(), any()) } returns Unit
             coEvery { split(1, any(), any(), any(), any()) } coAnswers {
                 if (!refused) {
                     refused = true
@@ -235,10 +253,49 @@ class EventSplitViewModelTest {
     }
 
     @Test
+    fun `opening the shares of a split purchase and changing nothing asks nothing`() = runTest {
+        val slices = PurchaseSplit(pln(4_000), ShareRule.Equal, listOf(vadym, anna).map { PersonShare(it, pln(4_000), ShareRule.Equal) })
+        stored.value = event(listOf(auchan, pizza.copy(split = slices, expense = EventFixture.expense(9, pln(4_000), from = vadym.account!!))), listOf(vadym, anna))
+        val page = page(backgroundScope, purchaseId = 2)
+        assertTrue(page.now.isAgain)
+        // "Done" gives the people back in the order of the rows.
+        page.onSplit(2, SplitDraft(ShareRule.Equal, listOf(share(anna), SplitPerson(EventParty.ME))), emptyList())
+        assertFalse(page.now.hasUnsavedChanges)
+        page.onToggleParty(2, anna)
+        assertTrue(page.now.hasUnsavedChanges)
+        // It is still split the old way: nothing is remembered as a plan.
+        assertNull(stored.value!!.purchases.first { it.id == 2L }.plan)
+    }
+
+    @Test
+    fun `a tap on a pill is remembered in the event`() = runTest {
+        val page = page(backgroundScope)
+        page.onToggleParty(1, anna)
+        page.onToggleParty(2, null)
+        assertEquals(listOf("Vadym → me 150.00 PLN", "Anna → Vadym 60.00 PLN"), page.now.plan.owed.lines())
+        assertFalse(page.now.hasUnsavedChanges)
+        // Another page, opened later and without anything saved with it, starts where this one was left.
+        val later = page(backgroundScope)
+        assertEquals(page.now.plan.owed, later.now.plan.owed)
+        // Everybody again is no choice at all, so whoever joins the event is among them.
+        page.onToggleParty(1, anna)
+        assertNull(stored.value!!.purchases.first { it.id == 1L }.plan)
+        assertEquals(0, writes.size)
+    }
+
+    @Test
+    fun `one purchase can be split alone`() = runTest {
+        val page = page(backgroundScope, purchaseId = 1)
+        assertFalse(page.now.isAgain)
+        assertEquals(listOf(1L), page.now.purchases.map { it.id })
+        page.save()
+        assertEquals(listOf(1L), writes.single().map { it.purchaseId })
+    }
+
+    @Test
     fun `the page comes back as it was after the process was killed`() = runTest {
         val saved = SavedStateHandle()
         val page = page(backgroundScope, saved = saved)
-        assertFalse(page.now.hasUnsavedChanges)
         page.onSplit(1, SplitDraft(null, listOf(SplitPerson(EventParty.idOf(anna), ShareRule.percent("12.5"), Recorded.Typed(pln(5), pln(7))))), emptyList())
         page.onSplit(2, null, emptyList())
         page.onToggle(2)
@@ -246,7 +303,6 @@ class EventSplitViewModelTest {
         val restored = page(backgroundScope, saved = SavedStateHandle(mapOf("event_split_input" to saved.get<ArrayList<String>>("event_split_input"))))
         assertEquals(page.now.input, restored.now.input)
         assertEquals(page.now.plan, restored.now.plan)
-        assertTrue(restored.now.hasUnsavedChanges)
     }
 
     @Test
