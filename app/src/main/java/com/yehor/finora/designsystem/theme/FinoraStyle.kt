@@ -37,6 +37,12 @@ sealed interface Backdrop {
     data object Plain : Backdrop
 }
 
+/** How the charts draw their numbers. */
+sealed interface ChartLook {
+    /** A smooth glowing line and a bar of rounded parts. */
+    data object Smooth : ChartLook
+}
+
 /**
  * Everything that makes the app look the way it does, for one theme. The design system reads it; screens use the names
  * it stands behind (`MaterialTheme.finance`, `FinoraShape.xl`, `AmountStyle`), not the object itself.
@@ -51,6 +57,8 @@ data class FinoraStyle(
     val type: StyleType,
     val card: CardLook,
     val backdrop: Backdrop,
+    val emphasis: Emphasis,
+    val charts: ChartLook,
 ) {
     companion object {
         private val FinoraLight = FinoraStyle(
@@ -62,6 +70,8 @@ data class FinoraStyle(
             type = FinoraType,
             card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Black.copy(alpha = 0.06f))),
             backdrop = Backdrop.Plain,
+            emphasis = Emphasis.Glow,
+            charts = ChartLook.Smooth,
         )
         private val FinoraDark = FinoraStyle(
             id = StyleId.FINORA,
@@ -72,6 +82,8 @@ data class FinoraStyle(
             type = FinoraType,
             card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.White.copy(alpha = 0.08f))),
             backdrop = Backdrop.Plain,
+            emphasis = Emphasis.Glow,
+            charts = ChartLook.Smooth,
         )
 
         /** Always the same object: a new one would redraw the whole app. */

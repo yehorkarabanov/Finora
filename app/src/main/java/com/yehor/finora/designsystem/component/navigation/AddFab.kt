@@ -38,7 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -53,8 +52,8 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.emphasis
 import com.yehor.finora.designsystem.theme.onAccent
 import kotlinx.coroutines.delay
 
@@ -177,13 +176,9 @@ private fun Fab(
                 scaleX = 1f - 0.1f * coerced
                 scaleY = 1f - 0.1f * coerced
             }
-            .shadow(
-                if (open) 0.dp else FabElevation,
-                PillShape,
-                spotColor = LocalFinoraStyle.current.palette.glow
-            )
+            .emphasis(if (open) 0.dp else FabElevation, PillShape)
             .heightIn(min = AddFabHeightDp.dp)
-            // shadow() stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
+            // The glow stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
             .clip(PillShape)
             .background(container)
             .combinedClickable(

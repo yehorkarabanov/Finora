@@ -10,12 +10,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
-import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.emphasis
 import com.yehor.finora.designsystem.theme.onAccent
 
 /**
@@ -57,10 +57,10 @@ fun PrimaryButton(
             .pressScale(interaction)
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = FinoraSize.button)
-            .shadow(
+            .emphasis(
                 if (enabled && !inverted) GlowElevation else 0.dp,
                 PillShape,
-                spotColor = if (destructive && !inverted) scheme.error else LocalFinoraStyle.current.palette.glow,
+                color = if (destructive && !inverted) scheme.error else Color.Unspecified,
             ),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)

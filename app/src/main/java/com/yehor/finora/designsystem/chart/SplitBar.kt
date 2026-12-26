@@ -11,6 +11,8 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.ChartLook
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
 /** Horizontal bar split into rounded segments sized by normalised weight, 3dp gaps between. */
 @Composable
@@ -32,6 +34,13 @@ fun SplitBar(
     modifier: Modifier = Modifier,
     height: Dp = 10.dp,
 ) {
+    when (LocalFinoraStyle.current.charts) {
+        ChartLook.Smooth -> RoundedSplitBar(parts, modifier, height)
+    }
+}
+
+@Composable
+private fun RoundedSplitBar(parts: () -> List<Pair<Float, Color>>, modifier: Modifier, height: Dp) {
     Canvas(modifier.fillMaxWidth().height(height)) {
         val visible = parts().filter { it.first > 0f }
         val total = visible.sumOf { it.first.toDouble() }.toFloat()

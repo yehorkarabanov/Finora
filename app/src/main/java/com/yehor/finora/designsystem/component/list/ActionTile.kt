@@ -24,7 +24,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.hairline
 
 /**
  * A tappable tile: [icon] on a round primary badge above a [label] of up to two lines, on a hairline-bordered
