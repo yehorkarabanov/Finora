@@ -114,46 +114,9 @@ internal fun SettingsContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            TitledSection(stringResource(R.string.settings_section_appearance)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    SettingsThemeBlock(state.themeMode, onThemeSelected)
-                    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    NavigationRow(
-                        icon = AppIcons.Language,
-                        title = stringResource(R.string.settings_language),
-                        subtitle = if (state.language == AppLanguage.SYSTEM) {
-                            stringResource(R.string.settings_language_system) + " · " +
-                                stringResource(LocaleResolution.resolvedSystemLanguage(LocalContext.current).labelRes())
-                        } else {
-                            stringResource(state.language.labelRes())
-                        },
-                        onClick = { showLanguageSheet = true },
-                    )
-                }
-            }
+            AppearanceSection(state.themeMode, onThemeSelected, state.language, onLanguage = { showLanguageSheet = true })
 
-            TitledSection(stringResource(R.string.settings_section_currency)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    val label = rememberCurrencyLabel()(state.displayCurrency)
-                    // "Automatic" goes in the value line: as a badge beside the title it wrapped the title.
-                    NavigationRow(
-                        icon = AppIcons.Currency,
-                        title = stringResource(R.string.settings_display_currency),
-                        subtitle = if (state.displayCurrencyIsAutomatic) {
-                            stringResource(R.string.settings_display_currency_automatic_value, label)
-                        } else {
-                            label
-                        },
-                        onClick = { showCurrencySheet = true },
-                    )
-                }
-                Text(
-                    stringResource(R.string.settings_display_currency_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
-                )
-            }
+            CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
 
             ownSections()
 
@@ -312,6 +275,58 @@ private fun FeedbackSheet(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+        )
+    }
+}
+
+/** How the app looks: its theme and its language. The guide's drawn Settings have this section and [CurrencySection] too. */
+@Composable
+internal fun AppearanceSection(theme: ThemeMode, onTheme: (ThemeMode) -> Unit, language: AppLanguage, onLanguage: () -> Unit) {
+    TitledSection(stringResource(R.string.settings_section_appearance)) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            SettingsThemeBlock(theme, onTheme)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            NavigationRow(
+                icon = AppIcons.Language,
+                title = stringResource(R.string.settings_language),
+                subtitle = if (language == AppLanguage.SYSTEM) {
+                    stringResource(R.string.settings_language_system) + " · " +
+                        stringResource(LocaleResolution.resolvedSystemLanguage(LocalContext.current).labelRes())
+                } else {
+                    stringResource(language.labelRes())
+                },
+                onClick = onLanguage,
+            )
+        }
+    }
+}
+
+/** The currency everything is shown in, picked by hand or by the app ([isAutomatic]). */
+@Composable
+internal fun CurrencySection(
+    currency: Currency,
+    isAutomatic: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rowModifier: Modifier = Modifier,
+) {
+    TitledSection(stringResource(R.string.settings_section_currency), modifier) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            val label = rememberCurrencyLabel()(currency)
+            // "Automatic" goes in the value line: as a badge beside the title it wrapped the title.
+            NavigationRow(
+                icon = AppIcons.Currency,
+                title = stringResource(R.string.settings_display_currency),
+                subtitle = if (isAutomatic) stringResource(R.string.settings_display_currency_automatic_value, label) else label,
+                onClick = onClick,
+                modifier = rowModifier,
+            )
+        }
+        Text(
+            stringResource(R.string.settings_display_currency_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
         )
     }
 }

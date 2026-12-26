@@ -82,7 +82,7 @@ fun ReorderHandle(modifier: Modifier = Modifier) {
 private const val LIFT_SCALE = 1.03f
 
 /** Shadow of the row being dragged. */
-private val LiftElevation = 8.dp
+internal val LiftElevation = 8.dp
 
 /**
  * A non-lazy column whose rows are reordered by dragging. A long press anywhere on a row lifts it;
@@ -543,7 +543,7 @@ private class ReorderController(
 }
 
 /** The scale of a row [amount] of the way into its lift (0 at rest, 1 lifted). */
-private fun liftScaleOf(amount: Float): Float = 1f + (LIFT_SCALE - 1f) * amount
+internal fun liftScaleOf(amount: Float): Float = 1f + (LIFT_SCALE - 1f) * amount
 
 /**
  * A row landing after a drop or cancel: [droppedTop] is where the finger left its top, in the column (the slot

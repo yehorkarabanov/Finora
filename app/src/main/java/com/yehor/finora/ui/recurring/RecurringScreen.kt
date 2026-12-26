@@ -1,8 +1,8 @@
 package com.yehor.finora.ui.recurring
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -20,31 +21,43 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.SoftButton
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.analytics.UpcomingOccurrences
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -57,26 +70,14 @@ import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
 import com.yehor.finora.domain.recurring.ScheduleStatus
-import com.yehor.finora.designsystem.icon.AppIcons
-import androidx.compose.foundation.lazy.rememberLazyListState
-import com.yehor.finora.ui.navigation.BindShellFab
-import com.yehor.finora.ui.navigation.ShellFabClearance
-import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.domain.analytics.UpcomingOccurrences
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
-import java.time.temporal.ChronoUnit
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
-import com.yehor.finora.designsystem.theme.PreviewTheme
-import java.time.LocalDate
+import com.yehor.finora.ui.guide.PageGuide
+import com.yehor.finora.ui.navigation.BindShellFab
+import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
-import androidx.compose.ui.text.font.FontWeight
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @Composable
 fun RecurringScreen(
@@ -104,7 +105,12 @@ fun RecurringContent(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopBar(stringResource(R.string.more_recurring), onBack) },
+        topBar = {
+            Column {
+                TopBar(stringResource(R.string.more_recurring), onBack)
+                PageGuide()
+            }
+        },
     ) { padding ->
         if (isEmpty) {
             EmptyState(
@@ -162,7 +168,7 @@ fun RecurringContent(
 private const val UPCOMING_LIMIT = 1000
 
 @Composable
-private fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
+internal fun NextThirtyDaysCard(totals: List<ThirtyDayTotals>) {
     val finance = MaterialTheme.finance
     GroupedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {

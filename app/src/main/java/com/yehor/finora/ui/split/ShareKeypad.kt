@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -100,13 +101,7 @@ internal fun ShareKeypad(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (foreign == null) {
             Caption(caption, calculator, symbols)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(FinoraSize.touch))
-                Box(Modifier.weight(1f), Alignment.Center) {
-                    BigAmount(text, if (edit.unit == ShareUnit.PERCENT) "%" else currency.symbol, symbols, caret.takeUnless { calculator.active })
-                }
-                toggle()
-            }
+            ShareAmount(text, if (edit.unit == ShareUnit.PERCENT) "%" else currency.symbol, symbols, caret.takeUnless { calculator.active }, toggle)
         } else {
             if (calculator.active) Caption(caption, calculator, symbols)
             TwoAmounts(state, edit, caption, recordedCaption, currency, foreign, rates, symbols, caret.takeUnless { calculator.active })
@@ -152,6 +147,16 @@ private fun Caption(text: String, calculator: AmountCalculatorState, symbols: De
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/** The amount of one part in the middle, [trailing] (the calculator's button) at the right edge. */
+@Composable
+internal fun ShareAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?, trailing: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.size(FinoraSize.touch))
+        Box(Modifier.weight(1f), Alignment.Center) { BigAmount(text, symbol, symbols, caret) }
+        trailing()
     }
 }
 
@@ -241,7 +246,7 @@ private val UnitWidth = 88.dp
 
 /** Equal, ½, ⅓ and ¼ with one tap, and what typed digits mean. */
 @Composable
-private fun FractionRow(
+internal fun FractionRow(
     state: SplitSheetState,
     edit: ShareEdit,
     currency: Currency,

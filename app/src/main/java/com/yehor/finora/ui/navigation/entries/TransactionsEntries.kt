@@ -1,13 +1,15 @@
 package com.yehor.finora.ui.navigation.entries
 
-import androidx.compose.runtime.Composable
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.result.ResultEffect
+import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.common.AddOperationActions
+import com.yehor.finora.ui.guide.GuidedPage
 import com.yehor.finora.ui.navigation.CategoryNew
 import com.yehor.finora.ui.navigation.DataCsv
 import com.yehor.finora.ui.navigation.EditorArgs
@@ -15,9 +17,9 @@ import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.OverlayEntryMetadata
 import com.yehor.finora.ui.navigation.RecurringDetail
+import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
-import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSnapshot
 import com.yehor.finora.ui.navigation.TransactionEdit
 import com.yehor.finora.ui.navigation.TransactionNew
@@ -62,18 +64,20 @@ private fun TransactionsEntry(
     val listState = rememberLazyListState()
     // Only the tab root resets on a re-tap; a preset sub-screen is not the default state of the tab.
     if (onTabReset != null) TabReselectEffect(Tab.TRANSACTIONS, navigator, listState, viewModel, onTabReset)
-    TransactionsScreen(
-        onAddExpense = add.onExpense,
-        onAddIncome = add.onIncome,
-        onAddTransfer = add.onTransfer,
-        onRepeat = { navigate(repeatLastRoute(it)) },
-        onOpenTransaction = { navigate(it.editRoute()) },
-        onExportCsv = { navigate(DataCsv.of(it)) },
-        onBack = onBack,
-        viewModel = viewModel,
-        listState = listState,
-        quickSearchEvents = if (onTabReset != null) navigator.quickActionEvents(Tab.TRANSACTIONS) else null,
-    )
+    GuidedPage(GuideTopic.HISTORY, navigate) {
+        TransactionsScreen(
+            onAddExpense = add.onExpense,
+            onAddIncome = add.onIncome,
+            onAddTransfer = add.onTransfer,
+            onRepeat = { navigate(repeatLastRoute(it)) },
+            onOpenTransaction = { navigate(it.editRoute()) },
+            onExportCsv = { navigate(DataCsv.of(it)) },
+            onBack = onBack,
+            viewModel = viewModel,
+            listState = listState,
+            quickSearchEvents = if (onTabReset != null) navigator.quickActionEvents(Tab.TRANSACTIONS) else null,
+        )
+    }
 }
 
 /** The transaction form; it takes back a category created from its picker. */

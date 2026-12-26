@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.payments
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -46,15 +47,16 @@ import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import com.yehor.finora.ui.recurring.RecurringListLogic
 import com.yehor.finora.ui.recurring.recurringSignedAmountColor
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class PaymentSuggestionsViewModel @Inject constructor(
@@ -115,7 +117,12 @@ internal fun PaymentSuggestionsContent(
 ) {
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopBar(stringResource(R.string.payments_title), onBack) },
+        topBar = {
+            Column {
+                TopBar(stringResource(R.string.payments_title), onBack)
+                PageGuide()
+            }
+        },
         snackbarHost = { FinoraSnackbarHost(snackbarHostState, Modifier.padding(bottom = shellBottomPadding)) },
     ) { padding ->
         when {

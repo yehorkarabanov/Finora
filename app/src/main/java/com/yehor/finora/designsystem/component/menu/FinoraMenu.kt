@@ -36,30 +36,37 @@ data class MenuAction(
 /** Drop-down menu anchored to the box around it. Choosing an item closes the menu, then runs its action. */
 @Composable
 fun FinoraMenu(expanded: Boolean, onDismiss: () -> Unit, items: List<MenuAction>, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = modifier,
         shape = FinoraShape.lg,
-        containerColor = scheme.surfaceContainerHigh,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 0.dp,
         border = hairline(MaterialTheme.finance.isDark),
     ) {
-        items.forEach { item ->
-            DropdownMenuItem(
-                text = { Text(item.label, style = MaterialTheme.typography.bodyLarge) },
-                leadingIcon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(IconSize.Default)) },
-                onClick = {
-                    onDismiss()
-                    item.onClick()
-                },
-                colors = MenuDefaults.itemColors(
-                    textColor = if (item.destructive) scheme.error else scheme.onSurface,
-                    leadingIconColor = if (item.destructive) scheme.error else scheme.onSurfaceVariant,
-                ),
-            )
-        }
+        MenuItems(items, onChoose = onDismiss)
+    }
+}
+
+/** The items of a [FinoraMenu]: [onChoose], then the action. The guide shows them on its phone, where no window can open. */
+@Composable
+internal fun MenuItems(items: List<MenuAction>, onChoose: () -> Unit, itemModifier: (Int) -> Modifier = { Modifier }) {
+    val scheme = MaterialTheme.colorScheme
+    items.forEachIndexed { index, item ->
+        DropdownMenuItem(
+            text = { Text(item.label, style = MaterialTheme.typography.bodyLarge) },
+            leadingIcon = { Icon(item.icon, contentDescription = null, modifier = Modifier.size(IconSize.Default)) },
+            onClick = {
+                onChoose()
+                item.onClick()
+            },
+            modifier = itemModifier(index),
+            colors = MenuDefaults.itemColors(
+                textColor = if (item.destructive) scheme.error else scheme.onSurface,
+                leadingIconColor = if (item.destructive) scheme.error else scheme.onSurfaceVariant,
+            ),
+        )
     }
 }
 

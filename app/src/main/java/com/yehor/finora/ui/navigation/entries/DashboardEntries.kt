@@ -44,6 +44,7 @@ fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator,
             ),
             viewModel,
             listState = listState,
+            guide = { HomeGuide(navigate) },
         )
     }
 }

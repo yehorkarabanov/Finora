@@ -25,10 +25,11 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
-import com.yehor.finora.ui.operations.FilterSection
-import com.yehor.finora.ui.operations.TransactionFilterSheet
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.QuickActionEffect
 import com.yehor.finora.ui.navigation.shellBottomPadding
+import com.yehor.finora.ui.operations.FilterSection
+import com.yehor.finora.ui.operations.TransactionFilterSheet
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /** Where Statistics can send the user. */
@@ -88,7 +89,10 @@ private fun StatisticsBody(
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             item(key = "top") { StatsTopBar(onOptions = if (hasOptions) ({ optionsSheet = true }) else null, onBack = onBack) }
-            item(key = "tabs") { StatsTabs(controls.tab, vm::selectTab) }
+            item(key = "tabs") {
+                PageGuide(PaddingValues(bottom = FinoraSpacing.md))
+                StatsTabs(controls.tab, vm::selectTab)
+            }
             item(key = "period") {
                 StatsPeriodBlock(
                     state = env.periodState,

@@ -337,7 +337,7 @@ internal fun rememberScreenLive(): Boolean {
 /** "Daily spending" and "Avg 47.00 zł / day". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
+internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val monthly = trend?.unit == BucketUnit.MONTH
     val income = trend?.measure == Measure.INCOME
@@ -390,7 +390,7 @@ private fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
 
 /** First, middle and last bucket dates under the wave. */
 @Composable
-private fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = Modifier) {
+internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val buckets = trend.buckets
     val picks = listOf(0, buckets.lastIndex / 2, buckets.lastIndex).distinct()
@@ -407,7 +407,7 @@ private fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = 
 
 /** Solid mint "This period" next to dashed grey "previous". */
 @Composable
-private fun TrendLegend(current: String, previous: String, modifier: Modifier = Modifier) {
+internal fun TrendLegend(current: String, previous: String, modifier: Modifier = Modifier) {
     val variant = MaterialTheme.colorScheme.onSurfaceVariant
     val line = MaterialTheme.finance.income
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

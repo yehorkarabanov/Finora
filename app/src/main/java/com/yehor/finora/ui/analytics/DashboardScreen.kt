@@ -72,10 +72,12 @@ fun DashboardScreen(
     actions: DashboardActions,
     viewModel: DashboardViewModel = hiltViewModel(),
     listState: LazyListState = rememberLazyListState(),
+    guide: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DashboardContent(
         state = state,
+        guide = guide,
         actions = actions,
         chartFor = viewModel::chart,
         onMode = viewModel::setHomeMode,
@@ -90,6 +92,8 @@ fun DashboardScreen(
 @Composable
 internal fun DashboardContent(
     state: DashboardUiState,
+    /** Nora's place: a card above the period, or a line below the card about the first account. Often nothing. */
+    guide: @Composable () -> Unit = {},
     actions: DashboardActions,
     chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     onMode: (HomeMode) -> Unit,
@@ -115,6 +119,7 @@ internal fun DashboardContent(
             ) {
                 HomeTopBar()
                 FirstAccountCard(actions.onAddAccount)
+                guide()
             }
             else -> LazyColumn(
                 Modifier
@@ -127,6 +132,7 @@ internal fun DashboardContent(
                 item(key = "top") { HomeTopBar() }
                 notices.warning?.let { item(key = "warning") { Box(listItemMotion(reduceMotion)) { it() } } }
                 item(key = "period") {
+                    guide()
                     HomePeriodControls(
                         period = period,
                         today = today,

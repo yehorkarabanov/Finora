@@ -53,6 +53,11 @@ fun CurrencyPickerSheet(
     }
 }
 
+/** One row of the list, as the guide draws it on its phone. */
+@Composable
+internal fun CurrencyRowPicture(currency: Currency, name: String, selected: Boolean, shape: Shape) =
+    CurrencyRow(currency, name, selected, shape, onClick = {})
+
 /** The sheet body, without the sheet, so the catalog can show it inline. */
 @Composable
 internal fun CurrencyPickerContent(

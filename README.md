@@ -48,6 +48,7 @@ ___
 
 | Area             | What it does                                                                                                              |
 |------------------|---------------------------------------------------------------------------------------------------------------------------|
+| **Guide**        | Nora, the girl from the icon, shows a new user around: a short welcome, one tip at a time on Home, and more than a dozen topics under More, each played on a live little phone in the app's own language and theme. |
 | **Accounts**     | Bank, cash, savings, investment. Own currency, icon, colour. Sparkline and per-category breakdown. Archive keeps history. |
 | **Debts**        | One account per person, created by typing a name in a transaction. Settled debts fold away and come back by themselves. Not in the total unless you say so. |
 | **Split expense** | One bill for several people: equally, by fractions, percent or exact amounts. The card shows the full amount, debts grow by the shares, only your share counts as spending. |
@@ -66,6 +67,24 @@ ___
 | **App lock**     | Off by default. Opens with the phone's fingerprint, face or PIN.                                                          |
 
 Privacy rule: Home shows no total-wealth figure. The valuation lives on the Accounts tab.
+
+___
+
+## Meet Nora
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/guide-welcome.png" width="190" alt="Nora says hello on the first launch" /><br/><sub>First launch</sub></td>
+    <td align="center"><img src="docs/screenshots/guide-chapter.png" width="190" alt="A chapter about debts, with Nora beside a drawn phone" /><br/><sub>A chapter</sub></td>
+    <td align="center"><img src="docs/screenshots/guide-contents.png" width="190" alt="The guide's table of contents" /><br/><sub>All topics, under More</sub></td>
+    <td align="center"><img src="docs/screenshots/guide-home.png" width="190" alt="Nora's card on Home" /><br/><sub>One tip at a time</sub></td>
+  </tr>
+</table>
+
+She explains what isn't obvious: how a debt differs from an account, how to split a bill, what the gestures do. The
+phone beside her is drawn with the app's real components, so it never goes out of date. How it works and how to add a
+topic: [`docs/guide.md`](docs/guide.md). She has five personalities to choose from, from classic to tsundere:
+[`docs/nora.md`](docs/nora.md).
 
 ___
 

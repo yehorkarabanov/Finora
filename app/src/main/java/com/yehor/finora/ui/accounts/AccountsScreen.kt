@@ -37,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -73,6 +74,7 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -92,12 +94,11 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.isLargeText
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.math.BigDecimal
-import androidx.compose.ui.draw.clip
-import com.yehor.finora.designsystem.theme.FinoraShape
 
 @StringRes
 fun AccountType.labelRes(): Int = when (this) {
@@ -195,6 +196,7 @@ fun AccountsContent(
                 )
             }
         }
+        if (!state.reordering) PageGuide()
         if (isEmpty) {
             Column(
                 Modifier

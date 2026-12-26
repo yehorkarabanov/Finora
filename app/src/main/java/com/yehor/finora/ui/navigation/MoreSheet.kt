@@ -20,8 +20,13 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.ui.guide.GuideMoreRow
 
 private data class MoreEntry(val icon: ImageVector, val title: Int, val subtitle: Int, val route: FinoraRoute)
+
+/** The sheet's content as the guide draws it on its phone. */
+@Composable
+internal fun MoreSheetPicture() = MoreSheetContent(onNavigate = {})
 
 private val OrganizeEntries = listOf(
     MoreEntry(AppIcons.Category, R.string.more_categories, R.string.more_categories_subtitle, Categories),
@@ -55,6 +60,7 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit) {
     Spacer(Modifier.height(FinoraSpacing.lg))
     SectionHeader(stringResource(R.string.more_section_app))
     GroupedCard(Modifier.fillMaxWidth()) {
+        GuideMoreRow(onClick = { onNavigate(Guide) })
         AppEntries.forEach { entry ->
             NavigationRow(
                 icon = entry.icon,

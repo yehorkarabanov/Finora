@@ -118,11 +118,44 @@ internal fun TagRankingSection(
     var picked by rememberSaveable { mutableStateOf(longArrayOf()) }
     // Picks of tags that left the ranking (another period, a deleted tag) do not count.
     val pickedIds = picked.filter { id -> rows.any { it.tag.id == id } }.toSet()
-    val picking = pickedIds.isNotEmpty()
-    fun toggle(id: Long) {
-        picked = if (id in pickedIds) (pickedIds - id).toLongArray() else (pickedIds + id).toLongArray()
-    }
-    BackHandler(enabled = picking) { picked = longArrayOf() }
+    BackHandler(enabled = pickedIds.isNotEmpty()) { picked = longArrayOf() }
+    TagRankingContent(
+        rows,
+        pickedIds,
+        measure,
+        measureEnabled,
+        title,
+        onMeasure,
+        wrappedTitle,
+        onOpen,
+        onPicked = { picked = it.toLongArray() },
+        onCombine = {
+            onCombine(pickedIds)
+            picked = longArrayOf()
+        },
+        modifier,
+    )
+}
+
+/** [TagRankingSection] with the tags [picked] so far given from outside: the guide draws it too, and marks its parts. */
+@Composable
+internal fun TagRankingContent(
+    rows: List<TagRankRow>,
+    picked: Set<Long>,
+    measure: Measure,
+    measureEnabled: Boolean,
+    title: String,
+    onMeasure: (Measure) -> Unit,
+    wrappedTitle: String,
+    onOpen: (Long) -> Unit,
+    onPicked: (Set<Long>) -> Unit,
+    onCombine: () -> Unit,
+    modifier: Modifier = Modifier,
+    rowModifier: (Tag) -> Modifier = { Modifier },
+    combineModifier: Modifier = Modifier,
+) {
+    val picking = picked.isNotEmpty()
+    fun toggle(id: Long) = onPicked(if (id in picked) picked - id else picked + id)
 
     Column(modifier.fillMaxWidth()) {
         Row(Modifier
@@ -169,9 +202,10 @@ internal fun TagRankingSection(
                 val id = row.tag.id
                 TagRankItem(
                     row = row,
-                    selected = id in pickedIds,
+                    selected = id in picked,
                     onClick = { if (picking) toggle(id) else onOpen(id) },
                     onLongClick = { toggle(id) },
+                    modifier = rowModifier(row.tag),
                 )
             }
         }
@@ -183,14 +217,11 @@ internal fun TagRankingSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
-                TextAction(stringResource(R.string.action_cancel), { picked = longArrayOf() })
+                TextAction(stringResource(R.string.action_cancel), { onPicked(emptySet()) })
                 PrimaryButton(
-                    text = stringResource(R.string.stats_tags_combine, pickedIds.size),
-                    onClick = {
-                        onCombine(pickedIds)
-                        picked = longArrayOf()
-                    },
-                    modifier = Modifier.weight(1f),
+                    text = stringResource(R.string.stats_tags_combine, picked.size),
+                    onClick = onCombine,
+                    modifier = Modifier.weight(1f).then(combineModifier),
                 )
             }
         } else {
@@ -210,7 +241,13 @@ internal fun TagRankingSection(
 /** Tag icon (a check while picked), name and amount, a bar relative to the largest tag, and the count. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit, onLongClick: () -> Unit) {
+internal fun TagRankItem(
+    row: TagRankRow,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val scheme = MaterialTheme.colorScheme
     val tint = tagTint(row.tag)
     val reduceMotion = rememberReduceMotion()
@@ -222,7 +259,7 @@ private fun TagRankItem(row: TagRankRow, selected: Boolean, onClick: () -> Unit,
     )
     val interaction = remember { MutableInteractionSource() }
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .pressScale(interaction, PressScale.ROW)
             .background(if (selected) scheme.primary.copy(alpha = FinoraAlpha.SUBTLE) else Color.Transparent)

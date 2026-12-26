@@ -217,19 +217,7 @@ internal fun BillPartsContent(
                     ShareKeypad(state, edit, account, caption, stringResource(text.recorded), rates, calculator, keyHeight)
                 }
             } else {
-                Row(
-                    Modifier.fillMaxWidth().padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = FinoraSpacing.lg),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                ) {
-                    Text(
-                        stringResource(text.footer),
-                        Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    AmountText(footerAmount(split).format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
-                }
+                BillFooter(stringResource(text.footer), footerAmount(split))
             }
             PrimaryButton(
                 stringResource(R.string.transaction_form_tags_done),
@@ -238,6 +226,24 @@ internal fun BillPartsContent(
                 modifier = Modifier.padding(top = if (edit != null) FinoraSpacing.sm else 0.dp),
             )
         }
+    }
+}
+
+/** Under the parts: a [label] and an [amount]. */
+@Composable
+internal fun BillFooter(label: String, amount: Money) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = FinoraSpacing.lg),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+    ) {
+        Text(
+            label,
+            Modifier.weight(1f),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        AmountText(amount.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
     }
 }
 
@@ -252,7 +258,7 @@ private fun keyHeightFor(available: Dp): Dp = ((available - RoomBesideKeys) / 4)
 
 /** One part ([account] is null for me): how it was set, the amount to tap, and what to look at. */
 @Composable
-private fun ShareRow(
+internal fun ShareRow(
     account: Account?,
     text: BillPartsText,
     /** The only part that gets what the others leave. */

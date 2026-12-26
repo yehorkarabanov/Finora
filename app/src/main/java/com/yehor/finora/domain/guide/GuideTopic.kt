@@ -1,0 +1,50 @@
+package com.yehor.finora.domain.guide
+
+/** The parts of the guide's table of contents, in order. */
+enum class GuideSection { START, DAILY, PEOPLE, FIGURES, SHORTCUTS, DATA }
+
+/**
+ * Everything the guide can explain, in reading order. The names are stored (which topics were opened), so they never
+ * change.
+ *
+ * A topic about a feature that is not in the app yet has [ready] = false: it is written, tested and left out of the
+ * guide. `docs/guide.md` says what to do when the feature lands.
+ */
+enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
+    TOUR(GuideSection.START),
+    ACCOUNTS(GuideSection.START),
+    EXPENSE(GuideSection.DAILY),
+    TRANSFER(GuideSection.DAILY),
+    HISTORY(GuideSection.DAILY),
+    SEVERAL_ACCOUNTS(GuideSection.DAILY),
+    PAYMENTS(GuideSection.DAILY),
+    DEBTS(GuideSection.PEOPLE),
+    SPLIT(GuideSection.PEOPLE),
+    EVENTS(GuideSection.PEOPLE, ready = GuideFeatures.EVENTS),
+    CATEGORIES_AND_TAGS(GuideSection.FIGURES),
+    STATISTICS(GuideSection.FIGURES),
+    RECURRING(GuideSection.FIGURES),
+    CURRENCIES(GuideSection.FIGURES),
+    GESTURES(GuideSection.SHORTCUTS),
+    GOOGLE_BACKUP(GuideSection.DATA),
+    BACKUP(GuideSection.DATA),
+    APP_LOCK(GuideSection.DATA),
+    ;
+
+    companion object {
+        /** The table of contents. */
+        val shown: List<GuideTopic> = entries.filter { it.ready }
+
+        /** The topic to offer after [topic]; null after the last one. */
+        fun after(topic: GuideTopic): GuideTopic? = shown.getOrNull(shown.indexOf(topic) + 1)
+    }
+}
+
+/**
+ * Chapters written ahead of their feature. Each switch goes with one open pull request; once it is merged, set the
+ * switch to `true` and the chapter appears. Nothing else in the guide has to change.
+ */
+object GuideFeatures {
+    /** Shared events, #120. */
+    const val EVENTS = false
+}

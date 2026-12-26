@@ -66,7 +66,7 @@ object NavTransitions {
                 slideOutHorizontally(FinoraMotion.tabSlide()) { -sign * it }
     }
 
-    private fun transform(kind: Kind, reduceMotion: Boolean): ContentTransform = when (kind) {
+    internal fun transform(kind: Kind, reduceMotion: Boolean): ContentTransform = when (kind) {
         Kind.CROSSFADE -> fadeThrough(reduceMotion)
         Kind.SLIDE_FROM_END -> slide(fromEnd = true)
         Kind.SLIDE_FROM_START -> slide(fromEnd = false)

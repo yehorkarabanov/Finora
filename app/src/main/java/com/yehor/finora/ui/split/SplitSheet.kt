@@ -76,7 +76,7 @@ internal fun rememberSplitSheetState(
     return state
 }
 
-private val SplitText = BillPartsText(
+internal val SplitText = BillPartsText(
     title = R.string.split_sheet_title,
     searchHint = R.string.account_picker_search,
     change = R.string.split_change_share,

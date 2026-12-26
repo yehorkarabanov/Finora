@@ -119,7 +119,7 @@ internal fun AccountGroupsList(
 
 /** "+155 · -40 zł": what is owed to me and what I owe. */
 @Composable
-private fun DebtTotalsText(totals: DebtTotals) {
+internal fun DebtTotalsText(totals: DebtTotals) {
     val negative = MaterialTheme.finance.negative
     Text(
         buildAnnotatedString {
@@ -166,7 +166,7 @@ private fun SettledAccounts(section: AccountSection<AccountWithBalance>, onOpen:
 
 /** Compact edit-mode row: tile, "name · currency" and a trailing drag handle. Not clickable. */
 @Composable
-private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier) {
+internal fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier) {
     val a = item.account
     val tint = accountTint(a)
     Row(

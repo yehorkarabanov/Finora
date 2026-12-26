@@ -269,17 +269,11 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             val tooMany = ScheduleDraftError.TOO_MANY_PAST_OCCURRENCES in state.errors
             val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
             val intervalError = ScheduleDraftError.INTERVAL_OUT_OF_RANGE in state.errors
-            GroupedCard(
-                Modifier.fillMaxWidth().errorOutline(
-                    intervalError || rangeError || tooMany || endBeforeStart || state.handledConflict != null,
-                ),
-            ) {
-                RepeatsRow(state, callbacks)
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                StartDateRow(state, callbacks)
-                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                EndDateRow(state, callbacks)
-            }
+            ScheduleCard(
+                state,
+                callbacks,
+                Modifier.errorOutline(intervalError || rangeError || tooMany || endBeforeStart || state.handledConflict != null),
+            )
         }
         PreviewRow(state)
     }
@@ -322,7 +316,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
+internal fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
     val form = state.form
     val tooLong = ScheduleDraftError.NAME_TOO_LONG in state.errors
     val showEmpty = ScheduleDraftError.NAME_EMPTY in state.errors && form.amountText.isNotBlank()
@@ -344,6 +338,18 @@ private fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit)
 // ---------------------------------------------------------------------------
 // Group 2: schedule
 // ---------------------------------------------------------------------------
+
+/** How often it repeats, from when and until when. */
+@Composable
+internal fun ScheduleCard(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, modifier: Modifier = Modifier) {
+    GroupedCard(Modifier.fillMaxWidth().then(modifier)) {
+        RepeatsRow(state, callbacks)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        StartDateRow(state, callbacks)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        EndDateRow(state, callbacks)
+    }
+}
 
 @Composable
 private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
@@ -501,7 +507,7 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 }
 
 @Composable
-private fun PreviewRow(state: RecurringEditUiState) {
+internal fun PreviewRow(state: RecurringEditUiState) {
     val (icon, text) = when (val preview = state.preview) {
         FormPreview.None -> return
         is FormPreview.Next ->

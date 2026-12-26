@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.ui.common.mediumRangeLabel
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.time.Instant
 import java.time.ZoneId
@@ -59,7 +60,12 @@ internal fun DataContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { FinoraSnackbarHost(snackbarHostState, Modifier.padding(bottom = shellBottomPadding)) },
-        topBar = { TopBar(stringResource(R.string.data_title), onBack) },
+        topBar = {
+            Column {
+                TopBar(stringResource(R.string.data_title), onBack)
+                PageGuide()
+            }
+        },
     ) { padding ->
         Column(
             modifier = Modifier
@@ -87,23 +93,7 @@ internal fun DataContent(
                             Spacer(Modifier.width(FinoraSpacing.sm))
                             Text(stringResource(R.string.data_backup_exporting))
                         }
-                        is ExportState.Done -> DataStatus {
-                            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(AppIcons.Success, null, tint = MaterialTheme.colorScheme.primary)
-                                    Spacer(Modifier.width(FinoraSpacing.sm))
-                                    Text(
-                                        stringResource(R.string.data_backup_done_title) + " (${exp.fileName})",
-                                        style = MaterialTheme.typography.titleSmall,
-                                    )
-                                }
-                                Text(
-                                    stringResource(R.string.data_backup_notice),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        is ExportState.Done -> BackupDoneNote(exp.fileName)
                         is ExportState.Failed -> DataStatus {
                             Icon(AppIcons.Error, null, tint = MaterialTheme.colorScheme.error)
                             Spacer(Modifier.width(FinoraSpacing.sm))
@@ -167,8 +157,25 @@ private fun DataStatus(content: @Composable RowScope.() -> Unit) {
     )
 }
 
+/** Under the backup button once the file is written: its name, and that the file is not encrypted. */
 @Composable
-private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
+internal fun BackupDoneNote(fileName: String) = DataStatus {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(AppIcons.Success, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(FinoraSpacing.sm))
+            Text(stringResource(R.string.data_backup_done_title) + " ($fileName)", style = MaterialTheme.typography.titleSmall)
+        }
+        Text(
+            stringResource(R.string.data_backup_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+@Composable
+internal fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
     val context = LocalContext.current
     TitledSection(stringResource(R.string.data_summary_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {

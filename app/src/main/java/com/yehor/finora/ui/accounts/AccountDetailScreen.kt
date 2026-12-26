@@ -27,56 +27,57 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.button.QuickAction
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.BannerLinks
+import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
-import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.TileIconShape
-import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.grainyBackground
+import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountType
-import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
-import com.yehor.finora.designsystem.chart.WaveChart
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.list.SectionHeader
-import com.yehor.finora.designsystem.component.button.QuickAction
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.theme.finance
-import com.yehor.finora.designsystem.theme.grainyBackground
-import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.ui.analytics.signedMoney
 import com.yehor.finora.ui.common.TransactionRow
-import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.ui.guide.PageGuide
+import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.text.DateFormat
 import java.util.Date
-import com.yehor.finora.ui.navigation.shellBottomPadding
 
 internal fun formatDate(millis: Long): String =
     DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(millis))
@@ -191,6 +192,8 @@ internal fun AccountDetailContent(
                     ),
                 )
             }
+            // The chapter is about debts; other accounts have none.
+            if (account.type == AccountType.DEBT) PageGuide()
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),

@@ -177,6 +177,10 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
     }
 }
 
+/** What the schedule has recorded, as the guide draws it on its phone. */
+@Composable
+internal fun HistoryCardPicture(history: HistoryView) = HistoryCard(history, onOpenTransaction = {})
+
 @Composable
 private fun statusText(schedule: RecurringSchedule): String = statusLineText(
     when (schedule.displayState()) {
@@ -205,7 +209,7 @@ private fun ActionTiles(displayState: ScheduleDisplayState, viewModel: Recurring
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun DetailsGroup(schedule: RecurringSchedule) {
+internal fun DetailsGroup(schedule: RecurringSchedule) {
     val categoryText = if (schedule.categoryPath.isEmpty()) {
         stringResource(R.string.picker_uncategorized)
     } else {
@@ -268,7 +272,7 @@ private fun DetailsGroup(schedule: RecurringSchedule) {
 }
 
 @Composable
-private fun UpcomingCard(
+internal fun UpcomingCard(
     schedule: RecurringSchedule,
     upcoming: List<java.time.LocalDate>,
     displayState: ScheduleDisplayState,
