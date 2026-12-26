@@ -70,6 +70,53 @@
     <string name="settings_feedback_title">Обратная связь</string>
     <string name="settings_feedback_subtitle">Сообщить об ошибке или предложить идею</string>
     <string name="settings_feedback_action">Выбрать тип обращения</string>
+    <!-- App lock -->
+    <string name="settings_section_security">Безопасность</string>
+    <string name="app_lock_title">Блокировка приложения</string>
+    <string name="app_lock_help">Отпечаток, лицо или PIN телефона</string>
+    <string name="app_lock_no_screen_lock">Сначала включите блокировку экрана телефона</string>
+    <string name="app_lock_turn_on_title">Включить блокировку</string>
+    <string name="app_lock_turn_off_title">Выключить блокировку</string>
+    <string name="app_lock_prompt_title">Вход в Finora</string>
+    <string name="app_lock_locked_title">Finora заблокирована</string>
+    <string name="app_lock_locked_body">Чтобы открыть, нужен отпечаток, лицо или PIN телефона.</string>
+    <string name="app_lock_unlock">Разблокировать</string>
+    <!-- Suggestions from Google Wallet -->
+    <string name="payments_section">Google Pay</string>
+    <string name="payments_switch">Предлагать оплаты</string>
+    <string name="payments_switch_help">Сразу после оплаты предложит её добавить</string>
+    <string name="payments_setup_title">Предлагать оплаты</string>
+    <string name="payments_setup_text">Когда вы платите телефоном, Finora читает уведомление Google Кошелька и предлагает добавить оплату. Читает только Google Кошелёк, только на этом телефоне и ничего не сохраняет без вас.</string>
+    <string name="payments_setup_access">Доступ к уведомлениям</string>
+    <string name="payments_setup_access_help">Включите Finora в списке</string>
+    <string name="payments_setup_restricted">Не включается?</string>
+    <string name="payments_setup_restricted_help">Разрешите ограниченные настройки</string>
+    <string name="payments_setup_restricted_path">Android блокирует это для приложений не из Google Play. Один раз попробуйте включить доступ, затем откройте отсюда настройки приложения, нажмите ⋮ вверху и выберите «Разрешить ограниченные настройки».</string>
+    <string name="payments_setup_notify">Уведомления Finora</string>
+    <string name="payments_setup_notify_help">Чтобы спросить сразу после оплаты</string>
+    <string name="payments_setup_allowed">Разрешено</string>
+    <string name="payments_setup_done">Готово</string>
+    <string name="payments_channel">Оплаты для добавления</string>
+    <string name="payments_ask_expense">Добавить этот расход?</string>
+    <string name="payments_ask_income">Добавить этот доход?</string>
+    <string name="payments_hidden">Новая оплата</string>
+    <string name="payments_add">Добавить</string>
+    <string name="payments_skip">Не добавлять</string>
+    <string name="payments_title">Добавить оплаты</string>
+    <string name="payments_skipped">Оплата убрана</string>
+    <string name="payments_empty_title">Добавлять нечего</string>
+    <string name="payments_empty_body">Здесь появятся новые оплаты из Google Кошелька.</string>
+    <plurals name="payments_waiting">
+        <item quantity="one">%1$d оплата ждёт добавления</item>
+        <item quantity="few">%1$d оплаты ждут добавления</item>
+        <item quantity="many">%1$d оплат ждут добавления</item>
+        <item quantity="other">%1$d оплаты ждут добавления</item>
+    </plurals>
+    <string name="payments_waiting_help">Из Google Кошелька</string>
+    <string name="payments_not_recalculated">Оплачено %1$s. Сумма не пересчитана, проверьте её</string>
+    <string name="payments_already_recorded">Похоже, уже добавлено: %1$s</string>
+    <string name="payments_popup_show">Посмотреть</string>
+    <string name="payments_popup_close">Не сейчас</string>
     <string name="feedback_sheet_title">Обратная связь</string>
     <string name="feedback_bug_title">Сообщить об ошибке</string>
     <string name="feedback_bug_subtitle">Что-то работает не так, как ожидалось</string>
@@ -516,7 +563,9 @@
     <string name="transfer_currency_change_body">У одного из счетов этого перевода теперь другая валюта. Это не конвертация валюты. Курс не применяется, число остаётся прежним:\n%1$s</string>
     <string name="account_detail_transfer">Перевод</string>
     <string name="currency_change_dialog_title">Сменить валюту без конвертации?</string>
-    <string name="currency_change_dialog_body">%1$s станет %2$s. Это не конвертация валюты. Курс не применяется, число остаётся прежним. Баланс %3$s изменится на %4$s, а баланс %5$s — на %6$s.</string>
+    <string name="currency_change_dialog_body">%1$s станет %2$s. Это не конвертация валюты. Курс не применяется, число остаётся прежним.</string>
+    <string name="currency_change_dialog_title_other">Сменить валюту?</string>
+    <string name="currency_change_dialog_body_other">%1$s станет %2$s.</string>
     <string name="currency_change_dialog_confirm">Сменить валюту</string>
     <string name="filter_title">Фильтры</string>
     <string name="filter_type">Тип операции</string>
@@ -983,6 +1032,26 @@
     <string name="data_wipe_wiping_note">Finora перезапустится без данных.</string>
     <string name="data_wipe_failed">Не удалось удалить данные. Ничего не удалено.</string>
     <string name="data_wipe_outcome">Все данные удалены. Finora начинает с чистого листа.</string>
+    <!-- Google backup -->
+    <string name="cloud_backup_title">Копия в Google</string>
+    <string name="cloud_backup_switch">Сохранять в аккаунт Google</string>
+    <string name="cloud_backup_off">Выключено</string>
+    <string name="cloud_backup_none_yet">С этого телефона копии пока нет</string>
+    <string name="cloud_backup_last">Последняя копия: %1$s · %2$s</string>
+    <string name="cloud_backup_help">Данные вернутся, когда вы установите Finora на новый телефон. Android сам делает копию примерно раз в день, когда телефон заряжается и подключён к Wi-Fi, и шифрует её блокировкой экрана. В настройках Google на телефоне резервное копирование тоже должно быть включено.</string>
+    <string name="cloud_backup_too_large_help">Данных слишком много для копии в Google, там осталась более старая. Сохраните копию в файл ниже.</string>
+    <string name="cloud_backup_no_lock">Копии нет: нужна блокировка экрана</string>
+    <string name="cloud_backup_no_lock_action">Включить блокировку</string>
+    <string name="cloud_backup_no_lock_notice">Данные не копируются: чтобы их зашифровать, Google нужна блокировка экрана на телефоне.</string>
+    <string name="cloud_backup_notice_dismiss">Не сейчас</string>
+    <string name="cloud_backup_outcome_success">Данные вернулись из копии Google: %1$s, %2$s.</string>
+    <string name="cloud_restore_failed_title">Не удалось восстановить копию из Google</string>
+    <string name="cloud_restore_failed_newer">Её сделала более новая версия Finora. Обновите приложение и попробуйте снова.</string>
+    <string name="cloud_restore_failed_no_space">На телефоне не хватает места. Освободите его и попробуйте снова.</string>
+    <string name="cloud_restore_failed_unreadable">Finora не смогла прочитать копию.</string>
+    <string name="cloud_restore_failed_kept">Копия останется в аккаунте Google, пока вы не начнёте без неё. После этого её заменят новые записи.</string>
+    <string name="cloud_restore_retry">Попробовать снова</string>
+    <string name="cloud_restore_give_up">Начать без копии</string>
     <string name="data_restore_preview_title">Восстановление копии</string>
     <string name="data_restore_preview_warning">Все данные в Finora будут заменены содержимым этого файла. Это действие нельзя отменить.</string>
     <string name="data_restore_preview_upgrade_note">Файл создан в более старой версии Finora и будет обновлён.</string>
@@ -1194,6 +1263,7 @@
     <string name="split_from_debt">Расход с долга нельзя разделить</string>
     <string name="split_remove">Убрать доли</string>
     <string name="split_not_recalculated">%1$s: %2$s не пересчитаны</string>
+    <string name="split_currency_changed">%1$s: было %2$s, стало %3$s. Проверьте сумму</string>
     <string name="split_enter_recorded_for">%1$s: введите сумму для долга</string>
     <string name="split_too_much_short">Доли больше суммы</string>
     <string name="transaction_form_delete_split_body">Расход и доли будут удалены. Балансы изменятся:</string>
@@ -1201,6 +1271,7 @@
     <string name="account_delete_share_to_me">Доля %1$s, %2$s, станет вашей, и ваши траты вырастут на столько же.</string>
     <string name="account_delete_archive_hint">Чтобы сохранить историю, уберите счёт в архив.</string>
     <string name="balance_change">%1$s: %2$s</string>
+    <string name="balances_will_change">Балансы изменятся:</string>
     <plurals name="expenses_count">
         <item quantity="one">%1$d расход</item>
         <item quantity="few">%1$d расхода</item>
@@ -1231,6 +1302,34 @@
         <item quantity="many">%1$d из расходов разделены, поэтому изменятся и долги:</item>
         <item quantity="other">%1$d из расходов разделены, поэтому изменятся и долги:</item>
     </plurals>
+
+    <!-- Payment from several accounts -->
+    <plurals name="account_delete_parts">
+        <item quantity="one">%1$d расход с нескольких счетов останется без части этого счёта.</item>
+        <item quantity="few">%1$d расхода с нескольких счетов останутся без части этого счёта.</item>
+        <item quantity="many">%1$d расходов с нескольких счетов останутся без части этого счёта.</item>
+        <item quantity="other">%1$d расхода с нескольких счетов останется без части этого счёта.</item>
+    </plurals>
+    <string name="payment_several">Несколько</string>
+    <string name="payment_open">Оплатить с нескольких счетов</string>
+    <string name="payment_title">Оплата %1$s</string>
+    <string name="payment_rest">остаток</string>
+    <string name="payment_footer">Спишется со счетов</string>
+    <string name="payment_part_of">Со счёта %1$s</string>
+    <string name="payment_recorded">Спишется в валюте счёта</string>
+    <string name="payment_will_take">спишется %1$s</string>
+    <string name="payment_will_take_at_rate">спишется %1$s, курс %2$s от %3$s</string>
+    <string name="payment_missing">Введите сумму для счёта</string>
+    <string name="payment_too_much">Части больше суммы на %1$s</string>
+    <string name="payment_too_much_short">Части больше суммы</string>
+    <string name="payment_missing_for">%1$s: введите сумму для счёта</string>
+    <string name="payment_debts_dont_fit">Суммы слишком малы, чтобы разделить их между счетами</string>
+    <string name="payment_main_pays_nothing">С «%1$s» ничего не спишется: снимите отметку</string>
+    <string name="payment_check">Проверьте счета</string>
+    <string name="payment_left">останется %1$s</string>
+    <string name="payment_below_zero">в минусе: %1$s</string>
+    <string name="payment_mark">Оплачено с нескольких счетов</string>
+    <string name="payment_delete_body">Расход будет удалён со всех счетов. Балансы изменятся:</string>
 
     <!-- Events: shared purchases that are split later -->
     <string name="more_events">События</string>

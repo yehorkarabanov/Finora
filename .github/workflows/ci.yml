@@ -70,14 +70,24 @@ jobs:
           path: app/build/reports/tests/
           retention-days: 14
 
-  instrumented-tests:
+  # The instrumented tests in four parts, each on an emulator of its own: together they take about ten
+  # minutes, most of it screens. The runner decides by the test's name which part it is in, so a new
+  # test needs nothing here.
+  instrumented-shard:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      # A failure in one part must not hide those in the others.
+      fail-fast: false
+      matrix:
+        shard: [ 0, 1, 2, 3 ]
     env:
       # minSdk is 33. API 35 has a stable x86_64 image on CI.
       API_LEVEL: 35
+      # As many as there are in the matrix.
+      SHARDS: 4
     steps:
       - uses: actions/checkout@v7
 
@@ -86,7 +96,10 @@ jobs:
           distribution: temurin
           java-version: 21
 
+      # The parts build the same, so one of them fills the cache for all.
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ matrix.shard != 0 || github.ref != 'refs/heads/master' }}
 
       # Build both APKs before the emulator starts, so the emulator is up only while tests run.
       - name: Build app and test APKs
@@ -133,12 +146,31 @@ jobs:
           # and the wheel and calendar tests are written for normal motion. Compose tests drive
           # their own clock, so animations do not slow them down.
           disable-animations: false
-          script: ./gradlew :app:connectedDebugAndroidTest
+          script: ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.numShards=${{ env.SHARDS }} -Pandroid.testInstrumentationRunnerArguments.shardIndex=${{ matrix.shard }}
 
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: instrumented-test-reports
+          name: instrumented-test-reports-${{ matrix.shard }}
           path: app/build/reports/androidTests/
           retention-days: 14
+
+  # The required check. The branch rules know it by this name, and a matrix job has another one for
+  # every part. It always runs: a skipped job counts as passed, also when a part failed or the run was
+  # cancelled. The parts may only be skipped for a PR that has no code.
+  instrumented-tests:
+    needs: [ changes, instrumented-shard ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check every part
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          SHARDS_RESULT: ${{ needs.instrumented-shard.result }}
+        run: |
+          echo "changes: $CHANGES, code: $CODE, parts: $SHARDS_RESULT"
+          if [ "$CHANGES" = success ] && [ "$CODE" = false ]; then exit 0; fi
+          [ "$SHARDS_RESULT" = success ]

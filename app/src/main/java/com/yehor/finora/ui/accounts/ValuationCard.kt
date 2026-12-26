@@ -30,7 +30,7 @@ fun ValuationNotes(state: ValuationCardState, modifier: Modifier = Modifier) {
             Row(
                 Modifier.padding(top = FinoraSpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 Icon(
                     AppIcons.Warning,

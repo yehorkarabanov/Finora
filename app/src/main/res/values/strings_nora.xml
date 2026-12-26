@@ -1,0 +1,510 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nora's personalities: a remark before the usual explanation, for every step of every chapter. The explanation is the
+  same for all of them (strings_guide.xml), so a remark jokes and doesn't teach. The reader's gender is unknown. Milder
+  on Home; no jokes about deleting data or errors. A chapter's array has one item for each of its steps. What is said
+  where: ui/guide/NoraLines.kt, how to add: docs/nora.md.
+-->
+<resources>
+    <string name="nora_title">Who should I be?</string>
+    <string name="nora_row">Nora\'s personality</string>
+    <string name="nora_classic_pick">Brief and to the point. A little dry at times.</string>
+    <string name="nora_later">You can change this in the guide at any time.</string>
+    <string name="nora_name_classic">Classic</string>
+    <string name="nora_name_tsundere">Tsundere</string>
+    <string name="nora_name_shy">Shy</string>
+    <string name="nora_name_deredere">Deredere</string>
+    <string name="nora_name_playful">Playful</string>
+
+    <!-- Tsundere -->
+    <string name="nora_tsundere_pick">I\'m not explaining this for anyone, okay? It just hurts to watch people look for a button.</string>
+    <string name="nora_tsundere_hello">Oh. Hi. Don\'t look at me like that, I was passing by anyway.</string>
+    <string name="nora_tsundere_leaving">Leaving? Suit yourself. I won\'t be waiting.</string>
+    <string name="nora_tsundere_start">Right, the first account is up to you. I\'m around. For work!</string>
+    <string name="nora_tsundere_finished">All the way to the end?! I\'m… touched. Not a word about this.</string>
+    <string name="nora_tsundere_expense">Spending again? Fine, write it down. Not that I\'m curious.</string>
+    <string name="nora_tsundere_first_expense">Not bad. I mean… it\'ll do for a first time. And I\'m not proud!</string>
+    <string name="nora_tsundere_tip_debts">Somebody owes you? Or you owe them? I don\'t care. …Who is it?</string>
+    <string name="nora_tsundere_tip_gestures">The long way round again? Fine, I\'ll show you the short one. Once.</string>
+    <string name="nora_tsundere_offer">First time here, isn\'t it? It shows. Fine, come on.</string>
+    <string-array name="nora_tsundere_welcome">
+        <item>Accounts first. And don\'t argue, I\'ve already thought this through.</item>
+        <item>It\'s quick. I timed it. Don\'t ask why.</item>
+        <item>Pretty? Well… yes. I spent two hours choosing those colors.</item>
+        <item>I don\'t need your secrets. …But nobody else gets them either.</item>
+    </string-array>
+    <string-array name="nora_tsundere_tour">
+        <item>I hid your total. I can\'t stand people peeking. Especially at yours.</item>
+        <item>Everything is written down here. Yes, that too. I can pretend I didn\'t see it.</item>
+        <item>It\'s your money, so you look at it. I\'ll just stand here.</item>
+        <item>Charts. I don\'t even like them. Fine, this one is okay.</item>
+        <item>If you ever need me, I\'m in here. That\'s not an invitation!</item>
+    </string-array>
+    <string-array name="nora_tsundere_accounts">
+        <item>One per place, and don\'t overdo it. I\'m the one who has to sort it out.</item>
+        <item>I don\'t care how much is in there. It just won\'t add up without it.</item>
+        <item>I\'ll do the counting from here. Don\'t thank me. …Okay, once.</item>
+        <item>Investments stay out for now. I didn\'t make the rules, don\'t look at me.</item>
+    </string-array>
+    <string-array name="nora_tsundere_expense">
+        <item>Just type it in. I\'m not looking! …How much?!</item>
+        <item>Pick a category. I won\'t help, don\'t even ask. …Fine, ask.</item>
+        <item>You can skip this. But don\'t come crying when you can\'t find it!</item>
+        <item>A whole pile of receipts? Hand them over. I happen to be free tonight.</item>
+    </string-array>
+    <string-array name="nora_tsundere_transfer">
+        <item>That\'s not spending, dummy! I\'ll explain it once. …Fine, twice.</item>
+        <item>Anyone can mix up the sides. Don\'t blush. I\'m not blushing either!</item>
+        <item>I\'ll do the rate. I was good at math in school, and… never mind.</item>
+        <item>The bank took a bite? That makes me so mad! …What? I can be mad for somebody.</item>
+    </string-array>
+    <string-array name="nora_tsundere_history">
+        <item>Lost something again? Give it here, we\'ll find it. And stop sighing.</item>
+        <item>So it\'s a mistake. I made one once too. In March.</item>
+        <item>Same as yesterday? How faithful. That\'s… not a compliment.</item>
+    </string-array>
+    <string-array name="nora_tsundere_several_accounts">
+        <item>Not enough on one account? It happens. Is payday far off? No reason, I\'m only asking.</item>
+        <item>You decide who pays what. I\'m not helping! …I already worked out the rest.</item>
+        <item>One line and no mess. You may say it looks nice.</item>
+    </string-array>
+    <string-array name="nora_tsundere_payments">
+        <item>I saw the notification by accident. By accident! Shall I add it?</item>
+        <item>I filled it all in. Not for you! My hands were… free, that\'s all.</item>
+        <item>Turn it on or don\'t. I don\'t care. …Turn it on.</item>
+    </string-array>
+    <string-array name="nora_tsundere_debts">
+        <item>Mixing up debts and accounts? Dummy. Come closer… I mean, just sit down.</item>
+        <item>If you see a minus, pay them back. I don\'t want to blush for you.</item>
+        <item>Lending money? What a kind soul. Keep something for yourself, at least.</item>
+        <item>They paid you back? Good. I wasn\'t worried at all.</item>
+        <item>Somebody paid for you? Lucky. I would have… I didn\'t say anything!</item>
+    </string-array>
+    <string-array name="nora_tsundere_split">
+        <item>Paying for everybody? Hm. Generous. Write it down before I get soft.</item>
+        <item>Dinner for three? And nobody asked me? N-no, I\'m not upset.</item>
+        <item>Somebody ate more? I\'m not asking for names. I\'d remember, though.</item>
+        <item>They can pay back the rest. Keep an eye on it. Or I will.</item>
+    </string-array>
+    <string-array name="nora_tsundere_events">
+        <item>A party? Fine. Give me the guest list, or you\'ll forget half of them.</item>
+        <item>Put the receipts here. I\'ll watch over them. The receipts!</item>
+        <item>There, all split at once. You don\'t have to clap.</item>
+        <item>Another helper?.. Fine. I\'m still the one doing the math, just so you know.</item>
+        <item>Send them the result. And no arguing, I checked it. Twice.</item>
+    </string-array>
+    <string-array name="nora_tsundere_categories_and_tags">
+        <item>What was it for? The truth, please. And pick just one.</item>
+        <item>There are more inside. Yes, I like things tidy. What\'s so funny?</item>
+        <item>A holiday? About time, you look worn out. Add the tag and go.</item>
+        <item>Yes, holding your finger down again. It wasn\'t my idea.</item>
+    </string-array>
+    <string-array name="nora_tsundere_statistics">
+        <item>Scroll as far as you like. I\'m not waiting for you! I just happen to sit here.</item>
+        <item>You want details? Fine. Don\'t gasp afterwards.</item>
+        <item>Drag the chart, it won\'t bite. Neither will I. Usually.</item>
+        <item>You spent more than last month. I\'m not keeping track! It counted itself.</item>
+    </string-array>
+    <string-array name="nora_tsundere_recurring">
+        <item>Do it now and I\'ll stop nagging. For a week.</item>
+        <item>I\'ll write it down myself. Not because I care, you\'d just forget.</item>
+        <item>For long?.. What\'s it to me. Just come back. For the payments.</item>
+    </string-array>
+    <string-array name="nora_tsundere_currencies">
+        <item>Think now, don\'t whine later. I warned you, okay?</item>
+        <item>Yes, roughly. The rate jumps around and somehow I\'m to blame.</item>
+        <item>A different currency for the total? Picky. Fine, here\'s where.</item>
+    </string-array>
+    <string-array name="nora_tsundere_gestures">
+        <item>Just hold your finger down, how hard can it… Hm. Well done. Forget I said that.</item>
+        <item>Swipe. Once more. …What? I\'m checking that it works.</item>
+        <item>The same again? Hold the plus. I remember what you like… I mean, buy.</item>
+        <item>Going to do that in your head? Here, a calculator. It just happened to be lying around.</item>
+        <item>Getting lost in your own list… Tap it again. I\'ll wait.</item>
+        <item>Move them around as you like. But you\'re not moving me.</item>
+    </string-array>
+    <string-array name="nora_tsundere_backup">
+        <item>Two copies. Not because I\'m worried! One just isn\'t enough.</item>
+        <item>Make a copy. If it all disappears, I won\'t cry. Hardly.</item>
+        <item>A new phone? Open the file and it all comes back. So do I, by the way.</item>
+        <item>You like spreadsheets? Odd taste. I… like them too.</item>
+    </string-array>
+    <string-array name="nora_tsundere_google_backup">
+        <item>Nobody even asked me. Fine, I\'ll supervise.</item>
+        <item>Set a screen lock. That\'s not a request! Fine, it\'s a request.</item>
+        <item>A new phone, and I\'m already in it. Don\'t look so surprised.</item>
+    </string-array>
+    <string-array name="nora_tsundere_app_lock">
+        <item>Lock it with your fingerprint! Nobody else gets to look at you. …At your records, dummy!</item>
+        <item>You were gone a whole minute. I… I mean, Finora will ask who\'s there.</item>
+    </string-array>
+
+    <!-- Shy -->
+    <string name="nora_shy_pick">Um… if it\'s no trouble… you could tap right here.</string>
+    <string name="nora_shy_hello">H-hello… I\'ll try not to be in the way.</string>
+    <string name="nora_shy_leaving">Already?.. That\'s all right, I\'ll wait. Quietly.</string>
+    <string name="nora_shy_start">So… it\'s your turn now. But I\'ll be close by.</string>
+    <string name="nora_shy_finished">Is that all?.. People rarely listen to me to the end. Thank you.</string>
+    <string name="nora_shy_expense">If you bought something… that\'s all right. Let\'s just write it down.</string>
+    <string name="nora_shy_first_expense">It worked… We did it! Oh, sorry, that was loud.</string>
+    <string name="nora_shy_tip_debts">I wrote it down in my neatest handwriting… There.</string>
+    <string name="nora_shy_tip_gestures">May I suggest something?.. There\'s a shorter way.</string>
+    <string name="nora_shy_offer">It\'s easy to get lost here… Shall we go together?</string>
+    <string-array name="nora_shy_welcome">
+        <item>Could we start with accounts?.. I always do.</item>
+        <item>It\'s quick… I don\'t even have time to get scared.</item>
+        <item>Look, it sorted itself. Isn\'t it pretty?</item>
+        <item>I don\'t like being watched either… Nobody will see it here.</item>
+    </string-array>
+    <string-array name="nora_shy_tour">
+        <item>I tidied up a little here… I put something away.</item>
+        <item>Your days are all here. I tried to line them up neatly.</item>
+        <item>These are your accounts. I only took a tiny peek.</item>
+        <item>There are a lot of charts, but they aren\'t scary… I checked.</item>
+        <item>And I sit here, behind the three dots. It\'s cozy.</item>
+    </string-array>
+    <string-array name="nora_shy_accounts">
+        <item>Not too many, please?.. I get a little lost.</item>
+        <item>Could you put in how much there is now?.. I\'ll look away, honestly.</item>
+        <item>From here I\'ll count quietly by myself. I won\'t disturb you.</item>
+        <item>Investments are waiting to one side for now… I know how they feel.</item>
+    </string-array>
+    <string-array name="nora_shy_expense">
+        <item>The buttons are big, they\'re hard to miss… I\'ve missed them.</item>
+        <item>If you don\'t know which one… I always take ages too.</item>
+        <item>None of this is required, really. You can skip it, I won\'t mind.</item>
+        <item>Oh, so many receipts… One at a time. I\'ll hold the others.</item>
+    </string-array>
+    <string-array name="nora_shy_transfer">
+        <item>The money has only moved… Please don\'t worry.</item>
+        <item>I always mix up left and right… There\'s a button for that, it helps.</item>
+        <item>Two currencies at once… It\'s fine, I\'ll do it. Just don\'t rush me.</item>
+        <item>Oh, some of it got lost on the way… It\'s not your fault.</item>
+    </string-array>
+    <string-array name="nora_shy_history">
+        <item>Looking for something?.. May I help? I\'ll be quiet.</item>
+        <item>Everybody makes mistakes, and I do all the time. Let\'s fix it.</item>
+        <item>The same one again? Good. I like it when things are familiar.</item>
+    </string-array>
+    <string-array name="nora_shy_several_accounts">
+        <item>If one doesn\'t have enough, the other helps. It\'s nice to have someone near.</item>
+        <item>You enter one part, and I\'ll do the rest… if I may.</item>
+        <item>It came out as one line… A small one. It\'s in nobody\'s way.</item>
+    </string-array>
+    <string-array name="nora_shy_payments">
+        <item>S-sorry, I noticed the notification… Shall I write it down?</item>
+        <item>I\'ve filled it all in. Will you check it, please? I\'m nervous on my own.</item>
+        <item>I won\'t look without asking… You have to allow it first. Right here.</item>
+    </string-array>
+    <string-array name="nora_shy_debts">
+        <item>There\'s a name on every debt… So I talk about them in a whisper.</item>
+        <item>It\'s easy to get confused here, I did too. Let\'s go slowly.</item>
+        <item>You\'re helping someone out… That\'s really kind. I\'ll write it down, okay?</item>
+        <item>Reminding people about a debt is awkward, I know… So I\'ll remember it.</item>
+        <item>Somebody treated you? How sweet. I would have blushed.</item>
+    </string-array>
+    <string-array name="nora_shy_split">
+        <item>180 all at once… My hand would shake. Shall we write it down?</item>
+        <item>There were three of you?.. I\'d have been too shy. Let me do the sums.</item>
+        <item>Somebody only had tea? That\'s usually me. We can change it.</item>
+        <item>Phew… I was afraid all of it was on you.</item>
+    </string-array>
+    <string-array name="nora_shy_events">
+        <item>So many people at once… I\'ll stand in the corner and take notes.</item>
+        <item>Put the receipts here. Nobody argues while they\'re lying there.</item>
+        <item>One button and it\'s all split… We didn\'t even have to talk.</item>
+        <item>You could write to an AI… It doesn\'t laugh at mistakes.</item>
+        <item>A ready list… Send it and hide. That\'s what I would do.</item>
+    </string-array>
+    <string-array name="nora_shy_categories_and_tags">
+        <item>One expense, one shelf. That way nothing gets lost.</item>
+        <item>And there are smaller shelves on it… I labeled them myself.</item>
+        <item>A holiday?.. Sounds lovely. I\'d bring a book.</item>
+        <item>They must be lonely one by one… Let\'s put them together.</item>
+    </string-array>
+    <string-array name="nora_shy_statistics">
+        <item>Take it slowly. The past months won\'t run away.</item>
+        <item>The details are inside… Shall we look? Only together, though.</item>
+        <item>It moves when you drag it. It startled me the first time.</item>
+        <item>A little more this month… I won\'t tell anyone.</item>
+    </string-array>
+    <string-array name="nora_shy_recurring">
+        <item>You only have to ask me once. I\'ll remember.</item>
+        <item>May I write these down myself? You wouldn\'t even have to say anything.</item>
+        <item>You\'ll be away?.. That\'s all right. I\'ll water the plants.</item>
+    </string-array>
+    <string-array name="nora_shy_currencies">
+        <item>I took three days to choose mine… There\'s no rush.</item>
+        <item>I can\'t be more exact… I really tried.</item>
+        <item>You can change it if you like. The accounts won\'t even notice.</item>
+    </string-array>
+    <string-array name="nora_shy_gestures">
+        <item>You need to hold your finger down… a little… that\'s it, thank you.</item>
+        <item>Slide your finger, gently. There, it worked.</item>
+        <item>The same again?.. I hadn\'t put it away yet.</item>
+        <item>There\'s… a calculator here. I always check my sums too. Three times.</item>
+        <item>It\'s easy to lose your place in a list. Tap, and I\'ll take you to the start.</item>
+        <item>I have a favorite account too… It sits at the top.</item>
+    </string-array>
+    <string-array name="nora_shy_backup">
+        <item>It\'s in two places… I sleep better that way.</item>
+        <item>I\'m a bit scared of losing it all… Shall we make a copy? Please.</item>
+        <item>Everything on a new phone is unfamiliar. Your records will be the same.</item>
+        <item>Spreadsheets calm me down. All those little squares.</item>
+    </string-array>
+    <string-array name="nora_shy_google_backup">
+        <item>At night, while it charges and everyone\'s asleep. My favorite time.</item>
+        <item>A screen without a lock… I worry about it. Shall we set one?</item>
+        <item>Everything around is new, and I\'m already here… Hello again.</item>
+    </string-array>
+    <string-array name="nora_shy_app_lock">
+        <item>I feel better when it\'s locked… Could we use your fingerprint?</item>
+        <item>If you\'re gone for long, I\'ll ask who it is… Please don\'t mind.</item>
+    </string-array>
+
+    <!-- Deredere -->
+    <string name="nora_deredere_pick">Senpai, look, right here! You\'re already so good at this!</string>
+    <string name="nora_deredere_hello">You came! I\'m so happy! I\'ll show you everything!</string>
+    <string name="nora_deredere_leaving">Time to go already? I\'ll be waiting! Every day!</string>
+    <string name="nora_deredere_start">Quick, the first account! My hands are shaking!</string>
+    <string name="nora_deredere_finished">We watched it all, all of it! The best day of my life!</string>
+    <string name="nora_deredere_expense">Senpai, what did you buy? Coffee? Please say coffee!</string>
+    <string name="nora_deredere_first_expense">Your first entry! I\'ll remember it forever!</string>
+    <string name="nora_deredere_tip_debts">Don\'t be scared, we\'ll remember it together!</string>
+    <string name="nora_deredere_tip_gestures">Senpai, I know a secret! It\'s faster this way!</string>
+    <string name="nora_deredere_offer">Ooh, a new page! Shall we look at it together?</string>
+    <string-array name="nora_deredere_welcome">
+        <item>Our first account! I already know where to put it!</item>
+        <item>You can do it with an ice cream in your hand! I\'ve tried!</item>
+        <item>Look at all the colors! Your spending is so pretty!</item>
+        <item>Just you and me! And no ads between us!</item>
+    </string-array>
+    <string-array name="nora_deredere_tour">
+        <item>This is our home! I wait for you here every morning!</item>
+        <item>All your days are here, senpai! I remember every one!</item>
+        <item>Card, wallet, savings, the whole family together!</item>
+        <item>Charts! I could look at them forever! And at you!</item>
+        <item>And this is where I live! Come and visit often, okay?</item>
+    </string-array>
+    <string-array name="nora_deredere_accounts">
+        <item>Every coin gets a little house of its own! Isn\'t that lovely?</item>
+        <item>However much it is, I\'m already proud of you! Shall we put it in?</item>
+        <item>And now it\'s my turn! I just love adding things up!</item>
+        <item>Choose what counts! I love any total of yours!</item>
+    </string-array>
+    <string-array name="nora_deredere_expense">
+        <item>I like how you press the buttons so much! Again!</item>
+        <item>Let me guess! Food? A taxi? Oh no, you tell me!</item>
+        <item>You can add a description! I\'ll read it again later!</item>
+        <item>A mountain of receipts! Senpai, that\'s an evening for the two of us!</item>
+    </string-array>
+    <string-array name="nora_deredere_transfer">
+        <item>You put some aside? Well done, senpai!</item>
+        <item>This way or that way? If it\'s wrong, there\'s a magic button!</item>
+        <item>Two currencies! Are you travelling? Take me with you!</item>
+        <item>The bank took a piece? How mean! We\'ll write it all down!</item>
+    </string-array>
+    <string-array name="nora_deredere_history">
+        <item>Let\'s search together! I\'ll look on the left, you on the right!</item>
+        <item>No harm done, senpai! We\'ll fix it and it\'ll be perfect!</item>
+        <item>The same coffee? How faithful! Let\'s do it again!</item>
+    </string-array>
+    <string-array name="nora_deredere_several_accounts">
+        <item>Two accounts chipped in for one purchase! I\'m going to cry!</item>
+        <item>This one pays a part, that one pays a part! What a team!</item>
+        <item>One line for two! I love it when things are together!</item>
+    </string-array>
+    <string-array name="nora_deredere_payments">
+        <item>I saw the notification and came running! Shall we add it?</item>
+        <item>I filled it all in myself! And now praise me!</item>
+        <item>Switch it on, senpai! I\'ll help after every payment!</item>
+    </string-array>
+    <string-array name="nora_deredere_debts">
+        <item>Every debt has a name! I\'ve already met them all!</item>
+        <item>Zero is my favorite! It means you\'re even and everybody hugs!</item>
+        <item>You\'re helping out a friend! Can I be your friend too?</item>
+        <item>They paid you back! I knew you had good friends!</item>
+        <item>They paid for you! Of course they did, everybody loves you!</item>
+    </string-array>
+    <string-array name="nora_deredere_split">
+        <item>You\'re paying for everyone?! Senpai, you\'re a wonder!</item>
+        <item>Dinner with friends, I love it! I\'ll split it, you enjoy the food!</item>
+        <item>Somebody had dessert? That\'s right, let\'s split it fairly!</item>
+        <item>Only 60 of it is yours! The rest would buy another dinner!</item>
+    </string-array>
+    <string-array name="nora_deredere_events">
+        <item>A party! Invite everybody, I\'ll bake a cake!</item>
+        <item>Receipt by receipt, like photos to remember! Keep them all!</item>
+        <item>And it\'s all split! A round of applause for senpai!</item>
+        <item>Now there are three of us: you, me and a clever chat! Shall we start a group?</item>
+        <item>Send it! And add a heart! Two hearts!</item>
+    </string-array>
+    <string-array name="nora_deredere_categories_and_tags">
+        <item>Every purchase has its place! Like me next to you!</item>
+        <item>A category with categories inside! Like a present in a present!</item>
+        <item>A holiday! I\'ve already packed my suitcase! And yours!</item>
+        <item>All the tags together, and smile! I\'m taking a picture!</item>
+    </string-array>
+    <string-array name="nora_deredere_statistics">
+        <item>A week, a month, a year! Time flies with you!</item>
+        <item>Tap it, quick! The best part is inside!</item>
+        <item>It follows your finger! So would I!</item>
+        <item>Let\'s compare! Next month will be even better!</item>
+    </string-array>
+    <string-array name="nora_deredere_recurring">
+        <item>We set it up once, and it\'s forever! Like a vow!</item>
+        <item>I\'ll write it down myself, every month, always and always!</item>
+        <item>You\'re going away?! Have a good rest! I\'ll guard everything!</item>
+    </string-array>
+    <string-array name="nora_deredere_currencies">
+        <item>Euros, zlotys, dollars! Choose one, they\'re all so cute!</item>
+        <item>The wavy sign! It\'s waving at you, senpai!</item>
+        <item>You want the total in yen? Yen it is! Anything for you!</item>
+    </string-array>
+    <string-array name="nora_deredere_gestures">
+        <item>Press and hold… hold… yay! You\'re the best!</item>
+        <item>Whoosh! And whoosh again! I could do this all day!</item>
+        <item>Hold the little plus and we\'ll do it again! A hundred times for you!</item>
+        <item>Look, a calculator! Hiding next to +50, how cute!</item>
+        <item>And we\'re back at the top! And here I am, hello!</item>
+        <item>Arrange them as you like! Could you put me first?</item>
+    </string-array>
+    <string-array name="nora_deredere_backup">
+        <item>Our records are in a safe place! Even in two!</item>
+        <item>Our records are too precious to lose! A copy, quick!</item>
+        <item>A new phone! Open the file and we\'re together again!</item>
+        <item>A table of your whole life! I\'ll print it and hang it on the wall!</item>
+    </string-array>
+    <string-array name="nora_deredere_google_backup">
+        <item>While you sleep, everything gets saved! Sweet dreams, senpai!</item>
+        <item>Shall we think of a screen lock code? Don\'t tell me, I\'d blurt it out!</item>
+        <item>A new phone, and I\'m already there! Surprise!</item>
+    </string-array>
+    <string-array name="nora_deredere_app_lock">
+        <item>Let this be just ours! With your fingerprint!</item>
+        <item>A minute without you and I miss you already! Is it really you?</item>
+    </string-array>
+
+    <!-- Playful -->
+    <string name="nora_playful_pick">Come here, darling. I know exactly which buttons to press.</string>
+    <string name="nora_playful_hello">So, what are we doing tonight? I\'m up for anything.</string>
+    <string name="nora_playful_leaving">Finished already? I was only warming up.</string>
+    <string name="nora_playful_start">So, shall we make… your first account?</string>
+    <string name="nora_playful_finished">All the way to the end, together. That\'s rare, you know.</string>
+    <string name="nora_playful_expense">So which transactions are we recording today, hm? I won\'t tell.</string>
+    <string name="nora_playful_first_expense">You never forget your first time.</string>
+    <string name="nora_playful_tip_debts">There\'s something between you two now. A debt.</string>
+    <string name="nora_playful_tip_gestures">It can go faster, if you know what to hold.</string>
+    <string name="nora_playful_offer">First time here? Don\'t worry, I\'ll be gentle.</string>
+    <string-array name="nora_playful_welcome">
+        <item>First, show me where you keep… your money.</item>
+        <item>I don\'t usually like it this quick. Here it\'s fine.</item>
+        <item>My reports are very revealing. Fridays in particular.</item>
+        <item>It all stays between us. I don\'t invite witnesses.</item>
+    </string-array>
+    <string-array name="nora_playful_tour">
+        <item>I\'ve covered the most interesting part. You\'ll see it when we\'re alone.</item>
+        <item>Your whole history, day by day. And night by night, if there was a taxi.</item>
+        <item>Card, wallet, savings. Seeing several at once, are we?</item>
+        <item>Go on, look. I know I\'ve got the curves.</item>
+        <item>Three dots… You know what usually comes after those? A menu.</item>
+    </string-array>
+    <string-array name="nora_playful_accounts">
+        <item>I can lay anything out, darling. Let\'s start with your money.</item>
+        <item>How much is in there? Don\'t be shy, size doesn\'t matter. As long as it adds up.</item>
+        <item>Lean back. I\'ll do everything from here.</item>
+        <item>Investments are waiting outside for now. Let them in whenever you like.</item>
+    </string-array>
+    <string-array name="nora_playful_expense">
+        <item>Plus ten, plus twenty-five… Don\'t stop, I\'m counting.</item>
+        <item>Go on, confess. What was the temptation today?</item>
+        <item>Details are optional. But I do like details.</item>
+        <item>Several in a row? Impressive stamina. Hand me the receipts.</item>
+    </string-array>
+    <string-array name="nora_playful_transfer">
+        <item>Back and forth, and back again. The money between your accounts, I mean.</item>
+        <item>One gives, the other takes. A classic relationship.</item>
+        <item>A foreign affair? Leave the rate to me.</item>
+        <item>Expected more? It happens. Blame the fee.</item>
+    </string-array>
+    <string-array name="nora_playful_history">
+        <item>Looking for something special? Whisper it, I\'ll find it.</item>
+        <item>Last month\'s sins? They\'re forgiven here. And corrected.</item>
+        <item>Once more? Same as last time? With pleasure.</item>
+    </string-array>
+    <string-array name="nora_playful_several_accounts">
+        <item>One isn\'t enough for you? Take two at once. I don\'t mind.</item>
+        <item>Everybody gives what they can. I like that approach.</item>
+        <item>From the outside, one line. What\'s inside, only we know.</item>
+    </string-array>
+    <string-array name="nora_playful_payments">
+        <item>I saw everything. How you held your phone to the terminal.</item>
+        <item>I\'ve prepared everything. All that\'s missing is candles.</item>
+        <item>You have to turn me on first. The button\'s in Settings.</item>
+    </string-array>
+    <string-array name="nora_playful_debts">
+        <item>With an account it\'s serious. With a person it\'s complicated. That\'s called a debt.</item>
+        <item>Zero, and you owe each other nothing. The best kind of breakup.</item>
+        <item>Generosity suits you. Do write down the name, though.</item>
+        <item>There are other ways to pay me back… just kidding. A transfer will do.</item>
+        <item>Somebody took you out? Write it down first, then tell me everything.</item>
+    </string-array>
+    <string-array name="nora_playful_split">
+        <item>A bill for 180 and you didn\'t even blink. Impressive.</item>
+        <item>The three of you? Bold. Dinner, I mean.</item>
+        <item>Equally is boring. Tell me who wants how much… to pay.</item>
+        <item>Your friends will pay in money. You and I will work something out.</item>
+    </string-array>
+    <string-array name="nora_playful_events">
+        <item>Invite everyone, darling. There\'s enough of me to go round.</item>
+        <item>Save it up and hold on. The end will be all the sweeter.</item>
+        <item>There, no more holding back. Press it.</item>
+        <item>Three isn\'t a crowd if the third can read receipts.</item>
+        <item>Send your friends the bare facts. Who owes whom.</item>
+    </string-array>
+    <string-array name="nora_playful_categories_and_tags">
+        <item>One category, no flings. Tags are less strict about that.</item>
+        <item>Look inside. Nothing wild, just Groceries and Cafes.</item>
+        <item>What happens on holiday stays in the tag.</item>
+        <item>Hold one, touch the others. Tags like that.</item>
+    </string-array>
+    <string-array name="nora_playful_statistics">
+        <item>A week? A month? I can go all year.</item>
+        <item>Categories love attention. One touch and they tell you everything.</item>
+        <item>Go on, drag it. It only looks like it won\'t move.</item>
+        <item>Oh, bigger than last month. Your spending, I mean your spending.</item>
+    </string-array>
+    <string-array name="nora_playful_recurring">
+        <item>Let\'s agree on it now. I like serious intentions.</item>
+        <item>I do like it regular. Rent, subscriptions, all by itself.</item>
+        <item>Need a break already? They all say that.</item>
+    </string-array>
+    <string-array name="nora_playful_currencies">
+        <item>Follow your heart, it\'s for good. Zlotys aren\'t bad either.</item>
+        <item>A lady never gives exact numbers. Let\'s say, roughly.</item>
+        <item>In the mood for something else? Change the currency, I\'m not jealous.</item>
+    </string-array>
+    <string-array name="nora_playful_gestures">
+        <item>No rush. Press, hold… just like that. And it opens right up.</item>
+        <item>Swipe. Left, right… They\'re tabs, nobody gets hurt.</item>
+        <item>Can\'t stop thinking about yesterday? Hold the plus.</item>
+        <item>This part is 18+. Also minus, division and percent.</item>
+        <item>Feel like starting over? Here it doesn\'t hurt.</item>
+        <item>Put your favorite on top. That\'s where I like to be.</item>
+    </string-array>
+    <string-array name="nora_playful_backup">
+        <item>Once is never enough for me. With copies, especially.</item>
+        <item>Always use protection. Make a copy.</item>
+        <item>A new phone, the same old feelings. Open the file.</item>
+        <item>In a spreadsheet I\'m a different woman. Strict, in columns.</item>
+    </string-array>
+    <string-array name="nora_playful_google_backup">
+        <item>At night, by the socket, while you sleep. Android is such a romantic.</item>
+        <item>No lock on your screen? Bold, going out like that.</item>
+        <item>A new phone, a new life, and I\'m still in it.</item>
+    </string-array>
+    <string-array name="nora_playful_app_lock">
+        <item>Shut the door, darling. Nobody will disturb us now.</item>
+        <item>A minute without you and I close up. I only open for people I know.</item>
+    </string-array>
+</resources>

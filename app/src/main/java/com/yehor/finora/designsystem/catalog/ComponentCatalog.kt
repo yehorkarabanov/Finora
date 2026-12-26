@@ -34,6 +34,7 @@ import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.FinoraPopup
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.CalendarMode
@@ -99,6 +100,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         SnackbarSection()
         DisplaySection()
         DialogsSection()
+        GuideSection()
     }
 }
 
@@ -453,13 +455,23 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
         )
         FinoraSnackbar(message = "Filters reset", actionLabel = "Undo", onAction = {})
         FinoraSnackbar(message = "Transaction saved", actionLabel = null, onAction = {})
+        FinoraPopup(visible = true, contentKey = null, onDismiss = {}) {
+            ListRow(
+                icon = { RoundIcon(AppIcons.Merchant, MaterialTheme.colorScheme.primary) },
+                title = "Biedronka",
+                subtitle = "Add this expense?",
+                subtitleColor = MaterialTheme.colorScheme.primary,
+                trailing = { RoundIconButton(AppIcons.Close, "Not now", {}, contained = false) },
+                onClick = {},
+            )
+        }
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 9500)
+@Preview(name = "Catalog light", showBackground = true, heightDp = 10400)
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 9500)
+@Preview(name = "Catalog dark", showBackground = true, heightDp = 10400)
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }

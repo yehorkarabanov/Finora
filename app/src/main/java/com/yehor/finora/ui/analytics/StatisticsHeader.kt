@@ -59,12 +59,14 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
@@ -109,18 +111,17 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun StatsTopBar(onOptions: (() -> Unit)?, modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     Row(modifier
+        .bleed(TopBarBleed)
         .fillMaxWidth()
         .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) {
-            RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
-            Spacer(Modifier.width(FinoraSpacing.sm))
-        }
+        if (onBack != null) RoundIconButton(AppIcons.Back, stringResource(R.string.navigate_back), onBack)
         Text(
             stringResource(R.string.nav_statistics),
             style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
+                .padding(start = FinoraSpacing.sm)
                 .semantics { heading() },
         )
         // Without options an empty box keeps the row as tall as with the button, so tabs do not shift.
@@ -372,8 +373,7 @@ internal fun StatsOptionsSheet(
     FinoraSheet(onDismiss = onDismiss) {
         Column(Modifier
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = FinoraSpacing.xl)
-            .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
             if (onFilter != null) {
                 GroupedCard {
                     ListRow(
@@ -396,9 +396,10 @@ internal fun StatsOptionsSheet(
                 }
             }
             if (accounts.isNotEmpty()) {
-                SectionHeader(stringResource(R.string.stats_tab_accounts))
-                GroupedCard {
-                    AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
+                TitledSection(stringResource(R.string.stats_tab_accounts)) {
+                    GroupedCard {
+                        AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
+                    }
                 }
             }
         }

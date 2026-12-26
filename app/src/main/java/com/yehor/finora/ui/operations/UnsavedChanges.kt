@@ -20,6 +20,7 @@ data class TransactionFields(
     val tagIds: Set<Long>,
     val pendingTagNames: List<String>,
     val split: SplitDraft?,
+    val payment: SplitDraft?,
     val eventId: Long?,
 )
 
@@ -47,6 +48,7 @@ internal fun TransactionEditUiState.savedFields() = TransactionFields(
     tagIds = selectedTagIds,
     pendingTagNames = pendingTagNames,
     split = split,
+    payment = payment,
     eventId = eventId,
 )
 
@@ -86,6 +88,8 @@ internal fun TransactionEditUiState.prefilled(
     val next = copy(
         amountText = if (this.amountText.isEmpty()) amountText else this.amountText,
         selectedAccountId = account,
+        // An account chosen on the other tab pays alone.
+        payment = payment.takeIf { account == selectedAccountId },
         newDebts = newDebtsWith(account, among = this.newDebts.with(newDebts)),
         date = date ?: this.date,
         time = time ?: this.time,
@@ -134,9 +138,12 @@ internal fun TransactionEditUiState.nextEntry(now: LocalTime): TransactionEditUi
     selectedTagIds = emptySet(),
     pendingTagNames = emptyList(),
     split = null,
+    payment = null,
     time = now.withSecond(0).withNano(0),
     isOverflow = false,
     reassignmentInfo = null,
+    alreadyRecorded = null,
+    suggested = null,
     showOpeningOrderDialog = false,
     createAnother = false,
     savedAnotherCount = savedAnotherCount + 1,

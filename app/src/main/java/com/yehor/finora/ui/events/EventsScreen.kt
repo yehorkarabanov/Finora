@@ -35,6 +35,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.event.Event
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -64,7 +65,12 @@ internal fun EventsContent(events: List<Event>?, onBack: () -> Unit, onAdd: () -
     if (!isEmpty) BindShellFab(listState, null, stringResource(R.string.event_new), onClick = onAdd)
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { TopBar(stringResource(R.string.more_events), onBack) },
+        topBar = {
+            Column {
+                TopBar(stringResource(R.string.more_events), onBack)
+                PageGuide()
+            }
+        },
     ) { padding ->
         if (isEmpty) {
             EmptyState(

@@ -15,6 +15,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.AvatarStack
+import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.CountBadge
 import com.yehor.finora.designsystem.component.display.EmptyCard
@@ -22,6 +23,7 @@ import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.component.display.InlineMark
 import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.display.ScrollableText
 import com.yehor.finora.designsystem.component.display.StatusBanner
@@ -76,15 +78,20 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
         StatusBanner("This account is archived. It is read-only.", icon = AppIcons.Archive)
         StatusBanner(
             "This account is archived. Restore it to add transactions.",
-            action = { TextAction("Unarchive", onClick = {}) },
+            action = { BannerLinks { TextAction("Unarchive", onClick = {}) } },
         )
         WarningLine("Denys: 80 zł not recalculated")
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Apartment", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            InlineMark(AppIcons.Linked, "Paid from several accounts")
+            InlineMark(AppIcons.Recurring, "Recurring")
+        }
         StatusBanner("2 schedules need your attention.", tone = BannerTone.Error, icon = AppIcons.Warning)
         StatusBanner(
             "The next date is before the opening balance of the account.",
             tone = BannerTone.Error,
             icon = AppIcons.Warning,
-            action = { TextAction("Move back", onClick = {}) },
+            action = { BannerLinks { TextAction("Move back", onClick = {}) } },
         )
         Text("Empty state", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         EmptyState(

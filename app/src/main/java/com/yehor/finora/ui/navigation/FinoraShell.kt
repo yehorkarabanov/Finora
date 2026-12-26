@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
@@ -47,12 +48,16 @@ import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
+import com.yehor.finora.ui.data.CloudRestoreFailedDialog
 import com.yehor.finora.ui.navigation.entries.accountsEntries
+import com.yehor.finora.ui.navigation.entries.guideEntries
 import com.yehor.finora.ui.navigation.entries.dashboardEntries
 import com.yehor.finora.ui.navigation.entries.eventsEntries
 import com.yehor.finora.ui.navigation.entries.moreEntries
+import com.yehor.finora.ui.navigation.entries.rememberWelcomeHost
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
 import com.yehor.finora.ui.navigation.entries.transactionsEntries
+import com.yehor.finora.ui.payments.PaymentPopup
 import kotlinx.coroutines.delay
 
 @Composable
@@ -67,6 +72,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val fabController = remember { ShellFabController() }
     val fabRegistration = fabController.registrationFor(navigator.currentTab)
     var showMore by remember { mutableStateOf(false) }
+    val welcome = rememberWelcomeHost(navigator)
 
     val outcome = shellViewModel.restoreOutcome
     val accounts = outcome?.summary?.accounts ?: 0
@@ -75,7 +81,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
         outcome == null -> null
         outcome.reason == ImportOutcome.REASON_WIPED -> stringResource(R.string.data_wipe_outcome)
         outcome.success -> stringResource(
-            R.string.data_restore_outcome_success,
+            if (outcome.reason == ImportOutcome.REASON_CLOUD) R.string.cloud_backup_outcome_success else R.string.data_restore_outcome_success,
             pluralStringResource(R.plurals.data_restore_outcome_accounts, accounts, accounts),
             pluralStringResource(R.plurals.data_restore_outcome_transactions, transactions, transactions),
         )
@@ -83,6 +89,13 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     }
     LaunchedEffect(outcomeMessage) {
         if (outcomeMessage != null) snackbarHostState.showSnackbar(outcomeMessage)
+    }
+
+    LaunchedEffect(navigator) {
+        shellViewModel.openedPayments.collect { payment ->
+            showMore = false
+            navigator.navigate(payment.formRoute())
+        }
     }
 
     // Leaving the tab drops the pending undo; that also closes its snackbar (see below).
@@ -107,10 +120,12 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     CompositionLocalProvider(
         LocalShellFab provides fabController,
         LocalOpenMore provides { showMore = true },
+        welcome.nora,
     ) {
         Box(Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)) {
+            .background(MaterialTheme.colorScheme.background)
+            .then(welcome.coversBelow)) {
             // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
             // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here
             // (it is part of that padding), so a screen's Scaffold doesn't add it a second time.
@@ -134,17 +149,8 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
 
             if (showBottomBar) {
                 BottomFade(Modifier.align(Alignment.BottomCenter))
-                val items = Tab.entries.map {
-                    NavBarItem(
-                        stringResource(it.shortLabel),
-                        stringResource(it.label),
-                        it.icon,
-                        it.selectedIcon,
-                        longClickLabel = stringResource(it.quickActionLabel),
-                    )
-                }
                 FinoraNavBar(
-                    items = items,
+                    items = navBarItems(),
                     selectedIndex = navigator.currentTab.ordinal,
                     // Another tab shows its history as it was left; the current tab resets to its root.
                     onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
@@ -153,6 +159,18 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                 )
                 ShellFabHost(fabRegistration)
             }
+
+            // In the snackbar's place, so it never covers the bar or the FAB; under the snackbar when both are there.
+            PaymentPopup(
+                route = navigator.currentRoute,
+                snackbarHostState = snackbarHostState,
+                onOpen = { navigator.navigate(it.formRoute()) },
+                onOpenAll = { navigator.navigate(PaymentSuggestions) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null)),
+            )
 
             // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
             FinoraSnackbarHost(
@@ -178,6 +196,12 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                 },
             )
         }
+        welcome.Content()
+        // Over the welcome too: whoever starts anew by mistake would lose the copy.
+        val cloudFailure by shellViewModel.cloudFailure.collectAsStateWithLifecycle()
+        cloudFailure?.let {
+            CloudRestoreFailedDialog(it, onRetry = shellViewModel::retryCloudRestore, onGiveUp = shellViewModel::startWithoutCloudBackup)
+        }
     }
 }
 
@@ -188,6 +212,7 @@ private fun finoraEntries(
 ): (FinoraRoute) -> NavEntry<FinoraRoute> =
     entryProvider {
         dashboardEntries(navigator, onTabReset)
+        guideEntries(navigator)
         transactionsEntries(navigator, onTabReset)
         accountsEntries(navigator, onTabReset)
         statisticsEntries(navigator)
@@ -286,5 +311,17 @@ private fun ShellFabHost(current: ShellFabRegistration?) {
         speedDial = dial,
         onLongClick = registration.onLongClick?.let { lc -> { expanded = false; lc() } },
         longClickLabel = registration.onLongClick?.let { stringResource(R.string.fab_repeat_last) },
+    )
+}
+
+/** The tabs as the bottom bar shows them. */
+@Composable
+internal fun navBarItems(): List<NavBarItem> = Tab.entries.map {
+    NavBarItem(
+        stringResource(it.shortLabel),
+        stringResource(it.label),
+        it.icon,
+        it.selectedIcon,
+        longClickLabel = stringResource(it.quickActionLabel),
     )
 }

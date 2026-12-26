@@ -19,10 +19,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.offset
+import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -35,7 +38,8 @@ val ListRowInset: Dp = FinoraSpacing.md
 val ListRowIconInset: Dp = ListRowInset + FinoraSize.badge + FinoraSpacing.md
 
 /**
- * Standard list row, at least [FinoraSize.row] tall: leading [icon], title/subtitle, [trailing]; tappable and long-pressable when handlers are given.
+ * Standard list row, at least [FinoraSize.row] tall: leading [icon], title/subtitle, [trailing] (a control in a 48dp target
+ * does not make the row taller); tappable and long-pressable when handlers are given.
  * [onClickLabel] and [role] describe the tap to accessibility services (e.g. "Show details", `Role.Button`).
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -56,7 +60,7 @@ fun ListRow(
     titleColor: Color = Color.Unspecified,
     /** Unspecified is `onSurfaceVariant`; `primary` for a second line that says what the user set. */
     subtitleColor: Color = Color.Unspecified,
-    /** Under the second line, inside the row's tap area: at a large text, what otherwise stands in [trailing]. */
+    /** More lines right under the second one, inside the row's tap area, as wide as the row is after a 36dp icon. */
     below: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -74,36 +78,58 @@ fun ListRow(
     } else {
         Modifier
     }
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .then(clickable)
             .heightIn(min = FinoraSize.row)
             .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        verticalArrangement = Arrangement.Center,
     ) {
-        icon()
-        Column(Modifier.weight(1f)) {
-            Text(
-                title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = titleWeight,
-                color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+            ) {
+                icon()
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = titleWeight,
+                        color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (subtitle != null) {
+                        Text(
+                            subtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
-            below?.invoke(this)
+            Row(
+                Modifier.rowEnd().countTargetAs(ListRowContent),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+            ) { trailing() }
         }
-        trailing()
+        if (below != null) Column(Modifier.padding(start = ListRowIconInset - ListRowInset), content = below)
     }
+}
+
+/** Room for the content of a [ListRow] that is as low as it can be. */
+private val ListRowContent = FinoraSize.row - FinoraSpacing.md * 2
+
+/** The gap before what stands at the end of a row; without anything there is no gap. The icon keeps its room beside it. */
+private fun Modifier.rowEnd(): Modifier = layout { measurable, constraints ->
+    val gap = FinoraSpacing.md.roundToPx()
+    val end = measurable.measure(constraints.copy(minWidth = 0).offset(horizontal = -gap - (ListRowIconInset - ListRowInset).roundToPx()))
+    val width = if (end.width == 0) 0 else end.width + gap
+    layout(width, end.height) { if (width > 0) end.placeRelative(gap, 0) }
 }

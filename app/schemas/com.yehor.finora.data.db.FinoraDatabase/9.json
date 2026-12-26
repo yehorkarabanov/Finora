@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 9,
-    "identityHash": "0c78b768f757c136df153cdc206f58ff",
+    "identityHash": "20b77906ce5e5a7b68d2075b2248bb05",
     "entities": [
       {
         "tableName": "currency",
@@ -638,360 +638,18 @@
         ]
       },
       {
-        "tableName": "event",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `code` TEXT NOT NULL, `created_at` INTEGER NOT NULL)",
+        "tableName": "payment_part",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`operation_id` INTEGER NOT NULL, `payment_id` INTEGER NOT NULL, `share_minor` INTEGER NOT NULL, `rule` TEXT NOT NULL, `rate` TEXT, `rate_date` TEXT, `position` INTEGER NOT NULL, PRIMARY KEY(`operation_id`), FOREIGN KEY(`operation_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "code",
-            "columnName": "code",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "createdAt",
-            "columnName": "created_at",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        }
-      },
-      {
-        "tableName": "event_person",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_id` INTEGER NOT NULL, `name` TEXT NOT NULL, `color` INTEGER NOT NULL, `account_id` INTEGER, `position` INTEGER NOT NULL, FOREIGN KEY(`event_id`) REFERENCES `event`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`account_id`) REFERENCES `account`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "eventId",
-            "columnName": "event_id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "name",
-            "columnName": "name",
-            "affinity": "TEXT",
-            "notNull": true
-          },
-          {
-            "fieldPath": "color",
-            "columnName": "color",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "accountId",
-            "columnName": "account_id",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "position",
-            "columnName": "position",
-            "affinity": "INTEGER",
-            "notNull": true
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_event_person_event_id_account_id",
-            "unique": true,
-            "columnNames": [
-              "event_id",
-              "account_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_event_person_event_id_account_id` ON `${TABLE_NAME}` (`event_id`, `account_id`)"
-          },
-          {
-            "name": "index_event_person_account_id",
-            "unique": false,
-            "columnNames": [
-              "account_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_event_person_account_id` ON `${TABLE_NAME}` (`account_id`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "event",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "event_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "account",
-            "onDelete": "SET NULL",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "account_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
-      },
-      {
-        "tableName": "event_purchase",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `event_id` INTEGER NOT NULL, `operation_id` INTEGER, `only_mine` INTEGER NOT NULL, `payer_id` INTEGER, `amount_minor` INTEGER, `currency_code` TEXT, `occurred_at` INTEGER, `note` TEXT, `category_id` INTEGER, `my_share_minor` INTEGER, `my_rule` TEXT, `my_rate` TEXT, `my_rate_date` TEXT, `expense_id` INTEGER, FOREIGN KEY(`event_id`) REFERENCES `event`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`operation_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`payer_id`) REFERENCES `event_person`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`currency_code`) REFERENCES `currency`(`code`) ON UPDATE NO ACTION ON DELETE NO ACTION , FOREIGN KEY(`category_id`) REFERENCES `category`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL , FOREIGN KEY(`expense_id`) REFERENCES `operation`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
-        "fields": [
-          {
-            "fieldPath": "id",
-            "columnName": "id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "eventId",
-            "columnName": "event_id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
           {
             "fieldPath": "operationId",
             "columnName": "operation_id",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "onlyMine",
-            "columnName": "only_mine",
             "affinity": "INTEGER",
             "notNull": true
           },
           {
-            "fieldPath": "payerId",
-            "columnName": "payer_id",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "amountMinor",
-            "columnName": "amount_minor",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "currencyCode",
-            "columnName": "currency_code",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "occurredAt",
-            "columnName": "occurred_at",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "note",
-            "columnName": "note",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "categoryId",
-            "columnName": "category_id",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "myShareMinor",
-            "columnName": "my_share_minor",
-            "affinity": "INTEGER"
-          },
-          {
-            "fieldPath": "myRule",
-            "columnName": "my_rule",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "myRate",
-            "columnName": "my_rate",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "myRateDate",
-            "columnName": "my_rate_date",
-            "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "expenseId",
-            "columnName": "expense_id",
-            "affinity": "INTEGER"
-          }
-        ],
-        "primaryKey": {
-          "autoGenerate": true,
-          "columnNames": [
-            "id"
-          ]
-        },
-        "indices": [
-          {
-            "name": "index_event_purchase_event_id",
-            "unique": false,
-            "columnNames": [
-              "event_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_event_purchase_event_id` ON `${TABLE_NAME}` (`event_id`)"
-          },
-          {
-            "name": "index_event_purchase_operation_id",
-            "unique": true,
-            "columnNames": [
-              "operation_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_event_purchase_operation_id` ON `${TABLE_NAME}` (`operation_id`)"
-          },
-          {
-            "name": "index_event_purchase_expense_id",
-            "unique": true,
-            "columnNames": [
-              "expense_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_event_purchase_expense_id` ON `${TABLE_NAME}` (`expense_id`)"
-          },
-          {
-            "name": "index_event_purchase_payer_id",
-            "unique": false,
-            "columnNames": [
-              "payer_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_event_purchase_payer_id` ON `${TABLE_NAME}` (`payer_id`)"
-          },
-          {
-            "name": "index_event_purchase_category_id",
-            "unique": false,
-            "columnNames": [
-              "category_id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_event_purchase_category_id` ON `${TABLE_NAME}` (`category_id`)"
-          },
-          {
-            "name": "index_event_purchase_currency_code",
-            "unique": false,
-            "columnNames": [
-              "currency_code"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_event_purchase_currency_code` ON `${TABLE_NAME}` (`currency_code`)"
-          }
-        ],
-        "foreignKeys": [
-          {
-            "table": "event",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "event_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "operation",
-            "onDelete": "CASCADE",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "operation_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "event_person",
-            "onDelete": "NO ACTION",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "payer_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "currency",
-            "onDelete": "NO ACTION",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "currency_code"
-            ],
-            "referencedColumns": [
-              "code"
-            ]
-          },
-          {
-            "table": "category",
-            "onDelete": "SET NULL",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "category_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "operation",
-            "onDelete": "SET NULL",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "expense_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          }
-        ]
-      },
-      {
-        "tableName": "event_share",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`purchase_id` INTEGER NOT NULL, `person_id` INTEGER NOT NULL, `share_minor` INTEGER NOT NULL, `rule` TEXT NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`purchase_id`, `person_id`), FOREIGN KEY(`purchase_id`) REFERENCES `event_purchase`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`person_id`) REFERENCES `event_person`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
-        "fields": [
-          {
-            "fieldPath": "purchaseId",
-            "columnName": "purchase_id",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
-            "fieldPath": "personId",
-            "columnName": "person_id",
+            "fieldPath": "paymentId",
+            "columnName": "payment_id",
             "affinity": "INTEGER",
             "notNull": true
           },
@@ -1008,6 +666,16 @@
             "notNull": true
           },
           {
+            "fieldPath": "rate",
+            "columnName": "rate",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "rateDate",
+            "columnName": "rate_date",
+            "affinity": "TEXT"
+          },
+          {
             "fieldPath": "position",
             "columnName": "position",
             "affinity": "INTEGER",
@@ -1017,39 +685,28 @@
         "primaryKey": {
           "autoGenerate": false,
           "columnNames": [
-            "purchase_id",
-            "person_id"
+            "operation_id"
           ]
         },
         "indices": [
           {
-            "name": "index_event_share_person_id",
+            "name": "index_payment_part_payment_id_position",
             "unique": false,
             "columnNames": [
-              "person_id"
+              "payment_id",
+              "position"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_event_share_person_id` ON `${TABLE_NAME}` (`person_id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_payment_part_payment_id_position` ON `${TABLE_NAME}` (`payment_id`, `position`)"
           }
         ],
         "foreignKeys": [
           {
-            "table": "event_purchase",
+            "table": "operation",
             "onDelete": "CASCADE",
             "onUpdate": "NO ACTION",
             "columns": [
-              "purchase_id"
-            ],
-            "referencedColumns": [
-              "id"
-            ]
-          },
-          {
-            "table": "event_person",
-            "onDelete": "NO ACTION",
-            "onUpdate": "NO ACTION",
-            "columns": [
-              "person_id"
+              "operation_id"
             ],
             "referencedColumns": [
               "id"
@@ -1535,7 +1192,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0c78b768f757c136df153cdc206f58ff')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '20b77906ce5e5a7b68d2075b2248bb05')"
     ]
   }
 }

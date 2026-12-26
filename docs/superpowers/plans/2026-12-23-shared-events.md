@@ -15,7 +15,7 @@ what is stored, so an expense edited or deleted elsewhere can't leave the event 
 
 ## Global constraints
 
-- Database version 9, an auto-migration that only adds tables.
+- Database version 11 (9 and 10 went to payments from several accounts), an auto-migration that only adds tables.
 - Adding, changing or deleting a draft changes no balance and no statistic.
 - A split is written together or not at all, debts of new people included.
 - The AI's answer never contains anybody's total, and nothing is written without the owner's tap on the split page.
@@ -49,11 +49,12 @@ either 0 or its expense still exists.
 | Splitting someone else's purchase again | Keeps what was changed in the expense since: category, note, date, tags, and the account when I paid from my own. The amount in another currency stays while my share does. |
 | The app is killed while the owner talks to an AI | The page's choices are in the saved state, so it comes back as it was. |
 | An answer that is broken or cut off | Refused, even when an older one in the same text could be read. |
+| My purchase was paid from several accounts | It is one purchase, tied to the payment's first expense. A split is divided over the accounts as the expense form does it; when the main account is deleted, the purchase moves on with the rest of the payment. |
 | A debt is deleted and the expense is mine alone again | It counts as split (`only_mine`), as the split spec makes the share mine. |
 
 ## Tasks
 
-- [x] 1. Database 9: entities, DAO, invariants, known schema, migration test
+- [x] 1. Database 11: entities, DAO, invariants, known schema, migration test
 - [x] 2. Domain: event, result, planner; unit tests with the New Year example
 - [x] 3. Domain: prompt and answer; unit tests
 - [x] 4. `EventRepository`, `OperationRepository.setSplit`, account and category deletion, CSV; device tests

@@ -50,11 +50,6 @@ android {
         // A test that hangs fails under its own name instead of holding the CI job until its limit. The slowest
         // tests take seconds.
         testInstrumentationRunnerArguments["timeout_msec"] = "180000"
-
-        // Every normal build has allowBackup=false. Only a build started with
-        // -PbackupVerification=true allows backup, for scripts/verify-backup-exclusion.ps1.
-        manifestPlaceholders["allowBackup"] =
-            if (project.hasProperty("backupVerification")) "true" else "false"
     }
 
     // The release key comes from env vars, set only in CI (.github/workflows/release.yml).

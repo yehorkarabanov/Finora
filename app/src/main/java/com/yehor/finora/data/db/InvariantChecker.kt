@@ -92,7 +92,7 @@ object InvariantChecker {
                        AND e.account_id = h.account_id AND e.amount_minor > 0) <> 1
                OR EXISTS (SELECT 1 FROM ledger_entry e WHERE e.operation_id = h.operation_id
                        AND e.account_id = h.account_id AND e.amount_minor > 0
-                       AND e.currency_code = p.currency_code AND e.amount_minor <> h.share_minor)
+                       AND h.bill_share_minor IS NULL AND e.currency_code = p.currency_code AND e.amount_minor <> h.share_minor)
             UNION
             SELECT 'operation ' || e.operation_id FROM ledger_entry e
             JOIN expense_split s ON s.operation_id = e.operation_id
@@ -110,6 +110,55 @@ object InvariantChecker {
                OR rate GLOB '*[^0-9.]*' OR rate GLOB '*.*.*' OR rate NOT GLOB '*[1-9]*'
                OR rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
         """,
+        "payment needs several parts" to """
+            SELECT 'operation ' || MIN(operation_id) FROM payment_part GROUP BY payment_id HAVING COUNT(*) < 2
+        """,
+        "payment part is not an expense" to """
+            SELECT 'operation ' || p.operation_id FROM payment_part p
+            JOIN operation o ON o.id = p.operation_id
+            WHERE o.type <> 'EXPENSE'
+        """,
+        "payment account twice" to """
+            SELECT 'operation ' || MIN(p.operation_id) FROM payment_part p
+            JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0
+            GROUP BY p.payment_id, e.account_id HAVING COUNT(*) > 1
+        """,
+        "payment parts differ" to """
+            SELECT 'operation ' || MIN(p.operation_id) FROM payment_part p
+            JOIN operation o ON o.id = p.operation_id
+            GROUP BY p.payment_id
+            HAVING MIN(o.occurred_at) <> MAX(o.occurred_at) OR COUNT(DISTINCT COALESCE(o.category_id, 0)) > 1
+        """,
+        // The bill has the currency of the first part, so there a part is exactly what its account paid.
+        "payment part amount" to """
+            SELECT 'operation ' || p.operation_id FROM payment_part p WHERE p.share_minor <= 0
+            UNION
+            SELECT 'operation ' || p.operation_id FROM payment_part p
+            JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0
+            JOIN payment_part f ON f.payment_id = p.payment_id
+                AND f.position = (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = p.payment_id)
+            JOIN ledger_entry m ON m.operation_id = f.operation_id AND m.amount_minor < 0
+            WHERE e.currency_code = m.currency_code AND typeof(p.share_minor) = 'integer' AND p.share_minor <> -e.amount_minor
+        """,
+        // A share on a part in another currency than the bill says what it is in the bill's one, or the parts can't be joined.
+        "payment share amount" to """
+            SELECT 'operation ' || p.operation_id FROM payment_part p
+            JOIN expense_share h ON h.operation_id = p.operation_id
+            JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0
+            JOIN payment_part f ON f.payment_id = p.payment_id
+                AND f.position = (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = p.payment_id)
+            JOIN ledger_entry m ON m.operation_id = f.operation_id AND m.amount_minor < 0
+            WHERE e.currency_code <> m.currency_code
+            GROUP BY p.operation_id
+            HAVING SUM(typeof(h.bill_share_minor) <> 'integer') > 0 OR MIN(h.bill_share_minor) <= 0
+                OR TOTAL(h.bill_share_minor) > p.share_minor
+        """,
+        "payment rate invalid" to """
+            SELECT 'operation ' || operation_id FROM payment_part
+            WHERE (rate IS NULL) <> (rate_date IS NULL)
+               OR rate GLOB '*[^0-9.]*' OR rate GLOB '*.*.*' OR rate NOT GLOB '*[1-9]*'
+               OR rate_date NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'
+        """,
         "event purchase shape" to """
             SELECT 'purchase ' || id FROM event_purchase
             WHERE (operation_id IS NULL) = (payer_id IS NULL)
@@ -123,6 +172,11 @@ object InvariantChecker {
             SELECT 'operation ' || o.id FROM event_purchase p
             JOIN operation o ON o.id IN (p.operation_id, p.expense_id)
             WHERE o.type <> 'EXPENSE'
+        """,
+        "event purchase is not the first part" to """
+            SELECT 'purchase ' || p.id FROM event_purchase p
+            JOIN payment_part part ON part.operation_id IN (p.operation_id, p.expense_id)
+            WHERE part.position > (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = part.payment_id)
         """,
         "event category is not an expense one" to """
             SELECT 'category ' || c.id FROM event_purchase p JOIN category c ON c.id = p.category_id
@@ -303,6 +357,10 @@ object InvariantChecker {
             SELECT 'operation ' || operation_id FROM expense_split WHERE typeof(my_share_minor) <> 'integer'
             UNION
             SELECT 'operation ' || operation_id FROM expense_share WHERE typeof(share_minor) <> 'integer'
+        """,
+        "payment storage class" to """
+            SELECT 'operation ' || operation_id FROM payment_part
+            WHERE typeof(share_minor) <> 'integer' OR typeof(position) <> 'integer'
         """,
         "event storage class" to """
             SELECT 'purchase ' || id FROM event_purchase

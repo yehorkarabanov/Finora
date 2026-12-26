@@ -2,6 +2,19 @@
 
 Issues: #14 (Google Drive backup), #13 (password for backups). Size: project.
 
+> **Status, 2026-12-24.** Part 1 (#14) is built; part 2 (#13) is not. What came out differently:
+> - The agent refreshes the snapshot itself, right before each copy. There is no daily job: the date on the Data screen is
+>   when Android really took a copy, not when we prepared one.
+> - The restored snapshot is opened before the app's first screen, so there is no flash of an empty app and no restart. A
+>   message says what came back; there is no Undo, "Delete all data" does the same.
+> - Switching off and "Delete all data" send a small marker instead of nothing, because Android keeps the last copy.
+> - An app without accounts never replaces the copy. Nor does any app while a copy that came back could not be opened: it
+>   is tried again at every start, and a dialog asks to try again or to start without it (since 2026-12-26).
+> - The dismissed notice about the screen lock is remembered per phone.
+> - 100,000 operations: 21.5 MB, 9.6 MB gzipped (`generate-seed-db.mjs out.db 60`), so 25 MB is about 250,000.
+> - **Still open:** whether Google copies an APK that is not from Play. Android's source has no such check, Google's
+>   documentation says nothing. `scripts/verify-google-backup.ps1 -Google` answers it on a phone.
+
 ## Intent
 
 Most users are already signed in to Google on their phone. If the phone is lost or replaced, their Finora data should

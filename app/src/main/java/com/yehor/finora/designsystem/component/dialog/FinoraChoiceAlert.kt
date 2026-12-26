@@ -18,8 +18,8 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
- * Dialog with three choices, stacked at full width because their labels are too long for the button row
- * of [FinoraAlert]. [text] and/or [body] scroll, the actions stay visible. [destructive] draws the first action in `error`. Back and an outside tap call [onDismiss].
+ * Dialog with two or three choices, stacked at full width because their labels are too long for the button row
+ * of [FinoraAlert]; a null [tertiaryLabel] drops the third. [text] and/or [body] scroll, the actions stay visible. [destructive] draws the first action in `error`. Back and an outside tap call [onDismiss].
  */
 @Composable
 fun FinoraChoiceAlert(
@@ -30,7 +30,7 @@ fun FinoraChoiceAlert(
     onPrimary: () -> Unit,
     secondaryLabel: String,
     onSecondary: () -> Unit,
-    tertiaryLabel: String,
+    tertiaryLabel: String?,
     onTertiary: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
@@ -54,7 +54,7 @@ internal fun FinoraChoiceAlertContent(
     onPrimary: () -> Unit,
     secondaryLabel: String,
     onSecondary: () -> Unit,
-    tertiaryLabel: String,
+    tertiaryLabel: String?,
     onTertiary: () -> Unit,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
@@ -78,7 +78,7 @@ internal fun FinoraChoiceAlertContent(
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             PrimaryButton(primaryLabel, onPrimary, destructive = destructive)
             SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
-            TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
+            if (tertiaryLabel != null) TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
         }
     }
 }

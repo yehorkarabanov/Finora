@@ -3,8 +3,6 @@ package com.yehor.finora.ui.recurring
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,8 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -40,11 +36,12 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.input.digitsOnly
+import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -74,6 +71,7 @@ import com.yehor.finora.ui.operations.EditorMoreMenu
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.RecentCategoriesRow
+import com.yehor.finora.ui.operations.ShelfContentInset
 import com.yehor.finora.ui.operations.ShelfIcon
 import com.yehor.finora.ui.operations.ShelfRow
 import com.yehor.finora.ui.operations.ShelfValue
@@ -263,23 +261,19 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
             recentCategoryIds = state.recentCategoryIds,
             onSelectRecent = callbacks.onCategoryChange,
             onCreateCategory = callbacks.onNavigateCreateCategory?.let { nav -> { nav(categoryType.name) } },
+            modifier = Modifier.padding(top = FinoraSpacing.sm),
         )
 
-        SectionHeader(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm).semantics { heading() })
-        val rangeError = ScheduleDraftError.DATE_OUT_OF_RANGE in state.errors
-        val tooMany = ScheduleDraftError.TOO_MANY_PAST_OCCURRENCES in state.errors
-        val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
-        val intervalError = ScheduleDraftError.INTERVAL_OUT_OF_RANGE in state.errors
-        GroupedCard(
-            Modifier.fillMaxWidth().errorOutline(
-                intervalError || rangeError || tooMany || endBeforeStart || state.handledConflict != null,
-            ),
-        ) {
-            RepeatsRow(state, callbacks)
-            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            StartDateRow(state, callbacks)
-            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            EndDateRow(state, callbacks)
+        TitledSection(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm)) {
+            val rangeError = ScheduleDraftError.DATE_OUT_OF_RANGE in state.errors
+            val tooMany = ScheduleDraftError.TOO_MANY_PAST_OCCURRENCES in state.errors
+            val endBeforeStart = ScheduleDraftError.END_BEFORE_START in state.errors
+            val intervalError = ScheduleDraftError.INTERVAL_OUT_OF_RANGE in state.errors
+            ScheduleCard(
+                state,
+                callbacks,
+                Modifier.errorOutline(intervalError || rangeError || tooMany || endBeforeStart || state.handledConflict != null),
+            )
         }
         PreviewRow(state)
     }
@@ -319,7 +313,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
+internal fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit) {
     val form = state.form
     val tooLong = ScheduleDraftError.NAME_TOO_LONG in state.errors
     val showEmpty = ScheduleDraftError.NAME_EMPTY in state.errors && form.amountText.isNotBlank()
@@ -342,7 +336,18 @@ private fun NameRow(state: RecurringEditUiState, onNameChange: (String) -> Unit)
 // Group 2: schedule
 // ---------------------------------------------------------------------------
 
-@OptIn(ExperimentalLayoutApi::class)
+/** How often it repeats, from when and until when. */
+@Composable
+internal fun ScheduleCard(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, modifier: Modifier = Modifier) {
+    GroupedCard(Modifier.fillMaxWidth().then(modifier)) {
+        RepeatsRow(state, callbacks)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        StartDateRow(state, callbacks)
+        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        EndDateRow(state, callbacks)
+    }
+}
+
 @Composable
 private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     val frequency = state.form.frequency
@@ -355,8 +360,8 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
         supportingIsError = intervalError,
         trailing = { if (!intervalError) ShelfValue(ruleText(frequency.rule())) },
         below = {
-            Column(Modifier.padding(top = FinoraSpacing.sm), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            Column(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                PillFlow {
                     FrequencyPreset.entries.forEach { preset ->
                         FilterPill(
                             label = presetLabel(preset),
@@ -370,7 +375,7 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
                         text = frequency.customIntervalText,
                         onChange = callbacks.onCustomIntervalChange,
                     )
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                    PillFlow {
                         RecurrenceUnit.entries.forEach { unit ->
                             FilterPill(
                                 label = unitLabel(unit),
@@ -499,7 +504,7 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 }
 
 @Composable
-private fun PreviewRow(state: RecurringEditUiState) {
+internal fun PreviewRow(state: RecurringEditUiState) {
     val (icon, text) = when (val preview = state.preview) {
         FormPreview.None -> return
         is FormPreview.Next ->
@@ -514,7 +519,7 @@ private fun PreviewRow(state: RecurringEditUiState) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
     ) {
         Icon(
             icon,

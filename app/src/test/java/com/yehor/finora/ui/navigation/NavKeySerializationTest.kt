@@ -38,6 +38,8 @@ class NavKeySerializationTest {
             TransactionsPreset("f"),
             StatisticsPreset(StatsTab.TAGS, tagId = 2, period = "MONTH|2026-11"),
             TransactionNew(EditorMode.TRANSFER, duplicateOf = 3, sourceAccountId = 7),
+            TransactionNew(EditorMode.EXPENSE, suggestionId = "7f3a"),
+            PaymentSuggestions,
             AccountDetail(5),
             AccountEdit(5),
             Categories,

@@ -52,6 +52,8 @@ data class TransactionNew(
     val sourceAccountId: Long? = null,
     /** The expense is a purchase of this event. */
     val eventId: Long? = null,
+    /** A payment from a notification to fill the form in from. */
+    val suggestionId: String? = null,
 ) : FinoraRoute {
     override val showsBottomBar: Boolean get() = false
 }
@@ -153,6 +155,9 @@ data class EventSplit(val eventId: Long, val purchaseId: Long? = null, val ai: B
 
 @Serializable data object Settings : FinoraRoute
 
+/** Payments from notifications that wait to be added. */
+@Serializable data object PaymentSuggestions : FinoraRoute
+
 @Serializable data object Data : FinoraRoute
 
 /** [filter]: a FilterCodec string; defaults to "" for the same reason as [TransactionsPreset]. */
@@ -171,10 +176,13 @@ data class EditorArgs(
     val duplicateOf: Long?,
     val sourceAccountId: Long?,
     val eventId: Long? = null,
+    val suggestionId: String? = null,
 )
 
 fun TransactionNew.toEditorArgs(): EditorArgs =
-    EditorArgs(mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId, eventId = eventId)
+    EditorArgs(
+        mode = kind, operationId = null, duplicateOf = duplicateOf, sourceAccountId = sourceAccountId, eventId = eventId, suggestionId = suggestionId,
+    )
 
 fun TransactionEdit.toEditorArgs(): EditorArgs =
     EditorArgs(mode = kind ?: EditorMode.EXPENSE, operationId = id, duplicateOf = null, sourceAccountId = null)

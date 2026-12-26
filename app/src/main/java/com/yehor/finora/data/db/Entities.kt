@@ -184,7 +184,8 @@ data class ExpenseSplitEntity(
 
 /**
  * One person's share in the expense's currency and how it was set ([rule]). What the debt got is the ledger entry on
- * [accountId]; [rate] and [rateDate] are set only when that amount was converted.
+ * [accountId]; [rate] and [rateDate] are set only when that amount was converted, from the currency of the bill. That is
+ * the expense's one, except on a part of a payment whose account has another: only there [billShareMinor] is set.
  */
 @Entity(
     tableName = "expense_share",
@@ -212,6 +213,37 @@ data class ExpenseShareEntity(
     val rate: String?,
     @ColumnInfo(name = "rate_date") val rateDate: String?,
     /** 0-based order in the split. */
+    val position: Int,
+    /** The share in the currency of the payment's bill. */
+    @ColumnInfo(name = "bill_share_minor") val billShareMinor: Long? = null,
+)
+
+/**
+ * One account's part of a bill paid from several accounts. Every part is an ordinary expense; this row only ties it to the
+ * others. [paymentId] is the id the first part's operation had when the payment was made, [shareMinor] is in the bill's
+ * currency, which is the first part's one. What the account paid is the ledger entry; [rate] and [rateDate] are set only
+ * when that amount was converted.
+ */
+@Entity(
+    tableName = "payment_part",
+    foreignKeys = [
+        ForeignKey(
+            entity = OperationEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["operation_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["payment_id", "position"])],
+)
+data class PaymentPartEntity(
+    @PrimaryKey @ColumnInfo(name = "operation_id") val operationId: Long,
+    @ColumnInfo(name = "payment_id") val paymentId: Long,
+    @ColumnInfo(name = "share_minor") val shareMinor: Long,
+    val rule: String,
+    val rate: String?,
+    @ColumnInfo(name = "rate_date") val rateDate: String?,
+    /** Order in the payment; the lowest one is the main account. */
     val position: Int,
 )
 

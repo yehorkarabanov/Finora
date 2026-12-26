@@ -66,6 +66,7 @@ data class DashboardActions(
     val onOpenTransaction: (TransactionItem) -> Unit,
     val onOpenSchedule: (Long) -> Unit,
     val onOpenRecurring: () -> Unit,
+    val onOpenPayments: () -> Unit = {},
     val onOpenEvents: () -> Unit = {},
     val onOpenEvent: (Long) -> Unit = {},
 )
@@ -75,10 +76,12 @@ fun DashboardScreen(
     actions: DashboardActions,
     viewModel: DashboardViewModel = hiltViewModel(),
     listState: LazyListState = rememberLazyListState(),
+    guide: @Composable () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     DashboardContent(
         state = state,
+        guide = guide,
         actions = actions,
         chartFor = viewModel::chart,
         onMode = viewModel::setHomeMode,
@@ -86,12 +89,15 @@ fun DashboardScreen(
         onRange = viewModel::setHomeRange,
         onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
+        notices = rememberHomeNotices(onOpenPayments = actions.onOpenPayments),
     )
 }
 
 @Composable
-fun DashboardContent(
+internal fun DashboardContent(
     state: DashboardUiState,
+    /** Nora's place: a card above the period, or a line below the card about the first account. Often nothing. */
+    guide: @Composable () -> Unit = {},
     actions: DashboardActions,
     chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     onMode: (HomeMode) -> Unit,
@@ -99,6 +105,7 @@ fun DashboardContent(
     onRange: (YearMonth, YearMonth) -> Unit,
     onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    notices: HomeNotices = HomeNotices.None,
 ) {
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
@@ -116,17 +123,20 @@ fun DashboardContent(
             ) {
                 HomeTopBar()
                 FirstAccountCard(actions.onAddAccount)
+                guide()
             }
             else -> LazyColumn(
                 Modifier
                     .fillMaxSize()
                     .padding(padding),
                 state = listState,
-                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.lg),
+                contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.lg),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
+                notices.warning?.let { item(key = "warning") { Box(listItemMotion(reduceMotion)) { it() } } }
                 item(key = "period") {
+                    guide()
                     HomePeriodControls(
                         period = period,
                         today = today,
@@ -159,6 +169,7 @@ fun DashboardContent(
                     }
                 }
                 item(key = "quick") { QuickActions(state.canTransfer, actions) }
+                notices.payments?.let { item(key = "payments") { Box(listItemMotion(reduceMotion)) { it() } } }
                 if (state.openEvents.isNotEmpty()) {
                     item(key = "events") { Box(listItemMotion(reduceMotion)) { EventsSection(state.openEvents, actions) } }
                 }
@@ -207,7 +218,7 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            PrimaryButton(stringResource(R.string.dashboard_first_account_action), onAdd, Modifier.padding(top = FinoraSpacing.xs))
+            PrimaryButton(stringResource(R.string.dashboard_first_account_action), onAdd)
         }
     }
 }
@@ -264,7 +275,7 @@ private fun EventsSection(events: List<Event>, actions: DashboardActions) {
 
 @Composable
 private fun UpcomingSection(upcoming: UpcomingState, actions: DashboardActions) {
-    Column {
+    Column(Modifier.padding(top = FinoraSpacing.xs)) {
         SectionHeader(
             stringResource(R.string.dashboard_upcoming),
             actionLabel = stringResource(R.string.dashboard_see_all),
@@ -314,21 +325,16 @@ private fun UpcomingRow(item: UpcomingItem, onOpen: (Long) -> Unit) {
 
 @Composable
 private fun RecentSection(recent: List<TransactionItem>, accountFilterIds: Set<Long>, actions: DashboardActions) {
-    Column {
+    Column(Modifier.padding(top = FinoraSpacing.xs)) {
         SectionHeader(
             stringResource(R.string.dashboard_recent),
             actionLabel = if (recent.isEmpty()) null else stringResource(R.string.dashboard_see_all),
             onAction = { actions.onOpenTransactions(TransactionFilter(accountIds = accountFilterIds)) },
         )
-        GroupedCard(Modifier.fillMaxWidth()) {
-            if (recent.isEmpty()) {
-                ListRow(
-                    icon = { RoundIcon(AppIcons.Receipt, MaterialTheme.colorScheme.onSurfaceVariant) },
-                    title = stringResource(R.string.dashboard_no_recent),
-                    subtitle = null,
-                    trailing = {},
-                )
-            } else {
+        if (recent.isEmpty()) {
+            EmptyCard(stringResource(R.string.dashboard_no_recent), icon = AppIcons.Receipt)
+        } else {
+            GroupedCard(Modifier.fillMaxWidth()) {
                 recent.forEach { item ->
                     TransactionRow(
                         item,

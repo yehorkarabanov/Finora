@@ -55,7 +55,7 @@ data class MyPurchase(
     /** Nobody shares it, and it is not waiting for a split either. */
     val onlyMine: Boolean,
 ) : EventPurchase {
-    override val total: Money get() = -expense.payer.money
+    override val total: Money get() = expense.total
     override val occurredAt: Long get() = expense.occurredAt
     override val note: String? get() = expense.description?.takeIf { it.isNotBlank() }
     override val category: Category? get() = expense.category
@@ -80,7 +80,7 @@ data class TheirPurchase(
             val mine = split?.mine ?: return null
             if (mine.amountMinor == 0L) return mine
             // The expense may have been changed on its own since; it is what I really spent.
-            val spent = -(expense?.payer?.money ?: return null)
+            val spent = expense?.total ?: return null
             return if (spent.currency == mine.currency) spent else mine
         }
 
@@ -93,7 +93,7 @@ data class TheirPurchase(
      */
     fun toDraft(): SplitDraft? {
         val split = split ?: return null
-        val spent = expense?.payer?.money?.let { -it }?.takeIf { it.currency != split.mine.currency && split.mine.amountMinor > 0 }
+        val spent = expense?.total?.takeIf { it.currency != split.mine.currency && split.mine.amountMinor > 0 }
         val recorded = spent?.let {
             val atRate = split.myRate?.takeIf { rate -> SplitCalculator.convert(split.mine, spent.currency, rate, RateTable.EMPTY)?.first == spent }
             atRate ?: Recorded.Typed(spent, split.mine)
@@ -158,7 +158,7 @@ data class Event(
                 Owed(people.find { it.account?.id == share.account.id } ?: EventPerson.outside(share.account), null, share.recorded)
             }
             is TheirPurchase -> {
-                val mine = purchase.expense?.payer?.takeIf { it.account.id == purchase.payer.account?.id }
+                val mine = purchase.expense?.entries?.find { it.money.amountMinor < 0 && it.account.id == purchase.payer.account?.id }
                 listOfNotNull(mine?.let { Owed(null, purchase.payer, -it.money) }) +
                     purchase.split?.shares.orEmpty()
                         .filter { it.person.id != purchase.payer.id }

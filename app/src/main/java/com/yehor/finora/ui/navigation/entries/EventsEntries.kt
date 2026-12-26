@@ -2,6 +2,7 @@ package com.yehor.finora.ui.navigation.entries
 
 import androidx.compose.runtime.remember
 import androidx.navigation3.runtime.EntryProviderScope
+import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.events.EventDetailActions
 import com.yehor.finora.ui.events.EventDetailScreen
 import com.yehor.finora.ui.events.EventDetailViewModel
@@ -12,6 +13,7 @@ import com.yehor.finora.ui.events.EventPurchaseViewModel
 import com.yehor.finora.ui.events.EventSplitScreen
 import com.yehor.finora.ui.events.EventSplitViewModel
 import com.yehor.finora.ui.events.EventsScreen
+import com.yehor.finora.ui.guide.GuidedPage
 import com.yehor.finora.ui.navigation.AccountDetail
 import com.yehor.finora.ui.navigation.EventDetail
 import com.yehor.finora.ui.navigation.EventEdit
@@ -30,7 +32,9 @@ import com.yehor.finora.ui.navigation.rememberNavigate
 fun EntryProviderScope<FinoraRoute>.eventsEntries(navigator: FinoraNavigator) {
     entry<Events> {
         val navigate = rememberNavigate(navigator)
-        EventsScreen(onBack = navigator::goBack, onAdd = { navigate(EventNew) }, onOpen = { navigate(EventDetail(it)) })
+        GuidedPage(GuideTopic.EVENTS, navigate) {
+            EventsScreen(onBack = navigator::goBack, onAdd = { navigate(EventNew) }, onOpen = { navigate(EventDetail(it)) })
+        }
     }
     entry<EventNew> { key ->
         EventFormScreen(

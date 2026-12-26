@@ -13,6 +13,7 @@ import com.yehor.finora.ui.navigation.EventDetail
 import com.yehor.finora.ui.navigation.Events
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
+import com.yehor.finora.ui.navigation.PaymentSuggestions
 import com.yehor.finora.ui.navigation.Recurring
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.navigation.TabReselectEffect
@@ -43,9 +44,11 @@ fun EntryProviderScope<FinoraRoute>.dashboardEntries(navigator: FinoraNavigator,
                 onOpenRecurring = { navigate(Recurring) },
                 onOpenEvents = { navigate(Events) },
                 onOpenEvent = { navigate(EventDetail(it)) },
+                onOpenPayments = { navigate(PaymentSuggestions) },
             ),
             viewModel,
             listState = listState,
+            guide = { HomeGuide(navigate) },
         )
     }
 }

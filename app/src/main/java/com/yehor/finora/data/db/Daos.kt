@@ -82,8 +82,20 @@ data class AccountSumRow(
     @ColumnInfo(name = "total_minor") val totalMinor: Long,
 )
 
+/** Raw row of [OperationDao.observeRecorded]. */
+data class RecordedAmountRow(
+    val id: Long,
+    val type: OperationType,
+    @ColumnInfo(name = "occurred_at") val occurredAt: Long,
+    val description: String?,
+    @ColumnInfo(name = "currency_code") val currencyCode: String,
+    @ColumnInfo(name = "amount_minor") val amountMinor: Long,
+    /** The whole bill, on the first part of a payment. */
+    @ColumnInfo(name = "bill_minor") val billMinor: Long?,
+)
+
 /** Raw row of [OperationDao.deletedByAccount]. */
-data class DeletedOperationsRow(val type: OperationType, val operations: Int, val splits: Int)
+data class DeletedOperationsRow(val type: OperationType, val operations: Int, val parts: Int, val splits: Int)
 
 @Dao
 interface CurrencyDao {
@@ -128,16 +140,17 @@ interface AccountDao {
 
     /**
      * How often each debt was used, [since] included in the recent count. Opening balances don't count; an operation
-     * with several entries on one debt counts once.
+     * with several entries on one debt counts once, and so does a payment with several parts.
      */
     @Query("""
         SELECT e.account_id,
-               COUNT(DISTINCT CASE WHEN o.occurred_at >= :since THEN o.id END) AS recent_count,
-               COUNT(DISTINCT o.id) AS total_count,
+               COUNT(DISTINCT CASE WHEN o.occurred_at >= :since THEN COALESCE(-p.payment_id, o.id) END) AS recent_count,
+               COUNT(DISTINCT COALESCE(-p.payment_id, o.id)) AS total_count,
                MAX(o.occurred_at) AS last_used
         FROM account a
         JOIN ledger_entry e ON e.account_id = a.id
         JOIN operation o ON o.id = e.operation_id
+        LEFT JOIN payment_part p ON p.operation_id = o.id
         WHERE a.type = 'DEBT' AND o.type != 'OPENING_BALANCE'
         GROUP BY e.account_id
     """)
@@ -212,7 +225,11 @@ interface CategoryDao {
     @Query("UPDATE operation SET category_id = :toId, updated_at = :now WHERE category_id = :fromId")
     suspend fun reassignOperations(fromId: Long, toId: Long?, now: Long)
 
-    @Query("SELECT COUNT(*) FROM operation WHERE category_id = :id")
+    /** A payment from several accounts counts once. */
+    @Query("""
+        SELECT COUNT(DISTINCT COALESCE(-p.payment_id, o.id)) FROM operation o
+        LEFT JOIN payment_part p ON p.operation_id = o.id WHERE o.category_id = :id
+    """)
     suspend fun operationCount(id: Long): Int
 
     @Query("SELECT COUNT(*) FROM category WHERE parent_id = :id")
@@ -225,7 +242,7 @@ interface CategoryDao {
         SELECT o.category_id      AS category_id,
                e.currency_code    AS currency_code,
                SUM(CASE WHEN o.type = 'EXPENSE' THEN -COALESCE(s.my_share_minor, -e.amount_minor) ELSE e.amount_minor END) AS total_minor,
-               COUNT(DISTINCT o.id) AS operation_count
+               COUNT(DISTINCT CASE WHEN ${PaymentSql.COUNTED_ONCE} THEN o.id END) AS operation_count
         FROM operation o
         JOIN ledger_entry e ON e.operation_id = o.id AND (o.type != 'EXPENSE' OR e.amount_minor < 0)
         LEFT JOIN expense_split s ON s.operation_id = o.id
@@ -254,9 +271,10 @@ interface TagDao {
     suspend fun getById(id: Long): TagEntity?
 
     @Query("""
-        SELECT t.*, COUNT(ot.operation_id) AS usageCount
+        SELECT t.*, COUNT(DISTINCT COALESCE(-p.payment_id, ot.operation_id)) AS usageCount
         FROM tag t
         LEFT JOIN operation_tag ot ON ot.tag_id = t.id
+        LEFT JOIN payment_part p ON p.operation_id = ot.operation_id
         GROUP BY t.id
         ORDER BY t.name
     """)
@@ -271,7 +289,10 @@ interface TagDao {
     @Query("DELETE FROM tag WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    @Query("SELECT COUNT(*) FROM operation_tag WHERE tag_id = :id")
+    @Query("""
+        SELECT COUNT(DISTINCT COALESCE(-p.payment_id, ot.operation_id)) FROM operation_tag ot
+        LEFT JOIN payment_part p ON p.operation_id = ot.operation_id WHERE ot.tag_id = :id
+    """)
     suspend fun usageCount(id: Long): Int
 
     @Query("""
@@ -286,6 +307,18 @@ interface TagDao {
 
 @Dao
 interface OperationDao {
+    /** What accounts paid and got from [from] until [to], transfers left out. Of a payment every part is a row. */
+    @Query("""
+        SELECT o.id, o.type, o.occurred_at, o.description, e.currency_code, ABS(e.amount_minor) AS amount_minor,
+               CASE WHEN ${PaymentSql.LISTED_ONCE} THEN (
+                   SELECT SUM(b.share_minor) FROM payment_part a JOIN payment_part b ON b.payment_id = a.payment_id WHERE a.operation_id = o.id
+               ) END AS bill_minor
+        FROM operation o JOIN ledger_entry e ON e.operation_id = o.id
+        WHERE o.occurred_at >= :from AND o.occurred_at < :to
+          AND (o.type = 'INCOME' OR (o.type = 'EXPENSE' AND e.amount_minor < 0))
+    """)
+    fun observeRecorded(from: Long, to: Long): Flow<List<RecordedAmountRow>>
+
     /** Earliest operation timestamp (opening balances included), or null when there are none. */
     @Query("SELECT MIN(occurred_at) FROM operation")
     fun observeEarliestOccurredAt(): Flow<Long?>
@@ -308,10 +341,11 @@ interface OperationDao {
     @Query("DELETE FROM operation WHERE id = :id")
     suspend fun deleteById(id: Long)
 
-    /** The transactions that go with [accountId], per type. Expenses it only has a share in stay. */
+    /** The transactions that go with [accountId], per type; `parts` of them belong to payments. Expenses it only has a share in stay. */
     @Query("""
-        SELECT o.type, COUNT(*) AS operations, COUNT(s.operation_id) AS splits FROM operation o
+        SELECT o.type, COUNT(*) AS operations, COUNT(p.operation_id) AS parts, COUNT(s.operation_id) AS splits FROM operation o
         LEFT JOIN expense_split s ON s.operation_id = o.id
+        LEFT JOIN payment_part p ON p.operation_id = o.id
         WHERE o.type != 'OPENING_BALANCE'
           AND o.id IN (SELECT operation_id FROM ledger_entry WHERE account_id = :accountId)
           AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id = o.id AND h.account_id = :accountId)
@@ -337,11 +371,11 @@ interface OperationDao {
     suspend fun deleteAllTouchingAccount(accountId: Long)
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, EventPurchaseEntity::class, EventEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventEntity::class])
     fun page(query: SupportSQLiteQuery): PagingSource<Int, OperationWithDetails>
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, EventPurchaseEntity::class, EventEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventEntity::class])
     fun listWithDetails(query: SupportSQLiteQuery): Flow<List<OperationWithDetails>>
 
     @RawQuery
@@ -391,13 +425,16 @@ interface OperationDao {
     """)
     suspend fun recentCategoryIds(type: OperationType, limit: Int): List<Long>
 
-    /** The account of the latest expense or income, debts skipped: "Vadym paid for me" must not make Vadym the default. */
+    /**
+     * The account of the latest expense or income, debts skipped: "Vadym paid for me" must not make Vadym the default. Of a
+     * payment it is the main account.
+     */
     @Query("""
         SELECT e.account_id FROM operation o
         JOIN ledger_entry e ON e.operation_id = o.id
         JOIN account a ON a.id = e.account_id
         WHERE o.type IN ('INCOME', 'EXPENSE') AND a.status = 'ACTIVE' AND a.type != 'DEBT'
-          AND (o.type = 'INCOME' OR e.amount_minor < 0)
+          AND (o.type = 'INCOME' OR e.amount_minor < 0) AND ${PaymentSql.LISTED_ONCE}
         ORDER BY o.occurred_at DESC, o.id DESC LIMIT 1
     """)
     suspend fun latestAccountId(): Long?
@@ -467,7 +504,11 @@ interface SplitDao {
     @Query("SELECT * FROM expense_split WHERE operation_id = :operationId")
     suspend fun splitOf(operationId: Long): ExpenseSplitEntity?
 
-    @Query("SELECT COUNT(*) FROM expense_share WHERE account_id = :accountId")
+    /** The expenses [accountId] has a share in; a payment from several accounts is one. */
+    @Query("""
+        SELECT COUNT(DISTINCT COALESCE(-p.payment_id, h.operation_id)) FROM expense_share h
+        LEFT JOIN payment_part p ON p.operation_id = h.operation_id WHERE h.account_id = :accountId
+    """)
     suspend fun shareCount(accountId: Long): Int
 
     /** The shares of [accountId] summed per currency of the expenses. */
@@ -505,6 +546,41 @@ interface SplitDao {
     @Query("SELECT * FROM expense_share WHERE operation_id = :operationId ORDER BY position")
     suspend fun sharesOf(operationId: Long): List<ExpenseShareEntity>
 }
+
+/** What ties the expenses of a payment from several accounts together. */
+@Dao
+interface PaymentDao {
+    @Insert
+    suspend fun insert(parts: List<PaymentPartEntity>)
+
+    /** Every part of the payment that [operationId] belongs to, the main account first; empty for an ordinary expense. */
+    @Query("""
+        SELECT * FROM payment_part
+        WHERE payment_id = (SELECT payment_id FROM payment_part WHERE operation_id = :operationId) ORDER BY position
+    """)
+    suspend fun partsOf(operationId: Long): List<PaymentPartEntity>
+
+    /** The parts [accountId] paid. */
+    @Query("""
+        SELECT p.* FROM payment_part p
+        JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0 WHERE e.account_id = :accountId
+    """)
+    suspend fun paidBy(accountId: Long): List<PaymentPartEntity>
+
+    @Query("UPDATE payment_part SET position = :position WHERE operation_id = :operationId")
+    suspend fun setPosition(operationId: Long, position: Int)
+
+    /** Unties the parts; their expenses stay. */
+    @Query("DELETE FROM payment_part WHERE payment_id = :paymentId")
+    suspend fun untie(paymentId: Long)
+}
+
+/** My expense that is a purchase, and the other parts of its payment when several accounts paid it. */
+private const val EXPENSES_OF_PURCHASE = """
+    SELECT event_purchase.operation_id
+    UNION SELECT other.operation_id FROM payment_part known JOIN payment_part other ON other.payment_id = known.payment_id
+    WHERE known.operation_id = event_purchase.operation_id
+"""
 
 /** Events with their people and purchases. What a split writes to accounts goes through `OperationRepository`. */
 @Dao
@@ -579,11 +655,19 @@ interface EventDao {
      * [SplitDao.deleteEmptySplits], which would make it look like one that was never split.
      */
     @Query("""
-        UPDATE event_purchase SET only_mine = 1 WHERE operation_id IN (
-            SELECT operation_id FROM expense_split WHERE operation_id NOT IN (SELECT operation_id FROM expense_share)
-        )
+        UPDATE event_purchase SET only_mine = 1
+        WHERE EXISTS (SELECT 1 FROM expense_split s WHERE s.operation_id IN ($EXPENSES_OF_PURCHASE))
+          AND NOT EXISTS (SELECT 1 FROM expense_share h WHERE h.operation_id IN ($EXPENSES_OF_PURCHASE))
     """)
     suspend fun keepEmptiedSplits()
+
+    /** What was the purchase, or my share of one, is the expense [toId] from now on: another part of its payment. */
+    @Query("""
+        UPDATE event_purchase SET operation_id = CASE operation_id WHEN :fromId THEN :toId ELSE operation_id END,
+            expense_id = CASE expense_id WHEN :fromId THEN :toId ELSE expense_id END
+        WHERE operation_id = :fromId OR expense_id = :fromId
+    """)
+    suspend fun moveExpense(fromId: Long, toId: Long)
 
     @Query("UPDATE event_purchase SET category_id = :toId WHERE category_id = :fromId")
     suspend fun reassignCategory(fromId: Long, toId: Long?)
@@ -670,15 +754,22 @@ interface RecurringDao {
     @Query("UPDATE recurring_occurrence SET operation_id = :operationId WHERE id = :occurrenceId")
     suspend fun setOccurrenceOperation(occurrenceId: Long, operationId: Long?)
 
+    /** What a schedule created is another part of the payment from now on. */
+    @Query("UPDATE recurring_occurrence SET operation_id = :toId WHERE operation_id = :fromId")
+    suspend fun moveOccurrence(fromId: Long, toId: Long)
+
     @Query("SELECT MAX(occurrence_date) FROM recurring_occurrence WHERE schedule_id = :scheduleId")
     suspend fun lastHandledDate(scheduleId: Long): Long?
 
     @Query("SELECT * FROM recurring_occurrence WHERE schedule_id = :scheduleId ORDER BY occurrence_date DESC, id DESC LIMIT :limit")
     fun observeOccurrences(scheduleId: Long, limit: Int): Flow<List<RecurringOccurrenceEntity>>
 
-    /** The amount of each operation; for a shared expense that is the paying account's entry. */
+    /** The amount of each operation; for a shared expense that is the paying account's entry, for a payment the whole bill. */
     @Query("""
-        SELECT e.operation_id, e.currency_code, e.amount_minor FROM ledger_entry e
+        SELECT e.operation_id, e.currency_code, COALESCE(
+            (SELECT -SUM(b.share_minor) FROM payment_part a JOIN payment_part b ON b.payment_id = a.payment_id WHERE a.operation_id = e.operation_id),
+            e.amount_minor
+        ) AS amount_minor FROM ledger_entry e
         JOIN operation o ON o.id = e.operation_id
         WHERE e.operation_id IN (:operationIds) AND (o.type != 'EXPENSE' OR e.amount_minor < 0)
     """)

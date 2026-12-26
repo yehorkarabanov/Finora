@@ -140,7 +140,7 @@ private fun ColumnScope.RestoreRejectedBody(
             .verticalScroll(rememberScrollState()),
     ) {
         DialogHeader(stringResource(R.string.data_restore_reject_title), AppIcons.Error, destructive = true)
-        Spacer(Modifier.height(FinoraSpacing.sm))
+        Spacer(Modifier.height(FinoraSpacing.md))
         Text(headline, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (problems.isNotEmpty()) {
             Spacer(Modifier.height(FinoraSpacing.lg))
@@ -160,7 +160,7 @@ private fun ColumnScope.RestoreRejectedBody(
     }
     Spacer(Modifier.height(FinoraSpacing.xxl))
     PrimaryButton(stringResource(R.string.data_restore_reject_choose_another), onChooseAnother)
-    Spacer(Modifier.height(FinoraSpacing.xs))
+    Spacer(Modifier.height(FinoraSpacing.sm))
     DialogTextButton(stringResource(R.string.data_restore_reject_close), onClose)
 }
 
@@ -180,7 +180,7 @@ internal fun RestorePreviewDialog(
 }
 
 @Composable
-private fun ColumnScope.RestorePreviewBody(
+internal fun ColumnScope.RestorePreviewBody(
     current: DataSummary?,
     incoming: DataSummary,
     upgradedFrom: Int?,
@@ -195,7 +195,7 @@ private fun ColumnScope.RestorePreviewBody(
             .verticalScroll(rememberScrollState()),
     ) {
         DialogHeader(stringResource(R.string.data_restore_preview_title), AppIcons.Warning, destructive = true)
-        Spacer(Modifier.height(FinoraSpacing.sm))
+        Spacer(Modifier.height(FinoraSpacing.md))
         Text(
             stringResource(R.string.data_restore_preview_warning),
             style = MaterialTheme.typography.bodyMedium,
@@ -205,7 +205,7 @@ private fun ColumnScope.RestorePreviewBody(
             Spacer(Modifier.height(FinoraSpacing.md))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(AppIcons.Info, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small))
-                Spacer(Modifier.width(FinoraSpacing.sm))
+                Spacer(Modifier.width(FinoraSpacing.xs))
                 Text(
                     stringResource(R.string.data_restore_preview_upgrade_note),
                     style = MaterialTheme.typography.bodySmall,
@@ -213,7 +213,7 @@ private fun ColumnScope.RestorePreviewBody(
                 )
             }
         }
-        Spacer(Modifier.height(FinoraSpacing.xl))
+        Spacer(Modifier.height(FinoraSpacing.lg))
         ComparisonTable(current, incoming, upgradedFrom)
     }
 
@@ -228,9 +228,9 @@ private fun ColumnScope.RestorePreviewBody(
             icon = AppIcons.Export,
         )
     }
-    Spacer(Modifier.height(FinoraSpacing.md))
+    Spacer(Modifier.height(FinoraSpacing.sm))
     PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, destructive = true)
-    Spacer(Modifier.height(FinoraSpacing.xs))
+    Spacer(Modifier.height(FinoraSpacing.sm))
     DialogTextButton(stringResource(R.string.action_cancel), onCancel)
 }
 

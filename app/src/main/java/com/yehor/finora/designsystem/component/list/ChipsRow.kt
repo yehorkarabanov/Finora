@@ -5,8 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,7 +14,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -26,6 +23,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.input.RemovableChip
+import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -57,7 +55,6 @@ internal fun chipsStateDescription(labels: List<String>): String? =
  * "+N" badge) and an optional [supporting] line, with a trailing chevron. Tapping the row calls [onClick]; each chip
  * removes itself. [enabled] = false ignores row and chip taps without dimming.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChipsRow(
     icon: ImageVector,
@@ -100,11 +97,7 @@ fun ChipsRow(
             if (chips.isEmpty()) {
                 Text(emptyText, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
             } else {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                    verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                    itemVerticalAlignment = Alignment.CenterVertically,
-                ) {
+                PillFlow(Modifier.padding(top = FinoraSpacing.xs)) {
                     chips.take(shown).forEach { chip ->
                         RemovableChip(
                             label = chip.label,

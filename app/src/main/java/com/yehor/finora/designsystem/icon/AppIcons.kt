@@ -45,6 +45,9 @@ object AppIcons {
     val AddPeople: ImageVector get() = MaterialSymbols.GroupAdd.vector
     val Event: ImageVector get() = MaterialSymbols.Celebration.vector
     val Ai: ImageVector get() = MaterialSymbols.AutoAwesome.vector
+
+    /** Several accounts paying one bill: where it starts, in the form and in lists. */
+    val Linked: ImageVector get() = MaterialSymbols.Link.vector
     val Merchant: ImageVector get() = MaterialSymbols.Storefront.vector
     val Receipt: ImageVector get() = MaterialSymbols.ReceiptLong.vector
 

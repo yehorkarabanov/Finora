@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,6 +64,9 @@ class CategoryTreeViewModel @Inject constructor(
         .map { CategoryTree(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CategoryTree(emptyList()))
 }
+
+/** How far each category level is shifted to the right, in every list that shows the tree. */
+internal val CategoryLevelIndent = FinoraSpacing.lg
 
 /** Searchable, expandable tree of the categories of [type]. [onSelect] gets null for "no parent". */
 @Composable
@@ -146,7 +148,7 @@ fun CategoryTreePickerContent(
                             }
                         },
                         modifier = Modifier
-                            .padding(start = (row.level * 16).dp)
+                            .padding(start = CategoryLevelIndent * row.level)
                             .semantics { selected = c.id == selectedId },
                         onClick = if (row.selectable) ({ onSelect(c.id) }) else null,
                     )

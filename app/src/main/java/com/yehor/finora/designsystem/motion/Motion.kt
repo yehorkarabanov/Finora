@@ -115,6 +115,27 @@ object FinoraMotion {
     /** Chevrons and other rotating indicators: a barely-there overshoot (damping 0.8). */
     fun <T> rotate(): SpringSpec<T> = SpringSpec(0.8f, Spring.StiffnessMediumLow)
 
+    /** The guide's touch marker travelling to what it taps next: slow enough to follow with the eyes. */
+    fun <T> guidePointer(): FiniteAnimationSpec<T> = tween(520, easing = EaseDrawer)
+
+    /** The marker going down on the screen, or coming up again. */
+    fun <T> guidePress(): FiniteAnimationSpec<T> = tween(140, easing = EaseOut)
+
+    /** The marker dragging sideways across the guide's phone. */
+    fun <T> guideDrag(): FiniteAnimationSpec<T> = tween(420, easing = EaseDrawer)
+
+    /** The guide's camera moving in on a part of the phone and back out. */
+    fun <T> guideCamera(): FiniteAnimationSpec<T> = tween(620, easing = EaseDrawer)
+
+    /** The ring that marks a place on the guide's phone: it swells and fades, over and over. */
+    fun guideSpot(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(1600, easing = EaseOut), RepeatMode.Restart)
+
+    /** Nora breathing: a scale of a fraction of a percent, there and back. */
+    fun noraBreath(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(2600), RepeatMode.Reverse)
+
+    /** The glint on Nora's earring. */
+    fun <T> noraGlint(): FiniteAnimationSpec<T> = tween(700, easing = EaseOut)
+
     private fun spring(damping: Float, stiffness: Float) = SpringSpec<Float>(damping, stiffness)
 }
 

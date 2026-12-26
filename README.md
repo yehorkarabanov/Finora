@@ -7,7 +7,7 @@
 <p align="center">
   <b>Finora</b> is a private, offline-first personal finance tracker for <b>Android</b>.
   Multiple accounts, each in its own currency, with <code>EN</code> and <code>RU</code> locales.
-  Built with <b>Kotlin</b>, <b>Jetpack Compose</b> and <b>Room</b>. No sign-up, no cloud, no ads.
+  Built with <b>Kotlin</b>, <b>Jetpack Compose</b> and <b>Room</b>. No sign-up, no servers, no ads.
 </p>
 
 <p align="center">
@@ -48,9 +48,11 @@ ___
 
 | Area             | What it does                                                                                                              |
 |------------------|---------------------------------------------------------------------------------------------------------------------------|
+| **Guide**        | Nora, the girl from the icon, shows a new user around: a short welcome, one tip at a time on Home, and more than a dozen topics under More, each played on a live little phone in the app's own language and theme. |
 | **Accounts**     | Bank, cash, savings, investment. Own currency, icon, colour. Sparkline and per-category breakdown. Archive keeps history. |
 | **Debts**        | One account per person, created by typing a name in a transaction. Settled debts fold away and come back by themselves. Not in the total unless you say so. |
 | **Split expense** | One bill for several people: equally, by fractions, percent or exact amounts. The card shows the full amount, debts grow by the shares, only your share counts as spending. |
+| **Several accounts** | One bill paid from two or more of your accounts: one entry in the list, and each account keeps its own part. |
 | **Events**       | Collect everybody's purchases before a party or on a trip and split them later, by hand or with the answer of any AI chat you paste. See who owes whom before anything is recorded. |
 | **Transactions** | Expense, income, transfer from one keypad-first editor. Cross-currency transfers store both amounts.                      |
 | **Search**       | Description search plus filters by type, date range, categories, tags, amount. Paged, grouped by day.                     |
@@ -58,11 +60,32 @@ ___
 | **Tags**         | Free-form labels across categories. Tag ranking and tag statistics.                                                       |
 | **Recurring**    | Daily, weekly, monthly, yearly, custom. Pause, skip, edit future. Missed runs caught up exactly once.                     |
 | **Statistics**   | Expenses, income, tags, accounts. Week, month, year. Daily curve, category split, drill-down.                             |
-| **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). Android backup disabled. |
+| **Data**         | Full `.db` backup and restore. Filtered CSV export. Delete all data (10 s wait, then a second confirm). |
+| **Google backup** | Android copies one encrypted snapshot to your Google account, about once a day, and brings it back when you install Finora on a new phone. Needs a screen lock. Can be switched off. |
+| **Google Pay**   | Off by default. After a payment by phone, offers to add it with the shop, amount, account and category filled in. Reads only Google Wallet notifications, on the phone. |
 | **Rates**        | Frankfurter (ECB) rates, cached offline. Used only for transfers and `≈` totals.                                          |
 | **Updates**      | Checks GitHub for the latest release tag once a day and offers a newer version when you open the app. "Don’t show again" or the switch in Settings turns both off; manual checks remain available. Sends nothing about you or your data. |
+| **App lock**     | Off by default. Opens with the phone's fingerprint, face or PIN.                                                          |
 
 Privacy rule: Home shows no total-wealth figure. The valuation lives on the Accounts tab.
+
+___
+
+## Meet Nora
+
+<table align="center">
+  <tr>
+    <td align="center"><img src="docs/screenshots/guide-welcome.png" width="190" alt="Nora says hello on the first launch" /><br/><sub>First launch</sub></td>
+    <td align="center"><img src="docs/screenshots/guide-chapter.png" width="190" alt="A chapter about debts, with Nora beside a drawn phone" /><br/><sub>A chapter</sub></td>
+    <td align="center"><img src="docs/screenshots/guide-contents.png" width="190" alt="The guide's table of contents" /><br/><sub>All topics, under More</sub></td>
+    <td align="center"><img src="docs/screenshots/guide-home.png" width="190" alt="Nora's card on Home" /><br/><sub>One tip at a time</sub></td>
+  </tr>
+</table>
+
+She explains what isn't obvious: how a debt differs from an account, how to split a bill, what the gestures do. The
+phone beside her is drawn with the app's real components, so it never goes out of date. How it works and how to add a
+topic: [`docs/guide.md`](docs/guide.md). She has five personalities to choose from, from classic to tsundere:
+[`docs/nora.md`](docs/nora.md).
 
 ___
 
@@ -119,7 +142,7 @@ Requires **JDK 21** and the **Android SDK** with platform 37.
 git clone https://github.com/yehorkarabanov/Finora.git && cd Finora
 ./gradlew :app:assembleDebug        # build debug APK
 ./gradlew :app:installDebug         # install on device / emulator
-node scripts/seed-db/generate-seed-db.mjs   # optional: demo DB with debts, shared expenses and events, restore via More > Data > Import
+node scripts/seed-db/generate-seed-db.mjs   # optional: demo DB with debts, shared expenses, payments from several accounts and events, restore via More > Data > Import
 ```
 
 On Windows use `gradlew.bat`. Local release builds without keystore env vars are debug-signed and
@@ -139,13 +162,16 @@ Run from the repo root.
 | `:app:connectedDebugAndroidTest` | Instrumented tests, needs device API 33+    |
 | `:app:installDebug`              | Install debug build on the connected device |
 
+For a few instrumented classes use `pwsh scripts/device-tests.ps1 PaymentSheetTest, SplitSheetTest`: it builds,
+starts a small emulator of its own without a window and stops it afterwards. The whole suite runs on GitHub.
+
 ___
 
 ## CI and release
 
 | Trigger                                | Pipeline                                                   | Output                        |
 |----------------------------------------|------------------------------------------------------------|-------------------------------|
-| PR to `master`, push to it             | unit tests ‖ instrumented tests (API 35 emulator)          | required checks for merging   |
+| PR to `master`, push to it             | unit tests ‖ instrumented tests (API 35, 4 emulators)      | required checks for merging   |
 | push tag `vX.Y.Z`                      | the same tests ‖ signed build → publish once both pass     | signed APK on GitHub Releases |
 | push to `master` (build files), weekly | full Gradle dependency graph sent to GitHub                | Dependabot security alerts    |
 | weekly (Dependabot)                    | grouped update PRs for Gradle libraries and GitHub Actions | PRs that go through CI        |

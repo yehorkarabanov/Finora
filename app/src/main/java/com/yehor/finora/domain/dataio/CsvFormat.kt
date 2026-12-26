@@ -26,6 +26,7 @@ object CsvFormat {
         "updated_at_utc",
         "my_share",
         "split_of",
+        "payment",
         "event",
     )
 

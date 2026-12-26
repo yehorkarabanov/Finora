@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.data
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -17,6 +16,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.dataio.ImportFailure
 import com.yehor.finora.domain.dataio.ImportReportFormatter
+import com.yehor.finora.ui.security.rememberFileLauncher
 import java.time.ZoneId
 
 @Composable
@@ -29,30 +29,18 @@ fun DataScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val backupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/vnd.sqlite3"),
-    ) { uri ->
-        if (uri != null) {
-            val fileName = BackupFileNames.backup(System.currentTimeMillis(), ZoneId.systemDefault())
-            viewModel.exportBackup(uri, fileName)
-        }
+    val backupLauncher = rememberFileLauncher(ActivityResultContracts.CreateDocument("application/vnd.sqlite3")) { uri ->
+        val fileName = BackupFileNames.backup(System.currentTimeMillis(), ZoneId.systemDefault())
+        viewModel.exportBackup(uri, fileName)
     }
 
-    val backupFirstLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("application/vnd.sqlite3"),
-    ) { uri ->
-        if (uri != null) {
-            val fileName = BackupFileNames.backup(System.currentTimeMillis(), ZoneId.systemDefault())
-            viewModel.backUpCurrentFirst(uri, fileName)
-        }
+    val backupFirstLauncher = rememberFileLauncher(ActivityResultContracts.CreateDocument("application/vnd.sqlite3")) { uri ->
+        val fileName = BackupFileNames.backup(System.currentTimeMillis(), ZoneId.systemDefault())
+        viewModel.backUpCurrentFirst(uri, fileName)
     }
 
-    val restoreLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.stageRestore(uri)
-        }
+    val restoreLauncher = rememberFileLauncher(ActivityResultContracts.OpenDocument()) { uri ->
+        viewModel.stageRestore(uri)
     }
 
     DataContent(
@@ -74,6 +62,7 @@ fun DataScreen(
         },
         onOpenCsvExport = onOpenCsvExport,
         onDeleteAll = viewModel::requestWipe,
+        cloudBackupSection = { CloudBackupSection() },
     )
 
     when (val wipe = state.wipeState) {

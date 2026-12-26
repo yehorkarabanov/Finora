@@ -39,32 +39,36 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.domain.tag.Tag
-import com.yehor.finora.domain.tag.TagNameError
-import com.yehor.finora.domain.tag.TagWithUsage
-import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.component.input.FilterPill
-import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.ui.common.ColorPicker
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.domain.tag.TagNameError
+import com.yehor.finora.domain.tag.TagWithUsage
+import com.yehor.finora.ui.common.ColorPicker
 import com.yehor.finora.ui.common.TagBadge
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 @Composable
@@ -118,10 +122,13 @@ internal fun TagsContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopBar(stringResource(R.string.tags_title), onBack) {
-                if (state.tags.isNotEmpty()) {
-                    RoundIconButton(AppIcons.Add, stringResource(R.string.tags_add), onAdd)
+            Column {
+                TopBar(stringResource(R.string.tags_title), onBack) {
+                    if (state.tags.isNotEmpty()) {
+                        RoundIconButton(AppIcons.Add, stringResource(R.string.tags_add), onAdd)
+                    }
                 }
+                PageGuide()
             }
         },
     ) { padding ->
@@ -177,7 +184,7 @@ private fun TagsList(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.xs, bottom = shellBottomPadding + FinoraSpacing.xxl),
+        contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
     ) {
         if (showSearch) {
             item(key = "search") {
@@ -185,21 +192,22 @@ private fun TagsList(
                     query = query,
                     onQueryChange = onQueryChange,
                     placeholder = stringResource(R.string.tag_search_hint),
-                    modifier = Modifier.padding(bottom = FinoraSpacing.md),
+                    modifier = Modifier.padding(bottom = FinoraSpacing.lg),
                 )
             }
         }
         item(key = "header") {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+            TitleRow(
+                title = {
+                    Text(
+                        text = pluralStringResource(R.plurals.tag_count, visible.size, visible.size),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = it.semantics { heading() },
+                    )
+                },
+                modifier = Modifier.padding(bottom = FinoraSpacing.sm),
             ) {
-                Text(
-                    text = pluralStringResource(R.plurals.tag_count, visible.size, visible.size),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
                 if (tags.size > 1) {
                     val byUse = sortOrder == TagSortOrder.MOST_USED
                     FilterPill(
@@ -208,6 +216,7 @@ private fun TagsList(
                         onClick = { onSortChange(if (byUse) TagSortOrder.NAME else TagSortOrder.MOST_USED) },
                         leadingIcon = AppIcons.Sort,
                         onClickLabel = stringResource(R.string.tag_sort_change),
+                        modifier = Modifier.trimTarget(),
                     )
                 }
             }
@@ -220,7 +229,7 @@ private fun TagsList(
             item(key = "tags") {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     visible.forEachIndexed { index, item ->
-                        if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                        if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                         TagRow(
                             item = item,
                             onClick = { onShowTransactions(item.tag.id) },
@@ -305,7 +314,6 @@ internal fun TagEditSheetContent(
     // The fields scroll; the button stays under them, so it sits right above the keyboard when it is open.
     Column(
         modifier = modifier.padding(bottom = FinoraSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
         SheetHeader(stringResource(if (state.isEdit) R.string.tag_form_edit_title else R.string.tag_form_new_title))
 
@@ -313,7 +321,7 @@ internal fun TagEditSheetContent(
             Modifier
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
@@ -376,6 +384,7 @@ internal fun TagEditSheetContent(
                 },
             ),
             onClick = onSave,
+            modifier = Modifier.padding(top = FinoraSpacing.lg),
             enabled = enabled,
         )
     }
@@ -383,7 +392,7 @@ internal fun TagEditSheetContent(
 
 @Composable
 private fun NoColorPill(selected: Boolean, onClick: () -> Unit) {
-    FilterPill(label = stringResource(R.string.tag_form_no_color), active = selected, onClick = onClick)
+    FilterPill(label = stringResource(R.string.tag_form_no_color), active = selected, onClick = onClick, modifier = Modifier.trimTarget())
 }
 
 @Composable

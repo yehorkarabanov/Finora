@@ -1,11 +1,9 @@
 package com.yehor.finora.ui.data
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -26,7 +24,6 @@ import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.Preview
@@ -39,6 +36,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.DetailRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -48,7 +46,7 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
-import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -75,6 +73,7 @@ import com.yehor.finora.ui.operations.CategoryFilterSheet
 import com.yehor.finora.ui.operations.DateFilterSheet
 import com.yehor.finora.ui.operations.TagFilterSheet
 import com.yehor.finora.ui.operations.dateLabel
+import com.yehor.finora.ui.security.rememberFileLauncher
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -86,12 +85,8 @@ fun CsvExportScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val zone = remember { ZoneId.systemDefault() }
 
-    val launcher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.CreateDocument("text/csv"),
-    ) { uri ->
-        if (uri != null) {
-            viewModel.exportCsv(uri, BackupFileNames.csv(System.currentTimeMillis(), zone), zone)
-        }
+    val launcher = rememberFileLauncher(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        viewModel.exportCsv(uri, BackupFileNames.csv(System.currentTimeMillis(), zone), zone)
     }
 
     CsvExportContent(
@@ -143,7 +138,7 @@ internal fun CsvExportContent(
                     // Zero while the shell bar is shown (the shell consumes the inset); the system inset otherwise.
                     .navigationBarsPadding()
                     .padding(horizontal = FinoraSpacing.xl)
-                    .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.md + shellBottomPadding),
+                    .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg + shellBottomPadding),
             )
         },
     ) { padding ->
@@ -155,33 +150,29 @@ internal fun CsvExportContent(
                 .padding(
                     start = FinoraSpacing.xl,
                     end = FinoraSpacing.xl,
-                    top = FinoraSpacing.xs,
-                    bottom = FinoraSpacing.xxl
+                    top = FinoraSpacing.sm,
+                    bottom = FinoraSpacing.lg
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            SectionHeader(
+            TitledSection(
                 stringResource(R.string.csv_export_type),
-                Modifier.semantics { heading() },
                 actionLabel = if (filter.isActive) stringResource(R.string.filter_clear_all) else null,
                 onAction = if (filter.isActive) ({ if (!busy) onFilterChange(TransactionFilter()) }) else null,
-            )
-
-            val lockedText = stringResource(R.string.csv_export_type_locked)
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
-                ExportTypes.forEach { type ->
-                    val active = isTypeOn(filter.types, type)
-                    val locked = filter.types == setOf(type)
-                    FilterPill(
-                        label = stringResource(type.exportLabelRes()),
-                        active = active,
-                        leadingIcon = if (active) AppIcons.Check else null,
-                        onClick = { if (!busy) onFilterChange(filter.copy(types = toggleType(filter.types, type))) },
-                        modifier = if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier,
-                    )
+                val lockedText = stringResource(R.string.csv_export_type_locked)
+                PillFlow {
+                    ExportTypes.forEach { type ->
+                        val active = isTypeOn(filter.types, type)
+                        val locked = filter.types == setOf(type)
+                        FilterPill(
+                            label = stringResource(type.exportLabelRes()),
+                            active = active,
+                            leadingIcon = if (active) AppIcons.Check else null,
+                            onClick = { if (!busy) onFilterChange(filter.copy(types = toggleType(filter.types, type))) },
+                            modifier = if (locked) Modifier.semantics { stateDescription = lockedText } else Modifier,
+                        )
+                    }
                 }
             }
 
@@ -196,29 +187,30 @@ internal fun CsvExportContent(
                 )
             }
 
-            SectionHeader(stringResource(R.string.csv_export_in_file), Modifier.semantics { heading() })
-            val noInitial = stringResource(R.string.csv_export_no_initial)
-            GroupedCard(Modifier.fillMaxWidth()) {
-                ListRow(
-                    icon = {
-                        RoundIcon(
-                            AppIcons.Export,
-                            tint = scheme.onSurfaceVariant,
-                            container = scheme.surfaceContainerHighest,
-                        )
-                    },
-                    title = if (count > 0) {
-                        pluralStringResource(R.plurals.csv_export_rows, count, count)
-                    } else {
-                        stringResource(R.string.csv_export_count_zero)
-                    },
-                    subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
-                    trailing = {},
-                    // The subtitle is cut to one line; the sheet spells every part out.
-                    onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
-                    onClickLabel = stringResource(R.string.csv_export_details_open),
-                    role = Role.Button,
-                )
+            TitledSection(stringResource(R.string.csv_export_in_file)) {
+                val noInitial = stringResource(R.string.csv_export_no_initial)
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    ListRow(
+                        icon = {
+                            RoundIcon(
+                                AppIcons.Export,
+                                tint = scheme.onSurfaceVariant,
+                                container = scheme.surfaceContainerHighest,
+                            )
+                        },
+                        title = if (count > 0) {
+                            pluralStringResource(R.plurals.csv_export_rows, count, count)
+                        } else {
+                            stringResource(R.string.csv_export_count_zero)
+                        },
+                        subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
+                        trailing = {},
+                        // The subtitle is cut to one line; the sheet spells every part out.
+                        onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
+                        onClickLabel = stringResource(R.string.csv_export_details_open),
+                        role = Role.Button,
+                    )
+                }
             }
 
             state.exportResult?.let { result ->

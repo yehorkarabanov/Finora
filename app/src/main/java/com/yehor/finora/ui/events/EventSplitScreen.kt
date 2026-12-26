@@ -176,6 +176,7 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
                 onClick = { if (uncategorized != null) actions.onPickCategory(uncategorized.purchase.id) else actions.onSave() },
                 error = when (state.error) {
                     EventSplitError.OVERFLOW -> stringResource(R.string.event_split_overflow)
+                    EventSplitError.DEBTS_DONT_FIT -> stringResource(R.string.payment_debts_dont_fit)
                     EventSplitError.CHANGED -> stringResource(R.string.event_split_changed)
                     null -> null
                 },

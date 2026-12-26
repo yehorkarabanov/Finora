@@ -83,12 +83,14 @@ import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.ui.common.CategoryLevelIndent
 import com.yehor.finora.ui.common.CategoryPickerModel
 import com.yehor.finora.ui.common.CategoryTreePicker
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.PickerMode
 import com.yehor.finora.ui.common.PickerRow
+import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
 
 private val TabOrder = listOf(CategoryType.EXPENSE, CategoryType.INCOME, CategoryType.TRANSFER)
@@ -190,16 +192,19 @@ internal fun CategoriesContent(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            // In the mode the back arrow ends it and stays, like system back (BackHandler above).
-            TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack) {
-                if (state.reordering) {
-                    TextAction(stringResource(R.string.selector_done), onFinishReorder)
-                } else {
-                    if (state.canReorder) {
-                        RoundIconButton(AppIcons.Reorder, stringResource(R.string.categories_reorder), onStartReorder)
+            Column {
+                // In the mode the back arrow ends it and stays, like system back (BackHandler above).
+                TopBar(stringResource(R.string.categories_title), if (state.reordering) onFinishReorder else onBack) {
+                    if (state.reordering) {
+                        TextAction(stringResource(R.string.selector_done), onFinishReorder)
+                    } else {
+                        if (state.canReorder) {
+                            RoundIconButton(AppIcons.Reorder, stringResource(R.string.categories_reorder), onStartReorder)
+                        }
+                        RoundIconButton(AppIcons.Add, stringResource(R.string.categories_add), { onAdd(state.type, null) })
                     }
-                    RoundIconButton(AppIcons.Add, stringResource(R.string.categories_add), { onAdd(state.type, null) })
                 }
+                if (!state.reordering) PageGuide()
             }
         },
     ) { padding ->
@@ -208,7 +213,7 @@ internal fun CategoriesContent(
                 .fillMaxSize()
                 .padding(padding),
             state = listState,
-            contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.xxl),
+            contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             item(key = "tabs") {
@@ -246,7 +251,7 @@ internal fun CategoriesContent(
                         } else {
                             groups.forEachIndexed { groupIndex, group ->
                                 if (groupIndex > 0) {
-                                    FinoraDivider()
+                                    FinoraDivider(start = ListRowInset, end = ListRowInset)
                                 }
                                 group.forEach { row ->
                                     // Keyed by id: expanding a parent inserts rows without re-running (or
@@ -285,7 +290,7 @@ internal fun CategoriesContent(
 }
 
 @Composable
-private fun CategoryListRow(
+internal fun CategoryListRow(
     row: PickerRow,
     subcategories: Int,
     onToggle: () -> Unit,
@@ -316,7 +321,7 @@ private fun CategoryListRow(
                 )
             }
         },
-        modifier = Modifier.padding(start = LevelIndent * row.level),
+        modifier = Modifier.padding(start = CategoryLevelIndent * row.level),
         onClick = onEdit,
     )
 }
@@ -347,7 +352,7 @@ private fun CategoryReorderTree(
         val hasChildren = node.children.isNotEmpty()
         val open = hasChildren && id in expanded
         Column {
-            if (level == 0 && index > 0) FinoraDivider()
+            if (level == 0 && index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
             // The chevron's own node is cleared, so the merged row carries expand / collapse.
             val toggle = if (hasChildren) {
                 listOf(CustomAccessibilityAction(if (open) collapseLabel else expandLabel) { onToggle(id); true })
@@ -382,7 +387,7 @@ private fun CategoryReorderRow(
     val c = node.category
     Row(
         modifier
-            .padding(start = LevelIndent * level)
+            .padding(start = CategoryLevelIndent * level)
             .heightIn(min = FinoraSize.row)
             .fillMaxWidth()
             .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
@@ -428,9 +433,6 @@ private fun badgeSize(level: Int): Dp = when (level) {
     1 -> FinoraSize.badge
     else -> FinoraSize.badgeSm
 }
-
-/** How far each category level is shifted to the right. */
-private val LevelIndent = 20.dp
 
 // ---- Delete confirmation ----
 
@@ -565,7 +567,7 @@ private val ImpactIconDrop = 2.dp
 
 @Composable
 private fun ImpactLine(icon: ImageVector, text: String) {
-    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         Icon(
             icon,
             contentDescription = null,

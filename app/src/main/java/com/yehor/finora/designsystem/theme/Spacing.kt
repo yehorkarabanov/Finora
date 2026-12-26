@@ -24,7 +24,7 @@ object FinoraSpacing {
     /** Screen edge: the horizontal margin against the screen edge. */
     val xl: Dp = 20.dp
 
-    /** Between sections on a screen, dialog/sheet padding, space above a primary CTA. */
+    /** Between sections on a screen, dialog padding and the space above its buttons. */
     val xxl: Dp = 24.dp
 
     /** Large breaks: header ↔ content, space around empty states. */

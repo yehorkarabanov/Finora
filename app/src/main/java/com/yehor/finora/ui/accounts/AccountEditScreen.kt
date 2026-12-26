@@ -33,6 +33,7 @@ import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.ui.common.utcDate
@@ -40,7 +41,6 @@ import com.yehor.finora.ui.common.utcMillis
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -143,40 +143,44 @@ internal fun AccountEditContent(
             onCurrencyClick = { showCurrencies = true },
         )
 
-        SectionHeader(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm))
-        AccountTypeGrid(selected = state.type, onSelect = onType)
+        TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm)) {
+            AccountTypeGrid(selected = state.type, onSelect = onType)
+        }
 
-        SectionHeader(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm))
-        OpeningGroup(
-            state = state,
-            enabled = openingEnabled,
-            errors = errors,
-            dateTooLate = dateTooLate,
-            onAmount = onAmount,
-            onDateClick = { showDatePicker = true },
-        )
+        TitledSection(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm)) {
+            OpeningGroup(
+                state = state,
+                enabled = openingEnabled,
+                errors = errors,
+                dateTooLate = dateTooLate,
+                onAmount = onAmount,
+                onDateClick = { showDatePicker = true },
+            )
+        }
 
-        SectionHeader(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm))
-        GroupedCard(Modifier.fillMaxWidth()) {
-            IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
-            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            Column(Modifier.padding(FinoraSpacing.lg)) {
-                Text(
-                    stringResource(R.string.picker_color),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = FinoraSpacing.md),
-                )
-                ColorPicker(state.color, onColor)
+        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
+                FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                Column(Modifier.padding(ListRowInset)) {
+                    Text(
+                        stringResource(R.string.picker_color),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = FinoraSpacing.md),
+                    )
+                    ColorPicker(state.color, onColor)
+                }
             }
         }
 
-        SectionHeader(stringResource(R.string.account_form_description), Modifier.padding(top = FinoraSpacing.sm))
-        DescriptionCard(
-            value = state.description,
-            isError = AccountDraftError.DESCRIPTION_TOO_LONG in errors,
-            onValueChange = onDescription,
-        )
+        TitledSection(stringResource(R.string.account_form_description), Modifier.padding(top = FinoraSpacing.sm)) {
+            DescriptionCard(
+                value = state.description,
+                isError = AccountDraftError.DESCRIPTION_TOO_LONG in errors,
+                onValueChange = onDescription,
+            )
+        }
     }
 
     if (showCurrencies) {
@@ -215,7 +219,7 @@ private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?): String = st
 
 /** Name with the live icon badge, then the currency row (locked once the account exists). */
 @Composable
-private fun NameGroup(
+internal fun NameGroup(
     state: AccountFormState,
     nameError: Int?,
     onName: (String) -> Unit,
@@ -267,7 +271,7 @@ internal fun AccountTypeGrid(selected: AccountType, onSelect: (AccountType) -> U
 }
 
 @Composable
-private fun OpeningGroup(
+internal fun OpeningGroup(
     state: AccountFormState,
     enabled: Boolean,
     errors: Set<AccountDraftError>,
@@ -278,7 +282,7 @@ private fun OpeningGroup(
     if (!enabled) {
         GroupedCard(Modifier.fillMaxWidth()) {
             Row(
-                Modifier.fillMaxWidth().padding(FinoraSpacing.lg),
+                Modifier.fillMaxWidth().padding(ListRowInset),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) {

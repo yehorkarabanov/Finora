@@ -59,11 +59,11 @@ The application is designed to work entirely locally on the user's device. An in
 3. Out of Scope
    The following functionality is explicitly excluded from the initial version:
 - User registration and authentication.
-- Cloud storage.
+- Cloud storage. Exception: Android's own Google backup of one encrypted snapshot, which the user can switch off (#14).
 - Backend services.
 - Multi-device synchronization.
 - Automatic bank account integration.
-- Automatic transaction imports from banks.
+- Automatic transaction imports from banks. Exception: the user may let Finora read Google Wallet notifications and offer to add the payment; nothing is saved without them (#122).
 - Automatic payment execution.
 - Investment portfolio tracking and securities valuation.
 - Shared accounts with multiple users.
@@ -183,6 +183,8 @@ Examples:
   Expenses decrease the balance of the associated account.
 
 An expense may be shared with other people. It is still one transaction: the paying account decreases by the full amount, the debt of each person increases by their share, and only the owner's own share counts as spending. An expense paid from a debt cannot be shared. Deleting a debt keeps the shared expenses; its shares become the owner's.
+
+An expense may be paid from several accounts. Each account keeps an expense of its own part; the application enters, shows, edits and counts them as one. Other people's shares are taken from the whole amount. Deleting one of the accounts removes only its part.
   5.3 Common Transaction Properties
   All ordinary transactions must contain:
   Property	Description
@@ -853,7 +855,7 @@ The application must not require an internet connection to access or manage fina
 
 NFR-03 — Privacy
 
-Financial information must not be transmitted to external services except for explicitly required requests, such as retrieving exchange rates.
+Financial information must not be transmitted to external services except for explicitly required requests, such as retrieving exchange rates, and Android's own Google backup, which is encrypted with the phone's screen lock.
 
 The text for splitting an event with an AI (5.6) is not an exception: the application sends nothing. The user copies the text, or passes it to an app they choose, after seeing all of it. It contains only that event's unsplit purchases and the names of its people: no accounts, balances or other transactions.
 
@@ -863,7 +865,7 @@ The application should protect locally stored financial information against unau
 
 NFR-05 — No Third-Party Financial Tracking
 
-The initial application must not automatically connect to banks, brokers or payment providers.
+The initial application must not automatically connect to banks, brokers or payment providers. Reading a notification on the phone, which the user has to allow, is not a connection.
 22. Reliability and Data Integrity
     NFR-06 — Transaction Integrity
 

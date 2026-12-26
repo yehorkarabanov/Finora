@@ -39,7 +39,9 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -68,6 +70,7 @@ import java.util.Locale
 @Composable
 internal fun HomeTopBar(modifier: Modifier = Modifier) {
     Row(modifier
+        .bleed(TopBarBleed)
         .fillMaxWidth()
         .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
         Text(
@@ -76,6 +79,7 @@ internal fun HomeTopBar(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .weight(1f)
+                .padding(start = FinoraSpacing.sm)
                 .semantics { heading() },
         )
         RoundIconButton(AppIcons.NavMore, stringResource(R.string.nav_more), LocalOpenMore.current)

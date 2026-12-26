@@ -30,4 +30,11 @@ internal object SplitSql {
         return "(o.type = 'EXPENSE' AND NOT EXISTS (SELECT 1 FROM ledger_entry p WHERE p.operation_id = o.id " +
             "AND p.amount_minor < 0 AND p.account_id IN (${accountIds.joinToString(",") { "?" }})))"
     }
+
+    /** [onlyShares] for the row of a list: of a payment none of the paying accounts is among [accountIds]. Binds the ids once. */
+    fun rowHasOnlyShares(accountIds: Collection<Long>, args: MutableList<Any>): String {
+        args.addAll(accountIds)
+        return "(o.type = 'EXPENSE' AND NOT EXISTS (SELECT 1 FROM ledger_entry p WHERE p.operation_id IN ${PaymentSql.ROW_OPERATIONS} " +
+            "AND p.amount_minor < 0 AND p.account_id IN (${accountIds.joinToString(",") { "?" }})))"
+    }
 }

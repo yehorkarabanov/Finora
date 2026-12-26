@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.DebtsDontFitException
 import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.InvariantViolationException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
@@ -65,7 +66,7 @@ data class EventSplitInput(
 )
 
 /** Why nothing was written. */
-enum class EventSplitError { OVERFLOW, CHANGED }
+enum class EventSplitError { OVERFLOW, DEBTS_DONT_FIT, CHANGED }
 
 data class EventSplitUiState(
     val loading: Boolean = true,
@@ -261,6 +262,8 @@ class EventSplitViewModel @AssistedInject constructor(
                 refused { it.copy(askMoveBalance = true) }
             } catch (_: MoneyOverflowException) {
                 refused { it.copy(error = EventSplitError.OVERFLOW) }
+            } catch (_: DebtsDontFitException) {
+                refused { it.copy(error = EventSplitError.DEBTS_DONT_FIT) }
             } catch (_: InvariantViolationException) {
                 // Something the plan was made from changed a moment ago; the page already shows the new state.
                 refused { it.copy(error = EventSplitError.CHANGED) }

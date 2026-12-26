@@ -1,7 +1,10 @@
 package com.yehor.finora.ui.common
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -10,6 +13,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.unit.dp
 import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
@@ -49,6 +54,7 @@ class AccountPickerTest {
         accounts: List<PickableAccount> = listOf(card, denys, max),
         canAdd: Boolean = true,
         selectedId: Long? = null,
+        several: SeveralAccountsOption? = null,
     ) = rule.setContent {
         PreviewTheme(dark = false) {
             AccountPickerContent(
@@ -57,6 +63,7 @@ class AccountPickerTest {
                 selectedAccountId = selectedId,
                 onSelect = { selected += it },
                 newDebt = if (canAdd) NewDebtOption(pln) { name, currency -> added += name to currency.code } else null,
+                several = several,
             )
         }
     }
@@ -126,6 +133,59 @@ class AccountPickerTest {
         rule.onNodeWithText("New debt").performScrollTo().performClick()
         field.assertIsFocused()
         assertEquals(emptyList<Any>(), added)
+    }
+
+    @Test
+    fun severalAccountsAreAnActionOfTheirGroup() {
+        var opened = 0
+        show(several = SeveralAccountsOption(note = null) { opened++ })
+        // Beside the title, above every account: it is not one of them.
+        val action = rule.onNodeWithText("Several")
+        assertTrue(bounds("Several").bottom <= bounds("Main card").top)
+        // Its whole target opens it, though it reaches past the title.
+        action.assertHeightIsAtLeast(48.dp).performTouchInput {
+            click(Offset(centerX, top + 2.dp.toPx()))
+            click(Offset(centerX, bottom - 2.dp.toPx()))
+        }
+        rule.runOnIdle { assertEquals(2 to emptyList<Long>(), opened to selected) }
+    }
+
+    @Test
+    fun everyGroupTitleHasTheSameGaps() {
+        show(several = SeveralAccountsOption(note = null) {})
+        val search = field.getUnclippedBoundsInRoot()
+        val card = rule.onNodeWithText("Main card").getUnclippedBoundsInRoot()
+        val person = rule.onNodeWithText("Denys").getUnclippedBoundsInRoot()
+        val accounts = bounds("ACCOUNTS")
+        val debts = bounds("DEBTS")
+        assertEquals((accounts.top - search.bottom).value, (debts.top - card.bottom).value, 0.5f)
+        assertEquals((card.top - accounts.bottom).value, (person.top - debts.bottom).value, 0.5f)
+    }
+
+    /** Of the text itself, not of the row or the button it is in. */
+    private fun bounds(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
+
+    @Test
+    fun theActionIsThereWithoutDebtsToo() {
+        show(accounts = listOf(card), canAdd = false, several = SeveralAccountsOption(note = null) {})
+        rule.onNodeWithText("ACCOUNTS").assertExists()
+        rule.onNodeWithText("Several").assertExists()
+    }
+
+    @Test
+    fun severalAccountsNeedAnAmount() {
+        var opened = 0
+        show(several = SeveralAccountsOption(note = "Enter the amount first") { opened++ })
+        rule.onNodeWithText("Enter the amount first").assertDoesNotExist()
+        rule.onNodeWithText("Several").performClick()
+        rule.onNodeWithText("Enter the amount first").assertExists()
+        rule.runOnIdle { assertEquals(0, opened) }
+    }
+
+    @Test
+    fun severalAccountsAreOnlyOfferedWhereTheyCanPay() {
+        show()
+        rule.onNodeWithText("Several").assertDoesNotExist()
     }
 
     @Test

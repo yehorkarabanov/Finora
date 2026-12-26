@@ -7,6 +7,7 @@ import androidx.paging.map
 import com.yehor.finora.data.db.FinoraDatabase
 import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
@@ -22,6 +23,8 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.payment.PartWrite
+import com.yehor.finora.domain.split.ShareRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -189,6 +192,20 @@ class TransactionRepository @Inject constructor(
 
     suspend fun defaultAccountId(): Long? = db.operationDao().latestAccountId()
 
+    /** Incomes and expenses from [from] until [to] to compare a payment with. */
+    fun observeRecorded(from: Long, to: Long): Flow<List<RecordedAmount>> = db.operationDao().observeRecorded(from, to).map { rows ->
+        rows.map { row ->
+            val currency = CurrencyRegistry.get(row.currencyCode)
+            RecordedAmount(
+                operationId = row.id,
+                kind = if (row.type == OperationType.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE,
+                amounts = listOfNotNull(row.amountMinor, row.billMinor).map { Money(it, currency) }.toSet(),
+                occurredAt = row.occurredAt,
+                note = row.description,
+            )
+        }
+    }
+
     fun observeLastRepeatable(): Flow<RepeatSource?> =
         db.operationDao().observeLastRepeatable()
             .map { row -> row?.let { RepeatSource(it.id, it.type) } }
@@ -199,6 +216,9 @@ class TransactionRepository @Inject constructor(
             throw InvariantViolationException("Category is required when creating a transaction")
         }
         val type = if (draft.kind == TransactionKind.INCOME) OperationType.INCOME else OperationType.EXPENSE
+        if (draft.parts.isNotEmpty()) {
+            return operationRepository.insertPayment(draft.parts, draft.details(moveOpeningBalanceBack))
+        }
         val signedAmount = if (draft.kind == TransactionKind.INCOME) draft.amountMinor else -draft.amountMinor
         return operationRepository.insertOperation(
             type = type,
@@ -219,6 +239,11 @@ class TransactionRepository @Inject constructor(
         moveOpeningBalanceBack: Boolean = false,
         confirmCurrencyChange: Boolean = false,
     ) {
+        if (draft.parts.isNotEmpty() || operationRepository.isPart(id)) {
+            val parts = draft.parts.ifEmpty { listOf(PartWrite(draft.accountId, draft.amountMinor, draft.amountMinor, ShareRule.Equal, null, draft.split)) }
+            operationRepository.updatePayment(id, parts, draft.details(moveOpeningBalanceBack), confirmCurrencyChange)
+            return
+        }
         operationRepository.updateOperation(
             id = id,
             accountId = draft.accountId,
@@ -233,6 +258,9 @@ class TransactionRepository @Inject constructor(
             confirmCurrencyChange = confirmCurrencyChange,
         )
     }
+
+    private fun TransactionDraft.details(moveOpeningBalanceBack: Boolean) =
+        OperationDetails(occurredAt, categoryId, description, tagIds, newTagNames, moveOpeningBalanceBack)
 
     suspend fun delete(id: Long) = operationRepository.deleteOperation(id)
 

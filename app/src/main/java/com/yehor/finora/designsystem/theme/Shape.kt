@@ -32,6 +32,9 @@ object FinoraRadius {
 
     /** Sheets and dialogs. */
     val sheet: Dp = 28.dp
+
+    /** The drawn phone of the guide: the corner of its screen ([sheet]) plus its 10dp rim. */
+    val phone: Dp = 38.dp
 }
 
 /** Shapes for the [FinoraRadius] scale. */
@@ -41,6 +44,7 @@ object FinoraShape {
     val lg = RoundedCornerShape(FinoraRadius.lg)
     val xl = RoundedCornerShape(FinoraRadius.xl)
     val sheet = RoundedCornerShape(FinoraRadius.sheet)
+    val phone = RoundedCornerShape(FinoraRadius.phone)
 
     /** Bottom sheet: only the top corners are rounded. */
     val sheetTop = RoundedCornerShape(topStart = FinoraRadius.sheet, topEnd = FinoraRadius.sheet)

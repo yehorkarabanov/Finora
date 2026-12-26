@@ -21,7 +21,8 @@ import com.yehor.finora.ui.analytics.signedMoney
 
 /**
  * Asks before an account is deleted. For an account with shares in other expenses it says that those stay and whose the
- * shares become, and offers the archive as a button; an archived account has no use for that one.
+ * shares become. When anything outside the account changes, it says what, and offers the archive as a button; an archived
+ * account has no use for that one.
  */
 @Composable
 internal fun AccountDeleteDialog(
@@ -32,17 +33,18 @@ internal fun AccountDeleteDialog(
     onArchive: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val canArchive = account.status == AccountStatus.ACTIVE
     val hasShares = deletion.keptExpenses > 0
+    val offersArchive = account.status == AccountStatus.ACTIVE && (hasShares || deletion.balanceChanges.isNotEmpty())
     val body: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            if (hasShares) ShareParagraphs(account, deletion, canArchive) else TransactionParagraphs(deletion)
+            if (hasShares) ShareParagraphs(account, deletion) else TransactionParagraphs(deletion)
+            if (offersArchive) AlertParagraph(stringResource(R.string.account_delete_archive_hint))
             if (scheduleCount > 0) AlertParagraph(pluralStringResource(R.plurals.account_delete_schedules, scheduleCount, scheduleCount))
         }
     }
     val delete = stringResource(R.string.action_delete)
     val title = if (hasShares) stringResource(R.string.account_delete_named_title, account.name) else stringResource(R.string.account_delete_title)
-    if (hasShares && canArchive) {
+    if (offersArchive) {
         FinoraChoiceAlert(
             title = title,
             text = null,
@@ -62,7 +64,7 @@ internal fun AccountDeleteDialog(
 }
 
 @Composable
-private fun ShareParagraphs(account: Account, deletion: AccountDeletion, canArchive: Boolean) {
+private fun ShareParagraphs(account: Account, deletion: AccountDeletion) {
     val locale = LocalConfiguration.current.locales[0]
     val shares = ListFormatter.getInstance(locale).format(deletion.sharesToMe.map { it.format() })
     AlertParagraph(
@@ -76,10 +78,10 @@ private fun ShareParagraphs(account: Account, deletion: AccountDeletion, canArch
         if (deletion.deletedOther > 0) {
             add(pluralStringResource(R.plurals.account_delete_others, deletion.deletedOther, deletion.deletedOther))
         }
+        if (deletion.deletedParts > 0) add(partsText(deletion))
         if (deletion.balanceChanges.isNotEmpty()) add(balanceChanges(deletion.balanceChanges))
     }
     if (gone.isNotEmpty()) AlertParagraph(gone.joinToString(" "))
-    if (canArchive) AlertParagraph(stringResource(R.string.account_delete_archive_hint))
 }
 
 @Composable
@@ -89,13 +91,20 @@ private fun TransactionParagraphs(deletion: AccountDeletion) {
         if (count == 0) stringResource(R.string.account_delete_body)
         else pluralStringResource(R.plurals.account_delete_body_with_transactions, count, count),
     )
+    if (deletion.deletedParts > 0) AlertParagraph(partsText(deletion))
     if (deletion.deletedSplits > 0) {
         AlertParagraph(
             pluralStringResource(R.plurals.account_delete_shared, deletion.deletedSplits, deletion.deletedSplits) + " " +
                 balanceChanges(deletion.balanceChanges),
         )
+    } else if (deletion.balanceChanges.isNotEmpty()) {
+        AlertParagraph(stringResource(R.string.balances_will_change) + " " + balanceChanges(deletion.balanceChanges))
     }
 }
+
+@Composable
+private fun partsText(deletion: AccountDeletion): String =
+    pluralStringResource(R.plurals.account_delete_parts, deletion.deletedParts, deletion.deletedParts)
 
 /** "Main card: −50.00 zł, Anna: +20.00 zł." */
 @Composable

@@ -70,7 +70,7 @@ class EventExportTest {
     fun csvHasTheEventAsTheLastColumnAndNoDrafts() = runBlocking {
         CsvExporter(context, fixture.db, fixture.categories).export(TransactionFilter(), Uri.fromFile(file), "f.csv", ZoneOffset.UTC)
         val lines = file.readText().removePrefix("\uFEFF").trim().lines().map { it.trim() }
-        assertTrue(lines.first().endsWith(",split_of,event"))
+        assertTrue(lines.first().endsWith(",split_of,payment,event"))
         val inEvent = lines.filter { it.endsWith(",\"New Year, 2027\"") }
         assertEquals(listOf("Coffee", "Pizza"), inEvent.map { line -> listOf("Coffee", "Pizza").first { it in line } })
         // My share of the pizza, 120 for three; the unsplit draft is nowhere.

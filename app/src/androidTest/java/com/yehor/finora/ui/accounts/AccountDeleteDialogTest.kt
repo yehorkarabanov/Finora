@@ -82,11 +82,31 @@ class AccountDeleteDialogTest {
     }
 
     @Test
-    fun anAccountWithoutSharesAsBefore() {
-        show(card, AccountDeletion(deletedTransfers = 1, deletedOther = 1, balanceChanges = listOf(BalanceChange(denys, Money(-100, pln)))))
+    fun partsOfPaymentsStayWithTheOthers() {
+        show(card, AccountDeletion(deletedParts = 2, deletedSplits = 1, balanceChanges = listOf(BalanceChange(denys, Money(-100_000, pln)))))
+        rule.onNodeWithText("The account and its initial balance will be deleted.").assertExists()
+        rule.onNodeWithText("2 expenses paid from several accounts stay without this account's part.").assertExists()
+        rule.onNodeWithText("1 of the expenses is shared, so debts change too: Denys: -1000.00 zł.").assertExists()
+    }
+
+    @Test
+    fun aTransferTakesTheOtherBalanceAlong() {
+        // Vadym paid 40 for me and got them back: without him the card has them again.
+        show(account(4, "Vadym", AccountType.DEBT), AccountDeletion(deletedTransfers = 1, deletedOther = 1, balanceChanges = listOf(BalanceChange(card, Money(4_000, pln)))))
         rule.onNodeWithText("Delete account?").assertExists()
         rule.onNodeWithText("This account has 2 transactions.", substring = true).assertExists()
-        rule.onNodeWithText("Denys", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Balances will change: Main card: +40.00 zł.").assertExists()
+        rule.onNodeWithText("Archive").performClick()
+        rule.runOnIdle { assertEquals(listOf("archive"), calls) }
+    }
+
+    @Test
+    fun anAccountThatChangesNothingElse() {
+        show(card, AccountDeletion(deletedOther = 1))
+        rule.onNodeWithText("Balances will change", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("Archive").assertDoesNotExist()
+        rule.onNodeWithText("Delete").performClick()
+        rule.runOnIdle { assertEquals(listOf("delete"), calls) }
     }
 
     @Test

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -62,17 +63,20 @@ import com.yehor.finora.ui.operations.rememberAmountCaret
 import java.text.DecimalFormatSymbols
 
 /**
- * The keypad half of the split sheet: the share being edited in large digits, one-tap fractions and the app's amount
- * keypad. A tap between the digits places the caret. A debt in another currency has two amounts side by side, the share
- * and what goes into the debt.
+ * The keypad half of a sheet that divides a bill: the share being edited in large digits, one-tap fractions and the app's amount
+ * keypad. A tap between the digits places the caret. An account in another currency has two amounts side by side, the
+ * share and what it gets or pays.
  */
 @Composable
 internal fun ShareKeypad(
     state: SplitSheetState,
     edit: ShareEdit,
+    /** Whose part it is; null for mine. */
     person: Account?,
     /** Whose share it is. */
     caption: String,
+    /** Over the amount in [person]'s currency, when that isn't the bill's. */
+    recordedCaption: String,
     rates: RateTable,
     calculator: AmountCalculatorState,
     keyHeight: Dp,
@@ -98,16 +102,10 @@ internal fun ShareKeypad(
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (foreign == null) {
             Caption(caption, calculator, symbols)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(FinoraSize.touch))
-                Box(Modifier.weight(1f), Alignment.Center) {
-                    BigAmount(text, if (edit.unit == ShareUnit.PERCENT) "%" else currency.symbol, symbols, caret.takeUnless { calculator.active })
-                }
-                toggle()
-            }
+            ShareAmount(text, if (edit.unit == ShareUnit.PERCENT) "%" else currency.symbol, symbols, caret.takeUnless { calculator.active }, toggle)
         } else {
             if (calculator.active) Caption(caption, calculator, symbols)
-            TwoAmounts(state, edit, caption, currency, foreign, rates, symbols, caret.takeUnless { calculator.active })
+            TwoAmounts(state, edit, caption, recordedCaption, currency, foreign, rates, symbols, caret.takeUnless { calculator.active })
         }
         AmountEntryPad(
             amountText = text,
@@ -153,6 +151,16 @@ private fun Caption(text: String, calculator: AmountCalculatorState, symbols: De
     }
 }
 
+/** The amount of one part in the middle, [trailing] (the calculator's button) at the right edge. */
+@Composable
+internal fun ShareAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?, trailing: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.size(FinoraSize.touch))
+        Box(Modifier.weight(1f), Alignment.Center) { BigAmount(text, symbol, symbols, caret) }
+        trailing()
+    }
+}
+
 @Composable
 private fun BigAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?) {
     EditorAmount(sign = "", amountText = text, currencySymbol = symbol, symbols = symbols, isError = false, maxFontSize = MaterialTheme.typography.headlineLarge.fontSize, caret = caret)
@@ -164,6 +172,7 @@ private fun TwoAmounts(
     state: SplitSheetState,
     edit: ShareEdit,
     caption: String,
+    recordedCaption: String,
     currency: Currency,
     foreign: Currency,
     rates: RateTable,
@@ -187,7 +196,7 @@ private fun TwoAmounts(
             modifier = Modifier.size(IconSize.Small),
         )
         AmountBox(
-            stringResource(R.string.split_recorded_as_debt),
+            recordedCaption,
             if (onShare) share.recorded?.toPlainString().orEmpty() else text,
             foreign.symbol, symbols, !onShare, caret,
         ) { state.setTarget(ShareTarget.RECORDED) }
@@ -238,7 +247,7 @@ private val UnitWidth = 88.dp
 
 /** Equal, ½, ⅓ and ¼ with one tap, and what typed digits mean. */
 @Composable
-private fun FractionRow(
+internal fun FractionRow(
     state: SplitSheetState,
     edit: ShareEdit,
     currency: Currency,

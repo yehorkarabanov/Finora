@@ -1,10 +1,12 @@
 package com.yehor.finora.ui.recurring
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
@@ -38,7 +40,7 @@ internal fun RecurringDeleteAlert(generatedCount: Int, onConfirm: () -> Unit, on
 /** Round 48dp stepper button. */
 @Composable
 internal fun FormStepButton(icon: ImageVector, description: String, enabled: Boolean, onClick: () -> Unit) {
-    RoundIconButton(icon, description, onClick, enabled = enabled)
+    RoundIconButton(icon, description, onClick, Modifier.trimTarget(), enabled)
 }
 
 // ---------------------------------------------------------------------------

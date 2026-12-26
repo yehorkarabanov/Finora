@@ -37,7 +37,7 @@ class AnalyticsRepository @Inject constructor(
 ) {
 
     private fun invalidations(): Flow<Set<String>> =
-        db.invalidationTracker.createFlow("operation", "ledger_entry", "operation_tag", "category", "account", "expense_split")
+        db.invalidationTracker.createFlow("operation", "ledger_entry", "operation_tag", "category", "account", "expense_split", "payment_part")
 
     fun observeByCategory(filter: TransactionFilter, measure: Measure): Flow<List<NativeRow>> =
         observeGrouped(filter, measure) { f, m, closure -> AnalyticsQuery.byCategory(f, m, closure) }

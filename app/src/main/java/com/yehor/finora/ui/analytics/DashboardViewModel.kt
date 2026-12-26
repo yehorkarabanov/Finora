@@ -79,9 +79,9 @@ data class DashboardUiState(
     val accounts: List<Account> = emptyList(),
     /** How the account filter draws [accounts]. */
     val accountLayout: AccountLayout = AccountLayout(),
-    /** Excluded active accounts, normalized: empty when nothing (or everything) is excluded. */
+    /** Excluded accounts, normalized: empty when nothing (or everything) is excluded. */
     val excludedAccountIds: Set<Long> = emptySet(),
-    /** [excludedAccountIds] as a query filter: empty for all accounts, else the active accounts still shown. */
+    /** [excludedAccountIds] as a query filter: empty for all accounts, else those still shown, archived ones included. */
     val accountFilterIds: Set<Long> = emptySet(),
     val recent: List<TransactionItem> = emptyList(),
     val upcoming: UpcomingState = UpcomingState(),
@@ -89,7 +89,7 @@ data class DashboardUiState(
     val openEvents: List<Event> = emptyList(),
 ) {
     /** One active account is enough for a transfer: the other side may be a new person. */
-    val canTransfer: Boolean get() = accounts.isNotEmpty()
+    val canTransfer: Boolean get() = accounts.any { it.status == AccountStatus.ACTIVE }
 }
 
 /** Home as it was before a re-tap reset: period and excluded accounts. */
@@ -129,11 +129,11 @@ class DashboardViewModel @Inject constructor(
         UpcomingState(items, attentionCount = issues.size, hasActiveSchedules = active)
     }
 
-    /** The query filter for the excluded accounts; the universe is the active accounts. */
+    /** The query filter for the excluded accounts. Archived ones count as in Statistics: what they paid was spent. */
     private val accountFilterIds: Flow<Set<Long>> = combine(
         _excludedAccountIds,
         env.map { accountIds(it) }.distinctUntilChanged(),
-    ) { excluded, active -> AccountSelection.toFilterIds(excluded, active) }
+    ) { excluded, all -> AccountSelection.toFilterIds(excluded, all) }
         .distinctUntilChanged()
 
     private val recent: Flow<List<TransactionItem>> = accountFilterIds.flatMapLatest { accountIds ->
@@ -161,7 +161,7 @@ class DashboardViewModel @Inject constructor(
         recent,
         combine(upcoming, events.observeAll().map { list -> list.filter { it.isOpen } }.distinctUntilChanged(), ::Pair),
     ) { (env, firstDate), excluded, (period, chart), recent, (upcoming, openEvents) ->
-        val active = accountIds(env)
+        val all = accountIds(env)
         DashboardUiState(
             loading = false,
             hasAccounts = env.accounts.isNotEmpty(),
@@ -170,10 +170,10 @@ class DashboardViewModel @Inject constructor(
             display = env.display,
             homePeriod = period,
             chart = chart,
-            accounts = env.activeAccounts(),
+            accounts = env.allAccounts,
             accountLayout = env.layout,
-            excludedAccountIds = AccountSelection.normalize(excluded, active),
-            accountFilterIds = AccountSelection.toFilterIds(excluded, active),
+            excludedAccountIds = AccountSelection.normalize(excluded, all),
+            accountFilterIds = AccountSelection.toFilterIds(excluded, all),
             recent = recent,
             upcoming = upcoming,
             openEvents = openEvents,
@@ -220,7 +220,7 @@ class DashboardViewModel @Inject constructor(
         income: Rows,
         expense: Rows,
     ): HomeChart {
-        val scope = resolveScope(accountIds, env.activeAccounts(), env.display)
+        val scope = resolveScope(accountIds, env.allAccounts, env.display)
         val converter = ScopeConverter(scope, env.table, env.now)
         fun cells(rows: Rows) = if (rows is Rows.Overflow) {
             buckets.map { ReportBuilder.OVERFLOW }
@@ -245,10 +245,7 @@ class DashboardViewModel @Inject constructor(
         )
     }
 
-    private fun AnalyticsEnv.activeAccounts(): List<Account> =
-        accounts.filter { it.account.status == AccountStatus.ACTIVE }.map { it.account }
-
-    private fun accountIds(env: AnalyticsEnv): List<Long> = env.activeAccounts().map { it.id }
+    private fun accountIds(env: AnalyticsEnv): List<Long> = env.allAccounts.map { it.id }
 
     private fun setHome(period: HomePeriod) {
         _homePeriod.value = period

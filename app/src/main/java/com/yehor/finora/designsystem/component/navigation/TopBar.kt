@@ -19,6 +19,12 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
+ * How far the ends of a top bar stand out of the content's margin: the targets of its buttons are wider than what is drawn.
+ * For a bar that scrolls with a list (`Modifier.bleed`); [TopBar] has its own margins.
+ */
+internal val TopBarBleed = FinoraSpacing.xl - FinoraSpacing.md
+
+/**
  * Top bar of the screens reached from the More sheet: round back button, Space Grotesk title, round [actions].
  * Consumes the status-bar inset, so place it in a Scaffold `topBar` slot (or at the top of an inset-free layout).
  */

@@ -108,11 +108,15 @@ object AccountPickerModel {
  */
 class NewDebtOption(val currency: Currency, val onlyName: Boolean = false, val onAdd: (name: String, currency: Currency) -> Unit)
 
+/** The way to pay from more than one account, offered by a picker; a tap shows [note] instead while it isn't possible yet. */
+class SeveralAccountsOption(val note: String?, val onOpen: () -> Unit)
+
 /**
  * The search field over the grouped accounts, the one place where a person is found or added by name. With [newDebt],
  * "Add ‹name›" is the last row under any matches, and "New debt" at the end of the Debts group puts the cursor in the
  * field. [row] draws one account and its second line, so a caller may use rows of its own (check boxes, say);
- * [showSettled] lists settled debts without a search too.
+ * [showSettled] lists settled debts without a search too. With [several], the title of the Accounts group has
+ * the action "Several".
  */
 @Composable
 fun AccountSearchColumn(
@@ -122,6 +126,7 @@ fun AccountSearchColumn(
     newDebt: NewDebtOption?,
     modifier: Modifier = Modifier,
     showSettled: Boolean = false,
+    several: SeveralAccountsOption? = null,
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -131,17 +136,17 @@ fun AccountSearchColumn(
             query = query,
             onQueryChange = { query = it },
             placeholder = stringResource(if (newDebt != null) R.string.account_picker_search else R.string.action_search),
-            modifier = Modifier
-                .focusRequester(searchFocus)
-                .padding(bottom = FinoraSpacing.sm),
+            modifier = Modifier.focusRequester(searchFocus),
             capitalization = if (newDebt != null) KeyboardCapitalization.Words else KeyboardCapitalization.Unspecified,
         )
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        // The gap scrolls with the list: the first title's action may reach into it.
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = FinoraSpacing.sm)) {
             if (query.isBlank()) {
                 AccountSections(
                     sections = AccountPickerModel.sections(accounts, data, selectedId, canAdd = newDebt != null, showSettled),
                     newDebt = newDebt,
                     onNewDebt = { searchFocus.requestFocus() },
+                    several = several,
                     row = row,
                 )
             } else {
@@ -165,11 +170,15 @@ private fun AccountSections(
     sections: List<AccountSection<PickableAccount>>,
     newDebt: NewDebtOption?,
     onNewDebt: () -> Unit,
+    several: SeveralAccountsOption?,
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
     val titled = sections.titled()
-    sections.forEach { section ->
-        if (titled) SectionHeader(stringResource(section.group.titleRes()), Modifier.semantics { heading() })
+    sections.forEachIndexed { position, section ->
+        val action = several.takeIf { section.group == AccountGroup.ACCOUNTS }
+        if (titled || action != null) {
+            GroupTitle(section.group, action, if (position > 0) Modifier.padding(top = FinoraSpacing.sm) else Modifier)
+        }
         GroupedCard(Modifier.fillMaxWidth()) {
             section.open.forEachIndexed { index, item ->
                 if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -186,6 +195,28 @@ private fun AccountSections(
                 )
             }
         }
+    }
+}
+
+/** The title of a group, with the way to choose several of its accounts at once. */
+@Composable
+private fun GroupTitle(group: AccountGroup, several: SeveralAccountsOption?, modifier: Modifier = Modifier) {
+    var noteShown by rememberSaveable { mutableStateOf(false) }
+    SectionHeader(
+        stringResource(group.titleRes()),
+        modifier.semantics { heading() },
+        actionLabel = several?.let { stringResource(R.string.payment_several) },
+        onAction = several?.let { { if (it.note == null) it.onOpen() else noteShown = true } },
+        actionIcon = AppIcons.Linked,
+        onActionLabel = stringResource(R.string.payment_open),
+    )
+    if (noteShown && several?.note != null) {
+        Text(
+            several.note,
+            Modifier.padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, bottom = FinoraSpacing.sm),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -207,15 +238,19 @@ private fun Matches(
                 if (matches.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 AddPersonRow(name, newDebt, recentCurrencies)
             }
-            matches.isEmpty() -> Text(
-                stringResource(R.string.picker_no_results),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(FinoraSpacing.lg),
-            )
+            matches.isEmpty() -> NoMatches()
         }
     }
 }
+
+/** The only line of a list whose search found nothing. */
+@Composable
+internal fun NoMatches(modifier: Modifier = Modifier) = Text(
+    stringResource(R.string.picker_no_results),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = modifier.padding(FinoraSpacing.lg),
+)
 
 /** `Add “Igor” / New debt / [PLN ▾]`, without the pill for someone who is only a name; a name too long for an account says so and can't be added. */
 @Composable
@@ -274,8 +309,9 @@ fun AccountPickerContent(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
     newDebt: NewDebtOption? = null,
+    several: SeveralAccountsOption? = null,
 ) {
-    AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier) { pickable, subtitle ->
+    AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier, several = several) { pickable, subtitle ->
         val account = pickable.account
         AccountChoiceRow(account, subtitle, account.id == selectedAccountId, { onSelect(account.id) }) {
             if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))

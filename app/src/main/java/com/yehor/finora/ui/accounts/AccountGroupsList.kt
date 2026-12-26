@@ -25,6 +25,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
@@ -102,7 +103,7 @@ internal fun AccountGroupsList(
                         onDragStart = startReorder,
                         scrollState = listState,
                     ) { item, index, _ ->
-                        if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                        if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                         if (reordering) {
                             AccountReorderRow(item, Modifier.dragHandle())
                         } else {
@@ -118,7 +119,7 @@ internal fun AccountGroupsList(
 
 /** "+155 · -40 zł": what is owed to me and what I owe. */
 @Composable
-private fun DebtTotalsText(totals: DebtTotals) {
+internal fun DebtTotalsText(totals: DebtTotals) {
     val negative = MaterialTheme.finance.negative
     Text(
         buildAnnotatedString {
@@ -137,7 +138,7 @@ private fun DebtTotalsText(totals: DebtTotals) {
 /** The last row of the Debts card; it opens the settled debts in place: indented, smaller icons, grey text. */
 @Composable
 private fun SettledAccounts(section: AccountSection<AccountWithBalance>, onOpen: (Long) -> Unit) {
-    if (section.open.isNotEmpty()) FinoraDivider(start = ListRowInset, end = ListRowInset)
+    if (section.open.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
     SettledFold(section.settled.size, iconShape = TileIconShape) {
         section.settled.forEach { item ->
             val account = item.account
@@ -165,7 +166,7 @@ private fun SettledAccounts(section: AccountSection<AccountWithBalance>, onOpen:
 
 /** Compact edit-mode row: tile, "name · currency" and a trailing drag handle. Not clickable. */
 @Composable
-private fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier) {
+internal fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifier) {
     val a = item.account
     val tint = accountTint(a)
     Row(

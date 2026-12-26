@@ -99,6 +99,7 @@ class CsvExporter(
                         val entriesByOp = loadEntries(opIds)
                         val tagsByOp = loadTags(opIds)
                         val mySharesByOp = loadMyShares(opIds)
+                        val paymentsByOp = loadPayments(opIds)
                         val eventsByOp = loadEvents(opIds)
 
                         for (op in batchOps) {
@@ -109,6 +110,7 @@ class CsvExporter(
                                 op = op,
                                 entries = entries,
                                 myShareMinor = mySharesByOp[op.id],
+                                paymentId = paymentsByOp[op.id],
                                 event = eventsByOp[op.id],
                                 tags = tags,
                                 accountNames = accountNames,
@@ -244,21 +246,29 @@ class CsvExporter(
     }
 
     /** My share of each shared expense among [opIds]. */
-    private fun loadMyShares(opIds: List<Long>): Map<Long, Long> {
+    private fun loadMyShares(opIds: List<Long>): Map<Long, Long> = loadNumbers("SELECT operation_id, my_share_minor FROM expense_split", opIds)
+
+    /** The payment of each expense among [opIds] that is a part of one; the parts of a payment have the same number. */
+    private fun loadPayments(opIds: List<Long>): Map<Long, Long> = loadNumbers("SELECT operation_id, payment_id FROM payment_part", opIds)
+
+    /** One number per operation: [select] gives `operation_id` and the number. */
+    private fun loadNumbers(select: String, opIds: List<Long>): Map<Long, Long> {
         if (opIds.isEmpty()) return emptyMap()
-        val sql = "SELECT operation_id, my_share_minor FROM expense_split WHERE operation_id IN (${opIds.joinToString(",") { "?" }})"
+        val sql = "$select WHERE operation_id IN (${opIds.joinToString(",") { "?" }})"
         return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, opIds.toTypedArray())).use { c ->
             buildMap { while (c.moveToNext()) put(c.getLong(0), c.getLong(1)) }
         }
     }
 
-    /** The event of each expense among [opIds]: my purchases, and my shares of other people's. */
+    /** The event of each expense among [opIds]: my purchases with every part of their payments, and my shares of other people's. */
     private fun loadEvents(opIds: List<Long>): Map<Long, String> {
         if (opIds.isEmpty()) return emptyMap()
         val chosen = opIds.joinToString(",") { "?" }
-        val sql = "SELECT p.operation_id, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id WHERE p.operation_id IN ($chosen) " +
-            "UNION ALL SELECT p.expense_id, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id WHERE p.expense_id IN ($chosen)"
-        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, (opIds + opIds).toTypedArray())).use { c ->
+        val sql = "SELECT COALESCE(other.operation_id, o.id) AS expense, e.name FROM event_purchase p JOIN event e ON e.id = p.event_id " +
+            "JOIN operation o ON o.id = COALESCE(p.operation_id, p.expense_id) " +
+            "LEFT JOIN payment_part known ON known.operation_id = o.id " +
+            "LEFT JOIN payment_part other ON other.payment_id = known.payment_id WHERE expense IN ($chosen)"
+        return db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, opIds.toTypedArray())).use { c ->
             buildMap { while (c.moveToNext()) put(c.getLong(0), c.getString(1)) }
         }
     }
@@ -268,6 +278,7 @@ class CsvExporter(
         op: OperationRow,
         entries: List<EntryRow>,
         myShareMinor: Long?,
+        paymentId: Long?,
         event: String?,
         tags: List<String>,
         accountNames: Map<Long, String>,
@@ -362,6 +373,7 @@ class CsvExporter(
             updatedAtUtc,
             myShareStr,
             "",
+            paymentId?.toString().orEmpty(),
             CsvFormat.textField(event),
         )
         if (op.type != OperationType.EXPENSE) return listOf(row)
@@ -374,6 +386,7 @@ class CsvExporter(
                 this[column("currency")] = share.currencyCode
                 this[column("my_share")] = ""
                 this[column("split_of")] = op.id.toString()
+                this[column("payment")] = ""
             }
         }
         return listOf(row) + shares

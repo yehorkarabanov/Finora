@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,17 +30,17 @@ import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.data.update.ProjectLinks
 import com.yehor.finora.data.update.UpdateStatus
-import android.os.Build
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
-import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -73,6 +72,10 @@ fun SettingsScreen(
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
         onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
+        ownSections = {
+            PaymentCaptureSection()
+            SecuritySection()
+        },
     )
 }
 
@@ -87,6 +90,8 @@ internal fun SettingsContent(
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
     onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
+    /** A slot for the sections with view models of their own. */
+    ownSections: @Composable () -> Unit = {},
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
@@ -104,53 +109,18 @@ internal fun SettingsContent(
                 .padding(
                     start = FinoraSpacing.xl,
                     end = FinoraSpacing.xl,
-                    top = FinoraSpacing.xs,
-                    bottom = shellBottomPadding + FinoraSpacing.xxl
+                    top = FinoraSpacing.sm,
+                    bottom = shellBottomPadding + FinoraSpacing.lg
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            SettingsSection(R.string.settings_section_appearance) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    SettingsThemeBlock(state.themeMode, onThemeSelected)
-                    FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    NavigationRow(
-                        icon = AppIcons.Language,
-                        title = stringResource(R.string.settings_language),
-                        subtitle = if (state.language == AppLanguage.SYSTEM) {
-                            stringResource(R.string.settings_language_system) + " · " +
-                                stringResource(LocaleResolution.resolvedSystemLanguage(LocalContext.current).labelRes())
-                        } else {
-                            stringResource(state.language.labelRes())
-                        },
-                        onClick = { showLanguageSheet = true },
-                    )
-                }
-            }
+            AppearanceSection(state.themeMode, onThemeSelected, state.language, onLanguage = { showLanguageSheet = true })
 
-            SettingsSection(R.string.settings_section_currency) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    val label = rememberCurrencyLabel()(state.displayCurrency)
-                    // "Automatic" goes in the value line: as a badge beside the title it wrapped the title.
-                    NavigationRow(
-                        icon = AppIcons.Currency,
-                        title = stringResource(R.string.settings_display_currency),
-                        subtitle = if (state.displayCurrencyIsAutomatic) {
-                            stringResource(R.string.settings_display_currency_automatic_value, label)
-                        } else {
-                            label
-                        },
-                        onClick = { showCurrencySheet = true },
-                    )
-                }
-                Text(
-                    stringResource(R.string.settings_display_currency_help),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
-                )
-            }
+            CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
 
-            SettingsSection(R.string.settings_section_data) {
+            ownSections()
+
+            TitledSection(stringResource(R.string.settings_section_data)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(
                         icon = AppIcons.Data,
@@ -161,7 +131,7 @@ internal fun SettingsContent(
                 }
             }
 
-            SettingsSection(R.string.settings_section_about) {
+            TitledSection(stringResource(R.string.settings_section_about)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     val latest = state.update.latest
                     if (state.update.showUpdate && latest != null) {
@@ -173,7 +143,7 @@ internal fun SettingsContent(
                             onClickLabel = stringResource(R.string.settings_update_action),
                             trailingIcon = AppIcons.OpenExternal,
                         )
-                        FinoraDivider(start = ListRowInset, end = ListRowInset)
+                        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     }
                     NavigationRow(
                         icon = AppIcons.Info,
@@ -240,14 +210,6 @@ internal fun SettingsContent(
     }
 }
 
-@Composable
-private fun SettingsSection(titleRes: Int, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-        SectionHeader(stringResource(titleRes), Modifier.semantics { heading() })
-        content()
-    }
-}
-
 /** "1.3.0 · Latest version", "1.3.0 · Couldn't check for updates", ... */
 @Composable
 private fun versionLine(appVersion: String, update: UpdateStatus): String {
@@ -289,7 +251,7 @@ private fun FeedbackSheet(
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,
             )
-            FinoraDivider(start = ListRowInset, end = ListRowInset)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             NavigationRow(
                 icon = AppIcons.Idea,
                 title = stringResource(R.string.feedback_idea_title),
@@ -298,7 +260,7 @@ private fun FeedbackSheet(
                 onClickLabel = openLabel,
                 trailingIcon = AppIcons.OpenExternal,
             )
-            FinoraDivider(start = ListRowInset, end = ListRowInset)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             NavigationRow(
                 icon = AppIcons.Feedback,
                 title = stringResource(R.string.feedback_other_title),
@@ -317,6 +279,58 @@ private fun FeedbackSheet(
     }
 }
 
+/** How the app looks: its theme and its language. The guide's drawn Settings have this section and [CurrencySection] too. */
+@Composable
+internal fun AppearanceSection(theme: ThemeMode, onTheme: (ThemeMode) -> Unit, language: AppLanguage, onLanguage: () -> Unit) {
+    TitledSection(stringResource(R.string.settings_section_appearance)) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            SettingsThemeBlock(theme, onTheme)
+            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            NavigationRow(
+                icon = AppIcons.Language,
+                title = stringResource(R.string.settings_language),
+                subtitle = if (language == AppLanguage.SYSTEM) {
+                    stringResource(R.string.settings_language_system) + " · " +
+                        stringResource(LocaleResolution.resolvedSystemLanguage(LocalContext.current).labelRes())
+                } else {
+                    stringResource(language.labelRes())
+                },
+                onClick = onLanguage,
+            )
+        }
+    }
+}
+
+/** The currency everything is shown in, picked by hand or by the app ([isAutomatic]). */
+@Composable
+internal fun CurrencySection(
+    currency: Currency,
+    isAutomatic: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rowModifier: Modifier = Modifier,
+) {
+    TitledSection(stringResource(R.string.settings_section_currency), modifier) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            val label = rememberCurrencyLabel()(currency)
+            // "Automatic" goes in the value line: as a badge beside the title it wrapped the title.
+            NavigationRow(
+                icon = AppIcons.Currency,
+                title = stringResource(R.string.settings_display_currency),
+                subtitle = if (isAutomatic) stringResource(R.string.settings_display_currency_automatic_value, label) else label,
+                onClick = onClick,
+                modifier = rowModifier,
+            )
+        }
+        Text(
+            stringResource(R.string.settings_display_currency_help),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
+        )
+    }
+}
+
 @Composable
 private fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
@@ -325,7 +339,7 @@ private fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> U
         stringResource(R.string.settings_theme_light),
         stringResource(R.string.settings_theme_dark),
     )
-    Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+    Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             RoundIcon(AppIcons.Theme, MaterialTheme.colorScheme.primary)
             Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
@@ -353,7 +367,7 @@ private fun SettingsLanguageSheet(
     val resolvedSystem = LocaleResolution.resolvedSystemLanguage(LocalContext.current)
     FinoraSheet(onDismiss = onDismiss) {
         SheetHeader(stringResource(R.string.settings_language_choose))
-        GroupedCard(Modifier.fillMaxWidth()) {
+        GroupedCard(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.lg)) {
             AppLanguage.entries.forEachIndexed { index, lang ->
                 if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                 SelectableRow(
