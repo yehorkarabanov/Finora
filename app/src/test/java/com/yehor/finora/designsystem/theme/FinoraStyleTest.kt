@@ -51,4 +51,11 @@ class FinoraStyleTest {
         assertEquals(20.dp, FinoraStyle.of(StyleId.NOTHING, dark = true).shapes.xl)
         assertEquals(24.dp, FinoraStyle.of(StyleId.FINORA, dark = true).shapes.xl)
     }
+
+    /** Only the drawing in it carries the colour. */
+    @Test
+    fun `the circle under the icon of money is grey in the second style`() = listOf(true, false).forEach { dark ->
+        val style = FinoraStyle.of(StyleId.NOTHING, dark)
+        assertEquals(List(2) { style.palette.selection.soft }, listOf(style.finance.incomeContainer, style.finance.expenseContainer))
+    }
 }

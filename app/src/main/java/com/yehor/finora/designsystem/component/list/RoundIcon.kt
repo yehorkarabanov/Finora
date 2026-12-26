@@ -41,15 +41,16 @@ fun RoundIcon(
     shape: Shape = CircleShape,
 ) {
     Box(
-        modifier = modifier.size(size).background(container.takeOrElse { ownContainer(tint) }, shape),
+        modifier = modifier.size(size).background(container.takeOrElse { badgeContainer(tint) }, shape),
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(size * 0.5f))
     }
 }
 
+/** The fill under an icon in [tint]: the tint itself at [alpha], or in a look of glass cards the grey of what is chosen. */
 @Composable
-private fun ownContainer(tint: Color): Color = when (LocalFinoraStyle.current.card) {
-    is CardLook.Outlined -> tint.copy(alpha = FinoraAlpha.TINT)
+fun badgeContainer(tint: Color, alpha: Float = FinoraAlpha.TINT): Color = when (LocalFinoraStyle.current.card) {
+    is CardLook.Outlined -> tint.copy(alpha = alpha)
     is CardLook.Glass -> MaterialTheme.selection.soft
 }

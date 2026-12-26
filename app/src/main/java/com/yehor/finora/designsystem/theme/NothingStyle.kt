@@ -29,7 +29,6 @@ private class Greys(
     val red: Color,
     val redContainer: Color,
     val green: Color,
-    val greenContainer: Color,
 )
 
 private val Silk = Greys(
@@ -48,7 +47,6 @@ private val Silk = Greys(
     red = Color(0xFFF45D3C),
     redContainer = Color(0xFF2A1512),
     green = Color(0xFF6CC39B),
-    greenContainer = Color(0xFF12271F),
 )
 
 private val Pearl = Greys(
@@ -67,7 +65,6 @@ private val Pearl = Greys(
     red = Color(0xFFB53620),
     redContainer = Color(0xFFF1D9D2),
     green = Color(0xFF1F6848),
-    greenContainer = Color(0xFFCFE3D8),
 )
 
 /** Every role is given, so it does not matter which of Material's two builders fills the scheme. */
@@ -134,9 +131,9 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     ),
     finance = FinanceColors(
         income = greys.green,
-        incomeContainer = greys.greenContainer,
+        incomeContainer = greys.chosen,
         expense = greys.red,
-        expenseContainer = greys.redContainer,
+        expenseContainer = greys.chosen,
         negative = greys.red,
         isDark = dark,
         tones = if (dark) QuietDarkTones else QuietLightTones,
