@@ -29,12 +29,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
+import com.yehor.finora.data.capture.PaymentDuplicates
 import com.yehor.finora.data.capture.PaymentInbox
 import com.yehor.finora.data.capture.PaymentNotifier
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
+import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -44,6 +46,7 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.capture.PaymentSuggestion
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionKind
@@ -62,11 +65,16 @@ import kotlinx.coroutines.launch
 class PaymentSuggestionsViewModel @Inject constructor(
     private val inbox: PaymentInbox,
     private val notifier: PaymentNotifier,
+    duplicates: PaymentDuplicates,
 ) : ViewModel() {
 
     /** Null until the list is read. */
     val payments: StateFlow<List<PaymentSuggestion>?> =
         inbox.pending.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Entries that look like a waiting payment, by its id. */
+    val recorded: StateFlow<Map<String, RecordedAmount>> =
+        duplicates.found.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     fun skip(id: String) {
         notifier.cancel(id)
@@ -86,12 +94,14 @@ fun PaymentSuggestionsScreen(
     viewModel: PaymentSuggestionsViewModel = hiltViewModel(),
 ) {
     val payments by viewModel.payments.collectAsStateWithLifecycle()
+    val recorded by viewModel.recorded.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val skipped = stringResource(R.string.payments_skipped)
     val undo = stringResource(R.string.action_undo)
     PaymentSuggestionsContent(
         payments = payments,
+        recorded = recorded,
         snackbarHostState = snackbar,
         onBack = onBack,
         onOpen = onOpen,
@@ -110,6 +120,7 @@ fun PaymentSuggestionsScreen(
 @Composable
 internal fun PaymentSuggestionsContent(
     payments: List<PaymentSuggestion>?,
+    recorded: Map<String, RecordedAmount>,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onOpen: (PaymentSuggestion) -> Unit,
@@ -142,7 +153,7 @@ internal fun PaymentSuggestionsContent(
                 item {
                     GroupedCard(Modifier.fillMaxWidth()) {
                         payments.forEach { payment ->
-                            PaymentRow(payment, paidWith(payment), onOpen = { onOpen(payment) }) {
+                            PaymentRow(payment, paidWith(payment), onOpen = { onOpen(payment) }, recorded = recorded[payment.id]) {
                                 RoundIconButton(AppIcons.Close, stringResource(R.string.payments_skip), { onSkip(payment) }, contained = false)
                             }
                         }
@@ -163,13 +174,24 @@ private fun paidWith(payment: PaymentSuggestion): String {
     return listOfNotNull(paidAt, payment.card).joinToString(" · ")
 }
 
-/** A payment in the list and in the popup: shop, [subtitle], amount and [action]. */
+/** "Looks already added: Lunch, 12:10". */
+@Composable
+internal fun alreadyRecordedText(recorded: RecordedAmount): String {
+    val time = DateUtils.formatDateTime(LocalContext.current, recorded.occurredAt, DateUtils.FORMAT_SHOW_TIME)
+    return stringResource(R.string.payments_already_recorded, listOfNotNull(recorded.note, time).joinToString(", "))
+}
+
+/**
+ * A payment in the list and in the popup: shop, [subtitle], amount and [action], and under them the entry that looks like
+ * the same payment.
+ */
 @Composable
 internal fun PaymentRow(
     payment: PaymentSuggestion,
     subtitle: String,
     onOpen: () -> Unit,
     subtitleColor: Color = Color.Unspecified,
+    recorded: RecordedAmount? = null,
     action: @Composable () -> Unit,
 ) {
     ListRow(
@@ -191,6 +213,7 @@ internal fun PaymentRow(
         onClick = onOpen,
         onClickLabel = stringResource(R.string.payments_add),
         titleWeight = FontWeight.SemiBold,
+        below = recorded?.let { { WarningLine(alreadyRecordedText(it), Modifier.padding(top = FinoraSpacing.xs)) } },
     )
 }
 
@@ -214,7 +237,12 @@ internal fun samplePayments(): List<PaymentSuggestion> {
     )
 }
 
+private fun sampleRecorded(payments: List<PaymentSuggestion>): Map<String, RecordedAmount> =
+    payments.take(1).associate { it.id to RecordedAmount(1, it.kind, setOf(it.amount), it.paidAt, "Groceries") }
+
 @Composable
 private fun PaymentSuggestionsPreview(dark: Boolean, payments: List<PaymentSuggestion>) {
-    PreviewTheme(dark = dark) { PaymentSuggestionsContent(payments, remember { SnackbarHostState() }, {}, {}, {}) }
+    PreviewTheme(dark = dark) {
+        PaymentSuggestionsContent(payments, sampleRecorded(payments), remember { SnackbarHostState() }, {}, {}, {})
+    }
 }

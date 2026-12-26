@@ -49,6 +49,13 @@ class PaymentInboxTest {
     }
 
     @Test
+    fun `what a payment was saved as is remembered`() = runTest {
+        inbox().run { add(payment("a")); add(payment("b", minor = 100)); setSaved("a", 77); setDecided("b") }
+        assertEquals(setOf(77L), inbox().savedOperations.first())
+        assertEquals(emptyList<PaymentSuggestion>(), inbox().pending.first())
+    }
+
+    @Test
     fun `a decision can be taken back`() = runTest {
         val inbox = inbox()
         inbox.add(payment("a"))

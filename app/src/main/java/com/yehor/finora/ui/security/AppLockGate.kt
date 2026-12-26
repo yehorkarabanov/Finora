@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -22,6 +23,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.data.security.AppLockRepository
+import com.yehor.finora.designsystem.component.dialog.LocalWindowCover
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -60,7 +62,8 @@ class AppLockViewModel @Inject constructor(private val lock: AppLockRepository) 
  * Shows [content], or the lock while the app is locked.
  *
  * At a cold start [content] is not composed until the first unlock. Later the lock is a window over everything, open
- * sheets and dialogs included, and [content] stays below with its state: an open form is still there after unlocking.
+ * sheets and dialogs included, and [content] stays below with its state: an open form is still there after unlocking. A
+ * sheet or dialog that would open meanwhile waits for that too ([LocalWindowCover]).
  */
 @Composable
 fun AppLockGate(
@@ -70,7 +73,7 @@ fun AppLockGate(
 ) {
     val locked by viewModel.locked.collectAsStateWithLifecycle()
     if (!locked) SideEffect { viewModel.onOpened() }
-    if (!locked || viewModel.opened) content()
+    if (!locked || viewModel.opened) CompositionLocalProvider(LocalWindowCover provides viewModel.locked, content)
     if (locked) {
         val title = stringResource(R.string.app_lock_prompt_title)
         val ask = { authentication(title, viewModel::onPassed) }

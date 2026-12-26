@@ -9,13 +9,15 @@ import com.yehor.finora.domain.rate.RateTable
 /** A saved share of one person. */
 data class ExpenseShare(
     val account: Account,
-    /** In the expense's currency. */
+    /** In the currency of the account that paid the expense. */
     val share: Money,
     /** What the debt got, in its own currency. */
     val recorded: Money,
     val rule: ShareRule,
-    /** Set only when [recorded] was converted. */
+    /** Set only when [recorded] was converted: from the bill's currency. */
     val rate: Recorded.AtRate?,
+    /** [share] in the bill's currency, when a part of a payment was paid in another one. */
+    val billShare: Money? = null,
 )
 
 /** How a saved expense was shared: [mine] is what counts as spending, [shares] went to the debts. */
@@ -59,10 +61,13 @@ data class ExpenseSplit(val total: Money, val mine: Money, val myRule: ShareRule
 /** What a save writes for one person. */
 data class ShareWrite(
     val accountId: Long,
+    /** In the currency of the account that pays the expense. */
     val shareMinor: Long,
     val recordedMinor: Long,
     val rule: ShareRule,
     val rate: Recorded.AtRate?,
+    /** The share in the bill's currency; set only on a part of a payment that is paid in another one. */
+    val billShareMinor: Long? = null,
 )
 
 /** What a save writes for a shared expense: my share and the others' add up to the full amount. */

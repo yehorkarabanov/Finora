@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
@@ -46,6 +47,7 @@ import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
+import com.yehor.finora.ui.data.CloudRestoreFailedDialog
 import com.yehor.finora.ui.navigation.entries.accountsEntries
 import com.yehor.finora.ui.navigation.entries.guideEntries
 import com.yehor.finora.ui.navigation.entries.dashboardEntries
@@ -76,7 +78,6 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val outcomeMessage = when {
         outcome == null -> null
         outcome.reason == ImportOutcome.REASON_WIPED -> stringResource(R.string.data_wipe_outcome)
-        outcome.reason == ImportOutcome.REASON_CLOUD && !outcome.success -> stringResource(R.string.cloud_backup_outcome_failed)
         outcome.success -> stringResource(
             if (outcome.reason == ImportOutcome.REASON_CLOUD) R.string.cloud_backup_outcome_success else R.string.data_restore_outcome_success,
             pluralStringResource(R.plurals.data_restore_outcome_accounts, accounts, accounts),
@@ -192,6 +193,11 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
             )
         }
         welcome.Content()
+        // Over the welcome too: whoever starts anew by mistake would lose the copy.
+        val cloudFailure by shellViewModel.cloudFailure.collectAsStateWithLifecycle()
+        cloudFailure?.let {
+            CloudRestoreFailedDialog(it, onRetry = shellViewModel::retryCloudRestore, onGiveUp = shellViewModel::startWithoutCloudBackup)
+        }
     }
 }
 

@@ -21,6 +21,7 @@ import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.capture.PaymentPrefill
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -43,6 +44,7 @@ import com.yehor.finora.domain.money.AmountParser
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
+import com.yehor.finora.domain.operation.CurrencyReassignment
 import com.yehor.finora.domain.operation.ReassignmentDialogInfo
 import com.yehor.finora.domain.operation.TransactionDateTime
 import com.yehor.finora.domain.operation.TransactionDraft
@@ -106,6 +108,10 @@ data class TransactionEditUiState(
     /** The changes a delete makes to balances, the paying account first. */
     val deleteBalanceChanges: List<BalanceChange> = emptyList(),
     val saved: Boolean = false,
+    /** For a payment from a notification: an entry that looks like the same one, so it would be there twice. */
+    val alreadyRecorded: RecordedAmount? = null,
+    /** What the form was filled in with from a notification. */
+    val suggested: PaymentPrefill? = null,
     /** The schedule that created this transaction, while it still exists. Only set when editing. */
     val recurringScheduleId: Long? = null,
     val recurringScheduleName: String? = null,
@@ -152,6 +158,13 @@ data class TransactionEditUiState(
     /** [balances] for counting what a payment leaves; empty when editing, because the saved amounts are already in them. */
     val payableBalances: Map<Long, Money> get() = if (isEdit) emptyMap() else balances
 
+    /**
+     * What was really paid, while the number that was filled in stands for another currency because the account was changed:
+     * 10 € must not be saved as 10 zł without a word.
+     */
+    val paidInstead: Money?
+        get() = suggested?.takeIf { it.currency != null && it.currency != currency && amountText.isNotEmpty() && it.amountText == amountText }?.paid
+
     /** The amount as typed, when it is a valid one. */
     val total: Money? get() = amountIn(currency)
 
@@ -193,7 +206,7 @@ data class TransactionEditUiState(
             val main = selectedAccount ?: return null
             val debts = resolvedSplit
             if (listOfNotNull(paid, debts).any { it.excess != null || it.missingAmount != null }) return null
-            val currencies = paymentAccounts.currencies() + (main.id to main.currency)
+            val currencies = splitPeople.currencies() + paymentAccounts.currencies() + (main.id to main.currency)
             return PaymentPlanner.plan(main.id, paid, debts, currencies::getValue)
         }
 
@@ -212,9 +225,9 @@ data class TransactionEditUiState(
     /** True when the "Split" row has a warning or an error, so the row should be seen before saving. */
     val splitNeedsLook: Boolean get() = (splitRow as? SplitRowState.Shared)?.split.needsLook()
 
-    /** [splitNeedsLook], or the same for the accounts of a payment. */
+    /** [splitNeedsLook], or the same for the accounts of a payment or for its amount. */
     val billNeedsLook: Boolean
-        get() = splitNeedsLook || resolvedPayment.needsLook() || paymentPlan is PaymentPlan.DebtsDontFit || paymentPlan is PaymentPlan.MainPaysNothing
+        get() = splitNeedsLook || paidInstead != null || resolvedPayment.needsLook() || paymentPlan is PaymentPlan.DebtsDontFit || paymentPlan is PaymentPlan.MainPaysNothing
 
     private fun ResolvedSplit?.needsLook(): Boolean =
         this != null && (excess != null || missingAmount != null || mineStale || people.any { it.shareStale || it.recordedStale })
@@ -286,6 +299,8 @@ internal fun TransactionEditUiState.prefilledFrom(payment: PaymentPrefill, zone:
         date = paidAt.date,
         time = paidAt.time,
         dateTouched = true,
+        alreadyRecorded = payment.alreadyRecorded,
+        suggested = payment,
     )
 }
 
@@ -607,6 +622,7 @@ class TransactionEditViewModel @AssistedInject constructor(
         saving = true
         viewModelScope.launch {
             try {
+                var createdId: Long? = null
                 val storedDebts = accountRepository.withNewDebts(newDebts) { resolve ->
                     val resolved = draft.copy(
                         accountId = resolve(draft.accountId),
@@ -621,11 +637,15 @@ class TransactionEditViewModel @AssistedInject constructor(
                             confirmCurrencyChange = confirmCurrencyChange,
                         )
                     } else {
-                        transactionRepository.create(resolved, moveOpeningBalanceBack)
+                        createdId = transactionRepository.create(resolved, moveOpeningBalanceBack)
                     }
                     newDebts.associate { it.id to resolve(it.id) }
                 }
-                suggestionId?.let { payments.onSaved(it, storedDebts[draft.accountId] ?: draft.accountId, draft.categoryId) }
+                val suggestion = suggestionId
+                val operationId = createdId
+                if (suggestion != null && operationId != null) {
+                    payments.onSaved(suggestion, operationId, storedDebts[draft.accountId] ?: draft.accountId, draft.categoryId)
+                }
                 suggestionId = null
                 if (createAnother) {
                     continueWith(storedDebts)
@@ -637,11 +657,11 @@ class TransactionEditViewModel @AssistedInject constructor(
                 val oldMoney = current.originalMoney ?: return@launch
                 _state.value = _state.value.copy(
                     reassignmentInfo = ReassignmentDialogInfo(
-                        oldFormatted = "${oldMoney.toPlainString()} ${oldMoney.currency.code}",
-                        newFormatted = "${Money(parsed.minor, account.currency).toPlainString()} ${account.currency.code}",
-                        oldAccountName = current.accounts.find { it.account.id == current.originalAccountId }?.account?.name.orEmpty(),
-                        newAccountName = account.name,
-                        isExpense = current.kind == TransactionKind.EXPENSE,
+                        before = oldMoney,
+                        after = Money(parsed.minor, account.currency),
+                        balanceChanges = CurrencyReassignment.balanceChanges(current.deleteBalanceChanges, draft) { id ->
+                            (current.accounts + current.splitPeople).find { it.account.id == id }?.account
+                        },
                     ),
                 )
             } catch (_: OpeningBalanceOrderException) {
@@ -675,6 +695,15 @@ class TransactionEditViewModel @AssistedInject constructor(
         _state.value = _state.value.nextEntry(LocalTime.now())
         // Not a part of the save: the next entry can be typed and saved meanwhile.
         viewModelScope.launch { loadRecentCategories(_state.value.kind) }
+    }
+
+    /** The payment this form was opened for is in the app already: nothing is saved, and it is not offered again. */
+    fun onSkipSuggestion() {
+        val id = suggestionId ?: return
+        viewModelScope.launch {
+            payments.onSkipped(id)
+            _state.value = _state.value.copy(saved = true)
+        }
     }
 
     fun onDismissReassignment() {

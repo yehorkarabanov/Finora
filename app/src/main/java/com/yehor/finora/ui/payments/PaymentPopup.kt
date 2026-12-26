@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
+import com.yehor.finora.data.capture.PaymentDuplicates
 import com.yehor.finora.data.capture.PaymentInbox
 import com.yehor.finora.data.capture.PaymentNotifier
 import com.yehor.finora.designsystem.component.button.RoundIconButton
@@ -27,6 +28,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.capture.PaymentSuggestion
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.PaymentSuggestions
@@ -47,11 +49,16 @@ private const val SETTLE_MS = 800L
 class PaymentPopupViewModel @Inject constructor(
     private val inbox: PaymentInbox,
     private val notifier: PaymentNotifier,
+    duplicates: PaymentDuplicates,
 ) : ViewModel() {
 
     /** Payments the app has not shown yet, newest first. */
     val fresh: StateFlow<List<PaymentSuggestion>> =
         inbox.fresh.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Entries that look like a waiting payment, by its id. */
+    val recorded: StateFlow<Map<String, RecordedAmount>> =
+        duplicates.found.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     /** The popup asks the same question as the notification. */
     fun onShown(payments: List<PaymentSuggestion>) = payments.forEach { notifier.cancel(it.id) }
@@ -79,6 +86,7 @@ internal fun PaymentPopup(
     viewModel: PaymentPopupViewModel = hiltViewModel(),
 ) {
     val fresh by viewModel.fresh.collectAsStateWithLifecycle()
+    val recorded by viewModel.recorded.collectAsStateWithLifecycle()
     val allowed = route.allowsPaymentPopup()
     var settled by remember(allowed) { mutableStateOf(false) }
     LaunchedEffect(allowed) {
@@ -104,6 +112,7 @@ internal fun PaymentPopup(
         // `shown` keeps the text while the popup leaves.
         PaymentPopupContent(
             payments = fresh.ifEmpty { shown },
+            recorded = recorded,
             onOpen = { payment ->
                 viewModel.onSeen(fresh)
                 onOpen(payment)
@@ -124,6 +133,7 @@ internal fun PaymentPopupContent(
     onOpen: (PaymentSuggestion) -> Unit,
     onOpenAll: () -> Unit,
     onClose: () -> Unit,
+    recorded: Map<String, RecordedAmount> = emptyMap(),
 ) {
     val payment = payments.singleOrNull()
     val close = @Composable { RoundIconButton(AppIcons.Close, stringResource(R.string.payments_popup_close), onClose, contained = false) }
@@ -133,6 +143,7 @@ internal fun PaymentPopupContent(
             subtitle = stringResource(if (payment.kind == TransactionKind.INCOME) R.string.payments_ask_income else R.string.payments_ask_expense),
             subtitleColor = MaterialTheme.colorScheme.primary,
             onOpen = { onOpen(payment) },
+            recorded = recorded[payment.id],
             action = close,
         )
     } else if (payments.isNotEmpty()) {

@@ -13,6 +13,7 @@ import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.capture.PaymentPrefill
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
@@ -40,6 +41,8 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.time.LocalDateTime
@@ -49,17 +52,25 @@ import java.time.ZoneId
 @OptIn(ExperimentalCoroutinesApi::class)
 class SuggestedPaymentFormTest {
     private val pln = CurrencyRegistry.get("PLN")
-    private val accounts = listOf(1L, 2L).map { Account(it, "a$it", pln, AccountType.BANK, null, null, null, AccountStatus.ACTIVE, 0) }
+    private val eur = CurrencyRegistry.get("EUR")
+    private val accounts = listOf(1L to pln, 2L to pln, 3L to eur)
+        .map { (id, currency) -> Account(id, "a$id", currency, AccountType.BANK, null, null, null, AccountStatus.ACTIVE, 0) }
     private val paidAt = LocalDateTime.of(2026, 12, 20, 18, 3).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private val writes = mutableListOf<TransactionDraft>()
     private val done = mutableListOf<Triple<String, Long, Long?>>()
+    private val skipped = mutableListOf<String>()
     private var prefill: PaymentPrefill? = PaymentPrefill(TransactionKind.EXPENSE, "45.20", accountId = 2, categoryId = 7, note = "Biedronka", occurredAt = paidAt)
 
     private val forms = object : PaymentForms {
         override suspend fun prefill(suggestionId: String) = prefill
-        override suspend fun onSaved(suggestionId: String, accountId: Long, categoryId: Long?) {
+        override suspend fun onSaved(suggestionId: String, operationId: Long, accountId: Long, categoryId: Long?) {
+            assertEquals("the operation that was made from it", 9L, operationId)
             done += Triple(suggestionId, accountId, categoryId)
+        }
+
+        override suspend fun onSkipped(suggestionId: String) {
+            skipped += suggestionId
         }
     }
 
@@ -69,7 +80,7 @@ class SuggestedPaymentFormTest {
 
     private fun form(scope: CoroutineScope, suggestionId: String? = "s"): TransactionEditViewModel {
         val accountRepository = mockk<AccountRepository> {
-            every { observeAll() } returns flowOf(accounts.map { AccountWithBalance(it, Balance.Value(Money(0, pln))) })
+            every { observeAll() } returns flowOf(accounts.map { AccountWithBalance(it, Balance.Value(Money(0, it.currency))) })
             coEvery { getAccounts() } returns accounts
             coEvery { withNewDebts<Any?>(any(), any(), any()) } coAnswers { thirdArg<suspend ((Long) -> Long) -> Any?>().invoke { it } }
         }
@@ -128,6 +139,58 @@ class SuggestedPaymentFormTest {
         form.save()
         assertEquals(2, writes.size)
         assertEquals(1, done.size)
+    }
+
+    @Test
+    fun `an entry that looks the same is shown, and the payment can be turned down`() = runTest {
+        val lunch = RecordedAmount(5, TransactionKind.EXPENSE, setOf(Money(4_520, pln)), paidAt, "Lunch")
+        prefill = prefill!!.copy(alreadyRecorded = lunch)
+        val form = form(backgroundScope)
+        assertEquals(lunch, form.state.value.alreadyRecorded)
+
+        form.onSkipSuggestion()
+
+        assertEquals(listOf("s"), skipped)
+        assertEquals("the form closes", true, form.state.value.saved)
+        assertEquals("nothing is saved", 0, writes.size)
+    }
+
+    @Test
+    fun `the next entry is not compared with anything`() = runTest {
+        prefill = prefill!!.copy(alreadyRecorded = RecordedAmount(5, TransactionKind.EXPENSE, setOf(Money(4_520, pln)), paidAt, null))
+        val form = form(backgroundScope)
+        form.save(createAnother = true)
+        assertNull(form.state.value.alreadyRecorded)
+    }
+
+    @Test
+    fun `ten euros are not called ten zloty without a word`() = runTest {
+        prefill = PaymentPrefill(TransactionKind.EXPENSE, "10.00", 3, 7, "Lidl", paidAt, paid = Money(1_000, eur), currency = eur)
+        val form = form(backgroundScope)
+        assertNull(form.state.value.paidInstead)
+
+        form.onAccountChange(1)
+        assertEquals(Money(1_000, eur), form.state.value.paidInstead)
+        assertTrue("it is seen before the save", form.state.value.billNeedsLook)
+        assertTrue("and stops nothing", form.state.value.canSave)
+
+        form.onAmountChange("43.10")
+        assertNull("the user has corrected it", form.state.value.paidInstead)
+        form.onAmountChange("10.00")
+        form.onAccountChange(3)
+        assertNull("back to the account it is right for", form.state.value.paidInstead)
+    }
+
+    @Test
+    fun `a converted amount is wrong for the payment's own currency too`() = runTest {
+        prefill = PaymentPrefill(TransactionKind.EXPENSE, "43.10", 1, 7, "Lidl (10.00 EUR)", paidAt, paid = Money(1_000, eur), currency = pln)
+        val form = form(backgroundScope)
+        form.onAccountChange(2)
+        assertNull("another account in zloty", form.state.value.paidInstead)
+        form.onAccountChange(3)
+        assertEquals(Money(1_000, eur), form.state.value.paidInstead)
+        form.save(createAnother = true)
+        assertNull("the next entry was not paid by phone", form.state.value.suggested)
     }
 
     @Test

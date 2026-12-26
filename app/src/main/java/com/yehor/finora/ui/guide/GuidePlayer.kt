@@ -282,28 +282,29 @@ private fun TryButton(action: GuideAction, onAction: (GuideAction) -> Unit, modi
 /** The words of a step. Without a [voice] nobody says them: they only take their room, unseen. */
 @Composable
 private fun StepWords(step: GuideStep, remark: String?, voice: NoraVoice?, skipped: Boolean = false) {
-    val title = stringResource(step.title)
-    val text = withRemark(remark, step.words())
+    val title = stringResource(step.title).tidied()
+    val text = withRemark(remark, step.words()).tidied()
+    val style = MaterialTheme.typography.bodyMedium.forWords()
     Column(
         if (voice != null) Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clearAndSetSemantics {},
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
     ) {
         Text(
             title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.forTitle(),
             color = if (voice != null) MaterialTheme.colorScheme.onSurface else Color.Transparent,
             modifier = Modifier.semantics { heading() },
         )
         if (voice != null) {
             SpokenText(
                 text,
-                MaterialTheme.typography.bodyMedium,
+                style,
                 voice,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 skipped = skipped,
             )
         } else {
-            Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Transparent)
+            Text(text, style = style, color = Color.Transparent)
         }
     }
 }

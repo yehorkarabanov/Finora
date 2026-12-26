@@ -53,6 +53,8 @@ class PaymentInbox internal constructor(
         val decided: Boolean = false,
         /** The app itself has shown it, so it does not pop up again. */
         val seen: Boolean = false,
+        /** The operation it was saved as. */
+        val operationId: Long? = null,
     ) {
         /** Null for a currency this version does not know. */
         fun toSuggestion(): PaymentSuggestion? = CurrencyRegistry.findOrNull(currency)?.let {
@@ -72,9 +74,14 @@ class PaymentInbox internal constructor(
     /** The part of [pending] that the app has not shown yet. */
     val fresh: Flow<List<PaymentSuggestion>> = observe { !it.seen }
 
-    private fun observe(filter: (Entry) -> Boolean): Flow<List<PaymentSuggestion>> = flow {
+    /** The operations that were made from payments. */
+    val savedOperations: Flow<Set<Long>> = observeEntries { list -> list.mapNotNull { it.operationId }.toSet() }
+
+    private fun observe(filter: (Entry) -> Boolean): Flow<List<PaymentSuggestion>> = observeEntries { it.filter(filter).pending() }
+
+    private fun <T> observeEntries(transform: (List<Entry>) -> T): Flow<T> = flow {
         mutex.withLock { load() }
-        emitAll(entries.filterNotNull().map { list -> list.filter(filter).pending() }.distinctUntilChanged())
+        emitAll(entries.filterNotNull().map(transform).distinctUntilChanged())
     }
 
     suspend fun find(id: String): PaymentSuggestion? = mutex.withLock { load().pending().firstOrNull { it.id == id } }
@@ -91,7 +98,12 @@ class PaymentInbox internal constructor(
         }
     }
 
-    /** Added or turned down; [decided] = false takes it back. */
+    /** Added as [operationId]. */
+    suspend fun setSaved(id: String, operationId: Long) {
+        change { list -> list.map { if (it.id == id) it.copy(decided = true, operationId = operationId) else it } }
+    }
+
+    /** Turned down; [decided] = false takes it back. */
     suspend fun setDecided(id: String, decided: Boolean = true) {
         change { list -> list.map { if (it.id == id) it.copy(decided = decided) else it } }
     }

@@ -30,7 +30,7 @@ class PageOfferTest {
     val rule = createComposeRule()
 
     private val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
-    private val title = resources.getString(GuideTopic.HISTORY.chapter.title)
+    private val title = withShortWordsKept(resources.getString(GuideTopic.HISTORY.chapter.title), 24)
 
     private var allowed by mutableStateOf(true)
     private var offered by mutableStateOf(false)

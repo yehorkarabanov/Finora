@@ -55,5 +55,11 @@ class UnicodeSearchGateTest {
         val res2 = db.operationDao().listWithDetails(query2).first()
         assertEquals(1, res2.size)
         assertEquals(op2, res2.first().operation.id)
+
+        // And the other way round: Android's SQLite knows the letters of every alphabet, desktop ones only a to z.
+        mapOf("КОФЕ" to op1, "ЗЕРНАХ" to op1, "ŻABKA" to op2, "Zakupy" to op2).forEach { (text, expected) ->
+            val found = db.operationDao().listWithDetails(TransactionQuery.build(TransactionFilter(text = text), TransactionSort.DATE_DESC, emptySet())).first()
+            assertEquals(text, listOf(expected), found.map { it.operation.id })
+        }
     }
 }

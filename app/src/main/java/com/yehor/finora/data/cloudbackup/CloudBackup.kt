@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.core.content.edit
 import com.yehor.finora.data.dataio.DatabaseSnapshot
+import com.yehor.finora.data.dataio.ProcessRestarter
 import com.yehor.finora.data.db.FinoraDatabase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -60,6 +61,17 @@ class CloudBackup @Inject constructor(@ApplicationContext private val context: C
         tooLarge = enabled && prefs.getBoolean(KEY_TOO_LARGE, false),
     )
 
+    /** Why the copy that came back with the app could not be opened; the user has to decide about it. */
+    fun restoreFailure(): CloudRestoreFailure? = CloudRestore.failure(context)
+
+    /** Restarts the app, which opens the copy before anything else. */
+    fun retryRestore() {
+        CloudRestore.retryAtNextStart(context)
+        ProcessRestarter.restart(context)
+    }
+
+    fun giveUpRestore() = CloudRestore.giveUp(context)
+
     /** "Delete all data": the copy goes too, or the next install would bring the data back. */
     fun onDataDeleted() = replaceWithNothing(DATA_DELETED)
 
@@ -82,10 +94,10 @@ class CloudBackup @Inject constructor(@ApplicationContext private val context: C
 
     /**
      * Brings [snapshot] up to date. Without accounts it stays as it is: after an install that could not restore, an empty
-     * app must not replace the good copy.
+     * app must not replace the good copy. Nor must anything else while that copy still waits to be opened.
      */
     fun refresh() {
-        if (!enabled || !database.exists()) return
+        if (!enabled || !database.exists() || CloudRestore.isPending(context)) return
         val copy = File(context.cacheDir, "cloud-snapshot.db")
         // Next to the snapshot, so the rename is atomic; deleted on any failure, or it would be uploaded as well.
         val packed = File(directory, "${snapshot.name}.tmp")

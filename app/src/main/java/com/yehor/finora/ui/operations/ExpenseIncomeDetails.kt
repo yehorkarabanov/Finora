@@ -10,6 +10,8 @@ import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.BannerLinks
+import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -24,6 +26,7 @@ import com.yehor.finora.domain.money.AmountParser
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
+import com.yehor.finora.ui.payments.alreadyRecordedText
 import java.text.DecimalFormatSymbols
 
 /** The CTA says what is missing while it is disabled, otherwise "Save expense" / "Save income". */
@@ -70,6 +73,22 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         }.getOrNull()
     } else {
         null
+    }
+
+    state.paidInstead?.let { paid ->
+        StatusBanner(
+            text = stringResource(R.string.payments_not_recalculated, paid.format()),
+            modifier = Modifier.padding(bottom = FinoraSpacing.md),
+            icon = AppIcons.Warning,
+        )
+    }
+    state.alreadyRecorded?.let { recorded ->
+        StatusBanner(
+            text = alreadyRecordedText(recorded),
+            modifier = Modifier.padding(bottom = FinoraSpacing.md),
+            icon = AppIcons.Warning,
+            action = { BannerLinks { TextAction(stringResource(R.string.payments_skip), actions.onSkipSuggestion) } },
+        )
     }
 
     val scheduleId = state.recurringScheduleId

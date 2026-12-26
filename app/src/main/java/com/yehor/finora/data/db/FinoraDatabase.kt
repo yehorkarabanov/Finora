@@ -37,6 +37,8 @@ import com.yehor.finora.domain.money.CurrencyRegistry
         AutoMigration(from = 7, to = 8),
         // Adds payment_part, empty.
         AutoMigration(from = 8, to = 9),
+        // Adds expense_share.bill_share_minor, null everywhere: no debt was written on a part in another currency before.
+        AutoMigration(from = 9, to = 10),
     ],
 )
 abstract class FinoraDatabase : RoomDatabase() {
@@ -54,7 +56,7 @@ abstract class FinoraDatabase : RoomDatabase() {
     abstract fun recurringDao(): RecurringDao
 
     companion object {
-        const val VERSION = 9
+        const val VERSION = 10
         const val FILE_NAME = "finora.db"
     }
 }

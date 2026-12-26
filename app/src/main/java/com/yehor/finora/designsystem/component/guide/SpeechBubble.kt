@@ -134,5 +134,5 @@ fun SpokenText(
         append(text.take(shown))
         withStyle(SpanStyle(color = Color.Transparent)) { append(text.drop(shown)) }
     }
-    Text(spoken, modifier.clearAndSetSemantics { contentDescription = text }, style = style, color = color)
+    Text(spoken, modifier.clearAndSetSemantics { contentDescription = text.replace('\u00A0', ' ') }, style = style, color = color)
 }

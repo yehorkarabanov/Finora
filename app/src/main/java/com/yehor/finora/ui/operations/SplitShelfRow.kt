@@ -46,7 +46,7 @@ internal fun SplitShelfRow(row: SplitRowState, people: List<PickableAccount>, on
                 icon = AppIcons.People,
                 label = label,
                 value = stringResource(R.string.split_my_share_value, split.mine.format()),
-                parts = partsText(split.sharing.map { names[it.accountId].orEmpty() to it.share }),
+                parts = partsText(split.sharing.map { it.named(names) }),
                 errors = billErrors(split, names, R.string.split_too_much, R.string.split_enter_recorded_for),
                 warnings = billWarnings(split, stringResource(R.string.split_me), names),
                 onOpen = onOpen,

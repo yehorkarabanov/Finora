@@ -92,7 +92,7 @@ object InvariantChecker {
                        AND e.account_id = h.account_id AND e.amount_minor > 0) <> 1
                OR EXISTS (SELECT 1 FROM ledger_entry e WHERE e.operation_id = h.operation_id
                        AND e.account_id = h.account_id AND e.amount_minor > 0
-                       AND e.currency_code = p.currency_code AND e.amount_minor <> h.share_minor)
+                       AND h.bill_share_minor IS NULL AND e.currency_code = p.currency_code AND e.amount_minor <> h.share_minor)
             UNION
             SELECT 'operation ' || e.operation_id FROM ledger_entry e
             JOIN expense_split s ON s.operation_id = e.operation_id
@@ -139,6 +139,19 @@ object InvariantChecker {
                 AND f.position = (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = p.payment_id)
             JOIN ledger_entry m ON m.operation_id = f.operation_id AND m.amount_minor < 0
             WHERE e.currency_code = m.currency_code AND typeof(p.share_minor) = 'integer' AND p.share_minor <> -e.amount_minor
+        """,
+        // A share on a part in another currency than the bill says what it is in the bill's one, or the parts can't be joined.
+        "payment share amount" to """
+            SELECT 'operation ' || p.operation_id FROM payment_part p
+            JOIN expense_share h ON h.operation_id = p.operation_id
+            JOIN ledger_entry e ON e.operation_id = p.operation_id AND e.amount_minor < 0
+            JOIN payment_part f ON f.payment_id = p.payment_id
+                AND f.position = (SELECT MIN(x.position) FROM payment_part x WHERE x.payment_id = p.payment_id)
+            JOIN ledger_entry m ON m.operation_id = f.operation_id AND m.amount_minor < 0
+            WHERE e.currency_code <> m.currency_code
+            GROUP BY p.operation_id
+            HAVING SUM(typeof(h.bill_share_minor) <> 'integer') > 0 OR MIN(h.bill_share_minor) <= 0
+                OR TOTAL(h.bill_share_minor) > p.share_minor
         """,
         "payment rate invalid" to """
             SELECT 'operation ' || operation_id FROM payment_part

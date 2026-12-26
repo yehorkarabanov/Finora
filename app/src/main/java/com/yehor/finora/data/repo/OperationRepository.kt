@@ -306,13 +306,22 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         fun fail(message: String): Nothing = throw InvariantViolationException(message)
         if (parts.isEmpty()) fail("A payment needs an account")
         if (parts.any { it.shareMinor <= 0 || it.paidMinor <= 0 }) fail("Parts must be positive")
-        if (parts.size == 1) return
+        if (parts.size == 1) {
+            if (parts.single().split?.shares.orEmpty().any { it.billShareMinor != null }) fail("One account pays in the bill's currency")
+            return
+        }
         if (parts.distinctBy { it.accountId }.size != parts.size) fail("An account can have only one part")
         val accounts = parts.map { db.accountDao().getById(it.accountId) ?: fail("Unknown account ${it.accountId}") }
         accounts.forEach { if (it.type == AccountType.DEBT.name && it.id !in kept.payers) fail("A debt can't pay a part") }
         parts.zip(accounts).forEach { (part, account) ->
             if (account.currencyCode == accounts.first().currencyCode && (part.paidMinor != part.shareMinor || part.rate != null)) {
                 fail("A part in the bill's currency is taken as it is")
+            }
+            val shares = part.split?.shares.orEmpty()
+            if (account.currencyCode == accounts.first().currencyCode) {
+                if (shares.any { it.billShareMinor != null }) fail("A share in the bill's currency has no other amount in it")
+            } else if (shares.any { it.billShareMinor == null || it.billShareMinor <= 0 } || shares.sumOf { it.billShareMinor ?: 0 } > part.shareMinor) {
+                fail("The shares of a part must fit in it")
             }
         }
     }
@@ -637,6 +646,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
                     rate = share.rate?.rate?.toPlainString(),
                     rateDate = share.rate?.date?.toString(),
                     position = i,
+                    billShareMinor = share.billShareMinor,
                 )
             },
         )
@@ -691,7 +701,9 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
                 if (account.type != AccountType.DEBT.name) fail("Only a debt can have a share")
                 if (account.status == AccountStatus.ARCHIVED) fail("Account ${account.id} is archived")
             }
-            if (account.currencyCode == payerAccount.currencyCode && (share.recordedMinor != share.shareMinor || share.rate != null)) {
+            // On a part of a payment in another currency than the bill, the debt gets what its share of the bill is worth.
+            val converted = share.billShareMinor != null
+            if (!converted && account.currencyCode == payerAccount.currencyCode && (share.recordedMinor != share.shareMinor || share.rate != null)) {
                 fail("A share in the same currency is recorded as it is")
             }
         }

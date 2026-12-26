@@ -115,6 +115,14 @@ class SplitShelfRowTest {
     }
 
     @Test
+    fun itSaysWhenATypedShareGotAnotherCurrency() {
+        // 40 € were typed for a bill of 67 €, which is paid in złoty now.
+        val typed = ShareRule.exact("40", Money(6_700, CurrencyRegistry.get("EUR")))
+        show("286", split(SplitPerson(2, typed)))
+        node("Denys: 40 € became 40 zł. Check the amount").assertExists()
+    }
+
+    @Test
     fun itSaysHowMuchIsTooMuch() {
         show("180", split(SplitPerson(2, exact("80")), SplitPerson(3, exact("120"))))
         node("Shares exceed the total by 20.00 zł").assertExists()

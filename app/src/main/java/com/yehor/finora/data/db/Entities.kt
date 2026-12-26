@@ -184,7 +184,8 @@ data class ExpenseSplitEntity(
 
 /**
  * One person's share in the expense's currency and how it was set ([rule]). What the debt got is the ledger entry on
- * [accountId]; [rate] and [rateDate] are set only when that amount was converted.
+ * [accountId]; [rate] and [rateDate] are set only when that amount was converted, from the currency of the bill. That is
+ * the expense's one, except on a part of a payment whose account has another: only there [billShareMinor] is set.
  */
 @Entity(
     tableName = "expense_share",
@@ -213,6 +214,8 @@ data class ExpenseShareEntity(
     @ColumnInfo(name = "rate_date") val rateDate: String?,
     /** 0-based order in the split. */
     val position: Int,
+    /** The share in the currency of the payment's bill. */
+    @ColumnInfo(name = "bill_share_minor") val billShareMinor: Long? = null,
 )
 
 /**

@@ -22,6 +22,7 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.ReassignmentDialogInfo
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.payment.PaymentDraft
@@ -182,6 +183,7 @@ internal class ExpenseIncomeActions(
     val onSplitChange: (SplitDraft?, List<NewDebt>) -> Unit = { _, _ -> },
     val onRemoveSplit: () -> Unit = {},
     val onPaymentChange: (PaymentDraft) -> Unit = {},
+    val onSkipSuggestion: () -> Unit = {},
 )
 
 internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
@@ -198,6 +200,7 @@ internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
     onSplitChange = ::onSplitChange,
     onRemoveSplit = ::onRemoveSplit,
     onPaymentChange = ::onPaymentChange,
+    onSkipSuggestion = ::onSkipSuggestion,
 )
 
 /** Keypad screen + details shelf for Expense and Income, with the pickers that belong to them. */
@@ -315,16 +318,8 @@ internal fun ExpenseIncomeKeypad(
 internal fun ExpenseIncomeDialogs(state: TransactionEditUiState, viewModel: TransactionEditViewModel) {
     state.reassignmentInfo?.let { info ->
         FinoraAlert(
-            title = stringResource(R.string.currency_change_dialog_title),
-            text = stringResource(
-                R.string.currency_change_dialog_body,
-                info.oldFormatted,
-                info.newFormatted,
-                info.oldAccountName,
-                if (info.isExpense) "+${info.oldFormatted}" else "−${info.oldFormatted}",
-                info.newAccountName,
-                if (info.isExpense) "−${info.newFormatted}" else "+${info.newFormatted}",
-            ),
+            title = stringResource(if (info.sameNumber) R.string.currency_change_dialog_title else R.string.currency_change_dialog_title_other),
+            text = reassignmentText(info),
             onConfirm = viewModel::onConfirmCurrencyChange,
             onDismiss = viewModel::onDismissReassignment,
             confirmLabel = stringResource(R.string.currency_change_dialog_confirm),
@@ -359,12 +354,28 @@ internal fun deleteText(changes: List<BalanceChange>): String =
     if (changes.size < 2) {
         stringResource(R.string.transaction_form_delete_body, changes.firstOrNull()?.money?.format().orEmpty())
     } else {
-        val lines = changes.map { stringResource(R.string.balance_change, it.account.name, signedMoney(it.money)) }
         // What a debt loses is a share; accounts only get their money back.
         val shared = changes.any { it.money.amountMinor < 0 }
         val body = stringResource(if (shared) R.string.transaction_form_delete_split_body else R.string.payment_delete_body)
-        (listOf(body) + lines).joinToString("\n")
+        body + "\n" + balanceLines(changes)
     }
+
+/** The amount in both currencies, what happens to the number, and a line for every balance that changes. */
+@Composable
+internal fun reassignmentText(info: ReassignmentDialogInfo): String {
+    fun withCode(money: Money) = "${money.toPlainString()} ${money.currency.code}"
+    val body = stringResource(
+        if (info.sameNumber) R.string.currency_change_dialog_body else R.string.currency_change_dialog_body_other,
+        withCode(info.before),
+        withCode(info.after),
+    )
+    return if (info.balanceChanges.isEmpty()) body else body + "\n\n" + stringResource(R.string.balances_will_change) + "\n" + balanceLines(info.balanceChanges)
+}
+
+/** A line per account: "Main card: −50.00 zł". */
+@Composable
+private fun balanceLines(changes: List<BalanceChange>): String =
+    changes.map { stringResource(R.string.balance_change, it.account.name, signedMoney(it.money)) }.joinToString("\n")
 
 // ---------------------------------------------------------------------------
 // Previews

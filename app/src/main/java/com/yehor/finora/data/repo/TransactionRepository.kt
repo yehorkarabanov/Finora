@@ -13,6 +13,7 @@ import com.yehor.finora.data.db.PartWithPayment
 import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -210,6 +211,20 @@ class TransactionRepository @Inject constructor(
 
     suspend fun defaultAccountId(): Long? = db.operationDao().latestAccountId()
 
+    /** Incomes and expenses from [from] until [to] to compare a payment with. */
+    fun observeRecorded(from: Long, to: Long): Flow<List<RecordedAmount>> = db.operationDao().observeRecorded(from, to).map { rows ->
+        rows.map { row ->
+            val currency = CurrencyRegistry.get(row.currencyCode)
+            RecordedAmount(
+                operationId = row.id,
+                kind = if (row.type == OperationType.INCOME) TransactionKind.INCOME else TransactionKind.EXPENSE,
+                amounts = listOfNotNull(row.amountMinor, row.billMinor).map { Money(it, currency) }.toSet(),
+                occurredAt = row.occurredAt,
+                note = row.description,
+            )
+        }
+    }
+
     fun observeLastRepeatable(): Flow<RepeatSource?> =
         db.operationDao().observeLastRepeatable()
             .map { row -> row?.let { RepeatSource(it.id, it.type) } }
@@ -319,7 +334,7 @@ class TransactionRepository @Inject constructor(
                 paid = -paid.money,
                 rule = shareRuleOf(row.rule, share, bill),
                 rate = mapToRate(currency, row.rate, row.rateDate),
-                split = details.split?.let { mapToSplit(entries[i], it, details.shares) },
+                split = details.split?.let { mapToSplit(entries[i], it, details.shares, bill = currency) },
             )
         }
     }
@@ -345,8 +360,11 @@ class TransactionRepository @Inject constructor(
         return runCatching { LocalDate.parse(date) }.getOrNull()?.let { Recorded.AtRate(from, value, it) }
     }
 
-    /** The shares written on one expense, whose [entries] are the paying account's and the debts'. */
-    private fun mapToSplit(entries: List<TransactionEntryView>, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>): ExpenseSplit {
+    /**
+     * The shares written on one expense, whose [entries] are the paying account's and the debts'; [bill] is the currency of
+     * the payment it is a part of. Once it is on its own, what was converted from another bill's currency counts as typed.
+     */
+    private fun mapToSplit(entries: List<TransactionEntryView>, split: ExpenseSplitEntity, shares: List<ExpenseShareEntity>, bill: Currency? = null): ExpenseSplit {
         val total = -entries.first { it.money.amountMinor < 0 }.money
         val mine = Money(split.myShareMinor, total.currency)
         val debts = entries.filter { it.money.amountMinor > 0 }.associateBy { it.account.id }
@@ -362,7 +380,8 @@ class TransactionRepository @Inject constructor(
                     share = share,
                     recorded = debt.money,
                     rule = shareRuleOf(row.rule, share, total),
-                    rate = mapToRate(total.currency, row.rate, row.rateDate),
+                    rate = if (row.billShareMinor != null && bill == null) null else mapToRate(bill ?: total.currency, row.rate, row.rateDate),
+                    billShare = if (bill == null || bill == total.currency) null else row.billShareMinor?.let { Money(it, bill) },
                 )
             },
         )

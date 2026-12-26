@@ -119,8 +119,8 @@ private fun Greeting(finished: Boolean) {
                     withRemark(NoraLine.FINISHED.remark(), stringResource(R.string.guide_greeting_finished))
                 } else {
                     withRemark(NoraLine.HELLO.remark(), stringResource(R.string.guide_greeting))
-                },
-                MaterialTheme.typography.bodyMedium,
+                }.tidied(),
+                MaterialTheme.typography.bodyMedium.forWords(),
                 voice,
             )
         }

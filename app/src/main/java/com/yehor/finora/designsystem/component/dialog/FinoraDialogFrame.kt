@@ -20,7 +20,7 @@ private val DialogShape = FinoraShape.sheet
 
 /**
  * Window for every Finora dialog: a platform [Dialog] around [DialogSurface]. Back and an outside tap
- * call [onDismiss] unless [properties] turns them off. Put titles and actions in [content];
+ * call [onDismiss] unless [properties] turns them off. It never opens over the app lock ([rememberMayOpen]). Put titles and actions in [content];
  * [FinoraAlert] is the ready-made confirmation.
  */
 @Composable
@@ -30,6 +30,7 @@ fun FinoraDialogFrame(
     properties: DialogProperties = DialogProperties(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (!rememberMayOpen()) return
     Dialog(onDismissRequest = onDismiss, properties = properties) {
         DialogSurface(modifier, content)
     }

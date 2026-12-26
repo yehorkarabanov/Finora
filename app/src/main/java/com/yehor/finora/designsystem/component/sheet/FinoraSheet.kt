@@ -12,6 +12,7 @@ import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -26,7 +27,7 @@ internal fun FinoraSheetBody(content: @Composable ColumnScope.() -> Unit) {
         .padding(horizontal = FinoraSpacing.xl), content = content)
 }
 
-/** Obsidian bottom sheet: 28dp top corners, grab handle, [FinoraAlpha.SCRIM] scrim. */
+/** Obsidian bottom sheet: 28dp top corners, grab handle, [FinoraAlpha.SCRIM] scrim. Never opens over the app lock. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FinoraSheet(
@@ -34,6 +35,7 @@ fun FinoraSheet(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    if (!rememberMayOpen()) return
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         modifier = modifier,
