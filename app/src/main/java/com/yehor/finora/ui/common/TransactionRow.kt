@@ -208,7 +208,7 @@ fun TransactionRow(
                         val amountText = if (minor > 0) "+${money.format()}" else money.format()
                         val color = when {
                             minor > 0 -> MaterialTheme.finance.income
-                            minor < 0 -> MaterialTheme.finance.expense
+                            minor < 0 -> MaterialTheme.finance.listExpense
                             else -> MaterialTheme.colorScheme.onSurface
                         }
                         AmountText(amountText, AmountStyle, color, animate = false)

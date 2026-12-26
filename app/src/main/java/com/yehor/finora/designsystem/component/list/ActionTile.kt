@@ -20,10 +20,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.designsystem.motion.pressScale
-import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.selection
 
 /**
  * A tappable tile: [icon] on a round primary badge above a [label] of up to two lines, on a hairline-bordered
@@ -47,7 +47,7 @@ fun ActionTile(
         modifier = modifier
             .pressScale(interaction)
             .cardSurface(shape, ring = if (selected == true) BorderStroke(FinoraSize.ring, scheme.primary) else null)
-            .then(if (selected == true) Modifier.background(scheme.primary.copy(alpha = FinoraAlpha.SOFT), shape) else Modifier)
+            .then(if (selected == true) Modifier.background(MaterialTheme.selection.soft, shape) else Modifier)
             .then(
                 if (selected == null) {
                     Modifier.clickable(interactionSource = interaction, indication = ripple(), role = Role.Button, onClick = onClick)

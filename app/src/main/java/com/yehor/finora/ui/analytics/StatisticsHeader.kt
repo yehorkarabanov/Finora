@@ -484,8 +484,8 @@ internal fun comparison(measure: Measure, delta: Delta, previous: ResolvedPeriod
     val good = if (measure == Measure.INCOME) !down else down
     val tint = when {
         delta.amount.amountMinor == 0L -> scheme.onSurfaceVariant
-        good -> finance.income
-        else -> finance.negative
+        good -> finance.better
+        else -> finance.worse
     }
     return text to tint
 }

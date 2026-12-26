@@ -1,9 +1,14 @@
 package com.yehor.finora.designsystem.theme
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/** The style of every [PreviewTheme] that names none. The pictures of the previews set it (`PreviewShotsTest`). */
+val LocalPreviewStyle: ProvidableCompositionLocal<StyleId> = staticCompositionLocalOf { StyleId.FINORA }
 
 /** Theme for `@Preview` and tests: exactly what [FinoraTheme] draws with, without the system's part. */
 @Composable
-fun PreviewTheme(dark: Boolean, style: StyleId = StyleId.FINORA, content: @Composable () -> Unit) {
+fun PreviewTheme(dark: Boolean, style: StyleId = LocalPreviewStyle.current, content: @Composable () -> Unit) {
     ProvideStyle(FinoraStyle.of(style, dark), content)
 }

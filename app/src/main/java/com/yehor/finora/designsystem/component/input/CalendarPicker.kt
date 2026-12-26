@@ -69,7 +69,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.onAccent
+import com.yehor.finora.designsystem.theme.selection
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
@@ -355,7 +355,8 @@ private fun DayCell(
     modifier: Modifier = Modifier,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val bandColor = scheme.primary.copy(alpha = FinoraAlpha.SOFT)
+    val selection = MaterialTheme.selection
+    val bandColor = selection.soft
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
@@ -376,7 +377,7 @@ private fun DayCell(
             .clip(CircleShape)
             .let {
                 when {
-                    selected -> it.background(scheme.primaryContainer, CircleShape)
+                    selected -> it.background(selection.solid, CircleShape)
                     today -> it.border(TodayRing, scheme.primary, CircleShape)
                     else -> it
                 }
@@ -387,7 +388,7 @@ private fun DayCell(
                 day,
                 style = MaterialTheme.typography.bodyLarge,
                 color = when {
-                    selected -> MaterialTheme.onAccent
+                    selected -> selection.onSolid
                     today -> scheme.primary
                     else -> scheme.onSurface
                 },
@@ -495,14 +496,14 @@ private fun MonthCell(
                 .height(MarkSize)
                 .pressScale(interaction)
                 .clip(PillShape)
-                .let { if (selected) it.background(scheme.primaryContainer, PillShape) else it }
+                .let { if (selected) it.background(MaterialTheme.selection.solid, PillShape) else it }
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 label,
                 style = MaterialTheme.typography.bodyLarge,
-                color = if (selected) MaterialTheme.onAccent else scheme.onSurface,
+                color = if (selected) MaterialTheme.selection.onSolid else scheme.onSurface,
                 maxLines = 1,
             )
         }

@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame
@@ -26,5 +27,19 @@ class FinoraStyleTest {
     @Test
     fun `finora keeps its accent`() = listOf(true, false).forEach { dark ->
         assertEquals(Color(0xFF003822), FinoraStyle.of(StyleId.FINORA, dark).palette.onAccent)
+    }
+
+    @Test
+    fun `the second style has one red and one green`() = listOf(true to (0xFFF45D3C to 0xFF6CC39B), false to (0xFFB53620 to 0xFF1F6848)).forEach { (dark, colors) ->
+        val (red, green) = colors
+        val style = FinoraStyle.of(StyleId.NOTHING, dark)
+        assertEquals(List(3) { Color(red) }, listOf(style.finance.expense, style.finance.negative, style.palette.scheme.error))
+        assertEquals(Color(green), style.finance.income)
+    }
+
+    @Test
+    fun `cards of the second style have smaller corners`() {
+        assertEquals(20.dp, FinoraStyle.of(StyleId.NOTHING, dark = true).shapes.xl)
+        assertEquals(24.dp, FinoraStyle.of(StyleId.FINORA, dark = true).shapes.xl)
     }
 }

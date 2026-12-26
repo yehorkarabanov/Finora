@@ -4,6 +4,7 @@ Shows whether a change of the code changed the look:
 
     pwsh scripts/preview-shots.ps1 -Out before      # before the change
     pwsh scripts/preview-shots.ps1 -Out after       # after it: names every picture that is not the same as before
+    pwsh scripts/preview-shots.ps1 -Out other -Style NOTHING -FontScale 2    # to look at; compared with nothing
 
 The test sets the clock of the test emulator to a fixed moment, so pictures taken on different days can be compared.
 Names in .superpowers/shots/unstable.txt, one per line, are not compared: look at those yourself.
@@ -12,6 +13,9 @@ Exits with 1 if a picture differs, is missing or is new.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Out,
+    # The style of every preview that names none (StyleId).
+    [string] $Style = 'FINORA',
+    [double] $FontScale = 1,
     # Leaves the emulator on for the next run.
     [switch] $Keep,
     [switch] $SkipBuild
@@ -23,9 +27,11 @@ $adb = "$sdk\platform-tools\adb.exe"
 $serial = 'emulator-5580'
 $shots = "$(Split-Path $PSScriptRoot)\.superpowers\shots"
 
+$arguments = @{ previewShots = 'true'; previewStyle = $Style; previewFontScale = $FontScale.ToString([cultureinfo]::InvariantCulture) }
+
 try {
     # The test empties its folder on the device before the first picture.
-    & "$PSScriptRoot\device-tests.ps1" PreviewShotsTest -RunnerArgs @{ previewShots = 'true' } -Keep -SkipBuild:$SkipBuild
+    & "$PSScriptRoot\device-tests.ps1" PreviewShotsTest -RunnerArgs $arguments -Keep -SkipBuild:$SkipBuild
     if ($LASTEXITCODE) { throw 'The pictures were not taken' }
     if (Test-Path "$shots\$Out") { Remove-Item "$shots\$Out" -Recurse }
     New-Item -ItemType Directory -Force $shots | Out-Null
@@ -39,7 +45,7 @@ try {
     }
 }
 
-if ($Out -eq 'before' -or -not (Test-Path "$shots\before")) { exit 0 }
+if ($Out -eq 'before' -or $Style -ne 'FINORA' -or $FontScale -ne 1 -or -not (Test-Path "$shots\before")) { exit 0 }
 
 function Get-Pictures([string] $folder) {
     $pictures = @{}

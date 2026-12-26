@@ -32,7 +32,7 @@ internal fun RecurringKindBadge(kind: TransactionKind, size: Dp, modifier: Modif
 
 @Composable
 internal fun recurringSignedAmountColor(kind: TransactionKind): Color =
-    if (kind == TransactionKind.INCOME) MaterialTheme.finance.income else MaterialTheme.finance.expense
+    if (kind == TransactionKind.INCOME) MaterialTheme.finance.income else MaterialTheme.finance.listExpense
 
 /** Out and in totals (minor units) of the [items] due within [today]..[today] + 30 days, inclusive. */
 fun nextThirtyDays(items: List<UpcomingItem>, today: LocalDate): Pair<Long, Long> {

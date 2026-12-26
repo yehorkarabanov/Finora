@@ -15,13 +15,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.designsystem.theme.LocalPreviewStyle
+import com.yehor.finora.designsystem.theme.StyleId
 import java.io.File
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier.isStatic
@@ -34,6 +38,7 @@ import org.junit.Test
 /**
  * Takes a picture of every `@Preview` without parameters, to compare the look before and after a change. Runs only with
  * the runner argument `previewShots=true`; `scripts/preview-shots.ps1` starts it, collects the pictures and compares them.
+ * `previewStyle` and `previewFontScale` take the pictures of another style or of larger text.
  */
 class PreviewShotsTest {
 
@@ -44,15 +49,19 @@ class PreviewShotsTest {
     private val context = instrumentation.targetContext
     private val folder = File(context.getExternalFilesDir(null), "previews")
 
+    private val arguments = InstrumentationRegistry.getArguments()
+    private val style = arguments.getString("previewStyle")?.let(StyleId::valueOf) ?: StyleId.FINORA
+    private val fontScale = arguments.getString("previewFontScale")?.toFloat() ?: 1f
+
     private var shown by mutableStateOf<Shot?>(null)
 
     @Test
     fun everyPreview() {
-        assumeTrue(InstrumentationRegistry.getArguments().getString("previewShots") == "true")
+        assumeTrue(arguments.getString("previewShots") == "true")
         val shots = previews()
         assertTrue("only ${shots.size} previews found", shots.size >= 160)
         val catalog = shots.count { it.name.startsWith("ComponentCatalog.") }
-        assertTrue("$catalog previews of the catalog found", catalog == 2)
+        assertTrue("$catalog previews of the catalog found", catalog == 4)
 
         folder.deleteRecursively()
         folder.mkdirs()
@@ -61,7 +70,11 @@ class PreviewShotsTest {
             shown?.let { shot ->
                 key(shot.name) {
                     // Charts are drawn whole in a preview, without their animation.
-                    CompositionLocalProvider(LocalInspectionMode provides true) {
+                    CompositionLocalProvider(
+                        LocalInspectionMode provides true,
+                        LocalPreviewStyle provides style,
+                        LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                    ) {
                         Box(Modifier.verticalScroll(shot.scroll)) {
                             Box(Modifier.requiredHeight(shot.height.dp)) { shot.draw(currentComposer) }
                         }

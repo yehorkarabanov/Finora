@@ -22,15 +22,18 @@ data class FinanceColors(
     val expenseContainer: Color,
     val negative: Color,
     val isDark: Boolean,
+    val tones: ColorTones,
+    /** An expense in a list of operations or recurring payments. */
+    val listExpense: Color = expense,
+    /** What a day brought or took, in its header. */
+    val dayIncome: Color = income,
+    val dayExpense: Color = expense,
+    /** A comparison with the period before that went the good way, or the other. */
+    val better: Color = income,
+    val worse: Color = negative,
 ) {
-    /**
-     * A stored category/account color as it should be drawn. In dark theme it is lifted toward
-     * white so saturated or dark palette entries stay visible. The stored value is never changed.
-     */
-    fun accent(argb: Long): Color {
-        val color = Color(argb)
-        return if (isDark) lerp(color, Color.White, 0.25f) else color
-    }
+    /** A stored category/account color as it should be drawn. The stored value is never changed. */
+    fun accent(argb: Long): Color = tones.of(argb)
 
     /**
      * [color] (usually an [accent]) as TEXT: moved toward [onSurface] (darker in light theme, lighter in dark)
@@ -78,6 +81,7 @@ internal val LightFinanceColors = FinanceColors(
     // Contrast: 5.13:1 on surface (#F8F8F9), 4.87:1 on surfaceContainerLow (#F2F2F3).
     negative = Color(0xFFC2362B),
     isDark = false,
+    tones = StoredTones,
 )
 
 internal val DarkFinanceColors = FinanceColors(
@@ -88,6 +92,7 @@ internal val DarkFinanceColors = FinanceColors(
     // Contrast: 7.31:1 on surface (#121314), 6.70:1 on surfaceContainerLow (#1B1C1D).
     negative = Color(0xFFFF7A6B),
     isDark = true,
+    tones = LiftedTones,
 )
 
 /** `MaterialTheme.finance.income` etc. */

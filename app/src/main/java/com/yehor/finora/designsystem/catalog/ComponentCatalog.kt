@@ -70,6 +70,7 @@ import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
@@ -477,3 +478,11 @@ private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { Compon
 @Preview(name = "Catalog dark", showBackground = true, heightDp = 10400)
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }
+
+@Preview(name = "Catalog light, second style", showBackground = true, heightDp = 10400)
+@Composable
+private fun ComponentCatalogNothingLightPreview() = PreviewTheme(dark = false, StyleId.NOTHING) { ComponentCatalog() }
+
+@Preview(name = "Catalog dark, second style", showBackground = true, heightDp = 10400)
+@Composable
+private fun ComponentCatalogNothingDarkPreview() = PreviewTheme(dark = true, StyleId.NOTHING) { ComponentCatalog() }

@@ -365,7 +365,7 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
                     // Stored signed, like a transaction entry: red below zero, green above.
                     val color = when {
                         it.amountMinor > 0 -> MaterialTheme.finance.income
-                        it.amountMinor < 0 -> MaterialTheme.finance.expense
+                        it.amountMinor < 0 -> MaterialTheme.finance.listExpense
                         else -> MaterialTheme.colorScheme.onSurface
                     }
                     AmountText(if (it.amountMinor > 0) "+${it.format()}" else it.format(), style = AmountStyle, color = color, animate = false)
