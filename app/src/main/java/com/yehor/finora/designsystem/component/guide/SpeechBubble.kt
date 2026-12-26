@@ -13,7 +13,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,9 +50,6 @@ private val BubbleTailWidth = 22.dp
 
 /** How far the tip leans towards the speaker. */
 private val BubbleTailLean = 6.dp
-
-/** One letter appears after another at this pace: faster than reading, so nobody waits for the text. */
-private const val LETTER_MS = 14L
 
 /**
  * What Nora says: a card with a tail that points up to her, [tailAt] from the start edge. The tail is part of the
@@ -100,29 +96,39 @@ private class BubbleShape(private val tailAt: Dp) : Shape {
 }
 
 /**
- * [text] that appears letter by letter, as if spoken. The whole text takes its room from the start, so nothing
- * around it moves, and a screen reader gets it at once. [skipped] shows the rest at once; [onSpoken] runs when all
- * of it is there. Under reduced motion it is there from the start.
+ * [text] that appears letter by letter with short pauses between the phrases, said with Nora's [voice]: her mouth moves
+ * to the letters. The whole text takes its room from the start, so nothing around it moves, and a screen reader gets it
+ * at once. [skipped] shows the rest at once; under reduced motion all of it is there from the start.
  */
 @Composable
 fun SpokenText(
     text: String,
     style: TextStyle,
+    voice: NoraVoice,
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.onSurface,
     skipped: Boolean = false,
-    onSpoken: () -> Unit = {},
 ) {
     val whole = skipped || rememberReduceMotion()
     var shown by remember(text) { mutableIntStateOf(if (whole) text.length else 0) }
-    val currentOnSpoken by rememberUpdatedState(onSpoken)
-    LaunchedEffect(text, whole) {
-        if (whole) shown = text.length
-        while (shown < text.length) {
-            delay(LETTER_MS)
-            shown++
+    LaunchedEffect(text, whole, voice) {
+        if (whole) {
+            shown = text.length
+            return@LaunchedEffect
         }
-        currentOnSpoken()
+        try {
+            spokenFrames(text).forEach { frame ->
+                voice.mouth = frame.mouth
+                while (shown < frame.end) {
+                    delay(LETTER_MS)
+                    shown++
+                }
+                delay(frame.pauseMs)
+            }
+        } finally {
+            // Also when the reader skips the rest or goes on to other words.
+            voice.mouth = null
+        }
     }
     val spoken = buildAnnotatedString {
         append(text.take(shown))

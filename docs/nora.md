@@ -9,9 +9,9 @@ has no remarks.
 |---|---|---|
 | Classic | all nine poses | calm, a little dry |
 | Tsundere | `hello`, `show`, `done` | helps, and insists that she doesn't care |
-| Shy | none yet: looks classic | afraid to be in the way |
-| Deredere | none yet: looks classic | adores the user, "senpai" |
-| Playful | none yet: looks classic | double meanings that turn out to be about money |
+| Shy | `hello`, `show`, `done` | afraid to be in the way |
+| Deredere | `hello`, `show`, `done` | adores the user, "senpai" |
+| Playful | `hello`, `show`, `done` | double meanings that turn out to be about money |
 
 ## What she says
 
@@ -32,9 +32,40 @@ moments (choosing her, the greeting, the end of the welcome, Home's cards) are s
 
 ## Poses
 
-`NoraPose` has nine. `hello`, `show` and `done` are the ones every personality gets first; the other six fall back to the
-closest of these (`standIn`), and a personality without any drawing falls back to the classic one. `poseFor`
-(`ui/guide/NoraPoses.kt`) chooses the pose for each step.
+`NoraPose` has nine. Every personality has `hello`, `show` and `done`; where one of the other six is missing, the closest
+of these three stands in for it (`standIn`). `poseFor` (`ui/guide/NoraPoses.kt`) chooses the pose for each step.
+
+## What a drawing consists of
+
+Three files in `app/src/main/res/drawable-nodpi`. All drawings share one frame, with her head at the same place, so the
+patches have the same place in every one of them. `Nora.kt` has these numbers as constants.
+
+| File | Size in pixels | Top left corner | Content |
+|---|---|---|---|
+| `nora_<personality>_<pose>.webp` | 1141 x 910 | | the drawing, with her mouth and eyes at rest |
+| `..._mouth.webp` | 736 x 136: four cells of 184 x 136 | (484, 396) | her mouth `SHUT`, `SMALL`, `WIDE`, `ROUND`, in this order |
+| `..._eyes.webp` | 264 x 116 | (410, 290) | her closed eyelids |
+
+A patch is transparent wherever it changes nothing and has a soft edge where it does. `shy_done`, `playful_done` and
+`classic_secret` have no mouth: a phone or a finger is in front of it. `classic_done`, `deredere_done` and
+`tsundere_show` have no eyes: they are closed already. These are `null` in `Drawings`.
+
+## How she speaks
+
+The words move her mouth. `SpokenText` and `Nora` get the same `NoraVoice`: the one shows the letters and sets the shape
+of the mouth, the other draws it. `spokenFrames` in `NoraVoice.kt` turns a text into frames, and `NoraVoiceTest` checks it
+on everything she says.
+
+- A frame is 6 letters, about 84 ms. Its last vowel gives the shape: а я э a are `WIDE`, о ё у ю o u `ROUND`, е и ы e i y
+  `SMALL`. Without a vowel, as in a number, her mouth is `SHUT`.
+- The same shape twice in a row would look frozen: the second one becomes `SMALL`, or `SHUT` if it was `SMALL`.
+- After the end of a sentence she pauses for 140 ms, after a comma, a semicolon, a colon or a dash for 60 ms, with her
+  mouth shut. Only when a space follows: 3,50 and 1.5 are said in one go.
+- The last frame is `SHUT`. Then the drawing's own mouth is back.
+
+She blinks at irregular times, whatever her mouth is doing, and about one blink in six is a double one. When the pose
+changes, the old drawing and the new one each have their own patches while they fade into each other. When the reader
+skips the text or has turned animations off, all of it is there at once and her mouth stays at rest.
 
 ## Adding a drawing
 
@@ -42,82 +73,28 @@ closest of these (`standIn`), and a personality without any drawing falls back t
    face stable.
 2. `uv run scripts/nora/cut.py <picture> <personality> <pose>` cuts her out, puts her face where it is in every other
    drawing and saves the file. For `hello` it also makes the avatar.
-3. Put the line it prints into `Drawings` in `designsystem/component/guide/NoraDrawings.kt`, and a new avatar into
-   `noraAvatar` below it.
-4. `NoraDrawingsTest` checks the rest. Look at her in the welcome and in a chapter, dark and light.
+3. `uv run scripts/nora/mouth.py <personality>_<pose>` draws the four shapes of her mouth. Leave it out when something
+   covers her mouth.
+4. `uv run scripts/nora/eyes.py <personality>_<pose>` draws her closed eyelids. Leave it out when her eyes are closed.
+5. Add one line for it to `Drawings` in `designsystem/component/guide/NoraDrawings.kt`, with `null` for a patch it does
+   not have, and a new avatar to `noraAvatar` below it.
+6. `NoraDrawingsTest` checks the names, the sizes and that no picture lies unused; a drawing without one of the patches
+   goes into its list. Look at her in the welcome and in a chapter, dark and light.
 
-She blinks and moves her mouth with two small patches, where they fit the face; the script measures that and prints the
-shifts. An expression of its own (tsundere) holds still until it gets closed eyes and an open mouth as pictures too.
+### The prompt
 
-### Before every personality
-
-```
-Use the attached image as the character reference for Nora, an adult woman in her late 20s.
-KEEP: face shape, green eye colour, dark teal hair in a messy bun with loose strands, mint star earring, black suit, white shirt, black tie, fully buttoned, clean anime line art with bold outlines and flat cel shading.
-CHANGE COMPLETELY: her expression and body language. Do NOT keep the calm half-closed eyes and the smirk from the reference. Eyes, brows and mouth must be redrawn for each emotion. Exaggerate like an expressive anime character: the emotion must be obvious even in a tiny thumbnail.
-Framing: waist up, vertical 3:4, high resolution, head, bun, both hands and both elbows fully inside the frame with margin on the left and right.
-Background: solid flat magenta #FF00FF, no shadow, glow, text or floating symbols. Correct hands, five fingers.
-One image per message. Reply with the image only.
-```
-
-### Shy
-
-`hello`
+One prompt per picture, with the emotion and pose from below in its place. It works in any chat, but one chat for each
+personality keeps her face stable. These lines have a reason: the head stays upright because `cut.py` lays all faces on each
+other and would tilt her body instead; pink blush would be cut out with the background; a covered mouth cannot speak.
 
 ```
-Very shy. Shoulders pulled up to her ears, chin tucked down, both index fingertips touching in front of her chest. Eyes: big, round, wet, looking up from below. Brows: tilted up in the middle. Mouth: tiny, slightly open. Cheeks: soft pink blush.
-```
-
-`show`
-
-```
-Very shy, daring to help. Elbow pressed to her body, one small hesitant finger pointing to the viewer's right, other hand in a loose fist at her lips. Eyes: glancing nervously at the viewer. Brows: worried. Mouth: closed, trembling. Cheeks: pink.
-```
-
-`done`
-
-```
-Very shy but happy. Holding a smartphone with both hands in front of her mouth and nose, only her eyes visible above it. Eyes: curved with joy, shining. Brows: softly raised. Shoulders up, cheeks pink.
-```
-
-### Deredere
-
-`hello`
-
-```
-Overflowing with affection. Leaning toward the viewer, both hands clasped under her chin. Eyes: huge, wide open, sparkling with star-shaped highlights. Brows: raised high. Mouth: big open laughing smile. Cheeks: rosy. Hair bouncing.
-```
-
-`show`
-
-```
-Overexcited, showing something wonderful. Both arms stretched to the viewer's right, both hands open, body leaning the same way, face turned to the viewer. Eyes: huge and shining. Mouth: wide open in delight. Brows: high.
-```
-
-`done`
-
-```
-Bursting with pride for the viewer. Both fists raised to her cheeks, shoulders up. Eyes: closed in happy upward arcs, tiny tears of joy. Mouth: enormous open smile. Cheeks: rosy.
-```
-
-### Playful
-
-`hello`
-
-```
-Teasing and self-assured. Lowering thin round glasses with one finger, head tilted, looking at the viewer over them. Eyes: one brow raised very high, the other low. Mouth: wide lopsided grin on one side only. Free hand on her hip.
-```
-
-`show`
-
-```
-Sharing a cheeky secret. One hand cupped beside her mouth as if whispering, the other pointing to the viewer's right. Eyes: narrowed with mischief, looking straight at the viewer. Brows: one raised. Mouth: open sly grin showing teeth.
-```
-
-`done`
-
-```
-Just made a cheeky joke and is about to burst out laughing. One eye winking hard, the other wide open. Index finger pressed to her lips, cheeks puffed, mouth squeezed into a grin she cannot hold. Light blush, shoulders shaking.
+Draw Nora, the character from the attached image: an adult woman in her late 20s.
+KEEP from the image: face shape, green eyes, dark teal hair in a messy bun with loose strands, mint four-pointed star earring, black suit, white shirt, black tie, everything buttoned up. Clean anime line art, bold dark outlines, flat cel shading. Head upright, at the same three-quarter angle, turned slightly to the viewer's right.
+CHANGE COMPLETELY: her expression and body language. Do NOT keep the calm half-closed eyes and the smirk. Redraw eyes, brows and mouth for the emotion below and exaggerate it like an expressive anime character: it must be obvious even in a tiny thumbnail.
+EMOTION AND POSE: <emotion and pose>
+FRAME: vertical 3:4, high resolution, waist up. Bun, both hands and both elbows fully inside the frame, with empty margin on the left and right. Nothing covers her mouth or eyes.
+BACKGROUND: solid flat magenta #FF00FF. No shadow, glow, text or floating symbols. Blush is warm coral, never magenta. Correct hands, five fingers.
+Reply with one image only.
 ```
 
 ### When the emotion is too weak
@@ -125,3 +102,8 @@ Just made a cheeky joke and is about to burst out laughing. One eye winking hard
 ```
 Too calm. Same pose, but make the expression three times stronger: change the eyes, brows and mouth, not the hair or the suit.
 ```
+
+### Which are missing
+
+Of the guide's 73 steps 23 ask for `explain`, 18 for `proud` and 12 for `think`. Only the classic Nora has these poses; the
+others show `hello` or `done` instead, sometimes twice in a row. #128 has the list and a complete prompt for each.

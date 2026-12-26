@@ -17,7 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -31,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.Nora
 import com.yehor.finora.designsystem.component.guide.NoraPose
+import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -93,11 +93,11 @@ internal fun GuideContent(
 
 @Composable
 private fun Greeting(finished: Boolean) {
-    var speaking by remember { mutableStateOf(true) }
+    val voice = remember { NoraVoice() }
     Column(Modifier.fillMaxWidth()) {
         Nora(
             if (finished) NoraPose.DONE else NoraPose.HELLO,
-            speaking = speaking,
+            voice = voice,
             modifier = Modifier.align(Alignment.CenterHorizontally).width(HostWidth).offset(y = FinoraSpacing.sm),
         )
         SpeechBubble(Modifier.fillMaxWidth(), tailAt = HostWidth / 2) {
@@ -108,7 +108,7 @@ private fun Greeting(finished: Boolean) {
                     withRemark(NoraLine.HELLO.remark(), stringResource(R.string.guide_greeting))
                 },
                 MaterialTheme.typography.bodyMedium,
-                onSpoken = { speaking = false },
+                voice,
             )
         }
     }

@@ -19,7 +19,7 @@ Nora, the girl from the app's icon, shows people around (#72). She has four plac
 
 **Words.** Nora says "you", briefly, one thing per step: a title of at most 28 characters and a text of at most 145 (`GuideStringsTest`). Names of buttons come in through `GuideStep.labels`, never typed into the text, so renaming a button renames it in the guide.
 
-**Nora** (`Nora`, `NoraPortrait`, `NoraAvatar`) has a drawing for each pose and a personality the user chooses; `docs/nora.md` says how both work and how to add to them. She breathes, blinks and moves her mouth while her words appear; under reduced motion she holds still. She is decoration: screen readers get her words, not her. Use her only where the guide speaks, never as an ornament on ordinary screens.
+**Nora** (`Nora`, `NoraPortrait`, `NoraAvatar`) has a drawing for each pose and a personality the user chooses; `docs/nora.md` says how both work and how to add to them. She breathes and blinks, and her mouth follows the letters of her words: remember one `NoraVoice` and give it to both `Nora` (or `NoraPortrait`) and `SpokenText`. Under reduced motion she holds still. She is decoration: screen readers get her words, not her. Use her only where the guide speaks, never as an ornament on ordinary screens.
 
 **When a feature changes**, its chapter changes with it. `GuideScenesTest` walks through every beat of every chapter and fails when something the marker taps is gone. It also leaves every step at every beat, with the animations on.
 

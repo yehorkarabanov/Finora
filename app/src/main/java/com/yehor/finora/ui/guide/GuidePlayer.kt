@@ -46,6 +46,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.guide.Nora
+import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.guide.StoryProgress
@@ -103,7 +104,7 @@ internal fun GuidePlayer(
     val last = chapter.steps.lastIndex
     val next = { if (step < last) onStep(step + 1) else onDone() }
     val previous = { if (step > 0) onStep(step - 1) }
-    var spokenStep by remember(chapter) { mutableStateOf<Int?>(null) }
+    val voice = remember { NoraVoice() }
     var skipped by remember(chapter, step) { mutableStateOf(false) }
 
     BoxWithConstraints(modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.TopCenter) {
@@ -111,7 +112,7 @@ internal fun GuidePlayer(
             Stage(
                 chapter = chapter,
                 step = step,
-                speaking = spokenStep != step,
+                voice = voice,
                 phoneAtEnd = atEnd,
                 onPrevious = previous,
                 onNext = next,
@@ -122,9 +123,9 @@ internal fun GuidePlayer(
             Words(
                 chapter = chapter,
                 step = step,
+                voice = voice,
                 skipped = skipped,
                 onSkip = { skipped = true },
-                onSpoken = { spokenStep = step },
                 maxHeight = maxHeight,
                 belowNora = below,
             )
@@ -200,7 +201,7 @@ internal fun GuidePlayer(
 private fun Stage(
     chapter: GuideChapter,
     step: Int,
-    speaking: Boolean,
+    voice: NoraVoice,
     phoneAtEnd: Boolean,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
@@ -231,7 +232,7 @@ private fun Stage(
         }
         Nora(
             poseFor(chapter.topic, step, chapter.steps[step].mood),
-            speaking = speaking,
+            voice = voice,
             // The bubble has a margin, so her cut edge would show beside it.
             fades = true,
             modifier = Modifier
@@ -251,9 +252,9 @@ private fun Stage(
 private fun Words(
     chapter: GuideChapter,
     step: Int,
+    voice: NoraVoice,
     skipped: Boolean,
     onSkip: () -> Unit,
-    onSpoken: () -> Unit,
     maxHeight: Dp,
     belowNora: Boolean,
 ) {
@@ -267,9 +268,9 @@ private fun Words(
         LaunchedEffect(step) { scroll.scrollTo(0) }
         Box(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {
             chapter.steps.forEachIndexed { index, reserved ->
-                if (index != step) StepWords(reserved, remarks.getOrNull(index), shown = false)
+                if (index != step) StepWords(reserved, remarks.getOrNull(index), voice = null)
             }
-            StepWords(chapter.steps[step], remarks.getOrNull(step), shown = true, skipped = skipped, onSpoken = onSpoken)
+            StepWords(chapter.steps[step], remarks.getOrNull(step), voice, skipped)
         }
     }
 }
@@ -278,33 +279,28 @@ private fun Words(
 private fun TryButton(action: GuideAction, onAction: (GuideAction) -> Unit, modifier: Modifier) =
     SecondaryButton(stringResource(action.label), { onAction(action) }, modifier)
 
+/** The words of a step. Without a [voice] nobody says them: they only take their room, unseen. */
 @Composable
-private fun StepWords(
-    step: GuideStep,
-    remark: String?,
-    shown: Boolean,
-    skipped: Boolean = true,
-    onSpoken: () -> Unit = {},
-) {
+private fun StepWords(step: GuideStep, remark: String?, voice: NoraVoice?, skipped: Boolean = false) {
     val title = stringResource(step.title)
     val text = withRemark(remark, step.words())
     Column(
-        if (shown) Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clearAndSetSemantics {},
+        if (voice != null) Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite } else Modifier.clearAndSetSemantics {},
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
     ) {
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
-            color = if (shown) MaterialTheme.colorScheme.onSurface else Color.Transparent,
+            color = if (voice != null) MaterialTheme.colorScheme.onSurface else Color.Transparent,
             modifier = Modifier.semantics { heading() },
         )
-        if (shown) {
+        if (voice != null) {
             SpokenText(
                 text,
                 MaterialTheme.typography.bodyMedium,
+                voice,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 skipped = skipped,
-                onSpoken = onSpoken,
             )
         } else {
             Text(text, style = MaterialTheme.typography.bodyMedium, color = Color.Transparent)

@@ -9,7 +9,7 @@
 
 It takes out the flat magenta background, lays her face exactly where it is in every other drawing (docs/nora/reference.png)
 and writes app/src/main/res/drawable-nodpi/nora_<personality>_<pose>.webp. For the pose "hello" it also makes the avatar.
-At the end it says which line to add to NoraDrawings.kt. See docs/nora.md.
+At the end it says what comes next: eyes.py, mouth.py and the line for NoraDrawings.kt. See docs/nora.md.
 """
 import sys
 from pathlib import Path
@@ -17,6 +17,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+
+sys.dont_write_bytecode = True  # no __pycache__ among the scripts
+from repair import REPAIRED, repair, without_hands
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "app/src/main/res/drawable-nodpi"
@@ -26,7 +29,11 @@ REF_SCALE, REF_X, REF_Y = 1275 / 1140, 22, 90
 # The frame every drawing is saved in (Nora.kt has the same numbers), and pixels per unit.
 X0, Y0, X1, Y1 = -200, -70, 1430, 1230
 PX = 0.7
+# How much of her suit is stretched when the picture ends too early, in units: all of it below her chin and tie.
+REACH = 330
 MINT = (0, 229, 153, 255)
+# The avatar, a square in units: left, top, side. The classic one, cut from the app's icon, shows her in the same size.
+AVATAR = 148, 52, 700
 
 
 def cut_out(image):
@@ -46,6 +53,25 @@ def cut_out(image):
     for channel in (0, 2):
         colour[..., channel] = np.where(tinted, np.minimum(colour[..., channel], limit), colour[..., channel])
     return alpha.astype(np.float32), colour.astype(np.float32)
+
+
+def clean_rim(alpha, colour):
+    """What is left of the background in the half-transparent pixels of the outline makes them green on a dark screen: they get
+    the colour of the nearest solid pixel, which is the outline itself."""
+    solid = alpha > 0.9
+    distance, nearest = cv2.distanceTransformWithLabels((~solid).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    palette = np.zeros((nearest.max() + 1, 3), np.float32)
+    palette[nearest[solid]] = colour[solid]
+    near = palette[nearest]
+    # Threads of hair have no solid pixel: there at least the green goes.
+    thread = colour.copy()
+    thread[..., 1] = np.minimum(colour[..., 1], np.maximum(colour[..., 0], colour[..., 2]))
+    far = np.clip((distance - 2) / 1.5, 0, 1)[..., None]
+    rim = (alpha <= 0.97)[..., None].astype(np.float32)
+    # Evened out along the rim, or a thread would look like a string of beads.
+    even = lambda image: cv2.GaussianBlur(image, (9, 9), 1.3)
+    new = even((near * (1 - far) + thread * far).astype(np.float32) * rim) / np.maximum(even(rim[..., 0]), 1e-3)[..., None]
+    return np.where(rim > 0, new, colour).astype(np.float32)
 
 
 def on_grey(alpha, colour):
@@ -73,11 +99,22 @@ def align(reference, picture):
     return np.vstack([matrix, [0, 0, 1]]), found
 
 
-def frame(alpha, colour, matrix, fill=True):
-    bottom = (alpha.shape[0] - matrix[1, 2]) / matrix[1, 1]
-    if fill and bottom < Y1:  # drawn closer: a little larger, so that she reaches the lower edge
-        zoom = (Y1 - Y0) / (bottom - Y0)
-        matrix = matrix @ np.array([[1 / zoom, 0, 437 * (1 - 1 / zoom)], [0, 1 / zoom, Y0 * (1 - 1 / zoom)], [0, 0, 1]])
+def reach_down(out):
+    """A picture drawn closer ends above the lower edge: her suit is drawn out to it, more and more towards the end."""
+    height = out.shape[0]
+    end = int(np.flatnonzero((out[..., 3] > 0.5).any(axis=1))[-1]) - 2  # the last row is mixed with nothing below it
+    if end >= height - 3:
+        return out
+    start = end - round(REACH * PX)
+    t = np.arange(height - start, dtype=np.float32) / (height - 1 - start)
+    slack = (height - 1 - end) / (height - 1 - start)  # how much there is too little, as a part of the way
+    rows = np.arange(height, dtype=np.float32)
+    rows[start:] = start + (height - 1 - start) * (t - slack * t * t)
+    columns = np.tile(np.arange(out.shape[1], dtype=np.float32), (height, 1))
+    return cv2.remap(out, columns, np.repeat(rows[:, None], out.shape[1], 1), cv2.INTER_CUBIC)
+
+
+def frame(alpha, colour, matrix):
     to_picture = matrix @ np.array([[1 / PX, 0, X0], [0, 1 / PX, Y0], [0, 0, 1]])
     source = np.dstack([colour * alpha[..., None], alpha])
     shrink = 1 / np.hypot(to_picture[0, 0], to_picture[1, 0])
@@ -86,21 +123,10 @@ def frame(alpha, colour, matrix, fill=True):
         to_picture = np.diag([shrink, shrink, 1.0]) @ to_picture
     size = (round((X1 - X0) * PX), round((Y1 - Y0) * PX))
     out = cv2.warpAffine(source, to_picture[:2], size, flags=cv2.INTER_CUBIC | cv2.WARP_INVERSE_MAP)
+    out = reach_down(out)
     a = np.clip(out[..., 3:], 0, 1)
     rgb = np.where(a > 0.01, out[..., :3] / np.maximum(a, 0.01), 0)[..., ::-1]
     return Image.fromarray(np.round(np.clip(np.dstack([rgb, a]), 0, 1) * 255).astype(np.uint8), "RGBA")
-
-
-def fit(reference, drawing, name, x, y, width, height, search=26):
-    """Whether the closed eyes or the open mouth can be laid over [drawing], and how far they have to move."""
-    grey = lambda rgba: cv2.cvtColor(np.asarray(rgba)[..., :3], cv2.COLOR_RGB2GRAY)
-    left, top = round((x - X0) * PX), round((y - Y0) * PX)
-    w, h = round(width * PX), round(height * PX)
-    part = grey(reference)[top:top + h, left:left + w]
-    around = grey(drawing)[top - search:top + h + search, left - search:left + w + search]
-    _, score, _, at = cv2.minMaxLoc(cv2.matchTemplate(around, part, cv2.TM_CCOEFF_NORMED))
-    dx, dy = round((at[0] - search) / PX), round((at[1] - search) / PX)
-    return f", {name} = IntOffset({dx}, {dy})" if score > 0.78 else ""
 
 
 def load(path):
@@ -115,23 +141,24 @@ def main():
         sys.exit(__doc__)
     path, personality, pose = Path(sys.argv[1]).expanduser(), sys.argv[2].lower(), sys.argv[3].lower()
     reference, picture = load(ROOT / "docs/nora/reference.png"), load(path)
-    alpha = picture[0]
-    if (alpha[:, -3:] > 0.5).mean() > 0.02 or (alpha[:, :3] > 0.5).mean() > 0.02:
-        print("Warning: an arm is cut off by the side of the picture; it will show as a straight edge.")
+    alpha, colour = picture
+    name = f"{personality}_{pose}"
+    if name not in REPAIRED and ((alpha[:, -3:] > 0.5).mean() > 0.02 or (alpha[:, :3] > 0.5).mean() > 0.02):
+        print("Warning: an arm is cut off by the side of the picture. It shows as a straight edge until repair.py mends it.")
     matrix, found = align(reference, picture)
-    drawing = frame(*picture, matrix)
-    name = f"nora_{personality}_{pose}"
-    drawing.save(OUT / f"{name}.webp", quality=86, method=6, alpha_quality=95)
+    drawing = frame(alpha, clean_rim(alpha, colour), matrix)
+    drawing = repair(name, drawing)
+    drawing.save(OUT / f"nora_{name}.webp", quality=86, method=6, alpha_quality=95)
     if pose == "hello" and personality != "classic":  # the classic one has the face of the icon
-        side = round(735 * PX)
-        left, top = round((129 - X0) * PX), round((51 - Y0) * PX)
+        left, top, side = round((AVATAR[0] - X0) * PX), round((AVATAR[1] - Y0) * PX), round(AVATAR[2] * PX)
         avatar = Image.new("RGBA", (side, side), MINT)
-        avatar.alpha_composite(drawing.crop((left, top, left + side, top + side)))
+        avatar.alpha_composite(without_hands(personality, drawing).crop((left, top, left + side, top + side)))
         avatar.convert("RGB").resize((264, 264), Image.LANCZOS).save(OUT / f"nora_{personality}_avatar.webp", quality=90, method=6)
-    first = frame(*reference, np.array([[REF_SCALE, 0, REF_X], [0, REF_SCALE, REF_Y], [0, 0, 1]]), fill=False)
-    shifts = fit(first, drawing, "blink", 410, 395, 320, 75) + fit(first, drawing, "talk", 545, 540, 150, 70)
-    print(f"{name}.webp ({found} matches). In NoraDrawings.kt, under {personality.upper()}:")
-    print(f"        NoraPose.{pose.upper()} to NoraDrawing(R.drawable.{name}{shifts}),")
+    print(f"nora_{name}.webp ({found} matches). Next, closed eyes and mouths, unless hers are closed or covered in it:")
+    print(f"    uv run scripts/nora/eyes.py {name}")
+    print(f"    uv run scripts/nora/mouth.py {name}")
+    print(f"Then in NoraDrawings.kt, under {personality.upper()}:")
+    print(f"        NoraPose.{pose.upper()} to NoraDrawing(R.drawable.nora_{name}, R.drawable.nora_{name}_mouth, R.drawable.nora_{name}_eyes),")
 
 
 main()

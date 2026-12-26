@@ -28,6 +28,7 @@ import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
 import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
+import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -86,7 +87,7 @@ internal fun PersonalityRow(onChoose: (NoraPersonality) -> Unit) {
 /** Changes who Nora is. She changes at once, so the reader sees and hears whom they are getting. */
 @Composable
 private fun PersonalitySheet(onChoose: (NoraPersonality) -> Unit, onDismiss: () -> Unit) {
-    var speaking by remember { mutableStateOf(true) }
+    val voice = remember { NoraVoice() }
     FinoraSheet(onDismiss) {
         SheetHeader(stringResource(R.string.nora_title))
         Column(
@@ -94,15 +95,15 @@ private fun PersonalitySheet(onChoose: (NoraPersonality) -> Unit, onDismiss: () 
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            NoraPortrait(NoraPose.HELLO, Modifier.heightIn(max = SheetPortraitHeight), speaking)
+            NoraPortrait(NoraPose.HELLO, Modifier.heightIn(max = SheetPortraitHeight), voice)
             SpokenText(
                 personalityIntro(),
                 MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+                voice,
                 Modifier.fillMaxWidth(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                onSpoken = { speaking = false },
             )
-            PersonalityPills(onChoose = { speaking = true; onChoose(it) })
+            PersonalityPills(onChoose)
             PrimaryButton(stringResource(R.string.guide_done), onDismiss)
         }
     }

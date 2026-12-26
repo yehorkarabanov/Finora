@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -21,6 +22,7 @@ import com.yehor.finora.designsystem.component.guide.Nora
 import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
+import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.PhoneFrame
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
@@ -43,10 +45,11 @@ internal fun GuideSection(modifier: Modifier = Modifier) {
                 Box(Modifier.fillMaxSize(), Alignment.BottomCenter) { PrimaryButton("Save", {}, Modifier.offset(y = (-32).dp)) }
             }
         }
-        Nora(NoraPose.SHOW, Modifier.width(180.dp).offset(y = 20.dp))
+        val voice = remember { NoraVoice() }
+        Nora(NoraPose.SHOW, Modifier.width(180.dp).offset(y = 20.dp), voice)
         SpeechBubble(Modifier.fillMaxWidth()) {
             Text("The amount", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            SpokenText("Tap Expense and type the amount.", MaterialTheme.typography.bodyMedium)
+            SpokenText("Tap Expense and type the amount.", MaterialTheme.typography.bodyMedium, voice)
         }
     }
 }

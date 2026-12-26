@@ -50,6 +50,7 @@ import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
+import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -192,8 +193,8 @@ private fun PortraitPage(
     extra: @Composable () -> Unit = {},
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
-    var speaking by remember(text) { mutableStateOf(true) }
-    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = PortraitMaxHeight), speaking) }
+    val voice = remember { NoraVoice() }
+    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = PortraitMaxHeight), voice) }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.Center) {
         val wide = maxWidth > maxHeight
         Row(Modifier.fillMaxHeight().padding(FinoraSpacing.xl), verticalAlignment = Alignment.CenterVertically) {
@@ -203,7 +204,7 @@ private fun PortraitPage(
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl),
             ) {
                 PortraitAndWords(if (wide) null else portrait, Modifier.weight(1f)) {
-                    Words(title, text, extra, onSpoken = { speaking = false })
+                    Words(title, text, voice, extra)
                 }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = buttons)
             }
@@ -212,7 +213,7 @@ private fun PortraitPage(
 }
 
 @Composable
-private fun Words(title: String, text: String, extra: @Composable () -> Unit, onSpoken: () -> Unit) {
+private fun Words(title: String, text: String, voice: NoraVoice, extra: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -228,8 +229,8 @@ private fun Words(title: String, text: String, extra: @Composable () -> Unit, on
         SpokenText(
             text,
             MaterialTheme.typography.bodyLarge.copy(textAlign = TextAlign.Center),
+            voice,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            onSpoken = onSpoken,
         )
         extra()
     }
