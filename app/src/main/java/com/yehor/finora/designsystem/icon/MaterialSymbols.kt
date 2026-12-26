@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /** One icon of [MaterialSymbols]. Its path is parsed on first use. */
-class MaterialSymbol(val name: String, private val pathData: String, private val autoMirror: Boolean = false) {
+class MaterialSymbol(val name: String, private val pathData: String, val autoMirror: Boolean = false) {
     val vector: ImageVector by lazy {
         ImageVector.Builder(name, 24.dp, 24.dp, viewportWidth = 960f, viewportHeight = 960f, autoMirror = autoMirror)
             .addPath(addPathNodes(pathData), fill = SolidColor(Color.Black))
