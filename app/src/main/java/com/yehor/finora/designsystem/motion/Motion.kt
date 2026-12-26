@@ -3,6 +3,7 @@ package com.yehor.finora.designsystem.motion
 import android.provider.Settings
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -88,6 +89,12 @@ object FinoraMotion {
 
     /** The live point settling back to rest when the chart stops being live. */
     fun <T> pulseRest(): FiniteAnimationSpec<T> = tween(PULSE_MS / 4, easing = EaseOut)
+
+    /** How long one dot of a figure takes to light up. */
+    const val DOT_LIGHT_MS = 180
+
+    /** The clock of a figure that lights up dot by dot, [wholeMs] long; every dot eases by itself. */
+    fun dotLight(wholeMs: Int): FiniteAnimationSpec<Float> = tween(wholeMs, easing = LinearEasing)
 
     /** The light under the finger going out once the finger is gone. */
     fun <T> glowOut(): FiniteAnimationSpec<T> = tween(3_000, easing = EaseOut)

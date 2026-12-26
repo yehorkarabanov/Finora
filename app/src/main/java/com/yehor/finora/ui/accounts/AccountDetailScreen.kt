@@ -38,6 +38,7 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
@@ -316,7 +317,7 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             color = scheme.onSurfaceVariant,
             modifier = Modifier.padding(top = FinoraSpacing.xl),
         )
-        AccountBalanceAmount(detail.balance, MaterialTheme.typography.headlineLarge)
+        AccountBalanceAmount(detail.balance, MaterialTheme.typography.headlineLarge, figure = FigureSize.Hero)
         if (trend.sparkline.size >= 2) {
             WaveChart(
                 values = trend.sparkline,

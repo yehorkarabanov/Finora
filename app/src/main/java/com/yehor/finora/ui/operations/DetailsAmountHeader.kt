@@ -17,6 +17,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.motion.pressScale
@@ -70,6 +71,7 @@ internal fun DetailsAmountHeader(
                     symbols = symbols,
                     isError = isError,
                     maxFontSize = SmallAmountSize,
+                    figure = FigureSize.Details,
                 )
             }
             SmallPill(label = editAmount, onClick = onEditAmount)

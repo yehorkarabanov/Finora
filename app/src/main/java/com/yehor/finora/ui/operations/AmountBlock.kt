@@ -31,7 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,7 +40,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.CaretMap
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.display.TextCaretMap
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -166,14 +168,14 @@ private val MinErrorSize = 8.sp
 @Composable
 internal fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalFormatSymbols) {
     val expression = calculator.expression
-    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    var map by remember { mutableStateOf<CaretMap?>(null) }
     Text(
         AmountExpression.format(expression, symbols.groupingSeparator, symbols.decimalSeparator),
         style = MaterialTheme.typography.bodyLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         softWrap = false,
-        onTextLayout = { layout = it },
+        onTextLayout = { map = TextCaretMap(it) },
         modifier = Modifier
             .endClipped()
             .textCaret(
@@ -192,7 +194,7 @@ internal fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalF
                         )
                     )
                 },
-            ) { layout },
+            ) { map },
     )
 }
 
@@ -230,6 +232,7 @@ internal fun EditorAmount(
     symbols: DecimalFormatSymbols,
     isError: Boolean,
     maxFontSize: TextUnit = LargeAmountSize,
+    figure: FigureSize? = FigureSize.Keypad,
     caret: AmountCaret? = null,
 ) {
     val formatted = editorAmountDisplay(amountText, currencySymbol, symbols)
@@ -245,22 +248,22 @@ internal fun EditorAmount(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.shrinkToFit().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        if (sign.isNotEmpty()) Text(sign, style = style, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (sign.isNotEmpty()) MainFigure(sign, figure, style, MaterialTheme.colorScheme.onSurfaceVariant)
         if (caret == null) {
-            AmountText(formatted, style = style, color = color, animate = false)
+            MainFigure(formatted, figure, style, color)
         } else {
-            var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-            AmountText(
+            var map by remember { mutableStateOf<CaretMap?>(null) }
+            MainFigure(
                 formatted,
-                style = style,
-                color = color,
-                animate = false,
-                onTextLayout = { layout = it },
+                figure,
+                style,
+                color,
+                onCaretMap = { map = it },
                 modifier = Modifier.textCaret(
                     shown = caret.shown,
                     displayOffset = AmountKeypad.rawToDisplay(amountText, caret.indexIn(amountText)),
                     onTap = { caret.place(amountText, AmountKeypad.displayToRaw(amountText, it)) },
-                ) { layout },
+                ) { map },
             )
         }
     }
@@ -277,8 +280,8 @@ private fun Modifier.endClipped(): Modifier = this
     }
 
 /**
- * Tap-to-place and drawing of a keypad caret on one line of text (the amount, or the calculator's expression).
- * [displayOffset] is the caret's offset in the laid-out text; [onTap] gets the display offset nearest to a tap and
+ * Tap-to-place and drawing of a keypad caret on one line (the amount, or the calculator's expression), whose places [map]
+ * knows. [displayOffset] is the caret's offset in the displayed text; [onTap] gets the display offset nearest to a tap and
  * maps it back to the caller's raw text. The caret is a 2dp primary bar, drawn only while [shown], that blinks
  * (static with reduce motion) and stays solid for a moment after each move.
  */
@@ -287,7 +290,7 @@ private fun Modifier.textCaret(
     shown: Boolean,
     displayOffset: Int,
     onTap: (Int) -> Unit,
-    layout: () -> TextLayoutResult?,
+    map: () -> CaretMap?,
 ): Modifier {
     val tap by rememberUpdatedState(onTap)
     val reduceMotion = rememberReduceMotion()
@@ -304,21 +307,19 @@ private fun Modifier.textCaret(
     return this
         .pointerInput(Unit) {
             detectTapGestures { position ->
-                val result = layout() ?: return@detectTapGestures
-                tap(result.getOffsetForPosition(position))
+                val places = map() ?: return@detectTapGestures
+                tap(places.offsetAt(position.x))
             }
         }
         .drawWithContent {
             drawContent()
-            val result = layout()
-            if (!shown || !visible || result == null) return@drawWithContent
-            val rect =
-                result.getCursorRect(displayOffset.coerceIn(0, result.layoutInput.text.length))
+            val places = map()
+            if (!shown || !visible || places == null) return@drawWithContent
             val width = CaretWidth.toPx()
             drawRect(
                 color,
-                topLeft = Offset(rect.left - width / 2, rect.top),
-                size = Size(width, rect.height)
+                topLeft = Offset(places.xOf(displayOffset) - width / 2, 0f),
+                size = Size(width, places.height)
             )
         }
 }
