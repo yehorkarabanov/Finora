@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -53,6 +55,7 @@ import kotlin.math.roundToInt
  * segments (one indicator, so two segments never show a fill at once). `selected = -1` shows no selection.
  * When a label is wider than its share (a large font scale) all segments grow to the widest one and the track
  * scrolls sideways, bringing the selected segment into view, so no label is ever shortened.
+ * [descriptions] are what a screen reader says in place of shortened labels.
  * When not [enabled] the choice is fixed: the selected segment stays readable and the others are dimmed.
  */
 @Composable
@@ -62,6 +65,7 @@ fun SegmentedPill(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    descriptions: List<String>? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = MaterialTheme.finance.isDark
@@ -163,6 +167,9 @@ fun SegmentedPill(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 color = textColor,
+                                modifier = descriptions?.getOrNull(index)?.let { spoken ->
+                                    Modifier.clearAndSetSemantics { contentDescription = spoken }
+                                } ?: Modifier,
                             )
                         }
                     }

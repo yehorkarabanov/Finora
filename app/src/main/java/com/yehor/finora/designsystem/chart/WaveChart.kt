@@ -38,6 +38,18 @@ data class WaveGestures(
     val canPan: (forward: Boolean) -> Boolean = { true },
 )
 
+/** What the values of a chart are, where a style draws them differently. */
+enum class ChartValues {
+    /** How much there is: a line, or a board. */
+    Balance,
+
+    /** How much went out in every bucket; the largest is marked where they are columns. */
+    Spending,
+
+    /** How much came in in every bucket. */
+    Income,
+}
+
 /**
  * Area chart of money over time. Tap or hold-and-drag scrubs to the nearest index ([onSelect]); tapping the
  * selected index again clears it. [sparkline] draws only a 2dp line (no glow, fill, live point, scrub
@@ -48,7 +60,8 @@ data class WaveGestures(
  * data updates. The live point breathes only while [live] (e.g. only on a pager's settled page), so an
  * idle or off-screen chart stops asking for frames.
  *
- * In a style with [ChartLook.Dots] it is a board of dots, and [sparkline] a dotted thread: no [compare], nothing breathes.
+ * In a style with [ChartLook.Dots] it is a board of dots, for money per bucket ([kind]) columns of them, and [sparkline] a
+ * dotted thread: no [compare], nothing breathes.
  */
 @Composable
 fun WaveChart(
@@ -66,15 +79,16 @@ fun WaveChart(
     live: Boolean = true,
     /** Uptime of the caller's last move of the window without the fingers (a pan's glide): counts as a gesture step. */
     movedAt: () -> Long = { Long.MIN_VALUE / 2 },
+    kind: ChartValues = ChartValues.Balance,
 ) {
     when (LocalFinoraStyle.current.charts) {
         ChartLook.Smooth -> SmoothWave(
             values, modifier, compare, zeroLine, selectedIndex, onSelect, label, gestures, sparkline, color, slide, live, movedAt,
         )
-        ChartLook.Dots -> if (sparkline) {
-            DotThread(values, modifier, color, movedAt)
-        } else {
-            DotBoard(values, modifier, zeroLine, selectedIndex, onSelect, label, gestures, color, slide, movedAt)
+        ChartLook.Dots -> when {
+            sparkline -> DotThread(values, modifier, color, movedAt)
+            kind == ChartValues.Balance -> DotBoard(values, modifier, zeroLine, selectedIndex, onSelect, label, gestures, color, slide, movedAt)
+            else -> DotColumns(values, modifier, kind == ChartValues.Spending, selectedIndex, onSelect, label, gestures, slide, movedAt)
         }
     }
 }

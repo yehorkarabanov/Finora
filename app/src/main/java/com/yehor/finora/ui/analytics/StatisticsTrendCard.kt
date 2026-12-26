@@ -4,14 +4,12 @@ import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.FloatExponentialDecaySpec
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,9 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -48,16 +43,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.ChartValues
+import com.yehor.finora.designsystem.chart.CompareLegend
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.WaveGestures
+import com.yehor.finora.designsystem.chart.chartHeight
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
@@ -91,6 +87,9 @@ private const val EDGE_GIVE_WIDTHS = 0.1f
 
 /** How quickly a flicked pan's glide slows: above 1 stops sooner than a plain scroll (~0.45 width per width/s). */
 private const val MOMENTUM_FRICTION = 1.5f
+
+/** Columns of dots need less room than a line and its bubble. */
+private val DottedChartHeight = 112.dp
 
 /** A bucket-unit switch fades the chart in from this alpha over [FinoraMotion.fade]. */
 private const val UNIT_FADE_FROM = 0.15f
@@ -273,7 +272,7 @@ internal fun StatsTrendCard(
                     }
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm)
-                    .height(WaveChartHeight)
+                    .height(chartHeight(WaveChartHeight, DottedChartHeight))
                     .graphicsLayer { alpha = unitAlpha.value },
             ) {
                 val t = data
@@ -292,6 +291,7 @@ internal fun StatsTrendCard(
                         slide = { -slideDays() / (window.days - 1).coerceAtLeast(1) - edgeGive.value },
                         live = live,
                         movedAt = { movedAt[0] },
+                        kind = if (t.measure == Measure.INCOME) ChartValues.Income else ChartValues.Spending,
                     )
                 }
             }
@@ -315,7 +315,7 @@ internal fun StatsTrendCard(
                 )
             }
             if (data?.compare != null && previousName != null) {
-                TrendLegend(currentName, previousName, Modifier
+                CompareLegend(currentName, previousName, Modifier
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm))
             }
@@ -402,45 +402,6 @@ internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier =
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-    }
-}
-
-/** Solid mint "This period" next to dashed grey "previous". */
-@Composable
-internal fun TrendLegend(current: String, previous: String, modifier: Modifier = Modifier) {
-    val variant = MaterialTheme.colorScheme.onSurfaceVariant
-    val line = MaterialTheme.finance.income
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        LegendSwatch(line, dashed = false)
-        Text(current, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = FinoraSpacing.xs))
-        Spacer(Modifier.width(FinoraSpacing.md))
-        LegendSwatch(variant, dashed = true)
-        Text(previous, style = MaterialTheme.typography.labelSmall, color = variant, modifier = Modifier.padding(start = FinoraSpacing.xs))
-    }
-}
-
-/** Length of the line sample in the legend. */
-private val LegendLineWidth = 14.dp
-
-/** Room for the line sample's stroke. */
-private val LegendLineHeight = 4.dp
-
-/** Dash of the "previous" sample; two and a half dashes fit its length. */
-private val LegendDash = 3.dp
-
-/** Gap between the dashes. */
-private val LegendGap = 2.dp
-
-@Composable
-private fun LegendSwatch(color: Color, dashed: Boolean) {
-    Canvas(Modifier.size(LegendLineWidth, LegendLineHeight)) {
-        drawLine(
-            color,
-            Offset(0f, size.height / 2),
-            Offset(size.width, size.height / 2),
-            strokeWidth = FinoraSize.ring.toPx(),
-            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(LegendDash.toPx(), LegendGap.toPx())) else null,
-        )
     }
 }
 

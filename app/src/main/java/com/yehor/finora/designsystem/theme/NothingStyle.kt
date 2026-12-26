@@ -154,7 +154,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     charts = ChartLook.Dots,
     figures = FigureLook.Dots,
     icons = TablerSet,
-    traits = StyleTraits(capsTitles = false, joinedRows = true),
+    traits = StyleTraits(capsTitles = false, joinedRows = true, pairedControls = true, figureOnCard = true),
 )
 
 internal val NothingDark = nothingStyle(Silk, dark = true)

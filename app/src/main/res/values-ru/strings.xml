@@ -832,6 +832,10 @@
     <string name="period_week">Неделя</string>
     <string name="period_month">Месяц</string>
     <string name="period_year">Год</string>
+    <!-- Where week, month and year share a row with the period itself; the full words are read out. -->
+    <string name="period_week_short">Нед</string>
+    <string name="period_month_short">Мес</string>
+    <string name="period_year_short">Год</string>
     <string name="period_custom">Свой</string>
     <string name="period_sheet_title">Период</string>
     <string name="period_this_week">Эта неделя</string>

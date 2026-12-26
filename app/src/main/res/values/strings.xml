@@ -818,6 +818,10 @@
     <string name="period_week">Week</string>
     <string name="period_month">Month</string>
     <string name="period_year">Year</string>
+    <!-- Where week, month and year share a row with the period itself; the full words are read out. -->
+    <string name="period_week_short">Wk</string>
+    <string name="period_month_short">Mo</string>
+    <string name="period_year_short">Yr</string>
     <string name="period_custom">Custom</string>
     <string name="period_sheet_title">Period</string>
     <string name="period_this_week">This week</string>

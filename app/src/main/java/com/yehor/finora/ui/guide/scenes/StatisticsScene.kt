@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.CompareLegend
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
@@ -52,7 +53,6 @@ import com.yehor.finora.ui.analytics.StatsTabs
 import com.yehor.finora.ui.analytics.StatsTrend
 import com.yehor.finora.ui.analytics.TrendAxis
 import com.yehor.finora.ui.analytics.TrendHeader
-import com.yehor.finora.ui.analytics.TrendLegend
 import com.yehor.finora.ui.analytics.WaveChartHeight
 import com.yehor.finora.ui.analytics.accountBreakdown
 import com.yehor.finora.ui.analytics.displayWindow
@@ -338,7 +338,7 @@ private fun GuideScene.ChartCard(stats: SampleStats) {
             }
             TrendAxis(trend, stats.today, Modifier.padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.xs))
             if (previous != null) {
-                TrendLegend(
+                CompareLegend(
                     periodShortName(stats.period, stats.today),
                     periodShortName(previous, stats.today),
                     Modifier.padding(horizontal = FinoraSpacing.lg).padding(top = FinoraSpacing.sm),
