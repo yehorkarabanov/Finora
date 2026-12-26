@@ -188,7 +188,7 @@ class EventSplitScreenTest {
 
         waitForText(text(R.string.event_answer_partly))
         rule.onNodeWithText(text(R.string.event_answer_too_little, pln(7_000).format()), substring = true).assertExists()
-        rule.onNodeWithText("Vadym 50 · Denys 100").assertExists()
+        rule.onNodeWithText("Vadym\u00A050 · Denys\u00A0100").assertExists()
         // The sheet can be opened again for a corrected answer.
         rule.onNodeWithText(text(R.string.event_split_ai)).performScrollTo().performClick()
         waitForText(text(R.string.event_ai_paste))
@@ -205,7 +205,7 @@ class EventSplitScreenTest {
     @Test
     fun theSheetOfSomeoneElsesPurchase() {
         show()
-        rule.onNodeWithText("Vadym 40 · Anna 40").performScrollTo().performClick()
+        rule.onNodeWithText("Vadym\u00A040 · Anna\u00A040").performScrollTo().performClick()
         waitForText(text(R.string.transaction_form_tags_done))
         // I leave it: what is left of the bill is the payer's and Anna's, and I have no expense to put into a category.
         rule.onAllNodesWithText(text(R.string.split_me))[0].performScrollTo().performClick()
@@ -213,10 +213,10 @@ class EventSplitScreenTest {
         waitForText("Denys")
         rule.onNodeWithText("Denys").performScrollTo().performClick()
         rule.onNodeWithText(text(R.string.transaction_form_tags_done)).performClick()
-        waitForText("Vadym 40 · Anna 40 · Denys 40")
+        waitForText("Vadym\u00A040 · Anna\u00A040 · Denys\u00A040")
         rule.onNodeWithText(count(R.plurals.event_split_cta, 2)).assertIsEnabled()
         // Denys has joined the event, but not the purchase that was equal among the others.
-        rule.onNodeWithText("Vadym 100 · Anna 100").assertExists()
+        rule.onNodeWithText("Vadym\u00A0100 · Anna\u00A0100").assertExists()
     }
 
     /** CI's screen with the largest text: the button stays, and everything can be scrolled to. */
