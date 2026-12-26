@@ -11,6 +11,8 @@ import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.IconSet
 import com.yehor.finora.designsystem.icon.MaterialSymbolSet
 
@@ -48,9 +50,10 @@ sealed interface CardLook {
 
     /**
      * Smoked glass without an outline: [tint] over the [Backdrop.Folds] behind it. On a sheet or inside another card, where
-     * there is nothing to see through, the fill is [onSheet]. Lines between rows are [divider].
+     * there is nothing to see through, the fill is [onSheet]. Lines between rows are [divider]. A bar that rows pass behind
+     * blurs them by [barBlur]; null is for a phone too slow for that, and the bar is nearly opaque.
      */
-    data class Glass(val tint: Color, val onSheet: Color, val divider: Color) : CardLook
+    data class Glass(val tint: Color, val onSheet: Color, val divider: Color, val barBlur: Dp? = 30.dp) : CardLook
 }
 
 /** What a page is drawn on. */
@@ -73,6 +76,8 @@ sealed interface ChartLook {
 data class StyleTraits(
     /** Titles of sections and figures are small capitals. */
     val capsTitles: Boolean,
+    /** The rows of a day are one card with lines between them, not a stack of slices. */
+    val joinedRows: Boolean,
 )
 
 /**
@@ -95,7 +100,7 @@ data class FinoraStyle(
     val traits: StyleTraits,
 ) {
     companion object {
-        private val FinoraTraits = StyleTraits(capsTitles = true)
+        private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false)
         private val FinoraLight = FinoraStyle(
             id = StyleId.FINORA,
             isDark = false,

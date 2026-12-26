@@ -33,8 +33,11 @@ fun sliceShape(index: Int, count: Int): RoundedCornerShape = sliceShape(index, c
 internal fun sliceShape(index: Int, count: Int, outer: Dp, inner: Dp): RoundedCornerShape {
     val top = if (index == 0) outer else inner
     val bottom = if (index == count - 1) outer else inner
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+    return sliceShape(top, bottom)
 }
+
+internal fun sliceShape(top: Dp, bottom: Dp): RoundedCornerShape =
+    RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 
 /** Layer-1 container (hairline or glass) that groups [ListRow]s; [color] is the fill of a card that says something with it. */
 @Composable
