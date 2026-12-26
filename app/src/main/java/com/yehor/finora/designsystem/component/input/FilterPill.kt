@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
@@ -94,6 +95,9 @@ fun FilterPill(
     ) {
         Row(
             modifier = pill
+                // As wide as all it holds. In a row that scrolls sideways the width has no limit, and the label's weight
+                // would be a share of nothing.
+                .width(IntrinsicSize.Max)
                 .indication(interaction, ripple())
                 // A circle at the end of a pill leaves the same room on all its sides.
                 .padding(start = if (person != null) (FinoraSize.pill - PersonSize) / 2 else FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
