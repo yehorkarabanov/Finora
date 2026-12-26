@@ -82,7 +82,13 @@ private val DarkSurfaceContainer = Color(0xFF1F2021)
 private val DarkSurfaceContainerHigh = Color(0xFF292A2B)
 private val DarkSurfaceContainerHighest = Color(0xFF343536)
 
-val FinoraLightColorScheme = lightColorScheme(
+/**
+ * Text and icons on every solid mint fill. One dark green for both themes (the same value as dark `onPrimary`):
+ * 10.24:1 on light primaryContainer (#4DFFB2), 7.97:1 on dark primaryContainer (#00E599).
+ */
+internal val OnMint = Color(0xFF003822)
+
+internal val FinoraLightColorScheme = lightColorScheme(
     primary = LightPrimary,
     onPrimary = LightOnPrimary,
     primaryContainer = LightPrimaryContainer,
@@ -121,7 +127,7 @@ val FinoraLightColorScheme = lightColorScheme(
     surfaceContainerHighest = LightSurfaceContainerHighest,
 )
 
-val FinoraDarkColorScheme = darkColorScheme(
+internal val FinoraDarkColorScheme = darkColorScheme(
     primary = DarkPrimary,
     onPrimary = DarkOnPrimary,
     primaryContainer = DarkPrimaryContainer,

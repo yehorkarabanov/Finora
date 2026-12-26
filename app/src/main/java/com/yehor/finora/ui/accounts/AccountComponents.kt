@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.onAccent
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.money.Currency
@@ -57,21 +58,21 @@ internal fun AccountsEmptyState(
         ) {
             RoundIcon(
                 icon,
-                MaterialTheme.finance.onMint,
+                MaterialTheme.onAccent,
                 size = FinoraSize.badgeXl,
-                container = MaterialTheme.finance.onMint.copy(alpha = FinoraAlpha.SOFT),
+                container = MaterialTheme.onAccent.copy(alpha = FinoraAlpha.SOFT),
             )
             Text(
                 title,
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.finance.onMint,
+                color = MaterialTheme.onAccent,
             )
             Text(
                 body,
                 style = MaterialTheme.typography.bodyMedium,
                 textAlign = TextAlign.Center,
-                color = MaterialTheme.finance.onMint,
+                color = MaterialTheme.onAccent,
             )
             PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, inverted = true)
         }

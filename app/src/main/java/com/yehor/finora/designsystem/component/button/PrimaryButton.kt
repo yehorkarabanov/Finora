@@ -14,13 +14,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.onAccent
 
 /**
  * Mint pill CTA with the accent glow shadow; full-width unless [fillWidth] is false (e.g. inside a dialog slot).
  * [destructive] switches to the error colors for irreversible actions.
- * [inverted] is the dark pill (`finance.onMint` fill, `primaryContainer` text, no glow) for a mint
+ * [inverted] is the dark pill (`onAccent` fill, `primaryContainer` text, no glow) for a mint
  * `primaryContainer` surface where the normal mint fill would vanish; it ignores [destructive].
  */
 @Composable
@@ -42,14 +43,14 @@ fun PrimaryButton(
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = when {
-                inverted -> MaterialTheme.finance.onMint
+                inverted -> MaterialTheme.onAccent
                 destructive -> scheme.error
                 else -> scheme.primaryContainer
             },
             contentColor = when {
                 inverted -> scheme.primaryContainer
                 destructive -> scheme.onError
-                else -> MaterialTheme.finance.onMint
+                else -> MaterialTheme.onAccent
             },
         ),
         modifier = modifier
@@ -59,7 +60,7 @@ fun PrimaryButton(
             .shadow(
                 if (enabled && !inverted) GlowElevation else 0.dp,
                 PillShape,
-                spotColor = if (destructive && !inverted) scheme.error else MaterialTheme.finance.accentGlow,
+                spotColor = if (destructive && !inverted) scheme.error else LocalFinoraStyle.current.palette.glow,
             ),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)

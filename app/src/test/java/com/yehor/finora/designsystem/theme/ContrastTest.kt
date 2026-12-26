@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.theme
 
-import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -10,7 +9,9 @@ class ContrastTest {
 
     @Test
     fun `text colors reach 4_5 on the surfaces they are used on`() {
-        val low = themes().flatMap { (theme, scheme, finance) ->
+        val low = themes().flatMap { (theme, style) ->
+            val scheme = style.palette.scheme
+            val finance = style.finance
             val upToContainer = mapOf(
                 "surface" to scheme.surface,
                 "surfaceContainerLow" to scheme.surfaceContainerLow,
@@ -24,15 +25,15 @@ class ContrastTest {
                 tooLow(theme, "income", finance.income, all) +
                 // Not on surfaceContainerHigh: 4.37 in light. No screen puts a negative amount there.
                 tooLow(theme, "negative", finance.negative, upToContainer) +
-                tooLow(theme, "onMint", finance.onMint, mapOf("primaryContainer" to scheme.primaryContainer))
+                tooLow(theme, "onAccent", style.palette.onAccent, mapOf("primaryContainer" to scheme.primaryContainer))
         }
         assertEquals("", low.joinToString("\n"))
     }
 
-    private fun themes(): List<Triple<String, ColorScheme, FinanceColors>> = listOf(
-        Triple("light", FinoraLightColorScheme, LightFinanceColors),
-        Triple("dark", FinoraDarkColorScheme, DarkFinanceColors),
-    )
+    /** Every style in both themes, by name. */
+    private fun themes(): List<Pair<String, FinoraStyle>> = StyleId.entries.flatMap { id ->
+        listOf(false, true).map { dark -> "$id ${if (dark) "dark" else "light"}" to FinoraStyle.of(id, dark) }
+    }
 
     private fun tooLow(theme: String, name: String, color: Color, surfaces: Map<String, Color>): List<String> =
         surfaces.mapNotNull { (surface, background) ->

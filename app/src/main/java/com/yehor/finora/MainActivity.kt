@@ -14,6 +14,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yehor.finora.data.capture.AppScreen
 import com.yehor.finora.data.security.AppLockRepository
+import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.ui.navigation.FinoraShell
 import com.yehor.finora.ui.payments.PaymentLinks
 import com.yehor.finora.ui.security.AppLockGate
@@ -79,7 +80,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settingsViewModel: SettingsViewModel = hiltViewModel()
             val state by settingsViewModel.state.collectAsStateWithLifecycle()
-            FinoraTheme(themeMode = state.themeMode) {
+            FinoraTheme(StyleId.FINORA, themeMode = state.themeMode) {
                 AppLockGate {
                     FinoraShell()
                     UpdatePrompt()

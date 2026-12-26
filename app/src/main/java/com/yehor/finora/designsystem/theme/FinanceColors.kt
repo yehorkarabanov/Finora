@@ -4,7 +4,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.lerp
@@ -22,13 +21,6 @@ data class FinanceColors(
     val expense: Color,
     val expenseContainer: Color,
     val negative: Color,
-    val accentGlow: Color,
-    /**
-     * Content (text/icons) on every solid mint fill, which is always `colorScheme.primaryContainer`: CTA, FAB,
-     * nav active pill, quick actions, picker selections. One dark green for both themes:
-     * 10.24:1 on light primaryContainer (#4DFFB2), 7.97:1 on dark primaryContainer (#00E599).
-     */
-    val onMint: Color,
     val isDark: Boolean,
 ) {
     /**
@@ -78,41 +70,32 @@ internal fun contrastRatio(foreground: Color, background: Color): Float {
     return maxOf(a, b) / minOf(a, b)
 }
 
-/** Dark green content on the mint fill (same value as dark `onPrimary`). */
-private val OnMint = Color(0xFF003822)
-
-val LightFinanceColors = FinanceColors(
+internal val LightFinanceColors = FinanceColors(
     income = Color(0xFF006C46),
     incomeContainer = Color(0xFFC6F7DD),
     expense = Color(0xFFBA1A1A),
     expenseContainer = Color(0xFFFFDAD6),
     // Contrast: 5.13:1 on surface (#F8F8F9), 4.87:1 on surfaceContainerLow (#F2F2F3).
     negative = Color(0xFFC2362B),
-    accentGlow = Color(0xFF00A36C).copy(alpha = 0.25f),
-    onMint = OnMint,
     isDark = false,
 )
 
-val DarkFinanceColors = FinanceColors(
+internal val DarkFinanceColors = FinanceColors(
     income = Color(0xFF00E297),
     incomeContainer = Color(0xFF0B3324),
     expense = Color(0xFFFFB4AB),
     expenseContainer = Color(0xFF3F1D1B),
     // Contrast: 7.31:1 on surface (#121314), 6.70:1 on surfaceContainerLow (#1B1C1D).
     negative = Color(0xFFFF7A6B),
-    accentGlow = Color(0xFF00E599).copy(alpha = 0.35f),
-    onMint = OnMint,
     isDark = true,
 )
-
-val LocalFinanceColors = staticCompositionLocalOf { LightFinanceColors }
 
 /** `MaterialTheme.finance.income` etc. */
 @Suppress("UnusedReceiverParameter")
 val MaterialTheme.finance: FinanceColors
     @Composable
     @ReadOnlyComposable
-    get() = LocalFinanceColors.current
+    get() = LocalFinoraStyle.current.finance
 
 /** User-chosen [color] as readable text on [base] (default `surface`); see [FinanceColors.textAccent]. */
 @Composable

@@ -2,6 +2,7 @@ package com.yehor.finora.ui.common
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -14,6 +15,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.model.AccountStatus
@@ -62,7 +64,7 @@ class SplitRowTest {
     private fun show(item: TransactionItem, accounts: Set<Long> = emptySet(), lines: Boolean = true, fontScale: Float = 1f, onClick: () -> Unit = {}) =
         rule.setContent {
             PreviewTheme(dark = false) {
-                income = com.yehor.finora.designsystem.theme.LocalFinanceColors.current.income
+                income = MaterialTheme.finance.income
                 CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
                     Column(Modifier.requiredWidth(280.dp)) {
                         TransactionRow(item, onClick, accountIds = accounts, showShares = lines)
