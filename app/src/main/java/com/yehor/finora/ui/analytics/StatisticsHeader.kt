@@ -60,6 +60,7 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.PairedControls
@@ -179,6 +180,8 @@ internal fun StatsPeriodBlock(
     // slides; any other change (picker, segment, reset, restore) crossfades. Cleared once the title has changed.
     var lastShift by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val name = stepperName(state, period, today)
+    // Beside the switcher there is no room for the year, unless it is another one.
+    val shortName = periodShortName(period, today)
     LaunchedEffect(name) { lastShift = null }
     val reduceMotion = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
@@ -199,7 +202,7 @@ internal fun StatsPeriodBlock(
         onShift(step)
     }
     PairedControls(
-        secondLabel = name,
+        secondLabel = shortName,
         modifier = modifier,
         first = { compact ->
             val names = listOf(
@@ -292,9 +295,9 @@ internal fun StatsPeriodBlock(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         AnimatedContent(
-                            targetState = name,
+                            targetState = name to shortName,
                             transitionSpec = {
-                                val step = lastShift?.takeIf { it.first == initialState }?.second ?: 0
+                                val step = lastShift?.takeIf { it.first == initialState.first }?.second ?: 0
                                 if (step != 0 && !reduceMotion) {
                                     (slideInHorizontally(FinoraMotion.settle()) { step * it } + fadeIn(FinoraMotion.fade())) togetherWith
                                         (slideOutHorizontally(FinoraMotion.settle()) { -step * it } + fadeOut(FinoraMotion.fade())) using
@@ -306,9 +309,9 @@ internal fun StatsPeriodBlock(
                             },
                             label = "periodTitle",
                             modifier = Modifier.weight(1f, fill = false),
-                        ) { title ->
+                        ) { (full, short) ->
                             Text(
-                                title,
+                                if (compact) short else full,
                                 style = if (compact) PairedLabelStyle else MaterialTheme.typography.titleLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 textAlign = TextAlign.Center,
@@ -448,7 +451,7 @@ internal fun StatsHero(
     val finance = MaterialTheme.finance
     FigureCard(modifier) {
         Overline(heroLabel(measure, state, period, today), Modifier.shrinkToFit(), heading = true)
-        Row(Modifier.padding(top = FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.padding(top = FinoraSpacing.xs).figureAir(), verticalAlignment = Alignment.CenterVertically) {
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             val shown = total.estimate?.takeIf { !total.overflowed }
             MainFigure(

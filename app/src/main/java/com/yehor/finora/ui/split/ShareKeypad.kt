@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
@@ -155,7 +156,7 @@ private fun Caption(text: String, calculator: AmountCalculatorState, symbols: De
 internal fun ShareAmount(text: String, symbol: String, symbols: DecimalFormatSymbols, caret: AmountCaret?, trailing: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Spacer(Modifier.size(FinoraSize.touch))
-        Box(Modifier.weight(1f), Alignment.Center) { BigAmount(text, symbol, symbols, caret) }
+        Box(Modifier.weight(1f).figureAir(), Alignment.Center) { BigAmount(text, symbol, symbols, caret) }
         trailing()
     }
 }

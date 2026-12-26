@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.component.list
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.material3.MaterialTheme
@@ -9,6 +10,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import com.yehor.finora.designsystem.theme.CardLook
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.selection
@@ -31,8 +33,13 @@ fun Modifier.controlSurface(
         background(color, fillShape).border(card.outline, shape)
     }
 
-    is CardLook.Glass -> {
-        val glass = clip(shape).glassFill(card)
-        if (chosen) glass.background(MaterialTheme.selection.soft) else glass
-    }
+    // Without glass under it: on light glass the grey of the choice comes out as the colour of the page.
+    is CardLook.Glass -> if (chosen) clip(shape).background(MaterialTheme.selection.soft) else clip(shape).glassFill(card)
+}
+
+/** Around a chosen tile, together with the colour of the choice. Glass has no borders: there the colour alone says it. */
+@Composable
+internal fun choiceRing(): BorderStroke? = when (LocalFinoraStyle.current.card) {
+    is CardLook.Outlined -> BorderStroke(FinoraSize.ring, MaterialTheme.colorScheme.primary)
+    is CardLook.Glass -> null
 }

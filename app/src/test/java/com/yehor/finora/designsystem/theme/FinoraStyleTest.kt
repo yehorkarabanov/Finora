@@ -37,6 +37,15 @@ class FinoraStyleTest {
         assertEquals(Color(green), style.finance.income)
     }
 
+    /** The text cursor and the ring of today: the accent of the first style, the red of the second. */
+    @Test
+    fun `what is now or needs a look has a mark of its own colour`() = listOf(true, false).forEach { dark ->
+        val finora = FinoraStyle.of(StyleId.FINORA, dark).palette
+        assertEquals(finora.scheme.primary, finora.mark)
+        val nothing = FinoraStyle.of(StyleId.NOTHING, dark)
+        assertEquals(nothing.finance.expense, nothing.palette.mark)
+    }
+
     @Test
     fun `cards of the second style have smaller corners`() {
         assertEquals(20.dp, FinoraStyle.of(StyleId.NOTHING, dark = true).shapes.xl)

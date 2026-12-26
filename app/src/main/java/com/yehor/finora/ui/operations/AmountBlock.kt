@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.lineHeight
+import com.yehor.finora.designsystem.theme.mark
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.delay
 
@@ -282,7 +283,7 @@ private fun Modifier.endClipped(): Modifier = this
 /**
  * Tap-to-place and drawing of a keypad caret on one line (the amount, or the calculator's expression), whose places [map]
  * knows. [displayOffset] is the caret's offset in the displayed text; [onTap] gets the display offset nearest to a tap and
- * maps it back to the caller's raw text. The caret is a 2dp primary bar, drawn only while [shown], that blinks
+ * maps it back to the caller's raw text. The caret is a 2dp bar in the colour of a text cursor, drawn only while [shown], that blinks
  * (static with reduce motion) and stays solid for a moment after each move.
  */
 @Composable
@@ -303,7 +304,7 @@ private fun Modifier.textCaret(
             visible = !visible
         }
     }
-    val color = MaterialTheme.colorScheme.primary
+    val color = MaterialTheme.mark
     return this
         .pointerInput(Unit) {
             detectTapGestures { position ->

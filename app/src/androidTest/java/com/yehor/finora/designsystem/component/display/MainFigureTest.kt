@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.requiredWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -26,6 +28,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.designsystem.withAnimations
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -86,7 +90,7 @@ class MainFigureTest {
     }
 
     @Test
-    fun lightingUpEndsWithEveryDot() {
+    fun lightingUpEndsWithEveryDot() = withAnimations(on = true) {
         var text by mutableStateOf("1234.50")
         show(StyleId.NOTHING) {
             Column {
@@ -99,6 +103,16 @@ class MainFigureTest {
             rule.waitForIdle()
             assertSamePicture("lit", FIGURE)
         }
+    }
+
+    /** A line of text has air of its own above the digits; dots begin at the very top. */
+    @Test
+    fun dotsHaveAirAroundThem() {
+        var look by mutableStateOf(StyleId.NOTHING)
+        rule.setContent { PreviewTheme(dark = false, style = look) { Box(Modifier.testTag(BOX).figureAir()) { Box(Modifier.size(20.dp)) } } }
+        rule.onNodeWithTag(BOX).assertHeightIsEqualTo(36.dp)
+        look = StyleId.FINORA
+        rule.onNodeWithTag(BOX).assertHeightIsEqualTo(20.dp)
     }
 
     private val expected = mutableListOf<Pair<String, String>>()
@@ -123,7 +137,11 @@ class MainFigureTest {
     private fun assertSamePicture(expected: String, actual: String) {
         val (one, other) = pixels(expected) to pixels(actual)
         assertEquals(one.width to one.height, other.width to other.height)
-        for (x in 0 until one.width) for (y in 0 until one.height) assertEquals("$x,$y", one[x, y], other[x, y])
+        for (x in 0 until one.width) for (y in 0 until one.height) {
+            // Two ways to draw the same dot round their edges off by a step.
+            val (a, b) = one[x, y] to other[x, y]
+            assertTrue("$x,$y: $a $b", maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)) < 0.01f)
+        }
     }
 
     private fun pixels(tag: String): PixelMap = rule.onNodeWithTag(tag).captureToImage().toPixelMap()
