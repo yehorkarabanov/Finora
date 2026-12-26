@@ -133,14 +133,14 @@ class StyleSwitchTest {
     }
 
     @Test
-    fun aSwitchKeepsWhatWasTyped() {
+    fun aChangeOfTheLookKeepsWhatWasTyped() {
         rule.setContent { ProvideStyle(style) { HalfFilledForm() } }
         fillIn()
         switchTo(other)
         assertStillFilledIn()
     }
 
-    /** What happens when the phone turns dark at sunset. */
+    /** Light or dark chosen in Settings. */
     @Test
     fun aThemeSwitchKeepsWhatWasTyped() {
         var mode by mutableStateOf(ThemeMode.LIGHT)

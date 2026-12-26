@@ -30,7 +30,7 @@ class ContrastTest {
         assertEquals("", low.joinToString("\n"))
     }
 
-    /** Every style in both themes, by name. */
+    /** The light and the dark look, by name. */
     private fun themes(): List<Pair<String, FinoraStyle>> = StyleId.entries.flatMap { id ->
         listOf(false, true).map { dark -> "$id ${if (dark) "dark" else "light"}" to FinoraStyle.of(id, dark) }
     }

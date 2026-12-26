@@ -24,8 +24,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.tooling.preview.PreviewParameter
-import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.chart.Bar
 import com.yehor.finora.designsystem.chart.DonutChart
@@ -72,7 +70,6 @@ import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
@@ -473,16 +470,10 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
     }
 }
 
-private class Styles : PreviewParameterProvider<StyleId> {
-    override val values = StyleId.entries.asSequence()
-}
-
 @Preview(name = "Catalog light", showBackground = true, heightDp = 10400)
 @Composable
-private fun ComponentCatalogLightPreview(@PreviewParameter(Styles::class) style: StyleId) =
-    PreviewTheme(dark = false, style) { ComponentCatalog() }
+private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
 @Preview(name = "Catalog dark", showBackground = true, heightDp = 10400)
 @Composable
-private fun ComponentCatalogDarkPreview(@PreviewParameter(Styles::class) style: StyleId) =
-    PreviewTheme(dark = true, style) { ComponentCatalog() }
+private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }
