@@ -34,12 +34,13 @@ import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.FinoraPopup
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.input.AmountPill
 import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
-import com.yehor.finora.designsystem.component.input.AmountPill
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.InlineTextField
@@ -273,6 +274,7 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
             FilterPill("Food", active = false, onClick = {}, leadingIcon = AppIcons.Search)
             FilterPill("Accounts", active = false, onClick = {}, trailingIcon = AppIcons.Dropdown)
             FilterPill("Amount", active = false, onClick = {}, enabled = false, disabledReason = "Needs one currency")
+            FilterPill("Anna", active = filter, onClick = { filter = !filter }, person = AvatarPerson("Anna", MaterialTheme.finance.accent(0xFFDB2777)))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             SmallPill("+10 ₴", onClick = {})

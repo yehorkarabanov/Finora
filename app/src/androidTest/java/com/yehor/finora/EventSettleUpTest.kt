@@ -130,6 +130,9 @@ class EventSettleUpTest {
         transactions.delete((purchase("Pizza") as TheirPurchase).expense!!.id)
         assertEquals(listOf("me", "Vadym", "Anna", "Denys"), names(purchase("Pizza")))
         assertFalse(purchase("Pizza").isSplit)
+        // Renaming the event forgets the rest of that split, but not who had what.
+        events.update(newYear, "Silvester", event().people.map { EventPersonDraft(it.id, it.name, 0, it.account?.id) })
+        assertEquals(listOf("me", "Vadym", "Anna", "Denys"), names(purchase("Pizza")))
         // Everybody equally stays everybody, also after a split.
         events.savePlan(purchase("Pizza").id, null)
         splitAll()
@@ -200,6 +203,8 @@ class EventSettleUpTest {
         payBack("Anna", 3_400)
         assertNull(lines()["Anna me"])
         assertEquals(before["Anna"], debts()["Anna"])
+        // Whoever paid something back stays in the event, even without a share.
+        assertTrue(event().people.first { it.name == "Anna" }.id in event().busyPeople)
         // Deleted in the history like any transfer, it is open again.
         transactions.delete(first)
         assertEquals(5_000L, lines()["Anna me"])

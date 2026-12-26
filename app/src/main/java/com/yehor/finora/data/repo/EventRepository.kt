@@ -114,7 +114,7 @@ class EventRepository @Inject constructor(
         dao.rename(id, name.trim())
         val kept = people.mapNotNull { it.id }.toSet()
         // A split whose expense was deleted no longer counts, so it must not hold on to anybody either.
-        dao.purchasesOf(id).filter { it.myShareMinor != null && !it.isSplit }.forEach { clearSplit(it) }
+        dao.purchasesOf(id).filter { it.myShareMinor != null && !it.isSplit }.forEach { backToPlan(it) }
         // A foreign key refuses to delete someone who paid for a purchase or has a share in one.
         dao.peopleOf(id).filter { it.id !in kept }.forEach { dao.deletePerson(it.id) }
         savePeople(id, people)
@@ -257,13 +257,12 @@ class EventRepository @Inject constructor(
      */
     suspend fun takeBack(purchaseId: Long, now: Long = System.currentTimeMillis()) = db.withTransaction {
         val row = purchase(purchaseId)
-        val plan = planOf(row.eventId, purchaseId)
         if (row.operationId != null) {
+            val plan = planOf(row.eventId, purchaseId)
             operations.setSplit(row.operationId, null, now = now)
             dao.updatePurchase(row.copy(onlyMine = false, plan = plan))
         } else {
-            clearSplit(row)
-            dao.updatePurchase(row.withoutSplit().copy(plan = plan))
+            backToPlan(row)
         }
         moveDebts(row.eventId, now)
     }
@@ -373,6 +372,13 @@ class EventRepository @Inject constructor(
         row.expenseId?.let { operations.deleteOperation(it) }
         dao.deleteShares(row.id)
         dao.updatePurchase(row.withoutSplit())
+    }
+
+    /** Someone else's purchase without its split, which stays as the plan. */
+    private suspend fun backToPlan(row: EventPurchaseEntity) {
+        val plan = planOf(row.eventId, row.id)
+        clearSplit(row)
+        dao.updatePurchase(row.withoutSplit().copy(plan = plan))
     }
 
     private fun EventPurchaseEntity.withoutSplit() = copy(myShareMinor = null, myRule = null, myRate = null, myRateDate = null, expenseId = null)

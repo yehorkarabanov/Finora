@@ -40,7 +40,7 @@ Walked through as a user, with a party of five and a dozen receipts:
 ## Getting the money back
 
 - A tap on "Vadym → me 36" explains it: his share of each of my purchases, mine of his, what was moved and paid back.
-- **"Paid back"** there opens the transfer form, filled in: from Vadym's debt to my account, 36. The transfer belongs to the
+- **"Money came back"** there opens the transfer form, filled in: from Vadym's debt to my account, 36. The transfer belongs to the
   event, so the line shrinks by it. Part of the sum, another account or another currency work as in any transfer.
 - **"Remind"** shares a text with this breakdown for that person alone.
 - A repayment made outside of the event counts as well, once the whole debt is smaller than the line: nobody can owe me more
@@ -71,8 +71,11 @@ row of people: for each person what they paid, what they had, and the difference
 ## Small things
 
 - A new event offers the people of the last one.
-- The person who pays most often is not asked about twice: "Add another" keeps the payer, the currency and the date.
+- "Add another after saving" in the form of someone else's purchase keeps who paid, the currency and the date.
 - The split page no longer warns about unsaved changes when nothing was changed.
+- One purchase can be split alone, from its sheet.
+- The text for the AI says who shares a purchase so far, and tells it to read photos of receipts.
+- The guide's chapter about events is drawn from the app's own screens, and shows who had what and settling up.
 
 ## Storage
 

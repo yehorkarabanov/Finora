@@ -151,14 +151,14 @@ data class Event(
     /** What was spent together, per currency, the largest number of purchases first. */
     val totals: List<Money> get() = purchases.map { it.total }.sumByCurrency()
 
-    /** People who can't be removed: they paid for something or have a share in a split purchase. */
+    /** People who can't be removed: they paid for something, have a share in a split purchase, or money went between us. */
     val busyPeople: Set<Long>
         get() = purchases.flatMap { purchase ->
             when (purchase) {
                 is MyPurchase -> purchase.expense.split?.shares.orEmpty().mapNotNull { share -> people.find { it.account?.id == share.account.id }?.id }
                 is TheirPurchase -> listOf(purchase.payer.id) + purchase.split?.shares.orEmpty().filter { purchase.isSplit }.map { it.person.id }
             }
-        }.toSet()
+        }.toSet() + transfers.flatMap { listOfNotNull(it.from?.id, it.to?.id) }
 
     /** What the split purchases cost me, per currency. */
     val myPart: List<Money> get() = purchases.mapNotNull { it.myShare }.filter { it.amountMinor > 0 }.sumByCurrency()

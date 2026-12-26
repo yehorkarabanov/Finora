@@ -40,11 +40,12 @@
 //                           a part of Anna's debt is written on the card, in another currency than the bill
 //
 // Events (#114):
-//   New Year                nothing is split: my groceries, Vadym's pizza, and fireworks by Kate, who has no debt yet
-//                           and no category, so the split asks for one
+//   New Year                nothing is split: my groceries, Vadym's pizza (not for Denys), and fireworks by Kate, who
+//                           has no debt yet and no category, so the split asks for one
 //   Weekend in the mountains   partly split: the house (the shared expense above) and Denys's fuel are, Anna's lift
 //                           passes in EUR are not
 //   Gift for Anna           everything is split; one part of it was only mine
+//   Concert                 everything is split; Anna has paid her part back, Denys hasn't
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync, readdirSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -332,7 +333,7 @@ if (!V3) {
     });
     return op;
   };
-  const back = (who, ago, amt) => { repay(who, ago, amt); debts[who].expected -= amt; };
+  const back = (who, ago, amt) => { debts[who].expected -= amt; return repay(who, ago, amt); };
 
   share(card, daysAgo(600, 12), 60, 'Transport', 'Moving van', [30, 'EQUAL'], [['Old roommate', 30, 'EQUAL']]);
   back('Old roommate', 590, 30);
@@ -350,6 +351,8 @@ if (!V3) {
   share(card, daysAgo(1, 20), 180, 'Restaurants & Cafes', 'Dinner for three', [60, 'EQUAL'], [['Denys', 60, 'EQUAL'], ['Anna', 60, 'EQUAL']]);
 
   // ---- events -----------------------------------------------------------------------------
+  // EventParty.ME; a person is this plus their id.
+  const PARTY = 2 ** 40;
   const event = (name, code, ago, people) => {
     const id = Number(run('INSERT INTO event (name,code,created_at) VALUES (?,?,?)', name, code, NOW - ago * dayMs));
     const person = Object.fromEntries(people.map((who, i) => [who, Number(run('INSERT INTO event_person (event_id,name,color,account_id,position) VALUES (?,?,?,?,?)',
@@ -362,11 +365,16 @@ if (!V3) {
           id, person[who], minor(ccy, total), ccy, at, note, category ? cat[`EXPENSE:${category}`] : null, split ? minor(ccy, split.mine) : null, split ? 'EQUAL' : null, split?.op ?? null);
         split?.others.forEach(([name, part], i) => run("INSERT INTO event_share (purchase_id,person_id,share_minor,rule,position) VALUES (?,?,?,'EQUAL',?)", purchase, person[name], minor(ccy, part), i));
       },
+      // Who a purchase that isn't split is for, besides the payer; null is me. As SplitDraft.save writes it.
+      plan: (note, payer, who) => run('UPDATE event_purchase SET plan=? WHERE event_id=? AND note=?',
+        [payer, ...who.map((name) => `${PARTY + (name ? person[name] : 0)}\tEQUAL\t`)].join('\n'), id, note),
+      paid: (op) => run('INSERT INTO event_transfer (operation_id,event_id,is_move) VALUES (?,?,0)', op, id),
     };
   };
   const newYear = event('New Year', 'k7m2', 1, ['Vadym', 'Anna', 'Denys', 'Kate']);
   newYear.mine(addOp('EXPENSE', daysAgo(1, 12), 'EXPENSE:Groceries', 'Supermarket: food, drinks', [[card, -300]], 0));
   newYear.theirs('Vadym', daysAgo(1, 21), 120, 'USD', 'Pizza', 'Delivery');
+  newYear.plan('Pizza', 'EQUAL', [null, 'Anna', 'Kate']);
   newYear.theirs('Kate', daysAgo(0, 1), 45.5, 'USD', 'Fireworks', null);
   const trip = event('Weekend in the mountains', 'p4xe', 9, ['Denys', 'Anna']);
   trip.mine(house);
@@ -377,6 +385,9 @@ if (!V3) {
   const gift = event('Gift for Anna', 'w9tc', 30, ['Denys', 'Vadym']);
   gift.mine(addOp('EXPENSE', daysAgo(29, 15), 'EXPENSE:Gifts', 'Wrapping paper', [[card, -6]], 0), 1);
   gift.theirs('Vadym', daysAgo(28, 15), 80, 'USD', 'Cake for the two of them', 'Gifts', { mine: 0, op: null, others: [['Vadym', 40], ['Denys', 40]] });
+  const concert = event('Concert', 'h3tz', 20, ['Anna', 'Denys']);
+  concert.mine(share(card, daysAgo(20, 18), 150, 'Events', 'Tickets', [50, 'EQUAL'], [['Anna', 50, 'EQUAL'], ['Denys', 50, 'EQUAL']]));
+  concert.paid(back('Anna', 18, 50));
 }
 
 // ---- payments from several accounts --------------------------------------------------------

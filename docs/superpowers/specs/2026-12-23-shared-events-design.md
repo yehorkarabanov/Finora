@@ -180,6 +180,8 @@ All of it was decided by the builder.
 
 ## Later
 
+The first of these is done, see [events, from the first receipt to the last repayment](2026-12-26-events-to-the-end-design.md).
+
 - **Fewest transfers.** Fold small debts into larger ones: if I owe Max 2 and Denys already owes Max 50, Denys pays Max
   52 and owes me 2 less, with a note saying why. Every person's total must stay the same. The app should calculate
   this, not the AI. No new accounting is needed: moving a debt from one person to another is a transfer between two
