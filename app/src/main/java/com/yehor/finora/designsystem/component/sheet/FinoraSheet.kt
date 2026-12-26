@@ -11,6 +11,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -18,6 +19,7 @@ import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalOnSheet
 
 internal val FinoraSheetShape: Shape @Composable @ReadOnlyComposable get() = FinoraShape.sheetTop
 
@@ -26,7 +28,9 @@ internal val FinoraSheetShape: Shape @Composable @ReadOnlyComposable get() = Fin
 internal fun FinoraSheetBody(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier
         .navigationBarsPadding()
-        .padding(horizontal = FinoraSpacing.xl), content = content)
+        .padding(horizontal = FinoraSpacing.xl)) {
+        CompositionLocalProvider(LocalOnSheet provides true) { content() }
+    }
 }
 
 /** Obsidian bottom sheet: 28dp top corners, grab handle, [FinoraAlpha.SCRIM] scrim. Never opens over the app lock. */

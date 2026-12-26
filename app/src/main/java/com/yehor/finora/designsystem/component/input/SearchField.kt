@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.component.input
 
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -18,12 +17,12 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.hairline
 
 /**
- * The one search input: single-line pill on `surfaceContainer` with a hairline border and a leading search
+ * The one search input: single-line pill (`controlSurface`) with a leading search
  * glyph. A clear button shows while [query] is not empty. The keyboard's search action calls [onSearch], or
  * drops focus when it is null. [capitalization] is for a field whose text may become a name. Focus requesters and similar behaviour go through [modifier].
  */
@@ -42,7 +41,7 @@ fun SearchField(
         state = rememberSyncedTextFieldState(query, onQueryChange),
         modifier = modifier
             .fillMaxWidth()
-            .border(hairline(), PillShape),
+            .controlSurface(),
         placeholder = { Text(placeholder) },
         leadingIcon = { Icon(AppIcons.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
@@ -55,9 +54,9 @@ fun SearchField(
         keyboardOptions = KeyboardOptions(capitalization = capitalization, imeAction = ImeAction.Search),
         onKeyboardAction = imeAction(onSearch ?: { focusManager.clearFocus() }),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = scheme.surfaceContainer,
-            unfocusedContainerColor = scheme.surfaceContainer,
-            disabledContainerColor = scheme.surfaceContainer,
+            focusedContainerColor = Color.Transparent,
+            unfocusedContainerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
             disabledIndicatorColor = Color.Transparent,

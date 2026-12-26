@@ -1,11 +1,9 @@
 package com.yehor.finora.designsystem.component.button
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,12 +16,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -63,16 +63,13 @@ fun QuickAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            RoundIcon(
-                icon,
-                if (primary) MaterialTheme.onAccent else scheme.onSurface,
-                size = QuickCircle,
-                container = if (primary) scheme.primaryContainer else scheme.surfaceContainer,
-            )
-            // Hairline drawn over the fill.
-            if (!primary) Box(Modifier.size(QuickCircle).border(hairline(), CircleShape))
-        }
+        RoundIcon(
+            icon,
+            if (primary) MaterialTheme.onAccent else scheme.onSurface,
+            if (primary) Modifier else Modifier.controlSurface(CircleShape),
+            size = QuickCircle,
+            container = if (primary) scheme.primaryContainer else Color.Transparent,
+        )
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,

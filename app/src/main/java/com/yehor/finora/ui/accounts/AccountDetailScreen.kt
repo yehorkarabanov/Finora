@@ -53,7 +53,6 @@ import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
@@ -302,7 +301,6 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             RoundIcon(
                 IconCatalog.get(account.icon),
                 tint,
-                container = tint.copy(alpha = FinoraAlpha.TINT),
                 shape = TileIconShape,
             )
             Overline(

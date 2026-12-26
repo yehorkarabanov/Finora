@@ -1,6 +1,5 @@
 package com.yehor.finora.designsystem.theme
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
@@ -111,6 +110,18 @@ private fun Greys.scheme(): ColorScheme = darkColorScheme(
     surfaceContainerHighest = highest,
 )
 
+private val SilkGlass = CardLook.Glass(
+    tint = Color(24, 24, 26).copy(alpha = 0.72f),
+    onSheet = Color.White.copy(alpha = 0.09f),
+    divider = Color.White.copy(alpha = 0.06f),
+)
+
+private val PearlGlass = CardLook.Glass(
+    tint = Color(246, 246, 244).copy(alpha = 0.56f),
+    onSheet = Color.White.copy(alpha = 0.70f),
+    divider = Color.Black.copy(alpha = 0.07f),
+)
+
 private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     id = StyleId.NOTHING,
     isDark = dark,
@@ -137,8 +148,8 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     ),
     shapes = NothingShapes,
     type = NothingType,
-    card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Transparent)),
-    backdrop = Backdrop.Plain,
+    card = if (dark) SilkGlass else PearlGlass,
+    backdrop = Backdrop.Folds(if (dark) SilkFolds else PearlLight),
     emphasis = Emphasis.None,
     charts = ChartLook.Smooth,
     icons = TablerSet,

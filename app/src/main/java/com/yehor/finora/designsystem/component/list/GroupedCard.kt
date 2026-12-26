@@ -3,14 +3,15 @@ package com.yehor.finora.designsystem.component.list
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.LocalOnSheet
 
 /** Corner shape shared by [GroupedCard] and anything outlining it. */
 val GroupedCardShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = FinoraShape.xl
@@ -35,12 +36,15 @@ internal fun sliceShape(index: Int, count: Int, outer: Dp, inner: Dp): RoundedCo
     return RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
 }
 
-/** Layer-1 container (22dp, hairline) that groups [ListRow]s; [color] is the fill. */
+/** Layer-1 container (hairline or glass) that groups [ListRow]s; [color] is the fill of a card that says something with it. */
 @Composable
 fun GroupedCard(
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    color: Color = Color.Unspecified,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(modifier.cardSurface(color = color), content = content)
+    Column(modifier.cardSurface(color = color)) {
+        // Controls on a card lie on its fill, not on the page.
+        CompositionLocalProvider(LocalOnSheet provides true) { content() }
+    }
 }

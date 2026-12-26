@@ -35,7 +35,6 @@ import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
-import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
@@ -149,7 +148,6 @@ private fun SettledAccounts(section: AccountSection<AccountWithBalance>, onOpen:
                         IconCatalog.get(account.icon),
                         tint,
                         size = FinoraSize.badgeSm,
-                        container = tint.copy(alpha = FinoraAlpha.TINT),
                         shape = TileIconShape,
                     )
                 },
@@ -180,7 +178,6 @@ internal fun AccountReorderRow(item: AccountWithBalance, handleModifier: Modifie
         RoundIcon(
             IconCatalog.get(a.icon),
             tint,
-            container = tint.copy(alpha = FinoraAlpha.TINT),
             shape = TileIconShape,
         )
         Text(

@@ -1,7 +1,5 @@
 package com.yehor.finora.designsystem.component.button
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +19,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.drawnPart
+import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -62,13 +61,7 @@ fun RoundIconButton(
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .then(
-                    if (contained) {
-                        Modifier
-                            .background(MaterialTheme.colorScheme.surfaceContainer, CircleShape)
-                            .border(hairline(), CircleShape)
-                    } else {
-                        Modifier
-                    },
+                    if (contained) Modifier.controlSurface(CircleShape) else Modifier,
                 )
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,

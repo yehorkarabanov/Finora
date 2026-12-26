@@ -6,6 +6,9 @@ import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -82,9 +85,20 @@ object FinoraShape {
 /** Pill for buttons, chips and selectors. */
 val PillShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = LocalFinoraStyle.current.shapes.pill
 
-/** The thin outline of cards, pills and dividers: white at 8% in dark, black at 6% in light. */
+/** The thin outline of cards and pills: white at 8% in dark, black at 6% in light. Glass has none. */
 @Composable
 @ReadOnlyComposable
 fun hairline(): BorderStroke = when (val card = LocalFinoraStyle.current.card) {
     is CardLook.Outlined -> card.outline
+    is CardLook.Glass -> NoOutline
+}
+
+private val NoOutline = BorderStroke(FinoraSize.hairline, Color.Transparent)
+
+/** The line between two rows, for one that cannot be a `FinoraDivider`. */
+@Composable
+@ReadOnlyComposable
+fun dividerBrush(): Brush = when (val card = LocalFinoraStyle.current.card) {
+    is CardLook.Outlined -> card.outline.brush
+    is CardLook.Glass -> SolidColor(card.divider)
 }
