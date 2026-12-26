@@ -29,7 +29,6 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
 import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -103,7 +102,7 @@ internal fun GuideHomeCard(card: GuideCard, actions: GuideCardActions, onClose: 
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    stringResource(card.remark?.textFor(LocalNoraPersonality.current) ?: words.text),
+                    card.says(stringResource(words.text)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -128,13 +127,18 @@ internal fun GuideHomeCard(card: GuideCard, actions: GuideCardActions, onClose: 
     }
 }
 
-/** Where the button says enough, a personality speaks for itself. The tips keep their words: they carry the news. */
-private val GuideCard.remark: NoraLine?
-    get() = when (this) {
-        GuideCard.FIRST_EXPENSE -> NoraLine.EXPENSE
-        GuideCard.SEE_MORE -> NoraLine.FIRST_EXPENSE
-        else -> null
-    }
+/**
+ * What Nora says on the card. Where the button says enough, a personality speaks for itself. The tips keep their [words],
+ * which carry the news. The introduction is for people who have not met her, let alone chosen a personality.
+ */
+@Composable
+private fun GuideCard.says(words: String): String = when (this) {
+    GuideCard.FIRST_EXPENSE -> NoraLine.EXPENSE.remark() ?: words
+    GuideCard.SEE_MORE -> NoraLine.FIRST_EXPENSE.remark() ?: words
+    GuideCard.TIP_DEBTS -> withRemark(NoraLine.TIP_DEBTS.remark(), words)
+    GuideCard.TIP_GESTURES -> withRemark(NoraLine.TIP_GESTURES.remark(), words)
+    GuideCard.NO_ACCOUNT, GuideCard.INTRO -> words
+}
 
 private class CardWords(@StringRes val title: Int, @StringRes val text: Int, @StringRes val button: Int)
 

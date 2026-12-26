@@ -1,9 +1,9 @@
 # Nora: her drawings and personalities
 
 The guide's host has five personalities (`NoraPersonality`). The user chooses one in the welcome, right after hello, or
-later in the guide; nobody has to, and then she is the classic one. A personality changes three things: her drawings, a
-remark before some explanations, and two cards on Home. The explanations are the same for all, so a joke never costs
-anybody the point.
+later in the guide; nobody has to, and then she is the classic one. A personality changes her drawings and what she says
+before each explanation. The explanations are the same for all, so a joke never costs anybody the point. The classic Nora
+has no remarks.
 
 | Personality | Drawings | Behaves like |
 |---|---|---|
@@ -15,10 +15,16 @@ anybody the point.
 
 ## What she says
 
-The lines are in `strings_nora.xml` (both languages), the moments in `NoraLine`, and which chapter step gets which one in
-`lineFor` (`ui/guide/NoraLines.kt`). `NoraLinesTest` keeps them complete and at most 95 characters long.
+Every personality except the classic one has a remark for each step of each chapter and of the welcome. They are in
+`strings_nora.xml` (both languages), one `string-array` per personality and chapter with one item per step. The other
+moments (choosing her, the greeting, the end of the welcome, Home's cards) are single strings, listed in `NoraLine`.
+`ui/guide/NoraLines.kt` finds the right one. `NoraLinesTest` keeps them complete, different from each other and at most
+95 characters long.
 
-- A remark comes first, the explanation right after it.
+- A new step or chapter needs a remark from all four. The test names the arrays that are short.
+- A remark comes first, the explanation right after it. Don't say in the remark what the explanation is about to say.
+- Read a personality's lines in a row before adding one. The same joke or sentence shape twice in a chapter is one too
+  many: a tsundere who denies something in every line, or a double meaning that always ends in "the account, I mean".
 - The reader's gender is unknown: no forms that assume one. In Russian every Nora says "ты", in the remarks and in the
   explanations alike; the app itself stays with "вы".
 - Milder on Home, which others may see. No jokes where data is deleted or something has failed.

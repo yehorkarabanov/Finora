@@ -262,13 +262,14 @@ private fun Words(
         Modifier.fillMaxWidth().pointerInput(Unit) { detectTapGestures { currentOnSkip() } },
         tailAt = if (belowNora) FinoraSpacing.huge else null,
     ) {
+        val remarks = chapterRemarks(chapter.topic)
         val scroll = rememberScrollState()
         LaunchedEffect(step) { scroll.scrollTo(0) }
         Box(Modifier.heightIn(max = maxHeight).verticalScroll(scroll)) {
             chapter.steps.forEachIndexed { index, reserved ->
-                if (index != step) StepWords(reserved, lineFor(chapter.topic, index), shown = false)
+                if (index != step) StepWords(reserved, remarks.getOrNull(index), shown = false)
             }
-            StepWords(chapter.steps[step], lineFor(chapter.topic, step), shown = true, skipped = skipped, onSpoken = onSpoken)
+            StepWords(chapter.steps[step], remarks.getOrNull(step), shown = true, skipped = skipped, onSpoken = onSpoken)
         }
     }
 }
@@ -280,7 +281,7 @@ private fun TryButton(action: GuideAction, onAction: (GuideAction) -> Unit, modi
 @Composable
 private fun StepWords(
     step: GuideStep,
-    remark: NoraLine?,
+    remark: String?,
     shown: Boolean,
     skipped: Boolean = true,
     onSpoken: () -> Unit = {},

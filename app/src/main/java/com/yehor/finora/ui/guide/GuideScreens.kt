@@ -103,9 +103,9 @@ private fun Greeting(finished: Boolean) {
         SpeechBubble(Modifier.fillMaxWidth(), tailAt = HostWidth / 2) {
             SpokenText(
                 if (finished) {
-                    stringResource(R.string.guide_greeting_finished)
+                    withRemark(NoraLine.FINISHED.remark(), stringResource(R.string.guide_greeting_finished))
                 } else {
-                    withRemark(NoraLine.HELLO, stringResource(R.string.guide_greeting))
+                    withRemark(NoraLine.HELLO.remark(), stringResource(R.string.guide_greeting))
                 },
                 MaterialTheme.typography.bodyMedium,
                 onSpoken = { speaking = false },

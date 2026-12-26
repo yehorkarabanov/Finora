@@ -166,7 +166,10 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (Nora
             )
             WelcomePage.START -> PortraitPage(
                 title = stringResource(R.string.guide_welcome_start_title),
-                text = withRemark(NoraLine.LEAVING.takeIf { cutShort }, stringResource(R.string.guide_welcome_start_text)),
+                text = withRemark(
+                    (if (cutShort) NoraLine.LEAVING else NoraLine.START).remark(),
+                    stringResource(R.string.guide_welcome_start_text),
+                ),
                 pose = NoraPose.DONE,
             ) {
                 PrimaryButton(stringResource(R.string.accounts_add), { onEnd(WelcomeEnd.ADD_ACCOUNT) })

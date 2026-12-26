@@ -1,7 +1,7 @@
 package com.yehor.finora.domain.guide
 
 /**
- * How Nora behaves while she shows people around. It changes her drawings and the odd remark, never the explanations.
+ * How Nora behaves while she shows people around. It changes her drawings and her remarks, never the explanations.
  * The names are stored, so they never change.
  */
 enum class NoraPersonality {

@@ -65,7 +65,7 @@ internal fun PersonalityPills(onChoose: (NoraPersonality) -> Unit, modifier: Mod
 /** What the chosen Nora says for herself. */
 @Composable
 internal fun personalityIntro(): String =
-    stringResource(NoraLine.PICK.textFor(LocalNoraPersonality.current) ?: R.string.nora_classic_pick)
+    NoraLine.PICK.remark() ?: stringResource(R.string.nora_classic_pick)
 
 /** The row in the guide that leads to [PersonalitySheet]. */
 @Composable
