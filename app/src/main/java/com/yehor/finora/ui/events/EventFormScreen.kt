@@ -111,9 +111,10 @@ internal fun EventFormFields(
     onRemovePerson: (Long) -> Unit,
     onPickPeople: () -> Unit,
     onSamePeople: () -> Unit,
+    modifier: Modifier = Modifier,
     peopleModifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         GroupedCard(Modifier.fillMaxWidth().errorOutline(state.nameTooLong)) {
             FormTextRow(
                 icon = { RoundIcon(AppIcons.Event, MaterialTheme.colorScheme.primary) },

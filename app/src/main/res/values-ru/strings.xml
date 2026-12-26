@@ -1402,7 +1402,6 @@
     <string name="event_split_ai">Разделить с ИИ</string>
     <string name="event_split_ai_subtitle">Расскажите любому ИИ-чату, кто что брал</string>
     <string name="event_split_recorded">Будет записано</string>
-    <string name="event_split_shares">Доли</string>
     <string name="event_split_result">Итог</string>
     <string name="event_split_later">Не сейчас</string>
     <string name="event_split_choose">Выберите, что разделить</string>
@@ -1457,7 +1456,8 @@
     <string name="event_split_this">Разделить эту покупку</string>
     <string name="event_my_part">Моя часть</string>
     <string name="event_balances_title">Кто платил и на кого потратили</string>
-    <string name="event_balance_line">заплачено %1$s · потрачено %2$s</string>
+    <string name="event_balance_paid">заплачено %1$s</string>
+    <string name="event_balance_had">потрачено %1$s</string>
     <string name="event_balances_note">Разница — это сколько каждому нужно было отдать или получить. То, что с тех пор вернули, здесь не учтено.</string>
     <string name="event_fewest">Минимум переводов</string>
     <string name="event_fewest_offer">%1$d вместо %2$d</string>
@@ -1475,7 +1475,6 @@
     <string name="event_paid_back">Деньги вернули</string>
     <string name="event_i_pay_back">Вернуть деньги</string>
     <string name="event_remind">Напомнить</string>
-    <string name="event_remind_send">Отправить остальным</string>
     <string name="event_open_debt">Открыть долг</string>
     <string name="events_waiting">Ждут возврата</string>
     <string name="events_settled">Рассчитались</string>

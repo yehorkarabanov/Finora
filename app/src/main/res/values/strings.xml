@@ -1361,7 +1361,6 @@
     <string name="event_split_ai">Split with AI</string>
     <string name="event_split_ai_subtitle">Tell any AI chat who had what</string>
     <string name="event_split_recorded">Will be recorded</string>
-    <string name="event_split_shares">Shares</string>
     <string name="event_split_result">Result</string>
     <string name="event_split_later">Not now</string>
     <string name="event_split_choose">Choose what to split</string>
@@ -1416,7 +1415,8 @@
     <string name="event_split_this">Split this purchase</string>
     <string name="event_my_part">My part</string>
     <string name="event_balances_title">Who paid and who had what</string>
-    <string name="event_balance_line">paid %1$s · had %2$s</string>
+    <string name="event_balance_paid">paid %1$s</string>
+    <string name="event_balance_had">had %1$s</string>
     <string name="event_balances_note">The difference is what each one was to pay or to get. Money that came back since is not counted.</string>
     <string name="event_fewest">Fewest transfers</string>
     <string name="event_fewest_offer">%1$d instead of %2$d</string>
@@ -1434,7 +1434,6 @@
     <string name="event_paid_back">Money came back</string>
     <string name="event_i_pay_back">Pay it back</string>
     <string name="event_remind">Send a reminder</string>
-    <string name="event_remind_send">Send this to the others</string>
     <string name="event_open_debt">Open the debt</string>
     <string name="events_waiting">Waiting for money</string>
     <string name="events_settled">Settled</string>

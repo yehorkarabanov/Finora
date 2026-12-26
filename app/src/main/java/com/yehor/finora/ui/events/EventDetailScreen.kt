@@ -70,6 +70,7 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.MoneyRow
+import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -180,8 +181,15 @@ internal fun EventDetailContent(
 
 /** What was spent together, what of it was for me, how far it has come, the two ways to split the rest, and the people. */
 @Composable
-internal fun EventHero(event: Event, state: EventDetailUiState, actions: EventDetailActions, onOpen: (EventDialog) -> Unit, splitModifier: Modifier = Modifier) {
-    GroupedCard(Modifier.fillMaxWidth()) {
+internal fun EventHero(
+    event: Event,
+    state: EventDetailUiState,
+    actions: EventDetailActions,
+    onOpen: (EventDialog) -> Unit,
+    modifier: Modifier = Modifier,
+    splitModifier: Modifier = Modifier,
+) {
+    GroupedCard(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             val spent = stringResource(R.string.event_spent_together)
             val myPart = event.myPart
@@ -241,7 +249,14 @@ private fun PeopleRow(event: Event, actions: EventDetailActions, onOpen: (EventD
     val hasBalances = event.people.isNotEmpty() && event.purchases.any { it.isSplit }
     val people = event.people.size + 1
     ListRow(
-        icon = { if (event.people.isEmpty()) RoundIcon(AppIcons.AddPeople, MaterialTheme.colorScheme.primary) else AvatarStack(event.people.map { it.avatar() }) },
+        icon = {
+            when {
+                event.people.isEmpty() -> RoundIcon(AppIcons.AddPeople, MaterialTheme.colorScheme.primary)
+                // Beside a large text the circles would leave it no room.
+                isLargeText() -> RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary)
+                else -> AvatarStack(event.people.map { it.avatar() })
+            }
+        },
         title = if (event.people.isEmpty()) stringResource(R.string.event_add_people) else pluralStringResource(R.plurals.event_people_with_me, people, people),
         subtitle = when {
             event.people.isEmpty() -> stringResource(R.string.event_only_me)

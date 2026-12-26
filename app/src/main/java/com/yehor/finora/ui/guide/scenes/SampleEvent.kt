@@ -287,7 +287,7 @@ internal fun GuideScene.EventPage(event: Event, toEnd: Boolean, addShown: Boolea
         actions = { RoundActions(AppIcons.Edit, AppIcons.More) },
         bottomRoom = BarRoom,
     ) {
-        EventHero(event, state, EventDetailActions(), {}, Modifier.anchor(EVENT_SPLIT_ANCHOR))
+        EventHero(event, state, EventDetailActions(), {}, splitModifier = Modifier.anchor(EVENT_SPLIT_ANCHOR))
         if (event.purchases.isEmpty()) EmptyCard(stringResource(R.string.event_no_purchases), icon = AppIcons.Receipt)
         val (split, open) = event.purchases.partition { it.isSplit }
         if (open.isNotEmpty()) PurchaseGroup(stringResource(R.string.events_open), open, event.people) {}

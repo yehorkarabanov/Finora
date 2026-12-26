@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.designsystem.component.display.AmountText
@@ -46,6 +47,7 @@ fun MoneyRow(
     noteColor: Color = Color.Unspecified,
     titleWeight: FontWeight? = null,
     onClick: (() -> Unit)? = null,
+    onClickLabel: String? = null,
 ) {
     val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor) }
     val large = isLargeText()
@@ -56,6 +58,8 @@ fun MoneyRow(
         trailing = { if (!large) Column(horizontalAlignment = Alignment.End, content = money) },
         modifier = modifier,
         onClick = onClick,
+        onClickLabel = onClickLabel,
+        role = if (onClick != null) Role.Button else null,
         titleWeight = titleWeight,
         below = money.takeIf { large },
     )

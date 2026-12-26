@@ -158,6 +158,16 @@ class EventAnswerReaderTest {
     }
 
     @Test
+    fun `the prompt says who shares a purchase so far`() {
+        val exact = SplitDraft(ShareRule.exact("200", pln(30_000)), listOf(SplitPerson(EventParty.idOf(anna), ShareRule.exact("100", pln(30_000)))))
+        val planned = listOf(auchan.copy(plan = PurchasePlan(exact)), pizza.copy(plan = pizza.toggled(null, event.people)))
+        val parts = EventPrompt.parts(planned, event.people, names, { "$it paid" }, { "shared by $it" }, ZoneOffset.UTC)
+        val (first, second) = parts.purchases.lines()
+        assertTrue(first, first.endsWith("Auchan: food, drinks · shared by Me 200.00, Anna 100.00"))
+        assertTrue(second, second.endsWith("Pizza · shared by Vadym, Anna, Denys, Max"))
+    }
+
+    @Test
     fun `a broken correction doesn't bring the first answer back`() {
         val first = answer(parts(2, part("\"rest\"", all)))
         assertEquals(EventAnswer.Missing, reader.read("$first\nSorry, corrected:\n" + first.dropLast(4)))

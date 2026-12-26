@@ -26,6 +26,7 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.balances
 import com.yehor.finora.ui.common.MoneyRow
+import com.yehor.finora.ui.common.isLargeText
 
 /** Everybody's part in what is split: what they paid, what they had, and the difference that "who owes whom" settles. */
 @Composable
@@ -43,10 +44,15 @@ internal fun EventBalancesContent(balances: List<EventBalance>, modifier: Modifi
                     if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     val person = avatarOf(balance.person)
                     val difference = balance.difference
+                    val paid = stringResource(R.string.event_balance_paid, balance.paid.format())
+                    val had = stringResource(R.string.event_balance_had, balance.had.format())
+                    // A large text has a line for each, so that no amount is cut.
+                    val large = isLargeText()
                     MoneyRow(
                         icon = { Avatar(person) },
                         title = person.name,
-                        subtitle = stringResource(R.string.event_balance_line, balance.paid.format(), balance.had.format()),
+                        subtitle = if (large) paid else "$paid · $had",
+                        note = had.takeIf { large },
                         amounts = listOf(if (difference.amountMinor > 0) "+" + difference.format() else difference.format()),
                         amountColor = when {
                             difference.amountMinor > 0 -> MaterialTheme.finance.income

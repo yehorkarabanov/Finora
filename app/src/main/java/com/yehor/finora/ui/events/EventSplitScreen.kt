@@ -189,11 +189,12 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
 internal fun EventSplitSections(
     state: EventSplitUiState,
     actions: EventSplitActions,
+    modifier: Modifier = Modifier,
     aiModifier: Modifier = Modifier,
     pillModifier: (EventPurchase, EventPerson?) -> Modifier = { _, _ -> Modifier },
 ) {
     val plan = state.plan
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         if (!state.isAgain) {
             GroupedCard(aiModifier.fillMaxWidth()) {
                 NavigationRow(

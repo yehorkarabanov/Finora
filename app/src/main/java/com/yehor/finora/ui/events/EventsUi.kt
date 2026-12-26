@@ -186,6 +186,7 @@ private fun OwedCard(
                     else -> scheme.onSurface
                 },
                 onClick = onOpen?.let { { it(line) } },
+                onClickLabel = stringResource(R.string.event_line_open),
             )
         }
     }
