@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.navigation
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
@@ -10,33 +11,30 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
-import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
+import com.yehor.finora.designsystem.component.navigation.BarRoom
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
+import com.yehor.finora.designsystem.component.navigation.barRoom
 import kotlinx.coroutines.DisposableHandle
 
-/** Top edge of the floating nav bar above the nav inset: 56dp bar + 16dp bottom margin. */
-private const val NAV_BAR_TOP_DP = 56 + 16
-
-/** Bottom space that content must leave free for the floating nav bar: the bar and 16dp breathing room. */
-val ShellContentBottomPaddingDp = NAV_BAR_TOP_DP + 16
-
-/** Gap between a snackbar and the nav bar or FAB below it. */
-private const val SNACKBAR_GAP_DP = 8
+/** Bottom space that content leaves free for the floating pill: the bar, 72dp, and 16dp breathing room. `barRoom.content` in any look. */
+const val ShellContentBottomPaddingDp = 88
 
 /** Gap between the last list row and the top of the shell FAB. */
-private const val FAB_GAP_DP = 24
+private val FabGap = 24.dp
 
 /**
- * Extra bottom content padding for a screen that binds the shell FAB, on top of [ShellContentBottomPaddingDp]:
- * the FAB (collapsed or extended, same height) spans [AddFabBottomOffsetDp]..+[AddFabHeightDp] above the nav
- * inset, so the last row needs 84 + 52 + 24 - 88 = 72dp more to scroll fully clear of it.
+ * Extra bottom content padding for a screen that binds the shell FAB, on top of what every screen leaves free: the FAB
+ * (collapsed or extended, same height) stands over the bar, and the last row needs to scroll fully clear of it.
  */
-val ShellFabClearance: Dp = (AddFabBottomOffsetDp + AddFabHeightDp + FAB_GAP_DP - ShellContentBottomPaddingDp).dp
+val ShellFabClearance: Dp
+    @Composable get() = fabClearance(MaterialTheme.barRoom)
+
+/** With the pill 84 + 52 + 24 - 88 = 72dp. */
+internal fun fabClearance(room: BarRoom): Dp = room.buttonBottom + room.buttonHeight + FabGap - room.content
 
 /** Snackbar bottom offset above the nav inset: just over the nav bar, or over the FAB when a screen binds one. */
-fun shellSnackbarBottom(fabBound: Boolean): Dp =
-    ((if (fabBound) AddFabBottomOffsetDp + AddFabHeightDp else NAV_BAR_TOP_DP) + SNACKBAR_GAP_DP).dp
+@Composable
+fun shellSnackbarBottom(fabBound: Boolean): Dp = MaterialTheme.barRoom.message(overButton = fabBound)
 
 /** A screen's FAB registration. */
 @Stable

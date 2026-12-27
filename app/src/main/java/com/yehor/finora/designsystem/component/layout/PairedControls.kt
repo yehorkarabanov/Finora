@@ -32,7 +32,8 @@ val PairedLabelStyle: TextStyle @Composable get() = MaterialTheme.typography.lab
 
 /**
  * A switcher and a stepper: one above the other, or in a style that pairs them in one row, as long as both have room in
- * their compact form. The stepper needs its [secondLabel] on one line in [PairedLabelStyle], between two arrows.
+ * their compact form. The stepper needs its [secondLabel] on one line in [PairedLabelStyle], between two arrows, or whatever
+ * else takes [beside] of its width.
  */
 @Composable
 fun PairedControls(
@@ -40,12 +41,13 @@ fun PairedControls(
     first: @Composable (compact: Boolean) -> Unit,
     second: @Composable (compact: Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    beside: Dp = FinoraSize.touch * 2,
 ) {
     if (!LocalFinoraStyle.current.traits.pairedControls) {
         Stacked(first, second, modifier)
         return
     }
-    val stepper = labelWidth(secondLabel, PairedLabelStyle) + FinoraSize.touch * 2
+    val stepper = labelWidth(secondLabel, PairedLabelStyle) + beside
     val largeText = LocalDensity.current.fontScale > MAX_FONT_SCALE
     BoxWithConstraints(modifier.fillMaxWidth()) {
         if (largeText || CompactSwitcherWidth + FinoraSpacing.sm + stepper > maxWidth) {

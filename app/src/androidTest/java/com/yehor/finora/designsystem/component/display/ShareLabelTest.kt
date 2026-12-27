@@ -16,7 +16,7 @@ import com.yehor.finora.designsystem.component.list.badgeContainer
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule

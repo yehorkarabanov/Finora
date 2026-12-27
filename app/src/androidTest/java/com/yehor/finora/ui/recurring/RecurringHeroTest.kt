@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test

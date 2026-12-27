@@ -2,6 +2,7 @@ package com.yehor.finora.designsystem.component.layout
 
 import androidx.compose.runtime.MonotonicFrameClock
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Density
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -24,7 +25,7 @@ class FollowingLightTest {
 
     @Test
     fun `the dots around the finger come on and all go out`() = runTest {
-        val light = FollowingLight(withFrames(), dots)
+        val light = FollowingLight(withFrames(), dots, Density(1f))
         light.comeOn(Offset(66f, 66f))
         advanceUntilIdle()
         assertEquals("the one under it", 1f, lit().getValue(Offset(66f, 66f)), 0f)
@@ -38,7 +39,7 @@ class FollowingLightTest {
     /** A finger that rests must not keep the phone drawing. */
     @Test
     fun `nothing runs while the finger rests`() = runTest {
-        FollowingLight(withFrames(), dots).comeOn(Offset(66f, 66f))
+        FollowingLight(withFrames(), dots, Density(1f)).comeOn(Offset(66f, 66f))
         advanceUntilIdle()
         assertTrue("$currentTime", currentTime < 300)
     }
@@ -53,7 +54,7 @@ class FollowingLightTest {
     /** On a busy phone the lift comes before the light has had its first frame. */
     @Test
     fun `a tap that is over before the first frame leaves no light`() = runTest {
-        val light = FollowingLight(withFrames(), dots)
+        val light = FollowingLight(withFrames(), dots, Density(1f))
         light.comeOn(Offset(10f, 20f))
         light.goOut()
         advanceUntilIdle()
@@ -62,7 +63,7 @@ class FollowingLightTest {
 
     @Test
     fun `a light that was never on runs nothing`() = runTest {
-        FollowingLight(withFrames(), dots).goOut()
+        FollowingLight(withFrames(), dots, Density(1f)).goOut()
         advanceUntilIdle()
         assertTrue("$currentTime", currentTime == 0L)
     }

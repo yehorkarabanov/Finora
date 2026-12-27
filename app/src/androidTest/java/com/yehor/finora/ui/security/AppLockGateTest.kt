@@ -38,8 +38,8 @@ import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.data.security.AppLockStore
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

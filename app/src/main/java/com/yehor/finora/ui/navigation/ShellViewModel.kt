@@ -4,10 +4,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.cloudbackup.CloudRestoreFailure
+import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.BackupRepository
 import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.dataio.ImportOutcome
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.ui.payments.PaymentLinks
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.stateIn
 class ShellViewModel @Inject constructor(
     backupRepository: BackupRepository,
     events: EventRepository,
+    accounts: AccountRepository,
     links: PaymentLinks,
     private val cloudBackup: CloudBackup,
 ) : ViewModel() {
@@ -35,6 +38,10 @@ class ShellViewModel @Inject constructor(
     /** Events with something left to split, for the count on their tile. */
     val openEvents: StateFlow<Int> = events.observeAll().map { list -> list.count { it.isOpen } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
+
+    /** One active account is enough for a transfer: the other side may be a new person. */
+    val canTransfer: StateFlow<Boolean> = accounts.observeAll().map { list -> list.any { it.account.status == AccountStatus.ACTIVE } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _cloudFailure = MutableStateFlow(cloudBackup.restoreFailure())
 

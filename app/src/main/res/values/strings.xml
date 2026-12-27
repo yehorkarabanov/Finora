@@ -29,6 +29,11 @@
     <string name="navigate_back">Back</string>
 
     <string name="settings_title">Settings</string>
+    <string name="settings_style">Style</string>
+    <string name="settings_style_first" translatable="false">Finora</string>
+    <string name="settings_style_second" translatable="false">Nothing</string>
+    <string name="settings_style_credit" translatable="false">by LilConsul</string>
+    <string name="settings_style_beta" translatable="false">beta</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_theme_system">System</string>
     <string name="settings_theme_light">Light</string>
@@ -870,6 +875,24 @@
     <string name="home_days">Days</string>
     <string name="home_months">Months</string>
     <string name="home_today">Today</string>
+    <string name="home_total">Total</string>
+    <string name="home_on_day">On %1$s</string>
+    <string name="home_spending_by_day">Spending by day</string>
+    <string name="home_spending_by_month">Spending by month</string>
+    <string name="home_most_spent">Most was spent: %1$s, %2$s</string>
+    <string name="home_average_day">Average per day</string>
+    <string name="home_average_month">Average per month</string>
+    <string name="home_no_spending">No spending yet</string>
+    <string name="home_vs_month">vs last month</string>
+    <string name="home_vs_period">vs last period</string>
+    <string name="home_quiet_days">Days without spending</string>
+    <string name="home_quiet_months">Months without spending</string>
+    <!-- For screen readers: "Spending vs last month, 12% more" -->
+    <string name="home_change_spoken">Spending %1$s, %2$s</string>
+    <string name="home_change_more">%1$d%% more</string>
+    <string name="home_change_less">%1$d%% less</string>
+    <string name="home_change_same">the same</string>
+    <string name="home_change_unknown">nothing to compare</string>
     <string name="quick_recurring">Recurring</string>
     <string name="dashboard_first_account_title">Add your first account to see your finances here</string>
     <string name="dashboard_net">Net</string>

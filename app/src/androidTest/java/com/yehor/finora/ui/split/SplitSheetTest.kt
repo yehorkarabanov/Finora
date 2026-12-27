@@ -43,7 +43,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
@@ -51,6 +50,7 @@ import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.CurrencyPair

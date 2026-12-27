@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -18,6 +19,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
+import com.yehor.finora.designsystem.component.navigation.BarWave
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.Touches
@@ -43,8 +47,9 @@ import kotlinx.coroutines.launch
 @Composable
 fun TouchGlowArea(enabled: Boolean, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
-    val step = DOT_STEP * LocalDensity.current.density
-    val light = remember(step) { FollowingLight(scope, LitDots(step, reach = step * REACH_STEPS)) }
+    val density = LocalDensity.current
+    val step = DOT_STEP * density.density
+    val light = remember(density) { FollowingLight(scope, LitDots(step, reach = step * REACH_STEPS), density) }
     val shines = LocalFinoraStyle.current.backdrop is Backdrop.Folds && !rememberReduceMotion()
     val touches = remember { Touches() }
     val follows by rememberUpdatedState(enabled)
@@ -81,7 +86,7 @@ private const val REACH_STEPS = 4.5f
 private const val LONGEST_FRAME_MS = 50f
 
 /** The dots under the finger, from one frame to the next. It runs only while a dot is still changing. */
-internal class FollowingLight(private val scope: CoroutineScope, private val dots: LitDots) : TouchGlow {
+internal class FollowingLight(private val scope: CoroutineScope, private val dots: LitDots, private val density: Density) : TouchGlow {
     /** Where the area begins in the window. */
     var origin = Offset.Zero
 
@@ -92,6 +97,25 @@ internal class FollowingLight(private val scope: CoroutineScope, private val dot
         // Whoever draws the dots draws them again with the next frame.
         frame
         dots.forEach(draw)
+    }
+
+    private var passing by mutableStateOf<BarWave?>(null)
+    private var wave: Job? = null
+
+    override fun forEachInWave(size: IntSize, draw: (at: Offset, light: Float) -> Unit) {
+        passing?.forEachDot(size, dots.step, draw)
+    }
+
+    override fun wave(at: Offset) {
+        wave?.cancel()
+        wave = scope.launch {
+            val next = BarWave(at, density).also { passing = it }
+            try {
+                next.run()
+            } finally {
+                if (passing === next) passing = null
+            }
+        }
     }
 
     fun comeOn(finger: Offset) {
@@ -124,7 +148,7 @@ internal class FollowingLight(private val scope: CoroutineScope, private val dot
 }
 
 /** Which dots of a grid [step] px wide are lit by a finger that lights up to [reach] px around it. */
-internal class LitDots(private val step: Float, private val reach: Float) {
+internal class LitDots(val step: Float, private val reach: Float) {
     private val lit = HashMap<Long, Float>()
     private var finger: Offset? = null
 

@@ -15,9 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.IconSet
 import com.yehor.finora.designsystem.icon.MaterialSymbolSet
-
-/** Names a look of the app, drawn in light and in dark. */
-enum class StyleId { FINORA, NOTHING }
+import com.yehor.finora.domain.model.StyleId
 
 /** Surfaces and the accent. Income green and expense red are apart, in [FinanceColors]: they have a meaning. */
 @Immutable
@@ -94,6 +92,18 @@ sealed interface DetailsLook {
     data object Receipt : DetailsLook
 }
 
+/** The tab bar and what stands on it. */
+sealed interface BarLook {
+    /** One floating pill that lists scroll behind. */
+    data object Pill : BarLook
+
+    /**
+     * Four circles with their names under them, which fold away while a list is scrolled. Lists melt before they reach them,
+     * so a circle lies on the backdrop alone: [glass], or [open] for the open tab, over its light made [lift] times brighter.
+     */
+    data class Circles(val glass: Color, val open: Color, val lift: Float) : BarLook
+}
+
 /** Differences in how the pieces of the design system are arranged. Screens never read them. */
 @Immutable
 data class StyleTraits(
@@ -128,6 +138,7 @@ data class FinoraStyle(
     val icons: IconSet,
     val layouts: LayoutLook,
     val traits: StyleTraits,
+    val bar: BarLook = BarLook.Pill,
 ) {
     companion object {
         private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false, pairedControls = false, figureOnCard = false)
@@ -211,6 +222,13 @@ val MaterialTheme.mark: Color
     @Composable
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.palette.mark
+
+/** What the app is drawn in now, for the setting that changes it; a test lists who may ask. */
+@Suppress("UnusedReceiverParameter")
+val MaterialTheme.styleId: StyleId
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalFinoraStyle.current.id
 
 /** Draws [content] in [style]. The only place that sets up `MaterialTheme`. */
 @Composable
