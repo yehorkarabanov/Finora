@@ -100,9 +100,9 @@ The objects (light and dark of each look) are built once: a new one on every rec
 
 `MaterialTheme.mark` says "now" or "look here": the text cursor, the ring of today. In Nothing it is the expense red, so it is a dot, a ring or a short line, never a fill, and never the only sign.
 
-**How to add a style.** Screens do not change: everything is in `theme/` and the shared components.
+**How to add a style.** Screens do not change: everything is in `theme/` and the shared components. Only the category form and Data have a second layout, and they ask for it with `MaterialTheme.widgets`, not for the name of the look.
 1. A name in `StyleId`, and a file with its `FinoraStyle` for light and for dark; `FinoraTheme` picks one by the name.
-2. A case for each sealed part it needs (`CardLook`, `Backdrop`, `ChartLook`, `FigureLook`, `DetailsLook`, `Emphasis`). The compiler then names every component that has to draw it.
+2. A case for each sealed part it needs (`CardLook`, `Backdrop`, `ChartLook`, `FigureLook`, `DetailsLook`, `LayoutLook`, `Emphasis`). The compiler then names every component that has to draw it.
 3. `StyleTraits`, for differences of layout.
 4. An `IconSet` with a drawing for every icon, and a tone for every color of `ColorPalette`, in light and dark.
 5. Its fonts and icons with their licenses in `assets/licenses/`.
