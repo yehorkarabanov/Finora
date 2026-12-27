@@ -31,7 +31,11 @@ fun <T> PickerStrip(
     val at = items.indexOf(selected)
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (at - 1).coerceAtLeast(0))
     val reduceMotion = rememberReduceMotion()
-    LaunchedEffect(at) { if (at >= 0 && !state.shows(at)) if (reduceMotion) state.scrollToItem(at) else state.animateScrollToItem(at) }
+    // Another one can take the same place.
+    LaunchedEffect(at, selected) {
+        if (at < 0 || state.shows(at)) return@LaunchedEffect
+        if (reduceMotion) state.scrollToItem(at) else state.animateScrollToItem(at)
+    }
     LazyRow(
         modifier.fillMaxWidth().selectableGroup(),
         state,
