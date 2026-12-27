@@ -109,7 +109,7 @@ private fun Greys.scheme(): ColorScheme = darkColorScheme(
 )
 
 private val SilkGlass = CardLook.Glass(
-    tint = Color(24, 24, 26).copy(alpha = 0.72f),
+    tint = Color(37, 37, 40).copy(alpha = 0.74f),
     onSheet = Color.White.copy(alpha = 0.09f),
     divider = Color.White.copy(alpha = 0.06f),
 )
