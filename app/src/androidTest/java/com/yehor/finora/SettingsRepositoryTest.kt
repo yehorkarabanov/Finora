@@ -8,6 +8,7 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.TotalTypes
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.data.db.AccountEntity
 import kotlinx.coroutines.flow.first
@@ -53,6 +54,18 @@ class SettingsRepositoryTest {
         assertEquals("dark", db.appSettingDao().get("theme_mode"))
         repo.setThemeMode(ThemeMode.LIGHT)
         assertEquals(ThemeMode.LIGHT, repo.themeMode.first())
+    }
+
+    @Test
+    fun theStyleIsKeptApartFromTheTheme() = runBlocking {
+        assertEquals(StyleId.FINORA, repo.style.first())
+        repo.setThemeMode(ThemeMode.DARK)
+        repo.setStyle(StyleId.NOTHING)
+        assertEquals(StyleId.NOTHING, repo.style.first())
+        assertEquals(ThemeMode.DARK, repo.themeMode.first())
+        assertEquals("nothing", db.appSettingDao().get("app_style"))
+        repo.setStyle(StyleId.FINORA)
+        assertEquals(StyleId.FINORA, repo.style.first())
     }
 
     @Test

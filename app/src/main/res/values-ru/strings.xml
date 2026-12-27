@@ -30,6 +30,7 @@
     <string name="navigate_back">Назад</string>
 
     <string name="settings_title">Настройки</string>
+    <string name="settings_style">Стиль</string>
     <string name="settings_theme">Тема</string>
     <string name="settings_theme_system">Системная</string>
     <string name="settings_theme_light">Светлая</string>

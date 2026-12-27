@@ -21,7 +21,7 @@ import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.operations.EditorMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull

@@ -211,8 +211,15 @@ class DesignSystemBoundaryTest {
     /** A screen reads `MaterialTheme`, `FinoraShape` and the components. How they are drawn is not its business. */
     @Test
     fun `screens do not ask how the app looks`() {
-        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|BarLook|IconSet)\b""")
+        val own = Regex("""\b(FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|BarLook|IconSet)\b""")
         assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** The setting names the looks, and nothing else does. */
+    @Test
+    fun `only the setting names the looks`() {
+        val setting = setOf("SettingsScreen.kt", "SettingsViewModel.kt")
+        assertNone(uiFiles().filter { it.name !in setting && Regex("""\bStyleId\b""").containsMatchIn(it.readText()) }.map { it.name })
     }
 
     /** The rest of a screen is told what its file has asked, or its two layouts would drift apart in many places. */
