@@ -34,7 +34,7 @@ class GuideStringsTest {
     @Test
     fun `a step is short enough to read in one go`() {
         val tooLong = (translations + ("values" to english)).flatMap { (folder, strings) ->
-            strings.filterKeys { Regex("""guide_\w+_\d_text(_google)?""").matches(it) }.filterValues { it.length > MAX_TEXT }.keys.map { "$folder:$it" }
+            strings.filterKeys { Regex("""guide_\w+_\d_text(_google|_actions)?""").matches(it) }.filterValues { it.length > MAX_TEXT }.keys.map { "$folder:$it" }
         }
         assertEquals(emptyList<String>(), tooLong)
     }

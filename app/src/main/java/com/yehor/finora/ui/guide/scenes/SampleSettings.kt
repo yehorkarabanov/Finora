@@ -17,6 +17,7 @@ import com.yehor.finora.domain.settings.AppLanguage
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.settings.AppearanceSection
 import com.yehor.finora.ui.settings.CurrencySection
+import com.yehor.finora.ui.settings.StyleRowPicture
 
 /** The row of the currency everything is shown in, on [SettingsWith]. */
 internal const val SETTINGS_CURRENCY_ANCHOR = "settings:currency"
@@ -38,7 +39,7 @@ internal fun GuideScene.SettingsWith(currency: Currency = Eur, to: String? = nul
 @Composable
 private fun GuideScene.SettingsParts(currency: Currency, sections: @Composable ColumnScope.() -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-        AppearanceSection(ThemeMode.SYSTEM, onTheme = {}, shownLanguage(), onLanguage = {})
+        AppearanceSection(ThemeMode.SYSTEM, onTheme = {}, shownLanguage(), onLanguage = {}) { StyleRowPicture() }
         CurrencySection(
             currency,
             isAutomatic = false,

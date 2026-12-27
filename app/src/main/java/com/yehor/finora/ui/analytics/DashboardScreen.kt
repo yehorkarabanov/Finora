@@ -166,7 +166,7 @@ internal fun DashboardContent(
                         HomeHero(period, today, state.chart, onOpenPeriod)
                     }
                     item(key = "chart") { ChartWithNote(state, period, today, chartFor, onShow) }
-                    item(key = "quick") { QuickActions(state.canTransfer, actions) }
+                    item(key = "quick") { QuickActions(state.canTransfer, actions, Modifier.padding(vertical = FinoraSpacing.xs)) }
                     notices.payments?.let { item(key = "payments") { Box(listItemMotion(reduceMotion)) { it() } } }
                 }
                 if (state.openEvents.isNotEmpty()) {
@@ -178,6 +178,28 @@ internal fun DashboardContent(
                 item(key = "recent") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { RecentSection(state.recent, state.accountFilterIds, actions) } }
             }
         }
+    }
+}
+
+/** Where the guide points at the quick actions. */
+internal class ActionMarks(val expense: Modifier = Modifier, val transfer: Modifier = Modifier)
+
+private val NoActions = DashboardActions({}, {}, {}, {}, {}, {}, {}, {})
+
+/**
+ * What Home begins with in this look, for the guide's drawn phone: the result of [month], the [graph] of it and the quick
+ * actions. [result] marks the first two together.
+ */
+@Composable
+internal fun HomePicture(period: HomePeriod, today: LocalDate, month: HomeChart, result: Modifier, marks: ActionMarks, graph: @Composable () -> Unit) {
+    if (MaterialTheme.widgets) {
+        HomeWidgetsPicture(period, today, month, NoActions, result, marks, graph)
+    } else {
+        Column(result) {
+            HomeHero(period, today, month, onOpenTransactions = {})
+            graph()
+        }
+        QuickActions(canTransfer = true, NoActions, marks = marks)
     }
 }
 
@@ -248,12 +270,13 @@ private fun FirstAccountCard(onAdd: () -> Unit) {
 // ---- Quick actions ----
 
 @Composable
-private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
-    EqualColumns(FinoraSpacing.xs, Modifier.padding(vertical = FinoraSpacing.xs)) {
+private fun QuickActions(canTransfer: Boolean, actions: DashboardActions, modifier: Modifier = Modifier, marks: ActionMarks = ActionMarks()) {
+    EqualColumns(FinoraSpacing.xs, modifier.fillMaxWidth()) {
         QuickAction(
             stringResource(R.string.transaction_kind_expense),
             AppIcons.Expense,
             onClick = actions.onAddTransaction,
+            modifier = marks.expense,
             primary = true,
         )
         QuickAction(
@@ -265,6 +288,7 @@ private fun QuickActions(canTransfer: Boolean, actions: DashboardActions) {
             stringResource(R.string.transaction_kind_transfer),
             AppIcons.Transfer,
             onClick = actions.onAddTransfer,
+            modifier = marks.transfer,
             enabled = canTransfer,
         )
         QuickAction(

@@ -44,6 +44,7 @@ import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.accounts.AccountReorderRow
 import com.yehor.finora.ui.accounts.AccountRow
+import com.yehor.finora.ui.accounts.AccountsPicture
 import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
@@ -101,6 +102,7 @@ internal val GesturesChapter = GuideChapter(
         GuideStep(
             R.string.guide_gestures_1_title,
             R.string.guide_gestures_1_text,
+            textWithActions = R.string.guide_gestures_1_text_actions,
             beats = listOf(hold(tabAnchor(Tab.DASHBOARD)), wait(1_200)),
         ),
         GuideStep(
@@ -299,31 +301,40 @@ private fun GuideScene.OrderTab(accounts: SampleAccounts) {
         actions = { if (reordering) TextAction(stringResource(R.string.selector_done), {}) else AccountsActions() },
         fab = if (reordering) null else stringResource(R.string.fab_account),
     ) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS).anchor(ROWS)) {
-                val rows = listOf(
-                    accounts.card.with(CARD_BALANCE),
-                    accounts.cash.with(CASH_BALANCE),
-                    accounts.savings.with(SAVINGS_BALANCE),
-                )
-                val lifted = reordering && !reached(STEP_ORDER, 2)
-                val rowHeight = with(LocalDensity.current) { FinoraSize.row.toPx() }
-                val pickedUpAt = remember(lifted) { marker.position.value.y }
-                val dragged = { if (lifted && !still) marker.position.value.y - pickedUpAt else 0f }
-                // The slot the held row is over now.
-                val over by remember(lifted, reached(STEP_ORDER, 2)) {
-                    derivedStateOf {
-                        if (reached(STEP_ORDER, 2)) HELD_TO else (HELD_FROM + (dragged() / rowHeight).roundToInt()).coerceIn(HELD_TO, HELD_FROM)
-                    }
+        val rows = listOf(
+            accounts.card.with(CARD_BALANCE),
+            accounts.cash.with(CASH_BALANCE),
+            accounts.savings.with(SAVINGS_BALANCE),
+        )
+        Box {
+            // The finger comes down on the third account, whatever it is drawn as, and is on its row then.
+            StandIn(ROWS, Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS))
+            AccountsPicture(rows, SampleTrends::get, ordering = reordering) { OrderRows(rows, reordering) }
+        }
+    }
+}
+
+@Composable
+private fun GuideScene.OrderRows(rows: List<AccountWithBalance>, reordering: Boolean) {
+    GroupedCard(Modifier.fillMaxWidth()) {
+        Box(Modifier.fillMaxWidth().height(FinoraSize.row * ORDER_ROWS)) {
+            val lifted = reordering && !reached(STEP_ORDER, 2)
+            val rowHeight = with(LocalDensity.current) { FinoraSize.row.toPx() }
+            val pickedUpAt = remember(lifted) { marker.position.value.y }
+            val dragged = { if (lifted && !still) marker.position.value.y - pickedUpAt else 0f }
+            // The slot the held row is over now.
+            val over by remember(lifted, reached(STEP_ORDER, 2)) {
+                derivedStateOf {
+                    if (reached(STEP_ORDER, 2)) HELD_TO else (HELD_FROM + (dragged() / rowHeight).roundToInt()).coerceIn(HELD_TO, HELD_FROM)
                 }
-                rows.forEachIndexed { index, item ->
-                    if (index == HELD_FROM) {
-                        HeldRow(item, over, lifted, reordering, rowHeight, dragged)
-                    } else {
-                        val slot = if (index in over until HELD_FROM) index + 1 else index
-                        val top by animateFloatAsState(slot * rowHeight, unlessStill(FinoraMotion.settle()), label = "rowTop")
-                        OrderRow(item, index, slot > 0, reordering, Modifier.graphicsLayer { translationY = top })
-                    }
+            }
+            rows.forEachIndexed { index, item ->
+                if (index == HELD_FROM) {
+                    HeldRow(item, over, lifted, reordering, rowHeight, dragged)
+                } else {
+                    val slot = if (index in over until HELD_FROM) index + 1 else index
+                    val top by animateFloatAsState(slot * rowHeight, unlessStill(FinoraMotion.settle()), label = "rowTop")
+                    OrderRow(item, index, slot > 0, reordering, Modifier.graphicsLayer { translationY = top })
                 }
             }
         }

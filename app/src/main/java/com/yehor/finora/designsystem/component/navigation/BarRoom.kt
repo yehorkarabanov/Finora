@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
@@ -72,7 +73,14 @@ internal fun circlesHeight(labelLine: Dp?): Dp = BarCircle + BarLabelGap + (labe
 
 /** Room between the bar of circles and the system's own bar, which can be thin or missing. */
 @Composable
-internal fun barGap(): Dp = (EdgeGap - WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()).coerceAtLeast(0.dp)
+internal fun barGap(): Dp = (EdgeGap - systemBar()).coerceAtLeast(0.dp)
+
+/** The height of the system's own bar. */
+@Composable
+internal fun systemBar(): Dp = if (LocalOnDrawnPhone.current) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+
+/** True on the guide's drawn phone: the bars of the phone in the hand are not on it. */
+internal val LocalOnDrawnPhone = staticCompositionLocalOf { false }
 
 /** The height of a name's line under a circle, or null when the text is too large for one. */
 @Composable
