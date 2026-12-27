@@ -11,9 +11,9 @@ import java.util.Locale
 object LocaleResolution {
 
     /**
-     * The language the app uses when the choice is "System default": Russian only if the primary
-     * system locale is ru. Reads [LocaleManager.getSystemLocales], which ignores the app's own
-     * locale; `Resources.getSystem()` can carry the per-app override, so it is only the fallback.
+     * The language the app uses when the choice is "System default": that of the primary system
+     * locale if the app has it, otherwise English. Reads [LocaleManager.getSystemLocales], which ignores
+     * the app's own locale; `Resources.getSystem()` can carry the per-app override, so it is only the fallback.
      */
     fun resolvedSystemLanguage(context: Context): AppLanguage {
         val locales = context.getSystemService(LocaleManager::class.java)?.systemLocales

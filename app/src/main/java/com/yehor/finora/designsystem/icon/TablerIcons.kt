@@ -135,6 +135,10 @@ private val TablerIcons: Map<MaterialSymbol, TablerIcon> = mapOf(
         "M16.7 8a3 3 0 0 0 -2.7 -2h-4a3 3 0 0 0 0 6h4a3 3 0 0 1 0 6h-4a3 3 0 0 1 -2.7 -2",
         "M12 3v3m0 12v3",
     ),
+    MaterialSymbols.AutoAwesome to TablerIcon(
+        "sparkles",
+        "M16 18a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m0 -12a2 2 0 0 1 2 2a2 2 0 0 1 2 -2a2 2 0 0 1 -2 -2a2 2 0 0 1 -2 2m-7 12a6 6 0 0 1 6 -6a6 6 0 0 1 -6 -6a6 6 0 0 1 -6 6a6 6 0 0 1 6 6",
+    ),
     MaterialSymbols.Backspace to TablerIcon(
         "backspace",
         "M20 6a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-11l-5 -5a1.5 1.5 0 0 1 0 -2l5 -5l11 0",
@@ -323,6 +327,11 @@ private val TablerIcons: Map<MaterialSymbol, TablerIcon> = mapOf(
         "M3 17a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
         "M8.6 8.6l10.4 10.4",
         "M8.6 15.4l10.4 -10.4",
+    ),
+    MaterialSymbols.ContentPaste to TablerIcon(
+        "clipboard",
+        "M9 5h-2a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-12a2 2 0 0 0 -2 -2h-2",
+        "M9 5a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2",
     ),
     MaterialSymbols.CreditCard to TablerIcon(
         "credit-card",
@@ -534,6 +543,14 @@ private val TablerIcons: Map<MaterialSymbol, TablerIcon> = mapOf(
         "M3 21v-2a4 4 0 0 1 4 -4h4a4 4 0 0 1 4 4v2",
         "M16 3.13a4 4 0 0 1 0 7.75",
         "M21 21v-2a4 4 0 0 0 -3 -3.85",
+    ),
+    MaterialSymbols.GroupAdd to TablerIcon(
+        "users-plus",
+        "M5 7a4 4 0 1 0 8 0a4 4 0 0 0 -8 0",
+        "M3 21v-2a4 4 0 0 1 4 -4h4c.96 0 1.84 .338 2.53 .901",
+        "M16 3.13a4 4 0 0 1 0 7.75",
+        "M16 19h6",
+        "M19 16v6",
     ),
     MaterialSymbols.Help to TablerIcon(
         "help-circle",
@@ -968,6 +985,14 @@ private val TablerIcons: Map<MaterialSymbol, TablerIcon> = mapOf(
         "settings",
         "M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065",
         "M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0",
+    ),
+    MaterialSymbols.Share to TablerIcon(
+        "share",
+        "M3 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+        "M15 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+        "M15 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+        "M8.7 10.7l6.6 -3.4",
+        "M8.7 13.3l6.6 3.4",
     ),
     MaterialSymbols.Shield to TablerIcon(
         "shield",

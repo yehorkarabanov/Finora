@@ -57,7 +57,6 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransferDraftError
-import com.yehor.finora.ui.recurring.FormAmountSection
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -286,7 +285,9 @@ class AmountBlockTest {
         var error by mutableStateOf<String?>(null)
         rule.setContent {
             Framed {
-                FormAmountSection(amount, "−", 2, "₴", card, null, error, symbols, {}, {}, closed())
+                FormAmountSection(amount, "−", card.currency, null, error, symbols, {}, closed()) {
+                    AccountSelectorPill(card, null, symbols, {})
+                }
             }
         }
         val top = accountTop(card.name)
@@ -299,7 +300,7 @@ class AmountBlockTest {
     @Test
     fun smallestScreenKeepsPillErrorAndNext() {
         data class Case(val language: String, val fontScale: Float, val calculator: Boolean)
-        val cases = listOf("en", "ru").flatMap { l -> listOf(1f, 2f).flatMap { s -> listOf(false, true).map { Case(l, s, it) } } }
+        val cases = listOf("en", "ru", "uk").flatMap { l -> listOf(1f, 2f).flatMap { s -> listOf(false, true).map { Case(l, s, it) } } }
         var case by mutableStateOf(cases.first())
         // Without the calculator the longest error of the form, with it the calculator's own.
         val state = transaction("1.234", setOf(TransactionDraftError.AMOUNT_TOO_PRECISE))

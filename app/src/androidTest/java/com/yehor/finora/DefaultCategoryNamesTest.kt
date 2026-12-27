@@ -52,6 +52,7 @@ class DefaultCategoryNamesTest {
     fun translatesByKey() {
         assertEquals("Food", names.display("Food", "food", AppLanguage.ENGLISH))
         assertNotEquals("Food", names.display("Food", "food", AppLanguage.RUSSIAN))
+        assertEquals("Їжа", names.display("Food", "food", AppLanguage.UKRAINIAN))
     }
 
     @Test

@@ -12,10 +12,9 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.ui.common.AccountPickerContent
-import com.yehor.finora.ui.common.CategoryTreePickerContent
+import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.NewDebtOption
-import com.yehor.finora.ui.common.PickerMode
 import java.time.LocalDate
 
 internal enum class AccountSide { SOURCE, DEST }
@@ -88,19 +87,16 @@ internal fun TransferPickers(
     }
 
     if (pickers.category) {
-        FinoraSheet(onDismiss = { pickers.category = false }) {
-            CategoryTreePickerContent(
-                tree = tree,
-                type = CategoryType.TRANSFER,
-                mode = PickerMode.Assign(),
-                selectedId = state.selectedCategoryId,
-                onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(CategoryType.TRANSFER.name) } },
-                onSelect = {
-                    actions.onCategoryChange(it)
-                    pickers.category = false
-                },
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
-        }
+        CategoryPickerSheet(
+            tree = tree,
+            type = CategoryType.TRANSFER,
+            selectedId = state.selectedCategoryId,
+            onSelect = {
+                actions.onCategoryChange(it)
+                pickers.category = false
+            },
+            onDismiss = { pickers.category = false },
+            onCreate = onNavigateCreateCategory?.let { nav -> { pickers.category = false; nav(CategoryType.TRANSFER.name) } },
+        )
     }
 }

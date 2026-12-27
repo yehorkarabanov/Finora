@@ -25,8 +25,8 @@ private const val SHORT_WORD = 2
 /** The first word of a sentence may be longer: "Вот" or "The" alone at the end of a line looks left behind. */
 private const val SHORT_START = 4
 
-/** Russian particles belong to the word before them. */
-private val PARTICLES = setOf("бы", "б", "же", "ж", "ли", "ль")
+/** Russian and Ukrainian particles belong to the word before them. */
+private val PARTICLES = setOf("бы", "би", "б", "же", "ж", "ли", "ль")
 private const val DASHES = "—–"
 private const val SENTENCE_ENDS = ".!?…\n"
 private const val OPENING_MARKS = "«“„\"("

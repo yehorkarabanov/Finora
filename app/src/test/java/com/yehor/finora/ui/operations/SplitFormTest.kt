@@ -34,6 +34,7 @@ import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.events.noEvents
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -113,7 +114,7 @@ class SplitFormTest {
         val source = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
         val rateRepository = mockk<RateRepository> { every { observeTable() } returns rates }
         val args = EditorArgs(EditorMode.EXPENSE, if (edit) 7L else null, if (duplicate) 7L else null, null)
-        return TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rateRepository)
+        return TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rateRepository, noEvents())
             .also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }
 

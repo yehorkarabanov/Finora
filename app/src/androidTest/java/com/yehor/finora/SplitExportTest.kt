@@ -47,7 +47,7 @@ class SplitExportTest {
     private fun csv(filter: TransactionFilter): Pair<Int, List<Map<String, String>>> = runBlocking {
         val result = CsvExporter(context, fixture.db, fixture.categories).export(filter, Uri.fromFile(file), "f.csv", ZoneOffset.UTC)
         val lines = file.readText().removePrefix("\uFEFF").trim().lines().map { it.trim().split(",") }
-        assertEquals(listOf("updated_at_utc", "my_share", "split_of", "payment"), lines.first().takeLast(4))
+        assertEquals(listOf("updated_at_utc", "my_share", "split_of", "payment", "event"), lines.first().takeLast(5))
         result.count to lines.drop(1).map { lines.first().zip(it).toMap() }
     }
 

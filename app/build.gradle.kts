@@ -95,10 +95,26 @@ android {
         compose = true
         buildConfig = true
     }
+    // The pictures of the previews are drawn by Robolectric, which needs the resources of the app.
+    testOptions.unitTests.isIncludeAndroidResources = true
     sourceSets {
         // Production schema JSON files, needed by MigrationTestHelper. The scratch migration
         // test uses its own folder, schemas-test (design section 7).
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+}
+
+// The pictures of the previews (scripts/preview-shots-jvm.ps1) are unit tests that run only when the script asks
+// for them: it names the folder in PREVIEW_DIR.
+val previewDir = providers.environmentVariable("PREVIEW_DIR")
+tasks.withType<Test>().configureEach {
+    if (previewDir.isPresent) {
+        systemProperty("roborazzi.test.record", "true")
+        systemProperty("user.timezone", "UTC")
+        // The catalog is one picture of 12000 dp.
+        maxHeapSize = "2g"
+    } else {
+        exclude("**/PreviewShotsJvmTest*")
     }
 }
 
@@ -152,6 +168,11 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.preview.scanner)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)

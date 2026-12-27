@@ -35,6 +35,9 @@ enum class TransactionDraftError {
 
     /** Nothing is taken from the main account, though the expense is in its currency only. */
     MAIN_PAYS_NOTHING,
+
+    /** What a debt paid for is not my purchase, so it can't be one of an event. */
+    EVENT_FROM_DEBT,
 }
 
 object TransactionDraftValidator {
