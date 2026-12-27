@@ -29,10 +29,11 @@ class Server:
     entry_added: list[Callable[[str, int], None]] = field(default_factory=list)
     """Told the event and the number of every entry that guests can see."""
     clock: Callable[[], float] = time.time
-    heavy: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(3))
-    """Held while a whole copy is received or sent, so that a few phones at once don't need more memory than there is."""
-    opening: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(3))
-    """Held while a copy is open for Claude. Separate, so that a slow upload doesn't hold Claude up."""
+    uploads: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(8))
+    """Held while a copy is received: each takes up to 25 MB of the disk for that time."""
+    opening: asyncio.Lock = field(default_factory=asyncio.Lock)
+    """Held while a copy is open for Claude. One by one, because each needs up to 100 MB of memory, and Python wouldn't do two of them
+    faster than one after the other."""
 
     def now(self) -> int:
         return int(self.clock())

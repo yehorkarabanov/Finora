@@ -28,12 +28,22 @@ class StoredObject:
     changed_at: datetime
 
 
+@dataclass(frozen=True, slots=True)
+class Stream:
+    """An object that comes in pieces, so that a large one doesn't have to fit in memory."""
+
+    size: int
+    pieces: AsyncIterator[bytes]
+
+
 class Storage(Protocol):
-    async def put(self, key: str, data: bytes) -> None:
-        """All of it or nothing: nobody ever sees half an object."""
+    async def put(self, key: str, data: bytes | Path) -> None:
+        """All of it or nothing: nobody ever sees half an object. A file is sent in pieces."""
         ...
 
     async def get(self, key: str) -> bytes | None: ...
+
+    async def open(self, key: str) -> Stream | None: ...
 
     async def delete(self, key: str) -> None:
         """Deleting what isn't there is fine."""
@@ -46,14 +56,27 @@ class ObjectStorage:
     def __init__(self, store: Store) -> None:
         self._store = store
 
-    async def put(self, key: str, data: bytes) -> None:
+    async def put(self, key: str, data: bytes | Path) -> None:
         async with _errors("write", key):
-            await obstore.put_async(self._store, key, data)
+            await obstore.put_async(self._store, key, data, max_concurrency=2)
 
     async def get(self, key: str) -> bytes | None:
         async with _errors("read", key):
             result = await _or_none(obstore.get_async(self._store, key))
             return bytes(await result.bytes_async()) if result is not None else None
+
+    async def open(self, key: str) -> Stream | None:
+        async with _errors("read", key):
+            result = await _or_none(obstore.get_async(self._store, key))
+        if result is None:
+            return None
+
+        async def pieces() -> AsyncIterator[bytes]:
+            async with _errors("read", key):
+                async for piece in result.stream(min_chunk_size=256 * 1024):
+                    yield bytes(piece)
+
+        return Stream(result.meta["size"], pieces())
 
     async def delete(self, key: str) -> None:
         async with _errors("delete", key):

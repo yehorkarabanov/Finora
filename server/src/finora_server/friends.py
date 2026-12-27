@@ -66,7 +66,11 @@ async def invite(body: NewInvite, who: User, server: Ctx) -> Invite:
         db.run("DELETE FROM friend_invite WHERE expires_at < ?", server.now())
         if db.value("SELECT count(*) FROM friend_invite WHERE user_id = ?", who.user_id) >= MOST_INVITES:
             raise ApiError(409, "too_many_invites", "Too many invitations are open")
-        db.run("INSERT OR REPLACE INTO friend_invite VALUES (?, ?, ?)", crypto.fingerprint(body.code), who.user_id, expires)
+        code = crypto.fingerprint(body.code)
+        if db.value("SELECT user_id FROM friend_invite WHERE code = ?", code) not in (None, who.user_id):
+            # Somebody was given the link and tries to make it their own.
+            raise ApiError(409, "id_taken", "Choose another code")
+        db.run("INSERT OR REPLACE INTO friend_invite VALUES (?, ?, ?)", code, who.user_id, expires)
     return Invite(url=f"{server.settings.public_url}/i/{crypto.to_text(body.code)}", expires_at=moment(expires))
 
 

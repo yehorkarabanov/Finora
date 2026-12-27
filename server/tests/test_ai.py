@@ -410,3 +410,21 @@ async def test_before_the_phone_has_sent_anything(world, claude):
     phone = await world.user("denys")
     async with claude(await phone.new_ai_key("Claude")) as ask:
         assert "hasn't sent any records yet" in await ask("context")
+
+
+async def test_a_small_file_that_unpacks_into_a_huge_one_is_refused(world, anna, claude):
+    import gzip
+
+    from finora_server import crypto
+
+    bomb = gzip.compress(b" " * 50_000_000)
+    # What the archive says about its size is up to its maker.
+    for packed in (bomb, bomb[:-4] + (100).to_bytes(4, "little"), b"not an archive"):
+        anna.version += 1
+        query = {"copy_id": anna.copy_id, "version": anna.version, "key_id": anna.keys.sync_id}
+        sealed = crypto.seal(anna.keys.sync, packed, f"sync/{anna.id}")
+        await anna.call("PUT", "/v1/sync", params=query, content=sealed)
+        async with claude(anna.key) as ask:
+            answer = await ask("context")
+        assert answer.startswith("REFUSED: ")
+        assert ("more records than" in answer) == (packed != b"not an archive")

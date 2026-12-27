@@ -61,4 +61,4 @@ value is never shown.
 | `FINORA_REGISTRATIONS_PER_DAY` | `3` | From one address. |
 | `FINORA_APP_PER_MINUTE` | `120` | Requests of one phone. |
 | `FINORA_AI_PER_MINUTE` | `60` | Requests with one key. |
-| `FINORA_AI_SUGGESTIONS_PER_DAY` | `200` | Suggestions with one key. |
+| `FINORA_AI_SUGGESTIONS_PER_DAY` | `200` | Claude's suggestions to one person. |

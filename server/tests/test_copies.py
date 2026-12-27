@@ -2,7 +2,7 @@ import pytest
 
 from finora_server import crypto
 from finora_server.app import housekeeping
-from finora_server.copies import kept_backups
+from finora_server.copies import forget_uploads, kept_backups
 from phone import Refused
 from test_accounts import refused
 
@@ -26,24 +26,6 @@ async def test_nothing_readable_is_stored(world):
         assert b"Restaurant" not in await world.server.storage.get(stored.key)
     for file in world.server.settings.data_dir.rglob("*"):
         assert file.is_dir() or b"Restaurant" not in file.read_bytes()
-
-
-async def test_a_backup_and_the_password_are_enough_without_the_server(world):
-    import gzip
-    import json
-
-    from finora_server import crypto
-
-    phone = await world.user("anna")
-    made = await phone.back_up(b"everything")
-    stored = {o.key.split("/", 2)[2]: await world.server.storage.get(o.key) for o in await world.server.storage.list("users/")}
-    ring = json.loads(stored["keyring"])
-    kdf = crypto.Kdf(crypto.from_text(ring["kdf"].pop("salt")), **ring["kdf"])
-    slots = {k: crypto.from_text(v) for k, v in ring["keyring"].items()}
-    account = crypto.unseal(crypto.password_keys("password of anna", kdf).wrap, slots["password"], "keyring/password")
-    backup_key = crypto.from_text(json.loads(crypto.unseal(account, slots["keys"], "keyring/keys"))["backup"])
-    sealed = stored[f"backups/{made['id']}"]
-    assert gzip.decompress(crypto.unseal(backup_key, sealed, f"backup/{made['id']}")) == b"everything"
 
 
 async def test_sending_a_backup_twice_makes_one(world):
@@ -178,3 +160,18 @@ async def test_a_backup_opens_without_the_server(world, tmp_path):
         assert open_backup(tmp_path / "keyring", backup, secret) == b"SQLite format 3 and so on"
     with pytest.raises(crypto.Unsealable):
         open_backup(tmp_path / "keyring", backup, "another password")
+
+
+async def test_uploads_leave_no_files_behind(world):
+    anna = await world.user("anna")
+    made = await anna.back_up(b"x" * 100_000)
+    await anna.publish({"any": "thing"})
+    with pytest.raises(Refused, match="not_encrypted"):
+        await anna.call("POST", "/v1/backups", params={"id": "abcd1234"}, content=b"in the open")
+    incoming = world.server.settings.data_dir / "incoming"
+    assert not list(incoming.iterdir())
+    assert await anna.restore(made["id"]) == b"x" * 100_000
+
+    (incoming / "half").write_bytes(b"of an upload")
+    forget_uploads(world.server)
+    assert not incoming.exists()

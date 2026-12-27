@@ -18,7 +18,7 @@ RUN pip uninstall --yes --root-user-action=ignore pip \
  && useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin finora \
  && install -d -o finora -g finora -m 700 /data
 COPY --from=build /app/.venv /app/.venv
-ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 FINORA_HOST=0.0.0.0
+ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MALLOC_ARENA_MAX=2 FINORA_HOST=0.0.0.0
 USER 10001
 VOLUME /data
 EXPOSE 8080 8081

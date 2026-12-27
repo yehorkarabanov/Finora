@@ -1,8 +1,8 @@
 """Opens a user's records for one request, and puts what Claude suggests into the queue."""
 
 import asyncio
-import gzip
 import logging
+import zlib
 from datetime import UTC, datetime
 from typing import Any
 
@@ -21,8 +21,8 @@ from finora_server.usage import day_of
 
 log = logging.getLogger(__name__)
 
-LONGEST_COPY = 200 * 1024 * 1024
-"""What a copy may be when it is unpacked: a small archive can hold a huge file."""
+LONGEST_COPY = 8 * 1024 * 1024
+"""When unpacked: about 50,000 transactions, which need 100 MB of memory while they are open."""
 
 
 async def open_book(server: Server, caller: AiCaller) -> Book:
@@ -53,7 +53,7 @@ async def open_book(server: Server, caller: AiCaller) -> Book:
 
     try:
         return await asyncio.to_thread(read)
-    except crypto.Unsealable:
+    except crypto.Unsealable, zlib.error:
         raise Unclear("This key doesn't open the records. Ask the user to make a new one in Finora") from None
     except ValidationError as error:
         # Without what was sent: only where it doesn't fit.
@@ -64,9 +64,12 @@ async def open_book(server: Server, caller: AiCaller) -> Book:
 
 
 def _unzip(data: bytes) -> bytes:
-    if int.from_bytes(data[-4:], "little") > LONGEST_COPY:
-        raise crypto.Unsealable("Too large")
-    return gzip.decompress(data)
+    """Not more than allowed, whatever the archive says about itself: a small one can hold a huge file."""
+    unpacking = zlib.decompressobj(wbits=31)
+    plain = unpacking.decompress(data, LONGEST_COPY)
+    if not unpacking.eof:
+        raise Unclear("There are more records than this server can open")
+    return plain
 
 
 def _context(user_id: str, suggestion_id: str) -> str:

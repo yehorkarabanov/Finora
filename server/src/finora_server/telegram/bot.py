@@ -296,7 +296,7 @@ class Talk:
         await self.send(before or title, buttons)
 
     async def _events(self) -> None:
-        rows = self._db.all("SELECT event_id FROM guest WHERE telegram_id = ? ORDER BY joined_at DESC", self._id)
+        rows = self._db.all("SELECT event_id FROM guest WHERE telegram_id = ? ORDER BY rowid DESC", self._id)
         buttons: Buttons = []
         for row in rows[:50]:
             if event := events.read_event(self._server, row["event_id"]):

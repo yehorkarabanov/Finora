@@ -105,3 +105,10 @@ async def test_the_page_behind_an_invitation_tells_nothing(world, friends):
     assert real.text == wrong.text
     assert "script" not in real.text
     assert "Приглашение" in (await client.get("/i/x", headers={"Accept-Language": "ru-RU"})).text
+
+
+async def test_nobody_can_make_a_link_they_were_given_their_own(world, friends):
+    anna, denys = friends
+    code = (await anna.invite_friend()).partition("#")[0].rsplit("/", 1)[-1]
+    await refused(denys.call("POST", "/v1/friends/invites", json={"code": code}), "id_taken")
+    await anna.call("POST", "/v1/friends/invites", json={"code": code})

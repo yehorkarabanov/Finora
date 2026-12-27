@@ -13,7 +13,7 @@ from types import TracebackType
 import uvicorn
 from starlette.types import ASGIApp
 
-from finora_server import __version__, events
+from finora_server import __version__, copies, events
 from finora_server.admin.pages import create_admin
 from finora_server.app import create_app, housekeeping
 from finora_server.config import Settings
@@ -40,6 +40,7 @@ async def serve(
     mirror = Mirror(settings.database_path, open_storage(settings), settings.key, settings.previous_key)
     db = await mirror.start()
     server = Server(settings, db, mirror.storage, mirror.status)
+    copies.forget_uploads(server)
     if settings.previous_key:
         events.seal_again(server)
     addresses = [_Address(create_app(server), lifespan="on")]

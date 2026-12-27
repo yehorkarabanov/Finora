@@ -157,7 +157,7 @@ MIGRATIONS = [
         joined_at INTEGER NOT NULL,
         PRIMARY KEY (event_id, telegram_id),
         UNIQUE (event_id, person_id)
-    ) STRICT, WITHOUT ROWID;
+    ) STRICT;
 
     CREATE TABLE telegram_chat (
         telegram_id INTEGER PRIMARY KEY,
