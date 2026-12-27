@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.TotalRow
 import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.input.AmountPill
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -138,6 +139,7 @@ internal fun BillPartsContent(
         val showHeader = edit == null || (maxHeight >= RoomForHeader && !isLargeText())
         Column(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.lg)) {
             if (showHeader) SheetHeader(stringResource(text.title, shortWithSymbol(total)))
+            BillLine(split) { id -> shown(if (id == null) null else state.rows.find { it.id == id }) }
             if (edit == null) {
                 SearchField(
                     query = query,
@@ -223,7 +225,7 @@ internal fun BillPartsContent(
                     ShareKeypad(state, edit, account, caption, stringResource(text.recorded), rates, calculator, keyHeight)
                 }
             } else {
-                BillFooter(stringResource(text.footer), footerAmount(split))
+                TotalRow(stringResource(text.footer), footerAmount(split).format())
             }
             PrimaryButton(
                 stringResource(R.string.transaction_form_tags_done),
@@ -232,24 +234,6 @@ internal fun BillPartsContent(
                 modifier = Modifier.padding(top = if (edit != null) FinoraSpacing.sm else 0.dp),
             )
         }
-    }
-}
-
-/** Under the parts: a [label] and an [amount]. */
-@Composable
-internal fun BillFooter(label: String, amount: Money) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = FinoraSpacing.lg),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-    ) {
-        Text(
-            label,
-            Modifier.weight(1f),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        AmountText(amount.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
     }
 }
 

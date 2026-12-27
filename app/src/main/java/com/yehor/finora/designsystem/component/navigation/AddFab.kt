@@ -181,15 +181,21 @@ private fun Fab(
             // The glow stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
             .clip(PillShape)
             .background(container)
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                enabled = mode != FabMode.HIDDEN,
-                onLongClickLabel = longClickLabel,
-                // While the dial is open a long press is just a tap (closes it).
-                onLongClick = onLongClick.takeIf { !open },
-                onClick = onClick,
+            // Gone, not only disabled: what lies under a hidden button takes the taps.
+            .then(
+                if (mode == FabMode.HIDDEN) {
+                    Modifier
+                } else {
+                    Modifier.combinedClickable(
+                        interactionSource = interaction,
+                        indication = LocalIndication.current,
+                        role = Role.Button,
+                        onLongClickLabel = longClickLabel,
+                        // While the dial is open a long press is just a tap (closes it).
+                        onLongClick = onLongClick.takeIf { !open },
+                        onClick = onClick,
+                    )
+                },
             )
             .padding(horizontal = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,

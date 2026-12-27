@@ -216,6 +216,9 @@ private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
     return if (step.value > max.value) max else step
 }
 
+/** An amount lights up as it is typed; over the details it is not typed, it is opened. */
+internal fun amountMotion(figure: FigureSize?): FigureMotion = if (figure == FigureSize.Details) FigureMotion.None else FigureMotion.Typed
+
 /**
  * The huge amount: a muted sign, the typed number with small decimals, then the symbol ("−1 234.50 $").
  * With a [caret] (the keypad screen), tapping the number places the keypad's caret at the nearest character
@@ -237,8 +240,7 @@ internal fun EditorAmount(
     // The space before the symbol does not count towards the size steps.
     val size = amountFontSize(sign.length + formatted.length - 1, maxFontSize)
     val style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = size * AMOUNT_LINE_HEIGHT)
-    // On other screens the amount is not typed, it is opened.
-    val motion = if (figure == FigureSize.Keypad) FigureMotion.Typed else FigureMotion.None
+    val motion = amountMotion(figure)
     val color = when {
         isError -> MaterialTheme.colorScheme.error
         amountText.isEmpty() -> MaterialTheme.colorScheme.onSurfaceVariant

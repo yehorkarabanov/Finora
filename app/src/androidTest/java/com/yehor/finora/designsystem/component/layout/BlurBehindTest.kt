@@ -9,10 +9,15 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
@@ -22,6 +27,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraStyle
@@ -30,6 +36,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,6 +50,7 @@ class BlurBehindTest {
 
     private val list = LazyListState()
     private lateinit var scope: CoroutineScope
+    private lateinit var sources: BlurSources
 
     @Test
     fun aRowBehindABarIsBlurred() {
@@ -74,7 +82,33 @@ class BlurBehindTest {
         scrollBy(ROW * 1.5f)
         repeat(5) { scrollBy(ROW * 8f) }
         repeat(5) { scrollBy(-ROW * 8f) }
+        val (kept, seen) = rule.runOnIdle { sources.pieces.toList() to list.layoutInfo.visibleItemsInfo.size - 1 }
+        // The list keeps some rows ready on both sides of the screen, but not the 40 that went by.
+        assertTrue("${kept.size} pieces for $seen rows", kept.size in seen..seen * 2)
+        assertEquals("each of them once", kept.size, kept.toSet().size)
+    }
+
+    /** As in the guide: a page is behind the app's bar and has a drawn phone with a bar of its own. Drawing itself would never end. */
+    @Test
+    fun aBarOnAPageThatIsBehindBarsDoesNotDrawThatPage() {
+        var shift by mutableIntStateOf(0)
+        rule.setContent {
+            PreviewTheme(dark = true, style = StyleId.NOTHING) {
+                BlurScope {
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().blurSource().background(Color.White)) {
+                            Box(Modifier.offset { IntOffset(0, shift) }.testTag(BAR).fillMaxWidth().height(ROW.dp).barSurface())
+                        }
+                        Box(Modifier.testTag("app bar").align(Alignment.BottomCenter).fillMaxWidth().height(ROW.dp).barSurface())
+                    }
+                }
+            }
+        }
         bar()
+        // Drawn again by itself, while the page around it is not.
+        rule.runOnIdle { shift = 10 }
+        bar()
+        assertTrue("the app's own bar sees the page", rule.onNodeWithTag("app bar").captureToImage().toPixelMap().let { it[it.width / 2, it.height / 2] }.luminance() > 0f)
     }
 
     /** Neither the black nor the white of the row, and no edge between them. */
@@ -102,6 +136,7 @@ class BlurBehindTest {
             CompositionLocalProvider(LocalFinoraStyle provides style) {
                 Page(Modifier.fillMaxSize()) {
                     BlurScope {
+                        sources = LocalBlurSources.current!!
                         LazyColumn(Modifier.fillMaxSize(), state = list) {
                             stickyHeader { Box(Modifier.testTag(BAR).fillMaxWidth().height(ROW.dp).barSurface()) }
                             items(60) { index ->

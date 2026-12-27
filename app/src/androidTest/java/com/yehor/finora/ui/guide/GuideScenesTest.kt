@@ -18,6 +18,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.guide.scenes.WelcomeChapter
 import com.yehor.finora.ui.guide.stage.Beat
@@ -27,6 +28,7 @@ import com.yehor.finora.ui.guide.stage.GuideStage
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +42,7 @@ import org.junit.runners.Parameterized
  * marker where it goes next.
  */
 @RunWith(Parameterized::class)
-internal class GuideScenesTest(private val name: String, private val chapter: GuideChapter) {
+internal class GuideScenesTest(private val name: String, private val chapter: GuideChapter, private val style: StyleId) {
 
     @get:Rule
     val rule = createComposeRule()
@@ -54,7 +56,7 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
         val shots = args.getString("guideShots") == "true"
         val dark = args.getString("guideTheme") != "light"
         rule.setContent {
-            PreviewTheme(dark) {
+            PreviewTheme(dark, style) {
                 key(moment) {
                     scene = GuideScene(moment.first, moment.second).apply { still = true }
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
@@ -94,8 +96,10 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
      */
     @Test
     fun everyMomentCanBeLeft() {
+        // What is drawn by the numbers of a step is the same in every look, and this walk is long.
+        assumeTrue(style == StyleId.entries.first())
         rule.mainClock.autoAdvance = false
-        rule.setContent { PreviewTheme(dark = true) { GuideStage(chapter, scene, description = null, Modifier.fillMaxSize()) } }
+        rule.setContent { PreviewTheme(dark = true, style = style) { GuideStage(chapter, scene, description = null, Modifier.fillMaxSize()) } }
         chapter.steps.forEachIndexed { step, content ->
             val last = content.beats.size
             for (beat in 0..last) {
@@ -136,6 +140,8 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
         @JvmStatic
         @Parameterized.Parameters(name = "{0}")
         fun chapters(): List<Array<Any>> =
-            GuideTopic.entries.map { arrayOf(it.name, it.chapter) } + listOf(arrayOf("WELCOME", WelcomeChapter))
+            StyleId.entries.flatMap { style ->
+                GuideTopic.entries.map { arrayOf<Any>("${it.name}-$style", it.chapter, style) } + listOf(arrayOf("WELCOME-$style", WelcomeChapter, style))
+            }
     }
 }

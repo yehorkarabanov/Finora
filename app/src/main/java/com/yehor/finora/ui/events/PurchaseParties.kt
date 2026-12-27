@@ -60,7 +60,7 @@ internal fun PartiesCard(modifier: Modifier = Modifier, content: @Composable () 
 internal fun PartyPills(pills: List<PartyPill>, note: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         PillFlow {
-            pills.forEach { pill -> FilterPill(pill.person.name, pill.takesPart, pill.onClick, pill.modifier, value = pill.share, person = pill.person) }
+            pills.forEach { pill -> FilterPill(pill.person.name, pill.takesPart, pill.onClick, pill.modifier, value = pill.share, person = pill.person, absent = !pill.takesPart) }
         }
         TitleRow(title = { Text(note, it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }) {
             action?.invoke()

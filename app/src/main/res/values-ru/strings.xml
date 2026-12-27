@@ -142,6 +142,7 @@
     <string name="action_expand">Развернуть</string>
     <string name="action_collapse">Свернуть</string>
     <string name="picker_icon">Значок</string>
+    <string name="picker_icon_all">Все</string>
     <string name="picker_color">Цвет</string>
     <string name="picker_icon_item">Значок: %1$s</string>
     <string name="picker_color_item">Цвет %1$d</string>
@@ -433,6 +434,7 @@
     <string name="category_delete_target_chosen">Категория: %1$s</string>
     <string name="category_empty_hint">Добавьте категорию, чтобы упорядочить операции.</string>
     <string name="category_form_parent_title">Родительская категория</string>
+    <string name="category_form_in_parent">в «%1$s»</string>
     <string name="category_form_name_counter">%1$d/%2$d</string>
     <string name="category_cta_create">Создать категорию</string>
     <string name="category_cta_name_missing">Введите название</string>
@@ -1009,6 +1011,7 @@
     <string name="data_schema_version">Версия схемы</string>
     <string name="data_app_version">Версия приложения</string>
     <string name="data_backup_title">Создать резервную копию</string>
+    <string name="data_backup_plain">Файл без шифрования</string>
     <string name="data_backup_button">Создать копию</string>
     <string name="data_backup_exporting">Создание копии…</string>
     <string name="data_backup_done_title">Копия создана</string>
@@ -1068,6 +1071,12 @@
     <string name="data_restore_reject_close">Закрыть</string>
     <string name="data_restore_reject_choose_another">Выбрать другой файл</string>
     <string name="data_restore_outcome_success">Копия восстановлена: %1$s, %2$s.</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">от %1$d до %2$d операции в месяц, в этом месяце %3$d</item>
+        <item quantity="few">от %1$d до %2$d операций в месяц, в этом месяце %3$d</item>
+        <item quantity="many">от %1$d до %2$d операций в месяц, в этом месяце %3$d</item>
+        <item quantity="other">от %1$d до %2$d операции в месяц, в этом месяце %3$d</item>
+    </plurals>
     <plurals name="data_restore_outcome_accounts">
         <item quantity="one">%d счёт</item>
         <item quantity="few">%d счёта</item>
@@ -1098,6 +1107,7 @@
     <string name="import_failure_invariant_violations">Файл содержит некорректные данные.</string>
     <string name="data_export_csv_title">Экспорт операций (CSV)</string>
     <string name="data_export_csv_button">Экспорт в CSV</string>
+    <string name="data_export_csv_hint">Для Excel и других программ</string>
     <string name="csv_export_title">Экспорт в CSV</string>
     <string name="csv_export_count_zero">Нет операций, подходящих под выбранный фильтр</string>
     <string name="csv_export_button">Экспорт CSV</string>
@@ -1237,6 +1247,8 @@
     <string name="calendar_prev_year">Предыдущий год</string>
     <string name="calendar_next_year">Следующий год</string>
     <string name="calendar_choose_month">Выбрать месяц</string>
+    <string name="calendar_day_spending">%1$s, были расходы</string>
+    <string name="mark_new">Новое: %1$s</string>
     <string name="widget_next_page">Следующая страница</string>
     <string name="widget_previous_page">Предыдущая страница</string>
     <string name="editor_discard_title">Выйти без сохранения?</string>

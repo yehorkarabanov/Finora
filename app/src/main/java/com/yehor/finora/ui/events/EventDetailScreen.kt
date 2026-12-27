@@ -26,21 +26,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarStack
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.component.display.EventFigures
+import com.yehor.finora.designsystem.component.display.LabeledAmounts
 import com.yehor.finora.designsystem.component.display.Overline
-import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.isLargeText
-import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -200,18 +197,20 @@ internal fun EventHero(
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             val spent = stringResource(R.string.event_spent_together)
             val myPart = event.myPart
-            when {
-                event.totals.isEmpty() -> {
-                    Overline(spent)
-                    Text(stringResource(R.string.event_no_purchases_yet), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                myPart.isEmpty() -> HeroFigure(spent, event.totals)
-                else -> EqualColumns(FinoraSpacing.lg, Modifier.fillMaxWidth()) {
-                    HeroFigure(spent, event.totals)
-                    HeroFigure(stringResource(if (event.isOpen) R.string.event_my_share_so_far else R.string.split_my_share), myPart)
-                }
+            if (event.totals.isEmpty()) {
+                Overline(spent)
+                Text(stringResource(R.string.event_no_purchases_yet), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                EventFigures(
+                    total = LabeledAmounts(spent, event.totals.map { it.format() }),
+                    share = myPart.takeIf { it.isNotEmpty() }?.let { part ->
+                        LabeledAmounts(stringResource(if (event.isOpen) R.string.event_my_share_so_far else R.string.split_my_share), part.map { it.format() })
+                    },
+                    done = event.purchases.size - event.unsplit.size,
+                    all = event.purchases.size,
+                    progress = event.progressText(state.balances::get),
+                )
             }
-            if (event.purchases.isNotEmpty()) EventProgress(event, state)
             // Without other people a split says that everything was mine, and the event is finished.
             if (event.unsplit.isNotEmpty()) {
                 PrimaryButton(pluralStringResource(R.plurals.event_split_cta, event.unsplit.size, event.unsplit.size), { actions.onSplit(null) }, splitModifier)
@@ -225,34 +224,13 @@ internal fun EventHero(
     }
 }
 
-/** Money of the event, one line per currency. */
-@Composable
-private fun HeroFigure(label: String, amounts: List<Money>) = LabeledFigure(
-    label,
-    value = {
-        Column {
-            amounts.forEach { AmountText(it.format(), MaterialTheme.typography.headlineMedium, MaterialTheme.colorScheme.onSurface, Modifier.shrinkToFit()) }
-        }
-    },
-    alignment = Alignment.Start,
-)
-
 /** "1 of 3 split", then "Everything is split · you get 216.00 zł", then that nothing is left to do. */
 @Composable
-private fun EventProgress(event: Event, state: EventDetailUiState) {
-    val scheme = MaterialTheme.colorScheme
-    val done = event.purchases.size - event.unsplit.size
-    SplitBar(listOf(done.toFloat() to scheme.primary, event.unsplit.size.toFloat() to scheme.surfaceContainerHighest))
-    Text(
-        when {
-            event.isOpen -> stringResource(R.string.event_progress, done, event.purchases.size)
-            // Alone, there was nobody to pay anything back.
-            event.isSettled(state.balances::get) -> stringResource(if (event.people.isEmpty()) R.string.event_all_split else R.string.event_all_settled)
-            else -> listOfNotNull(stringResource(R.string.event_all_split), event.moneyText(state.balances::get)).joinToString(" · ")
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = scheme.onSurfaceVariant,
-    )
+private fun Event.progressText(debtOf: (accountId: Long) -> Money?): String = when {
+    isOpen -> stringResource(R.string.event_progress, purchases.size - unsplit.size, purchases.size)
+    // Alone, there was nobody to pay anything back.
+    isSettled(debtOf) -> stringResource(if (people.isEmpty()) R.string.event_all_split else R.string.event_all_settled)
+    else -> listOfNotNull(stringResource(R.string.event_all_split), moneyText(debtOf)).joinToString(" · ")
 }
 
 /** The people of the event. Once something is split, a tap says who paid and who had what; before, it is about who they are. */
@@ -370,9 +348,11 @@ internal fun PaidSection(paid: List<EventTransfer>, onOpen: (operationId: Long) 
             paid.asReversed().forEachIndexed { i, transfer ->
                 if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 val person = requireNotNull(transfer.from ?: transfer.to)
+                val line = Owed(transfer.from, transfer.to, transfer.sent)
                 MoneyRow(
                     icon = { Avatar(person.avatar()) },
-                    title = Owed(transfer.from, transfer.to, transfer.sent).text(),
+                    title = line.text(),
+                    titleContent = { line.OwesTitle(maxLines = 2) },
                     subtitle = eventDay(transfer.occurredAt),
                     amounts = listOf((if (transfer.from != null) transfer.sent else transfer.received).format()),
                     amountColor = MaterialTheme.colorScheme.onSurfaceVariant,

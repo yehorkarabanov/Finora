@@ -21,12 +21,23 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.dots.Salute
+import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
+/** What stands over the words of an [EmptyState]. */
+enum class EmptyArt {
+    /** The icon in a circle. */
+    Icon,
+
+    /** A [Salute] where the look has dots, else the icon. */
+    Salute,
+}
+
 /**
- * Empty screen or list area: fills the space and centers a 64dp mint [RoundIcon], a [title] (a heading), a
+ * Empty screen or list area: fills the space and centers a 64dp mint [RoundIcon] (or another [art]), a [title] (a heading), a
  * [body] and, when both [actionLabel] and [onAction] are set, a [PrimaryButton] sized to its text.
  */
 @Composable
@@ -37,13 +48,16 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    art: EmptyArt = EmptyArt.Icon,
 ) {
     Column(
         modifier.fillMaxSize().padding(FinoraSpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md, Alignment.CenterVertically),
     ) {
-        RoundIcon(icon, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeXl)
+        // The drawing takes what the words leave of a low screen.
+        if (art == EmptyArt.Salute && hasDots()) Salute(Modifier.weight(1f, fill = false))
+        else RoundIcon(icon, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeXl)
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
