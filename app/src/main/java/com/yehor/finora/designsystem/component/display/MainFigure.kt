@@ -14,6 +14,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.dots.DotFigure
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.dots.figureParts
 import com.yehor.finora.designsystem.theme.FigureLook
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -68,8 +69,8 @@ class TextCaretMap(private val layout: TextLayoutResult) : CaretMap {
  * that repeat, in rows and tiles, are always an [AmountText]. Dots never cut a long number, they get smaller; a number
  * they cannot spell is written. So is one without a [size], on a tile where the same component shows a smaller amount.
  *
- * As text it steps down to [smaller], when that is given, once it is wider than its room. [animate] is the change of a
- * value: a roll of the text, or dots that light up.
+ * As text it steps down to [smaller], when that is given, once it is wider than its room. [motion] is what a change
+ * of the value looks like: the text rolls to a [FigureMotion.Value], dots light up.
  */
 @Composable
 fun MainFigure(
@@ -79,7 +80,7 @@ fun MainFigure(
     color: Color,
     modifier: Modifier = Modifier,
     symbol: String? = null,
-    animate: Boolean = false,
+    motion: FigureMotion = FigureMotion.None,
     smaller: TextStyle? = null,
     onCaretMap: (CaretMap) -> Unit = {},
 ) {
@@ -94,7 +95,7 @@ fun MainFigure(
             color = color,
             font = style,
             modifier = modifier,
-            animate = animate,
+            motion = motion,
             onCaretMap = onCaretMap,
         )
         return
@@ -105,7 +106,7 @@ fun MainFigure(
         style = if (overflows && smaller != null) smaller else style,
         color = color,
         modifier = if (dots) modifier.shrinkToFit() else modifier,
-        animate = animate,
+        animate = motion == FigureMotion.Value,
         symbol = symbol,
         onTextLayout = {
             if (it.hasVisualOverflow) overflows = true

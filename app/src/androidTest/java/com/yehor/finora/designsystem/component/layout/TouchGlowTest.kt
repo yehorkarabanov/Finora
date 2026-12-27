@@ -84,6 +84,14 @@ class TouchGlowTest {
         assertEquals(pixels(), pressed())
     }
 
+    /** Its light is never on, so there is nothing to put out. */
+    @Test
+    fun theFirstLookRunsNoAnimationAtTheStart() = withAnimations(on = true) {
+        rule.setContent { PreviewTheme(dark = true) { TouchGlowArea(enabled = true) { Box(Modifier.fillMaxSize()) } } }
+        rule.waitForIdle()
+        assertTrue("${rule.mainClock.currentTime}", rule.mainClock.currentTime < 1_000)
+    }
+
     @Test
     fun nothingIsComposedWhileTheFingerMoves() {
         var compositions = 0

@@ -77,6 +77,7 @@ import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.gesture.SWIPE_MIN_FLING_VELOCITY
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.gesture.rubberBandInverse
@@ -461,7 +462,7 @@ internal fun StatsHero(
                 scheme.onSurface,
                 modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
                 symbol = shown?.currency?.symbol,
-                animate = true,
+                motion = FigureMotion.Value,
             )
             if (total.partial) {
                 Icon(

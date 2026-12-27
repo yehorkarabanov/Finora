@@ -5,7 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.dots.DotSweep
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.finance
 import kotlin.math.roundToInt
 
@@ -13,6 +16,12 @@ import kotlin.math.roundToInt
 private val ColumnDot = 3.3.dp
 private val NoMoneyDot = 1.4.dp
 private const val NO_MONEY = 0.30f
+
+/** How far a dot comes down on its column. */
+private val StackDrop = 7.dp
+
+/** The columns stand, and the highest of them is red. */
+private val StackedMs = FinoraMotion.Dots.PEAK_FROM_MS + FinoraMotion.Dots.Peak.wholeMs
 
 /** The red of the category colours: the most expensive day. */
 private const val PEAK_COLOR = 0xFFDC2626
@@ -63,10 +72,12 @@ internal fun DotColumns(
 ) {
     val neutral = MaterialTheme.colorScheme.onSurface
     val marked = MaterialTheme.finance.accent(PEAK_COLOR)
-    val grid = rememberChartGrid(values.size)
+    val grid = rememberChartGrid(values.size, ::columnGrid)
     val sums = remember(values, grid.columns) { columnSums(values, grid.columns) }
     val heights = remember(sums, grid.rows, markPeak) { dotColumns(sums, grid.rows, markPeak) }
-    DotChart(values, modifier, grid, selectedIndex, onSelect, label, gestures, slide, movedAt) { places, shift, picked ->
+    val stack = remember(heights) { DotSweep(heights.dots.size, heights.dots.maxOrNull() ?: 0, FinoraMotion.Dots.Stack) }
+    val redden = remember(heights) { DotSweep(1, heights.dots.maxOrNull() ?: 0, FinoraMotion.Dots.Peak) }
+    DotChart(values, modifier, grid, selectedIndex, onSelect, label, gestures, slide, movedAt, StackedMs) { places, shift, picked, ms ->
         val radius = ColumnDot.toPx()
         sums.forEachIndexed { index, sum ->
             val column = index + shift
@@ -74,8 +85,13 @@ internal fun DotColumns(
             val strength = if (picked != null && index != picked) DIMMED else 1f
             fun center(row: Int) = Offset(places.x(column), size.height - radius - row * places.step)
             val dots = heights.dots[index]
-            if (dots == 0) drawCircle(neutral, NoMoneyDot.toPx(), center(0), NO_MONEY * strength)
-            for (row in 0 until dots) drawCircle(if (index == heights.peak) marked else neutral, radius, center(row), strength)
+            if (dots == 0) drawCircle(neutral, NoMoneyDot.toPx(), center(0), NO_MONEY * strength * stack.light(index, 0, ms))
+            for (row in 0 until dots) {
+                val light = stack.light(index, row, ms)
+                if (light <= 0f) break
+                val color = if (index == heights.peak) lerp(neutral, marked, redden.light(0, row, ms - FinoraMotion.Dots.PEAK_FROM_MS)) else neutral
+                drawCircle(color, radius, center(row) - Offset(0f, (1f - light) * StackDrop.toPx()), strength * light)
+            }
         }
     }
 }

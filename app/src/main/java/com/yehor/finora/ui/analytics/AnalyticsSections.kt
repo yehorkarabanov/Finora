@@ -3,8 +3,6 @@ package com.yehor.finora.ui.analytics
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -27,10 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,7 +38,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -53,7 +47,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.chart.SplitBar
+import com.yehor.finora.designsystem.chart.AnimatedSplitBar
+import com.yehor.finora.designsystem.chart.SplitPart
+import com.yehor.finora.designsystem.chart.rememberSplitMemory
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.ShareLabel
@@ -84,8 +80,6 @@ import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.common.ColorPalette
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 
 // Sections of the Statistics screen: the category drill-down and the by-account / by-tag breakdowns.
 
@@ -131,67 +125,9 @@ internal fun rowTint(row: DrillRow, index: Int, type: CategoryType, byId: Map<Lo
 
 // ---- Split bar ----
 
-/** One colored segment of a split bar; [key] keeps a segment's animation across data changes. */
-data class SplitPart(val key: Any, val weight: Float, val color: Color)
-
 /** The weight of an amount in a split bar: nothing for a missing, negative or overflowed amount. */
 internal fun splitWeight(cell: Cell): Float =
     if (cell.overflowed) 0f else (cell.estimate?.amountMinor ?: 0L).coerceAtLeast(0L).toFloat()
-
-/**
- * [SplitBar] whose segments grow and shrink to new weights: a new segment grows from nothing, a
- * segment that is gone shrinks away. Instant under reduced motion.
- */
-@Suppress("RememberInComposition") // Animatables are stored in remembered state maps, not recreated per recomposition.
-@Composable
-fun AnimatedSplitBar(parts: List<SplitPart>, modifier: Modifier = Modifier) {
-    val instant = rememberReduceMotion() || LocalInspectionMode.current
-    val weights = remember { mutableStateMapOf<Any, Animatable<Float, AnimationVector1D>>() }
-    val colors = remember { mutableStateMapOf<Any, Color>() }
-    val order = remember { mutableStateListOf<Any>() }
-    if (weights.isEmpty() && parts.isNotEmpty()) {
-        // First composition: register the segments now (formed when instant, else growing from nothing).
-        parts.forEach { part ->
-            weights[part.key] = Animatable(if (instant) part.weight else 0f)
-            colors[part.key] = part.color
-            order.add(part.key)
-        }
-    }
-    LaunchedEffect(parts, instant) {
-        val targets = parts.associate { it.key to it.weight }
-        parts.forEach { part ->
-            colors[part.key] = part.color
-            if (part.key !in weights) weights[part.key] = Animatable(0f)
-        }
-        val stale = order.filter { it !in targets }
-        order.clear()
-        order.addAll(parts.map { it.key } + stale)
-        coroutineScope {
-            order.toList().forEach { key ->
-                val animatable = weights[key] ?: return@forEach
-                val target = targets[key] ?: 0f
-                launch { if (instant) animatable.snapTo(target) else animatable.animateTo(target, FinoraMotion.grow()) }
-            }
-        }
-        stale.forEach { key ->
-            weights.remove(key)
-            colors.remove(key)
-            order.remove(key)
-        }
-    }
-    // Weights are read inside the draw: the 450ms grow redraws the bar without recomposing it.
-    SplitBar(
-        parts = {
-            order.mapNotNull { key ->
-                val weight = weights[key]?.value ?: return@mapNotNull null
-                val color = colors[key] ?: return@mapNotNull null
-                weight to color
-            }
-        },
-        modifier = modifier,
-    )
-}
-
 
 // ---- Rows ----
 
@@ -310,6 +246,8 @@ internal fun CategoryCard(
                 onLink = openLevel,
             )
         }
+        // Over the levels: the split of the next one starts from the colours of this one.
+        val splitMemory = rememberSplitMemory()
         // A short shift with the fade: a level change, not a page turn.
         val drillShift = with(LocalDensity.current) { FinoraMotion.DrillShift.roundToPx() }
         AnimatedContent(
@@ -354,7 +292,7 @@ internal fun CategoryCard(
                     )
                 }
                 val split: (@Composable () -> Unit)? = if (level.showsAllDirect()) null else {
-                    { CategorySplit(level, measure, categories) }
+                    { CategorySplit(level, measure, categories, memory = splitMemory) }
                 }
                 val belowHeader = if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier
                 when {

@@ -57,6 +57,7 @@ import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
@@ -276,7 +277,7 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                     FigureSize.Hero,
                     AmountHeroStyle,
                     if (end.amountMinor < 0) finance.negative else scheme.onSurface,
-                    animate = true,
+                    motion = FigureMotion.Value,
                     smaller = MaterialTheme.typography.headlineLarge,
                 )
                 figures.netChange?.let { net ->

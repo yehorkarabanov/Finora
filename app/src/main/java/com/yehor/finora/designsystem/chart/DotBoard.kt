@@ -16,21 +16,22 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.dots.DotSweep
+import com.yehor.finora.designsystem.dots.grown
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.finance
@@ -57,10 +58,11 @@ internal const val DIMMED = 0.22f
 /** Places of the dots of [grid] in [size] px, centred in it; rows count from the bottom. */
 internal class BoardPlaces(private val grid: BoardGrid, size: Size, density: Float) {
     val step = grid.step * density
-    private val left = (size.width - (grid.columns - 1) * step) / 2
+    val across = grid.across * density
+    private val left = (size.width - (grid.columns - 1) * across) / 2
     private val bottom = size.height - (size.height - (grid.rows - 1) * step) / 2
 
-    fun x(column: Int): Float = left + column * step
+    fun x(column: Int): Float = left + column * across
 
     fun at(column: Int, row: Int) = Offset(x(column), bottom - row * step)
 
@@ -68,9 +70,14 @@ internal class BoardPlaces(private val grid: BoardGrid, size: Size, density: Flo
 }
 
 /** The room a chart has, known after its first layout, and the grid in it. */
-internal class ChartGrid(private val points: Int, private val density: Float, measured: MutableState<IntSize>) {
+internal class ChartGrid(
+    private val points: Int,
+    private val density: Float,
+    measured: MutableState<IntSize>,
+    private val gridOf: (width: Float, height: Float, points: Int) -> BoardGrid,
+) {
     var size by measured
-    private val grid by derivedStateOf { boardGrid(size.width / density, size.height / density, points) }
+    private val grid by derivedStateOf { gridOf(size.width / density, size.height / density, points) }
     val value: BoardGrid get() = grid
     val columns: Int get() = grid.columns
     val rows: Int get() = grid.rows
@@ -78,16 +85,16 @@ internal class ChartGrid(private val points: Int, private val density: Float, me
 }
 
 @Composable
-internal fun rememberChartGrid(points: Int): ChartGrid {
+internal fun rememberChartGrid(points: Int, gridOf: (width: Float, height: Float, points: Int) -> BoardGrid = ::boardGrid): ChartGrid {
     val density = LocalDensity.current.density
     val size = remember { mutableStateOf(IntSize.Zero) }
-    return remember(points, density) { ChartGrid(points, density, size) }
+    return remember(points, density) { ChartGrid(points, density, size, gridOf) }
 }
 
 /**
- * What every chart of dots does, whatever it draws: touches, draw-in, [slide] by whole columns and the bubble, which stands
+ * What every chart of dots does, whatever it draws: touches, the [wholeMs] in which it lights up, [slide] by whole columns and the bubble, which stands
  * beside the picked column, so its value is seen. [draw] gets the places of the dots, how many columns the drawing has
- * moved and the column of the picked point.
+ * moved, the column of the picked point and the milliseconds since the values came.
  */
 @Composable
 internal fun DotChart(
@@ -100,14 +107,16 @@ internal fun DotChart(
     gestures: WaveGestures?,
     slide: (() -> Float)?,
     movedAt: () -> Long,
-    draw: DrawScope.(places: BoardPlaces, shift: Int, picked: Int?) -> Unit,
+    wholeMs: Int,
+    draw: DrawScope.(places: BoardPlaces, shift: Int, picked: Int?, ms: Float) -> Unit,
 ) {
     val instant = rememberReduceMotion() || LocalInspectionMode.current
-    val drawIn = rememberDrawIn(values, instant, movedAt)
+    val drawIn = rememberDrawIn(values, instant, movedAt, FinoraMotion.dotClock(wholeMs), LocalTouches.current)
+    val valuesKey = values.hashCode()
     val picked = selectedIndex?.takeIf { values.getOrNull(it) != null && grid.columns > 0 }?.let { columnOf(it, values.size, grid.columns) }
     val currentSlide by rememberUpdatedState(slide)
     // The columns are drawn again only when they have moved by a whole one.
-    val shift by remember(grid) { derivedStateOf { ((currentSlide?.invoke() ?: 0f) * grid.size.width / grid.places.step).roundToInt() } }
+    val shift by remember(grid) { derivedStateOf { ((currentSlide?.invoke() ?: 0f) * grid.size.width / grid.places.across).roundToInt() } }
     val scrubbing = remember { booleanArrayOf(false) }
     Box(
         modifier
@@ -121,11 +130,7 @@ internal fun DotChart(
             )
             .onSizeChanged { grid.size = it },
     ) {
-        val reveal = Modifier.drawWithContent {
-            val progress = drawIn.progress.value
-            if (progress >= 1f) drawContent() else clipRect(right = progress * size.width) { this@drawWithContent.drawContent() }
-        }
-        Canvas(Modifier.fillMaxSize().then(reveal).graphicsLayer()) { draw(grid.places, shift, picked) }
+        Canvas(Modifier.fillMaxSize().graphicsLayer()) { draw(grid.places, shift, picked, drawIn.progressOf(valuesKey) * wholeMs) }
         if (picked != null) {
             val gap = with(LocalDensity.current) { BubbleGap.roundToPx() }
             PickedBubble(label(selectedIndex), grid.places.x(picked + shift), grid.size.width, gap, glide = !instant && !scrubbing[0])
@@ -156,7 +161,11 @@ internal fun DotBoard(
     val grid = rememberChartGrid(values.size)
     val board = remember(values, grid.value, zeroLine) { board(values, grid.value, zeroLine) }
     val last = values.indexOfLast { it != null }
-    DotChart(values, modifier.emptyDots(values.size), grid, selectedIndex, onSelect, label, gestures, slide, movedAt) { places, shift, picked ->
+    // From the first day to today, whatever is left of the board after it.
+    val sweep = remember(board) {
+        DotSweep(board.columns.indexOfLast { it != null } + 1, board.columns.maxOfOrNull { abs(it?.lit ?: 0) } ?: 0, FinoraMotion.Dots.Board)
+    }
+    DotChart(values, modifier.emptyDots(values.size), grid, selectedIndex, onSelect, label, gestures, slide, movedAt, FinoraMotion.Dots.Board.wholeMs) { places, shift, picked, ms ->
         val zeroRow = board.zeroRow
         if (zeroRow != null) {
             val until = board.columns.indexOfLast { it != null } + shift
@@ -170,12 +179,13 @@ internal fun DotBoard(
             val strength = dayFade(it.point, last) * if (picked != null && index > picked) DIMMED else 1f
             val lit = abs(it.lit)
             for (row in 1..lit) {
-                drawCircle(
+                val light = sweep.light(index, row - 1, ms)
+                if (light > 0f) drawCircle(
                     if (it.lit < 0) below else above,
-                    (if (row == lit) ValueDot else LitDot).toPx(),
+                    (if (row == lit) ValueDot else LitDot).toPx() * grown(light),
                     // Without a zero row the first dot stands on the lowest one.
                     places.at(column, if (zeroRow != null) zeroRow + row * it.lit.sign else row - 1),
-                    litAlpha(row, lit) * strength,
+                    litAlpha(row, lit) * strength * light,
                 )
             }
         }

@@ -14,15 +14,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.chart.ChartValues
 import com.yehor.finora.designsystem.chart.CompareLegend
+import com.yehor.finora.designsystem.chart.ShareBar
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.chartHeight
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.LockNotice
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.ShareLabel
 import com.yehor.finora.designsystem.component.display.Wordmark
 import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.input.KeypadCard
@@ -74,9 +77,12 @@ internal fun FiguresSection(modifier: Modifier = Modifier) {
         )
         CompareLegend("November", "October")
         SplitCard(split = { SplitBar(listOf(6f to MaterialTheme.finance.income, 4f to MaterialTheme.finance.expense)) }) {
-            ListRow({ RoundIcon(AppIcons.Category, scheme.primary) }, "Food", null, { FinoraBadge("60%") })
-            ListRow({ RoundIcon(AppIcons.Tag, scheme.primary) }, "Transport", null, { FinoraBadge("40%") })
+            ListRow({ RoundIcon(AppIcons.Category, scheme.primary) }, "Food", null, { ShareLabel("60%", MaterialTheme.finance.income) })
+            ListRow({ RoundIcon(AppIcons.Tag, scheme.primary) }, "Transport", null, { ShareLabel("40%", MaterialTheme.finance.expense) })
         }
+        ShareBar({ 1f }, MaterialTheme.finance.income)
+        ShareBar({ 0.35f }, MaterialTheme.finance.expense)
+        ErrorNote("Enter an amount", MaterialTheme.typography.bodySmall, Modifier.fillMaxWidth())
         StickyBar { Text("Today · Dec 26", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant) }
         KeypadCard {
             listOf("7 8 9", "4 5 6").forEach { keys ->

@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.chart.AnimatedSplitBar
+import com.yehor.finora.designsystem.chart.SplitMemory
+import com.yehor.finora.designsystem.chart.SplitPart
+import com.yehor.finora.designsystem.chart.rememberSplitMemory
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
@@ -47,6 +51,7 @@ internal fun CategorySplit(
     categories: List<Category>,
     modifier: Modifier = Modifier,
     legend: Int = 0,
+    memory: SplitMemory = rememberSplitMemory(),
 ) {
     val byId = remember(categories) { categories.associateBy { it.id } }
     val type = measure.categoryType
@@ -55,7 +60,7 @@ internal fun CategorySplit(
         if (row.cell.isEmpty) null else SplitPart(row.key(), splitWeight(row.cell), rowTint(row, index, type, byId))
     }
     Column(modifier) {
-        AnimatedSplitBar(parts)
+        AnimatedSplitBar(parts, memory = memory)
         val entries = if (legend > 0) splitLegend(report, legend) else null
         if (entries != null && entries.top.isNotEmpty()) {
             FlowRow(
