@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.analytics
 
 import com.yehor.finora.data.repo.EventRepository
+import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.event.Event
 import kotlinx.coroutines.flow.flowOf
@@ -14,6 +15,7 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
+import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ScopeConverter
@@ -49,6 +51,7 @@ import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneId
 import javax.inject.Inject
 
 private const val RECENT_LIMIT = 5
@@ -75,6 +78,8 @@ data class DashboardUiState(
     /** The period [chart] belongs to. */
     val homePeriod: HomePeriod? = null,
     val chart: HomeChart? = null,
+    /** What stands around the chart; null until it is there, and the last ones while those of another period load. */
+    val figures: HomeFigures? = null,
     /** Active accounts, for the account filter and the transfer action. */
     val accounts: List<Account> = emptyList(),
     /** How the account filter draws [accounts]. */
@@ -154,14 +159,24 @@ class DashboardViewModel @Inject constructor(
     private val currentChart: Flow<Pair<HomePeriod, HomeChart>> =
         _homePeriod.flatMapLatest { period -> chart(period).map { period to it } }
 
+    /** Only for the period on screen, and nothing waits for it. */
+    private val figures: StateFlow<HomeFigures?> = combine(
+        _homePeriod,
+        env.map { it.today to it.zone }.distinctUntilChanged(),
+        accountFilterIds,
+        ::Triple,
+    ).flatMapLatest { (period, day, accountIds) -> observeFigures(period, day.first, day.second, accountIds) }
+        .stateIn(viewModelScope, TabSharing, null)
+
     val state: StateFlow<DashboardUiState> = combine(
         combine(env, transactions.observeFirstDate(), ::Pair),
         _excludedAccountIds,
-        currentChart,
+        combine(currentChart, figures, ::Pair),
         recent,
         combine(upcoming, events.observeAll().map { list -> list.filter { it.isOpen } }.distinctUntilChanged(), ::Pair),
-    ) { (env, firstDate), excluded, (period, chart), recent, (upcoming, openEvents) ->
+    ) { (env, firstDate), excluded, (page, figures), recent, (upcoming, openEvents) ->
         val all = accountIds(env)
+        val (period, chart) = page
         DashboardUiState(
             loading = false,
             hasAccounts = env.accounts.isNotEmpty(),
@@ -170,6 +185,7 @@ class DashboardViewModel @Inject constructor(
             display = env.display,
             homePeriod = period,
             chart = chart,
+            figures = figures,
             accounts = env.allAccounts,
             accountLayout = env.layout,
             excludedAccountIds = AccountSelection.normalize(excluded, all),
@@ -222,13 +238,8 @@ class DashboardViewModel @Inject constructor(
     ): HomeChart {
         val scope = resolveScope(accountIds, env.allAccounts, env.display)
         val converter = ScopeConverter(scope, env.table, env.now)
-        fun cells(rows: Rows) = if (rows is Rows.Overflow) {
-            buckets.map { ReportBuilder.OVERFLOW }
-        } else {
-            Reports.trend(buckets, rows.list(), converter).map { it.cell }
-        }
-        val incomeCells = cells(income)
-        val expenseCells = cells(expense)
+        val incomeCells = bucketCells(buckets, income, converter)
+        val expenseCells = bucketCells(buckets, expense, converter)
         val currency = scope.currency()
         val incomeTotal = incomeCells.sumCells().orZero(currency)
         val expenseTotal = expenseCells.sumCells().orZero(currency)
@@ -244,6 +255,34 @@ class DashboardViewModel @Inject constructor(
             conversion = conversion,
         )
     }
+
+    private fun observeFigures(period: HomePeriod, today: LocalDate, zone: ZoneId, accountIds: Set<Long>): Flow<HomeFigures> {
+        val buckets = period.countedBuckets(zone, today).second
+        val filter = TransactionFilter(from = buckets.first().from, toExclusive = buckets.last().toExclusive, accountIds = accountIds)
+        val (first, last) = period.comparedRange(today)
+        val before = filter.copy(from = PeriodCalculator.startOfDay(first, zone), toExclusive = PeriodCalculator.startOfDay(last.plusDays(1), zone))
+        return combine(
+            env,
+            analytics.observeByBucket(filter, Measure.EXPENSE, buckets).asRows(),
+            analytics.observeByCategory(filter, Measure.EXPENSE).asRows(),
+            analytics.observeByCategory(before, Measure.EXPENSE).asRows(),
+        ) { env, spent, byCategory, spentBefore ->
+            val scope = resolveScope(accountIds, env.allAccounts, env.display)
+            val converter = ScopeConverter(scope, env.table, env.now)
+            homeFigures(
+                period = period,
+                today = today,
+                zone = zone,
+                currency = scope.currency(),
+                spent = bucketCells(buckets, spent, converter),
+                before = if (spentBefore is Rows.Overflow) ReportBuilder.OVERFLOW else Reports.total(Reports.cells(spentBefore.list(), converter)),
+                categories = ReportBuilder.category(env, scope, Measure.EXPENSE, byCategory, previous = null, path = emptyList()),
+            )
+        }
+    }
+
+    private fun bucketCells(buckets: List<Bucket>, rows: Rows, converter: ScopeConverter): List<Cell> =
+        if (rows is Rows.Overflow) buckets.map { ReportBuilder.OVERFLOW } else Reports.trend(buckets, rows.list(), converter).map { it.cell }
 
     private fun accountIds(env: AnalyticsEnv): List<Long> = env.allAccounts.map { it.id }
 

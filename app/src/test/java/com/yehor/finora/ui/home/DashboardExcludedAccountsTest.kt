@@ -16,6 +16,7 @@ import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.analytics.NativeRow
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
@@ -30,10 +31,12 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -42,6 +45,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import java.time.DayOfWeek
@@ -57,6 +62,10 @@ class DashboardExcludedAccountsTest {
     )
 
     private val layout = MutableStateFlow(AccountLayout())
+
+    /** What Home's figures ask for, and what they get. */
+    private val figureFilters = mutableListOf<TransactionFilter>()
+    private var figureRows: Flow<List<NativeRow>> = flowOf(emptyList())
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -86,6 +95,7 @@ class DashboardExcludedAccountsTest {
         }
         val analytics = mockk<AnalyticsRepository> {
             every { observeByBucket(any(), any(), any()) } returns flowOf(emptyList())
+            every { observeByCategory(capture(figureFilters), any()) } answers { figureRows }
         }
         val transactions = mockk<TransactionRepository> {
             every { observeRecent(capture(recentFilters), any()) } returns flowOf(emptyList())
@@ -119,6 +129,27 @@ class DashboardExcludedAccountsTest {
         assertEquals(setOf(2L, 3L), recentFilters.last().accountIds)
         assertEquals(setOf(2L, 3L), vm.state.value.accountFilterIds)
         assertEquals(setOf(1L), vm.state.value.excludedAccountIds)
+    }
+
+    @Test fun theFiguresAreAboutTheSameAccounts() = runTest {
+        val vm = started()
+        vm.setExcludedAccounts(setOf(1))
+        assertEquals("this period and the one before", listOf(setOf(2L, 3L), setOf(2L, 3L)), figureFilters.takeLast(2).map { it.accountIds })
+    }
+
+    @Test fun homeDoesNotWaitForItsFigures() = runTest {
+        figureRows = emptyFlow()
+        assertNull(started().state.value.figures)
+    }
+
+    @Test fun theLastFiguresStayWhileTheNextOnesLoad() = runTest {
+        val vm = started()
+        val before = vm.state.value
+        assertNotNull(before.figures)
+        figureRows = emptyFlow()
+        vm.shiftHome(-1)
+        assertEquals("the page has turned", before.homePeriod?.shifted(-1), vm.state.value.homePeriod)
+        assertEquals(before.figures, vm.state.value.figures)
     }
 
     @Test fun oneAccountIsEnoughForATransfer() {
