@@ -96,7 +96,7 @@ private val UnderRow = 10.dp
 private const val LIFTED = 1.02f
 
 /**
- * The actions of a menu as tiles, icon over label, and what deletes as a pill under them. A tap gives its action to [onChoose].
+ * The actions of a menu as tiles, icon over label (beside it, one tile in a row, when the text is large), and what deletes as a pill under them. A tap gives its action to [onChoose].
  * [rise] is how far the tile with that number has come in, 0..1, read only while drawing.
  */
 @Composable
@@ -107,7 +107,9 @@ internal fun MenuTiles(
     itemModifier: (Int) -> Modifier = { Modifier },
     rise: (Int) -> Float = { 1f },
 ) {
-    val rows = menuRows(items, perRow = if (isLargeText()) 2 else 3)
+    // A word of a large text does not fit on a third of a phone, nor on a half.
+    val large = isLargeText()
+    val rows = menuRows(items, perRow = if (large) 1 else 3)
     val scheme = MaterialTheme.colorScheme
     fun Modifier.item(item: MenuAction, drawn: Int) = then(itemModifier(items.indexOf(item))).graphicsLayer {
         val light = rise(drawn)
@@ -120,27 +122,19 @@ internal fun MenuTiles(
         rows.rows.forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 row.forEach { item ->
-                    Column(
-                        Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .item(item, drawn++)
-                            .heightIn(min = TileHeight)
-                            .clip(FinoraShape.lg)
-                            .background(scheme.surfaceContainerHigh)
-                            .clickable(role = Role.Button) { onChoose(item) }
-                            .padding(FinoraSpacing.md),
-                        verticalArrangement = Arrangement.SpaceBetween,
-                    ) {
-                        Icon(item.icon, contentDescription = null, modifier = Modifier.size(IconSize.Default), tint = scheme.onSurface)
-                        Text(
-                            item.label,
-                            Modifier.padding(top = FinoraSpacing.sm),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = scheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                    val tile = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .item(item, drawn++)
+                        .heightIn(min = if (large) FinoraSize.row else TileHeight)
+                        .clip(FinoraShape.lg)
+                        .background(scheme.surfaceContainerHigh)
+                        .clickable(role = Role.Button) { onChoose(item) }
+                        .padding(FinoraSpacing.md)
+                    if (large) {
+                        Row(tile, Arrangement.spacedBy(FinoraSpacing.md), Alignment.CenterVertically) { TileFace(item) }
+                    } else {
+                        Column(tile, Arrangement.SpaceBetween) { TileFace(item) }
                     }
                 }
             }
@@ -165,6 +159,13 @@ internal fun MenuTiles(
             }
         }
     }
+}
+
+@Composable
+private fun TileFace(item: MenuAction) {
+    val color = MaterialTheme.colorScheme.onSurface
+    Icon(item.icon, contentDescription = null, modifier = Modifier.size(IconSize.Default), tint = color)
+    Text(item.label, style = MaterialTheme.typography.bodyMedium, color = color, maxLines = 2, overflow = TextOverflow.Ellipsis)
 }
 
 /**

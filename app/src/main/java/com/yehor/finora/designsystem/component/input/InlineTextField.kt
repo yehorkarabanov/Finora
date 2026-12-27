@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.component.input
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -8,9 +9,11 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.designsystem.theme.mark
 
 /**
@@ -42,7 +45,9 @@ fun InlineTextField(
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = maxLines),
         cursorBrush = SolidColor(MaterialTheme.mark),
         decorator = { field ->
-            Box {
+            // Centered text wraps its words, so both stand in the middle by themselves.
+            val centered = textStyle.textAlign == TextAlign.Center
+            Box(if (centered) Modifier.fillMaxWidth() else Modifier, if (centered) Alignment.TopCenter else Alignment.TopStart) {
                 if (state.text.isEmpty()) Text(hint, style = textStyle, color = scheme.onSurfaceVariant)
                 field()
             }

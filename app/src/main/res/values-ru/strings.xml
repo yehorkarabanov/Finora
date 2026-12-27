@@ -142,6 +142,7 @@
     <string name="action_expand">Развернуть</string>
     <string name="action_collapse">Свернуть</string>
     <string name="picker_icon">Значок</string>
+    <string name="picker_icon_all">Все</string>
     <string name="picker_color">Цвет</string>
     <string name="picker_icon_item">Значок: %1$s</string>
     <string name="picker_color_item">Цвет %1$d</string>
@@ -433,6 +434,7 @@
     <string name="category_delete_target_chosen">Категория: %1$s</string>
     <string name="category_empty_hint">Добавьте категорию, чтобы упорядочить операции.</string>
     <string name="category_form_parent_title">Родительская категория</string>
+    <string name="category_form_in_parent">в «%1$s»</string>
     <string name="category_form_name_counter">%1$d/%2$d</string>
     <string name="category_cta_create">Создать категорию</string>
     <string name="category_cta_name_missing">Введите название</string>
