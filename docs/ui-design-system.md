@@ -521,7 +521,8 @@ an unnamed spring).
   neighbour, `hasPrevious` / `hasNext`), and on release springs back with `settle()` carrying the
   finger's velocity. A committed swipe ends the lean by its `SwipeCommit`: `SLIDE` (tabs) shrinks it on
   the same `tabSlide()` spring the screens slide on, so they stay edge to edge and keep moving the
-  finger's way; `MIRROR` (editor kinds) flips it to the other side and settles it, so the new kind
+  finger's way. A swipe back while the screens still slide starts a slide of its own from where they are
+  (`TabSceneStrategy`; `NavDisplay` alone would play the old one backwards, its motionless end first); `MIRROR` (editor kinds) flips it to the other side and settles it, so the new kind
   arrives from where the finger pulled. A swipe toward an end with nothing there only springs back.
   A horizontal scroller below (the Home chart pager, a chip row) keeps its drags; only when it is
   already at its end as a drag starts does the drag fall through to the tab swipe (nested scroll). Grabbed mid-spring, the lean carries on from where it is. Under
