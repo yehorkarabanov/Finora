@@ -57,3 +57,17 @@ internal val GuideSection.titleRes: Int
         GuideSection.SHORTCUTS -> R.string.guide_section_shortcuts
         GuideSection.DATA -> R.string.guide_section_data
     }
+
+/** The colour of a section's topics, one of the colours of categories. A look without coloured icons does not show it. */
+internal val GuideSection.color: Long
+    get() = when (this) {
+        GuideSection.START -> 0xFF1E88E5L // azure
+        GuideSection.DAILY -> 0xFF16A34AL // green
+        GuideSection.PEOPLE -> 0xFF7C3AEDL // violet
+        GuideSection.FIGURES -> 0xFFD97706L // amber
+        GuideSection.SHORTCUTS -> 0xFFDB2777L // pink
+        GuideSection.DATA -> 0xFF0D9488L // teal
+    }
+
+/** The first of [topics] that was not opened yet; null when all of them were. */
+internal fun nextTopic(topics: List<GuideTopic>, opened: Set<GuideTopic>): GuideTopic? = topics.firstOrNull { it !in opened }
