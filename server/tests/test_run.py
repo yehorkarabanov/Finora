@@ -6,13 +6,13 @@ import signal
 import socket
 import subprocess
 import sys
+from urllib.parse import parse_qs
 
 import httpx2
 import psycopg
 import pytest
 
 from fake_telegram import FakeRequest, FakeTelegram
-from finora_server.contract.event import Purchase
 from finora_server.domains.events.entries import read_entries, shared_event
 from finora_server.domains.guests.service import open_invite
 from finora_server.infrastructure.config import Settings
@@ -25,7 +25,7 @@ from finora_server.interfaces.telegram.bot import TelegramBot
 from finora_server.run import serve
 from helpers import ADMIN_PASSWORD, KEY_TEXT
 from phone import Phone
-from run import TOKEN, fill
+from run import TOKEN, fill, join
 
 
 def free_port():
@@ -187,11 +187,18 @@ async def test_the_demo_is_full_of_people(settings):
             code = from_text(known["invitation"].partition("?start=")[2])
             invite = await open_invite(ctx, code, 1)
             assert invite is not None
+            page, _, launch = (await join(ctx, known["invitation"])).partition("#")
             seen["event"] = shared_event(await read_entries(ctx, invite.event_id, invite.event_key))
+            given = parse_qs(launch)
+            headers = {"Authorization": f"tma {given['tgWebAppData'][0]}", "X-Event-Ticket": given["t"][0]}
+            async with httpx2.AsyncClient() as http:
+                seen["page"] = (await http.get(page + "event", headers=headers)).text
         finally:
             signal.raise_signal(signal.SIGTERM)
 
     await serve(settings, look, lambda ctx: TelegramBot(ctx, TOKEN, settings.telegram_api, FakeRequest(telegram)))
     assert seen["states"] == ["active", "active", "blocked", "waiting", "waiting"]
-    assert [p.name for p in seen["event"].present] == ["Anna", "Denys", "Vadym"]
-    assert isinstance(seen["event"].purchases["cabin"], Purchase)
+    assert [p.name for p in seen["event"].present] == ["Anna", "Denys", "Vadym", "Olena", "Marek"]
+    assert [p.note for p in seen["event"].purchases.values()] == ["Cabin", "Fuel", "Supermarket", "Skis", "Pizza"]
+    assert "Tatra weekend" in seen["page"]
+    assert "Me → Anna" in seen["page"]

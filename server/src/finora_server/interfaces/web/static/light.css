@@ -1,0 +1,11 @@
+:root {
+  color-scheme: light dark;
+  --surface: #f8f8f9; --low: #f2f2f3; --card: #ececed; --high: #e6e6e7; --highest: #e0e0e1;
+  --ink: #1b1c1d; --quiet: #3b4a41; --line: rgb(0 0 0 / 6%); --edge: #6b7b70; --outline: #c2cfc6;
+  --mint-text: #006c46; --mint: #4dffb2; --on-mint: #003822; --soft: rgb(0 108 70 / 12%); --glow: rgb(0 163 108 / 25%);
+  --bad: #ba1a1a; --bad-soft: rgb(186 26 26 / 8%); --warn: #6f4e00; --warn-soft: rgb(111 78 0 / 10%); --negative: #c2362b;
+  --p0: #4a42d1; --t0: rgb(79 70 229 / 16%); --p1: #a1245c; --t1: rgb(219 39 119 / 16%);
+  --p2: #8d4714; --t2: rgb(234 106 12 / 16%); --p3: #13645d; --t3: rgb(13 148 136 / 16%);
+  --p4: #2351b8; --t4: rgb(37 99 235 / 16%); --p5: #186636; --t5: rgb(22 163 74 / 16%);
+  --p6: #7c36af; --t6: rgb(156 63 224 / 16%); --p7: #844e10; --t7: rgb(217 119 6 / 16%);
+}

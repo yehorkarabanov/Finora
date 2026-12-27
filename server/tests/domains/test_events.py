@@ -103,6 +103,21 @@ def test_the_last_word_counts():
     assert event.about.settled
 
 
+def test_who_paid_and_who_had_what():
+    taxi = purchase("vadym", 900, "Taxi", "EUR", parts=[{"people": {"anna": 1, "denys": 2}}])
+    back = {"type": "paid", "id": "back", "payer": "denys", "receiver": "anna", "currency": "PLN", "minor": 60, "at": 1}
+    event = fold(*(("u", entry) for entry in (*NEW_YEAR, purchase("anna", 300, "Pizza"), taxi, back)))
+    assert event.spent() == {"PLN": 300, "EUR": 900}
+    sums = {
+        currency: {person: (s.paid, s.had, s.gave, s.got) for person, s in people.items()}
+        for currency, people in event.sums().items()
+    }
+    assert sums == {
+        "PLN": {"anna": (300, 100, 0, 60), "denys": (0, 100, 60, 0), "vadym": (0, 100, 0, 0)},
+        "EUR": {"anna": (0, 300, 0, 0), "denys": (0, 600, 0, 0), "vadym": (900, 0, 0, 0)},
+    }
+
+
 def test_money_that_was_paid_back_settles_it():
     people = [("u", e) for e in NEW_YEAR]
     paid = {"type": "paid", "id": "back", "payer": "denys", "receiver": "anna", "minor": 100, "currency": "PLN", "at": 1}

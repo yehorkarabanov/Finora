@@ -144,3 +144,25 @@ def _split(mine: int, *shares: tuple[int, int]) -> dict[str, Any]:
         "rule": "equal",
         "shares": [{"account": account, "minor": minor, "rule": "equal"} for account, minor in shares],
     }
+
+
+def event(now: datetime, users: dict[str, str]) -> list[dict[str, Any]]:
+    """The entries of a shared event. [users] are those with an account on the server, by who they are in the event."""
+
+    def purchase(days_ago: int, payer: str, minor: int, note: str, *who: str) -> dict[str, Any]:
+        at = int((now - timedelta(days=days_ago)).timestamp() * 1000)
+        parts = [{"people": dict.fromkeys(who, 1)}] if who else []
+        entry = {"type": "purchase", "id": f"buy-{note.lower()}", "payer": payer, "currency": "PLN", "minor": minor, "at": at}
+        return entry | {"note": note, "parts": parts}
+
+    names = {"anna": "Anna", "denys": "Denys", "vadym": "Vadym", "olena": "Olena", "marek": "Marek"}
+    paid = {"type": "paid", "id": "olena-anna", "payer": "olena", "receiver": "anna", "currency": "PLN", "minor": 10_000}
+    return [
+        {"type": "event", "name": "Tatra weekend", "currency": "PLN", "currencies": {"PLN": 2, "EUR": 2}},
+        *({"type": "person", "id": person, "name": name, "user": users.get(person)} for person, name in names.items()),
+        purchase(4, "anna", 60_000, "Cabin"),
+        purchase(3, "denys", 24_000, "Fuel"),
+        purchase(3, "anna", 18_640, "Supermarket"),
+        purchase(2, "marek", 21_000, "Skis", "vadym", "marek", "olena"),
+        paid | {"at": int((now - timedelta(days=1)).timestamp() * 1000)},
+    ]

@@ -3,7 +3,7 @@
 import contextlib
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Final
 
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup
@@ -12,11 +12,11 @@ from telegram.ext import ExtBot
 
 from finora_server.context import Context
 from finora_server.contract.event import Paid, Purchase
-from finora_server.domains.common.money import Currency, plain
+from finora_server.domains.common.money import SYMBOLS, with_code
 from finora_server.domains.common.text import one_line
-from finora_server.domains.events.entries import read_entries, shared_event
 from finora_server.domains.events.shared_event import SharedEvent
 from finora_server.domains.guests import service as guests
+from finora_server.domains.guests import taking_part
 from finora_server.domains.guests.service import Seat
 from finora_server.infrastructure import crypto
 from finora_server.infrastructure.i18n import gettext as _
@@ -29,17 +29,10 @@ LONGEST_LABEL: Final = 60
 INVITATION, EVENT = "i", "e"
 """What a button's first letter says about the 22 characters after it."""
 TICKET: Final = r"([\w-]{22})"
-_SYMBOLS: Final[Mapping[str, str]] = {
-    "zł": "PLN",
+_SYMBOLS: Final[Mapping[str, str]] = {symbol.casefold(): code for code, symbol in SYMBOLS.items()} | {
     "zl": "PLN",
-    "€": "EUR",
-    "$": "USD",
-    "£": "GBP",
-    "₴": "UAH",
     "грн": "UAH",
-    "kč": "CZK",
     "₽": "RUB",
-    "¥": "JPY",
 }
 
 type Buttons = Sequence[Sequence[InlineKeyboardButton]]
@@ -85,24 +78,14 @@ class Chat:
         self.steps.pop(self.id, None)
 
 
-@dataclass(frozen=True, slots=True)
-class View:
-    """An event as one guest sees it."""
+class View(taking_part.View):
+    """With the buttons under a message about the event."""
 
-    seat: Seat
-    event: SharedEvent = field(repr=False)
-
-    @property
-    def me(self) -> str:
-        return self.seat.person_id
+    __slots__ = ()
 
     @property
     def name(self) -> str:
         return one_line(self.event.about.name, NAME)
-
-    @property
-    def is_open(self) -> bool:
-        return not self.event.about.settled
 
     def button(self, label: str, action: str, value: str = "") -> InlineKeyboardButton:
         return button(label, EVENT, self.seat.ticket, action, value)
@@ -113,21 +96,9 @@ class View:
     def or_cancel(self) -> list[list[InlineKeyboardButton]]:
         return [[self.button(_("Cancel"), "cancel")]]
 
-    def entries(self) -> list[Purchase | Paid]:
-        """The newest first."""
-        everything = [e for e in (*self.event.purchases.values(), *self.event.payments.values()) if not e.removed]
-        return sorted(everything, key=lambda e: e.at, reverse=True)
-
-    def is_mine(self, entry: Purchase | Paid) -> bool:
-        return self.event.authors.get(entry.id) == guests.author_of(self.me)
-
-
-async def event_of(ctx: Context, event_id: str, event_key: bytes) -> SharedEvent:
-    return shared_event(await read_entries(ctx, event_id, event_key))
-
 
 async def view_of(chat: Chat, seat: Seat) -> View:
-    return View(seat, await event_of(chat.ctx, seat.event_id, seat.event_key))
+    return View(seat, await taking_part.event_of(chat.ctx, seat.event_id, seat.event_key))
 
 
 async def open_view(chat: Chat, ticket: bytes) -> View | None:
@@ -164,7 +135,7 @@ def line(event: SharedEvent, entry: Purchase | Paid) -> str:
 
 
 def money(event: SharedEvent, minor: int, code: str) -> str:
-    return f"{plain(minor, Currency(code, event.about.currencies.get(code, 2)))} {code}"
+    return with_code(minor, event.currency(code))
 
 
 def after(note: str) -> str:

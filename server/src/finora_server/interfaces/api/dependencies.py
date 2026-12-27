@@ -1,26 +1,13 @@
-"""What a route asks for: the context, who is calling and from where."""
+"""Who is calling, for the routes that ask."""
 
-from typing import Annotated, cast
+from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
-from finora_server.context import Context
 from finora_server.domains.accounts.service import Caller, find_caller
 from finora_server.domains.common.errors import NotAllowedError
-from finora_server.interfaces.web.middleware import address_of
-
-
-def get_context(request: Request) -> Context:
-    return cast("Context", request.app.state.context)
-
-
-def get_address(request: Request) -> str:
-    return address_of(request.scope)
-
-
-type Ctx = Annotated[Context, Depends(get_context)]
-type Address = Annotated[str, Depends(get_address)]
+from finora_server.interfaces.web.dependencies import Ctx
 
 bearer = HTTPBearer(scheme_name="session", description="The token from signing in, `fnrs_…`", auto_error=False)
 

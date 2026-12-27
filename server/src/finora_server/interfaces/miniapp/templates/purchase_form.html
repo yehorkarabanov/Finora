@@ -1,0 +1,34 @@
+{% from "parts.html" import avatar, icon %}
+{% from "fields.html" import heading, price %}
+<form hx-post="event/purchases" hx-disabled-elt="find .primary" hx-disinherit="hx-disabled-elt" novalidate autocomplete="off">
+  {{ heading("new" if is_new else "form", _("Add a purchase") if is_new else _("Purchase")) }}
+  <div class="scroll">
+    <input type="hidden" name="id" value="{{ form.id }}">
+    {{ price(form, shown.event) }}
+    <div class="card rows">
+      <label class="row">
+        <span class="avatar plain" aria-hidden="true">{{ icon("edit") }}</span>
+        <span class="words"><span class="quiet">{{ _("What was bought") }}</span><input name="note" value="{{ form.note }}" maxlength="200" placeholder="{{ _("e.g. Pizza, taxi, tickets") }}" enterkeyhint="done"></span>
+      </label>
+    </div>
+    <fieldset>
+      <legend class="overline title">{{ _("For whom") }}</legend>
+      <div class="card parties">
+        {% for face in shown.people %}
+        <div class="party">
+          <label class="pill"><input type="checkbox" name="who" value="{{ face.id }}" {% if face.id in form.who %}checked{% endif %}>{{ avatar(face) }}<span>{{ face.name }}</span></label>
+          <label class="own"><span class="hidden">{{ _("The share of %(name)s", name=face.name) }}</span><input name="share-{{ face.id }}" value="{{ form.shares.get(face.id, "") }}" inputmode="decimal" placeholder="0" maxlength="20" enterkeyhint="done"></label>
+        </div>
+        {% endfor %}
+        <div class="under">
+          <output hx-post="event/purchases/shares" hx-trigger="input from:closest form delay:300ms" hx-include="closest form" hx-target="this" hx-sync="this:replace">{% with text = form.each(shown.view), is_wrong = false %}{% include "shares.html" %}{% endwith %}</output>
+          <label class="switch"><input type="checkbox" name="exact" value="1" {% if form.exact %}checked{% endif %}>{{ _("Exact shares") }}</label>
+        </div>
+      </div>
+    </fieldset>
+  </div>
+  <footer>
+    <div class="wrong"></div>
+    <button class="primary">{{ _("Add purchase") if is_new else _("Save") }}</button>
+  </footer>
+</form>

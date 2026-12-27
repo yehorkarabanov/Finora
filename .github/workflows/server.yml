@@ -67,6 +67,9 @@ jobs:
           uv run pybabel -q extract -F pyproject.toml --sort-by-file --add-location=file --project=finora-server --version=1 -w 130 -o messages.pot .
           uv run pybabel update --check --ignore-pot-creation-date -N -w 130 -i messages.pot -d src/finora_server/locales
 
+      - name: The copy of htmx is the one in package-lock.json
+        run: npm run vendor && git diff --exit-code
+
   # The server's records can be in a file or in a PostgreSQL that somebody provides: everything is tested on both.
   tests:
     needs: changes

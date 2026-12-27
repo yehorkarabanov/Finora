@@ -5,8 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>{% block title %}{{ _("Overview") }}{% endblock %} · Finora</title>
-<link rel="icon" href="{{ prefix }}/static/icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="{{ prefix }}/static/admin.css">
+<link rel="icon" href="{{ prefix }}/{{ "icon.svg" | asset }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ prefix }}/{{ "finora.css" | asset }}">
+<link rel="stylesheet" href="{{ prefix }}/{{ "light.css" | asset }}" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="{{ prefix }}/{{ "admin.css" | asset }}">
 </head>
 <body>
 <header class="top">

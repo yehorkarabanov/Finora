@@ -1,9 +1,12 @@
 """What a guest can look at, also after the event is settled; and leaving it."""
 
+from telegram import InlineKeyboardButton, WebAppInfo
+
 from finora_server.domains.guests import service as guests
 from finora_server.infrastructure.i18n import gettext as _
 from finora_server.interfaces.telegram.chat import Chat, View, line, money, title_of
 from finora_server.interfaces.telegram.steps import Looking
+from finora_server.interfaces.web.addresses import event_page
 
 HISTORY = 15
 
@@ -20,16 +23,16 @@ async def menu(chat: Chat, view: View, before: str = "") -> int:
         buttons = [[view.button(_("Add a purchase"), "buy")], [view.button(_("I paid somebody back"), "pay")], *buttons]
     else:
         title = _("“%(event)s” is settled. You can still look at it.", event=view.name)
+    page = event_page(chat.ctx.settings, view.seat.ticket)
+    if page is not None:
+        buttons.insert(0, [InlineKeyboardButton(_("Open the event"), web_app=WebAppInfo(page))])
     return await chat.send(before or title, buttons)
 
 
 async def summary(chat: Chat, view: View) -> None:
     event = view.event
     lines = [title_of(event)]
-    totals: dict[str, int] = {}
-    for p in event.purchases.values():
-        if not p.removed:
-            totals[p.currency] = totals.get(p.currency, 0) + p.minor
+    totals = event.spent()
     if totals:
         lines.append(_("Spent together") + ": " + ", ".join(money(event, m, c) for c, m in totals.items()))
     payments = [(c, p) for c, some in event.to_be_even().items() for p in some]
@@ -44,12 +47,10 @@ async def summary(chat: Chat, view: View) -> None:
 async def balance(chat: Chat, view: View) -> None:
     event, me = view.event, view.me
     lines: list[str] = []
-    for currency in event.balances():
-        bought = [p for p in event.purchases.values() if not p.removed and p.currency == currency]
-        paid = sum(p.minor for p in bought if p.payer == me)
-        had = sum(event.shares(p).get(me, 0) for p in bought)
-        if paid or had:
-            sums = {"paid": money(event, paid, currency), "had": money(event, had, currency)}
+    for currency, people in event.sums().items():
+        mine = people[me]
+        if mine.paid or mine.had:
+            sums = {"paid": money(event, mine.paid, currency), "had": money(event, mine.had, currency)}
             lines.append(_("You paid %(paid)s and had %(had)s.", **sums))
     before = len(lines)
     for currency, payments in event.to_be_even().items():

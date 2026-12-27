@@ -101,8 +101,9 @@ POSTGRES = os.environ.get("FINORA_TEST_DATABASE") or None
 """Such as postgresql://postgres:test@localhost:55432/postgres. With it everything is tested on PostgreSQL instead of SQLite."""
 
 
-def pytest_asyncio_loop_factories():
-    return {"loop": new_loop}
+def pytest_asyncio_loop_factories(item):
+    # On Windows only the usual loop can start a browser, and PostgreSQL needs the other one.
+    return {"loop": asyncio.new_event_loop if item.get_closest_marker("browser") else new_loop}
 
 
 def run_sql(url, *statements):

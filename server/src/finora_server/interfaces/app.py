@@ -9,6 +9,8 @@ from finora_server.infrastructure.config import MB
 from finora_server.interfaces.admin.app import create_admin
 from finora_server.interfaces.api import about, accounts, assistants, copies, events, friends, guests, inbox
 from finora_server.interfaces.mcp.server import ADDRESS, create_mcp
+from finora_server.interfaces.miniapp.app import create_mini_app
+from finora_server.interfaces.web.addresses import MINI_APP
 from finora_server.interfaces.web.errors import add_error_handlers
 from finora_server.interfaces.web.middleware import add_middleware
 
@@ -32,6 +34,7 @@ def create_app(ctx: Context) -> FastAPI:
     app.include_router(copies.uploads, max_body_size=settings.max_copy_mb * MB)
     if mcp is not None:
         app.router.routes.append(Route(ADDRESS, mcp))
+    app.mount(MINI_APP, create_mini_app(ctx))
     if settings.admin_public and settings.admin_password is not None:
         app.mount("/admin", create_admin(ctx, "/admin"))
     add_middleware(app, ctx)

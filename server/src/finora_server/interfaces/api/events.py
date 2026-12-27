@@ -8,7 +8,8 @@ from finora_server.domains.events import entries as event_entries
 from finora_server.domains.events import service
 from finora_server.domains.events.schemas import EntryInfo, EventInfo, Invitation, Join, NewEntry, NewEvent
 from finora_server.domains.guests.service import events_with_guests
-from finora_server.interfaces.api.dependencies import Ctx, User
+from finora_server.interfaces.api.dependencies import User
+from finora_server.interfaces.web.dependencies import Ctx
 
 router = APIRouter(prefix="/v1/events", tags=["events"])
 

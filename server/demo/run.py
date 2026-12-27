@@ -11,28 +11,37 @@ import argparse
 import asyncio
 import random
 import tempfile
+import webbrowser
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from urllib.parse import urlencode
 
 import httpx2
 from pydantic import SecretStr
 
-from fake_telegram import FakeRequest, FakeTelegram
+from fake_telegram import FakeRequest, FakeTelegram, signed
 from finora_server import run
 from finora_server.context import Context
+from finora_server.contract.event import Shared
 from finora_server.domains.accounts import service as accounts
 from finora_server.domains.assistants.models import AiDay
+from finora_server.domains.guests import service as guests
+from finora_server.domains.guests import taking_part
+from finora_server.domains.guests.taking_part import NewPurchase
 from finora_server.infrastructure import crypto
 from finora_server.infrastructure.config import Settings
 from finora_server.infrastructure.logging import set_up_log
 from finora_server.interfaces.telegram.bot import TelegramBot
+from finora_server.interfaces.web.addresses import MINI_APP
 from phone import Phone
-from sample import records
+from sample import event, records
 
 PASSWORD = "a demo password"  # noqa: S105 - for made-up people
 TOKEN = "1:demo"  # noqa: S105 - for a Telegram that is made up as well
 CLAUDE_SECRET = crypto.fingerprint(b"Finora's demo")
 IDLE_DAYS = 0.2
+VADYM = 501
+"""His number in Telegram."""
 
 
 async def fill(ctx: Context, url: str) -> dict[str, str]:
@@ -64,26 +73,27 @@ async def fill(ctx: Context, url: str) -> dict[str, str]:
         for login, name in (("olena", "Olena"), ("marek", "Marek")):
             await Phone(http, "Pixel 8a").register(login, PASSWORD, name)
 
-        trip = await anna.create_event(
-            {"type": "event", "name": "Tatra weekend", "currency": "PLN", "currencies": {"PLN": 2, "EUR": 2}},
-            {"type": "person", "id": "anna", "name": "Anna", "user": anna.id},
-            {"type": "person", "id": "denys", "name": "Denys", "user": denys.id},
-            {"type": "person", "id": "vadym", "name": "Vadym"},
-            {
-                "type": "purchase",
-                "id": "cabin",
-                "payer": "anna",
-                "currency": "PLN",
-                "minor": 60_000,
-                "at": 1_000,
-                "note": "Cabin",
-            },
-        )
+        trip = await anna.create_event(*event(datetime.now(UTC), {"anna": anna.id, "denys": denys.id}))
         while ctx.telegram_name is None:  # noqa: ASYNC110 - the bot asks for its name at the start
             await asyncio.sleep(0.05)
         invitation = await anna.invite_guest(trip)
     await _use_history(ctx, today, (anna.id, 14), (denys.id, 5))
     return {"event": trip, "invitation": invitation}
+
+
+async def join(ctx: Context, invitation: str, person: str = "vadym") -> str:
+    """[person] has no Finora and comes with the link, and so does their pizza. Returns the event's page as Telegram opens it."""
+    seat = await guests.take_seat(ctx, crypto.from_text(invitation.partition("?start=")[2]), VADYM, person, "en")
+    if seat is None:
+        raise LookupError(person)
+    pizza = NewPurchase(12_000, "PLN", "Pizza", [Shared(people=dict.fromkeys(("anna", "denys", "vadym", "olena"), 1.0))])
+    await taking_part.buy(ctx, await taking_part.view_of(ctx, seat), pizza)
+    return page_of(ctx, seat.ticket)
+
+
+def page_of(ctx: Context, ticket: bytes, language: str = "en") -> str:
+    known = {"id": VADYM, "first_name": "Vadym", "language_code": language}
+    return f"{ctx.settings.public_url}{MINI_APP}/#t={crypto.to_text(ticket)}&" + urlencode({"tgWebAppData": signed(TOKEN, known)})
 
 
 async def _use_history(ctx: Context, today: date, *people: tuple[str, int]) -> None:
@@ -115,7 +125,10 @@ async def _main(arguments: argparse.Namespace) -> None:
         )
 
         async def ready(ctx: Context) -> None:
-            await fill(ctx, url)
+            made = await fill(ctx, url)
+            page = await join(ctx, made["invitation"])
+            if arguments.guest:
+                webbrowser.open(page)
             print(f"\nAdmin page   http://localhost:{settings.admin_port}\nFor Claude   {url}/mcp")
             print("The password and Claude's key are in server/README.md, under Try it. Ctrl+C ends it.\n", flush=True)
 
@@ -125,5 +138,6 @@ async def _main(arguments: argparse.Namespace) -> None:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8080)
+    parser.add_argument("--guest", action="store_true", help="opens the event as a friend sees it in Telegram")
     set_up_log("WARNING")
     asyncio.run(_main(parser.parse_args()))

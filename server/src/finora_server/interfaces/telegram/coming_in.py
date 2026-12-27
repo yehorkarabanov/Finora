@@ -7,9 +7,10 @@ from telegram.error import TelegramError
 from finora_server.contract.event import Person
 from finora_server.domains.common.text import key_of, new_id, one_line
 from finora_server.domains.guests import service as guests
+from finora_server.domains.guests.taking_part import event_of
 from finora_server.infrastructure.i18n import current_language
 from finora_server.infrastructure.i18n import gettext as _
-from finora_server.interfaces.telegram.chat import INVITATION, NAME, Chat, button, event_of, view_of
+from finora_server.interfaces.telegram.chat import INVITATION, NAME, Chat, button, view_of
 from finora_server.interfaces.telegram.looking import menu
 from finora_server.interfaces.telegram.steps import Naming
 

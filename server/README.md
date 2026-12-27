@@ -7,7 +7,8 @@ on it. With it you get:
 - **Claude, or another AI assistant with MCP.** "I was at a restaurant, 125.95, here is the receipt, Denys had the wine." It becomes a
   suggestion in the app. Nothing is written until you say yes.
 - **Friends.** You add a debt, your friend gets "Is that right?" and confirms, corrects or declines it.
-- **Shared events.** Everybody adds what they paid. Friends without Finora join through a Telegram bot.
+- **Shared events.** Everybody adds what they paid. Friends without Finora join through a Telegram bot, and see the event there on a page that looks like
+  the app's.
 
 > **State:** the server is complete and tested. The Android app can't talk to it yet, that is the next step. Until then
 > [`demo/phone.py`](demo/phone.py) plays the phone.
@@ -29,7 +30,9 @@ uv run demo/run.py
     --header "Authorization: Bearer fnra_004a2ee3a6654772_8aDWuL6Iv8BmpaD3aXMm29a5y3DBcmIJGFMqsdnqT9I"
   ```
 
-These two are the same for everybody and open nothing but the made-up people. A real server makes its own.
+- **The event as a friend sees it inside Telegram:** `uv run demo/run.py --guest` opens the page in your browser.
+
+The password and the key are the same for everybody and open nothing but the made-up people. A real server makes its own.
 
 ## How it works
 
@@ -90,7 +93,7 @@ the world reaches the machine:
 
 No domain? The name your provider gave the machine often works, and [DuckDNS](https://www.duckdns.org) has free ones. A bare IP address doesn't.
 
-If you can choose, take the first: Cloudflare decrypts the traffic on its way, so it could read what Claude asks.
+If you can choose, take the first: Cloudflare decrypts the traffic on its way, so it could read what Claude asks and what Telegram guests see.
 
 **Save `FINORA_SERVER_KEY` from `/opt/finora/.env` in your password manager.** Without it nobody can open the server's records.
 
@@ -124,6 +127,15 @@ ssh -L 8081:localhost:8081 you@your-machine
 ```
 
 Or without the page: `sudo docker compose exec server finora-server approve anna`.
+
+## Let friends in through Telegram
+
+1. Write `/newbot` to [@BotFather](https://t.me/BotFather) and choose a name. It answers with a token.
+2. Put the token in `/opt/finora/.env` as `FINORA_TELEGRAM_TOKEN` and run `sudo docker compose up -d` in that folder.
+
+Whoever creates an event in the app can invite people with a link then. They add purchases by writing to the bot, or with its button **Open the event**: a page
+inside Telegram with who owes whom, all purchases, exact shares and money paid back. There is nothing to set up for the page. It only needs the server to
+have an `https://` address.
 
 ## Connect Claude
 

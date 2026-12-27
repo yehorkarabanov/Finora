@@ -1,7 +1,34 @@
 """Amounts are whole minor units, as in the app. Never a float."""
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
+from typing import Final
+
+SYMBOLS: Final[Mapping[str, str]] = {
+    "AUD": "A$",
+    "BRL": "R$",
+    "CAD": "CA$",
+    "CNY": "CN¥",
+    "CZK": "Kč",
+    "EUR": "€",
+    "GBP": "£",
+    "HKD": "HK$",
+    "HUF": "Ft",
+    "ILS": "₪",
+    "INR": "₹",
+    "JPY": "¥",
+    "KRW": "₩",
+    "MXN": "MX$",
+    "NZD": "NZ$",
+    "PHP": "₱",
+    "PLN": "zł",
+    "TWD": "NT$",
+    "UAH": "₴",
+    "USD": "$",
+    "VND": "₫",
+}
+"""As the app writes them. The other currencies go by their code there too."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,3 +76,7 @@ def plain(minor: int, currency: Currency) -> str:
 
 def with_code(minor: int, currency: Currency) -> str:
     return f"{plain(minor, currency)} {currency.code}"
+
+
+def with_symbol(minor: int, currency: Currency) -> str:
+    return f"{plain(minor, currency)} {currency.symbol or currency.code}"

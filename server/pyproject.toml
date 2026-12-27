@@ -15,6 +15,7 @@ dependencies = [
     "diskcache>=5.6.4",
     "fastapi>=0.168.5",
     "fastmcp>=4.2.11",
+    "init-data-py>=1.0.1",
     "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "limits>=5.8.0",
@@ -41,6 +42,7 @@ dev = [
     "httpx2>=2.18.2",
     "import-linter>=2.18",
     "moto[server]>=5",
+    "playwright>=1.50",
     "pytest>=9",
     "pytest-asyncio>=1",
     "pytest-xdist>=3.9.0",
@@ -63,6 +65,7 @@ asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "-n 4 -q"
 pythonpath = ["demo", "scripts", "tests"]
+markers = ["browser: needs Chrome or Edge, and is skipped where there is none"]
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 
 [tool.ruff]
@@ -147,7 +150,8 @@ layers = [
     "finora_server.interfaces.cli",
     "finora_server.run",
     "finora_server.interfaces.app",
-    "finora_server.interfaces.admin | finora_server.interfaces.api | finora_server.interfaces.mcp | finora_server.interfaces.telegram",
+    """finora_server.interfaces.admin | finora_server.interfaces.api | finora_server.interfaces.mcp | finora_server.interfaces.miniapp \
+    | finora_server.interfaces.telegram""",
     "finora_server.interfaces.web",
     "finora_server.domains",
     "finora_server.context",

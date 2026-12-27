@@ -4,7 +4,8 @@ from fastapi import APIRouter
 
 from finora_server.domains.friends import service
 from finora_server.domains.friends.schemas import Acceptance, Friend, FriendInviteLink, NewFriendInvite, NewMessage
-from finora_server.interfaces.api.dependencies import Ctx, User
+from finora_server.interfaces.api.dependencies import User
+from finora_server.interfaces.web.dependencies import Ctx
 
 router = APIRouter(prefix="/v1/friends", tags=["friends"])
 

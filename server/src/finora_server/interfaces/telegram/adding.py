@@ -1,26 +1,26 @@
 """What a guest adds to an event that isn't settled: a purchase, money paid back; and taking either of them back."""
 
 import re
+from collections.abc import Awaitable
 from dataclasses import replace
 
 from telegram import InlineKeyboardButton
 
-from finora_server.contract.event import Paid, Purchase, Shared
+from finora_server.contract.event import Shared
 from finora_server.domains.common.errors import RefusedError
-from finora_server.domains.common.money import Currency, NotAnAmountError, parse_amount
-from finora_server.domains.common.text import new_id, one_line
+from finora_server.domains.common.money import NotAnAmountError, parse_amount
+from finora_server.domains.common.text import one_line
 from finora_server.domains.events.shared_event import SharedEvent
-from finora_server.domains.guests import service as guests
+from finora_server.domains.guests import taking_part
+from finora_server.domains.guests.taking_part import NewPayment, NewPurchase
 from finora_server.infrastructure.i18n import gettext as _
-from finora_server.infrastructure.limits import DAY, TooManyError, rule
+from finora_server.infrastructure.limits import TooManyError
 from finora_server.interfaces.telegram.chat import NAME, Chat, View, after, currency_in, line, money
 from finora_server.interfaces.telegram.looking import menu
 from finora_server.interfaces.telegram.steps import Looking, PayingBack, Sharing
 
-NOTE = 200
 MOST_PEOPLE = 60
 MOST_MINE = 10
-ENTRIES = rule("guest-entry", 100, DAY)
 
 
 # A purchase.
@@ -75,18 +75,10 @@ async def save_purchase(chat: Chat, view: View) -> None:
     if not who:
         await chat.send(_("Choose at least one person."))
         return
-    entry = Purchase(
-        id=new_id(),
-        payer=view.me,
-        minor=step.minor,
-        currency=step.currency,
-        at=chat.ctx.now() * 1000,
-        note=step.note,
-        # Named, also when it is everybody: somebody who joins later didn't eat this pizza.
-        parts=[Shared(people=dict.fromkeys(who, 1.0))],
-    )
-    if await _write(chat, view, entry):
-        what = money(view.event, entry.minor, entry.currency) + after(entry.note)
+    # Named, also when it is everybody: somebody who joins later didn't eat this pizza.
+    new = NewPurchase(step.minor, step.currency, step.note, [Shared(people=dict.fromkeys(who, 1.0))])
+    if await _did(chat, taking_part.buy(chat.ctx, view, new)):
+        what = money(view.event, step.minor, step.currency) + after(step.note)
         await menu(chat, view, _("Saved: %(what)s", what=what))
 
 
@@ -112,8 +104,7 @@ async def payment(chat: Chat, view: View, receiver: str, text: str) -> None:
     if read is None:
         return
     minor, currency, _note = read
-    entry = Paid(id=new_id(), payer=view.me, receiver=receiver, minor=minor, currency=currency, at=chat.ctx.now() * 1000)
-    if await _write(chat, view, entry):
+    if await _did(chat, taking_part.pay_back(chat.ctx, view, NewPayment(view.me, receiver, minor, currency))):
         name, amount = view.event.name_of(receiver), money(view.event, minor, currency)
         await menu(chat, view, _("Saved: you gave %(name)s %(amount)s", name=name, amount=amount))
 
@@ -131,10 +122,10 @@ async def mine(chat: Chat, view: View) -> None:
 
 
 async def drop(chat: Chat, view: View, entry_id: str) -> None:
-    entry = next((e for e in view.entries() if e.id == entry_id and view.is_mine(e)), None)
-    if entry is None:
+    entry = next((e for e in view.entries() if e.id == entry_id), None)
+    if entry is None or not view.is_mine(entry):
         await menu(chat, view)
-    elif await _write(chat, view, entry.model_copy(update={"removed": True})):
+    elif await _did(chat, taking_part.take_back(chat.ctx, view, entry_id)):
         await menu(chat, view, _("Deleted: %(what)s", what=line(view.event, entry)))
 
 
@@ -149,25 +140,24 @@ async def _read_amount(chat: Chat, event: SharedEvent, text: str) -> tuple[int, 
         await chat.send(problem)
         return None
     number, word, rest = str(found[1]).rstrip(".,"), str(found[2] or ""), str(found[3])
-    known = event.about.currencies or {event.about.currency or "EUR": 2}
+    known = event.currencies
     code = currency_in(word, known)
     if code and code not in known:
         there_are = ", ".join(known)
         await chat.send(_("This event has no currency %(currency)s. There are: %(known)s", currency=code, known=there_are))
         return None
-    currency = code or event.about.currency or next(iter(known))
+    currency = code or event.main_currency
     note = rest if code else f"{word} {rest}"
     try:
-        return parse_amount(number, Currency(currency, known.get(currency, 2))), currency, one_line(note, NOTE)
+        return parse_amount(number, event.currency(currency)), currency, one_line(note, taking_part.LONGEST_NOTE)
     except NotAnAmountError:
         await chat.send(problem)
         return None
 
 
-async def _write(chat: Chat, view: View, entry: Purchase | Paid) -> bool:
+async def _did(chat: Chat, adding: Awaitable[object]) -> bool:
     try:
-        await chat.ctx.limits.hit(ENTRIES, str(chat.id))
-        await guests.write(chat.ctx, view.seat, entry)
+        await adding
     except TooManyError, RefusedError:
         await chat.send(_("Something went wrong. Try again a little later."))
         return False

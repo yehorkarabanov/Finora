@@ -1,4 +1,5 @@
 import asyncio
+from urllib.parse import unquote_plus
 
 import pytest
 from pydantic import SecretStr
@@ -126,6 +127,28 @@ async def test_a_guest_adds_a_purchase_and_the_others_hear_of_it(party, bot):
     await party.add_entry(party.event, purchase("anna", 5000, "Taxi"))
     await bot.everybody_told()
     assert bot.last(VADYM) == bot.last(OLENA) == "“New Year”\nAnna paid 50.00 PLN · Taxi"
+
+
+async def test_the_page_opens_from_a_button_and_the_others_hear_of_what_is_added_there(world, party, bot):
+    link = await party.invite_guest(party.event)
+    await bot.write(VADYM, code_of(link))
+    await bot.press(VADYM, "Vadym")
+    assert "Open the event" not in bot.buttons(VADYM), "Telegram opens only https"
+    world.ctx.settings.public_url = "https://finora.example.com"
+    await bot.write(OLENA, code_of(link))
+    await bot.press(OLENA, "Somebody else")
+    await bot.write(OLENA, "Olena")
+    assert bot.buttons(OLENA)[0] == "Open the event"
+    address, _, launch = bot.opens(OLENA, "Open the event", TOKEN).partition("#t=")
+    assert address == "https://finora.example.com/telegram/"
+    ticket, _, known = launch.partition("&tgWebAppData=")
+    headers = {"Authorization": f"tma {unquote_plus(known)}", "X-Event-Ticket": ticket}
+    taxi = {"amount": "50", "currency": "PLN", "note": "Taxi", "who": ["anna", "vadym"]}
+    answer = await world.client().post("/telegram/event/purchases", data=taxi, headers=headers)
+    assert answer.status_code == 200
+    await bot.everybody_told()
+    assert bot.last(VADYM) == "“New Year”\nOlena paid 50.00 PLN · Taxi"
+    assert "Welcome" in bot.last(OLENA), "who added it knows"
 
 
 async def test_looking_at_an_event(party, bot):

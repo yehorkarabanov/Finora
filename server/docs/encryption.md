@@ -38,6 +38,10 @@ question is only what it keeps. It keeps the event's key **locked**, and what un
    both. The new bytes are in the buttons under its messages, and the first one is pinned.
 3. Every press of a button brings the bytes back for one answer. The server's records, and every copy of them, open nothing.
 
+The button **Open the event** opens a page of the server inside Telegram. The same bytes are in its address, behind the `#`, which browsers never send, so they are in no
+log. The page's script sends them along with every request, together with what Telegram has signed about who opened it. Without that signature, with one older than a
+day, or with the bytes of another chat nothing is shown. The page keeps nothing on the phone.
+
 When somebody in the event adds something from the app, the phone sends the event's key along, so that the bot can tell the guests. It is used for that and forgotten.
 
 A guest who deletes the chat opens the invitation once more, or asks for a new one. A removed guest's buttons stop working at once. An event's key doesn't change
@@ -86,7 +90,8 @@ Values derived without encrypting: `password/login`, `password/wrap`, `recovery/
 
 - **A changed server.** Somebody with full control of the machine can change the program and read a copy while Claude is asking, or an event while a Telegram guest is
   using it. Not before, and never a backup. People without a Claude key and events without guests are not affected.
-- **Telegram.** A chat with a bot isn't end-to-end encrypted: Telegram has what the guest writes and reads, and the buttons with the key in them. The app says so before
+- **Telegram.** A chat with a bot isn't end-to-end encrypted: Telegram has what the guest writes and reads, and the buttons with the key in them.
+  The page inside Telegram loads one script from telegram.org, which could read what is on that page. The app says so before
   the first invitation. It is about that event only, never about accounts or balances.
 - **A weak password.** Who steals the storage can try passwords on their own computer. Argon2id makes each try cost 64 MB and about a tenth of a second, which
   doesn't save `qwerty123456`. The app has to ask for 12 characters and suggest a password of its own.

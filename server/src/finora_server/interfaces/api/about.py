@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
 
 from finora_server import __version__
-from finora_server.interfaces.api.dependencies import Ctx
+from finora_server.interfaces.web.dependencies import Ctx
 from finora_server.interfaces.web.middleware import HEALTH
 from finora_server.interfaces.web.templating import open_templates
 

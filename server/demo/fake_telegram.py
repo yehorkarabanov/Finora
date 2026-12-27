@@ -4,13 +4,15 @@ import asyncio
 import json
 from dataclasses import dataclass, field
 from typing import Any, override
+from urllib.parse import urlencode
 
+from init_data_py import sign
 from telegram.error import NetworkError
 from telegram.request import BaseRequest, RequestData
 
 BUTTON_BYTES = 64
 
-type Said = tuple[int, str, str, list[list[dict[str, str]]]]
+type Said = tuple[int, str, str, list[list[dict[str, Any]]]]
 """(chat, "bot" or "person", text, buttons)"""
 
 
@@ -43,8 +45,10 @@ class FakeTelegram:
                     await asyncio.sleep(0.2)
             case "sendMessage" | "editMessageText":
                 buttons = values.get("reply_markup", {}).get("inline_keyboard", [])
-                if any(len(b["callback_data"].encode()) > BUTTON_BYTES for row in buttons for b in row):
+                if any(len(b.get("callback_data", "").encode()) > BUTTON_BYTES for row in buttons for b in row):
                     return 400, _refused(400, "BUTTON_DATA_INVALID")
+                if any(not b.get("web_app", {"url": "https:"})["url"].startswith("https:") for row in buttons for b in row):
+                    return 400, _refused(400, "BUTTON_URL_INVALID")
                 self.log.append((values["chat_id"], "bot", values["text"], buttons))
                 result = self._message(values["chat_id"], len(self.log)) | {"from": self._bot(), "text": values["text"]}
             case "pinChatMessage":
@@ -77,6 +81,11 @@ class FakeTelegram:
         query = {"id": "1", "chat_instance": "1", "data": data, "from": self._person(person, language)}
         return self.update({"callback_query": query | {"message": self._message(person, 1)}})
 
+    def opens(self, person: int, label: str, token: str, language: str = "en") -> str:
+        """The address of the page behind the button that says [label], with what Telegram adds to it."""
+        page = str(next(b["web_app"]["url"] for row in self._last(person)[3] for b in row if label in b["text"]))
+        return page + "&" + urlencode({"tgWebAppData": signed(token, self._person(person, language))})
+
     def last(self, person: int) -> str:
         return self._last(person)[2]
 
@@ -98,6 +107,11 @@ class FakeTelegram:
 
     def _bot(self) -> dict[str, Any]:
         return {"id": 1, "is_bot": True, "first_name": "Finora", "username": self.username}
+
+
+def signed(token: str, person: dict[str, Any]) -> str:
+    """What Telegram tells a page about [person]."""
+    return sign({"user": json.dumps(person, separators=(",", ":"))}, token)
 
 
 def _refused(code: int, why: str) -> dict[str, Any]:

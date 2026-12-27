@@ -6,7 +6,8 @@ from fastapi import APIRouter, Query
 
 from finora_server.domains.inbox import service
 from finora_server.domains.inbox.schemas import Decision, Item
-from finora_server.interfaces.api.dependencies import Ctx, User
+from finora_server.interfaces.api.dependencies import User
+from finora_server.interfaces.web.dependencies import Ctx
 
 router = APIRouter(prefix="/v1/inbox", tags=["inbox"])
 

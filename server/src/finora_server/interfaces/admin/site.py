@@ -29,7 +29,8 @@ POLICY: Final = (
     "frame-ancestors 'none'"
 )
 
-templates = open_templates("finora_server.interfaces.admin")
+PACKAGE: Final = "finora_server.interfaces.admin"
+templates = open_templates(PACKAGE)
 
 
 class WrongPasswordError(Exception):

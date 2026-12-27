@@ -373,6 +373,9 @@ for all; they are drafts, as others' purchases are today, so no balance changes 
 - The event's owner can remove a guest.
 - The bot asks Telegram for messages itself, so it needs no public address of its own.
 - Its buttons carry the guest's key. An old chat without a usable button needs the invitation link once more.
+- *(owner's third review)* **A page inside Telegram** (a Mini App), opened by a button of the bot, that looks like the app's screen of an event: totals and my share, who owes
+  whom, purchases, exact shares, money paid back. A guest changes only what they have added, as with the bot. Telegram's signature says who has opened it, and the
+  guest's key is behind the `#` of the address. It needs the server's `https://` address; without one there is only the chat.
 
 ## Order of work
 
@@ -382,7 +385,7 @@ for all; they are drafts, as others' purchases are today, so no balance changes 
 | 2. The app: connection and the two copies | #141, #145 | A new phone gets everything back with a login and password. The bucket and the server's file contain no readable name or amount. |
 | 3. Claude | #142 | The restaurant example becomes one suggestion with 52.00 / 44.95 / 29.00, and one tap records it. A removed key stops working at once. |
 | 4. Debts between friends | #135, #143 | the server passes them on; the app needs a spec |
-| 5. Shared events, Telegram | #144, #149 | the server and the bot are done; the app needs a spec |
+| 5. Shared events, Telegram | #144, #149 | the server, the bot and its page are done; the app needs a spec |
 
 Part 1 is useful to nobody alone, so parts 1 and 2 are released together. Nothing public opens before part 1 is complete.
 

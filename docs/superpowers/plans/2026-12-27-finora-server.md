@@ -86,3 +86,9 @@ After the owner's second review:
 - [x] **18. Libraries instead of our own code.** Telegram through python-telegram-bot, translations through gettext and Babel, limits through `limits`, timed work through APScheduler, commands
   through Typer, and what FastAPI, Starlette, FastMCP and uvicorn already have. What stays our own, and why, is in `server/docs/development.md`.
 - [x] **19. A structure by domain.** Domains, interfaces and infrastructure, tests in the same folders, and import-linter in CI to keep it so.
+
+After the owner's third review:
+
+- [x] **20. The event as a page inside Telegram.** What a guest may do moves from the bot into `domains/guests/taking_part.py`, and the bot and the page both use it. The page is HTML from the
+  server with htmx; colours and fonts are shared with the admin page. Tests: forged, old and foreign signatures and tickets, every address without them, exact shares to the cent, a form sent twice,
+  others' entries, a settled event, nothing private in the log, and the page in a real browser with its script.

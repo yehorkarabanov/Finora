@@ -1,12 +1,10 @@
 """The admin's page. Its own port, its own password, no script. Nothing of a user's records gets here."""
 
-from pathlib import Path
 from urllib.parse import urlsplit
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response
-from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -18,7 +16,8 @@ from finora_server.infrastructure.database.engine import DATABASE_AWAY
 from finora_server.infrastructure.i18n import gettext as _
 from finora_server.infrastructure.i18n import gettext_noop as N_
 from finora_server.interfaces.admin.pages import router
-from finora_server.interfaces.admin.site import COOKIE, SESSION_SECONDS, TOO_OLD, NotSignedInError, Site
+from finora_server.interfaces.admin.site import COOKIE, PACKAGE, SESSION_SECONDS, TOO_OLD, NotSignedInError, Site
+from finora_server.interfaces.web.files import mount_files
 from finora_server.interfaces.web.middleware import add_middleware
 
 NOT_FOUND = N_("Not Found")
@@ -30,7 +29,7 @@ def create_admin(ctx: Context, prefix: str = "") -> FastAPI:
     app = FastAPI(title="Finora admin", docs_url=None, redoc_url=None, openapi_url=None, max_body_size=MB)
     site = app.state.site = Site(ctx, prefix)
     app.include_router(router)
-    app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"))
+    mount_files(app, PACKAGE)
     _add_problems(app, site)
     app.add_middleware(
         SessionMiddleware,

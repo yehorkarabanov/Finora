@@ -70,6 +70,17 @@ updates:
       server:
         update-types: [ minor, patch ]
 
+  # Only htmx, a copy of which is in the server. Its update needs a hand: `npm run vendor` in server/, or server.yml fails.
+  - package-ecosystem: npm
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: server
+
   - package-ecosystem: docker
     directory: /server
     schedule:

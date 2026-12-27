@@ -15,7 +15,7 @@ value is never shown. An empty one, `FINORA_X=`, is the same as none.
 | `FINORA_ADMIN_PASSWORD` | At least 12 characters. Without it there is no admin page. |
 | `FINORA_DATABASE_URL` | A PostgreSQL database for the server's own records: see [operations](operations.md#a-database-that-somebody-provides). Without it they are in a file on this machine. |
 | `FINORA_S3_ACCESS_KEY`, `FINORA_S3_SECRET_KEY` | The storage's key, limited to one bucket. |
-| `FINORA_TELEGRAM_TOKEN` | From @BotFather. Without it there is no bot. |
+| `FINORA_TELEGRAM_TOKEN` | From @BotFather. Without it there is no bot, and nobody without the app can join an event. |
 
 ## Where it is reached
 

@@ -1,0 +1,26 @@
+{% from "parts.html" import avatar %}
+{% from "fields.html" import heading, price %}
+<form hx-post="event/payments" hx-disabled-elt="find .primary" novalidate autocomplete="off">
+  {{ heading("form", _("Paid back")) }}
+  <div class="scroll">
+    <input type="hidden" name="id" value="{{ form.id }}">
+    <div class="segments" role="radiogroup" aria-label="{{ _("Which way the money went") }}">
+      <label><input type="radio" name="direction" value="gave" {% if form.gave %}checked{% endif %}><span>{{ _("From me") }}</span></label>
+      <label><input type="radio" name="direction" value="got" {% if not form.gave %}checked{% endif %}><span>{{ _("To me") }}</span></label>
+    </div>
+    {{ price(form, shown.event) }}
+    {% if form.note %}<p class="quiet centred">{{ form.note }}</p>{% endif %}
+    <fieldset>
+      <legend class="overline title">{{ _("With whom") }}</legend>
+      <div class="card parties">
+        {% for face in shown.people if not face.is_me %}
+        <label class="pill"><input type="radio" name="who" value="{{ face.id }}" {% if face.id == form.who %}checked{% endif %}>{{ avatar(face) }}<span>{{ face.name }}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </div>
+  <footer>
+    <div class="wrong"></div>
+    <button class="primary">{{ _("Save") }}</button>
+  </footer>
+</form>

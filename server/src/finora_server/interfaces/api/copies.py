@@ -11,7 +11,8 @@ from finora_server.domains.common.errors import TooSlowError
 from finora_server.domains.copies import service
 from finora_server.domains.copies.schemas import BackupInfo, BackupQuery, Space, SyncInfo, SyncQuery
 from finora_server.infrastructure.storage import Stream
-from finora_server.interfaces.api.dependencies import Ctx, User
+from finora_server.interfaces.api.dependencies import User
+from finora_server.interfaces.web.dependencies import Ctx
 
 router = APIRouter(prefix="/v1", tags=["copies"])
 uploads = APIRouter(prefix="/v1", tags=["copies"])

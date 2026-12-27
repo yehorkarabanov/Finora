@@ -4,7 +4,8 @@ from fastapi import APIRouter
 
 from finora_server.domains.assistants import service
 from finora_server.domains.assistants.schemas import AiKeyInfo, NewAiKey
-from finora_server.interfaces.api.dependencies import Ctx, User
+from finora_server.interfaces.api.dependencies import User
+from finora_server.interfaces.web.dependencies import Ctx
 
 router = APIRouter(prefix="/v1/ai-keys", tags=["claude"])
 

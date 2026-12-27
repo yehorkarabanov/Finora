@@ -17,7 +17,8 @@ from finora_server.domains.accounts.schemas import (
 )
 from finora_server.domains.assistants.schemas import NewKeyring
 from finora_server.domains.assistants.service import replace_keyring as replace
-from finora_server.interfaces.api.dependencies import Address, AnyUser, Ctx, User
+from finora_server.interfaces.api.dependencies import AnyUser, User
+from finora_server.interfaces.web.dependencies import Address, Ctx
 
 router = APIRouter(prefix="/v1", tags=["accounts"])
 

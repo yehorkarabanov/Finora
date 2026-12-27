@@ -14,10 +14,11 @@ permissions:
 
 jobs:
   auto-merge:
-    # The server's updates wait for the server's tests: see auto-merge in server.yml.
+    # The server's updates wait for the server's tests: see auto-merge in server.yml. npm is only the server's htmx, which needs a hand.
     if: >-
       github.event.pull_request.user.login == 'dependabot[bot]' &&
-      !startsWith(github.head_ref, 'dependabot/uv/') && !startsWith(github.head_ref, 'dependabot/docker/')
+      !startsWith(github.head_ref, 'dependabot/uv/') && !startsWith(github.head_ref, 'dependabot/docker/') &&
+      !startsWith(github.head_ref, 'dependabot/npm_and_yarn/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

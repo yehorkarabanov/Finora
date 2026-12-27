@@ -2,7 +2,7 @@
 
 ```bash
 cd server
-uv run demo/run.py     # a server full of made-up people, see the README
+uv run demo/run.py     # a server full of made-up people, see the README; with --guest it opens the page inside Telegram
 uv run pytest          # everything, on SQLite
 ```
 
@@ -26,8 +26,9 @@ src/finora_server/
     api/                the app, by HTTPS: one file per domain
     mcp/                Claude and other assistants
     telegram/           the bot: chat, coming in, looking, adding
+    miniapp/            the page that opens inside Telegram: an event, for guests
     admin/              the admin's page
-    web/                what all addresses share: errors, headers, limits
+    web/                what all addresses share: errors, headers, limits, and the colours and fonts of both pages
     app.py  cli.py      the public address put together; the commands
   infrastructure/     what it stands on: settings, encryption, database, storage and the copy in it, limits, translations, log
   contract/           formats shared with the phone
@@ -53,6 +54,7 @@ Before writing something yourself, look whether one of these already does it.
 | HTTP, its checks and limits of size | [FastAPI](https://fastapi.tiangolo.com), [uvicorn](https://uvicorn.dev) |
 | Claude and other assistants | [FastMCP](https://gofastmcp.com), also its keys and limits |
 | Telegram | [python-telegram-bot](https://docs.python-telegram-bot.org), also its pauses and new tries |
+| Who has opened the page inside Telegram | [init-data-py](https://github.com/nimaxin/init-data-py) checks Telegram's signature |
 | Translations, dates, sizes | [Babel](https://babel.pocoo.org) and gettext |
 | Tables and their changes | [SQLAlchemy](https://www.sqlalchemy.org), [Alembic](https://alembic.sqlalchemy.org) |
 | Storage, and a cache of it on the disk | [obstore](https://developmentseed.org/obstore), [diskcache](https://grantjenks.com/docs/diskcache/) |
@@ -61,7 +63,7 @@ Before writing something yourself, look whether one of these already does it.
 | Limits | [limits](https://limits.readthedocs.io) |
 | What happens by itself | [APScheduler](https://apscheduler.readthedocs.io) |
 | Commands | [Typer](https://typer.tiangolo.com) |
-| Pages | [Jinja](https://jinja.palletsprojects.com), sessions from [Starlette](https://starlette.dev/middleware/) |
+| Pages | [Jinja](https://jinja.palletsprojects.com), sessions from [Starlette](https://starlette.dev/middleware/); [htmx](https://htmx.org) in the page inside Telegram |
 
 Written here, because nothing fits:
 
@@ -82,12 +84,23 @@ uv run lint-imports                                  # the structure above
 docker build -t finora-server:dev . && deploy/test.sh finora-server:dev   # installs, updates and rolls back for real
 ```
 
+Some tests open the page inside Telegram in a real browser. They take the Chrome or Edge that is installed, and are skipped where there is none.
+
 The same tests on PostgreSQL, where they make databases of their own:
 
 ```bash
 docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=test postgres:18-alpine
 FINORA_TEST_DATABASE=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest
 ```
+
+## The page inside Telegram
+
+The server makes the HTML, and htmx puts it in its place. So the rules about money are in one place, `domains/events`, and the page's own script, `static/page.js`, only talks to
+Telegram, opens and closes things and says who is asking. Its look follows the app's screens of an event: see [the design system](../../docs/ui-design-system.md). The colours are in
+`interfaces/web/static/finora.css` and `light.css`.
+
+htmx is a copy in this repository, so that the page needs nobody else and the image needs no Node.js. `package.json` says which version. After an update of it
+`npm run vendor` puts the new file in its place; GitHub's checks compare the two.
 
 ## A text for people
 
