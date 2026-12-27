@@ -22,6 +22,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.cloudbackup.CloudBackupStatus
+import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -109,12 +110,17 @@ internal fun CloudBackupContent(state: CloudBackupUiState, onEnabledChange: (Boo
                 )
             }
         }
-        Text(
-            stringResource(if (state.status.tooLarge) R.string.cloud_backup_too_large_help else R.string.cloud_backup_help),
-            style = MaterialTheme.typography.bodySmall,
-            color = if (state.status.tooLarge) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
-        )
+        val under = Modifier.padding(horizontal = FinoraSpacing.xs)
+        if (state.status.tooLarge) {
+            ErrorNote(stringResource(R.string.cloud_backup_too_large_help), MaterialTheme.typography.bodySmall, under, centred = false)
+        } else {
+            Text(
+                stringResource(R.string.cloud_backup_help),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = under,
+            )
+        }
     }
 }
 

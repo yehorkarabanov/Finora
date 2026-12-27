@@ -67,17 +67,21 @@ private fun Modifier.watchTouches(light: FollowingLight, follows: () -> Boolean)
 }
 
 /** The light: springs after the finger, and fades once the finger is gone. */
-private class FollowingLight(private val scope: CoroutineScope) : TouchGlow {
+internal class FollowingLight(private val scope: CoroutineScope) : TouchGlow {
     /** Where the area begins in the window. */
     var origin = Offset.Zero
 
     private val place = Animatable(Offset.Zero, Offset.VectorConverter)
     private val power = Animatable(0f)
 
+    /** Asked to shine, even if its first frame has yet to come. */
+    private var on = false
+
     override val at: Offset get() = place.value
     override val strength: Float get() = power.value
 
     fun comeOn(finger: Offset) {
+        on = true
         scope.launch {
             // A light still on its way out glides over; a dark one starts under the finger.
             if (power.value == 0f) place.snapTo(origin + finger) else place.animateTo(origin + finger, FinoraMotion.settle())
@@ -90,7 +94,8 @@ private class FollowingLight(private val scope: CoroutineScope) : TouchGlow {
     }
 
     fun goOut() {
-        if (power.value == 0f && !power.isRunning) return
+        if (!on) return
+        on = false
         scope.launch { power.animateTo(0f, FinoraMotion.glowOut()) }
     }
 }

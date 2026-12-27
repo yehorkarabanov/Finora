@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -340,21 +341,17 @@ fun ConversionNote(info: ConversionInfo, scope: CurrencyScope, modifier: Modifie
                     )
                 }
                 if (info.outdated) {
-                    Text(
+                    ErrorNote(
                         stringResource(R.string.valuation_outdated, formatDate(info.oldestFetchedAt)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
+                        MaterialTheme.typography.bodySmall,
+                        centred = false,
                     )
                 }
                 NotIncludedLine(info.excluded)
             }
         }
         if (info.overflowed) {
-            Text(
-                stringResource(R.string.analytics_note_overflow),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-            )
+            ErrorNote(stringResource(R.string.analytics_note_overflow), MaterialTheme.typography.bodySmall, centred = false)
         }
     }
 }

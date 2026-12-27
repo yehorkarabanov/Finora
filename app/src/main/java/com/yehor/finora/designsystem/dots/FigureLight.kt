@@ -16,13 +16,20 @@ enum class FigureMotion {
 
 /**
  * For every character of [new] the place in [old] of the one that stays lit as it, null when it has to light up. Digits of
- * an amount are matched by what they stand for, so from the right; [typed] ones by what the change left before and after it, whatever became of the [separator]s between them.
+ * an amount are matched by what they stand for, so from the right; [typed] ones by what the change left before and after it. A
+ * [separator] between them comes and goes by itself, and stays lit between the same two digits.
  */
 internal fun <K> keptGlyphs(old: List<K>, new: List<K>, typed: Boolean, separator: (K) -> Boolean = { false }): List<Int?> {
     if (typed && (old.any(separator) || new.any(separator))) {
         val (oldDigits, newDigits) = listOf(old, new).map { all -> all.indices.filterNot { separator(all[it]) } }
         val kept = keptGlyphs(oldDigits.map { old[it] }, newDigits.map { new[it] }, typed = true)
-        return arrayOfNulls<Int>(new.size).also { all -> kept.forEachIndexed { at, from -> all[newDigits[at]] = from?.let(oldDigits::get) } }.toList()
+        val all = arrayOfNulls<Int>(new.size)
+        kept.forEachIndexed { at, from -> all[newDigits[at]] = from?.let(oldDigits::get) }
+        new.indices.filter { separator(new[it]) }.forEach { at ->
+            val left = all.getOrNull(at - 1) ?: return@forEach
+            if (all.getOrNull(at + 1) == left + 2 && old[left + 1] == new[at]) all[at] = left + 1
+        }
+        return all.toList()
     }
     val longer = old.size - new.size
     if (!typed) return new.indices.map { index -> (index + longer).takeIf { it in old.indices && old[it] == new[index] } }

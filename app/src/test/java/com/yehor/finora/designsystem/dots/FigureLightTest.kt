@@ -40,6 +40,13 @@ class FigureLightTest {
     }
 
     @Test
+    fun `a separator that stays between the same digits stays lit`() {
+        assertEquals(listOf(0, 1, 2, 3, 4, 5, null, 6), keptGlyphs("1,234.$".toList(), "1,234.5$".toList(), typed = true) { it == ',' })
+        // It moved from between 1 and 2 to between 2 and 3.
+        assertEquals(listOf(0, 2, null, 3, 4, null, 5), keptGlyphs("1,234$".toList(), "12,345$".toList(), typed = true) { it == ',' })
+    }
+
+    @Test
     fun `the same digits typed twice are counted once`() {
         assertEquals(listOf(0, 1, null, 2), keptGlyphs("11$".toList(), "111$".toList(), typed = true))
         assertEquals(listOf(0, 2), keptGlyphs("11$".toList(), "1$".toList(), typed = true))
