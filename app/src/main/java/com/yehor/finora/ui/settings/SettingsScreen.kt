@@ -125,6 +125,7 @@ internal fun SettingsContent(
                 onThemeSelected,
                 state.language,
                 onLanguage = { showLanguageSheet = true },
+                spreads = state.style != StyleId.FINORA,
             ) { StyleRow(state.style, onStyleSelected) }
 
             CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
@@ -293,19 +294,20 @@ private fun FeedbackSheet(
 /** The second style is still being tried out: without this it is a style like the first. */
 private const val SECOND_STYLE_IS_BETA = true
 
-/** How the app looks: what [style] draws, its theme and its language. The guide's drawn Settings have this section and [CurrencySection] too. */
+/** How the app looks: what [style] draws, its theme and its language. With [spreads] another theme spreads from the finger. The guide's drawn Settings have this section and [CurrencySection] too. */
 @Composable
 internal fun AppearanceSection(
     theme: ThemeMode,
     onTheme: (ThemeMode) -> Unit,
     language: AppLanguage,
     onLanguage: () -> Unit,
+    spreads: Boolean = false,
     style: @Composable () -> Unit = {},
 ) {
     TitledSection(stringResource(R.string.settings_section_appearance)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             style()
-            ThemeRow(theme, onTheme)
+            ThemeRow(theme, onTheme, spreads)
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             NavigationRow(
                 icon = AppIcons.Language,
@@ -368,13 +370,14 @@ private fun StyleRow(selected: StyleId, onSelected: (StyleId) -> Unit) {
             onSelect = { onSelected(styles[it]) },
             descriptions = if (SECOND_STYLE_IS_BETA) listOf(stringResource(R.string.settings_style_first), "$second, $beta") else null,
             notes = listOf(null, note),
+            changesLook = true,
         )
     }
     FinoraDivider(start = ListRowIconInset, end = ListRowInset)
 }
 
 @Composable
-private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
+private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, spreads: Boolean) {
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
     val labels = listOf(
         stringResource(R.string.settings_theme_system),
@@ -386,6 +389,7 @@ private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
             options = labels,
             selected = modes.indexOf(selected),
             onSelect = { onSelected(modes[it]) },
+            changesLook = spreads,
         )
     }
 }
