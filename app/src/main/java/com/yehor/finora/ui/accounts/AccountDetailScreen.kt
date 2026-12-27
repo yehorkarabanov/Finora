@@ -46,6 +46,7 @@ import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
@@ -290,7 +291,7 @@ internal fun AccountDetailContent(
 
 /** Card with a vertical gradient from the account color to the surface: type, balance, wave, opening, month change. */
 @Composable
-private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: AccountTrend) {
+internal fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: AccountTrend) {
     val account = detail.account
     val scheme = MaterialTheme.colorScheme
     val tint = accountTint(account)
@@ -328,30 +329,16 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
                 label = { Money(trend.sparkline[it], account.currency).format() },
             )
         }
-        Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.Top) {
-            val opening = detail.openingBalance
-            Text(
-                if (opening == null) {
-                    stringResource(R.string.account_detail_no_initial_balance)
-                } else {
-                    stringResource(R.string.account_detail_initial_balance, formatDate(opening.occurredAt), opening.money.format())
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f).padding(end = FinoraSpacing.sm),
-            )
-            trend.monthChange?.takeIf { it != 0L }?.let { change ->
-                val color = when {
-                    // Lending money is not income, and being repaid is not a loss.
-                    account.type == AccountType.DEBT -> scheme.onSurfaceVariant
-                    change > 0 -> MaterialTheme.finance.income
-                    else -> MaterialTheme.finance.negative
-                }
-                Text(
-                    stringResource(R.string.account_detail_this_month, signedMoney(Money(change, account.currency))),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = color,
-                )
+        // Large text has no room for both in one line.
+        if (isLargeText()) {
+            Column(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+                OpeningBalanceText(detail.openingBalance)
+                MonthChangeText(account, trend.monthChange)
+            }
+        } else {
+            Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.Top) {
+                OpeningBalanceText(detail.openingBalance, Modifier.weight(1f).padding(end = FinoraSpacing.sm))
+                MonthChangeText(account, trend.monthChange)
             }
         }
         account.description?.takeIf { it.isNotBlank() }?.let {
@@ -362,6 +349,34 @@ private fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: A
             )
         }
     }
+}
+
+@Composable
+private fun OpeningBalanceText(opening: OpeningBalance?, modifier: Modifier = Modifier) = Text(
+    if (opening == null) {
+        stringResource(R.string.account_detail_no_initial_balance)
+    } else {
+        stringResource(R.string.account_detail_initial_balance, formatDate(opening.occurredAt), opening.money.format())
+    },
+    modifier,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** Nothing when the month changed nothing. */
+@Composable
+private fun MonthChangeText(account: Account, change: Long?) {
+    if (change == null || change == 0L) return
+    Text(
+        stringResource(R.string.account_detail_this_month, signedMoney(Money(change, account.currency))),
+        style = MaterialTheme.typography.bodySmall,
+        color = when {
+            // Lending money is not income, and being repaid is not a loss.
+            account.type == AccountType.DEBT -> MaterialTheme.colorScheme.onSurfaceVariant
+            change > 0 -> MaterialTheme.finance.income
+            else -> MaterialTheme.finance.negative
+        },
+    )
 }
 
 /** The balance trend at the bottom of the header card. */
