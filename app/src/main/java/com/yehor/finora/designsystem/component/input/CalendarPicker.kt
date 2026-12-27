@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
@@ -284,6 +285,7 @@ private fun MonthDays(
     val weeks = remember(month, firstDay) { CalendarLogic.weeks(month, firstDay) }
     val formatter = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
     val haptics = LocalHapticFeedback.current
+    val marks = if (hasDots()) LocalDayMarks.current?.of(month).orEmpty() else emptyMap()
     Column(Modifier.fillMaxWidth()) {
         weeks.forEach { week ->
             Row(Modifier.fillMaxWidth().height(CellHeight)) {
@@ -294,6 +296,7 @@ private fun MonthDays(
                         DayCell(
                             day = date.dayOfMonth.toString(),
                             description = date.format(formatter),
+                            mark = marks[date] ?: 0f,
                             selected = isEndpoint(mode, date),
                             band = bandOf(mode, date),
                             today = date == today,
@@ -348,6 +351,8 @@ private fun bandOf(mode: CalendarMode, date: LocalDate): Band {
 private fun DayCell(
     day: String,
     description: String,
+    /** Strength of the dot under it; 0 for none. */
+    mark: Float,
     selected: Boolean,
     band: Band,
     today: Boolean,
@@ -359,6 +364,7 @@ private fun DayCell(
     val selection = MaterialTheme.selection
     val bandColor = selection.soft
     val interaction = remember { MutableInteractionSource() }
+    val spoken = if (mark > 0f) stringResource(R.string.calendar_day_spending, description) else description
     Box(
         modifier = modifier
             .height(CellHeight)
@@ -366,12 +372,12 @@ private fun DayCell(
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
             .semantics {
-                contentDescription = description
+                contentDescription = spoken
                 this.selected = selected
             },
         contentAlignment = Alignment.Center,
     ) {
-        val mark = Modifier
+        val circle = Modifier
             .sizeIn(maxWidth = MarkSize, maxHeight = MarkSize)
             .pressScale(interaction)
             .aspectRatio(1f)
@@ -383,8 +389,9 @@ private fun DayCell(
                     else -> it
                 }
             }
+            .dayMark(mark, if (selected) selection.onSolid else scheme.onSurface)
             .indication(interaction, ripple())
-        Box(mark, contentAlignment = Alignment.Center) {
+        Box(circle, contentAlignment = Alignment.Center) {
             Text(
                 day,
                 style = MaterialTheme.typography.bodyLarge,

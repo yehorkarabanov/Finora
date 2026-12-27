@@ -1247,6 +1247,8 @@
     <string name="calendar_prev_year">Предыдущий год</string>
     <string name="calendar_next_year">Следующий год</string>
     <string name="calendar_choose_month">Выбрать месяц</string>
+    <string name="calendar_day_spending">%1$s, были расходы</string>
+    <string name="mark_new">Новое: %1$s</string>
     <string name="widget_next_page">Следующая страница</string>
     <string name="widget_previous_page">Предыдущая страница</string>
     <string name="editor_discard_title">Выйти без сохранения?</string>
