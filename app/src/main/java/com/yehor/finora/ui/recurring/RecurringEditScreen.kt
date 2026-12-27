@@ -157,6 +157,7 @@ fun RecurringEditScreen(
 fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCallbacks) {
     var pickAccount by rememberSaveable { mutableStateOf(false) }
     var pickCategory by rememberSaveable { mutableStateOf(false) }
+    var editingTags by rememberSaveable { mutableStateOf(false) }
     val calculator = rememberAmountCalculator()
 
     val form = state.form
@@ -252,6 +253,8 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
                 onToggleTag = callbacks.onToggleTag,
                 onAddPendingTag = callbacks.onAddPendingTag,
                 onRemovePendingTag = callbacks.onRemovePendingTag,
+                editing = editingTags,
+                onEditingChange = { editingTags = it },
             )
         }
         RecentCategoriesRow(

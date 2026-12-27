@@ -9,17 +9,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.Shortcut
 import com.yehor.finora.designsystem.component.input.ShortcutRow
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RowOutcome
-import com.yehor.finora.designsystem.component.list.ShelfArrow
 import com.yehor.finora.designsystem.component.list.ShelfAside
 import com.yehor.finora.designsystem.component.list.ShelfIcon
 import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfSign
 import com.yehor.finora.designsystem.component.list.ShelfValue
+import com.yehor.finora.designsystem.component.receipt.DetailsAmount
+import com.yehor.finora.designsystem.component.receipt.DetailsField
+import com.yehor.finora.designsystem.component.receipt.DetailsForm
+import com.yehor.finora.designsystem.component.receipt.DetailsGroup
+import com.yehor.finora.designsystem.component.receipt.DetailsKind
+import com.yehor.finora.designsystem.component.receipt.FieldButton
+import com.yehor.finora.designsystem.component.receipt.GroupPart
 import com.yehor.finora.designsystem.component.receipt.ReceiptPaper
+import com.yehor.finora.designsystem.component.receipt.RoutePair
 import com.yehor.finora.designsystem.dots.BalanceStrip
 import com.yehor.finora.designsystem.dots.DotDisplay
 import com.yehor.finora.designsystem.dots.stripDots
@@ -63,8 +72,37 @@ internal fun ReceiptSection(modifier: Modifier = Modifier) {
         val rows: @Composable () -> Unit = { FormRows() }
         GroupedCard(Modifier.fillMaxWidth()) { rows() }
         ReceiptPaper(listOf(rows))
+        val amount = DetailsAmount("−", "90.00", "$", isError = false, editLabel = "Edit amount", onEdit = {})
+        DetailsForm(amount, sampleFields())
     }
 }
+
+/** A field of every kind that looks like nothing else: From and To, a divided bill, and what is not filled in yet. */
+@Composable
+private fun sampleFields() = listOf(
+    DetailsField(DetailsKind.ROUTE) {
+        RoutePair(
+            from = { ShelfRow({ ShelfIcon(AppIcons.Currency) }, "From", onClick = {}, trailing = { ShelfValue("Cash") }) },
+            swap = { RoundIconButton(AppIcons.SwapVertical, "Swap accounts", {}) },
+            to = { swap -> ShelfRow({ ShelfIcon(AppIcons.Currency) }, "To", onClick = {}, trailing = { ShelfValue("Card"); swap?.invoke() }) },
+        )
+    },
+    DetailsField(DetailsKind.SPLIT) {
+        DetailsGroup(
+            "Split",
+            listOf(GroupPart("Denys", "30.00 $"), GroupPart("Anna", "30.00 $"), GroupPart("My share", "30.00 $")),
+            onOpen = {},
+            notes = {},
+            row = { ShelfRow({ ShelfIcon(AppIcons.People) }, "Split", onClick = {}, trailing = { ShelfValue("my share 30.00 $") }) },
+        )
+    },
+    DetailsField(DetailsKind.EXTRA, FieldButton("Tags", AppIcons.Tag) {}) {
+        ShelfRow({ ShelfIcon(AppIcons.Tag) }, "Tags", onClick = {}, trailing = { ShelfSign(AppIcons.Add) })
+    },
+    DetailsField(DetailsKind.EXTRA, FieldButton("Event", AppIcons.Event) {}) {
+        ShelfRow({ ShelfIcon(AppIcons.Event) }, "Event", onClick = {}, trailing = { ShelfSign(AppIcons.Add) })
+    },
+)
 
 /** The same rows in a card and on a receipt. */
 @Composable
@@ -94,6 +132,6 @@ private fun FormRows() {
             trailing = { ShelfValue("The account of the whole family for the house") },
         )
         ShelfRow({ ShelfIcon(AppIcons.People) }, "Split", onClick = null, supporting = "Enter the amount first")
-        ShelfRow({ ShelfIcon(AppIcons.Tag) }, "Category", onClick = {}, trailing = { ShelfArrow() })
+        ShelfRow({ ShelfIcon(AppIcons.Tag) }, "Category", onClick = {}, trailing = { ShelfSign() })
     }
 }
