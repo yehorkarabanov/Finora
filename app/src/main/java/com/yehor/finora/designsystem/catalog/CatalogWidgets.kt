@@ -1,0 +1,93 @@
+package com.yehor.finora.designsystem.catalog
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.widget.CategoryRing
+import com.yehor.finora.designsystem.component.widget.FigurePill
+import com.yehor.finora.designsystem.component.widget.SpendingDay
+import com.yehor.finora.designsystem.component.widget.SpendingDots
+import com.yehor.finora.designsystem.component.widget.SquareState
+import com.yehor.finora.designsystem.component.widget.SwipeSquare
+import com.yehor.finora.designsystem.component.widget.WidgetPage
+import com.yehor.finora.designsystem.component.widget.WidgetRow
+import com.yehor.finora.designsystem.component.widget.widgetFigure
+import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.finance
+
+/** Squares with pages and pills with a figure, two in a row. */
+@Composable
+internal fun WidgetsSection(modifier: Modifier = Modifier) {
+    val finance = MaterialTheme.finance
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Widgets", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        WidgetRow(
+            start = {
+                Pages(2) { page ->
+                    if (page == 0) {
+                        WidgetPage("Spending by day", note = { Text("Oct 11, 320 $") }) {
+                            SpendingDots(MonthOfSpending, offset = 3, week = listOf("M", "T", "W", "T", "F", "S", "S"), red = 10, description = "Most was spent on October 11")
+                        }
+                    } else {
+                        WidgetPage("Average per day", note = { Text("in October") }) { Figure("177") }
+                    }
+                }
+            },
+            end = { Pills("Income" to "194.67", "Expense" to "5490.73") },
+        )
+        WidgetRow(
+            start = { Pills("vs last month" to "+12%", "Days without spending" to "4") },
+            end = {
+                Pages(3) { page ->
+                    val percent = listOf(38, 23, 1)[page]
+                    WidgetPage(listOf("Food", "Home", "Health")[page], note = { Text("2086 $") }) {
+                        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                            CategoryRing(percent, finance.expense)
+                            Figure("$percent%")
+                        }
+                    }
+                }
+            },
+        )
+        WidgetRow(
+            start = {
+                Pages(1) {
+                    WidgetPage("Spending by month") {
+                        SpendingDots(YearOfSpending, offset = 0, week = emptyList(), red = 6, description = "Most was spent in July")
+                    }
+                }
+            },
+            end = {
+                Pages(1) {
+                    WidgetPage("Spending by day") {
+                        SpendingDots(List(31) { SpendingDay(null, "") }, offset = 6, week = listOf("S", "M", "T", "W", "T", "F", "S"), red = null, description = "No spending yet")
+                    }
+                }
+            },
+        )
+    }
+}
+
+private val MonthOfSpending = List(31) { day -> SpendingDay(if (day == 10) 320L else (day * 37L % 11 * 14).takeIf { day < 24 }, "") }
+private val YearOfSpending = "JFMAMJJASOND".mapIndexed { month, letter -> SpendingDay((month * 5L % 7 + 1) * 100 + month, letter.toString()) }
+
+@Composable
+private fun Pages(pages: Int, page: @Composable (Int) -> Unit) = SwipeSquare(pages, remember { SquareState() }, page = page)
+
+@Composable
+private fun Figure(text: String) = MainFigure(text, FigureSize.Pair, AmountStyle, MaterialTheme.colorScheme.onSurface, Modifier.widgetFigure())
+
+@Composable
+private fun Pills(vararg figures: Pair<String, String>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    figures.forEach { (label, figure) -> FigurePill(label, Modifier.fillMaxWidth().weight(1f), onClick = {}) { Figure(figure) } }
+}
