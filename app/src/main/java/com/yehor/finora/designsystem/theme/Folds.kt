@@ -224,9 +224,8 @@ private fun List<Pair<Float, Color>>.colorAt(at: Float): Color {
 internal const val DOT_STEP = 12f
 private const val DOT_RADIUS = 1.2f
 
-/** How much a dot grows under a finger, and how much of its light is left on a card, where text lies over it. */
+/** How much a dot grows under a finger. */
 private const val DOT_GROWS = 1.5f
-private const val DOT_ON_GLASS = 0.5f
 
 /** The dots are brightest here, as parts of the window, and fade to [DOT_FAR] of that at [DOT_REACH] dp. */
 private const val DOT_X = 0.82f
@@ -274,21 +273,21 @@ internal fun Modifier.foldedPage(look: FoldLook): Modifier {
 
 /** Smoked glass over the page: the light behind it, more blurred, under [tint]. Not cut to any shape. */
 @Composable
-internal fun Modifier.foldedGlass(look: FoldLook, tint: Color): Modifier = this then WindowPaintElement(GlassPainter(look.rememberPaint(), tint, LocalTouchGlow.current))
+internal fun Modifier.foldedGlass(look: FoldLook, tint: Color): Modifier = this then WindowPaintElement(GlassPainter(look.rememberPaint(), tint))
 
 /** Paints in the coordinates of the window, [at] being where the painted piece begins. */
 private fun interface WindowPainter {
     fun DrawScope.paint(at: Offset)
 }
 
-/** The dots of [glow] on the piece of the window that begins at [at]. */
-private fun DrawScope.drawLitDots(glow: TouchGlow?, paint: FoldPaint, at: Offset, share: Float) {
+/** The dots of [glow] on the piece of the window that begins at [at]. Of the page only: whatever lies on it covers them. */
+private fun DrawScope.drawLitDots(glow: TouchGlow?, paint: FoldPaint, at: Offset) {
     if (glow == null) return
     clipRect(at.x, at.y, at.x + size.width, at.y + size.height) {
         glow.forEachLit { dot, light ->
             val radius = (DOT_RADIUS + DOT_GROWS * light) * paint.density
             val here = dot.x + radius > at.x && dot.x - radius < at.x + size.width && dot.y + radius > at.y && dot.y - radius < at.y + size.height
-            if (here) drawCircle(paint.lit, radius, dot, alpha = light * share)
+            if (here) drawCircle(paint.lit, radius, dot, alpha = light)
         }
     }
 }
@@ -297,16 +296,15 @@ private data class PagePainter(val paint: FoldPaint, val grain: Float, val glow:
     override fun DrawScope.paint(at: Offset) {
         paint.page.forEach { drawRect(it, at, size) }
         drawRect(paint.dots, at, size)
-        drawLitDots(glow, paint, at, share = 1f)
+        drawLitDots(glow, paint, at)
         drawRect(GrainBrush, at, size, alpha = grain)
     }
 }
 
-private data class GlassPainter(val paint: FoldPaint, val tint: Color, val glow: TouchGlow?) : WindowPainter {
+private data class GlassPainter(val paint: FoldPaint, val tint: Color) : WindowPainter {
     override fun DrawScope.paint(at: Offset) {
         paint.glass.forEach { drawRect(it, at, size) }
         drawRect(tint, at, size)
-        drawLitDots(glow, paint, at, share = DOT_ON_GLASS)
     }
 }
 
