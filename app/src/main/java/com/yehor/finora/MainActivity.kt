@@ -18,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.yehor.finora.data.capture.AppScreen
 import com.yehor.finora.data.security.AppLockRepository
+import com.yehor.finora.designsystem.motion.LookChangeHost
 import com.yehor.finora.ui.navigation.FinoraShell
 import com.yehor.finora.ui.payments.PaymentLinks
 import com.yehor.finora.ui.security.AppLockGate
@@ -98,9 +99,11 @@ class MainActivity : ComponentActivity() {
             if (look != null) {
                 SideEffect { lookIsKnown = true }
                 FinoraTheme(look.style, look.theme) {
-                    AppLockGate {
-                        FinoraShell()
-                        UpdatePrompt()
+                    LookChangeHost {
+                        AppLockGate {
+                            FinoraShell()
+                            UpdatePrompt()
+                        }
                     }
                 }
             }

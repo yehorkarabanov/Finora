@@ -7,7 +7,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -33,7 +35,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -48,6 +54,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.LocalLookChange
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -77,6 +84,7 @@ class SegmentNote(val credit: String? = null, val badge: (@Composable () -> Unit
  * scrolls sideways, bringing the selected segment into view, so no label is ever shortened.
  * [descriptions] are what a screen reader says in place of shortened labels.
  * [notes] stand beside the words of some options; with a second line the track grows when large text needs it.
+ * With [changesLook] the choice draws the whole app anew: the new look then spreads from the finger ([LocalLookChange]).
  * When not [enabled] the choice is fixed: the selected segment stays readable and the others are dimmed.
  */
 @Composable
@@ -88,6 +96,7 @@ fun SegmentedPill(
     enabled: Boolean = true,
     descriptions: List<String>? = null,
     notes: List<SegmentNote?>? = null,
+    changesLook: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = MaterialTheme.finance.isDark
@@ -127,6 +136,7 @@ fun SegmentedPill(
         val lines = remember(measurer, style) { measurer.measure("0", style).size.height + measurer.measure("0", creditStyle).size.height }
         with(LocalDensity.current) { max(FinoraSize.touch, lines.toDp() + FinoraSpacing.xs * 2) }
     }
+    val lookChange = LocalLookChange.current.takeIf { changesLook }
     val scroll = rememberScrollState()
     BoxWithConstraints(
         modifier = modifier
@@ -174,18 +184,23 @@ fun SegmentedPill(
                         label = "segmentText",
                     )
                     val interaction = remember { MutableInteractionSource() }
+                    val place = remember { SegmentPlace() }
+                    if (lookChange != null) LaunchedEffect(interaction) { place.follow(interaction) }
                     // 48dp hit area without indication; feedback is drawn on the inner pill so it stays pill-shaped.
                     Box(
                         modifier = Modifier
                             .width(segment)
                             .height(height)
+                            .then(if (lookChange == null) Modifier else Modifier.onGloballyPositioned { place.bounds = it.boundsInRoot() })
                             .selectable(
                                 selected = isSelected,
                                 enabled = enabled,
                                 interactionSource = interaction,
                                 indication = null,
                                 role = Role.Tab,
-                                onClick = { onSelect(index) },
+                                onClick = {
+                                    if (lookChange == null || isSelected) onSelect(index) else lookChange.start(place.touched()) { onSelect(index) }
+                                },
                             )
                             .padding(vertical = FinoraSpacing.xs),
                         contentAlignment = Alignment.Center,
@@ -233,4 +248,16 @@ fun SegmentedPill(
             }
         }
     }
+}
+
+/** Where a segment is, and where a finger last came down on it. */
+private class SegmentPlace {
+    var bounds = Rect.Zero
+    private var press: Offset? = null
+
+    suspend fun follow(interaction: InteractionSource) =
+        interaction.interactions.collect { if (it is PressInteraction.Press) press = it.pressPosition }
+
+    /** In the root. Its middle for a choice made without a finger: with a keyboard, or by a screen reader. */
+    fun touched(): Offset = (press?.let { bounds.topLeft + it } ?: bounds.center).also { press = null }
 }
