@@ -32,7 +32,7 @@ class GuideStringsTest {
     @Test
     fun `a step is short enough to read in one go`() {
         val tooLong = listOf(english, russian).flatMap { language ->
-            language.filterKeys { Regex("""guide_\w+_\d_text(_google)?""").matches(it) }.filterValues { it.length > MAX_TEXT }.keys
+            language.filterKeys { Regex("""guide_\w+_\d_text(_google|_actions)?""").matches(it) }.filterValues { it.length > MAX_TEXT }.keys
         }
         assertEquals(emptyList<String>(), tooLong)
     }

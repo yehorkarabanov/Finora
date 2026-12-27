@@ -1,11 +1,13 @@
 package com.yehor.finora.ui.guide.stage
 
 import androidx.annotation.StringRes
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.NoraMood
+import com.yehor.finora.designsystem.component.navigation.barRaisesActions
 import com.yehor.finora.domain.guide.GuideTopic
 
 /** One thing Nora says, and what happens on the phone meanwhile. */
@@ -23,13 +25,15 @@ internal class GuideStep(
     /** An element for the camera to come closer to, so small print can be read. */
     val closeUp: String? = null,
     val mood: NoraMood = NoraMood.CALM,
+    /** Said instead of [text] where the bar raises actions when a tab is held. */
+    @StringRes val textWithActions: Int? = null,
 ) {
     /** The element with the ring around it once [beat] beats are over. */
     fun spotAt(beat: Int): String? = spot.takeIf { beat in spotBeats }
 
     /** What Nora says, with the [labels] in place. */
     @Composable
-    fun words(): String = stringResource(text, *labels.map { stringResource(it) }.toTypedArray())
+    fun words(): String = stringResource(textWithActions?.takeIf { MaterialTheme.barRaisesActions } ?: text, *labels.map { stringResource(it) }.toTypedArray())
 }
 
 /** Where the last step of a chapter can take the reader to try it. */

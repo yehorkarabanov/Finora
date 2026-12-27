@@ -92,6 +92,7 @@ internal fun CircleNavBar(
     look: BarLook.Circles,
     state: BarState,
     modifier: Modifier = Modifier,
+    tabModifier: (Int) -> Modifier = { Modifier },
 ) {
     val labelLine = barLabelLine()
     BoxWithConstraints(modifier.navigationBarsPadding().padding(bottom = barGap()).fillMaxWidth()) {
@@ -100,7 +101,7 @@ internal fun CircleNavBar(
             content = {
                 items.forEachIndexed { index, item ->
                     CircleTab(
-                        item, index, selected = index == selectedIndex, look, state, labelLine.takeIf { labels },
+                        item, index, selected = index == selectedIndex, look, state, labelLine.takeIf { labels }, tabModifier(index),
                         onSelect = {
                             state.fold.unfold()
                             onSelect(index)
@@ -131,6 +132,7 @@ private fun CircleTab(
     look: BarLook.Circles,
     state: BarState,
     labelLine: Dp?,
+    circle: Modifier,
     onSelect: () -> Unit,
     onLongSelect: (() -> Unit)?,
 ) {
@@ -175,7 +177,7 @@ private fun CircleTab(
         contentAlignment = Alignment.TopCenter,
     ) {
         Box(
-            Modifier
+            circle
                 .layout { measurable, _ ->
                     val open = lerp(OpenWidth, FoldedOpenWidth, state.fold.part)
                     val width = (BarCircle + (open - BarCircle) * wide.value).roundToPx()

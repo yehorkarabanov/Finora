@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.MarkedWordmark
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.NoraVoice
@@ -76,7 +77,7 @@ private enum class WelcomePage { HELLO, WHO, STORY, START }
 internal enum class WelcomeEnd { LOOK_AROUND, ADD_ACCOUNT, RESTORE }
 
 /**
- * The welcome over the whole app on the first launch of an empty one: Nora says hello, asks who she should be, shows the
+ * The welcome over the whole app on the first launch of an empty one: Nora says hello, asks who she should be and how the app should look, shows the
  * four things to know and leads to the first account. It can be left at any moment and never comes back.
  */
 @Composable
@@ -85,6 +86,8 @@ internal fun GuideWelcome(
     onEnd: (WelcomeEnd) -> Unit,
     onChoosePersonality: (NoraPersonality) -> Unit,
     modifier: Modifier = Modifier,
+    /** Chooses how the app looks, under who Nora is. */
+    styles: @Composable () -> Unit = {},
 ) {
     val reduceMotion = rememberReduceMotion()
     AnimatedVisibility(
@@ -101,13 +104,13 @@ internal fun GuideWelcome(
                 // Nothing below takes touches while the welcome is up.
                 .pointerInput(Unit) {},
         ) {
-            if (state != WelcomeState.UNDECIDED) WelcomePages(onEnd, onChoosePersonality)
+            if (state != WelcomeState.UNDECIDED) WelcomePages(onEnd, onChoosePersonality, styles)
         }
     }
 }
 
 @Composable
-private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (NoraPersonality) -> Unit) {
+private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (NoraPersonality) -> Unit, styles: @Composable () -> Unit) {
     var page by rememberSaveable { mutableStateOf(WelcomePage.HELLO) }
     var step by rememberSaveable { mutableIntStateOf(0) }
     // The story was closed before its end: she has a word to say about that.
@@ -141,7 +144,11 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (Nora
                 title = stringResource(R.string.nora_title),
                 text = personalityIntro(),
                 pose = NoraPose.HELLO,
-                extra = { PersonalityPills(onChoosePersonality) },
+                extra = {
+                    PersonalityPills(onChoosePersonality)
+                    Overline(stringResource(R.string.settings_style), Modifier.padding(top = FinoraSpacing.md))
+                    styles()
+                },
             ) {
                 PrimaryButton(stringResource(R.string.guide_next), { page = WelcomePage.STORY })
                 Text(
@@ -271,8 +278,8 @@ private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modi
 
 @Preview(name = "Welcome light", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}) }
+private fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}, styles = {}) }
 
 @Preview(name = "Welcome dark", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeDarkPreview() = PreviewTheme(dark = true) { GuideWelcome(WelcomeState.SHOWN, {}, {}) }
+private fun WelcomeDarkPreview() = PreviewTheme(dark = true) { GuideWelcome(WelcomeState.SHOWN, {}, {}, styles = {}) }

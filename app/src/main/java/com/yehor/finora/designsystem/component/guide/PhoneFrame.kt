@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.navigation.LocalOnDrawnPhone
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -93,7 +94,7 @@ fun PhoneFrame(
             maxHeight / (PhoneScreenHeight + Bezel * 2),
         )
         if (scale <= 0f) return@BoxWithConstraints
-        CompositionLocalProvider(LocalDensity provides Density(outer.density * scale, fontScale = 1f)) {
+        CompositionLocalProvider(LocalDensity provides Density(outer.density * scale, fontScale = 1f), LocalOnDrawnPhone provides true) {
             Box(
                 Modifier
                     .requiredSize(PhoneScreenWidth + Bezel * 2, PhoneScreenHeight + Bezel * 2)

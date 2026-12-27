@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -12,18 +11,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
-import com.yehor.finora.designsystem.component.button.QuickAction
-import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.analytics.ActionMarks
 import com.yehor.finora.ui.analytics.HomeChart
-import com.yehor.finora.ui.analytics.HomeHero
 import com.yehor.finora.ui.analytics.HomeMode
 import com.yehor.finora.ui.analytics.HomePeriod
+import com.yehor.finora.ui.analytics.HomePicture
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
@@ -57,8 +55,14 @@ internal fun GuideScene.HomeTab(
         Tab.DASHBOARD,
         actions = { Box(Modifier.anchor(HOME_MORE_ANCHOR)) { RoundActions(AppIcons.NavMore) } },
     ) {
-        Column(Modifier.anchor(HOME_RESULT_ANCHOR)) {
-            SampleResult(month)
+        val today = remember { LocalDate.now() }
+        HomePicture(
+            HomePeriod.current(HomeMode.DAYS, today),
+            today,
+            month,
+            result = Modifier.anchor(HOME_RESULT_ANCHOR),
+            marks = ActionMarks(Modifier.anchor(QUICK_EXPENSE_ANCHOR), Modifier.anchor(QUICK_TRANSFER_ANCHOR)),
+        ) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 WaveChart(
                     month.values,
@@ -69,23 +73,6 @@ internal fun GuideScene.HomeTab(
                 )
             }
         }
-        EqualColumns(FinoraSpacing.xs, Modifier.fillMaxWidth()) {
-            QuickAction(
-                stringResource(R.string.transaction_kind_expense),
-                AppIcons.Expense,
-                {},
-                Modifier.anchor(QUICK_EXPENSE_ANCHOR),
-                primary = true,
-            )
-            QuickAction(stringResource(R.string.transaction_kind_income), AppIcons.Income, {})
-            QuickAction(
-                stringResource(R.string.transaction_kind_transfer),
-                AppIcons.Transfer,
-                {},
-                Modifier.anchor(QUICK_TRANSFER_ANCHOR),
-            )
-            QuickAction(stringResource(R.string.quick_recurring), AppIcons.Recurring, {})
-        }
         TitledSection(stringResource(R.string.dashboard_recent)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 if (added != null) Appear(addedShown) { TransactionRow(added, {}) }
@@ -93,14 +80,6 @@ internal fun GuideScene.HomeTab(
             }
         }
     }
-}
-
-/** "Net in December" with a good number, as Home shows it. */
-@Composable
-private fun SampleResult(month: HomeChart) {
-    val today = remember { LocalDate.now() }
-    val period = remember(today) { HomePeriod.current(HomeMode.DAYS, today) }
-    HomeHero(period, today, month, onOpenTransactions = {})
 }
 
 private fun sampleMonth(spent: Long) = HomeChart(

@@ -2,6 +2,7 @@ package com.yehor.finora.ui.guide.scenes
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -37,7 +38,8 @@ import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
-import com.yehor.finora.ui.accounts.AccountsTotalHeader
+import com.yehor.finora.ui.accounts.AccountsPicture
+import com.yehor.finora.ui.accounts.AccountsTotal
 import com.yehor.finora.ui.accounts.AccountsUiState
 import com.yehor.finora.ui.accounts.DebtTotalsText
 import com.yehor.finora.ui.accounts.TypeTotal
@@ -183,10 +185,16 @@ internal fun GuideScene.AccountsTab(
                 }
             }
             SectionHeader(stringResource(R.string.account_group_accounts))
-            GroupedCard(Modifier.fillMaxWidth().anchor(ACCOUNTS_OWN_ANCHOR)) {
-                own.forEachIndexed { index, (account, balance) ->
-                    if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    AccountRow(account.with(balance), trend(account, SampleTrends[index % SampleTrends.size]), {}, null)
+            val items = own.map { (account, balance) -> account.with(balance) }
+            val trends = { index: Int -> trend(items[index].account, SampleTrends[index % SampleTrends.size]) }
+            Box(Modifier.fillMaxWidth().anchor(ACCOUNTS_OWN_ANCHOR)) {
+                AccountsPicture(items, trends) {
+                    GroupedCard(Modifier.fillMaxWidth()) {
+                        items.forEachIndexed { index, item ->
+                            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+                            AccountRow(item, trends(index), {}, null)
+                        }
+                    }
                 }
             }
         }
@@ -254,7 +262,7 @@ internal fun SampleTotal(
         displayCurrency = currency,
         shares = accountShares(parts.map { (account, balance) -> account.id to money(balance, currency).amountMinor }),
     )
-    AccountsTotalHeader(state, valuation, {}, {})
+    AccountsTotal(state, valuation, {}, {})
 }
 
 /** All accounts of a [type] together, for the total's sheet and the line under the total. */

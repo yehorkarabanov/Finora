@@ -139,6 +139,25 @@ internal fun LazyListScope.homeWidgets(
     }
 }
 
+/** The widgets without those that need more than a month's [chart], for `HomePicture`. */
+@Composable
+internal fun HomeWidgetsPicture(
+    period: HomePeriod,
+    today: LocalDate,
+    chart: HomeChart,
+    actions: DashboardActions,
+    result: Modifier,
+    marks: ActionMarks,
+    graph: @Composable () -> Unit,
+) = Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+    Column(result, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+        TotalCard(period, today, earliest = null, chart, onRange = { _, _ -> }, onOpenTransactions = {})
+        WidgetRow(start = { Pills { IncomePill(chart) } }, end = { Pills { ExpensePill(chart) } })
+        graph()
+    }
+    ActionsCard(canTransfer = true, actions, marks)
+}
+
 // ---- Controls ----
 
 /** Days or Months, and beside it whose money is counted when there are several accounts. */
@@ -315,10 +334,17 @@ private fun weekday(first: Bucket, locale: Locale): Int =
 
 @Composable
 private fun MoneyPills(chart: HomeChart?) = Pills {
-    val finance = MaterialTheme.finance
-    MoneyPill(stringResource(R.string.transaction_kind_income), chart?.income, chart, finance.income)
-    MoneyPill(stringResource(R.string.transaction_kind_expense), chart?.expense, chart, finance.negative)
+    IncomePill(chart)
+    ExpensePill(chart)
 }
+
+@Composable
+private fun ColumnScope.IncomePill(chart: HomeChart?) =
+    MoneyPill(stringResource(R.string.transaction_kind_income), chart?.income, chart, MaterialTheme.finance.income)
+
+@Composable
+private fun ColumnScope.ExpensePill(chart: HomeChart?) =
+    MoneyPill(stringResource(R.string.transaction_kind_expense), chart?.expense, chart, MaterialTheme.finance.negative)
 
 /** An amount without its currency, which stands beside the total; a screen reader says it. */
 @Composable
@@ -336,11 +362,11 @@ private fun ColumnScope.MoneyPill(label: String, cell: Cell?, chart: HomeChart?,
 
 /** The four actions on one card. Only Expense has a circle, so they are not taken for a part of the bar below. */
 @Composable
-private fun ActionsCard(canTransfer: Boolean, actions: DashboardActions) = GroupedCard(Modifier.fillMaxWidth()) {
+private fun ActionsCard(canTransfer: Boolean, actions: DashboardActions, marks: ActionMarks = ActionMarks()) = GroupedCard(Modifier.fillMaxWidth()) {
     EqualColumns(spacing = FinoraSpacing.xs, Modifier.padding(FinoraSpacing.xs)) {
-        QuickAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense, actions.onAddTransaction, primary = true, onCard = true)
+        QuickAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense, actions.onAddTransaction, marks.expense, primary = true, onCard = true)
         QuickAction(stringResource(R.string.transaction_kind_income), AppIcons.Income, actions.onAddIncome, onCard = true)
-        QuickAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, actions.onAddTransfer, enabled = canTransfer, onCard = true)
+        QuickAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, actions.onAddTransfer, marks.transfer, enabled = canTransfer, onCard = true)
         QuickAction(stringResource(R.string.quick_recurring), AppIcons.Recurring, actions.onOpenRecurring, onCard = true)
     }
 }

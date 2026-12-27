@@ -30,6 +30,7 @@ import com.yehor.finora.designsystem.dots.LinePart
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.money.Money
@@ -63,13 +64,14 @@ internal fun AccountSquares(
     trends: Map<Long, AccountTrend>,
     onOpen: (Long) -> Unit,
     onStartReorder: (() -> Unit)?,
+    mark: (Account) -> Modifier = { Modifier },
 ) {
     val columns = if (isLargeText()) 1 else 2
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         squareRows(items, columns).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 row.forEach { item ->
-                    key(item.account.id) { Square(item, trends[item.account.id], onOpen, onStartReorder, Modifier.weight(1f)) }
+                    key(item.account.id) { Square(item, trends[item.account.id], onOpen, onStartReorder, Modifier.weight(1f).then(mark(item.account))) }
                 }
             }
         }

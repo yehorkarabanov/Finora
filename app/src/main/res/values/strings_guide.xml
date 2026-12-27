@@ -250,6 +250,7 @@
     <string name="guide_gestures_summary">Hold, swipe, repeat</string>
     <string name="guide_gestures_1_title">Hold a tab</string>
     <string name="guide_gestures_1_text">Home opens a new expense, History the search, Accounts a new account, Stats the period picker.</string>
+    <string name="guide_gestures_1_text_actions">Home opens a new expense, History an expense, income or transfer, Accounts a new account, Stats the period picker.</string>
     <string name="guide_gestures_2_title">Swipe sideways</string>
     <string name="guide_gestures_2_text">Tabs change with a swipe. In a new entry it switches between expense, income and transfer.</string>
     <string name="guide_gestures_3_title">Repeat the last one</string>
