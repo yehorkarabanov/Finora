@@ -2,6 +2,7 @@ import pytest
 
 from finora_server import crypto
 from finora_server.contract.message import Debt
+from finora_server.records import User
 from test_accounts import refused
 
 DAY = 86400
@@ -43,14 +44,15 @@ async def test_a_message_sent_twice_arrives_once(friends):
 async def test_the_server_can_neither_read_nor_forge(world, friends):
     anna, denys = friends
     await anna.write(denys.id, TAXI)
-    assert b"Taxi" not in world.server.db.snapshot()
+    assert b"Taxi" not in await world.dump()
     # Somebody with the machine passes a message off as another one's, or changes who it is from.
     (item,) = await denys.inbox()
     for change in ({"from_user": denys.id}, {"id": "another"}):
         with pytest.raises((crypto.Unsealable, KeyError)):
             denys.read(item | change)
     # Or gives an own key instead of the friend's.
-    world.server.db.run("UPDATE user SET identity_key = ? WHERE id = ?", b"x" * 32, anna.id)
+    async with world.server.db.tx() as db:
+        (await db.get(User, anna.id)).identity_key = b"x" * 32
     vadym = await world.user("vadym")
     with pytest.raises(ValueError, match="another key"):
         await vadym.accept_friend(await anna.invite_friend())

@@ -13,11 +13,13 @@ from types import TracebackType
 import uvicorn
 from starlette.types import ASGIApp
 
-from finora_server import __version__, copies, events
+from finora_server import __version__, copies
 from finora_server.admin.pages import create_admin
 from finora_server.app import create_app, housekeeping
 from finora_server.config import Settings
+from finora_server.database import DATABASE_AWAY, Superseded
 from finora_server.mirror import Mirror, StartRefused
+from finora_server.rekey import rekey
 from finora_server.server import Server
 from finora_server.storage import open_storage
 from finora_server.telegram.bot import Bot
@@ -37,12 +39,18 @@ async def serve(
     sockets = [
         _listen(settings.host, port) for port in (settings.port, settings.admin_port)[: 2 if settings.admin_password else 1]
     ]
-    mirror = Mirror(settings.database_path, open_storage(settings), settings.key, settings.previous_key)
+    mirror = Mirror(
+        settings.database_path,
+        open_storage(settings),
+        settings.key,
+        previous_key=settings.previous_key,
+        database_url=settings.database,
+    )
     db = await mirror.start()
     server = Server(settings, db, mirror.storage, mirror.status)
     copies.forget_uploads(server)
     if settings.previous_key:
-        events.seal_again(server)
+        await rekey(db, server.vault)
     addresses = [_Address(create_app(server), lifespan="on")]
     if settings.admin_password:
         addresses.append(_Address(create_admin(server), lifespan="off"))
@@ -51,7 +59,8 @@ async def serve(
 
     async def flush_usage() -> None:
         await asyncio.sleep(USAGE_SECONDS)
-        server.usage.flush(db)
+        if not mirror.status.superseded:
+            await server.usage.flush(db)
 
     async def clean() -> None:
         await asyncio.sleep(60)
@@ -79,9 +88,10 @@ async def serve(
         await asyncio.gather(*tasks, return_exceptions=True)
         if telegram is not None:
             await telegram.close()
-        server.usage.flush(db)
-        await mirror.save()
-        db.close()
+        with contextlib.suppress(Superseded, *DATABASE_AWAY):
+            await server.usage.flush(db)
+            await mirror.save()
+        await db.close()
         log.info("Stopped")
 
 

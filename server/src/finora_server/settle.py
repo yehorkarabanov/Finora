@@ -1,5 +1,6 @@
 """Who pays whom so that everybody is even with as few payments as possible. The app's `FewestTransfers`, tested with the same
-examples (contract/settle-examples.json)."""
+examples (contract/settle-examples.json).
+"""
 
 from collections.abc import Hashable, Mapping
 from typing import NamedTuple
@@ -16,7 +17,8 @@ class Settlement[P: Hashable](NamedTuple):
 
 def fewest_transfers[P: Hashable](balances: Mapping[P, int]) -> list[Settlement[P]]:
     """[balances] is what each person is to get, negative for what they are to pay; together they are 0. People whose balances
-    add up to 0 among themselves need one payment less, so the most such groups give the fewest payments."""
+    add up to 0 among themselves need one payment less, so the most such groups give the fewest payments.
+    """
     unsettled = [(person, minor) for person, minor in balances.items() if minor]
     if sum(minor for _, minor in unsettled):
         raise ValueError("The balances don't add up to 0")

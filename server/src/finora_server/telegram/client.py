@@ -2,9 +2,11 @@
 
 import asyncio
 import logging
-from typing import Any
+from collections.abc import Mapping
+from typing import Final
 
 import httpx2
+from pydantic import BaseModel, Field, ValidationError
 
 log = logging.getLogger(__name__)
 # Telegram has the token in the address, and this logger writes addresses down.
@@ -13,9 +15,64 @@ logging.getLogger("httpx2").setLevel(logging.WARNING)
 type Buttons = list[list[tuple[str, str]]]
 """Rows of (what it says, what it sends)."""
 
+_TRIES: Final = 3
 
-class TelegramAway(Exception):
+
+class TelegramAway(Exception):  # noqa: N818
     """Without the reason's text: it may have the token in it."""
+
+
+class Sender(BaseModel):
+    id: int
+    is_bot: bool = False
+    language_code: str | None = None
+
+
+class Chat(BaseModel):
+    id: int
+    type: str
+
+
+class Message(BaseModel):
+    message_id: int = 0
+    chat: Chat
+    sender: Sender | None = Field(default=None, alias="from")
+    text: str = ""
+
+
+class Query(BaseModel):
+    """Somebody pressed a button under [message]."""
+
+    id: str
+    sender: Sender = Field(alias="from")
+    message: Message | None = None
+    data: str = ""
+
+
+class Update(BaseModel):
+    update_id: int
+    message: Message | None = None
+    callback_query: Query | None = None
+
+
+class _Bot(BaseModel):
+    username: str
+
+
+class _Sent(BaseModel):
+    message_id: int
+
+
+class _Pause(BaseModel):
+    retry_after: float = 0
+
+
+class _Answer(BaseModel):
+    ok: bool = False
+    result: object = None
+    error_code: int = 0
+    description: str = ""
+    parameters: _Pause = _Pause()
 
 
 class Telegram:
@@ -29,53 +86,69 @@ class Telegram:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def call(self, method: str, **values: Any) -> Any:
-        for attempt in range(3):
+    async def _call(self, method: str, values: Mapping[str, object]) -> object:
+        for last in (False,) * (_TRIES - 1) + (True,):
             try:
                 response = await self._http.post(method, json=values)
-                answer = response.json()
-            except (httpx2.HTTPError, ValueError) as error:
+                answer = _Answer.model_validate_json(response.content)
+            except (httpx2.HTTPError, ValidationError) as error:
                 raise TelegramAway(f"{method}: {type(error).__name__}") from None
-            if answer.get("ok"):
-                return answer["result"]
-            wait = (answer.get("parameters") or {}).get("retry_after")
-            if response.status_code == 429 and wait and attempt < 2:
-                await asyncio.sleep(min(float(wait), 60))
-                continue
-            raise TelegramAway(f"{method}: {answer.get('error_code')} {str(answer.get('description'))[:100]}")
-        raise TelegramAway(f"{method}: too many requests")
+            if answer.ok:
+                return answer.result
+            if last or not answer.parameters.retry_after:
+                raise TelegramAway(f"{method}: {answer.error_code} {answer.description[:100]}")
+            await asyncio.sleep(min(answer.parameters.retry_after, 60))
+        raise AssertionError
 
     async def name(self) -> str:
-        return (await self.call("getMe"))["username"]
+        return _read(_Bot, "getMe", await self._call("getMe", {})).username
 
-    async def updates(self, after: int) -> list[dict[str, Any]]:
-        return await self.call(
-            "getUpdates", offset=after, timeout=self.WAIT_SECONDS, allowed_updates=["message", "callback_query"]
+    async def updates(self, after: int) -> list[Update]:
+        found = await self._call(
+            "getUpdates",
+            {"offset": after, "timeout": self.WAIT_SECONDS, "allowed_updates": ["message", "callback_query"]},
         )
+        return [_known(one) for one in found] if isinstance(found, list) else []
 
-    async def send(self, chat: int, text: str, buttons: Buttons | None = None) -> None:
-        """As plain text, so nothing in a name or a note can become formatting or a hidden link."""
-        await self.call(
-            "sendMessage", chat_id=chat, text=text[:4000], link_preview_options={"is_disabled": True}, **_markup(buttons)
-        )
+    async def send(self, chat: int, text: str, buttons: Buttons | None = None) -> int:
+        """As plain text, so nothing in a name or a note can become formatting or a hidden link. Returns the message's number."""
+        values = {"chat_id": chat, "text": text[:4000], "link_preview_options": {"is_disabled": True}, **_markup(buttons)}
+        return _read(_Sent, "sendMessage", await self._call("sendMessage", values)).message_id
+
+    async def pin(self, chat: int, message: int) -> None:
+        await self._call("pinChatMessage", {"chat_id": chat, "message_id": message, "disable_notification": True})
 
     async def edit(self, chat: int, message: int, text: str, buttons: Buttons | None = None) -> None:
+        values = {"chat_id": chat, "message_id": message, "text": text[:4000], **_markup(buttons)}
         try:
-            await self.call("editMessageText", chat_id=chat, message_id=message, text=text[:4000], **_markup(buttons))
+            await self._call("editMessageText", values)
         except TelegramAway as error:
             if "not modified" not in str(error):
                 raise
 
     async def answer(self, query: str) -> None:
         """Stops the button's clock."""
-        await self.call("answerCallbackQuery", callback_query_id=query)
+        await self._call("answerCallbackQuery", {"callback_query_id": query})
 
 
-def _markup(buttons: Buttons | None) -> dict[str, Any]:
+def _known(update: object) -> Update:
+    """One that doesn't look as expected still has to be counted, or it would come again and again."""
+    try:
+        return Update.model_validate(update)
+    except ValidationError:
+        number = update.get("update_id") if isinstance(update, dict) else None
+        return Update(update_id=number if isinstance(number, int) else 0)
+
+
+def _read[Model: BaseModel](model: type[Model], method: str, result: object) -> Model:
+    try:
+        return model.model_validate(result)
+    except ValidationError:
+        raise TelegramAway(f"{method}: an unexpected answer") from None
+
+
+def _markup(buttons: Buttons | None) -> dict[str, object]:
     if not buttons:
         return {}
-    return {
-        "reply_markup": {
-            "inline_keyboard": [[{"text": text[:60], "callback_data": data} for text, data in row] for row in buttons]
-        }
-    }
+    rows = [[{"text": text[:60], "callback_data": data} for text, data in row] for row in buttons]
+    return {"reply_markup": {"inline_keyboard": rows}}

@@ -13,11 +13,13 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.requests import ClientDisconnect
 
-from finora_server import crypto
-from finora_server.accounts import Id, User, save_keyring_copy
+from finora_server import crypto, records
+from finora_server.accounts import Body, Caller, Id, User, save_keyring_copy
 from finora_server.server import Ctx, Server
 from finora_server.text import new_id
 from finora_server.web import MB, ApiError, moment
@@ -104,93 +106,112 @@ def forget_uploads(server: Server) -> None:
     shutil.rmtree(_incoming(server), ignore_errors=True)
 
 
-def used_bytes(server: Server, user_id: str) -> int:
-    return server.db.value(
-        "SELECT (SELECT coalesce(sum(size), 0) FROM backup WHERE user_id = ?1) + (SELECT coalesce(sum(size), 0) FROM sync_copy WHERE user_id = ?1)",
-        user_id,
-    )
+async def used_bytes(db: AsyncSession) -> dict[str, int]:
+    """By user. Who keeps nothing isn't in it."""
+    used: dict[str, int] = {}
+    for table in (records.Backup, records.SyncCopy):
+        for user_id, size in await db.execute(select(table.user_id, func.sum(table.size)).group_by(table.user_id)):
+            used[user_id] = used.get(user_id, 0) + int(size)
+    return used
 
 
-def _check_space(server: Server, user_id: str, more: int) -> None:
-    if used_bytes(server, user_id) + more > server.settings.max_user_mb * MB:
+async def _used_by(db: AsyncSession, user_id: str) -> int:
+    backups = select(func.sum(records.Backup.size)).where(records.Backup.user_id == user_id)
+    sync = select(records.SyncCopy.size).where(records.SyncCopy.user_id == user_id)
+    return int(await db.scalar(backups) or 0) + (await db.scalar(sync) or 0)
+
+
+async def _check_space(db: AsyncSession, server: Server, user_id: str, more: int) -> None:
+    if await _used_by(db, user_id) + more > server.settings.max_user_mb * MB:
         raise ApiError(507, "no_space", f"All {server.settings.max_user_mb} MB are used, delete an old backup")
 
 
 @router.get("/space")
 async def space(who: User, server: Ctx) -> Space:
-    return Space(used=used_bytes(server, who.user_id), limit=server.settings.max_user_mb * MB)
+    async with server.db.read() as db:
+        return Space(used=await _used_by(db, who.user_id), limit=server.settings.max_user_mb * MB)
 
 
 # The sync copy: the current state, replaced every time.
 
 
+class SyncQuery(Body):
+    """What goes with the bytes of a sync copy."""
+
+    copy_id: Id
+    version: int = Field(ge=1)
+    key_id: Id
+    take_over: bool = False
+    """This phone has the user's data now, whoever sent the copy before."""
+
+
 @router.put("/sync", status_code=204)
-async def save_sync(
-    request: Request,
-    who: User,
-    server: Ctx,
-    copy_id: Annotated[Id, Query()],
-    version: Annotated[int, Query(ge=1)],
-    key_id: Annotated[Id, Query()],
-    take_over: bool = False,
-) -> None:
-    """One phone sends it. Another one that has the user's data now says [take_over], and the first one learns it at its next try."""
+async def save_sync(request: Request, who: User, server: Ctx, about: Annotated[SyncQuery, Query()]) -> None:
+    """One phone sends it. When another one takes over, the first one learns it at its next try."""
     async with _upload(request, server) as data:
-        before = server.db.one("SELECT * FROM sync_copy WHERE user_id = ?", who.user_id)
-        _check_sender(before, who.device_id, version, take_over)
-        if key_id != server.db.value("SELECT sync_key_id FROM user WHERE id = ?", who.user_id):
-            raise ApiError(409, "keyring_changed", "The copy is encrypted with a key that was replaced")
-        _check_space(server, who.user_id, data.size - (before["size"] if before else 0))
+        async with server.db.read() as db:
+            await _check_sync(db, server, who, about, data.size)
         name = f"users/{who.user_id}/sync/{new_id()}"
         await server.storage.put(name, data.file)
-        with server.db.tx() as db:
-            db.run(
-                "INSERT INTO sync_copy VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (user_id) DO UPDATE SET copy_id = excluded.copy_id, "
-                "version = excluded.version, key_id = excluded.key_id, device_id = excluded.device_id, object = excluded.object, "
-                "size = excluded.size, saved_at = excluded.saved_at",
-                who.user_id,
-                copy_id,
-                version,
-                key_id,
-                who.device_id,
-                name,
-                data.size,
-                server.now(),
-            )
+        try:
+            async with server.db.tx() as db:
+                # Again: another phone may have been faster while this one was uploading.
+                before = await _check_sync(db, server, who, about, data.size)
+                await db.merge(
+                    records.SyncCopy(
+                        user_id=who.user_id,
+                        copy_id=about.copy_id,
+                        version=about.version,
+                        key_id=about.key_id,
+                        device_id=who.device_id,
+                        object=name,
+                        size=data.size,
+                        saved_at=server.now(),
+                    )
+                )
+        except ApiError:
+            await server.storage.delete(name)
+            raise
         await asyncio.to_thread(_remember, server, who.user_id, name, data.file)
-    if before:
-        await server.storage.delete(before["object"])
+    if before is not None:
+        await server.storage.delete(before)
 
 
-def _check_sender(before: object, device_id: str, version: int, take_over: bool) -> None:
-    if before is None or take_over:
-        return
-    row: dict = dict(before)  # pyright: ignore[reportCallIssue, reportArgumentType]
-    if row["device_id"] not in (None, device_id):
-        raise ApiError(409, "other_device", "Another phone sends the sync copy now")
-    if version <= row["version"]:
-        raise ApiError(409, "old_version", f"The server already has version {row['version']}")
+async def _check_sync(db: AsyncSession, server: Server, who: Caller, new: SyncQuery, size: int) -> str | None:
+    """The name of the object that will be replaced."""
+    before = await db.get(records.SyncCopy, who.user_id)
+    if before is not None and not new.take_over:
+        if before.device_id not in (None, who.device_id):
+            raise ApiError(409, "other_device", "Another phone sends the sync copy now")
+        if new.version <= before.version:
+            raise ApiError(409, "old_version", f"The server already has version {before.version}")
+    if new.key_id != await db.scalar(select(records.User.sync_key_id).where(records.User.id == who.user_id)):
+        raise ApiError(409, "keyring_changed", "The copy is encrypted with a key that was replaced")
+    await _check_space(db, server, who.user_id, size - (before.size if before else 0))
+    return before.object if before else None
 
 
 @router.get("/sync/info")
 async def sync_info(who: User, server: Ctx) -> SyncCopy:
-    row = server.db.one("SELECT * FROM sync_copy WHERE user_id = ?", who.user_id)
-    if row is None:
+    async with server.db.read() as db:
+        found = await db.get(records.SyncCopy, who.user_id)
+    if found is None:
         raise ApiError(404, "not_found", "No sync copy yet")
     return SyncCopy(
-        copy_id=row["copy_id"],
-        version=row["version"],
-        key_id=row["key_id"],
-        size=row["size"],
-        saved_at=moment(row["saved_at"]),
-        from_this_device=row["device_id"] == who.device_id,
+        copy_id=found.copy_id,
+        version=found.version,
+        key_id=found.key_id,
+        size=found.size,
+        saved_at=moment(found.saved_at),
+        from_this_device=found.device_id == who.device_id,
     )
 
 
 @router.get("/sync", response_class=Response)
 async def get_sync(who: User, server: Ctx) -> Response:
-    name = server.db.value("SELECT object FROM sync_copy WHERE user_id = ?", who.user_id)
-    return await _download(server, name, "No sync copy yet")
+    async with server.db.read() as db:
+        found = await db.get(records.SyncCopy, who.user_id)
+    return await _download(server, found.object if found else None, "No sync copy yet")
 
 
 async def _download(server: Server, name: str | None, missing: str) -> Response:
@@ -212,23 +233,24 @@ class LoadedSync:
 async def load_sync(server: Server, user_id: str) -> LoadedSync | None:
     """From this machine if it is still here, else from the storage. Encrypted in both."""
     for _ in range(2):  # Once more if it was replaced while it was being read.
-        row = server.db.one("SELECT * FROM sync_copy WHERE user_id = ?", user_id)
-        if row is None:
+        async with server.db.read() as db:
+            found = await db.get(records.SyncCopy, user_id)
+        if found is None:
             return None
-        data = await asyncio.to_thread(_recall, server, user_id, row["object"])
-        if data is None and (data := await server.storage.get(row["object"])) is not None:
-            await asyncio.to_thread(_remember, server, user_id, row["object"], data)
+        data = await asyncio.to_thread(_recall, server, user_id, found.object)
+        if data is None and (data := await server.storage.get(found.object)) is not None:
+            await asyncio.to_thread(_remember, server, user_id, found.object, data)
         if data is not None:
-            return LoadedSync(row["copy_id"], row["version"], row["key_id"], row["saved_at"], data)
+            return LoadedSync(found.copy_id, found.version, found.key_id, found.saved_at, data)
     return None
 
 
-def _cached(server: Server, user_id: str, name: str) -> os.PathLike[str]:
+def _cached(server: Server, user_id: str, name: str) -> Path:
     return server.settings.cache_dir / f"{user_id}.{name.rsplit('/', 1)[-1]}"
 
 
 def _recall(server: Server, user_id: str, name: str) -> bytes | None:
-    path = server.settings.cache_dir / _cached(server, user_id, name)
+    path = _cached(server, user_id, name)
     with contextlib.suppress(OSError):
         os.utime(path)
         return path.read_bytes()
@@ -242,7 +264,7 @@ def _remember(server: Server, user_id: str, name: str, data: bytes | Path) -> No
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
         for old in folder.glob(f"{user_id}.*"):
             old.unlink(missing_ok=True)
-        target = folder / _cached(server, user_id, name)
+        target = _cached(server, user_id, name)
         if isinstance(data, Path):
             data.replace(target)
         else:
@@ -259,42 +281,60 @@ def _remember(server: Server, user_id: str, name: str, data: bytes | Path) -> No
 # Backups: added and expired, never changed.
 
 
+class BackupQuery(Body):
+    """What goes with the bytes of a backup."""
+
+    id: Id
+    """Chosen by the phone, so sending the same backup again after a lost answer makes no second one."""
+    by_hand: bool = False
+
+
 @router.post("/backups", status_code=201)
-async def add_backup(request: Request, who: User, server: Ctx, id: Annotated[Id, Query()], by_hand: bool = False) -> Backup:
-    """The phone chooses the [id], so sending the same backup again after a lost answer makes no second one."""
-    if (row := _backup(server, who.user_id, id)) is not None:
-        return row
+async def add_backup(request: Request, who: User, server: Ctx, about: Annotated[BackupQuery, Query()]) -> Backup:
+    async with server.db.read() as db:
+        before = await db.get(records.Backup, (who.user_id, about.id))
+    if before is not None:
+        return _shown(before)
     async with _upload(request, server) as data:
-        _check_space(server, who.user_id, data.size)
+        async with server.db.read() as db:
+            await _check_space(db, server, who.user_id, data.size)
         await save_keyring_copy(server, who.user_id)
-        name = f"users/{who.user_id}/backups/{id}"
+        name = f"users/{who.user_id}/backups/{about.id}"
         await server.storage.put(name, data.file)
-        with server.db.tx() as db:
-            # Always later than the one before, also when the machine's clock isn't set yet, or the newest could count as an old one.
-            latest = db.value("SELECT max(made_at) FROM backup WHERE user_id = ?", who.user_id) or 0
-            made_at = max(server.now(), latest + 1)
-            db.run("INSERT OR IGNORE INTO backup VALUES (?, ?, ?, ?, ?, ?)", id, who.user_id, by_hand, name, data.size, made_at)
+        async with server.db.tx() as db:
+            made = await db.get(records.Backup, (who.user_id, about.id))
+            if made is None:
+                latest = await db.scalar(select(func.max(records.Backup.made_at)).where(records.Backup.user_id == who.user_id))
+                made = records.Backup(
+                    user_id=who.user_id,
+                    id=about.id,
+                    by_hand=about.by_hand,
+                    object=name,
+                    size=data.size,
+                    # Later than the one before, also when the machine's clock isn't set yet, or the newest could count as an old one.
+                    made_at=max(server.now(), (latest or 0) + 1),
+                )
+                db.add(made)
     await expire_backups(server, who.user_id)
-    made = _backup(server, who.user_id, id)
-    assert made  # noqa: S101 - the newest one is always kept
-    return made
+    return _shown(made)
 
 
-def _backup(server: Server, user_id: str, backup_id: str) -> Backup | None:
-    row = server.db.one("SELECT * FROM backup WHERE user_id = ? AND id = ?", user_id, backup_id)
-    return Backup(id=row["id"], by_hand=bool(row["by_hand"]), size=row["size"], made_at=moment(row["made_at"])) if row else None
+def _shown(backup: records.Backup) -> Backup:
+    return Backup(id=backup.id, by_hand=backup.by_hand, size=backup.size, made_at=moment(backup.made_at))
 
 
 @router.get("/backups")
 async def backups(who: User, server: Ctx) -> list[Backup]:
-    rows = server.db.all("SELECT * FROM backup WHERE user_id = ? ORDER BY made_at DESC, id", who.user_id)
-    return [Backup(id=r["id"], by_hand=bool(r["by_hand"]), size=r["size"], made_at=moment(r["made_at"])) for r in rows]
+    own = select(records.Backup).where(records.Backup.user_id == who.user_id)
+    async with server.db.read() as db:
+        return [_shown(b) for b in await db.scalars(own.order_by(records.Backup.made_at.desc(), records.Backup.id))]
 
 
 @router.get("/backups/{backup_id}", response_class=Response)
 async def get_backup(backup_id: str, who: User, server: Ctx) -> Response:
-    name = server.db.value("SELECT object FROM backup WHERE user_id = ? AND id = ?", who.user_id, backup_id)
-    return await _download(server, name, "No such backup")
+    async with server.db.read() as db:
+        found = await db.get(records.Backup, (who.user_id, backup_id))
+    return await _download(server, found.object if found else None, "No such backup")
 
 
 @router.delete("/backups/{backup_id}", status_code=204)
@@ -306,19 +346,28 @@ async def delete_backup(backup_id: str, who: User, server: Ctx) -> None:
 async def _delete_backups(server: Server, user_id: str, ids: Iterable[str]) -> int:
     deleted = 0
     for backup_id in ids:
-        name = server.db.value("SELECT object FROM backup WHERE user_id = ? AND id = ?", user_id, backup_id)
-        if name is None:
-            continue
-        with server.db.tx() as db:
-            deleted += db.run("DELETE FROM backup WHERE user_id = ? AND id = ?", user_id, backup_id)
-        await server.storage.delete(name)
+        async with server.db.tx() as db:
+            found = await db.get(records.Backup, (user_id, backup_id))
+            if found is not None:
+                await db.delete(found)
+        if found is not None:
+            await server.storage.delete(found.object)
+            deleted += 1
     return deleted
 
 
 async def expire_backups(server: Server, user_id: str) -> None:
-    rows = server.db.all("SELECT id, by_hand, made_at FROM backup WHERE user_id = ?", user_id)
-    keep = kept_backups([(r["id"], bool(r["by_hand"]), r["made_at"]) for r in rows])
-    await _delete_backups(server, user_id, [r["id"] for r in rows if r["id"] not in keep])
+    async with server.db.read() as db:
+        made = (await db.scalars(select(records.Backup).where(records.Backup.user_id == user_id))).all()
+    keep = kept_backups((b.id, b.by_hand, b.made_at) for b in made)
+    await _delete_backups(server, user_id, [b.id for b in made if b.id not in keep])
+
+
+async def expire_all_backups(server: Server) -> None:
+    async with server.db.read() as db:
+        users = (await db.scalars(select(records.Backup.user_id).distinct())).all()
+    for user_id in users:
+        await expire_backups(server, user_id)
 
 
 DAILY, WEEKLY, MONTHLY, BY_HAND = 7, 4, 6, 5
@@ -326,7 +375,8 @@ DAILY, WEEKLY, MONTHLY, BY_HAND = 7, 4, 6, 5
 
 def kept_backups(made: Iterable[tuple[str, bool, int]]) -> set[str]:
     """Which of (id, by hand, when) stay: the newest of each of the last days, weeks and months that have one, and the last ones
-    made by hand. Counted in days that have a backup, so a phone that was away for a month loses nothing by coming back."""
+    made by hand. Counted in days that have a backup, so a phone that was away for a month loses nothing by coming back.
+    """
     newest = sorted(made, key=lambda b: (b[2], b[0]), reverse=True)
     by_itself = [b for b in newest if not b[1]]
     keep = {b[0] for b in [b for b in newest if b[1]][:BY_HAND]}
@@ -345,8 +395,9 @@ def kept_backups(made: Iterable[tuple[str, bool, int]]) -> set[str]:
 
 async def sweep_storage(server: Server) -> int:
     """Deletes objects that no record names: what an interrupted upload or deletion left behind."""
-    known = {r[0] for r in server.db.all("SELECT object FROM backup UNION ALL SELECT object FROM sync_copy")}
-    known |= {f"users/{r[0]}/keyring" for r in server.db.all("SELECT id FROM user")}
+    async with server.db.read() as db:
+        known = {*await db.scalars(select(records.Backup.object)), *await db.scalars(select(records.SyncCopy.object))}
+        known |= {f"users/{user_id}/keyring" for user_id in await db.scalars(select(records.User.id))}
     yesterday = moment(server.now() - 86400)
     lost = [o.key for o in await server.storage.list("users/") if o.key not in known and o.changed_at < yesterday]
     for key in lost:

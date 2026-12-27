@@ -8,10 +8,10 @@
 <section>
   <h2 class="section">{{ say("Devices") }}</h2>
   <ul class="card rows">
-    {% for d in devices %}
+    {% for d in details.devices %}
     <li>
-      <span class="who"><b>{{ d["name"] }}</b><span>{{ say("signed in {ago}", ago=say.ago(d["created_at"])) }} · {{ say("seen {ago}", ago=say.ago(d["seen_at"])) }}</span></span>
-      <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/devices/" ~ d["id"] ~ "/disconnect", say("Disconnect"), "text") }}</span>
+      <span class="who"><b>{{ d.name }}</b><span>{{ say("signed in {ago}", ago=say.ago(d.created_at)) }} · {{ say("seen {ago}", ago=say.ago(d.seen_at)) }}</span></span>
+      <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/devices/" ~ d.id ~ "/disconnect", say("Disconnect"), "text") }}</span>
     </li>
     {% else %}
     <li class="quiet">{{ say("No device is signed in.") }}</li>
@@ -23,10 +23,10 @@
   <h2 class="section">{{ say("On the server") }}</h2>
   <dl class="card facts">
     <div><dt>{{ say("Space") }}</dt><dd>{{ parts.meter(say, person.used, limit) }}</dd></div>
-    <div><dt>{{ say("Backups") }}</dt><dd>{{ backups["count"] }}{% if backups["count"] %} <span class="quiet">{{ say("the last one {ago}", ago=say.ago(backups["latest"])) }}</span>{% endif %}</dd></div>
-    <div><dt>{{ say("Copy for AI assistants") }}</dt><dd>{{ say.ago(sync) if sync else say("none") }}</dd></div>
-    <div><dt>{{ say("Keys for AI assistants") }}</dt><dd>{{ keys }}</dd></div>
-    <div><dt>{{ say("Friends") }}</dt><dd>{{ friends }}</dd></div>
+    <div><dt>{{ say("Backups") }}</dt><dd>{{ details.backups }}{% if details.backups %} <span class="quiet">{{ say("the last one {ago}", ago=say.ago(details.latest_backup)) }}</span>{% endif %}</dd></div>
+    <div><dt>{{ say("Copy for AI assistants") }}</dt><dd>{{ say.ago(details.sync_at) if details.sync_at else say("none") }}</dd></div>
+    <div><dt>{{ say("Keys for AI assistants") }}</dt><dd>{{ details.keys }}</dd></div>
+    <div><dt>{{ say("Friends") }}</dt><dd>{{ details.friends }}</dd></div>
   </dl>
 </section>
 

@@ -2,6 +2,9 @@
 
 Everything is real except the phones, which are `phone.py`, and Telegram, which is `fake_telegram.py`. Nothing leaves the machine, and
 the folder it lives in is deleted at the end.
+
+The admin page is at http://localhost:8081, its password is the [PASSWORD] below, and [CLAUDE_SECRET] makes the key for Claude that
+the README shows. They are the same for everybody, so this is nothing to put real records into.
 """
 
 import argparse
@@ -16,23 +19,25 @@ import httpx2
 from fake_telegram import FakeTelegram
 from finora_server import accounts, crypto, main
 from finora_server.config import Settings
+from finora_server.records import AiDay
 from finora_server.server import Server
 from finora_server.telegram.client import Telegram
 from phone import Phone
 from sample import records
 
-PASSWORD = "a demo password"  # noqa: S105
+PASSWORD = "a demo password"  # noqa: S105 - for made-up people
+CLAUDE_SECRET = crypto.fingerprint(b"Finora's demo")
 
 
 async def fill(server: Server, url: str) -> dict[str, str]:
-    """People as they would come. Returns what is good to know, such as Claude's key."""
+    """People as they would come. Returns where to look: the event, and an invitation to it."""
     today = datetime.now(UTC).date()
     async with httpx2.AsyncClient(base_url=url, timeout=60) as http:
 
         async def person(login: str, name: str, phone_name: str) -> Phone:
             phone = Phone(http, phone_name)
             await phone.register(login, PASSWORD, name)
-            accounts.approve(server, phone.id)
+            await accounts.approve(server, phone.id)
             return phone
 
         anna = await person("anna", "Anna", "Pixel 9")
@@ -47,9 +52,9 @@ async def fill(server: Server, url: str) -> dict[str, str]:
         for size in (3_100_000, 3_300_000, 3_600_000):
             await anna.back_up(random.randbytes(size), by_hand=True)
         await denys.back_up(random.randbytes(14_000_000))
-        key = await anna.new_ai_key("Claude")
+        await anna.new_ai_key("Claude", secret=CLAUDE_SECRET)
         await denys.new_ai_key("Claude", read_only=True)
-        accounts.set_blocked(server, vadym.id, True)
+        await accounts.set_blocked(server, vadym.id, blocked=True)
         for login, name in (("olena", "Olena"), ("marek", "Marek")):
             await Phone(http, "Pixel 8a").register(login, PASSWORD, name)
 
@@ -71,27 +76,21 @@ async def fill(server: Server, url: str) -> dict[str, str]:
         while server.telegram_name is None:  # noqa: ASYNC110 - the bot asks for its name at the start
             await asyncio.sleep(0.05)
         invitation = await anna.invite_guest(trip)
-    _use_history(server, today, (anna.id, 14), (denys.id, 5))
-    return {"claude_key": key, "event": trip, "invitation": invitation}
+    await _use_history(server, today, (anna.id, 14), (denys.id, 5))
+    return {"event": trip, "invitation": invitation}
 
 
-def _use_history(server: Server, today: date, *people: tuple[str, int]) -> None:
+async def _use_history(server: Server, today: date, *people: tuple[str, int]) -> None:
     """A month of requests: a new server would have none to show."""
     dice = random.Random(7)
-    with server.db.tx() as db:
+    async with server.db.tx() as db:
         for user_id, usual in people:
             for back in range(1, 26):
                 if dice.random() < 0.2:
                     continue
                 requests = max(1, round(dice.gauss(usual, usual / 2)))
                 day = (today - timedelta(days=back)).isoformat()
-                db.run(
-                    "INSERT OR IGNORE INTO ai_day (user_id, day, requests, suggestions) VALUES (?, ?, ?, ?)",
-                    user_id,
-                    day,
-                    requests,
-                    requests // 4,
-                )
+                db.add(AiDay(user_id=user_id, day=day, requests=requests, suggestions=requests // 4))
 
 
 async def _main(arguments: argparse.Namespace) -> None:
@@ -110,12 +109,9 @@ async def _main(arguments: argparse.Namespace) -> None:
         )
 
         async def ready(server: Server) -> None:
-            known = await fill(server, url)
-            print(f"\nAdmin page   http://localhost:{settings.admin_port}   password: {PASSWORD}")
-            print(
-                f"For Claude   claude mcp add --transport http finora {url}/mcp --header 'Authorization: Bearer {known['claude_key']}'"
-            )
-            print("Ctrl+C ends it.\n", flush=True)
+            await fill(server, url)
+            print(f"\nAdmin page   http://localhost:{settings.admin_port}\nFor Claude   {url}/mcp")
+            print("The password and Claude's key are in server/README.md, under Try it. Ctrl+C ends it.\n", flush=True)
 
         await main.serve(settings, ready, Telegram("demo", settings.telegram_api, telegram.as_transport()))
 

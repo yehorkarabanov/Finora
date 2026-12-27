@@ -1,11 +1,11 @@
 """Writes contract/*.schema.json and contract/openapi.json: what the app and the server send each other. A test notices when these are
-out of date: `uv run demo/make_schemas.py`."""
+out of date: `uv run demo/make_schemas.py`.
+"""
 
 import json
-import secrets
 from pathlib import Path
 
-from pydantic import TypeAdapter
+from pydantic import SecretStr, TypeAdapter
 
 from finora_server import crypto
 from finora_server.app import create_app
@@ -14,7 +14,7 @@ from finora_server.contract.copy import SyncCopy
 from finora_server.contract.event import Entry
 from finora_server.contract.message import Message
 from finora_server.contract.suggestion import Suggestion
-from finora_server.database import Database
+from finora_server.database import Database, sqlite_url
 from finora_server.server import Server
 from finora_server.storage import memory_storage
 
@@ -24,10 +24,9 @@ CONTRACT = Path(__file__).parent.parent / "contract"
 def files() -> dict[str, str]:
     inside = {"sync-copy": SyncCopy, "suggestion": Suggestion, "event-entry": Entry, "friend-message": Message}
     found = {f"{name}.schema.json": TypeAdapter(kind).json_schema() for name, kind in inside.items()}
-    settings = Settings(server_key=crypto.to_text(secrets.token_bytes(32)))  # pyright: ignore[reportArgumentType]
-    database = Database(":memory:")
-    api = create_app(Server(settings, database, memory_storage())).openapi()
-    database.close()
+    settings = Settings(server_key=SecretStr(crypto.to_text(crypto.new_key())))
+    # Never opened: only the addresses are asked for.
+    api = create_app(Server(settings, Database(sqlite_url(Path("none"))), memory_storage())).openapi()
     # The server's version changes more often than what it says.
     api["info"] = {"title": "Finora server", "version": "1"}
     found["openapi.json"] = api

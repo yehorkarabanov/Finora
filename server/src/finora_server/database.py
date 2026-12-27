@@ -1,254 +1,274 @@
-"""The server's own records: who has an account, wrapped keys, the queue. Nothing readable about anybody's money.
+"""The server's own records, through SQLAlchemy: in an SQLite file on this machine, or in a PostgreSQL database somebody provides.
 
-One process, one connection, used from the event loop's thread. A transaction never waits for anything, so nothing else runs in
-between. Every change makes [Database.seq] grow, also one from another process such as the command line: that is how the mirror
-knows there is something to upload.
+All changes go through [Database.tx], one after another. That is no limit for a server of friends, and it means that what a
+transaction has checked stays true until it ends. The server that started last owns the records: a transaction of an earlier one is
+refused, so two of them can't write into each other's work.
 """
 
+import asyncio
 import sqlite3
-from collections.abc import Iterator
-from contextlib import contextmanager
+import sys
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, Self
+from typing import Any, Final, Self
 
-# An update that doesn't start is taken back, and then the version before has to read these records. So a migration only adds, and
-# names the oldest version that still can: INSERT OR REPLACE INTO meta VALUES ('oldest_reader', 1). What can't be done by adding takes
-# two updates.
-MIGRATIONS = [
-    """
-    CREATE TABLE meta (key TEXT PRIMARY KEY, value ANY NOT NULL) STRICT;
-    INSERT INTO meta VALUES ('seq', 0), ('epoch', 0);
+from alembic import command
+from alembic.config import Config
+from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
+from alembic.util import CommandError
+from sqlalchemy import URL, Connection, delete, event, insert, select, text
+from sqlalchemy.engine.interfaces import DBAPIConnection, DBAPICursor, ExecutionContext
+from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
+from sqlalchemy.ext.asyncio import AsyncConnection, AsyncSession, create_async_engine
+from sqlalchemy.pool import ConnectionPoolEntry
 
-    CREATE TABLE user (
-        id TEXT PRIMARY KEY,
-        login TEXT NOT NULL UNIQUE,
-        name TEXT NOT NULL,
-        state TEXT NOT NULL CHECK (state IN ('waiting', 'active', 'blocked')),
-        kdf TEXT NOT NULL,
-        login_secret BLOB NOT NULL,
-        recovery_secret BLOB NOT NULL,
-        identity_key BLOB NOT NULL,
-        keyring TEXT NOT NULL,
-        keyring_version INTEGER NOT NULL DEFAULT 1,
-        sync_key_id TEXT NOT NULL,
-        created_at INTEGER NOT NULL,
-        approved_at INTEGER
-    ) STRICT;
+from finora_server.records import Base, InboxItem, Meta
 
-    CREATE TABLE device (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        name TEXT NOT NULL,
-        secret BLOB NOT NULL UNIQUE,
-        created_at INTEGER NOT NULL,
-        seen_at INTEGER NOT NULL
-    ) STRICT;
-    CREATE INDEX device_user ON device (user_id);
-
-    CREATE TABLE ai_key (
-        id TEXT PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        name TEXT NOT NULL,
-        secret BLOB NOT NULL,
-        wrapped_sync_key BLOB NOT NULL,
-        sync_key_id TEXT NOT NULL,
-        read_only INTEGER NOT NULL,
-        created_at INTEGER NOT NULL,
-        used_at INTEGER
-    ) STRICT;
-    CREATE INDEX ai_key_user ON ai_key (user_id);
-
-    CREATE TABLE ai_day (
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        day TEXT NOT NULL,
-        requests INTEGER NOT NULL DEFAULT 0,
-        suggestions INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY (user_id, day)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE sync_copy (
-        user_id TEXT PRIMARY KEY REFERENCES user ON DELETE CASCADE,
-        copy_id TEXT NOT NULL,
-        version INTEGER NOT NULL,
-        key_id TEXT NOT NULL,
-        device_id TEXT REFERENCES device ON DELETE SET NULL,
-        object TEXT NOT NULL,
-        size INTEGER NOT NULL,
-        saved_at INTEGER NOT NULL
-    ) STRICT;
-
-    CREATE TABLE backup (
-        id TEXT NOT NULL,
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        by_hand INTEGER NOT NULL,
-        object TEXT NOT NULL,
-        size INTEGER NOT NULL,
-        made_at INTEGER NOT NULL,
-        PRIMARY KEY (user_id, id)
-    ) STRICT;
-
-    CREATE TABLE inbox (
-        seq INTEGER PRIMARY KEY AUTOINCREMENT,
-        id TEXT NOT NULL,
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        kind TEXT NOT NULL,
-        from_user TEXT REFERENCES user ON DELETE CASCADE,
-        from_name TEXT NOT NULL,
-        key_id TEXT,
-        body BLOB NOT NULL,
-        state TEXT NOT NULL DEFAULT 'waiting' CHECK (state IN ('waiting', 'accepted', 'declined', 'withdrawn')),
-        created_at INTEGER NOT NULL,
-        closed_at INTEGER
-    ) STRICT;
-    CREATE UNIQUE INDEX inbox_once ON inbox (user_id, coalesce(from_user, ''), id);
-    CREATE INDEX inbox_waiting ON inbox (user_id, state, seq);
-
-    CREATE TABLE friend_invite (
-        code BLOB PRIMARY KEY,
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        expires_at INTEGER NOT NULL
-    ) STRICT;
-
-    CREATE TABLE friendship (
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        friend_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        since INTEGER NOT NULL,
-        PRIMARY KEY (user_id, friend_id)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE event (
-        id TEXT PRIMARY KEY,
-        owner_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        guest_key BLOB,
-        created_at INTEGER NOT NULL
-    ) STRICT;
-
-    CREATE TABLE event_member (
-        event_id TEXT NOT NULL REFERENCES event ON DELETE CASCADE,
-        user_id TEXT NOT NULL REFERENCES user ON DELETE CASCADE,
-        sealed_key BLOB NOT NULL,
-        joined INTEGER NOT NULL,
-        PRIMARY KEY (event_id, user_id)
-    ) STRICT, WITHOUT ROWID;
-    CREATE INDEX event_member_user ON event_member (user_id);
-
-    CREATE TABLE event_entry (
-        event_id TEXT NOT NULL REFERENCES event ON DELETE CASCADE,
-        seq INTEGER NOT NULL,
-        id TEXT NOT NULL,
-        author TEXT NOT NULL,
-        body BLOB NOT NULL,
-        created_at INTEGER NOT NULL,
-        PRIMARY KEY (event_id, seq),
-        UNIQUE (event_id, id)
-    ) STRICT, WITHOUT ROWID;
-
-    CREATE TABLE guest_invite (
-        code BLOB PRIMARY KEY,
-        event_id TEXT NOT NULL REFERENCES event ON DELETE CASCADE,
-        person_id TEXT,
-        expires_at INTEGER NOT NULL
-    ) STRICT;
-
-    CREATE TABLE guest (
-        event_id TEXT NOT NULL REFERENCES event ON DELETE CASCADE,
-        telegram_id INTEGER NOT NULL,
-        person_id TEXT NOT NULL,
-        joined_at INTEGER NOT NULL,
-        PRIMARY KEY (event_id, telegram_id),
-        UNIQUE (event_id, person_id)
-    ) STRICT;
-
-    CREATE TABLE telegram_chat (
-        telegram_id INTEGER PRIMARY KEY,
-        event_id TEXT REFERENCES event ON DELETE SET NULL,
-        language TEXT NOT NULL,
-        draft BLOB
-    ) STRICT;
-    """,
-]
+MIGRATIONS = "finora_server:migrations"
+SCHEMA = "finora"
+"""Of its own in PostgreSQL. Some providers show the usual one, `public`, to the internet, and other programs keep their tables there."""
+_ROWS_AT_ONCE = 500
 
 
-class NewerDatabase(Exception):
+DATABASE_AWAY: Final = (OperationalError, InterfaceError, PoolTimeout)
+"""What a database on another machine raises when it can't be reached. It is there again a little later."""
+
+
+class NewerDatabase(Exception):  # noqa: N818 - says what is there, not that something broke
     """The records were written by a newer version of the server."""
 
 
+class Superseded(Exception):  # noqa: N818
+    """Another server has taken over these records."""
+
+
 class Database:
-    def __init__(self, path: Path | str) -> None:
-        self.path = path
-        self._connection = sqlite3.connect(path, isolation_level=None)
-        self._connection.row_factory = sqlite3.Row
-        for pragma in (
-            "journal_mode = WAL",
-            "synchronous = NORMAL",
-            "foreign_keys = ON",
-            "busy_timeout = 5000",
-            "secure_delete = ON",
-        ):
-            self._connection.execute(f"PRAGMA {pragma}")
-        self._migrate()
+    def __init__(self, url: URL) -> None:
+        self.url = url
+        self.is_sqlite = url.get_backend_name() == "sqlite"
+        self.instance: str | None = None
+        """Set once this process owns the records. Without it, as on the command line, a transaction doesn't ask who does."""
+        self._turn = asyncio.Lock()
+        self._engine = create_async_engine(url, hide_parameters=True, **_options(url))
+        sync = self._engine.sync_engine
+        if self.is_sqlite:
+            event.listen(sync, "connect", _set_up_sqlite)
+            event.listen(sync, "begin", _begin_sqlite)
+        event.listen(sync, "after_cursor_execute", _note_change)
+        self._reader = self._engine
+        if not self.is_sqlite:
+            self._reader = self._engine.execution_options(schema_translate_map={None: SCHEMA})
+        self._writer = self._reader.execution_options(finora_writes=True)
 
-    def _migrate(self) -> None:
-        version: int = self._connection.execute("PRAGMA user_version").fetchone()[0]
-        if version > len(MIGRATIONS):
-            oldest = self.meta("oldest_reader")
-            if oldest is not None and oldest <= len(MIGRATIONS):
-                return
-            self.close()
-            raise NewerDatabase(
-                f"The records have version {version}, this server knows up to {len(MIGRATIONS)}. Update the server."
-            )
-        for number, script in enumerate(MIGRATIONS[version:], version + 1):
-            self._connection.executescript(f"BEGIN IMMEDIATE; {script} PRAGMA user_version = {number}; COMMIT;")
-
-    @contextmanager
-    def tx(self, *, quiet: bool = False) -> Iterator[Self]:
-        """All of the block's changes or none. Never wait for anything inside.
-
-        [quiet] is for what may be lost with the machine, such as when a device was last seen: it is uploaded with the next change.
-        """
-        self._connection.execute("BEGIN IMMEDIATE")
+    @classmethod
+    async def open(cls, where: URL | Path) -> Self:
+        """Brings the tables up to date first."""
+        database = cls(sqlite_url(where) if isinstance(where, Path) else where)
         try:
-            before = self._connection.total_changes
-            yield self
-            if not quiet and self._connection.total_changes != before:
-                self._connection.execute("UPDATE meta SET value = value + 1 WHERE key = 'seq'")
+            async with database._writer.begin() as connection:
+                await connection.run_sync(_migrate)
         except BaseException:
-            self._connection.execute("ROLLBACK")
+            await database.close()
             raise
-        self._connection.execute("COMMIT")
+        return database
 
-    def run(self, sql: str, *values: Any) -> int:
-        """Returns how many rows changed."""
-        return self._connection.execute(sql, values).rowcount
+    async def close(self) -> None:
+        await self._engine.dispose()
 
-    def one(self, sql: str, *values: Any) -> sqlite3.Row | None:
-        return self._connection.execute(sql, values).fetchone()
+    @asynccontextmanager
+    async def read(self) -> AsyncIterator[AsyncSession]:
+        """For looking. What was read may have changed by the time something is done with it: whoever decides and writes uses [tx]."""
+        async with AsyncSession(self._reader, expire_on_commit=False) as session:
+            yield session
 
-    def all(self, sql: str, *values: Any) -> list[sqlite3.Row]:
-        return self._connection.execute(sql, values).fetchall()
+    @asynccontextmanager
+    async def tx(self, *, quiet: bool = False) -> AsyncIterator[AsyncSession]:
+        """All of the block's changes or none. Nothing else changes anything meanwhile, so wait for nothing but the database inside.
 
-    def value(self, sql: str, *values: Any) -> Any:
-        row = self.one(sql, *values)
-        return row[0] if row else None
+        [quiet] is for what may be lost with the machine, such as when a device was last seen: it is saved with the next change.
+        """
+        async with self._turn, AsyncSession(self._writer, expire_on_commit=False) as session, session.begin():
+            # The lock also keeps out another process, such as the command line.
+            rows = await session.scalars(
+                select(Meta).where(Meta.key.in_(("instance", "seq"))).order_by(Meta.key).with_for_update()
+            )
+            meta = {row.key: row for row in rows}
+            if self.instance is not None and meta["instance"].value != self.instance:
+                raise Superseded
+            info = (await session.connection()).info
+            info["changed"] = False
+            yield session
+            await session.flush()
+            if info["changed"] and not quiet:
+                meta["seq"].value = str(int(meta["seq"].value) + 1)
 
-    def meta(self, key: str) -> Any:
-        return self.value("SELECT value FROM meta WHERE key = ?", key)
+    async def meta(self, key: str) -> str | None:
+        async with self.read() as db:
+            return await get_meta(db, key)
 
-    def set_meta(self, key: str, value: Any) -> None:
-        self.run("INSERT INTO meta VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value", key, value)
+    async def seq(self) -> int:
+        """Grows with every change, also with one from another process: that is how the mirror knows there is something to upload."""
+        return int(await self.meta("seq") or 0)
 
-    @property
-    def seq(self) -> int:
-        return self.meta("seq")
-
-    def snapshot(self) -> bytes:
-        """The whole database as one file, whatever is still in the write-ahead log included."""
-        with sqlite3.connect(":memory:") as copy:
-            self._connection.backup(copy)
-            data = copy.serialize()
-        copy.close()
+    async def snapshot(self, folder: Path) -> bytes:
+        """Everything as one SQLite file, whatever the records are kept in. [folder] is for a temporary file."""
+        if self.is_sqlite:
+            return await asyncio.to_thread(_serialize, Path(self.url.database or ""))
+        file = folder / "snapshot.db"
+        remove_file(file)
+        copy = await Database.open(file)
+        try:
+            await copy_records(self, copy)
+        finally:
+            await copy.close()
+        data = await asyncio.to_thread(_serialize, file)
+        remove_file(file)
         return data
 
-    def close(self) -> None:
-        self._connection.close()
+
+async def get_meta(db: AsyncSession, key: str) -> str | None:
+    return await db.scalar(select(Meta.value).where(Meta.key == key))
+
+
+async def set_meta(db: AsyncSession, key: str, value: str) -> None:
+    await db.merge(Meta(key=key, value=value))
+
+
+async def copy_records(source: Database, target: Database) -> None:
+    """Everything, into a database that has nothing yet. Also how a server moves from SQLite to PostgreSQL and back."""
+    seen_as_one = source._reader if source.is_sqlite else source._reader.execution_options(isolation_level="REPEATABLE READ")
+    async with seen_as_one.connect() as old, target._writer.begin() as new:
+        await new.execute(delete(Meta))
+        for table in Base.metadata.sorted_tables:
+            rows = await old.stream(select(table))
+            async for some in rows.mappings().partitions(_ROWS_AT_ONCE):
+                await new.execute(insert(table), [dict(row) for row in some])
+        if not target.is_sqlite:
+            await _count_on(new)
+
+
+async def _count_on(connection: AsyncConnection) -> None:
+    """PostgreSQL doesn't notice that numbers were given from outside."""
+    await connection.execute(
+        text("SELECT setval(pg_get_serial_sequence(:name, 'seq'), (SELECT coalesce(max(seq), 0) + 1 FROM finora.inbox), false)"),
+        {"name": f"{SCHEMA}.{InboxItem.__tablename__}"},
+    )
+
+
+def reason(error: SQLAlchemyError) -> str:
+    """In the database's own words: they name the host and the user, never the password."""
+    text = str(getattr(error, "orig", None) or type(error).__name__).strip()
+    return text.partition("\n")[0]
+
+
+def new_loop() -> asyncio.AbstractEventLoop:
+    """The usual one, except on Windows: its usual one can't wait for PostgreSQL."""
+    return asyncio.SelectorEventLoop() if sys.platform == "win32" else asyncio.new_event_loop()
+
+
+def sqlite_url(path: Path) -> URL:
+    return URL.create("sqlite+aiosqlite", database=str(path))
+
+
+def remove_file(path: Path) -> None:
+    """A database file with its journal."""
+    for suffix in ("", "-wal", "-shm"):
+        path.with_name(path.name + suffix).unlink(missing_ok=True)
+
+
+def _options(url: URL) -> dict[str, Any]:
+    if url.get_backend_name() == "sqlite":
+        return {}
+    return {
+        # Providers put an idle database to sleep and close its connections.
+        "pool_pre_ping": True,
+        "pool_recycle": 300,
+        "pool_size": 5,
+        "max_overflow": 5,
+        "pool_timeout": 20,
+        "connect_args": {
+            # Prepared statements get lost in the poolers that providers put in front.
+            "prepare_threshold": None,
+            "connect_timeout": 15,
+            # A connection that silently died must not hold everybody up for the quarter of an hour that TCP waits.
+            "keepalives_idle": 30,
+            "keepalives_interval": 10,
+            "keepalives_count": 3,
+            "tcp_user_timeout": 30_000,
+        },
+    }
+
+
+def _set_up_sqlite(connection: DBAPIConnection, _: ConnectionPoolEntry) -> None:
+    # Python's driver would start transactions by its own rules: [_begin_sqlite] does it instead.
+    connection.isolation_level = None
+    cursor = connection.cursor()
+    for pragma in (
+        "journal_mode = WAL",
+        "synchronous = NORMAL",
+        "foreign_keys = ON",
+        "busy_timeout = 5000",
+        "secure_delete = ON",
+    ):
+        cursor.execute(f"PRAGMA {pragma}")
+    cursor.close()
+
+
+def _begin_sqlite(connection: Connection) -> None:
+    writes = connection.get_execution_options().get("finora_writes")
+    connection.exec_driver_sql("BEGIN IMMEDIATE" if writes else "BEGIN")
+
+
+def _note_change(
+    connection: Connection, cursor: DBAPICursor, _statement: str, _values: object, context: ExecutionContext | None, _many: bool
+) -> None:
+    if context is not None and (context.isinsert or context.isupdate or context.isdelete) and cursor.rowcount != 0:
+        connection.info["changed"] = True
+
+
+def _config(connection: Connection | None = None) -> Config:
+    config = Config()
+    config.set_main_option("script_location", MIGRATIONS)
+    config.attributes["connection"] = connection
+    return config
+
+
+def _migrate(connection: Connection) -> None:
+    if connection.dialect.name != "sqlite":
+        connection.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
+        # Two processes that start at once must not both create the tables.
+        connection.execute(text("SELECT pg_advisory_xact_lock(7037466)"))
+        connection.execute(text(f"SET LOCAL search_path TO {SCHEMA}"))
+        connection.dialect.default_schema_name = SCHEMA
+    config = _config(connection)
+    known = ScriptDirectory.from_config(config)
+    current = MigrationContext.configure(connection).get_current_revision()
+    if current is not None and not _knows(known, current):
+        # An update was taken back, and this version meets the records of the newer one.
+        oldest = connection.scalar(select(Meta.value).where(Meta.key == "oldest_reader"))
+        if oldest is not None and _knows(known, oldest):
+            return
+        raise NewerDatabase("The records were written by a newer version of the server. Update this one.")
+    command.upgrade(config, "head")
+
+
+def _knows(scripts: ScriptDirectory, revision: str) -> bool:
+    try:
+        return scripts.get_revision(revision) is not None
+    except CommandError:
+        return False
+
+
+def _serialize(path: Path) -> bytes:
+    """The whole file, whatever is still in the write-ahead log included."""
+    source = sqlite3.connect(path)
+    copy = sqlite3.connect(":memory:")
+    try:
+        source.backup(copy)
+        return copy.serialize()
+    finally:
+        copy.close()
+        source.close()

@@ -17,7 +17,7 @@ async def test_an_account_waits_for_the_admin(world):
     await phone.register("anna", "correct horse battery", "Anna")
     assert (await phone.me())["state"] == "waiting"
     await refused(phone.inbox(), "waiting")
-    accounts.approve(world.server, (await phone.me())["id"])
+    await accounts.approve(world.server, (await phone.me())["id"])
     assert await phone.inbox() == []
 
 
@@ -44,7 +44,7 @@ async def test_a_new_password_signs_the_other_devices_out(world):
 
 async def test_the_server_never_sees_the_password_or_a_key(world):
     phone = await world.user("anna")
-    dump = world.server.db.snapshot()
+    dump = await world.dump()
     keys = phone.keys
     for secret in (b"password of anna", keys.account, keys.sync, keys.backup, keys.identity, phone.token.encode()):
         assert secret not in dump
@@ -93,10 +93,10 @@ async def test_guessing_from_many_addresses_stops_every_password_but_not_the_own
 
 async def test_a_blocked_account_can_do_nothing(world):
     phone = await world.user("anna")
-    accounts.set_blocked(world.server, phone.id, True)
+    await accounts.set_blocked(world.server, phone.id, blocked=True)
     await refused(phone.me(), "blocked")
     await refused(world.phone().sign_in("anna", "password of anna"), "blocked")
-    accounts.set_blocked(world.server, phone.id, False)
+    await accounts.set_blocked(world.server, phone.id, blocked=False)
     await phone.me()
 
 

@@ -9,6 +9,8 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
+from sqlalchemy import URL, make_url
+from sqlalchemy.exc import ArgumentError
 
 from finora_server import crypto
 
@@ -20,12 +22,37 @@ def _secrets_folder() -> Path | None:
     return folder if folder.is_dir() else None
 
 
+def _database_url(text: str) -> URL:
+    """Never says in an error what was given: there is a password in it."""
+    try:
+        url = make_url(text.strip())
+    except ArgumentError, ValueError:
+        url = None
+    if url is None or url.drivername not in {"postgres", "postgresql"} or not url.host or not url.database:
+        raise ValueError("has to look like postgresql://user:password@host/database")
+    url = url.set(drivername="postgresql+psycopg")
+    if not _is_near(url.host or ""):
+        if "sslmode" not in url.query:
+            return url.update_query_dict({"sslmode": "require"})
+        if url.query["sslmode"] not in {"require", "verify-ca", "verify-full"}:
+            raise ValueError("needs sslmode=require or verify-full, or the password would travel in the open")
+    return url
+
+
+def _is_near(host: str) -> bool:
+    """This machine, or another container on it: only those have names without a dot."""
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return "." not in host
+
+
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="FINORA_", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="FINORA_", extra="ignore", hide_input_in_errors=True)
 
     # Secrets.
     server_key: SecretStr
-    """Encrypts the server's own records. `finora-server init` makes one."""
+    """Encrypts the server's own records. 32 random bytes as base64url text."""
     server_key_previous: SecretStr | None = None
     """The key being replaced: everything it encrypted is encrypted again with the new one at the next start."""
     admin_password: SecretStr | None = None
@@ -43,6 +70,8 @@ class Settings(BaseSettings):
     client_ip_header: str = "X-Forwarded-For"
 
     # Where things are kept.
+    database_url: SecretStr | None = None
+    """A PostgreSQL database for the server's own records. Without it they are in a file in [data_dir]."""
     data_dir: Path = Path("/data")
     status_dir: Path = Path("/status")
     """Where the machine's update script says how the last update went."""
@@ -93,7 +122,15 @@ class Settings(BaseSettings):
         except ValueError:
             fits = False
         if not fits:
-            raise ValueError("is not a key. Make one with: finora-server init")
+            raise ValueError("is not a key: it has to be 32 random bytes as base64url text, as server/deploy/install.sh makes it")
+        return value
+
+    @field_validator("database_url")
+    @classmethod
+    def _check_database(cls, value: SecretStr | None) -> SecretStr | None:
+        if value is None or not value.get_secret_value().strip():
+            return None
+        _database_url(value.get_secret_value())
         return value
 
     @field_validator("public_url")
@@ -122,9 +159,18 @@ class Settings(BaseSettings):
     def previous_key(self) -> bytes | None:
         return crypto.from_text(self.server_key_previous.get_secret_value().strip()) if self.server_key_previous else None
 
+    @cached_property
+    def database(self) -> URL | None:
+        return _database_url(self.database_url.get_secret_value()) if self.database_url else None
+
     @property
     def database_path(self) -> Path:
         return self.data_dir / "state.db"
+
+    @property
+    def where(self) -> URL | Path:
+        """What to open the server's records by."""
+        return self.database or self.database_path
 
     @property
     def cache_dir(self) -> Path:

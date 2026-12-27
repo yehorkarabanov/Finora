@@ -3,24 +3,28 @@
 import logging
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
-from datetime import timedelta
 
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy import delete
 from starlette.routing import Route
 
-from finora_server import __version__, accounts, copies, events, friends, inbox
+from finora_server import __version__, accounts, copies, events, friends, guests, inbox
 from finora_server.admin.pages import create_admin
 from finora_server.ai import keys as ai_keys
 from finora_server.ai.gate import ADDRESS, Gate
 from finora_server.ai.tools import create_mcp
+from finora_server.records import AiDay, Device, FriendInvite, GuestInvite
 from finora_server.server import Ctx, Server
-from finora_server.web import Doorway, add_error_handlers
+from finora_server.usage import day_of
+from finora_server.web import STOPPED, Doorway, add_error_handlers
 
 log = logging.getLogger(__name__)
 
 API_VERSION = 1
+USE_DAYS = 90
+"""How long the numbers for the admin's chart are kept."""
 
 
 class About(BaseModel):
@@ -35,7 +39,7 @@ class About(BaseModel):
 
 
 def stopped(server: Server) -> Callable[[], str | None]:
-    return lambda: "Another server has taken over the storage of this one" if server.mirror.superseded else None
+    return lambda: STOPPED if server.mirror.superseded else None
 
 
 def create_app(server: Server) -> FastAPI:
@@ -49,7 +53,7 @@ def create_app(server: Server) -> FastAPI:
     app = FastAPI(title="Finora server", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.server = server
     add_error_handlers(app)
-    for feature in (accounts, copies, inbox, ai_keys, friends, events):
+    for feature in (accounts, copies, inbox, ai_keys, friends, events, guests):
         app.include_router(feature.router)
     app.include_router(friends.page)
 
@@ -84,14 +88,13 @@ def create_app(server: Server) -> FastAPI:
 async def housekeeping(server: Server) -> None:
     """Once a day: what has expired and what was left behind."""
     settings, now = server.settings, server.now()
-    with server.db.tx() as db:
-        db.run("DELETE FROM user WHERE state = 'waiting' AND created_at < ?", now - settings.waiting_days * 86400)
-        db.run("DELETE FROM device WHERE seen_at < ?", now - settings.session_days * 86400)
-        db.run("DELETE FROM friend_invite WHERE expires_at < ?", now)
-        db.run("DELETE FROM guest_invite WHERE expires_at < ?", now)
-        db.run("DELETE FROM ai_day WHERE day < date(?, 'unixepoch')", now - int(timedelta(days=90).total_seconds()))
-    inbox.expire(server)
-    for row in server.db.all("SELECT DISTINCT user_id FROM backup"):
-        await copies.expire_backups(server, row["user_id"])
+    async with server.db.tx() as db:
+        await accounts.forget_waiting(db, server)
+        await db.execute(delete(Device).where(Device.seen_at < now - settings.session_days * 86400))
+        await db.execute(delete(FriendInvite).where(FriendInvite.expires_at < now))
+        await db.execute(delete(GuestInvite).where(GuestInvite.expires_at < now))
+        await db.execute(delete(AiDay).where(AiDay.day < day_of(now - USE_DAYS * 86400)))
+    await inbox.expire(server)
+    await copies.expire_all_backups(server)
     if swept := await copies.sweep_storage(server):
         log.info("Deleted %d objects that belonged to nobody", swept)

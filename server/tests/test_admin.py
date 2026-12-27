@@ -5,6 +5,7 @@ import pytest
 from finora_server.admin.pages import create_admin
 from finora_server.app import create_app
 from finora_server.config import Settings
+from finora_server.records import User
 
 PASSWORD = "an admin password"
 
@@ -221,13 +222,16 @@ def test_every_text_of_the_templates_has_a_translation():
         for double, single in re.findall(r"""say\((?:"([^"]+)"|'([^']+)')""", file.read_text(encoding="utf-8")):
             found.add(double or single)
     for text in re.findall(
-        r"""(?:words|self|HTTPException\(\d+,)\(?\s?"([^"]+)\"""", Path(pages.__file__).read_text(encoding="utf-8")
+        r"""(?:words|self|HTTPException\(\d+,|problem=)\(?\s?"([^"]+)\"""", Path(pages.__file__).read_text(encoding="utf-8")
     ):
         found.add(text)
+    found.add(pages.STOPPED)
     assert len(found) > 60
-    assert not found - set(texts.RUSSIAN)
-    for english, russian in texts.RUSSIAN.items():
-        assert set(re.findall(r"{\w+}", english)) == set(re.findall(r"{\w+}", russian)), english
+    for translations in texts.TRANSLATIONS.values():
+        assert not found - translations.keys()
+        for english, translated in translations.items():
+            assert set(re.findall(r"{\w+}", english)) == set(re.findall(r"{\w+}", translated)), english
+    assert texts.TRANSLATIONS["ru"].keys() == texts.TRANSLATIONS["uk"].keys()
 
 
 async def test_the_state_of_the_storage_and_of_the_updates(world, admin, tmp_path):
@@ -262,8 +266,9 @@ async def test_a_replaced_server_changes_nothing_more(world, admin):
     world.server.mirror.superseded = True
     await page.press(f"/users/{anna.id}/block")
     assert page.status == 503
-    assert "another one was started with the same storage" in page.text
-    assert world.server.db.value("SELECT state FROM user") == "active"
+    assert "another one was started with the same records" in page.text
+    async with world.server.db.read() as db:
+        assert (await db.get(User, anna.id)).state == "active"
 
 
 async def test_on_the_public_address_only_when_asked(world):

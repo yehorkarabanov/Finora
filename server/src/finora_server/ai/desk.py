@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import ValidationError
+from sqlalchemy import select
 
 from finora_server import crypto, inbox
 from finora_server.ai.book import Book, Id, Unclear, Waiting
@@ -15,9 +16,10 @@ from finora_server.ai.keys import AiCaller
 from finora_server.contract.copy import SyncCopy
 from finora_server.contract.suggestion import Suggestion
 from finora_server.copies import load_sync
+from finora_server.records import AiDay, InboxItem
 from finora_server.server import Server
 from finora_server.text import new_id
-from finora_server.usage import day_of
+from finora_server.usage import ai_day, day_of
 
 log = logging.getLogger(__name__)
 
@@ -34,20 +36,21 @@ async def open_book(server: Server, caller: AiCaller) -> Book:
         )
     if copy.key_id != caller.sync_key_id:
         raise Unclear("The phone is changing its keys. Ask the user to open Finora, then try again")
-    rows = server.db.all(
-        "SELECT seq, id, body FROM inbox WHERE user_id = ? AND kind = 'suggestion' AND state = 'waiting' AND key_id = ? ORDER BY seq",
-        caller.user_id,
-        caller.sync_key_id,
+    suggested = select(InboxItem).where(
+        InboxItem.user_id == caller.user_id,
+        InboxItem.kind == "suggestion",
+        InboxItem.state == "waiting",
+        InboxItem.key_id == caller.sync_key_id,
     )
+    async with server.db.read() as db:
+        items = (await db.scalars(suggested.order_by(InboxItem.seq))).all()
 
     def read() -> Book:
         key = caller.sync_key()
         records = SyncCopy.model_validate_json(_unzip(crypto.unseal(key, copy.data, f"sync/{caller.user_id}")))
         waiting = [
-            Waiting(
-                row["seq"], Suggestion.model_validate_json(crypto.unseal(key, row["body"], _context(caller.user_id, row["id"])))
-            )
-            for row in rows
+            Waiting(i.seq, Suggestion.model_validate_json(crypto.unseal(key, i.body, _context(caller.user_id, i.id))))
+            for i in items
         ]
         return Book(records, waiting, datetime.fromtimestamp(server.clock(), UTC))
 
@@ -76,17 +79,17 @@ def _context(user_id: str, suggestion_id: str) -> str:
     return f"suggestion/{user_id}/{suggestion_id}"
 
 
-def check_may_write(server: Server, caller: AiCaller) -> None:
+async def check_may_write(server: Server, caller: AiCaller) -> None:
     if caller.read_only:
         raise Unclear("This key can only read. The user can make another one in Finora")
     limit = server.settings.ai_suggestions_per_day
-    if (
-        server.db.value("SELECT suggestions FROM ai_day WHERE user_id = ? AND day = ?", caller.user_id, day_of(server.now())) or 0
-    ) >= limit:
+    async with server.db.read() as db:
+        today = await db.get(AiDay, (caller.user_id, day_of(server.now())))
+    if today is not None and today.suggestions >= limit:
         raise Unclear(f"{limit} suggestions were made today, that is the limit. Go on tomorrow")
 
 
-def submit(server: Server, caller: AiCaller, book: Book, draft: Draft) -> str:
+async def submit(server: Server, caller: AiCaller, book: Book, draft: Draft) -> str:
     suggestion_id = new_id()
     fields: dict[str, Any] = {"target": draft.target} if draft.target else {}
     if draft.data:
@@ -105,40 +108,29 @@ def submit(server: Server, caller: AiCaller, book: Book, draft: Draft) -> str:
         **fields,
     )
     body = crypto.seal(caller.sync_key(), suggestion.to_json(), _context(caller.user_id, suggestion_id))
-    with server.db.tx() as db:
-        inbox.add(
-            db,
-            server.now(),
-            caller.user_id,
-            "suggestion",
-            suggestion_id,
-            body,
-            from_name=caller.key_name,
-            key_id=caller.sync_key_id,
-        )
-        seq = db.value("SELECT seq FROM inbox WHERE user_id = ? AND id = ?", caller.user_id, suggestion_id)
-        db.run(
-            "INSERT INTO ai_day (user_id, day, suggestions) VALUES (?, ?, 1) ON CONFLICT DO UPDATE SET suggestions = suggestions + 1",
-            caller.user_id,
-            day_of(server.now()),
-        )
+    item = inbox.NewItem(
+        user_id=caller.user_id,
+        kind="suggestion",
+        id=suggestion_id,
+        body=body,
+        from_name=caller.key_name,
+        key_id=caller.sync_key_id,
+    )
+    async with server.db.tx() as db:
+        seq = await inbox.add(db, server, item)
+        (await ai_day(db, caller.user_id, server.now())).suggestions += 1
     lines = [f"Suggested as s{seq}. Nothing is recorded until the user confirms it in Finora.", *draft.preview]
     if similar := list(dict.fromkeys(draft.similar_lines)):
         lines += ["Maybe the same, tell the user:", *similar]
     return "\n".join(lines)
 
 
-def withdraw(server: Server, caller: AiCaller, book: Book, given: Id) -> str:
+async def withdraw(server: Server, caller: AiCaller, book: Book, given: Id) -> str:
     """Only Claude's own suggestion, and only while nobody has answered it."""
     title = next((w.suggestion.title for w in book.waiting if w.seq == given.number), None)
-    with server.db.tx() as db:
-        changed = title is not None and db.run(
-            "UPDATE inbox SET state = 'withdrawn', closed_at = ?, body = x'' WHERE seq = ? AND user_id = ? AND kind = 'suggestion' "
-            "AND state = 'waiting'",
-            server.now(),
-            given.number,
-            caller.user_id,
-        )
-    if not changed:
-        raise Unclear(f"s{given.number} doesn't wait any more")
+    async with server.db.tx() as db:
+        item = await db.get(InboxItem, given.number)
+        if title is None or item is None or item.user_id != caller.user_id or item.state != "waiting":
+            raise Unclear(f"s{given.number} doesn't wait any more")
+        inbox.shut(item, "withdrawn", server)
     return f"Withdrawn: {title}"

@@ -6,15 +6,19 @@ readme = "README.md"
 license = "MIT"
 requires-python = ">=3.14"
 dependencies = [
+    "aiosqlite>=0.22.1",
+    "alembic>=1.20.1",
     "cryptography>=51.0.1",
     "fastapi>=0.168.5",
     "fastmcp>=4.2.11",
     "httpx2>=2.18.2",
     "jinja2>=3.1.6",
     "obstore>=0.12.1",
+    "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",
+    "sqlalchemy[asyncio]>=2.1.10",
     "tzdata>=2026.6",
     "uvicorn>=0.58.0",
 ]
@@ -27,11 +31,11 @@ dev = [
     "boto3>=1.45.8",
     "coverage>=7",
     "moto[server]>=5",
-    "pyright>=1.1",
     "pytest>=9",
     "pytest-asyncio>=1",
     "pytest-xdist>=3.9.0",
-    "ruff>=0.14",
+    "ruff>=0.17.8",
+    "ty>=1.5",
 ]
 
 [build-system]
@@ -55,19 +59,45 @@ target-version = "py314"
 src = ["src", "tests", "demo"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "ASYNC", "PTH", "C4", "DTZ", "T20"]
+# Everything ruff has. What is left out has a reason, here or beside the line.
+select = ["ALL"]
 ignore = [
-    "RUF001", "RUF002", "RUF003", # Russian texts and minus signs are meant.
-    "E501",   # The formatter breaks code; texts may be longer.
-    "B008",   # Depends() in a default is how FastAPI works.
+    "COM812", "E501",         # The formatter breaks lines and sets commas.
+    "D203", "D213",           # They contradict D211 and D212.
+    "D1",                     # A docstring only where the name doesn't say it already.
+    "D205", "D401", "D404",   # Docstrings are sentences, not titles.
+    "CPY001",                 # The license is in the repository's LICENSE.
+    "EM", "TRY003",           # A message is easiest to read where it is raised.
+    "TC001", "TC002", "TC003",  # FastAPI, pydantic and SQLAlchemy read annotations while the program runs.
 ]
+allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "М", "н", "Н", "о", "О", "р", "Р", "с", "С", "Т", "у", "У", "х", "Х", "’", "×", "−", "ј"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/*" = ["S101", "S105", "S106", "S311"]
-"demo/*" = ["T20", "S311"]
-"src/finora_server/cli.py" = ["T20"]
+"tests/*" = [
+    "S101",             # pytest is made of asserts.
+    "ANN",              # Arguments are pytest's fixtures.
+    "PLR2004",          # A number in an assert is the expected one.
+    "S105", "S106",     # Passwords of made-up people.
+    "SLF001",
+    "INP001",
+]
+"demo/*" = ["T201", "INP001"]
+"src/finora_server/cli.py" = [
+    "T201",             # Printing is what a command line does.
+    "PLC0415",          # Docker asks for the health all day: that must not load the whole server.
+]
 
-[tool.pyright]
-include = ["src", "demo"]
-pythonVersion = "3.14"
-typeCheckingMode = "standard"
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Query", "fastapi.Depends"]
+
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.ty.src]
+include = ["src", "demo", "tests"]
+
+[tool.ty.rules]
+all = "error"
+
+[tool.ty.terminal]
+error-on-warning = true

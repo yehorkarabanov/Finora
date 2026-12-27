@@ -1,5 +1,6 @@
 """Who gets how much of a bill. The same rules as the app's `EventAnswerReader`, tested with the same examples
-(contract/split-examples.json). Here they are only for a preview and for guests: what is recorded is worked out by the phone."""
+(contract/split-examples.json). Here they are only for a preview and for guests: what is recorded is worked out by the phone.
+"""
 
 from collections.abc import Hashable, Mapping, Sequence
 from dataclasses import dataclass

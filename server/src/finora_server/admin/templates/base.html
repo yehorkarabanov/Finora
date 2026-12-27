@@ -15,6 +15,7 @@
     <span class="languages" role="group" aria-label="{{ say('Language') }}">
       <a href="?lang=en" {% if say.language == "en" %}aria-current="true"{% endif %}>EN</a>
       <a href="?lang=ru" {% if say.language == "ru" %}aria-current="true"{% endif %}>RU</a>
+      <a href="?lang=uk" {% if say.language == "uk" %}aria-current="true"{% endif %}>UA</a>
     </span>
     {% if form_key %}
     <form method="post" action="{{ prefix }}/sign-out">

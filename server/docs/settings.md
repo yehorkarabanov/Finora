@@ -10,9 +10,10 @@ value is never shown.
 
 | Setting | What it is |
 |---|---|
-| `FINORA_SERVER_KEY` | Required. Encrypts the server's own records. Made by `finora-server init`. |
+| `FINORA_SERVER_KEY` | Required. Encrypts the server's own records. 32 random bytes as base64url text; [install.sh](../deploy/install.sh) makes it. |
 | `FINORA_SERVER_KEY_PREVIOUS` | The key being replaced: see [operations](operations.md#replacing-the-server-key). |
 | `FINORA_ADMIN_PASSWORD` | At least 12 characters. Without it there is no admin page. |
+| `FINORA_DATABASE_URL` | A PostgreSQL database for the server's own records: see [operations](operations.md#a-database-that-somebody-provides). Without it they are in a file on this machine. |
 | `FINORA_S3_ACCESS_KEY`, `FINORA_S3_SECRET_KEY` | The storage's key, limited to one bucket. |
 | `FINORA_TELEGRAM_TOKEN` | From @BotFather. Without it there is no bot. |
 

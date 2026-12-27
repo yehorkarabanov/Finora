@@ -42,7 +42,7 @@ async def test_friends_fill_an_event_together(world, friends):
     await new.sign_in("denys", "password of denys")
     await new.load_events()
     assert await new.open_event(event) == seen
-    assert b"Pizza" not in world.server.db.snapshot()
+    assert b"Pizza" not in await world.dump()
 
 
 async def test_an_entry_sent_twice_is_there_once(friends):

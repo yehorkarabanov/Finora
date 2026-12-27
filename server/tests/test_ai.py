@@ -2,9 +2,11 @@ import json
 from datetime import UTC, datetime
 
 import pytest
+from sqlalchemy import select
 
 import sample
 from finora_server.contract.suggestion import Suggestion
+from finora_server.records import AiDay
 from phone import Refused
 
 NOW = datetime(2026, 12, 27, 13, 0, tzinfo=UTC)
@@ -310,8 +312,8 @@ async def test_a_removed_key_stops_at_once_and_the_others_go_on(world, anna, cla
     async with claude(other) as ask:
         await ask("save_transaction", **RESTAURANT)
     keys = await anna.call("GET", "/v1/ai-keys")
-    assert [k["name"] for k in keys] == ["Claude", "Codex"]
-    await anna.remove_ai_key(keys[0]["id"])
+    assert {k["name"] for k in keys} == {"Claude", "Codex"}
+    await anna.remove_ai_key(next(k["id"] for k in keys if k["name"] == "Claude"))
     answer = await world.client().post("/mcp/", headers={"Authorization": f"Bearer {anna.key}"}, json={})
     assert answer.status_code == 401
     async with claude(other) as ask:
@@ -346,10 +348,10 @@ async def test_no_key_no_answer(world, anna):
 async def test_a_blocked_user_and_a_switched_off_feature(world, anna):
     from finora_server.accounts import set_blocked
 
-    set_blocked(world.server, anna.id, True)
+    await set_blocked(world.server, anna.id, blocked=True)
     answer = await world.client().post("/mcp/", headers={"Authorization": f"Bearer {anna.key}"}, json={})
     assert answer.status_code == 401
-    set_blocked(world.server, anna.id, False)
+    await set_blocked(world.server, anna.id, blocked=False)
     world.server.settings.mcp = False
     with pytest.raises(Refused) as error:
         await anna.new_ai_key("Another")
@@ -369,9 +371,10 @@ async def test_nothing_readable_is_left_behind(world, anna, claude, caplog):
         r.getMessage() + str(r.exc_info or "") for r in caplog.records if r.name.startswith(("finora", "fastmcp", "mcp.server"))
     ]
     assert any("/mcp" in line for line in server_side)
+    dump = await world.dump()
     for text in private:
         assert not [line for line in server_side if text in line]
-        assert text.encode() not in world.server.db.snapshot()
+        assert text.encode() not in dump
         for stored in await world.server.storage.list(""):
             assert text.encode() not in await world.server.storage.get(stored.key)
         for file in world.server.settings.data_dir.rglob("*"):
@@ -390,10 +393,11 @@ async def test_limits(world, anna, claude):
     for _ in range(80):
         codes.append((await client.post("/mcp/", headers={"Authorization": f"Bearer {anna.key}"}, json={})).status_code)
     assert codes[-1] == 429
-    world.server.usage.flush(world.server.db)
-    rows = world.server.db.all("SELECT day, requests, suggestions FROM ai_day ORDER BY day")
-    assert [r["suggestions"] for r in rows] == [2, 1]
-    assert sum(r["requests"] for r in rows) > 60
+    await world.server.usage.flush(world.server.db)
+    async with world.server.db.read() as db:
+        days = (await db.scalars(select(AiDay).order_by(AiDay.day))).all()
+    assert [d.suggestions for d in days] == [2, 1]
+    assert sum(d.requests for d in days) > 60
     assert (await anna.call("GET", "/v1/ai-keys"))[0]["used_at"]
 
 

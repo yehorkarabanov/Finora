@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager
 
 import pytest
@@ -67,18 +68,77 @@ class World:
         phone.KDF_MEMORY, phone.KDF_PASSES = 19 * 1024, 2
         return phone
 
+    async def dump(self):
+        """What somebody finds who gets hold of the server's records."""
+        return await self.server.db.snapshot(self.server.settings.data_dir)
+
     async def user(self, login, name=None, address="10.0.0.1"):
         """Somebody with an approved account."""
         from finora_server.accounts import approve
 
         phone = self.phone(address=address)
         phone.code = await phone.register(login, f"password of {login}", name or login.title())
-        assert approve(self.server, phone.id)
+        assert await approve(self.server, phone.id)
         return phone
 
 
+POSTGRES = os.environ.get("FINORA_TEST_DATABASE")
+"""Such as postgresql://postgres:test@localhost:55432/postgres. With it everything is tested on PostgreSQL instead of SQLite."""
+
+
+def pytest_asyncio_loop_factories(config, item):
+    from finora_server.database import new_loop
+
+    return {"loop": new_loop}
+
+
+@pytest.fixture(scope="session")
+def postgres(worker_id):
+    """The address of a database of this process's own."""
+    import psycopg
+    from sqlalchemy import make_url
+
+    if POSTGRES is None:
+        pytest.skip("FINORA_TEST_DATABASE says where a PostgreSQL is")
+    with psycopg.connect(POSTGRES, autocommit=True) as connection:
+        connection.execute(f"DROP DATABASE IF EXISTS finora_{worker_id} WITH (FORCE)")
+        connection.execute(f"CREATE DATABASE finora_{worker_id}")
+    yield make_url(POSTGRES).set(database=f"finora_{worker_id}").render_as_string(hide_password=False)
+    with psycopg.connect(POSTGRES, autocommit=True) as connection:
+        connection.execute(f"DROP DATABASE IF EXISTS finora_{worker_id} WITH (FORCE)")
+
+
 @pytest.fixture
-async def world(tmp_path):
+def empty_postgres(postgres):
+    import psycopg
+
+    with psycopg.connect(postgres, autocommit=True) as connection:
+        connection.execute("DROP SCHEMA IF EXISTS finora CASCADE")
+    return postgres
+
+
+@pytest.fixture
+def database_url(request):
+    """For the settings: a PostgreSQL database without records when the tests run on one, else nothing."""
+    if POSTGRES is None:
+        return None
+    import psycopg
+
+    from finora_server.records import Base
+
+    url = request.getfixturevalue("postgres")
+    with psycopg.connect(url, autocommit=True) as connection:
+        # Emptied, because making the tables again takes a second.
+        if connection.execute("SELECT to_regclass('finora.meta')").fetchone()[0]:
+            tables = ", ".join(f"finora.{table}" for table in Base.metadata.tables if table != "meta")
+            connection.execute(f"TRUNCATE {tables} RESTART IDENTITY")
+            connection.execute("DELETE FROM finora.meta WHERE key NOT IN ('seq', 'epoch', 'oldest_reader')")
+            connection.execute("UPDATE finora.meta SET value = '0' WHERE key IN ('seq', 'epoch')")
+    return url
+
+
+@pytest.fixture
+async def world(tmp_path, database_url):
     from finora_server.app import create_app
     from finora_server.config import Settings
     from finora_server.crypto import to_text
@@ -88,18 +148,19 @@ async def world(tmp_path):
     settings = Settings(
         server_key=to_text(b"k" * 32),
         data_dir=tmp_path,
+        database_url=database_url,
         admin_password="an admin password",
         registrations_per_day=1000,
         sign_in_per_hour=1000,
     )
-    server = Server(settings, Database(tmp_path / "state.db"), memory_storage())
+    server = Server(settings, await Database.open(settings.where), memory_storage())
     made = World(server, None)
     server.clock = lambda: made.time
     server.limits._clock = lambda: made.time
     made.app = create_app(server)
     async with _running(made.app):
         yield made
-    server.db.close()
+    await server.db.close()
 
 
 @pytest.fixture

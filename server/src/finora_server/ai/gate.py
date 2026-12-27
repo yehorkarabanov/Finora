@@ -18,7 +18,7 @@ class Gate:
         scope.setdefault("state", {})["route"] = ADDRESS
         headers = dict(scope["headers"])
         given = headers.get(b"authorization") or headers.get(b"x-api-key") or b""
-        caller = find_caller(self._server, given.decode("latin-1"))
+        caller = await find_caller(self._server, given.decode("latin-1"))
         if caller is None:
             text = "Give a key from Finora in the header `Authorization: Bearer fnra_…`"
             return await error_response(401, "no_key", text, {"WWW-Authenticate": "Bearer"})(scope, receive, send)

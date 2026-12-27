@@ -1,11 +1,11 @@
 """The admin's page. Its own port, its own password, no script. Nothing of a user's records gets here."""
 
+import asyncio
 import ipaddress
-import json
 import secrets
-from datetime import UTC, date, datetime, timedelta
+from datetime import date
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated
 from urllib.parse import urlsplit
 
 from fastapi import Depends, FastAPI, Form, Request
@@ -13,21 +13,28 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, PackageLoader, StrictUndefined
+from pydantic import BaseModel, ValidationError
+from sqlalchemy import select
 from starlette.exceptions import HTTPException
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from finora_server import __version__, accounts, copies, crypto
+from finora_server import __version__, accounts, crypto
+from finora_server.admin import figures
+from finora_server.admin.chart import chart_of
 from finora_server.admin.texts import say
+from finora_server.database import DATABASE_AWAY, Superseded
+from finora_server.languages import Language, language_of
 from finora_server.limits import Rule, TooMany
+from finora_server.records import User
 from finora_server.server import Server
-from finora_server.usage import day_of
 from finora_server.web import MB, Doorway, moment
 
 HERE = Path(__file__).parent
 COOKIE = "finora_admin"
 SESSION_SECONDS = 12 * 3600
 GUESSES = Rule("admin-guess", 300, 3600)
-DAYS = 30
+LATE_SECONDS = 6 * 3600
+STOPPED = "This server has stopped: another one was started with the same records. Switch this one off."
 POLICY = "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
 
@@ -74,15 +81,16 @@ class SignedOut(Exception):
     pass
 
 
-def language_of(request: Request) -> str:
-    chosen = request.query_params.get("lang") or request.cookies.get("lang") or request.headers.get("accept-language", "")
-    return "ru" if chosen.lower().startswith("ru") else "en"
+def _language(request: Request) -> Language:
+    return language_of(
+        request.query_params.get("lang") or request.cookies.get("lang") or request.headers.get("accept-language")
+    )
 
 
 class Words:
     """What a template needs to say something: texts, sizes and times in the page's language."""
 
-    def __init__(self, language: str, now: int) -> None:
+    def __init__(self, language: Language, now: int) -> None:
         self.language, self._now = language, now
 
     def __call__(self, text: str, **values: object) -> str:
@@ -99,13 +107,13 @@ class Words:
 
     def size(self, count: int) -> str:
         text = f"{count / MB:.1f} MB" if count >= MB else f"{-(-count // 1024)} KB"
-        return text.replace("MB", "МБ").replace("KB", "КБ").replace(".", ",") if self.language == "ru" else text
+        return text if self.language == "en" else text.replace("MB", "МБ").replace("KB", "КБ").replace(".", ",")
 
     def time(self, at: float) -> str:
         return f"{moment(at):%Y-%m-%d %H:%M} UTC"
 
     def day(self, day: date) -> str:
-        return f"{day:%d.%m}" if self.language == "ru" else f"{day:%b} {day.day}"
+        return f"{day:%b} {day.day}" if self.language == "en" else f"{day:%d.%m}"
 
 
 def create_admin(server: Server, prefix: str = "") -> ASGIApp:
@@ -120,8 +128,8 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
     )
     app = FastAPI(title="Finora admin", docs_url=None, redoc_url=None, openapi_url=None)
 
-    def page(request: Request, name: str, status: int = 200, **values: Any) -> HTMLResponse:
-        words = Words(language_of(request), server.now())
+    def page(request: Request, name: str, status: int = 200, **values: object) -> HTMLResponse:
+        words = Words(_language(request), server.now())
         text = templates.get_template(name).render(
             say=words, prefix=prefix, version=__version__, form_key=admin.form_key(request), path=request.url.path, **values
         )
@@ -142,18 +150,30 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
         """Only a form of this page, sent by this browser."""
         signed_in(request)
         if server.mirror.superseded:
-            raise HTTPException(
-                503, "This server has stopped: another one was started with the same storage. Switch this one off."
-            )
+            raise HTTPException(503, STOPPED)
         if not crypto.same(form_key.encode(), (admin.form_key(request) or "").encode()):
             raise HTTPException(403, "The page is too old. Try again.")
 
     async def known(user_id: str) -> str:
         """The id as the records have it, not as the address does."""
-        found = server.db.value("SELECT id FROM user WHERE id = ?", user_id)
+        async with server.db.read() as db:
+            found = await db.scalar(select(User.id).where(User.id == user_id))
         if found is None:
             raise HTTPException(404)
         return found
+
+    async def count() -> None:
+        """What was asked for in the last minutes isn't in the records yet."""
+        try:
+            await server.usage.flush(server.db)
+        except Superseded:
+            server.mirror.superseded = True
+
+    async def database_away(request: Request, _: Exception) -> Response:
+        return page(request, "problem.html", 503, problem="The database can't be reached. Try again in a minute.")
+
+    for kind in DATABASE_AWAY:
+        app.add_exception_handler(kind, database_away)
 
     @app.exception_handler(SignedOut)
     async def _(_: Request, __: SignedOut) -> Response:
@@ -173,7 +193,7 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
 
     @app.post("/sign-in")
     async def sign_in(request: Request, password: Annotated[str, Form(max_length=1000)] = "") -> Response:
-        words = Words(language_of(request), server.now())
+        words = Words(_language(request), server.now())
         try:
             token = admin.sign_in(password, request.scope["state"]["address"])
         except Wrong:
@@ -199,76 +219,71 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
 
     @app.get("/", dependencies=[Depends(signed_in)])
     async def overview(request: Request) -> Response:
-        server.usage.flush(server.db)
-        people = _people(server)
-        days = _days(server)
+        await count()
+        people, days = await figures.people(server), await figures.days(server)
         return page(
             request,
             "overview.html",
-            waiting=[p for p in people if p["state"] == "waiting"],
-            people=[p for p in people if p["state"] != "waiting"],
-            used=sum(p["used"] for p in people),
+            waiting=[p for p in people if p.state == "waiting"],
+            people=[p for p in people if p.state != "waiting"],
+            used=sum(p.used for p in people),
             limit=server.settings.max_user_mb * MB,
             days=days,
-            chart=_chart(days),
+            chart=chart_of(days),
             mirror=server.mirror,
+            in_postgres=not server.db.is_sqlite,
             settings=server.settings,
             telegram_name=server.telegram_name,
-            update=_update(server),
+            update=await asyncio.to_thread(_last_update, server),
             started_at=admin.started_at,
         )
 
     @app.get("/users/{user_id}", dependencies=[Depends(signed_in)])
     async def user(user_id: str, request: Request, problem: str = "") -> Response:
-        server.usage.flush(server.db)
-        person = next((p for p in _people(server) if p["id"] == user_id), None)
+        await count()
+        person = next((p for p in await figures.people(server) if p.id == user_id), None)
         if person is None:
             raise HTTPException(404)
-        db, days = server.db, _days(server, user_id)
+        days = await figures.days(server, user_id)
         return page(
             request,
             "user.html",
             person=person,
             limit=server.settings.max_user_mb * MB,
-            devices=db.all("SELECT id, name, created_at, seen_at FROM device WHERE user_id = ? ORDER BY seen_at DESC", user_id),
-            backups=db.one("SELECT count(*) AS count, max(made_at) AS latest FROM backup WHERE user_id = ?", user_id),
-            sync=db.value("SELECT saved_at FROM sync_copy WHERE user_id = ?", user_id),
-            keys=db.value("SELECT count(*) FROM ai_key WHERE user_id = ?", user_id),
-            friends=db.value("SELECT count(*) FROM friendship WHERE user_id = ?", user_id),
+            details=await figures.details(server, user_id),
             days=days,
-            chart=_chart(days),
+            chart=chart_of(days),
             mismatch=problem == "login",
         )
 
     @app.post("/users/{user_id}/approve", dependencies=[Depends(own_form)])
     async def approve(user_id: str) -> Response:
-        accounts.approve(server, user_id)
+        await accounts.approve(server, user_id)
         return back("/")
 
     @app.post("/users/{user_id}/decline", dependencies=[Depends(own_form)])
     async def decline(user_id: str) -> Response:
-        if server.db.value("SELECT state FROM user WHERE id = ?", user_id) == "waiting":
-            await accounts.delete_user(server, user_id)
+        await accounts.delete_user(server, user_id, only="waiting")
         return back("/")
 
     @app.post("/users/{user_id}/block", dependencies=[Depends(own_form)])
     async def block(user_id: Annotated[str, Depends(known)]) -> Response:
-        accounts.set_blocked(server, user_id, True)
+        await accounts.set_blocked(server, user_id, blocked=True)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/unblock", dependencies=[Depends(own_form)])
     async def unblock(user_id: Annotated[str, Depends(known)]) -> Response:
-        accounts.set_blocked(server, user_id, False)
+        await accounts.set_blocked(server, user_id, blocked=False)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/devices/{device_id}/disconnect", dependencies=[Depends(own_form)])
     async def disconnect(user_id: Annotated[str, Depends(known)], device_id: str) -> Response:
-        accounts.disconnect(server, user_id, device_id)
+        await accounts.disconnect(server, user_id, device_id)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/delete", dependencies=[Depends(own_form)])
     async def delete(user_id: Annotated[str, Depends(known)], login: Annotated[str, Form()] = "") -> Response:
-        if login.strip().lower() != server.db.value("SELECT login FROM user WHERE id = ?", user_id):
+        if login.strip().lower() != await accounts.login_of(server, user_id):
             return back(f"/users/{user_id}?problem=login")
         await accounts.delete_user(server, user_id)
         return back("/")
@@ -300,58 +315,18 @@ class OwnName:
             return name in self._hosts
 
 
-def _people(server: Server) -> list[dict[str, Any]]:
-    since = (datetime.fromtimestamp(server.now(), UTC).date() - timedelta(days=DAYS - 1)).isoformat()
-    rows = server.db.all(
-        "SELECT u.id, u.login, u.name, u.state, u.created_at, "
-        "(SELECT max(seen_at) FROM device WHERE user_id = u.id) AS seen_at, "
-        "(SELECT coalesce(sum(requests), 0) FROM ai_day WHERE user_id = u.id AND day >= ?) AS requests "
-        "FROM user u ORDER BY u.created_at DESC, u.id",
-        since,
-    )
-    return [dict(r) | {"used": copies.used_bytes(server, r["id"])} for r in rows]
-
-
-def _days(server: Server, user_id: str | None = None) -> list[dict[str, Any]]:
-    """The last days, also those without a request."""
-    today = date.fromisoformat(day_of(server.now()))
-    rows = server.db.all(
-        "SELECT day, sum(requests) AS requests, sum(suggestions) AS suggestions FROM ai_day WHERE (?1 IS NULL OR user_id = ?1) GROUP BY day",
-        user_id,
-    )
-    found = {r["day"]: r for r in rows}
-    result = []
-    for back in range(DAYS - 1, -1, -1):
-        day = today - timedelta(days=back)
-        row = found.get(day.isoformat())
-        result.append({"day": day, "requests": row["requests"] if row else 0, "suggestions": row["suggestions"] if row else 0})
-    return result
-
-
-CHART_WIDTH, CHART_HEIGHT, STEP = 720, 120, 24
-
-
-def _chart(days: list[dict[str, Any]]) -> dict[str, Any]:
-    """Where the bars stand. The scale ends at a round number above the highest day."""
-    most = max(d["requests"] for d in days)
-    top = next((n * 10**p for p in range(9) for n in (4, 6, 8, 10, 20, 30) if n * 10**p >= most), most)
-    bars = []
-    for i, d in enumerate(days):
-        height = round(d["requests"] / top * CHART_HEIGHT, 1)
-        bars.append(d | {"x": i * STEP, "height": max(height, 2) if d["requests"] else 0, "label": (len(days) - 1 - i) % 7 == 0})
-    return {"bars": bars, "top": top, "any": most > 0, "width": CHART_WIDTH, "height": CHART_HEIGHT, "step": STEP}
-
-
-def _update(server: Server) -> dict[str, Any] | None:
+class LastUpdate(BaseModel):
     """What the update script on the machine wrote down last."""
+
+    result: str
+    checked_at: float
+    updated_at: float | None = None
+    late: bool = False
+
+
+def _last_update(server: Server) -> LastUpdate | None:
     try:
-        found = json.loads((server.settings.status_dir / "update.json").read_text(encoding="utf-8"))
-        checked, updated = float(found["checked_at"]), found.get("updated_at")
-        return {
-            "result": str(found["result"]),
-            "checked_at": checked,
-            "updated_at": float(updated) if updated else None,
-            "late": server.now() - checked > 6 * 3600,
-        }
-    except OSError, ValueError, KeyError, TypeError:
+        found = LastUpdate.model_validate_json((server.settings.status_dir / "update.json").read_bytes())
+    except OSError, ValidationError:
         return None
+    return found.model_copy(update={"late": server.now() - found.checked_at > LATE_SECONDS})

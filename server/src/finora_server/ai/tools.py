@@ -1,9 +1,10 @@
 """The eight tools. Their descriptions are read by the model in every conversation, so every word here costs its user tokens."""
 
 import asyncio
+import contextlib
 import logging
 import traceback
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
 from typing import Annotated, Literal
 
 from fastmcp import FastMCP
@@ -19,6 +20,7 @@ from finora_server.ai import desk, events, reports, setup, transactions
 from finora_server.ai.book import Book, Id, Unclear
 from finora_server.ai.drafting import Draft, NewPurchase, PaidPart, SplitPart, Text
 from finora_server.ai.keys import AiCaller
+from finora_server.database import DATABASE_AWAY
 from finora_server.server import Server
 from finora_server.storage import StorageError
 from finora_server.web import ApiError
@@ -55,6 +57,25 @@ def _caller() -> AiCaller:
     return get_http_request().scope["state"]["claude"]
 
 
+@contextlib.contextmanager
+def _in_words() -> Iterator[None]:
+    """Every mistake as something Claude can tell or correct, and nobody's records in the log."""
+    try:
+        yield
+    except Unclear as error:
+        raise ToolError(str(error)) from None
+    except ApiError as error:
+        raise ToolError(error.message) from None
+    except (StorageError, *DATABASE_AWAY) as error:
+        log.warning("%s", type(error).__name__)
+        raise ToolError("The server can't reach its records now. Try again in a minute") from None
+    except Exception as error:
+        # Only where it happened: the message may quote somebody's records.
+        place = traceback.extract_tb(error.__traceback__)[-1]
+        log.error("%s in %s:%s", type(error).__name__, place.name, place.lineno)  # noqa: TRY400
+        raise ToolError("Something went wrong on the server. It is written down there") from None
+
+
 def create_mcp(server: Server) -> FastMCP:
     mcp = FastMCP(
         "Finora",
@@ -66,32 +87,20 @@ def create_mcp(server: Server) -> FastMCP:
 
     async def on_book[T](work: Callable[[Book], T], *, writes: bool = False) -> tuple[Book, T]:
         caller = _caller()
-        try:
-            if writes:
-                desk.check_may_write(server, caller)
-            async with server.opening:
-                book = await desk.open_book(server, caller)
-                return book, await asyncio.to_thread(work, book)
-        except Unclear as error:
-            raise ToolError(str(error)) from None
-        except StorageError as error:
-            log.warning("%s", error)
-            raise ToolError("The storage can't be reached now. Try again in a minute") from None
-        except Exception as error:
-            # Only where it happened: the message may quote somebody's records.
-            place = traceback.extract_tb(error.__traceback__)[-1]
-            log.error("%s in %s:%s", type(error).__name__, place.name, place.lineno)
-            raise ToolError("Something went wrong on the server. It is written down there") from None
+        if writes:
+            await desk.check_may_write(server, caller)
+        async with server.opening:
+            book = await desk.open_book(server, caller)
+            return book, await asyncio.to_thread(work, book)
 
     async def read(work: Callable[[Book], str]) -> str:
-        return (await on_book(work))[1]
+        with _in_words():
+            return (await on_book(work))[1]
 
     async def suggest(work: Callable[[Book], Draft]) -> str:
-        book, draft = await on_book(work, writes=True)
-        try:
-            return desk.submit(server, _caller(), book, draft)
-        except ApiError as error:
-            raise ToolError(error.message) from None
+        with _in_words():
+            book, draft = await on_book(work, writes=True)
+            return await desk.submit(server, _caller(), book, draft)
 
     @mcp.tool(annotations=READS, output_schema=None)
     async def context() -> str:
@@ -265,11 +274,9 @@ def create_mcp(server: Server) -> FastMCP:
         """Suggest deleting a record by id. A suggestion that still waits (s41) is withdrawn at once."""
         given = Id.read(id)
         if given and given.kind == "s":
-            book, _ = await on_book(lambda _: None, writes=True)
-            try:
-                return desk.withdraw(server, _caller(), book, given)
-            except Unclear as error:
-                raise ToolError(str(error)) from None
+            with _in_words():
+                book, _ = await on_book(lambda _: None, writes=True)
+                return await desk.withdraw(server, _caller(), book, given)
         return await suggest(lambda book: setup.deletion(book, id))
 
     return mcp

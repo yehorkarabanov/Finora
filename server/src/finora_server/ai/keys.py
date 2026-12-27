@@ -4,14 +4,14 @@ A key looks like `fnra_<id>_<secret>`. The phone makes it, shows it once and sen
 sync key wrapped with another one. So the server recognizes the key, and can open the sync copy only while Claude sends it.
 """
 
-import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
+from sqlalchemy import func, select
 
-from finora_server import crypto
+from finora_server import crypto, records
 from finora_server.accounts import Body, Id, Name, User
 from finora_server.server import Ctx, Server
 from finora_server.web import ApiError, Key32, SealedText, moment
@@ -57,49 +57,53 @@ class AiKey(BaseModel):
 
 @router.get("")
 async def ai_keys(who: User, server: Ctx) -> list[AiKey]:
-    rows = server.db.all("SELECT * FROM ai_key WHERE user_id = ? ORDER BY rowid", who.user_id)
-    return [
-        AiKey(
-            id=r["id"],
-            name=r["name"],
-            read_only=bool(r["read_only"]),
-            created_at=moment(r["created_at"]),
-            used_at=moment(r["used_at"]) if r["used_at"] else None,
-        )
-        for r in rows
-    ]
+    own = select(records.AiKey).where(records.AiKey.user_id == who.user_id)
+    async with server.db.read() as db:
+        return [
+            AiKey(
+                id=k.id,
+                name=server.vault.show("ai-key", k.id, k.name),
+                read_only=k.read_only,
+                created_at=moment(k.created_at),
+                used_at=moment(k.used_at) if k.used_at else None,
+            )
+            for k in await db.scalars(own.order_by(records.AiKey.created_at, records.AiKey.id))
+        ]
 
 
 @router.post("", status_code=201)
 async def add_key(body: NewAiKey, who: User, server: Ctx) -> None:
     if not server.settings.mcp:
         raise ApiError(403, "mcp_off", "The admin has switched AI assistants off")
-    with server.db.tx() as db:
-        if db.value("SELECT sync_key_id FROM user WHERE id = ?", who.user_id) != body.sync_key_id:
+    async with server.db.tx() as db:
+        if await db.scalar(select(records.User.sync_key_id).where(records.User.id == who.user_id)) != body.sync_key_id:
             raise ApiError(409, "keyring_changed", "Another device changed the keys, get them again")
-        if db.value("SELECT count(*) FROM ai_key WHERE user_id = ?", who.user_id) >= MOST_KEYS:
+        if (await db.scalar(select(func.count()).where(records.AiKey.user_id == who.user_id)) or 0) >= MOST_KEYS:
             raise ApiError(409, "too_many_keys", f"At most {MOST_KEYS} keys, remove one first")
-        if db.one("SELECT 1 FROM ai_key WHERE id = ?", body.id):
+        if await db.get(records.AiKey, body.id) is not None:
             raise ApiError(409, "id_taken", "Choose another id")
-        db.run(
-            "INSERT INTO ai_key VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL)",
-            body.id,
-            who.user_id,
-            body.name,
-            crypto.fingerprint(body.login_secret),
-            body.wrapped_sync_key,
-            body.sync_key_id,
-            body.read_only,
-            server.now(),
+        db.add(
+            records.AiKey(
+                id=body.id,
+                user_id=who.user_id,
+                name=server.vault.hide("ai-key", body.id, body.name),
+                secret=crypto.fingerprint(body.login_secret),
+                wrapped_sync_key=body.wrapped_sync_key,
+                sync_key_id=body.sync_key_id,
+                read_only=body.read_only,
+                created_at=server.now(),
+            )
         )
 
 
 @router.delete("/{key_id}", status_code=204)
 async def remove_key(key_id: str, who: User, server: Ctx) -> None:
     """Stops working at once. The phone then makes a new sync key, because the removed one may still know the old."""
-    with server.db.tx() as db:
-        if not db.run("DELETE FROM ai_key WHERE id = ? AND user_id = ?", key_id, who.user_id):
+    async with server.db.tx() as db:
+        found = await db.get(records.AiKey, key_id)
+        if found is None or found.user_id != who.user_id:
             raise ApiError(404, "not_found", "No such key")
+        await db.delete(found)
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,18 +113,15 @@ class AiCaller:
     key_name: str
     read_only: bool
     sync_key_id: str
-    wrapped_sync_key: bytes
-    wrap: bytes
+    wrapped_sync_key: bytes = field(repr=False)
+    wrap: bytes = field(repr=False)
     """Opens [wrapped_sync_key]. Lives as long as the request."""
-
-    def __repr__(self) -> str:
-        return f"AiCaller({self.key_id})"
 
     def sync_key(self) -> bytes:
         return crypto.unseal(self.wrap, self.wrapped_sync_key, wrap_context(self.key_id))
 
 
-def find_caller(server: Server, authorization: str) -> AiCaller | None:
+async def find_caller(server: Server, authorization: str) -> AiCaller | None:
     scheme, _, text = authorization.strip().partition(" ")
     if scheme.lower() != "bearer":
         # Some clients can only send the key itself.
@@ -132,17 +133,19 @@ def find_caller(server: Server, authorization: str) -> AiCaller | None:
         secret = crypto.from_text(secret_text)
     except ValueError:
         return None
-    row: sqlite3.Row | None = server.db.one(
-        "SELECT k.*, u.state FROM ai_key k JOIN user u ON u.id = k.user_id WHERE k.id = ?", key_id
-    )
-    if row is None or not crypto.same(crypto.fingerprint(login_of(secret)), row["secret"]) or row["state"] != "active":
+    async with server.db.read() as db:
+        found = await db.get(records.AiKey, key_id)
+        user = await db.get(records.User, found.user_id) if found else None
+    if found is None or not crypto.same(crypto.fingerprint(login_of(secret)), found.secret):
+        return None
+    if user is None or user.state != "active":
         return None
     return AiCaller(
-        row["user_id"],
-        row["id"],
-        row["name"],
-        bool(row["read_only"]),
-        row["sync_key_id"],
-        row["wrapped_sync_key"],
-        wrap_of(secret),
+        user_id=found.user_id,
+        key_id=found.id,
+        key_name=server.vault.show("ai-key", found.id, found.name),
+        read_only=found.read_only,
+        sync_key_id=found.sync_key_id,
+        wrapped_sync_key=found.wrapped_sync_key,
+        wrap=wrap_of(secret),
     )

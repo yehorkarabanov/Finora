@@ -14,7 +14,7 @@ from typing import Any
 import httpx2
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 
-from finora_server import crypto
+from finora_server import crypto, guests
 from finora_server.ai.keys import key_text, login_of, wrap_context, wrap_of
 from finora_server.contract.event import ENTRY, SharedEvent
 
@@ -89,6 +89,8 @@ class Phone:
         self.invites: dict[str, bytes] = {}
         self.friends: dict[str, bytes] = {}
         self.events: dict[str, bytes] = {}
+        self.with_guests: set[str] = set()
+        """Events with Telegram guests: the bot tells them what is new, so a new entry comes with the event's key."""
         self.copy_id = secrets.token_hex(8)
         self.version = 0
 
@@ -210,9 +212,12 @@ class Phone:
 
     # Claude.
 
-    async def new_ai_key(self, name: str, *, read_only: bool = False) -> str:
-        """The key to paste into Claude. Shown once: the server keeps only what recognizes it."""
-        key_id, secret = secrets.token_hex(8), crypto.new_key()
+    async def new_ai_key(self, name: str, *, read_only: bool = False, secret: bytes | None = None) -> str:
+        """The key to paste into Claude. Shown once: the server keeps only what recognizes it. A real phone always makes a new
+        [secret]; the demo has one that never changes.
+        """
+        secret = secret or crypto.new_key()
+        key_id = crypto.fingerprint(secret).hex()[:16]
         self.keys.ai[key_id] = wrap_of(secret)
         await self._save_ring()
         body = {
@@ -328,8 +333,9 @@ class Phone:
         return crypto.to_text(crypto.seal(self.keys.account, self.events[event_id], f"event/{event_id}/key"))
 
     async def load_events(self) -> None:
-        """On a new phone: the event keys come back with the account key."""
+        """What is new, and on a new phone the event keys, which come back with the account key."""
         for event in await self.call("GET", "/v1/events"):
+            (self.with_guests.add if event["guests"] else self.with_guests.discard)(event["id"])
             if event["joined"]:
                 sealed = crypto.from_text(event["sealed_key"])
                 self.events[event["id"]] = crypto.unseal(self.keys.account, sealed, f"event/{event['id']}/key")
@@ -337,7 +343,10 @@ class Phone:
     async def add_entry(self, event_id: str, entry: dict[str, Any], entry_id: str | None = None) -> int:
         entry_id = entry_id or secrets.token_hex(8)
         sealed = crypto.seal(self.events[event_id], json.dumps(entry).encode(), f"event/{event_id}/{entry_id}")
-        return await self.call("POST", f"/v1/events/{event_id}/entries", json={"id": entry_id, "body": crypto.to_text(sealed)})
+        body = {"id": entry_id, "body": crypto.to_text(sealed)}
+        if event_id in self.with_guests:
+            body["event_key"] = crypto.to_text(self.events[event_id])
+        return await self.call("POST", f"/v1/events/{event_id}/entries", json=body)
 
     async def open_event(self, event_id: str) -> SharedEvent:
         rows = await self.call("GET", f"/v1/events/{event_id}/entries")
@@ -348,9 +357,16 @@ class Phone:
         )
 
     async def invite_guest(self, event_id: str, person_id: str | None = None) -> str:
-        """A link to the Telegram bot. From now on the server can read this event."""
-        await self.call("PUT", f"/v1/events/{event_id}/guests", json={"event_key": crypto.to_text(self.events[event_id])})
-        return (await self.call("POST", f"/v1/events/{event_id}/guests/invites", json={"person_id": person_id}))["url"]
+        """A link to the Telegram bot. What opens the event is in the link; the server gets only what recognizes it."""
+        code = secrets.token_bytes(guests.TICKET_SIZE)
+        body = {
+            "login": crypto.to_text(guests.login_of(code)),
+            "sealed_key": crypto.to_text(crypto.seal(guests.wrap_of(code), self.events[event_id], guests.key_context(event_id))),
+            "person_id": person_id,
+        }
+        bot = (await self.call("POST", f"/v1/events/{event_id}/guests/invites", json=body))["bot"]
+        self.with_guests.add(event_id)
+        return f"https://t.me/{bot}?start={crypto.to_text(code)}"
 
     # What waits for a yes.
 

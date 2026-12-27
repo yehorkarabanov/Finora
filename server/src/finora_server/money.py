@@ -20,7 +20,8 @@ _AMOUNT = re.compile(r"(\d{1,15})(?:([.,])(\d{1,4}))?")
 
 def parse_amount(text: str, currency: Currency) -> int:
     """Reads "125.95", "125,95" or "125.95 PLN". What could be read in two ways, such as "1,000", is refused and not guessed;
-    so is another currency."""
+    so is another currency.
+    """
     number = text.strip()
     for unit in (currency.code, currency.symbol):
         if unit:

@@ -9,8 +9,9 @@ import httpx2
 import pytest
 
 from finora_server import cli
+from finora_server.admin import figures
 from finora_server.config import Settings
-from finora_server.crypto import to_text
+from finora_server.crypto import from_text, to_text
 from finora_server.main import PrivateFormatter, serve
 from finora_server.mirror import StartRefused
 
@@ -22,12 +23,13 @@ def free_port():
 
 
 @pytest.fixture
-def settings(tmp_path):
+def settings(tmp_path, database_url):
     port = free_port()
     return Settings(
         server_key=to_text(b"k" * 32),
         admin_password="an admin password",
         data_dir=tmp_path,
+        database_url=database_url,
         port=port,
         admin_port=free_port(),
         public_url=f"http://localhost:{port}",
@@ -58,11 +60,11 @@ async def test_it_starts_answers_saves_and_stops(settings, caplog, monkeypatch):
     assert cli._healthcheck() == 1
 
     # A new machine with the same storage knows the account.
-    (settings.data_dir / "state.db").unlink()
+    settings.database_path.unlink(missing_ok=True)
     found = []
 
     async def look(server):
-        found.extend(row["login"] for row in server.db.all("SELECT login FROM user"))
+        found.extend(p.login for p in await figures.people(server))
         signal.raise_signal(signal.SIGTERM)
 
     await serve(settings, look)
@@ -99,19 +101,6 @@ def run(monkeypatch, capsys, *arguments, **environment):
     return ended.value.code, *capsys.readouterr()
 
 
-def test_init_prints_settings_that_work(monkeypatch, capsys, tmp_path):
-    code, text, _ = run(monkeypatch, capsys, "init", "--url", "https://finora.example.com")
-    assert code == 0
-    values = dict(line.split("=", 1) for line in text.splitlines() if line and not line.startswith("#"))
-    assert values["FINORA_PUBLIC_URL"] == "https://finora.example.com"
-    for name, value in values.items():
-        monkeypatch.setenv(name, value)
-    settings = Settings.load()
-    assert len(settings.key) == 32
-    assert settings.storage == "folder"
-    assert run(monkeypatch, capsys, "init")[1] != text
-
-
 def test_a_wrong_setting_is_named_and_not_shown(monkeypatch, capsys):
     code, _, problem = run(monkeypatch, capsys, "check", SERVER_KEY="tooshortsecret", ADMIN_PASSWORD="short")
     assert code == 2
@@ -142,22 +131,45 @@ def test_check_tries_the_storage_and_leaves_nothing(monkeypatch, capsys, tmp_pat
     assert "secret key" not in text
 
 
-async def test_accounts_from_the_command_line(world, monkeypatch, capsys, tmp_path):
+async def test_accounts_from_the_command_line(world, monkeypatch, capsys, tmp_path, database_url):
     vadym = world.phone()
     await vadym.register("vadym", "a long password", "Vadym")
-    before = world.server.db.seq
-    environment = {"SERVER_KEY": to_text(b"k" * 32), "DATA_DIR": tmp_path}
-    assert "waiting  vadym" in run(monkeypatch, capsys, "users", **environment)[1]
-    assert "vadym can sign in now" in run(monkeypatch, capsys, "approve", "Vadym", **environment)[1].lower()
+    before = await world.server.db.seq()
+    environment = {"SERVER_KEY": to_text(b"k" * 32), "DATA_DIR": tmp_path, "DATABASE_URL": database_url or ""}
+
+    async def command(*arguments):
+        return await asyncio.to_thread(run, monkeypatch, capsys, *arguments, **environment)
+
+    assert "waiting  vadym" in (await command("users"))[1]
+    assert "vadym can sign in now" in (await command("approve", "Vadym"))[1].lower()
     assert (await vadym.me())["state"] == "active"
-    assert world.server.db.seq > before, "the mirror has to notice"
-    assert run(monkeypatch, capsys, "approve", "nobody", **environment)[0] == 1
+    assert await world.server.db.seq() > before, "the mirror has to notice"
+    assert (await command("approve", "nobody"))[0] == 1
+
+
+async def test_check_tries_the_database_and_creates_nothing(monkeypatch, capsys, tmp_path, empty_postgres):
+    import psycopg
+
+    async def check(address):
+        environment = {"SERVER_KEY": to_text(b"k" * 32), "DATA_DIR": tmp_path, "DATABASE_URL": address}
+        return await asyncio.to_thread(run, monkeypatch, capsys, "check", **environment)
+
+    code, text, _ = await check(empty_postgres)
+    assert code == 0
+    assert "ok   Database: PostgreSQL" in text
+    with psycopg.connect(empty_postgres) as connection:
+        assert not connection.execute("SELECT 1 FROM pg_namespace WHERE nspname = 'finora'").fetchall()
+    code, text, _ = await check("postgresql://nobody:hidden-word@localhost:1/finora")
+    assert code == 1
+    assert "BAD  Database: " in text
+    assert "hidden-word" not in text
 
 
 async def test_the_demo_is_full_of_people(settings, tmp_path):
     from fake_telegram import FakeTelegram
     from finora_server.contract.event import Purchase
-    from finora_server.events import read_event
+    from finora_server.events import read_entries, shared_event
+    from finora_server.guests import open_invite
     from finora_server.telegram.client import Telegram
     from run import fill
 
@@ -167,8 +179,10 @@ async def test_the_demo_is_full_of_people(settings, tmp_path):
     async def look(server):
         try:
             known = await fill(server, settings.public_url)
-            seen["states"] = [r["state"] for r in server.db.all("SELECT state FROM user ORDER BY state")]
-            seen["event"] = read_event(server, known["event"])
+            seen["states"] = sorted(p.state for p in await figures.people(server))
+            code = from_text(known["invitation"].partition("?start=")[2])
+            invite = await open_invite(server, code, 1)
+            seen["event"] = shared_event(await read_entries(server, invite.event_id, invite.event_key))
         finally:
             signal.raise_signal(signal.SIGTERM)
 

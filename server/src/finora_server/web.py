@@ -16,12 +16,14 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from finora_server import crypto
 from finora_server.config import Settings
+from finora_server.database import DATABASE_AWAY, Superseded
 from finora_server.limits import Limits, Rule, TooMany
 from finora_server.storage import StorageError
 
 log = logging.getLogger("finora_server.requests")
 
 MB = 1024 * 1024
+STOPPED = "Another server has taken over the records of this one"
 
 
 class ApiError(Exception):
@@ -59,6 +61,18 @@ def add_error_handlers(app: FastAPI) -> None:
     async def _(_: Request, error: StorageError) -> JSONResponse:
         log.warning("%s", error)
         return error_response(503, "storage_away", "The storage can't be reached, try again later", {"Retry-After": "60"})
+
+    async def database_away(_: Request, error: Exception) -> JSONResponse:
+        log.warning("The database can't be reached: %s", type(error).__name__)
+        return error_response(503, "database_away", "The database can't be reached, try again later", {"Retry-After": "60"})
+
+    for kind in DATABASE_AWAY:
+        app.add_exception_handler(kind, database_away)
+
+    @app.exception_handler(Superseded)
+    async def _(request: Request, _: Superseded) -> JSONResponse:
+        request.app.state.server.mirror.superseded = True
+        return error_response(503, "stopped", STOPPED, {"Retry-After": "300"})
 
     @app.exception_handler(HTTPException)
     async def _(_: Request, error: HTTPException) -> JSONResponse:

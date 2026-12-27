@@ -375,7 +375,7 @@
      "copies"
     ],
     "summary": "Save Sync",
-    "description": "One phone sends it. Another one that has the user's data now says [take_over], and the first one learns it at its next try.",
+    "description": "One phone sends it. When another one takes over, the first one learns it at its next try.",
     "operationId": "save_sync_v1_sync_put",
     "parameters": [
      {
@@ -471,7 +471,6 @@
      "copies"
     ],
     "summary": "Add Backup",
-    "description": "The phone chooses the [id], so sending the same backup again after a lost answer makes no second one.",
     "operationId": "add_backup_v1_backups_post",
     "parameters": [
      {
@@ -824,7 +823,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/NewInvite"
+        "$ref": "#/components/schemas/finora_server__friends__NewInvite"
        }
       }
      },
@@ -836,7 +835,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Invite"
+         "$ref": "#/components/schemas/finora_server__friends__Invite"
         }
        }
       }
@@ -1369,84 +1368,6 @@
    }
   },
   "/v1/events/{event_id}/guests": {
-   "put": {
-    "tags": [
-     "events"
-    ],
-    "summary": "Allow Guests",
-    "description": "From now on the server can read this event. The app has to say so before it sends the key.",
-    "operationId": "allow_guests_v1_events__event_id__guests_put",
-    "parameters": [
-     {
-      "name": "event_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Event Id"
-      }
-     }
-    ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/GuestKey"
-       }
-      }
-     }
-    },
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   },
-   "delete": {
-    "tags": [
-     "events"
-    ],
-    "summary": "Stop Guests",
-    "description": "The server forgets the key, and the guests lose the event.",
-    "operationId": "stop_guests_v1_events__event_id__guests_delete",
-    "parameters": [
-     {
-      "name": "event_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Event Id"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   },
    "get": {
     "tags": [
      "events"
@@ -1472,12 +1393,46 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/Guest"
+          "$ref": "#/components/schemas/GuestInfo"
          },
          "title": "Response Guests V1 Events  Event Id  Guests Get"
         }
        }
       }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Stop",
+    "description": "The guests lose the event, and the invitations stop working. What the guests added stays.",
+    "operationId": "stop_v1_events__event_id__guests_delete",
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
      },
      "422": {
       "description": "Validation Error",
@@ -1497,9 +1452,8 @@
     "tags": [
      "events"
     ],
-    "summary": "Invite Guest",
-    "description": "For one person of the event it works once. Without a person it is a link for a group chat: everybody says who they are.",
-    "operationId": "invite_guest_v1_events__event_id__guests_invites_post",
+    "summary": "Invite",
+    "operationId": "invite_v1_events__event_id__guests_invites_post",
     "parameters": [
      {
       "name": "event_id",
@@ -1516,7 +1470,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/NewGuestInvite"
+        "$ref": "#/components/schemas/finora_server__guests__NewInvite"
        }
       }
      }
@@ -1527,7 +1481,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/GuestInvite"
+         "$ref": "#/components/schemas/finora_server__guests__Invite"
         }
        }
       }
@@ -1550,9 +1504,9 @@
     "tags": [
      "events"
     ],
-    "summary": "Remove Guest",
+    "summary": "Remove",
     "description": "What they added stays.",
-    "operationId": "remove_guest_v1_events__event_id__guests__person_id__delete",
+    "operationId": "remove_v1_events__event_id__guests__person_id__delete",
     "parameters": [
      {
       "name": "event_id",
@@ -1927,7 +1881,7 @@
     ],
     "title": "Friend"
    },
-   "Guest": {
+   "GuestInfo": {
     "properties": {
      "person_id": {
       "type": "string",
@@ -1944,39 +1898,7 @@
      "person_id",
      "joined_at"
     ],
-    "title": "Guest"
-   },
-   "GuestInvite": {
-    "properties": {
-     "url": {
-      "type": "string",
-      "title": "Url"
-     },
-     "expires_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Expires At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "url",
-     "expires_at"
-    ],
-    "title": "GuestInvite"
-   },
-   "GuestKey": {
-    "properties": {
-     "event_key": {
-      "$ref": "#/components/schemas/Key32"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "event_key"
-    ],
-    "title": "GuestKey"
+    "title": "GuestInfo"
    },
    "HTTPValidationError": {
     "properties": {
@@ -2012,25 +1934,6 @@
      "body"
     ],
     "title": "Invitation"
-   },
-   "Invite": {
-    "properties": {
-     "url": {
-      "type": "string",
-      "title": "Url"
-     },
-     "expires_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Expires At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "url",
-     "expires_at"
-    ],
-    "title": "Invite"
    },
    "Item": {
     "properties": {
@@ -2300,6 +2203,16 @@
      },
      "body": {
       "$ref": "#/components/schemas/SealedText"
+     },
+     "event_key": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Key32"
+       },
+       {
+        "type": "null"
+       }
+      ]
      }
     },
     "additionalProperties": false,
@@ -2326,36 +2239,6 @@
      "sealed_key"
     ],
     "title": "NewEvent"
-   },
-   "NewGuestInvite": {
-    "properties": {
-     "person_id": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/finora_server__contract__event__Id"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "title": "NewGuestInvite"
-   },
-   "NewInvite": {
-    "properties": {
-     "code": {
-      "$ref": "#/components/schemas/Key32"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "code"
-    ],
-    "title": "NewInvite"
    },
    "NewKeyring": {
     "properties": {
@@ -2689,6 +2572,85 @@
    "finora_server__contract__event__Id": {
     "type": "string",
     "pattern": "^[A-Za-z0-9_-]{4,32}$"
+   },
+   "finora_server__friends__Invite": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "expires_at"
+    ],
+    "title": "Invite"
+   },
+   "finora_server__friends__NewInvite": {
+    "properties": {
+     "code": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "NewInvite"
+   },
+   "finora_server__guests__Invite": {
+    "properties": {
+     "bot": {
+      "type": "string",
+      "title": "Bot"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "bot",
+     "expires_at"
+    ],
+    "title": "Invite"
+   },
+   "finora_server__guests__NewInvite": {
+    "properties": {
+     "login": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "sealed_key": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "person_id": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/finora_server__contract__event__Id"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "login",
+     "sealed_key"
+    ],
+    "title": "NewInvite",
+    "description": "The phone makes a random code of 16 bytes for the link, `https://t.me/<bot>?start=<code>`, and keeps it from the server."
    }
   }
  }

@@ -2,50 +2,22 @@
 
 import argparse
 import asyncio
+import contextlib
 import os
 import secrets
 import sys
-from typing import TYPE_CHECKING
+from collections.abc import AsyncIterator, Coroutine
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from finora_server.config import Settings
-
-ENV = """\
-# Settings of the Finora server. Keep this file to yourself: chmod 600 .env
-# Every setting is explained in server/docs/settings.md.
-
-# The address your phone uses. https:// is a must for anything but this machine.
-FINORA_PUBLIC_URL={url}
-
-# Encrypts the server's own records. Keep a copy in your password manager: without it the records
-# in the storage can't be opened, and everybody would have to register again.
-FINORA_SERVER_KEY={key}
-
-# For the admin page, http://localhost:8081 on the server's machine.
-FINORA_ADMIN_PASSWORD={password}
-
-# Where the encrypted copies are kept. "folder" is a Docker volume on this machine: fine for trying it out,
-# but it dies with the machine. Any S3-compatible service works, such as Cloudflare R2, Backblaze B2 or MinIO.
-FINORA_STORAGE=folder
-#FINORA_STORAGE=s3
-#FINORA_S3_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
-#FINORA_S3_REGION=eu-central-003
-#FINORA_S3_BUCKET=
-#FINORA_S3_ACCESS_KEY=
-#FINORA_S3_SECRET_KEY=
-
-# A Telegram bot for friends without Finora: make one with @BotFather and put its token here.
-#FINORA_TELEGRAM_TOKEN=
-"""
-
+    from finora_server.server import Server
 
 def main() -> None:
     parser = argparse.ArgumentParser("finora-server", description="Optional self-hosted server for Finora.")
     commands = parser.add_subparsers(dest="command")
     commands.add_parser("serve", help="run the server (the default)")
-    init = commands.add_parser("init", help="print a .env file with new secrets")
-    init.add_argument("--url", default="http://localhost:8080", help="the address your phone will use")
-    commands.add_parser("check", help="try the settings, the storage and the Telegram bot, and change nothing")
+    commands.add_parser("check", help="try the settings, the storage, the database and the Telegram bot, and change nothing")
     commands.add_parser("users", help="list the accounts")
     approve = commands.add_parser("approve", help="let a new account in")
     approve.add_argument("login")
@@ -55,30 +27,26 @@ def main() -> None:
 
 
 def _run(arguments: argparse.Namespace) -> int:
-    match arguments.command:
-        case "healthcheck":
-            return _healthcheck()
-        case "init":
-            print(ENV.format(url=arguments.url, key=_new_secret(32), password=_new_secret(18)), end="")
-            return 0
+    if arguments.command == "healthcheck":
+        return _healthcheck()
     settings = _settings()
     if settings is None:
         return 2
     match arguments.command:
         case "check":
-            return asyncio.run(_check(settings))
+            return _run_async(_check(settings))
         case "users":
-            return _users(settings)
+            return _run_async(_users(settings))
         case "approve":
-            return _approve(settings, arguments.login)
-    return _serve(settings)
+            return _run_async(_approve(settings, arguments.login))
+        case _:
+            return _serve(settings)
 
 
-def _new_secret(size: int) -> str:
-    """Starts with a letter or a digit, so that no shell or .env reader takes it for something else."""
-    while not (text := secrets.token_urlsafe(size))[0].isalnum():
-        pass
-    return text
+def _run_async[T](work: Coroutine[Any, Any, T]) -> T:
+    from finora_server.database import new_loop
+
+    return asyncio.run(work, loop_factory=new_loop)
 
 
 def _settings() -> Settings | None:
@@ -104,7 +72,7 @@ def _serve(settings: Settings) -> int:
 
     set_up_log(settings.log_level)
     try:
-        asyncio.run(serve(settings))
+        _run_async(serve(settings))
     except (StartRefused, NewerDatabase) as error:
         print(error, file=sys.stderr)
         return 1
@@ -150,6 +118,9 @@ async def _check(settings: Settings) -> int:
         print(f"     {used / 1024 / 1024:.1f} MB in use")
     except StorageError as error:
         tell("Storage", str(error), "")
+    if settings.database:
+        problem = await _try_database(settings)
+        tell("Database", problem, "PostgreSQL")
     if settings.telegram_token:
         telegram = Telegram(settings.telegram_token.get_secret_value().strip(), settings.telegram_api)
         try:
@@ -164,32 +135,61 @@ async def _check(settings: Settings) -> int:
     return 0 if good else 1
 
 
-def _users(settings: Settings) -> int:
-    from finora_server.database import Database
+async def _try_database(settings: Settings) -> str | None:
+    """What is wrong with it, if anything. Creates nothing."""
+    from sqlalchemy import text
+    from sqlalchemy.exc import SQLAlchemyError
 
-    if not settings.database_path.exists():
-        print("There are no records on this machine yet. Start the server first.", file=sys.stderr)
-        return 1
-    database = Database(settings.database_path)
-    for row in database.all("SELECT login, name, state FROM user ORDER BY created_at"):
-        print(f"{row['state']:<8} {row['login']:<32} {row['name']}")
-    database.close()
-    return 0
+    from finora_server.database import Database, reason
+
+    database = Database(settings.where)
+    try:
+        async with database.read() as db:
+            may = await db.scalar(text("SELECT has_database_privilege(current_database(), 'CREATE')"))
+    except SQLAlchemyError as error:
+        return reason(error)
+    finally:
+        await database.close()
+    return None if may else "this user may not create the schema finora in it"
 
 
-def _approve(settings: Settings, login: str) -> int:
+@contextlib.asynccontextmanager
+async def _records(settings: Settings) -> AsyncIterator[Server | None]:
     """Beside the running server: it notices the change and saves it to the storage."""
-    from finora_server.accounts import approve
     from finora_server.database import Database
     from finora_server.server import Server
     from finora_server.storage import memory_storage
 
-    if not settings.database_path.exists():
+    if settings.database is None and not settings.database_path.exists():
         print("There are no records on this machine yet. Start the server first.", file=sys.stderr)
-        return 1
-    database = Database(settings.database_path)
-    user_id = database.value("SELECT id FROM user WHERE login = ?", login.strip().lower())
-    done = user_id is not None and approve(Server(settings, database, memory_storage()), user_id)
-    database.close()
+        yield None
+        return
+    database = await Database.open(settings.where)
+    try:
+        yield Server(settings, database, memory_storage())
+    finally:
+        await database.close()
+
+
+async def _users(settings: Settings) -> int:
+    from finora_server.admin.figures import people
+
+    async with _records(settings) as server:
+        if server is None:
+            return 1
+        for person in reversed(await people(server)):
+            print(f"{person.state:<8} {person.login:<32} {person.name}")
+    return 0
+
+
+async def _approve(settings: Settings, login: str) -> int:
+    from finora_server.accounts import approve
+    from finora_server.admin.figures import people
+
+    async with _records(settings) as server:
+        if server is None:
+            return 1
+        found = next((p for p in await people(server) if p.login == login.strip().lower()), None)
+        done = found is not None and await approve(server, found.id)
     print(f"{login} can sign in now." if done else f"Nobody called {login} is waiting.")
     return 0 if done else 1

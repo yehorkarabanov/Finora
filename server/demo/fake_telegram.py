@@ -7,15 +7,18 @@ from typing import Any
 
 import httpx2
 
+type Said = tuple[int, str, str, list[list[dict[str, str]]]]
+"""(chat, "bot" or "person", text, buttons)"""
+
 
 @dataclass
 class FakeTelegram:
     username: str = "finora_demo_bot"
     broken: bool = False
-    log: list[tuple[int, str, str, list[list[dict[str, str]]]]] = field(default_factory=list)
-    """(chat, "bot" or "person", text, buttons)"""
+    log: list[Said] = field(default_factory=list)
     updates: list[dict[str, Any]] = field(default_factory=list)
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
+    pinned: dict[int, list[Said]] = field(default_factory=dict)
     _number: int = 0
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
@@ -37,6 +40,9 @@ class FakeTelegram:
                 if any(len(b["callback_data"].encode()) > 64 for row in buttons for b in row):
                     return httpx2.Response(400, json={"ok": False, "error_code": 400, "description": "BUTTON_DATA_INVALID"})
                 self.log.append((values["chat_id"], "bot", values["text"], buttons))
+                result = {"message_id": len(self.log)}
+            case "pinChatMessage":
+                self.pinned.setdefault(values["chat_id"], []).append(self.log[values["message_id"] - 1])
         return httpx2.Response(200, json={"ok": True, "result": result})
 
     def as_transport(self) -> httpx2.AsyncBaseTransport:
@@ -58,10 +64,17 @@ class FakeTelegram:
 
     def presses(self, person: int, label: str, language: str = "en") -> dict[str, Any]:
         """The button that says [label] under the last message."""
-        buttons = next(buttons for chat, who, _, buttons in reversed(self.log) if chat == person and who == "bot")
+        return self.presses_under(self._last(person), label, language)
+
+    def presses_under(self, message: Said, label: str, language: str = "en") -> dict[str, Any]:
+        """The same under an older message, such as a pinned one."""
+        person, _, _, buttons = message
         data = next(b["callback_data"] for row in buttons for b in row if label in b["text"])
         self.log.append((person, "person", f"[{label}]", []))
         return self.sends_data(person, data, language)
+
+    def _last(self, person: int) -> Said:
+        return next(said for said in reversed(self.log) if said[0] == person and said[1] == "bot")
 
     def sends_data(self, person: int, data: str, language: str = "en") -> dict[str, Any]:
         message = {"message_id": 1, "chat": {"id": person, "type": "private"}}
@@ -70,11 +83,10 @@ class FakeTelegram:
         )
 
     def last(self, person: int) -> str:
-        return next(text for chat, who, text, _ in reversed(self.log) if chat == person and who == "bot")
+        return self._last(person)[2]
 
     def buttons(self, person: int) -> list[str]:
-        rows = next(buttons for chat, who, _, buttons in reversed(self.log) if chat == person and who == "bot")
-        return [b["text"] for row in rows for b in row]
+        return [b["text"] for row in self._last(person)[3] for b in row]
 
     def _person(self, number: int, language: str) -> dict[str, Any]:
         return {"id": number, "is_bot": False, "language_code": language}
