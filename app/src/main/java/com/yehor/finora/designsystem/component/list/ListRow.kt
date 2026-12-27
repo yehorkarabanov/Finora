@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -101,9 +101,9 @@ fun ListRow(
                 Column(Modifier.weight(1f)) {
                     val ink = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
                     if (titleContent != null) {
-                        CompositionLocalProvider(LocalContentColor provides ink) {
-                            ProvideTextStyle(MaterialTheme.typography.bodyLarge.merge(fontWeight = titleWeight), titleContent)
-                        }
+                        // The style itself, not merged with the one around the row: it is the same text either way.
+                        val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = titleWeight ?: MaterialTheme.typography.bodyLarge.fontWeight)
+                        CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides style, content = titleContent)
                     } else {
                         Text(
                             title,

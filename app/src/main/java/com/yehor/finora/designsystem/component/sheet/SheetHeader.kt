@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -35,9 +35,12 @@ fun SheetHeader(
     ) {
         if (titleContent != null) {
             Box(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                    ProvideTextStyle(MaterialTheme.typography.titleLarge, titleContent)
-                }
+                // The style itself, not merged with the one around the header: it is the same text either way.
+                CompositionLocalProvider(
+                    LocalContentColor provides MaterialTheme.colorScheme.onSurface,
+                    LocalTextStyle provides MaterialTheme.typography.titleLarge,
+                    content = titleContent,
+                )
             }
         } else {
             Text(
