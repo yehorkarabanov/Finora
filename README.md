@@ -6,23 +6,23 @@
 
 <p align="center">
   <b>Finora</b> is a private, offline-first personal finance tracker for <b>Android</b>.
-  Multiple accounts, each in its own currency, with <code>EN</code> and <code>RU</code> locales.
+  Multiple accounts, each in its own currency, with <code>EN</code>, <code>RU</code> and <code>UK</code> locales.
   Built with <b>Kotlin</b>, <b>Jetpack Compose</b> and <b>Room</b>. No sign-up, no servers, no ads.
 </p>
 
 <p align="center">
-  <a href="https://github.com/yehorkarabanov/Finora/releases/latest"><img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-10D9A0?style=for-the-badge&labelColor=20232A&logo=android&logoColor=white" /></a>
+  <a href="https://github.com/yehorkarabanov/Finora/releases/latest"><img alt="Latest version" src="https://img.shields.io/github/v/release/yehorkarabanov/Finora?label=version&color=10D9A0&style=for-the-badge&labelColor=20232A&logo=android&logoColor=white" /></a>
   <a href="#install"><img alt="Min SDK 33" src="https://img.shields.io/badge/min_SDK-33_(Android_13)-3DDC84?style=for-the-badge&labelColor=20232A&logo=android&logoColor=white" /></a>
   <a href="#release"><img alt="Target SDK 37" src="https://img.shields.io/badge/target_SDK-37-3DDC84?style=for-the-badge&labelColor=20232A&logo=android&logoColor=white" /></a>
   <a href="LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/license-MIT-F7DF1E?style=for-the-badge&labelColor=20232A&logo=opensourceinitiative&logoColor=white" /></a>
 </p>
 
 <p align="center">
-  <a href="https://kotlinlang.org"><img alt="Kotlin 2.4" src="https://img.shields.io/badge/Kotlin-2.4-7F52FF?style=flat-square&labelColor=20232A&logo=kotlin&logoColor=white" /></a>
-  <a href="https://developer.android.com/compose"><img alt="Jetpack Compose" src="https://img.shields.io/badge/Compose-BOM_2026.11-4285F4?style=flat-square&labelColor=20232A&logo=jetpackcompose&logoColor=white" /></a>
+  <a href="https://kotlinlang.org"><img alt="Kotlin 2.5" src="https://img.shields.io/badge/Kotlin-2.5-7F52FF?style=flat-square&labelColor=20232A&logo=kotlin&logoColor=white" /></a>
+  <a href="https://developer.android.com/compose"><img alt="Jetpack Compose" src="https://img.shields.io/badge/Compose-BOM_2026.12-4285F4?style=flat-square&labelColor=20232A&logo=jetpackcompose&logoColor=white" /></a>
   <a href="https://m3.material.io"><img alt="Material 3" src="https://img.shields.io/badge/Material-3-757575?style=flat-square&labelColor=20232A&logo=materialdesign&logoColor=white" /></a>
   <a href="https://developer.android.com/training/data-storage/room"><img alt="Room 2.8" src="https://img.shields.io/badge/Room-2.8-003B57?style=flat-square&labelColor=20232A&logo=sqlite&logoColor=white" /></a>
-  <a href="https://dagger.dev/hilt"><img alt="Hilt 2.60" src="https://img.shields.io/badge/Hilt-2.60-FF6F00?style=flat-square&labelColor=20232A&logo=google&logoColor=white" /></a>
+  <a href="https://dagger.dev/hilt"><img alt="Hilt 2.61" src="https://img.shields.io/badge/Hilt-2.61-FF6F00?style=flat-square&labelColor=20232A&logo=google&logoColor=white" /></a>
   <a href="https://developer.android.com/topic/libraries/architecture/workmanager"><img alt="WorkManager 2.12" src="https://img.shields.io/badge/WorkManager-2.12-34A853?style=flat-square&labelColor=20232A&logo=android&logoColor=white" /></a>
 </p>
 
@@ -32,7 +32,7 @@
   <a href="https://mockk.io"><img alt="JUnit and MockK" src="https://img.shields.io/badge/tests-JUnit_%2B_MockK-25A162?style=flat-square&labelColor=20232A&logo=junit5&logoColor=white" /></a>
   <a href="https://docs.github.com/actions"><img alt="GitHub Actions" src="https://img.shields.io/badge/CI-GitHub_Actions-2088FF?style=flat-square&labelColor=20232A&logo=githubactions&logoColor=white" /></a>
   <a href="https://docs.astral.sh/uv"><img alt="uv" src="https://img.shields.io/badge/scripts-Node_%2B_uv-DE5FE9?style=flat-square&labelColor=20232A&logo=python&logoColor=white" /></a>
-  <a href="#localization"><img alt="i18n EN and RU" src="https://img.shields.io/badge/i18n-EN_%7C_RU-10D9A0?style=flat-square&labelColor=20232A&logo=googletranslate&logoColor=white" /></a>
+  <a href="#localization"><img alt="i18n EN, RU and UK" src="https://img.shields.io/badge/i18n-EN_%7C_RU_%7C_UK-10D9A0?style=flat-square&labelColor=20232A&logo=googletranslate&logoColor=white" /></a>
 </p>
 
 <p align="center">
