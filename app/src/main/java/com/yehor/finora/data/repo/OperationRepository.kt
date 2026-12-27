@@ -15,9 +15,12 @@ import com.yehor.finora.domain.account.OpeningDatePolicy
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.payment.PartWrite
+import com.yehor.finora.domain.payment.PaymentPlanner
+import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitWrite
 import com.yehor.finora.domain.split.store
 import com.yehor.finora.domain.tag.TagNameRules
@@ -45,6 +48,9 @@ private class KeptAccounts(val payers: Set<Long> = emptySet(), val debts: Set<Lo
 
 /** Raised when a write would violate an invariant that the schema cannot express. */
 open class InvariantViolationException(message: String) : IllegalArgumentException(message)
+
+/** Raised when what the accounts of a payment pay is too small to be divided among the debts. */
+class DebtsDontFitException : InvariantViolationException("The debts don't fit on the accounts")
 
 /**
  * The single write path for operations and their ledger entries. Invariants that Room cannot
@@ -226,19 +232,55 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             amountMinor = signedAmount,
             occurredAt = occurredAt,
         )
-        if (oldShares.isNotEmpty()) {
-            db.ledgerEntryDao().deleteByIds(oldShares.map { it.id })
-            db.splitDao().deleteSplit(id)
-        }
-        if (split != null) {
-            split.entries().forEach { insertEntry(id, it, occurredAt) }
-            insertSplit(id, split)
-        }
+        replaceShares(id, oldShares, split, occurredAt)
 
         db.operationTagDao().deleteAllFor(id)
         if (tagIds.isNotEmpty() || newTagNames.isNotEmpty()) {
             resolveAndLinkTags(id, tagIds, newTagNames, now)
         }
+    }
+
+    /** Replaces only the shares of a saved expense; null makes it an ordinary one. Everything else stays as it is. */
+    suspend fun setSplit(
+        id: Long,
+        split: SplitWrite?,
+        moveOpeningBalanceBack: Boolean = false,
+        now: Long = System.currentTimeMillis(),
+    ) = db.withTransaction {
+        val op = db.operationDao().getById(id) ?: throw InvariantViolationException("Unknown operation $id")
+        if (op.type != OperationType.EXPENSE) throw InvariantViolationException("Only an expense can be shared")
+        val parts = db.paymentDao().partsOf(id)
+        val entries = parts.map { it.operationId }.ifEmpty { listOf(id) }.associateWith { db.ledgerEntryDao().entriesOf(it) }
+        val payers = entries.mapValues { (_, list) -> list.single { it.amountMinor < 0 } }
+        val oldShares = entries.mapValues { (part, list) -> list - payers.getValue(part) }
+        val splits = if (parts.isEmpty()) mapOf(id to split) else dividePayment(parts, payers, split)
+        val oldDebts = oldShares.values.flatten().map { it.accountId }.toSet()
+        splits.forEach { (part, written) ->
+            if (written == null) return@forEach
+            val payer = payers.getValue(part)
+            val oldPayer = payer.accountId.takeIf { oldShares.getValue(part).isNotEmpty() }
+            validateSplit(op.type, EntryDraft(payer.accountId, payer.amountMinor), written, setOfNotNull(oldPayer), oldDebts)
+        }
+        val newEntries = splits.values.flatMap { it.entries() }
+        newEntries.forEach { enforceOpeningOrder(it.accountId, op.occurredAt, moveOpeningBalanceBack, now) }
+        requireBalancesFit(oldShares.values.flatten().map { EntryDraft(it.accountId, it.amountMinor) }, newEntries)
+        splits.forEach { (part, written) ->
+            replaceShares(part, oldShares.getValue(part), written, op.occurredAt)
+            db.operationDao().updateFields(part, op.occurredAt, op.categoryId, op.description, now)
+        }
+    }
+
+    /** [split] of the whole bill on the [parts] that pay it, as the form of an expense would write it. */
+    private suspend fun dividePayment(parts: List<PaymentPartEntity>, payers: Map<Long, LedgerEntryEntity>, split: SplitWrite?): Map<Long, SplitWrite?> {
+        val writes = parts.map { part ->
+            val paid = payers.getValue(part.operationId)
+            PartWrite(paid.accountId, part.shareMinor, -paid.amountMinor, ShareRule.Equal, rate = null, split = null)
+        }
+        val currencies = (writes.map { it.accountId } + split?.shares.orEmpty().map { it.accountId }).distinct().associateWith {
+            CurrencyRegistry.get(db.accountDao().currencyCodeOf(it) ?: throw InvariantViolationException("Unknown account $it"))
+        }
+        val divided = PaymentPlanner.divide(writes, split, currencies::getValue) ?: throw DebtsDontFitException()
+        return parts.map { it.operationId }.zip(divided.map { it.split }).toMap()
     }
 
     // ---- Payments from several accounts ----
@@ -329,7 +371,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
     /**
      * Before the expenses [accountId] paid are deleted: takes them out of their payments. The bill keeps its currency, so
      * when the main account goes, another one with that currency takes its place; without one, or with a single account
-     * left, what stays are ordinary expenses. What a schedule created stays with one of them.
+     * left, what stays are ordinary expenses. What a schedule created, or what is in an event, stays with one of them.
      */
     suspend fun leavePayments(accountId: Long) = db.withTransaction {
         val dao = db.paymentDao()
@@ -338,7 +380,9 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             val currencies = all.associate { it.operationId to db.ledgerEntryDao().entriesOf(it.operationId).first { e -> e.amountMinor < 0 }.currencyCode }
             val left = all.filter { it.operationId != part.operationId }
             val main = left.firstOrNull { currencies[it.operationId] == currencies[all.first().operationId] }
-            db.recurringDao().moveOccurrence(part.operationId, (main ?: left.first()).operationId)
+            val next = (main ?: left.first()).operationId
+            db.recurringDao().moveOccurrence(part.operationId, next)
+            db.eventDao().moveExpense(part.operationId, next)
             if (main == null || left.size == 1) dao.untie(part.paymentId) else dao.setPosition(main.operationId, all.first().position)
         }
     }
@@ -633,6 +677,17 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
 
     /** What the shares add to the debts. */
     private fun SplitWrite?.entries(): List<EntryDraft> = this?.shares.orEmpty().map { EntryDraft(it.accountId, it.recordedMinor) }
+
+    private suspend fun replaceShares(operationId: Long, oldShares: List<LedgerEntryEntity>, split: SplitWrite?, occurredAt: Long) {
+        if (oldShares.isNotEmpty()) {
+            db.ledgerEntryDao().deleteByIds(oldShares.map { it.id })
+            db.splitDao().deleteSplit(operationId)
+        }
+        if (split != null) {
+            split.entries().forEach { insertEntry(operationId, it, occurredAt) }
+            insertSplit(operationId, split)
+        }
+    }
 
     private suspend fun insertSplit(operationId: Long, split: SplitWrite) {
         db.splitDao().insertSplit(ExpenseSplitEntity(operationId, split.myShareMinor, split.myRule?.store()))

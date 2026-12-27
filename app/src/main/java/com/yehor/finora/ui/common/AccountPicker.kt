@@ -102,8 +102,11 @@ object AccountPickerModel {
     }
 }
 
-/** Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. */
-class NewDebtOption(val currency: Currency, val onAdd: (name: String, currency: Currency) -> Unit)
+/**
+ * Lets a picker add a person by name. [currency] is preset; the owner may change it before [onAdd]. With [onlyName] the
+ * person gets no debt yet (someone new in an event), so there is no currency to choose.
+ */
+class NewDebtOption(val currency: Currency, val onlyName: Boolean = false, val onAdd: (name: String, currency: Currency) -> Unit)
 
 /** The way to pay from more than one account, offered by a picker; a tap shows [note] instead while it isn't possible yet. */
 class SeveralAccountsOption(val note: String?, val onOpen: () -> Unit)
@@ -141,14 +144,22 @@ fun AccountSearchColumn(
             if (query.isBlank()) {
                 AccountSections(
                     sections = AccountPickerModel.sections(accounts, data, selectedId, canAdd = newDebt != null, showSettled),
-                    onNewDebt = newDebt?.let { { searchFocus.requestFocus() } },
+                    newDebt = newDebt,
+                    onNewDebt = { searchFocus.requestFocus() },
                     several = several,
                     row = row,
                 )
             } else {
                 // Remembered: the form's state changes while the sheet is open, the search does not.
                 val matches = remember(accounts, data, query) { AccountPickerModel.matches(accounts, data, query) }
-                Matches(matches, query.trim(), newDebt, data.recentCurrencies, row)
+                // Someone added is chosen: the search is over, and a second tap must not add them again.
+                val add = newDebt?.let { option ->
+                    NewDebtOption(option.currency, option.onlyName) { name, currency ->
+                        query = ""
+                        option.onAdd(name, currency)
+                    }
+                }
+                Matches(matches, query.trim(), add, data.recentCurrencies, row)
             }
         }
     }
@@ -157,7 +168,8 @@ fun AccountSearchColumn(
 @Composable
 private fun AccountSections(
     sections: List<AccountSection<PickableAccount>>,
-    onNewDebt: (() -> Unit)?,
+    newDebt: NewDebtOption?,
+    onNewDebt: () -> Unit,
     several: SeveralAccountsOption?,
     row: @Composable (account: PickableAccount, subtitle: String) -> Unit,
 ) {
@@ -172,11 +184,11 @@ private fun AccountSections(
                 if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 row(item, item.account.currency.code)
             }
-            if (section.group == AccountGroup.DEBTS && onNewDebt != null) {
+            if (section.group == AccountGroup.DEBTS && newDebt != null) {
                 if (section.open.isNotEmpty()) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 ListRow(
                     icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
-                    title = stringResource(R.string.account_picker_new_debt),
+                    title = stringResource(if (newDebt.onlyName) R.string.event_new_person else R.string.account_picker_new_debt),
                     subtitle = null,
                     trailing = {},
                     onClick = onNewDebt,
@@ -240,7 +252,7 @@ internal fun NoMatches(modifier: Modifier = Modifier) = Text(
     modifier = modifier.padding(FinoraSpacing.lg),
 )
 
-/** `Add “Igor” / New debt / [PLN ▾]`; a name too long for an account says so and can't be added. */
+/** `Add “Igor” / New debt / [PLN ▾]`, without the pill for someone who is only a name; a name too long for an account says so and can't be added. */
 @Composable
 internal fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies: List<Currency>) {
     var chosenCode by rememberSaveable { mutableStateOf<String?>(null) }
@@ -262,13 +274,19 @@ internal fun AddPersonRow(name: String, newDebt: NewDebtOption, recentCurrencies
     ListRow(
         icon = { RoundIcon(AppIcons.Add, MaterialTheme.colorScheme.primary) },
         title = stringResource(R.string.account_picker_add, name),
-        subtitle = stringResource(if (tooLong) R.string.account_form_error_name_long else R.string.account_picker_new_debt),
-        trailing = { if (!largeText) CurrencyPill() },
+        subtitle = stringResource(
+            when {
+                tooLong -> R.string.account_form_error_name_long
+                newDebt.onlyName -> R.string.event_new_person
+                else -> R.string.account_picker_new_debt
+            },
+        ),
+        trailing = { if (!largeText && !newDebt.onlyName) CurrencyPill() },
         onClick = if (tooLong) null else ({ newDebt.onAdd(name, currency) }),
         titleColor = if (tooLong) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified,
     )
     // Beside a large name there is no room for the pill.
-    if (largeText) CurrencyPill(Modifier.padding(start = ListRowIconInset, bottom = FinoraSpacing.sm))
+    if (largeText && !newDebt.onlyName) CurrencyPill(Modifier.padding(start = ListRowIconInset, bottom = FinoraSpacing.sm))
     if (pickCurrency) {
         CurrencyPickerSheet(
             selected = currency,
@@ -295,22 +313,35 @@ fun AccountPickerContent(
 ) {
     AccountSearchColumn(accounts, data, selectedAccountId, newDebt, modifier, several = several) { pickable, subtitle ->
         val account = pickable.account
-        val isSelected = account.id == selectedAccountId
-        ListRow(
-            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
-            title = account.name,
-            subtitle = subtitle,
-            trailing = {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                    if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
-                    if (account.isUnsaved) NewAccountBadge()
-                    if (isSelected) SelectedMark()
-                }
-            },
-            onClick = { onSelect(account.id) },
-            modifier = Modifier.semantics { selected = isSelected },
-        )
+        AccountChoiceRow(account, subtitle, account.id == selectedAccountId, { onSelect(account.id) }) {
+            if (pickable.isArchivedOriginal) FinoraBadge(stringResource(R.string.picker_archived_badge))
+        }
     }
+}
+
+/** One account or person of a picker that chooses one of them: a check mark on the chosen one, "new" on an unsaved one. */
+@Composable
+internal fun AccountChoiceRow(
+    account: Account,
+    subtitle: String?,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    badge: @Composable () -> Unit = {},
+) {
+    ListRow(
+        icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT) },
+        title = account.name,
+        subtitle = subtitle,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+                badge()
+                if (account.isUnsaved) NewAccountBadge()
+                if (isSelected) SelectedMark()
+            }
+        },
+        onClick = onClick,
+        modifier = Modifier.semantics { selected = isSelected },
+    )
 }
 
 // ---- Previews ----

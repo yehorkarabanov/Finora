@@ -50,7 +50,6 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransferDraftError
-import com.yehor.finora.ui.recurring.FormAmountSection
 import java.text.DecimalFormatSymbols
 import java.util.Locale
 import org.junit.Assert.assertEquals
@@ -234,7 +233,9 @@ class AmountBlockTest {
         var error by mutableStateOf<String?>(null)
         rule.setContent {
             Framed {
-                FormAmountSection(amount, "−", 2, "₴", card, null, error, symbols, {}, {}, closed())
+                FormAmountSection(amount, "−", card.currency, null, error, symbols, {}, closed()) {
+                    AccountSelectorPill(card, null, symbols, {})
+                }
             }
         }
         val top = accountTop(card.name)

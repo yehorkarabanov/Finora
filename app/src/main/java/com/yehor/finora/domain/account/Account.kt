@@ -43,3 +43,7 @@ data class AccountDetail(
 
 /** An account offered by a picker. [isArchivedOriginal] is true only for the edited operation's own archived account. */
 data class PickableAccount(val account: Account, val isArchivedOriginal: Boolean)
+
+/** The current balance per account id; absent when it overflows. */
+fun List<AccountWithBalance>.balances(): Map<Long, Money> =
+    mapNotNull { row -> (row.balance as? Balance.Value)?.let { row.account.id to it.money } }.toMap()
