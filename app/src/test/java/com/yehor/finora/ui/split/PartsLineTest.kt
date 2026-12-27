@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.split
 
 import androidx.compose.ui.graphics.Color
+import com.yehor.finora.designsystem.chart.withRest
 import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -36,6 +37,23 @@ class PartsLineTest {
     @Test
     fun `a share without a rate has no part, the others keep theirs`() =
         assertEquals(listOf(8_000.0, 8_000.0), parts(split(8_000, share(1, 8_000, recorded = null), share(2, 8_000))).map { it.weight })
+
+    @Test
+    fun `what has no owner in the line yet is a pale rest, so it never looks complete`() {
+        val shown = parts(split(8_000, share(1, 8_000, recorded = null), share(2, 8_000)))
+        val line = withRest(shown, 24_000.0, Color.Gray)
+        assertEquals(listOf(8_000.0, 8_000.0, 8_000.0), line.map { it.weight })
+        assertEquals(Color.Gray, line.last().color)
+    }
+
+    @Test
+    fun `a bill divided whole has no rest`() {
+        val shown = parts(split(8_000, share(1, 8_000), share(2, 8_000)))
+        assertEquals(shown, withRest(shown, 24_000.0, Color.Gray))
+        val excess = parts(split(0, share(1, 24_001), share(2, 12_000), excess = 12_001))
+        assertEquals(excess, withRest(excess, 24_000.0, Color.Gray))
+        assertEquals("nothing yet", emptyList<Any>(), withRest(emptyList(), 0.0, Color.Gray))
+    }
 
     @Test
     fun `who gets nothing has no part`() =

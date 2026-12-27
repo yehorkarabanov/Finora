@@ -31,5 +31,9 @@ internal fun BillLine(split: ResolvedSplit, modifier: Modifier = Modifier, accou
     val finance = MaterialTheme.finance
     val me = MaterialTheme.colorScheme.onSurface
     val parts = partsOf(split) { id -> accountOf(id)?.let { finance.accent(ColorPalette.resolve(it.color, ColorPalette.ACCOUNT_DEFAULT)) } ?: me }
-    PartsLine(parts, modifier.padding(horizontal = FinoraSpacing.xs).padding(top = FinoraSpacing.xs, bottom = FinoraSpacing.md))
+    PartsLine(
+        parts,
+        modifier.padding(horizontal = FinoraSpacing.xs).padding(top = FinoraSpacing.xs, bottom = FinoraSpacing.md),
+        whole = split.total.amountMinor.toDouble(),
+    )
 }
