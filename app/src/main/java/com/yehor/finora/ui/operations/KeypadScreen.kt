@@ -18,20 +18,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.layout.Page
+import com.yehor.finora.designsystem.component.receipt.BehindDetails
+import com.yehor.finora.designsystem.component.receipt.behindDetails
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
-private const val AMOUNT_SHRINK = 0.85f
-/** How far the amount block rises while the shelf covers the keypad. */
-private val AmountLift = 24.dp
-
 /**
- * The opaque keypad screen: top bar, [amount] block, [keypad] and the CTA. [amountProgress] (0..1) shrinks the amount
- * block to 85% and lifts it by 24dp so it stays visible behind a sheet that rises over the screen.
+ * The opaque keypad screen: top bar, [amount] block, [keypad] and the CTA. [detailsProgress]
+ * (0..1) is how far the details that rise over the screen have come.
  * [topBackdrop] is drawn under the top bar (behind its controls), so a scrim there dims the band without
  * covering ✕ or the kind pill.
  */
@@ -44,7 +39,7 @@ internal fun KeypadScreen(
     ctaEnabled: Boolean,
     onCta: () -> Unit,
     modifier: Modifier = Modifier,
-    amountProgress: () -> Float = { 0f },
+    detailsProgress: () -> Float = { 0f },
     topBackdrop: @Composable () -> Unit = {},
 ) {
     Page(modifier.fillMaxSize()) {
@@ -70,23 +65,17 @@ internal fun KeypadScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(top = layout.amountTopPadding)
-                        .graphicsLayer {
-                            val progress = amountProgress()
-                            val scale = 1f - (1f - AMOUNT_SHRINK) * progress
-                            scaleX = scale
-                            scaleY = scale
-                            translationY = -AmountLift.toPx() * progress
-                            transformOrigin = TransformOrigin(0.5f, 0f)
-                        },
+                        .behindDetails(BehindDetails.AMOUNT, detailsProgress),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(layout.amountSpacing),
                 ) { amount(layout) }
+                val keys = Modifier.behindDetails(BehindDetails.KEYS, detailsProgress)
                 Column(
-                    Modifier.fillMaxWidth(),
+                    keys.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) { keypad(layout) }
                 Spacer(Modifier.height(FinoraSpacing.md))
-                PrimaryButton(ctaLabel, onClick = onCta, enabled = ctaEnabled)
+                PrimaryButton(ctaLabel, onClick = onCta, modifier = keys, enabled = ctaEnabled)
                 Spacer(Modifier.height(FinoraSpacing.lg))
             }
         }

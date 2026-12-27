@@ -6,10 +6,6 @@ import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,14 +34,12 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
-import com.yehor.finora.designsystem.component.sheet.DetailsSheet
-import com.yehor.finora.designsystem.component.sheet.SheetScrim
-import com.yehor.finora.designsystem.component.sheet.rememberSheetDragState
-import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.component.receipt.DetailsLayer
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.rememberCloseGuard
@@ -360,8 +354,7 @@ private fun AnimatedVisibilityScope.TransferOverlay(
 }
 
 /**
- * [EditorStage.DETAILS]: the scrim fades and the sheet slides up on enter and down on dismiss (reduce motion: a
- * 150ms fade in, an instant close). [EditorStage.AMOUNT]: [keypadScreen].
+ * [EditorStage.DETAILS]: the details, which come on enter and go on dismiss ([DetailsLayer]). [EditorStage.AMOUNT]: [keypadScreen].
  */
 @Composable
 private fun AnimatedVisibilityScope.OverlayStages(
@@ -377,37 +370,18 @@ private fun AnimatedVisibilityScope.OverlayStages(
     if (stage == EditorStage.AMOUNT) {
         keypadScreen()
     } else {
-        val reduceMotion = rememberReduceMotion()
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val drag = rememberSheetDragState()
-            SheetScrim(
-                onClick = { if (confirmDismiss()) onDismiss() },
-                drag = drag,
-                modifier = Modifier.animateEnterExit(
-                    enter = fadeIn(if (reduceMotion) FinoraMotion.reducedFade() else FinoraMotion.scrimIn()),
-                    exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
-                ),
-            )
-            DetailsSheet(
-                onDismiss = onDismiss,
-                confirmDismiss = confirmDismiss,
-                drag = drag,
-                handleLabel = stringResource(R.string.editor_details),
-                maxHeight = maxHeight - statusTop - TopBarClearance,
+            DetailsLayer(
+                state = rememberDetailsState(),
+                onClose = onDismiss,
+                confirmClose = confirmDismiss,
+                closeLabel = stringResource(R.string.editor_details),
+                topClearance = 0.dp,
+                sheetMaxHeight = maxHeight - statusTop - TopBarClearance,
                 scroll = scroll,
                 header = header,
                 footer = footer,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .animateEnterExit(
-                        enter = if (reduceMotion) fadeIn(FinoraMotion.reducedFade()) else slideInVertically(
-                            FinoraMotion.editorEnter()
-                        ) { it },
-                        exit = if (reduceMotion) ExitTransition.None else slideOutVertically(
-                            FinoraMotion.editorExit()
-                        ) { it },
-                    ),
                 content = body,
             )
         }
