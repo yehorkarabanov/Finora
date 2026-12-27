@@ -63,6 +63,7 @@ import com.yehor.finora.designsystem.dots.DisplayLitMs
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.DetailsLook
+import com.yehor.finora.designsystem.theme.DialogBarIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import kotlin.coroutines.EmptyCoroutineContext
@@ -351,6 +352,7 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
             if (topBar == null) {
                 paper()
             } else {
+                DialogBarIcons()
                 // The page goes on its own when the paper flies away: what is under it comes to light behind the paper.
                 Page(Modifier.matchParentSize().graphicsLayer { alpha = clock.risen() * state.torn.pageAlpha }) {}
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { paper() }

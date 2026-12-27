@@ -1,8 +1,10 @@
 package com.yehor.finora.ui.operations
 
+import android.view.Window
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -10,8 +12,8 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -19,7 +21,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.EditorFixture
@@ -150,6 +156,21 @@ class ReceiptStageTest {
         assertEquals("asks first", 0, editor.closes)
         rule.onNodeWithText("Don't save").performClick()
         rule.waitUntil(5_000) { editor.closes == 1 }
+    }
+
+    @Test
+    fun theBarIconsAreDarkOnALightPage() {
+        editor.open()
+        editor.open(edit = editor.base.coffee)
+        var window: Window? = null
+        rule.setContent {
+            Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+                window = (LocalView.current.parent as DialogWindowProvider).window
+                editor.Existing()
+            }
+        }
+        rule.waitForIdle()
+        rule.runOnIdle { assertTrue(WindowCompat.getInsetsController(window!!, window!!.decorView).isAppearanceLightStatusBars) }
     }
 
     @Test
