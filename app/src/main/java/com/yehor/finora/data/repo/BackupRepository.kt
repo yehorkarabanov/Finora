@@ -45,6 +45,9 @@ class BackupRepository @Inject constructor(
         DataSummaryReader.read(db.openHelper.readableDatabase, size, FinoraDatabase.VERSION)
     }
 
+    /** When each income and expense since [from] happened. */
+    suspend fun getOperationTimes(from: Long): List<Long> = db.operationDao().occurredSince(from)
+
     suspend fun exportBackup(destination: Uri, fileName: String): Result<BackupExportResult> =
         operationLock.withLock {
             runCatching {

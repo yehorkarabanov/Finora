@@ -22,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.yehor.finora.BuildConfig
 import com.yehor.finora.R
 import com.yehor.finora.data.dataio.CsvExportResult
 import com.yehor.finora.data.db.FinoraDatabase
@@ -30,9 +29,7 @@ import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -47,7 +44,11 @@ import com.yehor.finora.ui.data.BackupDoneNote
 import com.yehor.finora.ui.data.CloudBackupContent
 import com.yehor.finora.ui.data.CsvExportContent
 import com.yehor.finora.ui.data.CsvExportUiState
-import com.yehor.finora.ui.data.DataSummaryCard
+import com.yehor.finora.ui.data.DataPlaces
+import com.yehor.finora.ui.data.DataSections
+import com.yehor.finora.ui.data.DataUiState
+import com.yehor.finora.ui.data.ExportState
+import com.yehor.finora.ui.data.MonthCount
 import com.yehor.finora.ui.data.RestorePreviewBody
 import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideAction
@@ -60,6 +61,7 @@ import com.yehor.finora.ui.navigation.LocalShellBottomPadding
 import com.yehor.finora.ui.navigation.ShellContentBottomPaddingDp
 import com.yehor.finora.ui.navigation.Tab
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 private const val SUMMARY = "data:summary"
@@ -177,39 +179,27 @@ private fun GuideScene.DataPage(summary: DataSummary, saved: String?) {
     MoreScreen(stringResource(R.string.data_title)) {
         // The figures first, then the file: what is Google's stands between them.
         ScenePage(OWN_COPY.takeIf { reached(STEP_BACK_UP) }, below = FinoraSpacing.lg) {
-            Box(Modifier.anchor(SUMMARY)) { DataSummaryCard(summary, BuildConfig.VERSION_NAME) }
-            CloudBackupContent(sampleCloudBackup(copied = summary.accounts > 0), onEnabledChange = {}, onSetScreenLock = {})
-            TitledSection(stringResource(R.string.data_backup_title), Modifier.anchor(OWN_COPY)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(AppIcons.Data, stringResource(R.string.data_backup_button), {}, Modifier.anchor(BACK_UP))
-                    Appear(saved != null) {
-                        Column { BackupDoneNote(saved.orEmpty()) }
-                    }
-                }
-            }
-            TitledSection(stringResource(R.string.data_restore_title)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(AppIcons.Archive, stringResource(R.string.data_restore_button), {}, Modifier.anchor(RESTORE))
-                }
-            }
-            TitledSection(stringResource(R.string.data_export_csv_title)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(AppIcons.Export, stringResource(R.string.data_export_csv_button), {}, Modifier.anchor(CSV))
-                }
-            }
-            TitledSection(stringResource(R.string.data_wipe_title)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(
-                        AppIcons.Delete,
-                        stringResource(R.string.data_wipe_button),
-                        {},
-                        subtitle = stringResource(R.string.data_wipe_subtitle),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
-                }
-            }
+            DataSections(
+                sampleData(summary, LocalDate.now()).copy(exportState = if (saved == null) ExportState.Idle else ExportState.Done(saved, 0)),
+                onBackup = {},
+                onRestore = {},
+                onOpenCsvExport = {},
+                onDeleteAll = {},
+                cloudBackupSection = { CloudBackupContent(sampleCloudBackup(copied = summary.accounts > 0), it, onEnabledChange = {}, onSetScreenLock = {}) },
+                places = DataPlaces(Modifier.anchor(SUMMARY), Modifier.anchor(OWN_COPY), Modifier.anchor(BACK_UP), Modifier.anchor(RESTORE), Modifier.anchor(CSV)),
+                exportNote = { divided -> Appear(saved != null) { Column { BackupDoneNote(saved.orEmpty(), divided) } } },
+            )
         }
     }
+}
+
+/** The Data page of an app with these records: as many operations a month, a little more or less, up to today. */
+internal fun sampleData(summary: DataSummary, today: LocalDate): DataUiState {
+    val weights = List(2) { listOf(5, 8, 7, 9, 6, 10, 8, 11, 9, 12, 10, 7) }.flatten()
+    val months = weights.mapIndexed { index, weight ->
+        MonthCount(YearMonth.from(today).minusMonths(weights.lastIndex - index.toLong()), summary.transactions * weight / weights.sum())
+    }
+    return DataUiState(summary, months.takeIf { summary.transactions > 0 }.orEmpty())
 }
 
 /** Where the file goes. On a phone this is the system's own window, here only the choice in it. */
