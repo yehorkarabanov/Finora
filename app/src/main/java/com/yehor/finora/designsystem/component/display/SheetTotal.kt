@@ -3,7 +3,9 @@ package com.yehor.finora.designsystem.component.display
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,11 +27,12 @@ enum class TotalPlace { Top, Bottom }
 
 /**
  * What the list of a sheet comes to. A sheet has one at the [place] over the list and one under it, and the look draws one of
- * them: the figure of the sheet at its top, or a last line.
+ * them: the figure of the sheet at its top, or a last line. The place that is not drawn under the list keeps the air to what follows.
  */
 @Composable
 fun SheetTotal(label: String, amount: String, place: TotalPlace, modifier: Modifier = Modifier) {
     FigureOrRow(place, figure = { TopTotal(label, amount, modifier) }) { TotalRow(label, amount, modifier) }
+    if (place == TotalPlace.Bottom && hasDots()) Spacer(Modifier.height(FinoraSpacing.sm))
 }
 
 /**
