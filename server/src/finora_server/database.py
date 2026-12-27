@@ -13,12 +13,7 @@ from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Any, Final, Self
 
-from alembic import command
-from alembic.config import Config
-from alembic.runtime.migration import MigrationContext
-from alembic.script import ScriptDirectory
-from alembic.util import CommandError
-from sqlalchemy import URL, Connection, delete, event, insert, select, text
+from sqlalchemy import URL, Connection, delete, event, insert, inspect, select, text
 from sqlalchemy.engine.default import DefaultExecutionContext
 from sqlalchemy.engine.interfaces import DBAPIConnection, DBAPICursor, ExecutionContext
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
@@ -28,7 +23,8 @@ from sqlalchemy.pool import ConnectionPoolEntry
 
 from finora_server.records import Base, InboxItem, Meta
 
-MIGRATIONS = "finora_server:migrations"
+REVISION: Final = "0001"
+"""The newest of the migrations, which the code below expects."""
 SCHEMA = "finora"
 """Of its own in PostgreSQL. Some providers show the usual one, `public`, to the internet, and other programs keep their tables there."""
 _ROWS_AT_ONCE = 500
@@ -238,13 +234,6 @@ def _note_change(*, conn: Connection, cursor: DBAPICursor, context: ExecutionCon
         conn.info["changed"] = True
 
 
-def alembic_config(connection: Connection) -> Config:
-    config = Config()
-    config.set_main_option("script_location", MIGRATIONS)
-    config.attributes["connection"] = connection
-    return config
-
-
 def _migrate(connection: Connection) -> None:
     if connection.dialect.name != "sqlite":
         connection.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
@@ -252,23 +241,14 @@ def _migrate(connection: Connection) -> None:
         connection.execute(text("SELECT pg_advisory_xact_lock(7037466)"))
         connection.execute(text(f"SET LOCAL search_path TO {SCHEMA}"))
         connection.dialect.default_schema_name = SCHEMA
-    config = alembic_config(connection)
-    known = ScriptDirectory.from_config(config)
-    current = MigrationContext.configure(connection).get_current_revision()
-    if current is not None and not _knows(known, current):
-        # An update was taken back, and this version meets the records of the newer one.
-        oldest = connection.scalar(select(Meta.value).where(Meta.key == "oldest_reader"))
-        if oldest is not None and _knows(known, oldest):
-            return
-        raise NewerDatabaseError("The records were written by a newer version of the server. Update this one.")
-    command.upgrade(config, "head")
+    current = None
+    if inspect(connection).has_table("alembic_version"):
+        current = connection.scalar(text("SELECT version_num FROM alembic_version"))
+    if current != REVISION:
+        # Loaded only now: Alembic takes a tenth of the server's memory, and it is needed once.
+        from finora_server.migrations.upgrade import upgrade  # noqa: PLC0415
 
-
-def _knows(scripts: ScriptDirectory, revision: str) -> bool:
-    try:
-        return scripts.get_revision(revision) is not None
-    except CommandError:
-        return False
+        upgrade(connection, current)
 
 
 def _serialize(path: Path) -> bytes:

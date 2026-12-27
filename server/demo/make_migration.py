@@ -14,7 +14,8 @@ from alembic import command
 from alembic.script import ScriptDirectory
 from sqlalchemy import Connection
 
-from finora_server.database import Database, alembic_config
+from finora_server.database import Database
+from finora_server.migrations.upgrade import alembic_config
 
 
 def write(connection: Connection, message: str) -> None:

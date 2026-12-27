@@ -18,7 +18,7 @@ the tests and is the example to port.
 ## Global constraints
 
 - Nothing outside this machine is contacted, in tests or in the demo.
-- Memory of the container: 256 MB. No Redis, no broker, no second service.
+- Memory of the container: 320 MB (256 before the database layer). No Redis, no broker, no second service.
 - Amounts are whole minor units everywhere, as in the app. Never a float.
 - Readable user data is never written to disk, storage or a log. Names of people and devices are sealed with the server's key.
 - No program prints a secret.

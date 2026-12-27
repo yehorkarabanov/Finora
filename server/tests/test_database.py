@@ -2,15 +2,20 @@
 
 import asyncio
 import contextlib
+import subprocess
+import sys
+from pathlib import Path
 
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
+from alembic.script import ScriptDirectory
 from sqlalchemy import select, text
 
+from finora_server import migrations
 from finora_server.config import Settings
 from finora_server.crypto import to_text
-from finora_server.database import Database, NewerDatabaseError, SupersededError, get_meta, set_meta
+from finora_server.database import REVISION, Database, NewerDatabaseError, SupersededError, get_meta, set_meta, sqlite_url
 from finora_server.records import Base, InboxItem, Meta, User
 
 
@@ -54,6 +59,26 @@ async def test_the_tables_are_what_the_code_expects(database):
 
     async with database._engine.connect() as connection:
         assert await connection.run_sync(differences) == []
+
+
+async def test_alembic_is_loaded_only_when_the_tables_are_not_up_to_date(where):
+    """It would take a tenth of the server's memory for nothing."""
+    assert ScriptDirectory(Path(migrations.__file__).parent).get_heads() == [REVISION]
+    await (await Database.open(where)).close()
+    code = """
+import asyncio, sys
+from sqlalchemy import make_url
+from finora_server.database import Database, new_loop
+async def main():
+    await (await Database.open(make_url(sys.stdin.read()))).close()
+asyncio.run(main(), loop_factory=new_loop)
+print("alembic" in sys.modules)
+"""
+    url = (sqlite_url(where) if isinstance(where, Path) else where).render_as_string(hide_password=False)
+    ran = await asyncio.to_thread(
+        subprocess.run, [sys.executable, "-c", code], input=url, capture_output=True, text=True, check=True
+    )
+    assert ran.stdout.strip() == "False"
 
 
 async def test_records_of_a_newer_server_are_opened_only_when_it_allows_that(where):

@@ -23,7 +23,7 @@ that is on the phone.
   [Who can see what](#who-can-see-what).
 - Claude can read and change everything the user can, and **nothing is written without the user's yes in the app**.
 - The machine is disposable: nothing on it is the only copy.
-- It runs anywhere Docker runs, within 256 MB of memory.
+- It runs anywhere Docker runs, within 320 MB of memory.
 - Security updates install themselves.
 
 **Non-goals:** Redis, a message broker, P2P; many servers at once; the same account edited on two phones (#147); accounting on
@@ -254,9 +254,9 @@ The caller's address is taken from a proxy's header only if the settings name th
 
 ## Where it runs
 
-One container with one process: FastAPI with FastMCP mounted in it. It takes about 105 MB when idle. Eight requests of Claude over 20,000 transactions each and eight
-uploads of 24 MB at the same time stay within the limit of 256 MB, because a copy is opened for one request at a time, and uploads go through a file. A copy
-with more than about 50,000 transactions is too large for Claude; backups are not affected. *(changed while building)*
+One container with one process: FastAPI with FastMCP mounted in it. It takes 130 to 150 MB when idle, of which SQLAlchemy is about 25. Eight requests of Claude over
+20,000 transactions each and eight uploads of 24 MB at the same time stay within the limit of 320 MB, because a copy is opened for one request at a time, and uploads
+go through files, two of them at a time. A copy with more than about 50,000 transactions is too large for Claude; backups are not affected. *(changed while building)*
 
 **HTTPS** is an optional part of the Compose file. Nginx isn't needed: Caddy does the same with automatic certificates.
 

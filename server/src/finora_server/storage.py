@@ -1,7 +1,8 @@
 """Where encrypted data is kept: any S3-compatible service, or a folder. The rest of the server doesn't know which."""
 
+import asyncio
 from collections.abc import AsyncGenerator, AsyncIterator, Awaitable
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, nullcontext
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -55,9 +56,11 @@ class Storage(Protocol):
 class ObjectStorage:
     def __init__(self, store: Store) -> None:
         self._store = store
+        self._files = asyncio.Semaphore(2)
 
     async def put(self, key: str, data: bytes | Path) -> None:
-        async with _errors("write", key):
+        # A file goes in parts of 5 MB, two at a time. Eight files at once would need a third of the server's memory.
+        async with self._files if isinstance(data, Path) else nullcontext(), _errors("write", key):
             await obstore.put_async(self._store, key, data, max_concurrency=2)
 
     async def get(self, key: str) -> bytes | None:
