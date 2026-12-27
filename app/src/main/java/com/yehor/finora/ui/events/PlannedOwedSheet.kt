@@ -12,6 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.SheetTotal
+import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -21,7 +23,6 @@ import com.yehor.finora.domain.event.EventSplitPlanner
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.partsOf
 import com.yehor.finora.domain.rate.RateTable
-import com.yehor.finora.ui.split.BillFooter
 
 /** Why a [line] of the split page's result is what it is, before anything is written. After the split it is [OwedSheet]. */
 @Composable
@@ -36,9 +37,10 @@ internal fun PlannedOwedSheet(plan: EventSplitPlan, line: Owed, onDismiss: () ->
 @Composable
 internal fun PlannedOwedContent(plan: EventSplitPlan, line: Owed, modifier: Modifier = Modifier) {
     Column(modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+        SheetTotal(stringResource(R.string.event_line_total), line.amount.format(), TotalPlace.Top)
         OwedPartsCard(plan.reasons.partsOf(line), line)
         if (!line.isMine) OwedNote(stringResource(R.string.event_owed_others))
-        BillFooter(stringResource(R.string.event_line_total), line.amount)
+        SheetTotal(stringResource(R.string.event_line_total), line.amount.format(), TotalPlace.Bottom)
     }
 }
 

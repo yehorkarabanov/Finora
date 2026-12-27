@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.chart.DifferenceLine
+import com.yehor.finora.designsystem.chart.PartsLine
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.EventFigures
 import com.yehor.finora.designsystem.component.display.LabeledAmounts
@@ -22,6 +24,9 @@ import com.yehor.finora.designsystem.component.display.NewMark
 import com.yehor.finora.designsystem.component.display.NoteTone
 import com.yehor.finora.designsystem.component.display.OwesText
 import com.yehor.finora.designsystem.component.display.ProgressIcon
+import com.yehor.finora.designsystem.component.display.SheetTotal
+import com.yehor.finora.designsystem.component.display.TotalPlace
+import com.yehor.finora.designsystem.component.display.TotalRow
 import com.yehor.finora.designsystem.component.display.color
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.layout.FigureCard
@@ -71,6 +76,10 @@ internal fun DotsSection(modifier: Modifier = Modifier) {
                     NewMark()
                     NoteTone.entries.forEach { Text(it.name, style = MaterialTheme.typography.bodySmall, color = it.color) }
                 }
+                PartsLine(listOf(LinePart(1, 80.0, scheme.onSurface), LinePart(2, 40.0, finance.expense), LinePart(3, 40.0, finance.income)))
+                DifferenceLine(-4_200, largest = 16_200, finance.expense)
+                TotalPlace.entries.forEach { SheetTotal("Left", "45.00 $", it) }
+                TotalRow("My share", "80.00 $")
                 OwesText("Anna", "me", "Anna → me", style = MaterialTheme.typography.bodyLarge)
                 PillFlow {
                     FilterPill("Anna", active = true, {}, person = AvatarPerson("Anna", finance.expense))
