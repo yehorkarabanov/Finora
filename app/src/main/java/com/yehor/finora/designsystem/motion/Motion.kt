@@ -196,9 +196,10 @@ object FinoraMotion {
 
     /**
      * A tab switch by swipe: the screens slide on this critically damped spring, and the swipe's lean rides the same
-     * spring home, so the motion stays one piece and keeps going the finger's way.
+     * spring home, so the motion stays one piece and keeps going the finger's way. [onePixel] is where it counts as
+     * there: without it the spring ran for another quarter of a second that nobody saw, and the screen took no taps yet.
      */
-    fun <T> tabSlide(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
+    fun <T> tabSlide(onePixel: T): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, onePixel)
 
     /** A nav bar icon filling in after its pill turned green: slower than the pill's [settle], so it reads as second. */
     fun <T> navFill(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
