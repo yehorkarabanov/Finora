@@ -4,9 +4,12 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import com.yehor.finora.domain.model.ThemeMode
 
@@ -34,6 +37,19 @@ private fun SystemBarIcons(dark: Boolean) {
         val controller = WindowCompat.getInsetsController(window, view)
         controller.isAppearanceLightStatusBars = !dark
         controller.isAppearanceLightNavigationBars = !dark
+    }
+}
+
+/** The same for a page that fills a dialog window, whose bars know nothing of the theme. Call it right in the dialog. */
+@Composable
+internal fun DialogBarIcons() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
+    SideEffect {
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = light
+            isAppearanceLightNavigationBars = light
+        }
     }
 }
 
