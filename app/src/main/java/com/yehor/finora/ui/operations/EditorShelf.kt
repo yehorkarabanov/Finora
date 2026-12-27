@@ -4,12 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,7 +13,6 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,16 +27,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.Page
-import com.yehor.finora.designsystem.component.sheet.DetailsSheet
-import com.yehor.finora.designsystem.component.sheet.SheetDragState
+import com.yehor.finora.designsystem.component.receipt.DetailsBarScrim
+import com.yehor.finora.designsystem.component.receipt.DetailsLayer
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsProgress
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
-import com.yehor.finora.designsystem.component.sheet.SheetScrim
-import com.yehor.finora.designsystem.component.sheet.rememberSheetDragState
 import com.yehor.finora.designsystem.gesture.SwipeCommit
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
-import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
@@ -123,26 +114,13 @@ internal fun EditorScaffold(
     kindSwipe: KindSwipe? = null,
 ) {
     val open = stage == EditorStage.DETAILS
-    val reduceMotion = rememberReduceMotion()
     val focusManager = LocalFocusManager.current
     // Leaving the shelf hides the keyboard of the note field.
     LaunchedEffect(open) { if (!open) focusManager.clearFocus() }
-    // Shared by the shelf and its scrims, so the scrims lighten as the shelf is dragged down.
-    val sheetDrag = rememberSheetDragState()
-    LaunchedEffect(open) { if (open) sheetDrag.reset() }
+    val details = rememberDetailsState()
+    val detailsProgress = rememberDetailsProgress(details, open)
     val backTarget = stageOnBack(stage, false)
     BackHandler(enabled = backTarget != null) { backTarget?.let(onStageChange) }
-
-    val progress by animateFloatAsState(
-        targetValue = if (open) 1f else 0f,
-        // The same length and curve as the shelf's own slide each way, so the amount and the shelf move as one.
-        animationSpec = when {
-            reduceMotion -> snap()
-            open -> FinoraMotion.editorEnter()
-            else -> FinoraMotion.editorExit()
-        },
-        label = "shelfProgress",
-    )
 
     Page(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -169,43 +147,24 @@ internal fun EditorScaffold(
                     // The kind changes in place: the lean flips so the new kind arrives from the side the finger pulled.
                     commit = SwipeCommit.MIRROR,
                 ),
-                // Dragging the shelf down grows the amount back in step with the finger (read in the layer: no recomposition).
-                amountProgress = { progress * (1f - sheetDrag.dismissFraction) },
+                detailsProgress = detailsProgress,
                 // The same scrim dims the status bar and top bar band behind ✕, the kind pill and the ⋯ menu,
                 // so the screen is one even tone while those controls stay bright and usable.
                 topBackdrop = {
-                    ShelfScrim(
-                        open,
-                        reduceMotion,
-                        sheetDrag,
-                        Modifier.height(statusTop + TopBarClearance)
-                    ) {
-                        onStageChange(EditorStage.AMOUNT)
+                    AnimatedVisibility(open, enter = EnterTransition.None, exit = ExitTransition.None) {
+                        DetailsBarScrim(details, statusTop + TopBarClearance) { onStageChange(EditorStage.AMOUNT) }
                     }
                 },
             )
 
-            // The scrim starts under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
-            ShelfScrim(
-                open,
-                reduceMotion,
-                sheetDrag,
-                Modifier.padding(top = statusTop + TopBarClearance)
-            ) {
-                onStageChange(EditorStage.AMOUNT)
-            }
-
-            AnimatedVisibility(
-                visible = open,
-                modifier = Modifier.align(Alignment.BottomCenter),
-                enter = if (reduceMotion) fadeIn(FinoraMotion.reducedFade()) else slideInVertically(FinoraMotion.editorEnter()) { it },
-                exit = if (reduceMotion) fadeOut(FinoraMotion.reducedFade()) else slideOutVertically(FinoraMotion.editorExit()) { it },
-            ) {
-                DetailsSheet(
-                    onDismiss = { onStageChange(EditorStage.AMOUNT) },
-                    drag = sheetDrag,
-                    handleLabel = stringResource(R.string.editor_details),
-                    maxHeight = shelfMaxHeight,
+            AnimatedVisibility(open, enter = EnterTransition.None, exit = ExitTransition.None) {
+                DetailsLayer(
+                    state = details,
+                    onClose = { onStageChange(EditorStage.AMOUNT) },
+                    closeLabel = stringResource(R.string.editor_details),
+                    // They start under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
+                    topClearance = statusTop + TopBarClearance,
+                    sheetMaxHeight = shelfMaxHeight,
                     scroll = shelfScroll,
                     header = { SheetHeader(stringResource(R.string.editor_details)) },
                     footer = shelfFooter,
@@ -217,22 +176,5 @@ internal fun EditorScaffold(
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()) { overlay() }
         }
-    }
-}
-
-@Composable
-private fun ShelfScrim(
-    open: Boolean,
-    reduceMotion: Boolean,
-    drag: SheetDragState,
-    modifier: Modifier,
-    onClick: () -> Unit
-) {
-    AnimatedVisibility(
-        visible = open,
-        enter = if (reduceMotion) EnterTransition.None else fadeIn(FinoraMotion.scrimIn()),
-        exit = if (reduceMotion) ExitTransition.None else fadeOut(FinoraMotion.fade()),
-    ) {
-        SheetScrim(onClick = onClick, modifier = modifier, drag = drag)
     }
 }
