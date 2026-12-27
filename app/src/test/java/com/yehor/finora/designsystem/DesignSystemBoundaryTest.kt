@@ -211,15 +211,22 @@ class DesignSystemBoundaryTest {
     /** A screen reads `MaterialTheme`, `FinoraShape` and the components. How they are drawn is not its business. */
     @Test
     fun `screens do not ask how the app looks`() {
-        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|IconSet)\b""")
+        val own = Regex("""\b(FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|BarLook|IconSet)\b""")
         assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
     }
 
-    /** Two layouts of one screen are twice the work, so there are only these. */
+    /** The setting names the looks, and nothing else does. */
+    @Test
+    fun `only the setting names the looks`() {
+        val setting = setOf("SettingsScreen.kt", "SettingsViewModel.kt", "StyleChoice.kt")
+        assertNone(uiFiles().filter { it.name !in setting && Regex("""\b([Ss]tyleId)\b""").containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** The rest of a screen is told what its file has asked, or its two layouts would drift apart in many places. */
     @Test
     fun `only screens with two layouts ask for one`() {
-        val may = setOf("CategoryFormScreen.kt", "DataContent.kt")
-        assertNone(uiFiles().filter { "MaterialTheme.widgets" in it.readText() && it.name !in may }.map { it.name })
+        val asking = setOf("DashboardScreen.kt", "AccountsScreen.kt", "CategoryFormScreen.kt", "DataContent.kt")
+        assertNone(uiFiles().filter { it.name !in asking && Regex("""MaterialTheme\.widgets\b""").containsMatchIn(it.readText()) }.map { it.name })
     }
 
     @Test

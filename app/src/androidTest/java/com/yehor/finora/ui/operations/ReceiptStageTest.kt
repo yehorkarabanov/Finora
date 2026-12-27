@@ -30,8 +30,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.EditorFixture
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
+import com.yehor.finora.domain.model.StyleId
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

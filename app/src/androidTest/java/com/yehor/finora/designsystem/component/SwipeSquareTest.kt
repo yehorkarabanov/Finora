@@ -32,7 +32,7 @@ import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.rememberSquareState
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule

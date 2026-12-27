@@ -25,8 +25,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.R
 import com.yehor.finora.data.cloudbackup.CloudBackupStatus
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.dataio.DataSummary
+import com.yehor.finora.domain.model.StyleId
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Rule

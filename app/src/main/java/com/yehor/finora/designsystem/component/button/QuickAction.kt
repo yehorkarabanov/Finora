@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.onAccent
@@ -34,7 +35,7 @@ import com.yehor.finora.designsystem.theme.onAccent
 /**
  * A row-of-actions item: a 56dp circle (mint when [primary], else surfaceContainer with a hairline)
  * over a two-line `labelMedium` label. Used on the Dashboard and the account screen; give each item
- * `Modifier.weight(1f)` in a Row.
+ * `Modifier.weight(1f)` in a Row. One of several on a card is [onCard]: smaller, and only the [primary] one has a circle.
  */
 @Composable
 fun QuickAction(
@@ -44,6 +45,7 @@ fun QuickAction(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     enabled: Boolean = true,
+    onCard: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -61,13 +63,13 @@ fun QuickAction(
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .padding(vertical = FinoraSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+        verticalArrangement = Arrangement.spacedBy(if (onCard) FinoraSpacing.xs else FinoraSpacing.sm),
     ) {
         RoundIcon(
             icon,
             if (primary) MaterialTheme.onAccent else scheme.onSurface,
-            if (primary) Modifier else Modifier.controlSurface(CircleShape),
-            size = QuickCircle,
+            if (primary || onCard) Modifier else Modifier.controlSurface(CircleShape),
+            size = if (onCard) FinoraSize.badge else QuickCircle,
             container = if (primary) scheme.primaryContainer else Color.Transparent,
         )
         Text(

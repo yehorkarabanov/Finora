@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 
 /**

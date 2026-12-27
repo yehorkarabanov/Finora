@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.unit.sp
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -40,6 +41,13 @@ import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.layout.fadeIntoPage
 import com.yehor.finora.designsystem.component.layout.pageBackground
+import com.yehor.finora.designsystem.component.navigation.BarAction
+import com.yehor.finora.designsystem.component.navigation.BarState
+import com.yehor.finora.designsystem.component.navigation.barRoom
+import com.yehor.finora.designsystem.component.navigation.leavesHeldBar
+import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.underBar
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.AddFab
@@ -59,6 +67,7 @@ import com.yehor.finora.ui.navigation.entries.moreEntries
 import com.yehor.finora.ui.navigation.entries.rememberWelcomeHost
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
 import com.yehor.finora.ui.navigation.entries.transactionsEntries
+import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.payments.PaymentPopup
 import kotlinx.coroutines.delay
 
@@ -75,6 +84,9 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val fabRegistration = fabController.registrationFor(navigator.currentTab)
     var showMore by remember { mutableStateOf(false) }
     val welcome = rememberWelcomeHost(navigator)
+    val bar = rememberBarState()
+    LaunchedEffect(navigator.currentTab, navigator.currentRoute) { bar.startOver() }
+    val canTransfer by shellViewModel.canTransfer.collectAsStateWithLifecycle()
 
     val outcome = shellViewModel.restoreOutcome
     val accounts = outcome?.summary?.accounts ?: 0
@@ -135,7 +147,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                     // their last rows clear through LocalShellBottomPadding. The system nav inset is consumed here
                     // (it is part of that padding), so a screen's Scaffold doesn't add it a second time.
                     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                    val shellBottom = if (showBottomBar) navInset + ShellContentBottomPaddingDp.dp else 0.dp
+                    val shellBottom = if (showBottomBar) navInset + MaterialTheme.barRoom.content else 0.dp
                     val haptics = LocalHapticFeedback.current
                     fun swipe(direction: SwipeDirection) {
                         if (navigator.swipeTab(direction)) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
@@ -149,20 +161,21 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                             hasNext = navigator.currentTab.neighbour(SwipeDirection.NEXT) != null,
                         )
                     CompositionLocalProvider(LocalShellBottomPadding provides shellBottom) {
-                        FinoraNavDisplay(navigator, entries, contentModifier.blurSource())
+                        FinoraNavDisplay(navigator, entries, Modifier.underBar(bar, shown = showBottomBar).then(contentModifier).blurSource())
                     }
 
                     if (showBottomBar) {
                         BottomFade(Modifier.align(Alignment.BottomCenter))
                         FinoraNavBar(
-                            items = navBarItems(),
+                            items = navBarItems(addActions(navigator, canTransfer)),
                             selectedIndex = navigator.currentTab.ordinal,
                             // Another tab shows its history as it was left; the current tab resets to its root.
                             onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
                             onLongSelect = { index -> navigator.quickAction(Tab.entries[index]) },
                             modifier = Modifier.align(Alignment.BottomCenter),
+                            state = bar,
                         )
-                        ShellFabHost(fabRegistration)
+                        ShellFabHost(fabRegistration, bar)
                     }
 
                     // In the snackbar's place, so it never covers the bar or the FAB; under the snackbar when both are there.
@@ -174,7 +187,8 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .navigationBarsPadding()
-                            .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null)),
+                            .padding(bottom = shellSnackbarBottom(fabBound = fabRegistration != null))
+                            .leavesHeldBar(bar),
                     )
 
                     // Drawn after the FAB host so it stays on top; lifted over the FAB while a screen binds one.
@@ -185,7 +199,8 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                             .navigationBarsPadding()
                             .padding(
                                 bottom = if (showBottomBar) shellSnackbarBottom(fabBound = fabRegistration != null) else 0.dp,
-                            ),
+                            )
+                            .leavesHeldBar(bar),
                     )
                 }
             }
@@ -254,7 +269,7 @@ private const val HIDE_ANIMATION_MS = 500L
 
 /** Renders the FAB registered by the current screen; owns the speed-dial expanded state and scroll-driven mode. */
 @Composable
-private fun ShellFabHost(current: ShellFabRegistration?) {
+private fun ShellFabHost(current: ShellFabRegistration?, bar: BarState) {
     // On a tab switch the new tab is current a few frames before its screen binds. The last FAB stays as it is
     // for that gap, so a tab with its own FAB swaps it in place; a tab that binds none (Home) sees it slide
     // out after the gap, then it leaves composition.
@@ -310,17 +325,27 @@ private fun ShellFabHost(current: ShellFabRegistration?) {
         speedDial = dial,
         onLongClick = registration.onLongClick?.let { lc -> { expanded = false; lc() } },
         longClickLabel = registration.onLongClick?.let { stringResource(R.string.fab_repeat_last) },
+        bar = bar,
     )
 }
 
-/** The tabs as the bottom bar shows them. */
+/** What rises over Operations while it is held: the same three as on Home, the most frequent one nearest. */
 @Composable
-internal fun navBarItems(): List<NavBarItem> = Tab.entries.map {
+internal fun addActions(navigator: FinoraNavigator, canTransfer: Boolean): List<BarAction> = listOf(
+    BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense) { navigator.navigate(TransactionNew(EditorMode.EXPENSE)) },
+    BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income) { navigator.navigate(TransactionNew(EditorMode.INCOME)) },
+    BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, enabled = canTransfer) { navigator.navigate(TransactionNew(EditorMode.TRANSFER)) },
+)
+
+/** The tabs as the bottom bar shows them; [add] are the actions of the second one. */
+@Composable
+internal fun navBarItems(add: List<BarAction> = emptyList()): List<NavBarItem> = Tab.entries.map {
     NavBarItem(
         stringResource(it.shortLabel),
         stringResource(it.label),
         it.icon(),
         it.selectedIcon(),
         longClickLabel = stringResource(it.quickActionLabel),
+        actions = if (it == Tab.TRANSACTIONS) add else emptyList(),
     )
 }
