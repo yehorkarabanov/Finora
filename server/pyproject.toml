@@ -8,34 +8,45 @@ requires-python = ">=3.14"
 dependencies = [
     "aiosqlite>=0.22.1",
     "alembic>=1.20.1",
+    "apscheduler>=3.11.4",
+    "babel>=2.19.0",
+    "cachetools>=8.0.5",
     "cryptography>=51.0.1",
     "fastapi>=0.168.5",
     "fastmcp>=4.2.11",
-    "httpx2>=2.18.2",
+    "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
+    "limits>=5.8.0",
     "obstore>=0.12.1",
     "psycopg[binary]>=3.3.11",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",
+    "python-telegram-bot[rate-limiter]>=22.8",
     "sqlalchemy[asyncio]>=2.1.10",
+    "tenacity>=9.2.1",
+    "typer>=0.30.1",
     "tzdata>=2026.6",
     "uvicorn>=0.58.0",
 ]
 
 [project.scripts]
-finora-server = "finora_server.cli:main"
+finora-server = "finora_server.interfaces.cli:main"
 
 [dependency-groups]
 dev = [
     "boto3>=1.45.8",
     "coverage>=7",
+    "httpx2>=2.18.2",
+    "import-linter>=2.18",
     "moto[server]>=5",
     "pytest>=9",
     "pytest-asyncio>=1",
     "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",
+    "time-machine>=3.6.0",
     "ty>=1.5",
+    "types-cachetools>=7.0.0.20260713",
 ]
 
 [build-system]
@@ -50,13 +61,13 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 addopts = "-n 4 -q"
-pythonpath = ["demo", "tests"]
+pythonpath = ["demo", "scripts", "tests"]
 filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
 
 [tool.ruff]
 line-length = 130
 target-version = "py314"
-src = ["src", "tests", "demo"]
+src = ["src", "tests", "demo", "scripts"]
 
 [tool.ruff.lint]
 # Everything ruff has. What is left out has a reason, here or beside the line.
@@ -85,26 +96,26 @@ allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "г
     "T201", "INP001",
     "ANN401",           # The phone reads JSON, and that can be anything.
 ]
+"scripts/*" = ["T201", "INP001"]
 "demo/run.py" = ["S311"]            # Dice for made-up numbers. Keys are made in crypto.py.
 "demo/sample.py" = ["PLR0913", "PLR0917"]  # Each call is a row of a table.
-"src/finora_server/cli.py" = [
-    "T201",             # Printing is what a command line does.
-    "PLC0415",          # Docker asks for the health all day: that must not load the whole server.
-]
 # Claude sees the parameters and gives them by name: they are the tool.
-"src/finora_server/ai/tools.py" = ["A002", "FBT001", "FBT002", "PLR0913", "PLR0917"]
+"src/finora_server/interfaces/mcp/server.py" = ["A002", "FBT001", "FBT002", "PLR0913", "PLR0917"]
 # Alembic finds them by their numbers.
-"src/finora_server/migrations/versions/*" = ["INP001"]
+"src/finora_server/infrastructure/database/migrations/versions/*" = ["INP001"]
+
+[tool.ruff.lint.pep8-naming]
+extend-ignore-names = ["N_", "gettext_noop"]  # Gettext's usual name for a text that is translated later.
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Query", "fastapi.Depends"]
 
 [tool.ty.environment]
 python-version = "3.14"
-root = ["src", "demo", "tests"]
+root = ["src", "demo", "scripts", "tests"]
 
 [tool.ty.src]
-include = ["src", "demo", "tests"]
+include = ["src", "demo", "scripts", "tests"]
 
 [tool.ty.rules]
 all = "error"
@@ -114,5 +125,41 @@ error-on-warning = true
 
 [[tool.ty.overrides]]
 # SQLAlchemy says that `mapped_column()` can be anything. What a column holds is written beside it.
-include = ["src/finora_server/records.py"]
+include = ["src/finora_server/domains/*/models.py", "src/finora_server/infrastructure/database/base.py"]
 rules = { unsound-assignment = "ignore" }
+
+[tool.babel]
+mappings = [
+    { method = "python", pattern = "src/finora_server/**.py" },
+    { method = "jinja2", pattern = "src/finora_server/**.html", trim_blocks = "true", lstrip_blocks = "true" },
+]
+
+[tool.importlinter]
+root_package = "finora_server"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "From the outside in: the program, its interfaces, what it does, what it does it with"
+type = "layers"
+layers = [
+    "finora_server.interfaces.cli",
+    "finora_server.run",
+    "finora_server.interfaces.app",
+    "finora_server.interfaces.admin | finora_server.interfaces.api | finora_server.interfaces.mcp | finora_server.interfaces.telegram",
+    "finora_server.interfaces.web",
+    "finora_server.domains",
+    "finora_server.context",
+    "finora_server.infrastructure | finora_server.contract",
+]
+
+[[tool.importlinter.contracts]]
+name = "A domain knows only those below it"
+type = "layers"
+containers = ["finora_server.domains"]
+layers = ["maintenance", "assistants", "guests", "events", "friends", "copies | inbox", "accounts", "common"]
+
+[[tool.importlinter.contracts]]
+name = "The domains don't know how they are reached"
+type = "forbidden"
+source_modules = ["finora_server.domains", "finora_server.context", "finora_server.infrastructure", "finora_server.contract"]
+forbidden_modules = ["fastapi", "starlette", "fastmcp", "mcp", "telegram", "jinja2", "typer", "uvicorn"]

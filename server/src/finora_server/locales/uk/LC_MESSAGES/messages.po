@@ -1,0 +1,609 @@
+# Ukrainian texts of the Finora server.
+msgid ""
+msgstr ""
+"Project-Id-Version: finora-server 1\n"
+"Report-Msgid-Bugs-To: https://github.com/yehorkarabanov/Finora/issues\n"
+"POT-Creation-Date: 2026-12-27 19:28+0100\n"
+"PO-Revision-Date: 2026-12-27 19:28+0100\n"
+"Last-Translator: Finora\n"
+"Language: uk\n"
+"Language-Team: uk\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > "
+"14) ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/finora_server/interfaces/admin/app.py
+msgid "Not Found"
+msgstr "Такої сторінки немає"
+
+#: src/finora_server/interfaces/admin/app.py
+msgid "The database can't be reached. Try again in a minute."
+msgstr "База даних недоступна. Спробуйте за хвилину."
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "waiting"
+msgstr "чекає на схвалення"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "active"
+msgstr "активний"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "blocked"
+msgstr "заблоковано"
+
+#: src/finora_server/interfaces/admin/pages.py
+msgid "The password is wrong."
+msgstr "Неправильний пароль."
+
+#: src/finora_server/interfaces/admin/pages.py
+#, python-format
+msgid "Too many tries. Wait %(wait)s."
+msgstr "Забагато спроб. Залишилося чекати: %(wait)s."
+
+#: src/finora_server/interfaces/admin/site.py src/finora_server/interfaces/admin/templates/overview.html
+msgid "This server has stopped: another one was started with the same records. Switch this one off."
+msgstr "Цей сервер зупинився: з тими самими записами запущено інший. Цей можна вимкнути."
+
+#: src/finora_server/interfaces/admin/site.py
+msgid "The page is too old. Try again."
+msgstr "Сторінка застаріла. Спробуйте ще раз."
+
+#: src/finora_server/interfaces/admin/templates/base.html src/finora_server/interfaces/admin/templates/overview.html
+#: src/finora_server/interfaces/admin/templates/problem.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Overview"
+msgstr "Огляд"
+
+#: src/finora_server/interfaces/admin/templates/base.html src/finora_server/interfaces/admin/templates/overview.html
+msgid "Server"
+msgstr "Сервер"
+
+#: src/finora_server/interfaces/admin/templates/base.html
+msgid "Language"
+msgstr "Мова"
+
+#: src/finora_server/interfaces/admin/templates/base.html
+msgid "Sign out"
+msgstr "Вийти"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The storage can't be reached. The server goes on and will save its records as soon as it can."
+msgstr "Сховище недоступне. Сервер працює далі й збереже записи, щойно зможе."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Users"
+msgstr "Користувачі"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "%(count)s waiting"
+msgstr "чекають: %(count)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Claude today"
+msgstr "Claude сьогодні"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "%(num)s suggestion"
+msgid_plural "%(num)s suggestions"
+msgstr[0] "%(num)s пропозиція"
+msgstr[1] "%(num)s пропозиції"
+msgstr[2] "%(num)s пропозицій"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Space"
+msgstr "Місце"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "copies of all users"
+msgstr "копії всіх користувачів"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Storage"
+msgstr "Сховище"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Another server has taken over"
+msgstr "Записи зайняв інший сервер"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Can't be reached"
+msgstr "Недоступне"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Folder"
+msgstr "Папка"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Not saved yet"
+msgstr "Ще не збережено"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "Copy of the records saved %(ago)s"
+msgstr "Копію записів збережено %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "Records saved %(ago)s"
+msgstr "Записи збережено %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Waiting for approval"
+msgstr "Чекають на схвалення"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "signed up %(ago)s"
+msgstr "реєстрація %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Decline"
+msgstr "Відхилити"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Approve"
+msgstr "Схвалити"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "never seen"
+msgstr "ще не заходив"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "seen %(ago)s"
+msgstr "на зв’язку %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Claude, 30 days"
+msgstr "Claude, 30 днів"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Nobody uses the server yet. Register in the app, then approve the account here."
+msgstr "Сервером поки ніхто не користується. Зареєструйтеся в застосунку й схваліть обліковий запис тут."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "You can't see anybody's money here. It is encrypted on their phones with keys this server doesn't have."
+msgstr "Чужих грошей тут не видно: вони зашифровані на телефонах ключами, яких сервер не має."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Version"
+msgstr "Версія"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Running"
+msgstr "Працює"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "since %(time)s"
+msgstr "з %(time)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The server's records"
+msgstr "Записи сервера"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "On this machine and in the storage"
+msgstr "На цій машині й у сховищі"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Updates"
+msgstr "Оновлення"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Not set up"
+msgstr "Не налаштовано"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The last update didn't start and was taken back"
+msgstr "Останнє оновлення не запустилося, повернулася попередня версія"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "The last check was %(ago)s: look at finora-update.timer"
+msgstr "Остання перевірка була %(ago)s: перегляньте finora-update.timer"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The last check failed"
+msgstr "Остання перевірка не вдалася"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "Updated %(ago)s"
+msgstr "Оновлено %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Up to date"
+msgstr "Остання версія"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "checked %(ago)s"
+msgstr "перевірено %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "AI assistants"
+msgstr "ШІ-асистенти"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "On"
+msgstr "Увімкнено"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Off"
+msgstr "Вимкнено"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Telegram bot"
+msgstr "Telegram-бот"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Telegram doesn't answer yet"
+msgstr "Telegram поки не відповідає"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "New accounts"
+msgstr "Нові облікові записи"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Open, you approve each one"
+msgstr "Відкрито, кожен схвалюєте ви"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Closed"
+msgstr "Закрито"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+#, python-format
+msgid "%(used)s of %(limit)s"
+msgstr "%(used)s із %(limit)s"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Claude's requests, last 30 days"
+msgstr "Запити Claude за 30 днів"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Claude's requests by day"
+msgstr "Запити Claude за днями"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "As a table"
+msgstr "Таблицею"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Day"
+msgstr "День"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Requests"
+msgstr "Запити"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Suggestions"
+msgstr "Пропозиції"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "No requests in this time."
+msgstr "За цей час запитів не було."
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Sign in"
+msgstr "Увійти"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Admin"
+msgstr "Адміністратор"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Password"
+msgstr "Пароль"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Set FINORA_ADMIN_PASSWORD in the server's settings. It is unrelated to any Finora account."
+msgstr "Його задано в налаштуваннях сервера як FINORA_ADMIN_PASSWORD. Він не пов’язаний із жодним обліковим записом Finora."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Devices"
+msgstr "Пристрої"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "signed in %(ago)s"
+msgstr "вхід %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Disconnect"
+msgstr "Від’єднати"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "No device is signed in."
+msgstr "На жодному пристрої не виконано вхід."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "On the server"
+msgstr "На сервері"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Backups"
+msgstr "Резервні копії"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "the last one %(ago)s"
+msgstr "остання %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Copy for AI assistants"
+msgstr "Копія для ШІ"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "none"
+msgstr "немає"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Keys for AI assistants"
+msgstr "Ключі для ШІ"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Friends"
+msgstr "Друзі"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "A blocked user can't sign in, and Claude can't use their keys. Nothing is deleted."
+msgstr "Заблокований користувач не може увійти, а його ключі для Claude не працюють. Нічого не видаляється."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Unblock"
+msgstr "Розблокувати"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Block"
+msgstr "Заблокувати"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Delete the account"
+msgstr "Видалити обліковий запис"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "All copies on the server are deleted for good. What is on the phone stays. Write %(login)s to confirm."
+msgstr "Усі копії на сервері буде видалено назавжди. Дані на телефоні залишаться. Щоб підтвердити, напишіть %(login)s."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "The login doesn't match, nothing was deleted."
+msgstr "Логін не збігся, нічого не видалено."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Delete for good"
+msgstr "Видалити назавжди"
+
+#: src/finora_server/interfaces/api/templates/invitation.html
+msgid "An invitation to Finora"
+msgstr "Запрошення до Finora"
+
+#: src/finora_server/interfaces/api/templates/invitation.html
+msgid "Copy the whole address of this page and paste it in the app: Settings → Server → Friends → Add."
+msgstr "Скопіюйте повну адресу цієї сторінки й вставте її в застосунку: Налаштування → Сервер → Друзі → Додати."
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "How much did you pay, and for what? Such as: 45.50 pizza"
+msgstr "Скільки ви заплатили і за що? Наприклад: 45.50 піца"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Who shares it? Everybody pays the same."
+msgstr "На кого ділимо? Усі платять порівну."
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/finora_server/interfaces/telegram/adding.py src/finora_server/interfaces/telegram/chat.py
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Choose at least one person."
+msgstr "Виберіть хоча б одну людину."
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "Saved: %(what)s"
+msgstr "Записано: %(what)s"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Whom did you pay back?"
+msgstr "Кому ви повернули?"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "How much did you give %(name)s? Such as: 45.50"
+msgstr "Скільки ви віддали? Кому: %(name)s. Наприклад: 45.50"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "Saved: you gave %(name)s %(amount)s"
+msgstr "Записано: ви віддали %(amount)s → %(name)s"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "You have added nothing yet."
+msgstr "Ви ще нічого не додавали."
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Which one is wrong?"
+msgstr "Який запис зайвий?"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "Deleted: %(what)s"
+msgstr "Видалено: %(what)s"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "I don't understand the amount. Write it like this: 45.50 pizza"
+msgstr "Не розумію суму. Напишіть так: 45.50 піца"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "This event has no currency %(currency)s. There are: %(known)s"
+msgstr "У події немає валюти %(currency)s. Є: %(known)s"
+
+#: src/finora_server/interfaces/telegram/adding.py src/finora_server/interfaces/telegram/bot.py
+msgid "Something went wrong. Try again a little later."
+msgstr "Щось пішло не так. Спробуйте трохи пізніше."
+
+#: src/finora_server/interfaces/telegram/bot.py
+msgid "Too fast. Wait a minute."
+msgstr "Занадто швидко. Зачекайте хвилину."
+
+#: src/finora_server/interfaces/telegram/bot.py
+msgid "Hello! I keep track of what friends spend together. Ask the one who made the event for an invitation link."
+msgstr "Привіт! Я пам’ятаю, хто скільки витратив у спільній події. Попросіть того, хто її створив, надіслати посилання-запрошення."
+
+#: src/finora_server/interfaces/telegram/bot.py
+msgid "This button is too old. Use the newest message, or open the invitation link again."
+msgstr "Ця кнопка застаріла. Натисніть кнопку під останнім повідомленням або ще раз відкрийте посилання-запрошення."
+
+#: src/finora_server/interfaces/telegram/bot.py
+msgid "Every event has a pinned message at the top of this chat. Press a button there first."
+msgstr "Кожна подія має закріплене повідомлення вгорі чату. Спочатку натисніть кнопку під ним."
+
+#: src/finora_server/interfaces/telegram/chat.py
+msgid "Menu"
+msgstr "Меню"
+
+#: src/finora_server/interfaces/telegram/chat.py
+#, python-format
+msgid "“%(event)s”"
+msgstr "«%(event)s»"
+
+#: src/finora_server/interfaces/telegram/chat.py
+#, python-format
+msgid "%(payer)s gave %(receiver)s %(amount)s"
+msgstr "%(payer)s → %(receiver)s: %(amount)s"
+
+#: src/finora_server/interfaces/telegram/chat.py
+#, python-format
+msgid "%(payer)s paid %(amount)s"
+msgstr "%(payer)s: %(amount)s"
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "Somebody else"
+msgstr "Мене тут немає"
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+#, python-format
+msgid "You are invited to “%(event)s”. Who are you?"
+msgstr "Вас запросили до «%(event)s». Хто ви?"
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "This invitation doesn't work any more. Ask for a new one."
+msgstr "Це запрошення більше не діє. Попросіть нове."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "What is your name? Others in the event will see it."
+msgstr "Як вас звати? Ім’я побачать усі учасники."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "Somebody has this name already. Write another one."
+msgstr "Таке ім’я вже є. Напишіть інше."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+#, python-format
+msgid "You are in “%(event)s” already, as %(name)s."
+msgstr "Ви вже в «%(event)s», як %(name)s."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+#, python-format
+msgid "Welcome, %(name)s! You are in “%(event)s” now. Everything you add here, the others see."
+msgstr "Вітаємо, %(name)s! Тепер ви в «%(event)s». Усе, що ви додасте, побачать інші."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "My balance"
+msgstr "Мій баланс"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Summary"
+msgstr "Підсумки"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "History"
+msgstr "Історія"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Add a purchase"
+msgstr "Додати покупку"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "I paid somebody back"
+msgstr "Повернути борг"
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "“%(event)s” is settled. You can still look at it."
+msgstr "«%(event)s»: усі розрахувалися. Історію можна переглядати й далі."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Spent together"
+msgstr "Витрачено разом"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "To be even"
+msgstr "Щоб розрахуватися"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Everybody is even."
+msgstr "Усі розрахувалися."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Nothing is spent yet."
+msgstr "Поки що нічого не витрачено."
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You paid %(paid)s and had %(had)s."
+msgstr "Ви заплатили %(paid)s, ваша частка %(had)s."
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You get %(amount)s from %(name)s"
+msgstr "%(name)s поверне вам %(amount)s"
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You give %(amount)s to %(name)s"
+msgstr "Ви віддаєте %(amount)s → %(name)s"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "You are even with everybody."
+msgstr "Ви нікому не винні, і вам ніхто не винен."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Leave the event"
+msgstr "Вийти з події"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Delete my last ones"
+msgstr "Видалити свої записи"
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You will not see “%(event)s” any more. What you added stays. Leave?"
+msgstr "Ви більше не бачитимете «%(event)s». Ваші записи залишаться. Вийти?"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Yes, leave"
+msgstr "Так, вийти"
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You have left “%(event)s”."
+msgstr "Ви вийшли з «%(event)s»."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Cancelled."
+msgstr "Скасовано."
+

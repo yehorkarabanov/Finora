@@ -50,6 +50,8 @@ done
 [ "$(uname -s)" != Linux ] || expect "only its owner reads .env" 600 "$(stat -c %a .env)"
 expect "the server" 200 "$(answers 18480 /health)"
 expect "the admin page" 200 "$(answers 18481 /sign-in)"
+expect "the translations are in it" uk "$(curl -s -m 5 -H 'Accept-Language: uk' http://127.0.0.1:18481/sign-in | sed -n 's/.*<html lang="\([a-z]*\)".*/\1/p')"
+expect "and are used" found "$(curl -s -m 5 -H 'Accept-Language: uk' http://127.0.0.1:18481/sign-in | grep -q 'Пароль' && echo found)"
 expect "no admin page on the public address" 404 "$(answers 18480 /admin/)"
 docker compose exec -T server finora-server check
 expect "the user inside" 10001 "$(docker compose exec -T server id -u | tr -d '\r')"

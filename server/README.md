@@ -148,25 +148,8 @@ A key can be made read-only. Removing it in the app stops it at once. ChatGPT ne
 - [Running it: updates, moving, replacing secrets, what to do if one leaked](docs/operations.md)
 - [How the encryption works](docs/encryption.md)
 - [How the phone talks to it](docs/api.md), for whoever builds the app's side
+- [Working on the server](docs/development.md)
 
 ## Working on it
 
-```bash
-uv run pytest                                                             # everything, on SQLite
-uv run ruff check && uv run ruff format --check && uv run ty check        # every rule of both; exceptions say why
-docker build -t finora-server:dev . && deploy/test.sh finora-server:dev   # installs, updates and rolls back for real
-uv run demo/make_schemas.py                                               # after a change of what is sent
-```
-
-The same tests on PostgreSQL, where they make databases of their own:
-
-```bash
-docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=test postgres:18-alpine
-FINORA_TEST_DATABASE=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest
-```
-
-The records are described in `records.py` (SQLAlchemy). A change of them needs a migration (Alembic), and a test fails when the two differ:
-`uv run demo/make_migration.py "guests have a colour"` writes one to read and correct. The rule for them is in
-[`migrations/__init__.py`](src/finora_server/migrations/__init__.py): the version before has to work with the new tables, in case an update is taken back.
-
-`contract/` is what the app and the server have to agree on: schemas, and examples that the tests of both are run against.
+[docs/development.md](docs/development.md): what is in which folder, the libraries, checks, translations, and changes of the tables.

@@ -148,7 +148,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    },
    "patch": {
     "tags": [
@@ -180,7 +185,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/me/password": {
@@ -215,7 +225,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/me/keyring": {
@@ -250,7 +265,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/me/delete": {
@@ -285,7 +305,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/devices": {
@@ -302,7 +327,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/Device"
+          "$ref": "#/components/schemas/DeviceInfo"
          },
          "type": "array",
          "title": "Response Devices V1 Devices Get"
@@ -310,7 +335,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/devices/{device_id}": {
@@ -320,6 +350,11 @@
     ],
     "summary": "Sign Out",
     "operationId": "sign_out_v1_devices__device_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "device_id",
@@ -366,10 +401,58 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
+   }
+  },
+  "/v1/sync/info": {
+   "get": {
+    "tags": [
+     "copies"
+    ],
+    "summary": "Sync Info",
+    "operationId": "sync_info_v1_sync_info_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/SyncInfo"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/sync": {
+   "get": {
+    "tags": [
+     "copies"
+    ],
+    "summary": "Get Sync",
+    "operationId": "get_sync_v1_sync_get",
+    "security": [
+     {
+      "session": []
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     }
+    }
+   },
    "put": {
     "tags": [
      "copies"
@@ -377,13 +460,18 @@
     "summary": "Save Sync",
     "description": "One phone sends it. When another one takes over, the first one learns it at its next try.",
     "operationId": "save_sync_v1_sync_put",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "copy_id",
       "in": "query",
       "required": true,
       "schema": {
-       "$ref": "#/components/schemas/finora_server__accounts__Id"
+       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
       }
      },
      {
@@ -401,7 +489,7 @@
       "in": "query",
       "required": true,
       "schema": {
-       "$ref": "#/components/schemas/finora_server__accounts__Id"
+       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
       }
      },
      {
@@ -430,55 +518,55 @@
       }
      }
     }
-   },
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Get Sync",
-    "operationId": "get_sync_v1_sync_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response"
-     }
-    }
    }
   },
-  "/v1/sync/info": {
+  "/v1/backups": {
    "get": {
     "tags": [
      "copies"
     ],
-    "summary": "Sync Info",
-    "operationId": "sync_info_v1_sync_info_get",
+    "summary": "Backups",
+    "operationId": "backups_v1_backups_get",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/SyncCopy"
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/BackupInfo"
+         },
+         "title": "Response Backups V1 Backups Get"
         }
        }
       }
      }
     }
-   }
-  },
-  "/v1/backups": {
+   },
    "post": {
     "tags": [
      "copies"
     ],
     "summary": "Add Backup",
     "operationId": "add_backup_v1_backups_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "id",
       "in": "query",
       "required": true,
       "schema": {
-       "$ref": "#/components/schemas/finora_server__accounts__Id"
+       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
       }
      },
      {
@@ -498,7 +586,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Backup"
+         "$ref": "#/components/schemas/BackupInfo"
         }
        }
       }
@@ -514,29 +602,6 @@
       }
      }
     }
-   },
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Backups",
-    "operationId": "backups_v1_backups_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "items": {
-          "$ref": "#/components/schemas/Backup"
-         },
-         "title": "Response Backups V1 Backups Get"
-        }
-       }
-      }
-     }
-    }
    }
   },
   "/v1/backups/{backup_id}": {
@@ -546,6 +611,11 @@
     ],
     "summary": "Get Backup",
     "operationId": "get_backup_v1_backups__backup_id__get",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "backup_id",
@@ -579,6 +649,11 @@
     ],
     "summary": "Delete Backup",
     "operationId": "delete_backup_v1_backups__backup_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "backup_id",
@@ -615,6 +690,11 @@
     "summary": "Waiting",
     "description": "Everything that still waits, the oldest first. What is no longer here was withdrawn or answered on another device.",
     "operationId": "waiting_v1_inbox_get",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "after",
@@ -676,6 +756,11 @@
     "summary": "Close",
     "description": "The user has decided, and the phone has written it down. Saying it twice is fine.",
     "operationId": "close_v1_inbox__seq__close_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "seq",
@@ -728,7 +813,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/AiKey"
+          "$ref": "#/components/schemas/AiKeyInfo"
          },
          "type": "array",
          "title": "Response Ai Keys V1 Ai Keys Get"
@@ -736,7 +821,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    },
    "post": {
     "tags": [
@@ -773,7 +863,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/ai-keys/{key_id}": {
@@ -784,6 +879,11 @@
     "summary": "Remove Key",
     "description": "Stops working at once. The phone then makes a new sync key, because the removed one may still know the old.",
     "operationId": "remove_key_v1_ai_keys__key_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "key_id",
@@ -823,7 +923,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/finora_server__friends__NewInvite"
+        "$ref": "#/components/schemas/NewFriendInvite"
        }
       }
      },
@@ -835,7 +935,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/finora_server__friends__Invite"
+         "$ref": "#/components/schemas/FriendInviteLink"
         }
        }
       }
@@ -850,7 +950,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/friends/accept": {
@@ -892,7 +997,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/friends": {
@@ -917,7 +1027,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/friends/{friend_id}": {
@@ -928,6 +1043,11 @@
     "summary": "Remove",
     "description": "For both of them. What each has recorded stays.",
     "operationId": "remove_v1_friends__friend_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "friend_id",
@@ -964,6 +1084,11 @@
     "summary": "Send",
     "description": "The phone chooses the id, so a message that is sent again after a lost answer arrives once.",
     "operationId": "send_v1_friends__friend_id__messages_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "friend_id",
@@ -1021,7 +1146,7 @@
        "application/json": {
         "schema": {
          "items": {
-          "$ref": "#/components/schemas/Event"
+          "$ref": "#/components/schemas/EventInfo"
          },
          "type": "array",
          "title": "Response Events V1 Events Get"
@@ -1029,7 +1154,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    },
    "post": {
     "tags": [
@@ -1066,7 +1196,12 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "session": []
+     }
+    ]
    }
   },
   "/v1/events/{event_id}/invite": {
@@ -1077,6 +1212,11 @@
     "summary": "Invite",
     "description": "A friend of the owner. They see the event after they accept it in the app.",
     "operationId": "invite_v1_events__event_id__invite_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1128,6 +1268,11 @@
     "summary": "Join",
     "description": "The key is encrypted again with the member's own account key, so that their next phone can open it.",
     "operationId": "join_v1_events__event_id__join_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1174,6 +1319,11 @@
     "summary": "Remove Member",
     "description": "Oneself, or anybody by the owner. What they added stays, and so does what they have on their phone.",
     "operationId": "remove_member_v1_events__event_id__members__user_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1218,6 +1368,11 @@
     ],
     "summary": "Delete",
     "operationId": "delete_v1_events__event_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1253,6 +1408,11 @@
     ],
     "summary": "Entries",
     "operationId": "entries_v1_events__event_id__entries_get",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1295,7 +1455,7 @@
         "schema": {
          "type": "array",
          "items": {
-          "$ref": "#/components/schemas/Entry"
+          "$ref": "#/components/schemas/EntryInfo"
          },
          "title": "Response Entries V1 Events  Event Id  Entries Get"
         }
@@ -1321,6 +1481,11 @@
     "summary": "Add Entry",
     "description": "Returns the entry's number. The phone chooses the id, so sending it again adds nothing.",
     "operationId": "add_entry_v1_events__event_id__entries_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1374,6 +1539,11 @@
     ],
     "summary": "Guests",
     "operationId": "guests_v1_events__event_id__guests_get",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1419,6 +1589,11 @@
     "summary": "Stop",
     "description": "The guests lose the event, and the invitations stop working. What the guests added stays.",
     "operationId": "stop_v1_events__event_id__guests_delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1454,6 +1629,11 @@
     ],
     "summary": "Invite",
     "operationId": "invite_v1_events__event_id__guests_invites_post",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1470,7 +1650,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/finora_server__guests__NewInvite"
+        "$ref": "#/components/schemas/NewGuestInvite"
        }
       }
      }
@@ -1481,7 +1661,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/finora_server__guests__Invite"
+         "$ref": "#/components/schemas/GuestInviteLink"
         }
        }
       }
@@ -1507,6 +1687,11 @@
     "summary": "Remove",
     "description": "What they added stays.",
     "operationId": "remove_v1_events__event_id__guests__person_id__delete",
+    "security": [
+     {
+      "session": []
+     }
+    ],
     "parameters": [
      {
       "name": "event_id",
@@ -1638,7 +1823,7 @@
     ],
     "title": "Acceptance"
    },
-   "AiKey": {
+   "AiKeyInfo": {
     "properties": {
      "id": {
       "type": "string",
@@ -1678,9 +1863,9 @@
      "created_at",
      "used_at"
     ],
-    "title": "AiKey"
+    "title": "AiKeyInfo"
    },
-   "Backup": {
+   "BackupInfo": {
     "properties": {
      "id": {
       "type": "string",
@@ -1707,7 +1892,7 @@
      "size",
      "made_at"
     ],
-    "title": "Backup"
+    "title": "BackupInfo"
    },
    "Confirmation": {
     "properties": {
@@ -1740,7 +1925,7 @@
     ],
     "title": "Decision"
    },
-   "Device": {
+   "DeviceInfo": {
     "properties": {
      "id": {
       "type": "string",
@@ -1773,9 +1958,9 @@
      "seen_at",
      "this_one"
     ],
-    "title": "Device"
+    "title": "DeviceInfo"
    },
-   "Entry": {
+   "EntryInfo": {
     "properties": {
      "seq": {
       "type": "integer",
@@ -1806,9 +1991,9 @@
      "body",
      "created_at"
     ],
-    "title": "Entry"
+    "title": "EntryInfo"
    },
-   "Event": {
+   "EventInfo": {
     "properties": {
      "id": {
       "type": "string",
@@ -1851,7 +2036,7 @@
      "latest",
      "guests"
     ],
-    "title": "Event"
+    "title": "EventInfo"
    },
    "Friend": {
     "properties": {
@@ -1881,6 +2066,25 @@
     ],
     "title": "Friend"
    },
+   "FriendInviteLink": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "expires_at"
+    ],
+    "title": "FriendInviteLink"
+   },
    "GuestInfo": {
     "properties": {
      "person_id": {
@@ -1899,6 +2103,25 @@
      "joined_at"
     ],
     "title": "GuestInfo"
+   },
+   "GuestInviteLink": {
+    "properties": {
+     "bot": {
+      "type": "string",
+      "title": "Bot"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "bot",
+     "expires_at"
+    ],
+    "title": "GuestInviteLink"
    },
    "HTTPValidationError": {
     "properties": {
@@ -1920,7 +2143,7 @@
       "title": "Friend Id"
      },
      "id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "body": {
       "$ref": "#/components/schemas/SealedText"
@@ -2177,7 +2400,7 @@
       "$ref": "#/components/schemas/SealedText"
      },
      "sync_key_id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "read_only": {
       "type": "boolean",
@@ -2199,7 +2422,7 @@
    "NewEntry": {
     "properties": {
      "id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "body": {
       "$ref": "#/components/schemas/SealedText"
@@ -2226,7 +2449,7 @@
    "NewEvent": {
     "properties": {
      "id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "sealed_key": {
       "$ref": "#/components/schemas/SealedText"
@@ -2240,6 +2463,47 @@
     ],
     "title": "NewEvent"
    },
+   "NewFriendInvite": {
+    "properties": {
+     "code": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "NewFriendInvite"
+   },
+   "NewGuestInvite": {
+    "properties": {
+     "login": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "sealed_key": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "person_id": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/finora_server__contract__event__Id"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "login",
+     "sealed_key"
+    ],
+    "title": "NewGuestInvite",
+    "description": "The phone makes a random code of 16 bytes for the link, `https://t.me/<bot>?start=<code>`, and keeps it from the server."
+   },
    "NewKeyring": {
     "properties": {
      "keyring": {
@@ -2250,7 +2514,7 @@
       "title": "Keyring Version"
      },
      "sync_key_id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "ai_keys": {
       "items": {
@@ -2274,7 +2538,7 @@
    "NewMessage": {
     "properties": {
      "id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "body": {
       "$ref": "#/components/schemas/SealedText"
@@ -2348,7 +2612,7 @@
       "$ref": "#/components/schemas/Keyring"
      },
      "sync_key_id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "device_name": {
       "$ref": "#/components/schemas/Name"
@@ -2469,7 +2733,7 @@
     ],
     "title": "Space"
    },
-   "SyncCopy": {
+   "SyncInfo": {
     "properties": {
      "copy_id": {
       "type": "string",
@@ -2506,7 +2770,7 @@
      "saved_at",
      "from_this_device"
     ],
-    "title": "SyncCopy"
+    "title": "SyncInfo"
    },
    "ValidationError": {
     "properties": {
@@ -2551,7 +2815,7 @@
    "WrappedKey": {
     "properties": {
      "id": {
-      "$ref": "#/components/schemas/finora_server__accounts__Id"
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
      },
      "wrapped_sync_key": {
       "$ref": "#/components/schemas/SealedText"
@@ -2565,92 +2829,20 @@
     ],
     "title": "WrappedKey"
    },
-   "finora_server__accounts__Id": {
-    "type": "string",
-    "pattern": "^[A-Za-z0-9_-]{8,64}$"
-   },
    "finora_server__contract__event__Id": {
     "type": "string",
     "pattern": "^[A-Za-z0-9_-]{4,32}$"
    },
-   "finora_server__friends__Invite": {
-    "properties": {
-     "url": {
-      "type": "string",
-      "title": "Url"
-     },
-     "expires_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Expires At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "url",
-     "expires_at"
-    ],
-    "title": "Invite"
-   },
-   "finora_server__friends__NewInvite": {
-    "properties": {
-     "code": {
-      "$ref": "#/components/schemas/Key32"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "code"
-    ],
-    "title": "NewInvite"
-   },
-   "finora_server__guests__Invite": {
-    "properties": {
-     "bot": {
-      "type": "string",
-      "title": "Bot"
-     },
-     "expires_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Expires At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "bot",
-     "expires_at"
-    ],
-    "title": "Invite"
-   },
-   "finora_server__guests__NewInvite": {
-    "properties": {
-     "login": {
-      "$ref": "#/components/schemas/Key32"
-     },
-     "sealed_key": {
-      "$ref": "#/components/schemas/SealedText"
-     },
-     "person_id": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/finora_server__contract__event__Id"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "login",
-     "sealed_key"
-    ],
-    "title": "NewInvite",
-    "description": "The phone makes a random code of 16 bytes for the link, `https://t.me/<bot>?start=<code>`, and keeps it from the server."
+   "finora_server__domains__common__schemas__Id": {
+    "type": "string",
+    "pattern": "^[A-Za-z0-9_-]{8,64}$"
+   }
+  },
+  "securitySchemes": {
+   "session": {
+    "type": "http",
+    "description": "The token from signing in, `fnrs_…`",
+    "scheme": "bearer"
    }
   }
  }

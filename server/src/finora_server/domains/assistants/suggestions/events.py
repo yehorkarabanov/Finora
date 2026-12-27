@@ -1,0 +1,166 @@
+"""Shared events: what others paid, and who had what."""
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+from finora_server.contract.copy import Event, Purchase
+from finora_server.contract.suggestion import EventData, EventPortion, PurchaseData
+from finora_server.domains.assistants.records import render
+from finora_server.domains.assistants.records.book import ME, Book, Id, UnclearError, is_me
+from finora_server.domains.assistants.suggestions.drafting import (
+    NOTE,
+    Draft,
+    NewPurchase,
+    clean_name,
+    named_currency,
+    read_amount,
+    read_parts,
+    ref,
+    rule_of,
+    share_out,
+    target_of,
+)
+from finora_server.domains.common.money import plain
+from finora_server.domains.common.text import key_of, one_line
+from finora_server.domains.events.bill import is_equal
+
+
+@dataclass(frozen=True, slots=True, kw_only=True)
+class Given:
+    name: str
+    create: bool
+    rename: str
+    people: list[str]
+    purchases: list[NewPurchase]
+
+
+def event(book: Book, given: Given) -> Draft:
+    """What others paid, and who had what of anything in it."""
+    if given.create and any(key_of(e.name) == key_of(given.name) for e in book.copy.events):
+        raise UnclearError("There is an event with this name already. Leave out `create`, or choose another name")
+    found = None if given.create else book.event(given.name)
+    people = _People(found, given.people)
+    fields: dict[str, object] = {}
+    lines = [f"e{found.id} {render.quoted(found.name)}" if found else f"new event {render.quoted(given.name)}"]
+    if found is None:
+        fields["name"] = clean_name(given.name)
+    elif given.rename.strip():
+        fields["name"] = clean_name(given.rename)
+        lines.append(f"new name {render.quoted(given.rename)}")
+    if people.added:
+        fields["add_people"] = people.added
+        lines.append(f"add {', '.join(people.added)}")
+    if given.purchases:
+        known = {p.id: p for p in found.purchases} if found else {}
+        drafts = [_purchase(book, purchase, known, people) for purchase in given.purchases]
+        fields["purchases"] = [data for data, _ in drafts]
+        lines += [line for _, line in drafts]
+    if not fields:
+        raise UnclearError("Nothing would change")
+    title = f"{one_line(found.name, 60) if found else clean_name(given.name)}: {_what_is_new(given, people)}"
+    data = EventData.model_validate(fields)
+    if found is None:
+        return Draft("add", title, data, preview=lines)
+    return Draft("change", title, data, target_of("event", found), lines)
+
+
+def _what_is_new(given: Given, people: _People) -> str:
+    news = ["new event"] if given.create else ["new name"] if given.rename.strip() else []
+    if people.added:
+        news.append(f"{len(people.added)} people")
+    if len(given.purchases) == 1:
+        only = given.purchases[0]
+        news.append(one_line(only.note or only.id or "purchase", 60))
+    elif given.purchases:
+        news.append(f"{len(given.purchases)} purchases")
+    return ", ".join(news)
+
+
+class _People:
+    """Everybody of an event but me, with those who are to be added."""
+
+    def __init__(self, event: Event | None, names: list[str]) -> None:
+        self._by_id = {p.id: p.name for p in event.people} if event else {}
+        self._by_key = {key_of(name): name for name in self._by_id.values()}
+        added = {key_of(name): clean_name(name) for name in names if not is_me(name) and key_of(name) not in self._by_key}
+        self.added = list(added.values())
+        self._by_key |= added
+
+    def find(self, text: str) -> str:
+        """The name as it is in the event, or [ME]."""
+        if is_me(text):
+            return ME
+        wanted = key_of(text)
+        if wanted in self._by_key:
+            return self._by_key[wanted]
+        words = re.compile(rf"(?<!\w){re.escape(wanted)}(?!\w)")
+        close = [name for known, name in self._by_key.items() if wanted and words.search(known)]
+        if len(close) == 1:
+            return close[0]
+        names = ", ".join(["Me", *(one_line(n, 40) for n in self._by_key.values())])
+        raise UnclearError(f'"{one_line(text, 40)}" is not in the event. There are: {names}. Add somebody with `people`')
+
+    def name_of(self, person_id: int | None) -> str:
+        return ME if person_id is None else self._by_id.get(person_id, "")
+
+
+def _purchase(book: Book, given: NewPurchase, known: Mapping[int, Purchase], people: _People) -> tuple[PurchaseData, str]:
+    """The purchase, and a line that says it."""
+    before = _known_purchase(given, known) if given.id.strip() else None
+    if before is None:
+        _check_new(given)
+    fields: dict[str, object] = {"id": before.id, "rev": before.rev} if before else {}
+    currency = named_currency(book, given.amount) or book.currency(before.currency if before else book.copy.currency)
+    minor = before.minor if before else 0
+    if given.amount.strip():
+        minor = read_amount(book, given.amount, currency, "The event")
+        fields |= {"minor": minor, "currency": currency.code}
+    payer = people.find(given.payer) if given.payer.strip() else ""
+    if payer == ME:
+        raise UnclearError("The user's own purchases are expenses: save_transaction with `event`")
+    if payer:
+        fields["payer"] = payer
+    if given.date.strip() or before is None:
+        fields["at"] = book.read_moment(given.date)
+    if given.note is not None:
+        fields["note"] = one_line(given.note, NOTE)
+    if given.category.strip():
+        fields["category"] = ref(book.category(given.category, "expense"))
+    line = render.joined(
+        f"p{before.id} {render.quoted(before.note)}" if before else "purchase",
+        f"{payer} paid" if payer else "",
+        book.money(minor, currency.code),
+        render.quoted(given.note or ""),
+    )
+    if split := given.split or []:
+        parts, what = read_parts(book, split, currency, people.find)
+        equal = is_equal(parts)
+        shares = share_out(minor, parts, payer or people.name_of(before.payer if before else None), currency)
+        fields["portions"] = [
+            EventPortion(
+                person=None if who == ME else who, rule=rule_of(share, equal=equal), what=what.get(who, []), preview=share
+            )
+            for who, share in shares.items()
+        ]
+        line += ": " + ", ".join(f"{'Me' if who == ME else who} {plain(share, currency)}" for who, share in shares.items())
+    return PurchaseData.model_validate(fields), line
+
+
+def _known_purchase(given: NewPurchase, known: Mapping[int, Purchase]) -> Purchase:
+    number = Id.read(given.id)
+    before = known.get(number.number) if number and number.kind == "p" else None
+    if before is None:
+        raise UnclearError(f'The event has no purchase "{one_line(given.id, 20)}". Look with find(id=…)')
+    if before.payer is None and any((given.amount, given.payer, given.note is not None, given.date, given.category)):
+        raise UnclearError(
+            f"p{before.id} is the user's own expense t{before.transaction}: change it with save_transaction. Here only its split"
+        )
+    return before
+
+
+def _check_new(given: NewPurchase) -> None:
+    if not given.payer.strip() or is_me(given.payer):
+        raise UnclearError("Give the `payer`. What the user paid is an expense: save_transaction with `event`")
+    if not given.amount.strip():
+        raise UnclearError("Give the `amount` of every purchase")

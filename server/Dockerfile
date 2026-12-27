@@ -24,6 +24,7 @@ ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 USER 10001
 VOLUME /data
 EXPOSE 8080 8081
-HEALTHCHECK --interval=30s --timeout=6s --start-period=60s --start-interval=2s CMD ["finora-server", "healthcheck"]
+HEALTHCHECK --interval=30s --timeout=6s --start-period=60s --start-interval=2s \
+    CMD python -c "import os, urllib.request as r; r.urlopen('http://127.0.0.1:' + os.environ.get('FINORA_PORT', '8080') + '/health', timeout=5)"
 ENTRYPOINT ["finora-server"]
 CMD ["serve"]

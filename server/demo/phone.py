@@ -15,9 +15,11 @@ from typing import Any
 import httpx2
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 
-from finora_server import crypto, guests
-from finora_server.ai.keys import key_text, login_of, wrap_context, wrap_of
-from finora_server.contract.event import ENTRY, SharedEvent
+from finora_server.contract.event import ENTRY
+from finora_server.domains.assistants.service import key_text, login_of, wrap_context, wrap_of
+from finora_server.domains.events.shared_event import SharedEvent
+from finora_server.domains.guests import service as guests
+from finora_server.infrastructure import crypto
 
 
 class RefusedError(Exception):
@@ -99,6 +101,10 @@ class Phone:
         headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
         response = await self.http.request(method, path, headers=headers, **more)
         if response.status_code >= HTTPStatus.BAD_REQUEST:
+            if not response.headers.get("content-type", "").startswith("application/json"):
+                # Of a proxy in front, or of the framework: a request that is too large doesn't even reach the server's own code.
+                code = "too_large" if response.status_code == HTTPStatus.CONTENT_TOO_LARGE else "refused"
+                raise RefusedError(response.status_code, code, response.reason_phrase)
             error = response.json()["error"]
             raise RefusedError(response.status_code, error["code"], error["message"])
         if response.headers.get("content-type") == "application/octet-stream":

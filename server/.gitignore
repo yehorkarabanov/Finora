@@ -8,3 +8,4 @@ dist/
 .env
 secrets/
 data/
+messages.pot

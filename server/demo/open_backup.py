@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from finora_server import crypto
+from finora_server.infrastructure import crypto
 from phone import recovery_bytes
 
 

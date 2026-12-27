@@ -10,7 +10,8 @@ the Telegram bot, the admin page, and unattended updates.
 server's own records are a SQLite file mirrored, encrypted, to the storage, or a PostgreSQL. Everything of a user is a blob that only their keys open.
 
 **Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `obstore` (S3, folder and memory behind one interface), SQLAlchemy and Alembic over SQLite or
-PostgreSQL, Jinja2. Tests: pytest, moto as a local S3, a fake Telegram. Checks: ruff and ty with every rule on.
+PostgreSQL, python-telegram-bot, Babel, `limits`, APScheduler, Typer, Jinja2. Tests: pytest, moto as a local S3, a fake Telegram. Checks: ruff and ty with every
+rule on, import-linter for the structure.
 
 **Not in this branch:** the Android app (#141 and the phone's half of #145, #142). A reference phone in Python (`server/demo/phone.py`) stands in for it in
 the tests and is the example to port.
@@ -39,19 +40,11 @@ Each has a test in the task that owns it: 1 → 5, 7, 8; 2 and 3 → 3; 4 → 7;
 
 ```
 server/
-  src/finora_server/
-    config.py  main.py  app.py  cli.py  web.py  server.py      settings, start, wiring, commands, errors and middleware, what is shared
-    crypto.py  vault.py  limits.py  storage.py  usage.py  text.py   building blocks, no HTTP
-    records.py  migrations/  database.py  mirror.py  rekey.py       the server's own records: tables, transactions, the copy, a new key
-    accounts.py  copies.py  inbox.py  friends.py  events.py  guests.py   one feature each: its routes and its queries
-    contract/     copy.py  suggestion.py  event.py  message.py   formats shared with the phone
-    money.py  split.py  settle.py                            the app's rules needed for a preview and for guests
-    ai/           keys, gate, desk; book, render, reports; drafting, transactions, transfers, events, setup; tools   MCP
-    telegram/     client.py  bot.py  talk.py  memory.py  texts.py
-    admin/        pages.py  texts.py  templates/  static/
-  contract/        *.schema.json  openapi.json  *-examples.json  crypto-vectors.json   for the app and its tests
-  demo/            run.py  phone.py  open_backup.py  sample.py  fake_telegram.py  make_schemas.py  make_vectors.py
-  deploy/          install.sh  compose.yaml  Caddyfile  update.sh  finora-update.service  finora-update.timer  test.sh
+  src/finora_server/   domains/  interfaces/  infrastructure/  contract/  locales/     see server/docs/development.md
+  contract/            *.schema.json  openapi.json  *-examples.json  crypto-vectors.json   for the app and its tests
+  demo/                run.py  phone.py  open_backup.py  sample.py  fake_telegram.py
+  scripts/             make_schemas.py  make_vectors.py  make_migration.py
+  deploy/              install.sh  compose.yaml  Caddyfile  update.sh  finora-update.service  finora-update.timer  test.sh
   tests/  docs/  Dockerfile  README.md
 ```
 
@@ -87,3 +80,9 @@ After the owner's review:
 - [x] **15. Guests' events encrypted.** The server has the event's key locked, and what unlocks it is in the guest's chat. Tests: nothing readable in the records with an event with guests, nor with the server's key.
 - [x] **16. A machine with a public address.** `install.sh` with three equal ways in; Caddy tested in the container test; IPv6 callers keep their addresses.
 - [x] **17. No secret is printed, stricter checks.** `init` is gone; ruff and ty with every rule on, in CI.
+
+After the owner's second review:
+
+- [x] **18. Libraries instead of our own code.** Telegram through python-telegram-bot, translations through gettext and Babel, limits through `limits`, timed work through APScheduler, commands
+  through Typer, and what FastAPI, Starlette, FastMCP and uvicorn already have. What stays our own, and why, is in `server/docs/development.md`.
+- [x] **19. A structure by domain.** Domains, interfaces and infrastructure, tests in the same folders, and import-linter in CI to keep it so.

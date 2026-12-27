@@ -68,8 +68,8 @@ Two honest limits, which the app has to state where the user switches these thin
    storage can't do.
 3. A PostgreSQL that somebody provides. One more company, account and limit, but no file to look after. **Possible with one setting** *(owner's review)*: the records
    move there and back by themselves, and names in them are encrypted, because the provider can read its database.
-4. Litestream instead of our own copying. Good for a big database. Ours is well under a few megabytes, and one encrypted upload
-   per change is simpler. Worth it if there are ever hundreds of users.
+4. Litestream instead of our own copying. The usual tool, but since version 0.5 it [no longer encrypts](https://litestream.io/docs/migration/), and it would be
+   a second program in the container. Ours is well under a few megabytes, and one encrypted upload per change is simpler.
 
 **How Claude signs in**
 1. **A key made in the app** (chosen). Claude [accepts a key in a request header](https://claude.com/docs/connectors/custom/add-unlisted.md)
@@ -107,9 +107,9 @@ Claude's key ───────────────────── syn
 - The password has at least 12 characters, and the app suggests a generated one. *(my call)* Someone who steals the storage can
   try passwords offline; this and a slow derivation are the only defense.
 
-**Algorithms** *(my call)*: Argon2id (64 MB, 3 passes) for passwords, HKDF-SHA256 to derive, AES-256-GCM to encrypt with a fresh
-subkey per object, X25519 between friends. Android 13, Finora's minimum, has the parts for all but Argon2id. On the server they come from
-Python's `cryptography`, which FastMCP brings anyway. Nothing is written by hand. The format starts with a version byte. The
+**Algorithms** *(my call)*: Argon2id (64 MB, 3 passes) for passwords, HKDF-SHA256 to derive, AES-256-GCM to encrypt with a
+random nonce per object, X25519 between friends. Android 13, Finora's minimum, has the parts for all but Argon2id. On the server they come from
+Python's `cryptography`, which FastMCP brings anyway. Nothing is written by hand, and the format is what AES-GCM gives. It starts with a version byte. The
 phone refuses derivation settings weaker than its own minimum, so a hostile server can't ask for easy ones.
 
 On the phone, the account key and the session are kept behind the Android Keystore and left out of Android's own backup.
@@ -242,7 +242,7 @@ Counted in the server's memory, since there is one process. All of them can be c
 
 | What | Limit |
 |---|---|
-| Sign-in per login and address | after 5 failures a growing delay, up to 15 minutes |
+| Sign-in per login and address | 5 wrong passwords in 15 minutes; the right one makes them forgotten |
 | Sign-in per login from everywhere | after 300 wrong passwords in an hour none is taken for that login until it stops, or guessing from many addresses would have no limit. Signed-in phones go on, and the recovery code still works *(changed while building)* |
 | Sign-in per address | 20 per hour |
 | Registration per address | 3 per day |

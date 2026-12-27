@@ -60,6 +60,12 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run ty check
+      - name: Every folder uses only what it may
+        run: uv run lint-imports
+      - name: Every text is in the translations
+        run: |
+          uv run pybabel -q extract -F pyproject.toml --sort-by-file --add-location=file --project=finora-server --version=1 -w 130 -o messages.pot .
+          uv run pybabel update --check --ignore-pot-creation-date -N -w 130 -i messages.pot -d src/finora_server/locales
 
   # The server's records can be in a file or in a PostgreSQL that somebody provides: everything is tested on both.
   tests:

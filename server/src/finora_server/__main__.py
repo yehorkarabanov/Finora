@@ -1,3 +1,3 @@
-from finora_server.cli import main
+from finora_server.interfaces.cli import main
 
 main()

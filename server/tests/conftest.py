@@ -1,24 +1,28 @@
 import asyncio
 import os
+import time
 import uuid
 from contextlib import asynccontextmanager
 
 import httpx2
 import psycopg
 import pytest
+import time_machine
 from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from psycopg import sql
 from sqlalchemy import make_url
 
-from finora_server.accounts import approve
-from finora_server.app import create_app
-from finora_server.config import Settings
-from finora_server.crypto import LEAST_MEMORY_KIB, LEAST_PASSES, to_text
-from finora_server.database import Database, new_loop
-from finora_server.records import Base
-from finora_server.server import Server
-from finora_server.storage import folder_storage, memory_storage, s3_storage
+from finora_server.context import Context
+from finora_server.domains import tables as tables  # noqa: PLC0414 - all of them, for [Base]
+from finora_server.domains.accounts.service import approve
+from finora_server.infrastructure.config import Settings
+from finora_server.infrastructure.crypto import LEAST_MEMORY_KIB, LEAST_PASSES
+from finora_server.infrastructure.database.base import Base
+from finora_server.infrastructure.database.engine import Database, new_loop
+from finora_server.infrastructure.storage import folder_storage, memory_storage, s3_storage
+from finora_server.interfaces.app import create_app
+from helpers import ADMIN_PASSWORD, KEY_TEXT
 from phone import Phone
 
 
@@ -47,7 +51,7 @@ def storage(request, tmp_path):
     boto3.client("s3", endpoint_url=endpoint, region_name="us-east-1", **access).create_bucket(Bucket=bucket)
     return s3_storage(
         Settings(
-            server_key=to_text(b"k" * 32),
+            server_key=KEY_TEXT,
             storage="s3",
             s3_endpoint=endpoint,
             s3_region="us-east-1",
@@ -59,11 +63,19 @@ def storage(request, tmp_path):
 
 
 class World:
-    """A running server, without a network: phones talk to it in memory."""
+    """A running server, without a network: phones talk to it in memory. Its clock stands still until a test moves it."""
 
-    def __init__(self, server, app):
-        self.server, self.app = server, app
-        self.time = 1_800_000_000.0
+    def __init__(self, ctx, clock):
+        self.ctx, self._clock = ctx, clock
+        self.app = create_app(ctx)
+
+    @property
+    def time(self):
+        return time.time()
+
+    @time.setter
+    def time(self, at):
+        self._clock.move_to(at)
 
     def client(self, address="10.0.0.1"):
         return httpx2.AsyncClient(transport=httpx2.ASGITransport(self.app, client=(address, 1234)), base_url="http://testserver")
@@ -75,13 +87,13 @@ class World:
 
     async def dump(self):
         """What somebody finds who gets hold of the server's records."""
-        return await self.server.db.snapshot(self.server.settings.data_dir)
+        return await self.ctx.db.snapshot(self.ctx.settings.data_dir)
 
     async def user(self, login, name=None, address="10.0.0.1"):
         """Somebody with an approved account."""
         phone = self.phone(address=address)
         phone.code = await phone.register(login, f"password of {login}", name or login.title())
-        assert await approve(self.server, phone.id)
+        assert await approve(self.ctx, phone.id)
         return phone
 
 
@@ -138,23 +150,26 @@ def database_url(request):
 
 
 @pytest.fixture
-async def world(tmp_path, database_url):
+def clock():
+    with time_machine.travel(1_800_000_100, tick=False) as clock:
+        yield clock
+
+
+@pytest.fixture
+async def world(tmp_path, database_url, clock):
     settings = Settings(
-        server_key=to_text(b"k" * 32),
+        server_key=KEY_TEXT,
         data_dir=tmp_path,
         database_url=database_url,
-        admin_password="an admin password",
+        admin_password=ADMIN_PASSWORD,
         registrations_per_day=1000,
         sign_in_per_hour=1000,
     )
-    server = Server(settings, await Database.open(settings.where), memory_storage())
-    made = World(server, None)
-    server.clock = lambda: made.time
-    server.limits._clock = lambda: made.time
-    made.app = create_app(server)
+    ctx = Context(settings, await Database.open(settings.where), memory_storage())
+    made = World(ctx, clock)
     async with _running(made.app):
         yield made
-    await server.db.close()
+    await ctx.db.close()
 
 
 @pytest.fixture
@@ -207,7 +222,7 @@ def claude(world):
 
     @asynccontextmanager
     async def connect(key):
-        address = StreamableHttpTransport("http://testserver/mcp/", auth=key, httpx_client_factory=client)
+        address = StreamableHttpTransport("http://testserver/mcp", auth=key, httpx_client_factory=client)
         async with Client(address) as connection:
             yield Claude(connection, await connection.list_tools())
 

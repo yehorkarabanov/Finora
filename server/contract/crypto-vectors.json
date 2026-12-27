@@ -1,84 +1,85 @@
 {
+  "note": "Examples for tests. The keys are only counted up, 00 01 02 and so on, and nothing real was ever encrypted with them.",
   "derive": [
     {
-      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "password/login",
-      "result": "6e1e3c374331fff48e8f3c1848d20c34315d5c7713048196f06ad73b14b76ea6"
+      "result": "b28147f1144e69ed17b55dfd3b61e9e440371e9b1b6c1d2e0c68d6326b639e92"
     },
     {
-      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "password/wrap",
-      "result": "d6dd78ca1571eada0c9199c7fa2dc8b8d508f02bb451c5514b466619b47a2e52"
+      "result": "5b74c393e9b1d81b65eb817c55bfe1ee28ebdfcbc66cd6ecce115b18461f2965"
     },
     {
-      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "recovery/login",
-      "result": "77d37f95fc78cfb38cfa09177640c111773aa0f873078d68f189fb7a0f222c2b"
+      "result": "2ecbdd4c5eb9d59d5bcf6e38f861460187cda937288e688679c16b1703e36ad5"
     },
     {
-      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "recovery/wrap",
-      "result": "2fd74aaa952d4aec7083e949028baea5bf7ab9aaeb0e18e2b49cee459bc77e41"
+      "result": "5a6150fec70c8d224a2362aa412e1d56e09ebbc99672c9cd2667af5f9e3e95ec"
     },
     {
-      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "ai/login",
-      "result": "7305b0e7c45064a889148fb3d200da4804d72bd93e1f77aa71ef5dd5739e8efe"
+      "result": "c604aaeb1b994d32802a524f78906826f189eeffdae0541f9da6a7269f4bf9dd"
     },
     {
-      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "ai/wrap",
-      "result": "724a2f8090d8f1ad426fbbfadf04d9036e001bf32de7b6fedfd82a130f38b5e1"
+      "result": "0229ee40b02bead6230a7a1d107691895a5df8a2c82f506b96658697217e6712"
     },
     {
-      "secret": "15ff32c04144122c4de66ec20e356c74eb4ed0be8cf1f55b882616855f76934d",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "guest/login",
-      "result": "70eb09d00bbd92609be8cd390428417fb01905851b1a116383f407030a326397"
+      "result": "0cc9c23811bb0f4190cd7680655418dbd647b8f6e3c8c72975710afc6001dbfe"
     },
     {
-      "secret": "15ff32c04144122c4de66ec20e356c74eb4ed0be8cf1f55b882616855f76934d",
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
       "context": "guest/wrap",
-      "result": "8b1808c960ba4ab06c6417da67e709251cf7aa3ccb2d1f24d9d4e93735519075"
+      "result": "beeeaea7c689cc6fd18f1ed48ac0b092e04519f5abe2a8aa0a5bb6de8ecc7520"
     }
   ],
   "password": [
     {
       "password": "correct horse battery staple",
-      "salt": "0af315c34ac323f104452cbe6405be0d",
+      "salt": "000102030405060708090a0b0c0d0e0f",
       "memory_kib": 65536,
       "passes": 3,
       "lanes": 1,
-      "login": "bb46f1193d3efd9a317265a6ae2b06e04d43af6e959af20629ddca2577cee837",
-      "wrap": "9f49e47a95f0ac1eaef042b20ce3b7e8f4bd2005a307e2522d960955a41e48e5"
+      "login": "c96011ef0b7d38fb80e45129887434a7a712f46a1616817821e1a2a6d4e2b1ca",
+      "wrap": "d9f61a03f7fa46b881b2bb950d7b54d1434e5d7f5fbe982848fc057063876ed8"
     },
     {
       "password": "пароль с пробелами",
-      "salt": "b45d68fb5a91d3366f001c84bf1378ad",
+      "salt": "000102030405060708090a0b0c0d0e0f",
       "memory_kib": 65536,
       "passes": 3,
       "lanes": 1,
-      "login": "8438cee5fde103a5b482cc35198ae26eb71cfbada0e9dc200fd107b48c46cd34",
-      "wrap": "b22e57a022d012b82efed03adc13f7c06c3a10483efafb399462caf6eaea758c"
+      "login": "de061e31a5080c7c18c7c626cce856414d248508c9d213ffdc4a6b6d6c62c656",
+      "wrap": "6d8acb2afe91f1d885ff87470032b92a2a902c73841b641c2b3b5aaaa92183d2"
     }
   ],
   "seal": [
     {
-      "key": "add64943ea5e34b5e2875ef2624a7e73487233ae3f8a24b05971838a54d3e02f",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "context": "empty",
       "plain": "",
-      "sealed": "464e5231058dbebcbaaf7447545299de2fe15eac91205d55513484edb8dee4ad44f26823db274770b1a9c026bfe301f321c04d4f"
+      "sealed": "464e5231a66441dc59defc8867a1a17c8d2046509d5475cee3a716cb44987d73"
     },
     {
-      "key": "add64943ea5e34b5e2875ef2624a7e73487233ae3f8a24b05971838a54d3e02f",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "context": "sync/2f9c",
       "plain": "Чек на 125.95 zł",
-      "sealed": "464e5231a4fad5026ece78674ff3ca241c2859dc26ca881bb5ec6369cc10ca11ce4213e97295d2ee4adf3ed57aa946cc12238028a5c2ce7c9bfc69366cc3a8d9898ad98ca8b88f7a9fbe"
+      "sealed": "464e5231e1ec2efa844ffd738b01011b451d6dba0e7f498efbec9e6db1501387ca6bd460c4cf4fab912b000e42bfb87af507d19f50c8"
     },
     {
-      "key": "add64943ea5e34b5e2875ef2624a7e73487233ae3f8a24b05971838a54d3e02f",
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
       "context": "suggestion/7k2m",
       "plain": "{\"format\":1}",
-      "sealed": "464e52311543755d4eb8c125baf34d8a210e8547ec2bbe95789b86641b5b67dd5195a9685ac9e0c2cb7396c7c00bd86cac3e73e92e82edde7cd31e92a4e3d420"
+      "sealed": "464e52316666c4a050cd0d2c48a58ee127cee823c02e24a80beba2f841f4f248da9750db48ed1aa8835eaaf8"
     }
   ]
 }

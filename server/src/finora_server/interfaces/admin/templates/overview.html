@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block main %}
+{% if mirror.superseded %}
+<p class="banner bad" role="alert">{{ _("This server has stopped: another one was started with the same records. Switch this one off.") }}</p>
+{% elif mirror.error %}
+<p class="banner" role="alert">{{ _("The storage can't be reached. The server goes on and will save its records as soon as it can.") }}</p>
+{% endif %}
+
+<h1 class="hidden">{{ _("Overview") }}</h1>
+<section class="tiles">
+  <div class="tile"><h2>{{ _("Users") }}</h2><strong>{{ people|selectattr("state", "equalto", "active")|list|length }}</strong>
+    <span>{{ _("%(count)s waiting", count=waiting|length) }}</span></div>
+  <div class="tile"><h2>{{ _("Claude today") }}</h2><strong>{{ days[-1].requests }}</strong>
+    <span>{{ ngettext("%(num)s suggestion", "%(num)s suggestions", days[-1].suggestions) }}</span></div>
+  <div class="tile"><h2>{{ _("Space") }}</h2><strong>{{ used|size }}</strong>
+    <span>{{ _("copies of all users") }}</span></div>
+  <div class="tile"><h2>{{ _("Storage") }}</h2>
+    {% if mirror.superseded %}<strong class="state bad">{{ _("Another server has taken over") }}</strong>
+    {% elif mirror.error %}<strong class="state warn">{{ _("Can't be reached") }}</strong>
+    {% else %}<strong class="state good">{{ "S3" if settings.storage == "s3" else _("Folder") }}</strong>{% endif %}
+    <span>{% set saved = (now - mirror.saved_at)|ago if mirror.saved_at else none %}
+    {% if saved is none %}{{ _("Not saved yet") }}{% elif in_postgres %}{{ _("Copy of the records saved %(ago)s", ago=saved) }}{% else %}{{ _("Records saved %(ago)s", ago=saved) }}{% endif %}</span></div>
+</section>
+
+{% if waiting %}
+<section>
+  <h2 class="section">{{ _("Waiting for approval") }}</h2>
+  <ul class="card rows">
+    {% for p in waiting %}
+    <li>
+      <span class="who"><b>{{ p.name }}</b><span>{{ p.login }} · {{ _("signed up %(ago)s", ago=(now - p.created_at)|ago) }}</span></span>
+      <span class="actions">
+        {{ parts.action(prefix, form_key, "/users/" ~ p.id ~ "/decline", _("Decline"), "text") }}
+        {{ parts.action(prefix, form_key, "/users/" ~ p.id ~ "/approve", _("Approve"), "primary small") }}
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+
+<section>
+  <h2 class="section">{{ _("Users") }}</h2>
+  {% if people %}
+  <ul class="card rows">
+    {% for p in people %}
+    <li>
+      <a class="who" href="{{ prefix }}/users/{{ p.id }}"><b>{{ p.name }} {{ parts.badge(p.state) }}</b>
+        <span>{{ p.login }} · {{ _("seen %(ago)s", ago=(now - p.seen_at)|ago) if p.seen_at else _("never seen") }}</span></a>
+      <span class="figure"><b>{{ p.requests }}</b><span>{{ _("Claude, 30 days") }}</span></span>
+      {{ parts.meter(p.used, limit) }}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="card quiet">{{ _("Nobody uses the server yet. Register in the app, then approve the account here.") }}</p>
+  {% endif %}
+  <p class="quiet note">{{ _("You can't see anybody's money here. It is encrypted on their phones with keys this server doesn't have.") }}</p>
+</section>
+
+<section class="card">{{ parts.requests_chart(chart, days) }}</section>
+
+<section>
+  <h2 class="section">{{ _("Server") }}</h2>
+  <dl class="card facts">
+    <div><dt>{{ _("Version") }}</dt><dd>{{ version }}</dd></div>
+    <div><dt>{{ _("Running") }}</dt><dd>{{ _("since %(time)s", time=started_at|date_and_time) }}</dd></div>
+    <div><dt>{{ _("The server's records") }}</dt><dd>{{ "PostgreSQL" if in_postgres else _("On this machine and in the storage") }}</dd></div>
+    <div><dt>{{ _("Updates") }}</dt><dd>
+      {% if update is none %}{{ _("Not set up") }}
+      {% elif update.result == "rolled_back" %}<span class="state bad">{{ _("The last update didn't start and was taken back") }}</span>
+      {% elif update.late %}<span class="state warn">{{ _("The last check was %(ago)s: look at finora-update.timer", ago=(now - update.checked_at)|ago) }}</span>
+      {% elif update.result == "failed" %}<span class="state warn">{{ _("The last check failed") }}</span>
+      {% else %}<span class="state good">{{ _("Updated %(ago)s", ago=(now - update.updated_at)|ago) if update.updated_at else _("Up to date") }}</span>{% endif %}
+      {% if update is not none and not update.late %}<span class="quiet">{{ _("checked %(ago)s", ago=(now - update.checked_at)|ago) }}</span>{% endif %}
+    </dd></div>
+    <div><dt>{{ _("AI assistants") }}</dt><dd>{{ _("On") if settings.mcp else _("Off") }}</dd></div>
+    <div><dt>{{ _("Telegram bot") }}</dt><dd>{% if settings.telegram_token is none %}{{ _("Off") }}{% elif telegram_name %}@{{ telegram_name }}{% else %}<span class="state warn">{{ _("Telegram doesn't answer yet") }}</span>{% endif %}</dd></div>
+    <div><dt>{{ _("New accounts") }}</dt><dd>{{ _("Open, you approve each one") if settings.registration else _("Closed") }}</dd></div>
+  </dl>
+</section>
+{% endblock %}

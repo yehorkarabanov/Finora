@@ -26,7 +26,6 @@ value is never shown. An empty one, `FINORA_X=`, is the same as none.
 | `FINORA_PORT`, `FINORA_ADMIN_PORT` | `8080`, `8081` | Inside the container. For ports of the machine see `FINORA_LOCAL_PORT` and `FINORA_LOCAL_ADMIN_PORT` in `compose.yaml`. |
 | `FINORA_ADMIN_PUBLIC` | `false` | Puts the admin page on the public address as well, under `/admin`. |
 | `FINORA_TRUSTED_PROXIES` | none, `compose.yaml` sets its own network | Networks of the proxy in front, separated by commas. Only from there the caller's real address is believed. |
-| `FINORA_CLIENT_IP_HEADER` | `X-Forwarded-For` | The header with that address. |
 
 ## Where things are kept
 

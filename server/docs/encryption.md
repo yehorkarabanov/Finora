@@ -46,13 +46,14 @@ after that, as with everybody who has seen it: what they saw, they saw.
 ## One format for everything
 
 ```
-"FNR1" | 32 random bytes | AES-256-GCM(subkey, nonce, plain, context)
-
-subkey, nonce = HKDF-SHA256(key, salt = the random bytes, info = "finora/1/seal/" + context), 32 + 12 bytes
+"FNR1" | nonce, 12 random bytes | AES-256-GCM(key, nonce, plain, context) with its tag of 16 bytes
 ```
 
-Every object gets a subkey of its own, so no nonce is ever used twice with one key. The **context** names what it is and whose. It isn't secret, but
-opening with another one fails, so the server or the storage can't pass one object off as another: an old backup as a new one, my debt as yours.
+This is AES-GCM the way every library offers it, and the context is its "associated data". It **names what the data is and whose**. It isn't secret, but opening with
+another one fails, so the server or the storage can't pass one object off as another: an old backup as a new one, my debt as yours.
+
+A nonce must never come twice with one key. With random ones a key is good for [about four billion objects](https://csrc.nist.gov/pubs/sp/800/38/d/final). A server that saved its
+records every five seconds would need 680 years for that, and a phone uses its keys far less.
 
 | Context | What |
 |---|---|
@@ -72,7 +73,7 @@ opening with another one fails, so the server or the storage can't pass one obje
 Values derived without encrypting: `password/login`, `password/wrap`, `recovery/login`, `recovery/wrap`, `ai/login`, `ai/wrap`, `guest/login`, `guest/wrap`, and
 `friends/<the two ids in order>`, each after `finora/1/`.
 
-[`contract/crypto-vectors.json`](../contract/crypto-vectors.json) has examples to test another implementation with. All algorithms come from
+[`contract/crypto-vectors.json`](../contract/crypto-vectors.json) has examples to test another implementation with. The keys in it are made up. All algorithms come from
 [cryptography](https://cryptography.io) (OpenSSL). Android 13, the oldest the app supports, has all of them but Argon2id.
 
 ## What the server can still see

@@ -17,21 +17,25 @@ from pathlib import Path
 import httpx2
 from pydantic import SecretStr
 
-from fake_telegram import FakeTelegram
-from finora_server import accounts, crypto, main
-from finora_server.config import Settings
-from finora_server.records import AiDay
-from finora_server.server import Server
-from finora_server.telegram.client import Telegram
+from fake_telegram import FakeRequest, FakeTelegram
+from finora_server import run
+from finora_server.context import Context
+from finora_server.domains.accounts import service as accounts
+from finora_server.domains.assistants.models import AiDay
+from finora_server.infrastructure import crypto
+from finora_server.infrastructure.config import Settings
+from finora_server.infrastructure.logging import set_up_log
+from finora_server.interfaces.telegram.bot import TelegramBot
 from phone import Phone
 from sample import records
 
 PASSWORD = "a demo password"  # noqa: S105 - for made-up people
+TOKEN = "1:demo"  # noqa: S105 - for a Telegram that is made up as well
 CLAUDE_SECRET = crypto.fingerprint(b"Finora's demo")
 IDLE_DAYS = 0.2
 
 
-async def fill(server: Server, url: str) -> dict[str, str]:
+async def fill(ctx: Context, url: str) -> dict[str, str]:
     """People as they would come. Returns where to look: the event, and an invitation to it."""
     today = datetime.now(UTC).date()
     async with httpx2.AsyncClient(base_url=url, timeout=60) as http:
@@ -39,7 +43,7 @@ async def fill(server: Server, url: str) -> dict[str, str]:
         async def person(login: str, name: str, phone_name: str) -> Phone:
             phone = Phone(http, phone_name)
             await phone.register(login, PASSWORD, name)
-            await accounts.approve(server, phone.id)
+            await accounts.approve(ctx, phone.id)
             return phone
 
         anna = await person("anna", "Anna", "Pixel 9")
@@ -56,7 +60,7 @@ async def fill(server: Server, url: str) -> dict[str, str]:
         await denys.back_up(random.randbytes(14_000_000))
         await anna.new_ai_key("Claude", secret=CLAUDE_SECRET)
         await denys.new_ai_key("Claude", read_only=True)
-        await accounts.set_blocked(server, vadym.id, blocked=True)
+        await accounts.set_blocked(ctx, vadym.id, blocked=True)
         for login, name in (("olena", "Olena"), ("marek", "Marek")):
             await Phone(http, "Pixel 8a").register(login, PASSWORD, name)
 
@@ -75,17 +79,17 @@ async def fill(server: Server, url: str) -> dict[str, str]:
                 "note": "Cabin",
             },
         )
-        while server.telegram_name is None:  # noqa: ASYNC110 - the bot asks for its name at the start
+        while ctx.telegram_name is None:  # noqa: ASYNC110 - the bot asks for its name at the start
             await asyncio.sleep(0.05)
         invitation = await anna.invite_guest(trip)
-    await _use_history(server, today, (anna.id, 14), (denys.id, 5))
+    await _use_history(ctx, today, (anna.id, 14), (denys.id, 5))
     return {"event": trip, "invitation": invitation}
 
 
-async def _use_history(server: Server, today: date, *people: tuple[str, int]) -> None:
+async def _use_history(ctx: Context, today: date, *people: tuple[str, int]) -> None:
     """A month of requests: a new server would have none to show."""
     dice = random.Random(7)
-    async with server.db.tx() as db:
+    async with ctx.db.tx() as db:
         for user_id, usual in people:
             for back in range(1, 26):
                 if dice.random() < IDLE_DAYS:
@@ -102,7 +106,7 @@ async def _main(arguments: argparse.Namespace) -> None:
         settings = Settings(
             server_key=SecretStr(crypto.to_text(crypto.new_key())),
             admin_password=SecretStr(PASSWORD),
-            telegram_token=SecretStr("1:demo"),
+            telegram_token=SecretStr(TOKEN),
             data_dir=Path(folder),
             port=arguments.port,
             admin_port=arguments.port + 1,
@@ -110,16 +114,16 @@ async def _main(arguments: argparse.Namespace) -> None:
             registrations_per_day=100,
         )
 
-        async def ready(server: Server) -> None:
-            await fill(server, url)
+        async def ready(ctx: Context) -> None:
+            await fill(ctx, url)
             print(f"\nAdmin page   http://localhost:{settings.admin_port}\nFor Claude   {url}/mcp")
             print("The password and Claude's key are in server/README.md, under Try it. Ctrl+C ends it.\n", flush=True)
 
-        await main.serve(settings, ready, Telegram("demo", settings.telegram_api, telegram.as_transport()))
+        await run.serve(settings, ready, lambda ctx: TelegramBot(ctx, TOKEN, settings.telegram_api, FakeRequest(telegram)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8080)
-    main.set_up_log("WARNING")
+    set_up_log("WARNING")
     asyncio.run(_main(parser.parse_args()))

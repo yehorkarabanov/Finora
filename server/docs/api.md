@@ -1,7 +1,7 @@
 # How the phone talks to the server
 
 For whoever builds the app's side. [`contract/openapi.json`](../contract/openapi.json) lists every address with its fields, and
-[`demo/phone.py`](../demo/phone.py) does all of it in 390 lines. This page is about the order of things and what to watch out for. For keys and formats see
+[`demo/phone.py`](../demo/phone.py) does all of it in 400 lines. This page is about the order of things and what to watch out for. For keys and formats see
 [encryption.md](encryption.md).
 
 JSON over HTTPS. Bytes are base64url without padding, except whole copies, which are sent as they are. Every request but the first ones has
@@ -23,6 +23,8 @@ Act on the `code`; the message is for a log. What every request may answer:
 | `too_many` | 429 | Tries again after `retry_after` seconds. |
 | `storage_away`, `stopped` | 503 | Tries again later, quietly. |
 | `invalid` | 422 | A mistake of the app. The answer names the fields. |
+
+An answer without JSON is possible too: from a proxy in front, or a 413 for something too large. Then go by the status.
 
 **Send again whatever got no answer.** The phone chooses the ids of backups, messages, entries and events, so the same one twice counts once.
 
@@ -70,7 +72,7 @@ sent back with the next version, which the first phone then answers. `withdrawn`
 A list of entries that only grows. Everybody in it has the event's key and sees the same list, so everybody arrives at the same result without the server
 understanding anything. A change of a purchase is a new entry with the same `id`; the last one counts. `GET /v1/events/{id}/entries?after=…` brings what is new.
 
-How a list of entries becomes people, purchases, shares and debts is `SharedEvent` in [`contract/event.py`](../src/finora_server/contract/event.py), and the app has to
+How a list of entries becomes people, purchases, shares and debts is `SharedEvent` in [`shared_event.py`](../src/finora_server/domains/events/shared_event.py), and the app has to
 come to the same result: [`settle-examples.json`](../contract/settle-examples.json) is tested on both sides. Every member may change every purchase. A Telegram guest
 may change only their own; the server makes sure of that, because it writes for them.
 

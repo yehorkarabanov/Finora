@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block main %}
+<p><a class="back" href="{{ prefix }}/">← {{ _("Overview") }}</a></p>
+<header class="person"><h1>{{ person.name }} {{ parts.badge(person.state) }}</h1><p class="quiet">{{ person.login }} · {{ _("signed up %(ago)s", ago=(now - person.created_at)|ago) }}</p></header>
+
+<section>
+  <h2 class="section">{{ _("Devices") }}</h2>
+  <ul class="card rows">
+    {% for d in details.devices %}
+    <li>
+      <span class="who"><b>{{ d.name }}</b><span>{{ _("signed in %(ago)s", ago=(now - d.created_at)|ago) }} · {{ _("seen %(ago)s", ago=(now - d.seen_at)|ago) }}</span></span>
+      <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/devices/" ~ d.id ~ "/disconnect", _("Disconnect"), "text") }}</span>
+    </li>
+    {% else %}
+    <li class="quiet">{{ _("No device is signed in.") }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2 class="section">{{ _("On the server") }}</h2>
+  <dl class="card facts">
+    <div><dt>{{ _("Space") }}</dt><dd>{{ parts.meter(person.used, limit) }}</dd></div>
+    <div><dt>{{ _("Backups") }}</dt><dd>{{ details.backups }}{% if details.backups %} <span class="quiet">{{ _("the last one %(ago)s", ago=(now - details.latest_backup)|ago) }}</span>{% endif %}</dd></div>
+    <div><dt>{{ _("Copy for AI assistants") }}</dt><dd>{{ (now - details.sync_at)|ago if details.sync_at else _("none") }}</dd></div>
+    <div><dt>{{ _("Keys for AI assistants") }}</dt><dd>{{ details.keys }}</dd></div>
+    <div><dt>{{ _("Friends") }}</dt><dd>{{ details.friends }}</dd></div>
+  </dl>
+</section>
+
+<section class="card">{{ parts.requests_chart(chart, days) }}</section>
+
+{% if person.state == "waiting" %}
+<section class="card choice">
+  <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/decline", _("Decline"), "text") }}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/approve", _("Approve"), "primary small") }}</span>
+</section>
+{% else %}
+<section class="card choice">
+  <p>{{ _("A blocked user can't sign in, and Claude can't use their keys. Nothing is deleted.") }}</p>
+  {% if person.state == "blocked" %}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/unblock", _("Unblock")) }}
+  {% else %}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/block", _("Block")) }}{% endif %}
+</section>
+<section class="card danger">
+  <h2>{{ _("Delete the account") }}</h2>
+  <form method="post" action="{{ prefix }}/users/{{ person.id }}/delete">
+    <input type="hidden" name="form_key" value="{{ form_key }}">
+    <label for="login">{{ _("All copies on the server are deleted for good. What is on the phone stays. Write %(login)s to confirm.", login=person.login) }}</label>
+    <input id="login" name="login" autocomplete="off" autocapitalize="none" spellcheck="false" required {% if mismatch %}aria-invalid="true" aria-describedby="mismatch"{% endif %}>
+    {% if mismatch %}<p id="mismatch" class="problem" role="alert">{{ _("The login doesn't match, nothing was deleted.") }}</p>{% endif %}
+    <button class="destructive">{{ _("Delete for good") }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}
