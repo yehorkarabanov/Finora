@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.Wordmark
 import com.yehor.finora.designsystem.component.guide.PhoneStatusBarHeight
 import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.navigation.AddFab
@@ -59,7 +60,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -145,15 +145,19 @@ internal fun GuideScene.TabScreen(
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                val home = tab == Tab.DASHBOARD
-                Text(
-                    if (home) stringResource(R.string.app_name).uppercase() else stringResource(tab.label),
-                    style = if (home) WordmarkStyle else MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
+                Box(Modifier.weight(1f)) {
+                    if (tab == Tab.DASHBOARD) {
+                        Wordmark()
+                    } else {
+                        Text(
+                            stringResource(tab.label),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
                 actions()
             }
             content()

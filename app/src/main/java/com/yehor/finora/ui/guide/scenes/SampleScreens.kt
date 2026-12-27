@@ -30,6 +30,8 @@ import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MenuCard
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
+import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -59,7 +61,7 @@ internal fun GuideScene.MoreScreen(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        SubScreen(title, actions, content)
+        Box(Modifier.fillMaxSize().underBar(rememberBarState(), shown = true)) { SubScreen(title, actions, content) }
         TabBar(tab)
         if (fab != null) AddFab(FabMode.EXTENDED, expanded = false, {}, fab, speedDial = null)
     }

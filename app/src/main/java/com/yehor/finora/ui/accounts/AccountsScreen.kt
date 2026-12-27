@@ -267,10 +267,19 @@ fun AccountsContent(
     }
 }
 
-/** The total as this look has it. */
+/** The total as this look has it; [sum] is for the amount, where the guide points at it. */
 @Composable
-internal fun AccountsTotal(state: AccountsUiState, valuation: ValuationCardState, onOpenTypes: () -> Unit, onRestore: () -> Unit) =
-    if (MaterialTheme.widgets) AccountsTotalCard(state, valuation, onOpenTypes, onRestore) else AccountsTotalHeader(state, valuation, onOpenTypes, onRestore)
+internal fun AccountsTotal(
+    state: AccountsUiState,
+    valuation: ValuationCardState,
+    onOpenTypes: () -> Unit,
+    onRestore: () -> Unit,
+    sum: Modifier = Modifier,
+) = if (MaterialTheme.widgets) {
+    AccountsTotalCard(state, valuation, onOpenTypes, onRestore, sum)
+} else {
+    AccountsTotalHeader(state, valuation, onOpenTypes, onRestore, sum)
+}
 
 /**
  * My own accounts as this look has them, for the guide's drawn phone: squares, or the [rows]. While they are put in order they
@@ -301,6 +310,7 @@ internal fun AccountsTotalHeader(
     valuation: ValuationCardState,
     onOpenTypes: () -> Unit,
     onRestore: () -> Unit,
+    sum: Modifier = Modifier,
 ) {
     Column(Modifier
         .fillMaxWidth()
@@ -311,7 +321,7 @@ internal fun AccountsTotalHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.Bottom,
         ) {
-            Column {
+            Column(sum) {
                 Overline(stringResource(R.string.accounts_total, state.totalCurrency(valuation)))
                 TotalAmount(valuation, onOpenTypes)
             }
