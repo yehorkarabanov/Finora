@@ -1,9 +1,9 @@
-# The Finora server. Settings and secrets come from the .env file beside this one: server/README.md says how to make it.
+# The Finora server. Settings and secrets come from the .env file beside this one, which install.sh makes.
 #
 # COMPOSE_PROFILES in .env chooses how the world reaches it:
-#   caddy   this machine has its own address: Caddy gets a certificate by itself
+#   caddy   this machine has a public address: Caddy gets a certificate by itself
 #   tunnel  the machine is behind a router: Cloudflare Tunnel, no port has to be opened
-#   (none)  only this machine, or a proxy you already have in front of 127.0.0.1:8080
+#   (none)  only this machine, or a web server you already have, which passes requests on to 127.0.0.1:8080
 name: finora
 
 services:
@@ -20,6 +20,7 @@ services:
       FINORA_SERVER_KEY:
       FINORA_SERVER_KEY_PREVIOUS:
       FINORA_ADMIN_PASSWORD:
+      FINORA_DATABASE_URL:
       FINORA_S3_ACCESS_KEY:
       FINORA_S3_SECRET_KEY:
       FINORA_TELEGRAM_TOKEN:
@@ -83,6 +84,9 @@ volumes:
 
 networks:
   finora:
+    # Without it Docker passes callers from IPv6 on under one address of its own, and all of them would share one limit.
+    enable_ipv6: ${FINORA_IPV6:-true}
     ipam:
       config:
         - subnet: 172.30.77.0/24
+        - subnet: fd4b:6f1e:77::/64

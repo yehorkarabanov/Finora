@@ -1,7 +1,7 @@
 # How the phone talks to the server
 
 For whoever builds the app's side. [`contract/openapi.json`](../contract/openapi.json) lists every address with its fields, and
-[`demo/phone.py`](../demo/phone.py) does all of it in 370 lines. This page is about the order of things and what to watch out for. For keys and formats see
+[`demo/phone.py`](../demo/phone.py) does all of it in 390 lines. This page is about the order of things and what to watch out for. For keys and formats see
 [encryption.md](encryption.md).
 
 JSON over HTTPS. Bytes are base64url without padding, except whole copies, which are sent as they are. Every request but the first ones has
@@ -74,5 +74,9 @@ How a list of entries becomes people, purchases, shares and debts is `SharedEven
 come to the same result: [`settle-examples.json`](../contract/settle-examples.json) is tested on both sides. Every member may change every purchase. A Telegram guest
 may change only their own; the server makes sure of that, because it writes for them.
 
-For a Telegram guest: `PUT /v1/events/{id}/guests` hands over the event's key, and `POST …/guests/invites` gives a link for one person. Say it before the first one:
-from now on the server can read this event.
+**Telegram guests.** The phone makes 16 random bytes and sends `POST /v1/events/{id}/guests/invites` with two things made of them: `login`, which recognizes the link, and
+`sealed_key`, the event's key that only the link opens ([how](encryption.md#guests-from-telegram)). The link is `https://t.me/<bot>?start=<the bytes as text>`. **Never send the bytes
+themselves to the server.** An invitation for one `person_id` works once; without it the link is for a group chat, where everybody says who they are.
+
+From then on send `event_key` with every new entry, or the guests won't hear of it. `GET …/guests` says whether there are any; without them leave it out. Say before the first
+invitation that Telegram can read what its guests can.

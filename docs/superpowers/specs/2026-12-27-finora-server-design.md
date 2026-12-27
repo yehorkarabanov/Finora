@@ -5,7 +5,8 @@ they share, and describes parts 1 to 3 in full. Friends' debts, shared events an
 their own specs. Discussed with the owner on 2026-12-27. Points marked *(my call)* were not discussed; check those first.
 
 **State on 2026-12-27:** the whole server side is built, also parts 4 and 5, whose formats are in `server/contract`. The app's side of every part is still
-to do. What turned out differently is corrected below and marked *(changed while building)*. How to install and run it: [`server/README.md`](../../../server/README.md).
+to do. What turned out differently is corrected below and marked *(changed while building)*. What the owner asked for after seeing it is marked *(owner's review)*: a server with
+a public address is as good a place as a Raspberry Pi, the records can be in a database that somebody provides, and events with Telegram guests are encrypted too. How to install and run it: [`server/README.md`](../../../server/README.md).
 
 ## Intent
 
@@ -18,8 +19,8 @@ that is on the phone.
 ## Goals
 
 - One account for everything: copies of the data, Claude, friends.
-- Data is encrypted before it leaves the phone. Neither the storage provider nor the admin can read it, with the two
-  exceptions in [Who can see what](#who-can-see-what).
+- Data is encrypted before it leaves the phone. Neither the storage provider nor the admin can read it. What a changed program could do is in
+  [Who can see what](#who-can-see-what).
 - Claude can read and change everything the user can, and **nothing is written without the user's yes in the app**.
 - The machine is disposable: nothing on it is the only copy.
 - It runs anywhere Docker runs, within 256 MB of memory.
@@ -39,7 +40,7 @@ implementation of Finora's money rules.
 | Backups | no | no | no |
 | Sync copy, Claude's suggestions | no | no | **only while Claude is making a request** |
 | Debts and events shared between app users | no | no | no |
-| Events shared with Telegram guests | no | **yes** | **yes** |
+| Events shared with Telegram guests *(owner's review)* | no | no | **only while a guest, or a phone in that event, is doing something in it** |
 | Login, devices, times, number of Claude's requests, who is linked with whom | sizes and times only | yes | yes |
 
 Two honest limits, which the app has to state where the user switches these things on:
@@ -48,8 +49,9 @@ Two honest limits, which the app has to state where the user switches these thin
   Nothing readable is written anywhere. But someone with full control of the machine, which includes the owner of a borrowed
   virtual machine, could change the program and catch the key. Without a Claude key this never happens. What Claude reads,
   Anthropic gets as well.
-- **Telegram.** The bot has to answer a guest who has no key, so the server can read an event that has Telegram guests. Only
-  that event: its purchases and names, never accounts or balances.
+- **Telegram.** A guest's chat has the event's key: it comes with the invitation, and then with every button they press. The server uses it for one answer
+  and forgets it, so its records open nothing. But a changed program could catch it, as with Claude, and Telegram itself sees what a guest reads and writes. Only
+  that event: its purchases and names, never accounts or balances. *(owner's review; at first the server kept the key)*
 
 ## Approaches
 
@@ -60,11 +62,12 @@ Two honest limits, which the app has to state where the user switches these thin
 3. Full end-to-end encryption with the MCP server on the user's own computer. The strongest, but useless from a phone.
 
 **Where the server's own records live** (logins, wrapped keys, the queue)
-1. **A small SQLite file, copied encrypted to the storage after every change** (chosen). Real transactions, and the machine can
+1. **A small SQLite file, copied encrypted to the storage after every change** (chosen as the default). Real transactions, and the machine can
    be thrown away.
 2. Every record as an object in the storage. No file at all, but debts need several records changed together, which this
    storage can't do.
-3. A hosted free Postgres. One more company, account and limit.
+3. A PostgreSQL that somebody provides. One more company, account and limit, but no file to look after. **Possible with one setting** *(owner's review)*: the records
+   move there and back by themselves, and names in them are encrypted, because the provider can read its database.
 4. Litestream instead of our own copying. Good for a big database. Ours is well under a few megabytes, and one encrypted upload
    per change is simpler. Worth it if there are ever hundreds of users.
 
@@ -259,23 +262,26 @@ with more than about 50,000 transactions is too large for Claude; backups are no
 
 | Machine | What stands in front |
 |---|---|
-| A virtual machine with a hostname | Caddy, included |
-| A machine that already has a web server | that one; the container listens on the local port |
-| A Raspberry Pi at home | Cloudflare Tunnel (needs a domain) or Tailscale Funnel (free, beta) |
+| Any with a public IP address, such as a rented server | Caddy, included. Nobody else is in between |
+| One that already has a web server | that one; the container listens on the local port |
+| One behind a router, such as a Raspberry Pi at home | Cloudflare Tunnel (needs a domain), included, or Tailscale Funnel (free, beta) |
 
-A virtual machine with a direct address is also more private: Cloudflare Tunnel decrypts the traffic on the way, so Cloudflare could
-see Claude's requests.
+None of them is the main one: `install.sh` asks, and the rest is the same *(owner's review)*. If there is a choice, the public address is more private: Cloudflare
+Tunnel decrypts the traffic on the way, so Cloudflare could see Claude's requests.
+
+Docker's own network has IPv6 switched on. Without it every caller from IPv6 looks like one address, and one stranger could use up the sign-ins of all.
 
 **Storage.** One interface with two versions: any S3-compatible service, or a folder. The guide uses Backblaze B2 (10 GB free, EU,
 no card); Cloudflare R2 and others work by changing the settings.
 
 ```
-state/            the server's own records, encrypted with the server's key
+state/            a copy of the server's own records, encrypted with the server's key
 users/<id>/       sync copy, backups, wrapped keys
 ```
 
-**The server's own records** are a SQLite file on the machine. A few seconds after a change it is encrypted and uploaded; daily
-versions are kept for a week.
+**The server's own records** are a SQLite file on the machine, or a PostgreSQL somewhere else. SQLAlchemy and Alembic hide the difference: one description of the tables, real
+transactions, and migrations, all tested on both. The file is encrypted and uploaded a few seconds after a change, and what is in a PostgreSQL four times a day; daily
+versions are kept for a week. *(owner's review)*
 - Starting on an empty machine downloads the latest one. So moving from the Raspberry Pi to a virtual machine is: stop, start there
   with the same secrets, point the address to it.
 - A crash of the whole machine can lose the last few seconds. A phone that gets no answer sends again, and repeated messages are
@@ -293,7 +299,8 @@ limits.
 | Secret | What a thief gets |
 |---|---|
 | Storage key, limited to one bucket | encrypted copies; could delete them, hence versioning |
-| Server key | together with the storage: logins, connections, and events with Telegram guests |
+| Server key | together with the storage or the database: logins and connections |
+| The database's address with its password | ids, dates and connections without names; could change or delete them |
 | Admin password | the admin page |
 | Telegram bot token | the bot |
 | Tunnel token | the address |
@@ -301,7 +308,7 @@ limits.
 **None of them opens anybody's finances.** That is the main protection; how they are stored comes second.
 
 - The server reads each one from an environment variable or a file. It never writes them to its log, nor anybody's requests.
-- **Default:** a `.env` file that only root can read, made by `finora-server init`. Files in `/run/secrets` work too. *(changed while building: one file is easier
+- **Default:** a `.env` file that only root can read, made by `install.sh`. No program prints a secret, because what is printed stays in terminals and logs. Files in `/run/secrets` work too. *(changed while building: one file is easier
   to get right)*
 - **Optional, for the owner's server:** [Infisical](https://infisical.com/pricing), free for up to 5 identities. Its program starts Compose and hands the
   secrets over, so the server itself doesn't know about it, and any other manager that works this way fits as well. Not tried out yet. The machine still holds one key
@@ -359,11 +366,12 @@ can't put its own in between. Both phones work out one key that nobody else can,
 for all; they are drafts, as others' purchases are today, so no balance changes until the user splits.
 
 **Telegram** (#149). An invitation is not a one-time login: it **adds a person to an event for good**.
-- The link opens the bot, which asks who they are ("I'm Vadym") from the event's people or a new name.
+- The link opens the bot and carries what unlocks the event's key. The bot asks who they are ("I'm Vadym") from the event's people or a new name.
 - One person can be in several events and switches between them.
 - They see the summary, their balance and the history, also after the event is settled, and add purchases.
 - The event's owner can remove a guest.
 - The bot asks Telegram for messages itself, so it needs no public address of its own.
+- Its buttons carry the guest's key. An old chat without a usable button needs the invitation link once more.
 
 ## Order of work
 

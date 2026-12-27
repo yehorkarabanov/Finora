@@ -21,84 +21,109 @@ cd server
 uv run demo/run.py
 ```
 
-It prints the address of the admin page, its password, and the command that connects Claude Code.
+- **The admin page:** <http://localhost:8081>, password `a demo password`
+- **Claude Code as Anna:**
+
+  ```bash
+  claude mcp add --transport http finora-demo http://localhost:8080/mcp \
+    --header "Authorization: Bearer fnra_004a2ee3a6654772_8aDWuL6Iv8BmpaD3aXMm29a5y3DBcmIJGFMqsdnqT9I"
+  ```
+
+These two are the same for everybody and open nothing but the made-up people. A real server makes its own.
+
+## How it works
+
+```
+phone, Claude, friends ── https ──► the way in ──► the server ──► storage          encrypted copies
+                                                       │
+Telegram ◄──────────── the bot asks for messages ──────┴────────► its own records  a file, or a PostgreSQL that somebody provides
+```
+
+**The way in** depends on the machine, and the three are equally good to install:
+
+- **A machine with a public address,** such as a rented server: Caddy, which is included, gets a certificate for your domain and
+  renews it. Nobody else is in between.
+- **A machine behind a router,** such as a Raspberry Pi at home: a Cloudflare Tunnel, so no port has to be opened.
+- **A machine that already has a web server:** that one passes requests on.
 
 ## Who can see what
 
-| | Storage provider | You, the admin | Somebody who changes the running program |
+| | Storage and database providers | You, the admin | Somebody who changes the running program |
 |---|---|---|---|
 | Passwords, backups, debts and events between app users | no | no | no |
 | The current copy and Claude's suggestions | no | no | only while Claude is asking something |
-| An event with Telegram guests | no | yes | yes |
-| Logins, names, devices, times, sizes, who is friends with whom | sizes and times | yes | yes |
+| An event with Telegram guests | no | no | only while a guest, or a phone in that event, is doing something in it |
+| Logins, names, devices | no | yes | yes |
+| Times, sizes, who is connected with whom | storage: times and sizes; database: all of it, without names | yes | yes |
 
-Two things follow, and your friends should know them before they join:
+Three things follow, and your friends should know them before they join:
 
 - **Claude can't decrypt anything itself,** so the server opens your copy in memory for the length of a request. Somebody with full
   control of the machine could change the program and catch that moment. Without a Claude key it never happens. What Claude reads,
   Anthropic gets as well.
-- **A Telegram guest has no key,** so the server can read an event that has guests. That event only, never accounts or balances.
+- **A Telegram guest's key is in their chat, not on the server.** It comes with the invitation, then with every button they press, and the server
+  forgets it after the answer.
+- **Telegram itself sees what a guest reads and writes,** as in any chat with a bot. That event only, never accounts or balances.
 
 How it works: [docs/encryption.md](docs/encryption.md).
 
 ## Install
 
-You need a machine with [Docker](https://docs.docker.com/engine/install/): a Raspberry Pi 3 or newer with a 64-bit system is enough. The server
-takes about 100 MB of memory.
+You need a machine with [Docker](https://docs.docker.com/engine/install/), version 27 or newer. The smallest rented server or a Raspberry Pi 3 with a
+64-bit system is enough: the server may take up to 256 MB of memory and usually takes about half of that.
 
-**1. Get the files and make the secrets**
+**1. Run the script**
 
 ```bash
-sudo mkdir -p /opt/finora && cd /opt/finora
-base=https://raw.githubusercontent.com/yehorkarabanov/Finora/master/server/deploy
-sudo curl -fsSLO "$base/compose.yaml" -O "$base/Caddyfile" -O "$base/update.sh" \
-  -O "$base/finora-update.service" -O "$base/finora-update.timer"
-sudo chmod +x update.sh
-docker run --rm ghcr.io/yehorkarabanov/finora-server init --url https://finora.example.com | sudo tee .env >/dev/null
-sudo chmod 600 .env
+curl -fsSLO https://raw.githubusercontent.com/yehorkarabanov/Finora/master/server/deploy/install.sh
+sudo sh install.sh
 ```
 
-**Save `FINORA_SERVER_KEY` from `.env` in your password manager.** Without it nobody can open the server's records.
+It installs into `/opt/finora`, makes the secrets, starts the server and looks for an update every hour. It asks for the address your phone will use, and how
+the world reaches the machine:
 
-**2. Choose how the world reaches it** with `COMPOSE_PROFILES` in `.env`:
-
-| Your machine | Setting | What else |
+| Your machine | Answer | What you need |
 |---|---|---|
-| has its own address and a domain | `caddy` | Open ports 80 and 443. The certificate comes by itself. |
-| is at home behind a router | `tunnel` | In [Cloudflare](https://one.dash.cloudflare.com) make a tunnel with the public hostname pointing to `http://server:8080`, and put its token in `TUNNEL_TOKEN`. |
-| already has a web server | leave it out | Point that server to `127.0.0.1:8080`. |
+| has a public IP address | 1 | A name that points to it, and ports 80 and 443 open. Add an `A` record for the domain, and an `AAAA` one if the machine has IPv6. The certificate comes by itself. |
+| is behind a router | 2 | A domain at Cloudflare. [Make a tunnel](https://one.dash.cloudflare.com) with the public hostname pointing to `http://server:8080`, and paste its token. |
+| already has a web server | 3 | Pass the address on to `127.0.0.1:8080`: [an example for nginx](docs/operations.md#behind-a-web-server-of-your-own). |
 
-Caddy on your own machine is the more private choice: Cloudflare decrypts the traffic on its way, so it could read what Claude asks.
+No domain? The name your provider gave the machine often works, and [DuckDNS](https://www.duckdns.org) has free ones. A bare IP address doesn't.
 
-**3. Choose where the copies are kept.** The default is a folder on the same machine, fine for trying it out. For real use take storage
+If you can choose, take the first: Cloudflare decrypts the traffic on its way, so it could read what Claude asks.
+
+**Save `FINORA_SERVER_KEY` from `/opt/finora/.env` in your password manager.** Without it nobody can open the server's records.
+
+**2. Choose where the copies are kept.** The default is a folder on the same machine, fine for trying it out. For real use take storage
 that outlives the machine. Any S3-compatible service works. With [Backblaze B2](https://www.backblaze.com/cloud-storage) (10 GB free, no
 card):
 
 1. Create a private bucket, choose a region near you, and keep all versions of a file for 30 days. If somebody steals the storage key and
    deletes everything, you can still get it back.
 2. Create an application key **for this bucket only**.
-3. Fill in the `FINORA_S3_…` lines in `.env` and set `FINORA_STORAGE=s3`.
+3. Fill in the `FINORA_S3_…` lines in `/opt/finora/.env` and set `FINORA_STORAGE=s3`.
+4. Start it again and try it:
+
+   ```bash
+   cd /opt/finora
+   sudo docker compose up -d
+   sudo docker compose exec server finora-server check
+   ```
 
 Backblaze promises free requests only to accounts with a card. If the admin page says one day that the storage can't be reached, look at the limits of your account
 there first. Nothing is lost meanwhile: the server saves its records as soon as it can, and phones send their copies again.
 
-**4. Start it, with updates every hour**
+The server's own records, such as logins and what waits for whom, are a file on the machine with a copy in the storage. You can keep them in a
+[PostgreSQL that somebody provides](docs/operations.md#a-database-that-somebody-provides) instead.
 
-```bash
-sudo ./update.sh
-docker compose exec server finora-server check
-sudo cp finora-update.service finora-update.timer /etc/systemd/system/
-sudo systemctl enable --now finora-update.timer
-```
-
-**5. Let people in.** Somebody registers in the app, and you approve them. The admin page listens only on the machine itself, so open it
-through SSH and go to <http://localhost:8081>:
+**3. Let people in.** Somebody registers in the app, and you approve them. The admin page listens only on the machine itself, so open it
+through SSH and go to <http://localhost:8081>. Its password is `FINORA_ADMIN_PASSWORD` in `.env`.
 
 ```bash
 ssh -L 8081:localhost:8081 you@your-machine
 ```
 
-Or without the page: `docker compose exec server finora-server approve anna`.
+Or without the page: `sudo docker compose exec server finora-server approve anna`.
 
 ## Connect Claude
 
@@ -127,10 +152,21 @@ A key can be made read-only. Removing it in the app stops it at once. ChatGPT ne
 ## Working on it
 
 ```bash
-uv run pytest            # everything, half a minute
-uv run ruff check && uv run ruff format --check && uv run pyright
+uv run pytest                                                             # everything, on SQLite
+uv run ruff check && uv run ruff format --check && uv run ty check        # every rule of both; exceptions say why
 docker build -t finora-server:dev . && deploy/test.sh finora-server:dev   # installs, updates and rolls back for real
 uv run demo/make_schemas.py                                               # after a change of what is sent
 ```
+
+The same tests on PostgreSQL, where they make databases of their own:
+
+```bash
+docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=test postgres:18-alpine
+FINORA_TEST_DATABASE=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest
+```
+
+The records are described in `records.py` (SQLAlchemy). A change of them needs a migration in `src/finora_server/migrations/versions` (Alembic); a test fails when
+the two differ. When a migration does more than add, raise `oldest_reader` in it: then an update that is taken back doesn't start the older version on records
+it would misread.
 
 `contract/` is what the app and the server have to agree on: schemas, and examples that the tests of both are run against.

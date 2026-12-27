@@ -7,10 +7,10 @@
 the Telegram bot, the admin page, and unattended updates.
 
 **Architecture:** one asyncio process. FastAPI serves the app's API and mounts FastMCP; the admin page listens on a second port. The
-server's own records are a SQLite file mirrored, encrypted, to the storage. Everything of a user is a blob that only their keys open.
+server's own records are a SQLite file mirrored, encrypted, to the storage, or a PostgreSQL. Everything of a user is a blob that only their keys open.
 
-**Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `obstore` (S3, folder and memory behind one interface), SQLite from the standard
-library, Jinja2. Tests: pytest, moto as a local S3, a fake Telegram.
+**Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `obstore` (S3, folder and memory behind one interface), SQLAlchemy and Alembic over SQLite or
+PostgreSQL, Jinja2. Tests: pytest, moto as a local S3, a fake Telegram. Checks: ruff and ty with every rule on.
 
 **Not in this branch:** the Android app (#141 and the phone's half of #145, #142). A reference phone in Python (`server/demo/phone.py`) stands in for it in
 the tests and is the example to port.
@@ -20,7 +20,8 @@ the tests and is the example to port.
 - Nothing outside this machine is contacted, in tests or in the demo.
 - Memory of the container: 256 MB. No Redis, no broker, no second service.
 - Amounts are whole minor units everywhere, as in the app. Never a float.
-- Readable user data is never written to disk, storage or a log, except an event with Telegram guests, which is sealed with the server's key.
+- Readable user data is never written to disk, storage or a log. Names of people and devices are sealed with the server's key.
+- No program prints a secret.
 - Every limit and switch is a setting with a safe default.
 - Nothing is written to a user's records by the server: it only queues suggestions.
 
@@ -40,26 +41,27 @@ Each has a test in the task that owns it: 1 → 5, 7, 8; 2 and 3 → 3; 4 → 7;
 server/
   src/finora_server/
     config.py  main.py  app.py  cli.py  web.py  server.py      settings, start, wiring, commands, errors and middleware, what is shared
-    crypto.py  limits.py  storage.py  database.py  mirror.py  usage.py  text.py   building blocks, no HTTP
-    accounts.py  copies.py  inbox.py  friends.py  events.py    one feature each: its routes and its SQL
+    crypto.py  vault.py  limits.py  storage.py  usage.py  text.py   building blocks, no HTTP
+    records.py  migrations/  database.py  mirror.py  rekey.py       the server's own records: tables, transactions, the copy, a new key
+    accounts.py  copies.py  inbox.py  friends.py  events.py  guests.py   one feature each: its routes and its queries
     contract/     copy.py  suggestion.py  event.py  message.py   formats shared with the phone
     money.py  split.py  settle.py                            the app's rules needed for a preview and for guests
-    ai/           keys, gate, desk; book, render, reports; drafting, transactions, events, setup; tools   MCP
-    telegram/     client.py  bot.py  texts.py
+    ai/           keys, gate, desk; book, render, reports; drafting, transactions, transfers, events, setup; tools   MCP
+    telegram/     client.py  bot.py  talk.py  memory.py  texts.py
     admin/        pages.py  texts.py  templates/  static/
   contract/        *.schema.json  openapi.json  *-examples.json  crypto-vectors.json   for the app and its tests
   demo/            run.py  phone.py  open_backup.py  sample.py  fake_telegram.py  make_schemas.py  make_vectors.py
-  deploy/          compose.yaml  Caddyfile  update.sh  finora-update.service  finora-update.timer  test.sh
+  deploy/          install.sh  compose.yaml  Caddyfile  update.sh  finora-update.service  finora-update.timer  test.sh
   tests/  docs/  Dockerfile  README.md
 ```
 
 ## Tasks
 
-Each ends with its tests green, `ruff` and `pyright` clean, and a commit.
+Each ends with its tests green, the checkers clean, and a commit.
 
-- [x] **1. Building blocks.** `crypto.seal(key, plain, context) -> bytes`, `unseal(...)` (raises `Unsealable`), `derive(secret, context)`, `password_keys(password, kdf)`;
+- [x] **1. Building blocks.** `crypto.seal(key, plain, context) -> bytes`, `unseal(...)` (raises `UnsealableError`), `derive(secret, context)`, `password_keys(password, kdf)`;
   `Limits.hit(rule, subject)`; `Settings`. Tests: another context, key or a flipped byte doesn't open; vectors are stable; a limit recovers with time.
-- [x] **2. Storage.** `Storage.put/get/delete/list`, `open_storage(settings)`. The same tests run against memory, a folder and moto's S3.
+- [x] **2. Storage.** `Storage.put/get/delete/objects`, `open_storage(settings)`. The same tests run against memory, a folder and moto's S3.
 - [x] **3. Database and mirror.** `Database.tx()` counts every change; `Mirror` restores, takes over, uploads, keeps 7 daily versions. Tests: an empty machine
   gets everything back; an older server stops writing; a wrong key or another server's storage refuses to start; storage down and back.
 - [x] **4. Accounts.** Registration, approval, sign-in, recovery, password change, devices, deletion. Tests: answers for an unknown login and a wrong password
@@ -73,7 +75,15 @@ Each ends with its tests green, `ruff` and `pyright` clean, and a commit.
 - [x] **8. Friends.** Invitations with a proof the server can't forge, messages with an id of their own.
 - [x] **9. Shared events and Telegram.** Entries under the event's key; guests; the bot in English and Russian. Tests with a fake Telegram: join, add, see balances, two events, removed.
 - [x] **10. Admin page.** Own port, own password, users, usage, health; light, dark, phone width, English and Russian.
-- [x] **11. Running it.** Image, Compose, Caddy, tunnel, update with rollback, `init` and `check` commands, guide. Tested with a real container: memory, wiped machine, a bad
+- [x] **11. Running it.** Image, Compose, Caddy, tunnel, update with rollback, a `check` command, guide. Tested with a real container: memory, wiped machine, a bad
   image that rolls back.
 - [x] **12. CI.** Tests, image for two processors, nightly rebuild and scan, Dependabot with a cooldown, auto-merge only after the server's tests; the app's tests stay out of it.
 - [x] **13. Demo, screenshots, PR.**
+
+After the owner's review:
+
+- [x] **14. A real database layer.** SQLAlchemy and Alembic instead of SQL by hand; `FINORA_DATABASE_URL` for a PostgreSQL. The whole suite runs on both. Tests: moving there and back;
+  two different servers' records are never mixed; a PostgreSQL that goes away; names unreadable in its tables; a password never in an error.
+- [x] **15. Guests' events encrypted.** The server has the event's key locked, and what unlocks it is in the guest's chat. Tests: nothing readable in the records with an event with guests, nor with the server's key.
+- [x] **16. A machine with a public address.** `install.sh` with three equal ways in; Caddy tested in the container test; IPv6 callers keep their addresses.
+- [x] **17. No secret is printed, stricter checks.** `init` is gone; ruff and ty with every rule on, in CI.

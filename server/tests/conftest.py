@@ -85,7 +85,7 @@ class World:
         return phone
 
 
-POSTGRES = os.environ.get("FINORA_TEST_DATABASE")
+POSTGRES = os.environ.get("FINORA_TEST_DATABASE") or None
 """Such as postgresql://postgres:test@localhost:55432/postgres. With it everything is tested on PostgreSQL instead of SQLite."""
 
 

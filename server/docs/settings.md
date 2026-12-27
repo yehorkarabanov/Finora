@@ -2,9 +2,9 @@
 
 All settings are environment variables, usually lines in `.env`. Any of them can also be a file with the setting's name in lower case,
 such as `finora_server_key`, in the folder `/run/secrets` of the container. A setting that doesn't fit stops the start and is named, but its
-value is never shown.
+value is never shown. An empty one, `FINORA_X=`, is the same as none.
 
-`docker compose exec server finora-server check` tries them out.
+`sudo docker compose exec server finora-server check` tries them out.
 
 ## Secrets
 
@@ -37,7 +37,7 @@ value is never shown.
 | `FINORA_S3_REGION` | `auto` | Such as `eu-central-003` |
 | `FINORA_S3_BUCKET` | | |
 | `FINORA_S3_PREFIX` | `finora` | A folder in the bucket. Two servers must not share one. |
-| `FINORA_DATA_DIR` | `/data` | The machine's own copy of the records, and the folder storage. |
+| `FINORA_DATA_DIR` | `/data` | The server's records without a `FINORA_DATABASE_URL`, and the folder storage. |
 | `FINORA_STATUS_DIR` | `/status` | Where `update.sh` says how the last update went. |
 
 ## What is switched on

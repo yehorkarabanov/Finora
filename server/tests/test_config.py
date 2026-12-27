@@ -50,7 +50,7 @@ def test_a_mistake_says_what_to_do(values, says):
         ("postgres://a:b@db.example.com:6543/finora", "postgresql+psycopg://a:b@db.example.com:6543/finora?sslmode=require"),
         (
             "postgresql://a:b@db.example.com/f?sslmode=verify-full",
-            "postgresql+psycopg://a:b@db.example.com/f?sslmode=verify-full",
+            "postgresql+psycopg://a:b@db.example.com/f?sslmode=verify-full&sslrootcert=system",
         ),
         ("postgresql://a:b@postgres/finora", "postgresql+psycopg://a:b@postgres/finora"),
         ("postgresql://a:b@localhost:5432/finora", "postgresql+psycopg://a:b@localhost:5432/finora"),

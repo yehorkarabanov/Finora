@@ -61,7 +61,7 @@ if healthy "${FINORA_UPDATE_WAIT:-90}"; then
     rm -f status/bad_image
     if [ "$before" != "$after" ]; then
         now >status/updated_at
-        echo "Updated to $after"
+        if [ -n "$before" ]; then echo "Updated to $after"; else echo "It runs"; fi
         [ -z "$before" ] || forget "$before"
     fi
     note ok

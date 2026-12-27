@@ -1,5 +1,6 @@
 #!/bin/bash
-# Installs the given image as the guide says, updates it, and gives it an update that doesn't work. Everything it makes it removes.
+# Installs the given image with install.sh, updates it, gives it an update that doesn't work, and puts Caddy in front of it.
+# Everything it makes it removes.
 #
 #   docker build -t finora-server:dev server && server/deploy/test.sh finora-server:dev
 set -euo pipefail
@@ -37,17 +38,23 @@ export FINORA_IMAGE=$registry/finora-server:latest
 publish "$image"
 
 step "Installing"
-cp "$here"/{compose.yaml,Caddyfile,update.sh} "$work"
 cd "$work"
-docker run --rm "$FINORA_IMAGE" init --url http://localhost:18480 >.env
-sh ./update.sh
+install() { sh "$here/install.sh" --files "$here" --dir "$work" --no-timer "$@"; }
+said=$(install --url http://localhost:18480 --reach own 2>&1) || { echo "$said"; exit 1; }
 expect "the update script" ok "$(result)"
+for secret in FINORA_SERVER_KEY FINORA_ADMIN_PASSWORD; do
+    value=$(sed -n "s/^$secret=//p" .env)
+    expect "$secret is made" long "$([ ${#value} -ge 24 ] && echo long || echo "'${#value} characters'")"
+    expect "and not shown" hidden "$(case $said in *"$value"*) echo shown ;; *) echo hidden ;; esac)"
+done
+[ "$(uname -s)" != Linux ] || expect "only its owner reads .env" 600 "$(stat -c %a .env)"
 expect "the server" 200 "$(answers 18480 /health)"
 expect "the admin page" 200 "$(answers 18481 /sign-in)"
 expect "no admin page on the public address" 404 "$(answers 18480 /admin/)"
 docker compose exec -T server finora-server check
 expect "the user inside" 10001 "$(docker compose exec -T server id -u | tr -d '\r')"
 expect "nothing can be written" refused "$(docker compose exec -T server sh -c 'touch /app/x 2>/dev/null && echo written || echo refused' | tr -d '\r')"
+expect "certificates to check others by" found "$(docker compose exec -T server sh -c 'test -s "$SSL_CERT_FILE" && echo found' | tr -d '\r')"
 docker stats --no-stream --format 'memory: {{.MemUsage}}' "$(docker compose ps -q server)"
 
 step "Somebody registers"
@@ -85,7 +92,20 @@ expect "the server" 200 "$(answers 18480 /health)"
 expect "the new one runs" next "$(docker inspect --format '{{index .Config.Labels "test"}}' "$(docker compose ps -q server)")"
 expect "the account is still there" "active   anna" "$(docker compose exec -T server finora-server users | cut -c1-13 | tr -d '\r')"
 expect "the image given to the test" "$first" "$(docker image inspect --format '{{.Id}}' "$image")"
-
+kept=$(cksum <.env)
+install >/dev/null
+expect "installing again leaves .env alone" "$kept" "$(cksum <.env)"
 expect "the image that didn't work" gone "$(docker image inspect "$bad" >/dev/null 2>&1 && echo kept || echo gone)"
+
+step "On a machine with a public address"
+# "localhost" gets its certificate from Caddy itself. The ports 80 and 443 may be taken here.
+printf 'services:\n  caddy:\n    ports: !override [127.0.0.1:18443:443]\n' >compose.override.yaml
+sed -i.old -e 's|^FINORA_PUBLIC_URL=.*|FINORA_PUBLIC_URL=https://localhost|' -e 's|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=caddy|' .env
+sh ./update.sh
+through() { curl -sk -o /dev/null -m 5 -w '%{http_code}' "https://localhost:18443$1" || true; }
+for _ in $(seq 20); do [ "$(through /health)" != 200 ] || break; sleep 0.5; done
+expect "the server through Caddy" 200 "$(through /health)"
+expect "no admin page there" 404 "$(through /admin/)"
+expect "callers from IPv6 keep their own address" true "$(docker network inspect "${name}_finora" --format '{{.EnableIPv6}}')"
 
 step "Everything works"

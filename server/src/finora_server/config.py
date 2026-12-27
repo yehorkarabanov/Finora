@@ -38,6 +38,9 @@ def _database_url(text: str) -> URL:
             return url.update_query_dict({"sslmode": "require"})
         if url.query["sslmode"] not in {"require", "verify-ca", "verify-full"}:
             raise ValueError("needs sslmode=require or verify-full, or the password would travel in the open")
+    if url.query.get("sslmode") == "verify-full" and "sslrootcert" not in url.query:
+        # The client would look for a file in the home folder, and there is none.
+        return url.update_query_dict({"sslrootcert": "system"})
     return url
 
 
