@@ -1,5 +1,6 @@
 """The real thing: ports, files and signals."""
 
+import asyncio
 import logging
 import signal
 import socket
@@ -47,8 +48,6 @@ async def test_it_starts_answers_saves_and_stops(settings, caplog, monkeypatch):
         async with httpx2.AsyncClient(base_url=f"http://127.0.0.1:{settings.admin_port}") as http:
             assert "FINORA" in (await http.get("/sign-in")).text
         monkeypatch.setenv("FINORA_PORT", str(settings.port))
-        import asyncio
-
         assert await asyncio.to_thread(cli._healthcheck) == 0
         signal.raise_signal(signal.SIGTERM)
 
@@ -153,3 +152,27 @@ async def test_accounts_from_the_command_line(world, monkeypatch, capsys, tmp_pa
     assert (await vadym.me())["state"] == "active"
     assert world.server.db.seq > before, "the mirror has to notice"
     assert run(monkeypatch, capsys, "approve", "nobody", **environment)[0] == 1
+
+
+async def test_the_demo_is_full_of_people(settings, tmp_path):
+    from fake_telegram import FakeTelegram
+    from finora_server.contract.event import Purchase
+    from finora_server.events import read_event
+    from finora_server.telegram.client import Telegram
+    from run import fill
+
+    telegram, seen = FakeTelegram(), {}
+    settings = Settings(**settings.model_dump() | {"registrations_per_day": 100, "telegram_token": "1:demo"})
+
+    async def look(server):
+        try:
+            known = await fill(server, settings.public_url)
+            seen["states"] = [r["state"] for r in server.db.all("SELECT state FROM user ORDER BY state")]
+            seen["event"] = read_event(server, known["event"])
+        finally:
+            signal.raise_signal(signal.SIGTERM)
+
+    await serve(settings, look, Telegram("demo", settings.telegram_api, telegram.as_transport()))
+    assert seen["states"] == ["active", "active", "blocked", "waiting", "waiting"]
+    assert [p.name for p in seen["event"].present] == ["Anna", "Denys", "Vadym"]
+    assert isinstance(seen["event"].purchases["cabin"], Purchase)

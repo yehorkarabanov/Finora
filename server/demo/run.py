@@ -24,7 +24,7 @@ from sample import records
 PASSWORD = "a demo password"  # noqa: S105
 
 
-async def fill(server: Server, telegram: FakeTelegram, url: str) -> dict[str, str]:
+async def fill(server: Server, url: str) -> dict[str, str]:
     """People as they would come. Returns what is good to know, such as Claude's key."""
     today = datetime.now(UTC).date()
     async with httpx2.AsyncClient(base_url=url, timeout=60) as http:
@@ -54,16 +54,22 @@ async def fill(server: Server, telegram: FakeTelegram, url: str) -> dict[str, st
             await Phone(http, "Pixel 8a").register(login, PASSWORD, name)
 
         trip = await anna.create_event(
+            {"type": "event", "name": "Tatra weekend", "currency": "PLN", "currencies": {"PLN": 2, "EUR": 2}},
+            {"type": "person", "id": "anna", "name": "Anna", "user": anna.id},
+            {"type": "person", "id": "denys", "name": "Denys", "user": denys.id},
+            {"type": "person", "id": "vadym", "name": "Vadym"},
             {
-                "type": "about",
-                "name": "Tatra weekend",
+                "type": "purchase",
+                "id": "cabin",
+                "payer": "anna",
                 "currency": "PLN",
-                "first_day": str(today - timedelta(days=2)),
-                "icon": "🏔️",
+                "minor": 60_000,
+                "at": 1_000,
+                "note": "Cabin",
             },
-            {"type": "person", "id": "anna", "name": "Anna", "friend_id": anna.id},
-            {"type": "person", "id": "denys", "name": "Denys", "friend_id": denys.id},
         )
+        while server.telegram_name is None:  # noqa: ASYNC110 - the bot asks for its name at the start
+            await asyncio.sleep(0.05)
         invitation = await anna.invite_guest(trip)
     _use_history(server, today, (anna.id, 14), (denys.id, 5))
     return {"claude_key": key, "event": trip, "invitation": invitation}
@@ -104,7 +110,7 @@ async def _main(arguments: argparse.Namespace) -> None:
         )
 
         async def ready(server: Server) -> None:
-            known = await fill(server, telegram, url)
+            known = await fill(server, url)
             print(f"\nAdmin page   http://localhost:{settings.admin_port}   password: {PASSWORD}")
             print(
                 f"For Claude   claude mcp add --transport http finora {url}/mcp --header 'Authorization: Bearer {known['claude_key']}'"

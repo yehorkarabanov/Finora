@@ -79,6 +79,9 @@ card):
 2. Create an application key **for this bucket only**.
 3. Fill in the `FINORA_S3_…` lines in `.env` and set `FINORA_STORAGE=s3`.
 
+Backblaze promises free requests only to accounts with a card. If the admin page says one day that the storage can't be reached, look at the limits of your account
+there first. Nothing is lost meanwhile: the server saves its records as soon as it can, and phones send their copies again.
+
 **4. Start it, with updates every hour**
 
 ```bash

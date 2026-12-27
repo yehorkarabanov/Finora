@@ -4,6 +4,9 @@ Epic: #136. Size: several projects, built one after another (see [Order of work]
 they share, and describes parts 1 to 3 in full. Friends' debts, shared events and the Telegram bot are outlined here and get
 their own specs. Discussed with the owner on 2026-12-27. Points marked *(my call)* were not discussed; check those first.
 
+**State on 2026-12-27:** the whole server side is built, also parts 4 and 5, whose formats are in `server/contract`. The app's side of every part is still
+to do. What turned out differently is corrected below and marked *(changed while building)*. How to install and run it: [`server/README.md`](../../../server/README.md).
+
 ## Intent
 
 Three things can't be done on one phone: dictating a purchase to an AI assistant, keeping a debt the same for two people,
@@ -199,7 +202,7 @@ In Finora this is **one expense with shares inside**, so half of it can't be cre
 | `delete` | deletes a record, or withdraws a suggestion that still waits |
 
 **Few tokens**
-- Eight tools with short descriptions, at most 2,500 tokens together. *(my call; a test keeps the limit)*
+- Eight tools with short descriptions, together about 7,300 characters, which is roughly 2,000 tokens. A test keeps them below 8,000 characters.
 - Answers are short lines, not JSON. `find` gives 20 rows, then asks to narrow the search. Totals come from `summary`, not from
   reading a hundred rows.
 - Names are accepted as well as ids. An ambiguous name returns the candidates. An unknown person becomes a new debt, marked
@@ -236,18 +239,21 @@ Counted in the server's memory, since there is one process. All of them can be c
 
 | What | Limit |
 |---|---|
-| Sign-in per login | after 5 failures a growing delay, up to 15 minutes; never a lock, or anybody could lock out anybody |
+| Sign-in per login and address | after 5 failures a growing delay, up to 15 minutes |
+| Sign-in per login from everywhere | after 300 wrong passwords in an hour none is taken for that login until it stops, or guessing from many addresses would have no limit. Signed-in phones go on, and the recovery code still works *(changed while building)* |
 | Sign-in per address | 20 per hour |
 | Registration per address | 3 per day |
 | App per device | 120 requests per minute |
-| Claude per key | 60 requests per minute, 200 suggestions per day |
+| Claude | 60 requests per minute with one key, 200 suggestions per day to one person |
 | Upload | 25 MB for a copy, 1 MB for anything else |
 
 The caller's address is taken from a proxy's header only if the settings name that proxy.
 
 ## Where it runs
 
-One container with one process: FastAPI with FastMCP mounted in it. Both loaded take about 90 MB, measured on a PC.
+One container with one process: FastAPI with FastMCP mounted in it. It takes about 105 MB when idle. Eight requests of Claude over 20,000 transactions each and eight
+uploads of 24 MB at the same time stay within the limit of 256 MB, because a copy is opened for one request at a time, and uploads go through a file. A copy
+with more than about 50,000 transactions is too large for Claude; backups are not affected. *(changed while building)*
 
 **HTTPS** is an optional part of the Compose file. Nginx isn't needed: Caddy does the same with automatic certificates.
 
@@ -295,10 +301,11 @@ limits.
 **None of them opens anybody's finances.** That is the main protection; how they are stored comes second.
 
 - The server reads each one from an environment variable or a file. It never writes them to its log, nor anybody's requests.
-- **Default:** files readable only by root, passed as Docker secrets. Nothing extra to install.
-- **Optional, for the owner's server:** [Infisical](https://infisical.com/pricing), free for up to 5 identities. The container fetches the
-  secrets when it starts; changing one is an edit on their page and a restart. The machine still holds one key to Infisical, so it
-  doesn't stop somebody who took over the machine. It makes replacing everything quick, and nothing lies in a `.env`. *(my call: optional)*
+- **Default:** a `.env` file that only root can read, made by `finora-server init`. Files in `/run/secrets` work too. *(changed while building: one file is easier
+  to get right)*
+- **Optional, for the owner's server:** [Infisical](https://infisical.com/pricing), free for up to 5 identities. Its program starts Compose and hands the
+  secrets over, so the server itself doesn't know about it, and any other manager that works this way fits as well. Not tried out yet. The machine still holds one key
+  to Infisical, so it doesn't stop somebody who took over the machine. It makes replacing everything quick, and nothing lies in a `.env`. *(my call: optional)*
 - The guide has a page "What to do if a secret leaked", with a step for each one. The server key can be replaced without
   losing anything.
 
@@ -308,10 +315,12 @@ The repository already has Dependabot, which merges patch updates once the tests
 
 1. Dependabot also watches the server's Python packages, the Docker image and the actions. Security fixes come at once, other updates a week after
    release, so that a hijacked package has time to be found.
-2. Patch and minor updates merge themselves once the server's tests pass. Major ones wait for the owner.
+2. Patch and minor updates merge themselves once the server's tests pass. Major ones wait for the owner. Publishing images is off until the owner
+   switches it on with a repository variable.
 3. The image is built every night, which also brings fixes of the system inside it, and scanned. A known serious hole with
    a fix available fails the build and notifies the owner. (Nightly, because a merge made by a workflow doesn't start another.)
-4. The machine checks for a new image every hour, starts it, and **returns to the previous one** if it doesn't become healthy in a minute.
+4. The machine checks for a new image every hour, starts it, and **returns to the previous one** if it doesn't become healthy in a minute and a half.
+   For that the version before has to be able to read the newer one's records, so a change of the database only adds.
    A small timer does it: Watchtower, the usual tool, was archived in December 2025.
 5. The machine's own system updates itself (`unattended-upgrades`).
 
@@ -336,10 +345,10 @@ Only HTTPS addresses are accepted. The server and the app tell each other their 
 
 ## Friends, events and Telegram: the outline
 
-These get their own specs. What is fixed here is what the first parts must not make impossible.
+The server's side is built; the formats are in `server/contract`. The app's screens still need a design of their own.
 
 **Friends.** Both have an account on the same server. One sends a link or shows a QR code. It contains the public key, so the server
-can't put its own in between. Messages are encrypted for the friend and signed by the sender's key.
+can't put its own in between. Both phones work out one key that nobody else can, so a message can be neither read nor forged by the server.
 
 **Debts.** I add a debt: it is in my records at once, marked "waiting for Denys". Denys gets "New debt: 50 zł. Is that right?" and answers:
 - **yes**: both records are linked, and I see "confirmed";
@@ -363,12 +372,12 @@ for all; they are drafts, as others' purchases are today, so no balance changes 
 | 1. Server, accounts, limits, storage, updates | #137, #138, #139, #140 | An empty machine runs with one command and the guide. The machine is wiped, started again, and every user is still there. A bad image rolls back by itself. |
 | 2. The app: connection and the two copies | #141, #145 | A new phone gets everything back with a login and password. The bucket and the server's file contain no readable name or amount. |
 | 3. Claude | #142 | The restaurant example becomes one suggestion with 52.00 / 44.95 / 29.00, and one tap records it. A removed key stops working at once. |
-| 4. Debts between friends | #135, #143 | own spec |
-| 5. Shared events, Telegram | #144, #149 | own spec |
+| 4. Debts between friends | #135, #143 | the server passes them on; the app needs a spec |
+| 5. Shared events, Telegram | #144, #149 | the server and the bot are done; the app needs a spec |
 
 Part 1 is useful to nobody alone, so parts 1 and 2 are released together. Nothing public opens before part 1 is complete.
 
-The code lives in `server/` in this repository, and its changes don't start the app's tests, nor the other way round. *(my call)*
+The code lives in `server/` in this repository, and its changes don't start the app's tests, nor the other way round, except for `server/contract`, which both are tested against. *(my call)*
 
 ## Later
 

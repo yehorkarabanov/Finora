@@ -39,41 +39,41 @@ Each has a test in the task that owns it: 1 → 5, 7, 8; 2 and 3 → 3; 4 → 7;
 ```
 server/
   src/finora_server/
-    config.py  main.py  app.py  cli.py  web.py            settings, start, wiring, commands, errors and middleware
-    crypto.py  limits.py  storage.py  database.py  mirror.py   building blocks, no HTTP
+    config.py  main.py  app.py  cli.py  web.py  server.py      settings, start, wiring, commands, errors and middleware, what is shared
+    crypto.py  limits.py  storage.py  database.py  mirror.py  usage.py  text.py   building blocks, no HTTP
     accounts.py  copies.py  inbox.py  friends.py  events.py    one feature each: its routes and its SQL
-    contract/     copy.py  suggestion.py  event.py             formats shared with the phone
+    contract/     copy.py  suggestion.py  event.py  message.py   formats shared with the phone
     money.py  split.py  settle.py                            the app's rules needed for a preview and for guests
-    ai/           keys.py  gate.py  book.py  render.py  tools.py   MCP
+    ai/           keys, gate, desk; book, render, reports; drafting, transactions, events, setup; tools   MCP
     telegram/     client.py  bot.py  texts.py
-    admin/        routes.py  templates/  static/
-  contract/        *.schema.json  split-examples.json  crypto-vectors.json   for the app's tests
-  demo/            phone.py  run.py
-  deploy/          update.sh  finora-update.service  finora-update.timer  Caddyfile
-  tests/  Dockerfile  compose.yaml  README.md  docs/
+    admin/        pages.py  texts.py  templates/  static/
+  contract/        *.schema.json  openapi.json  *-examples.json  crypto-vectors.json   for the app and its tests
+  demo/            run.py  phone.py  open_backup.py  sample.py  fake_telegram.py  make_schemas.py  make_vectors.py
+  deploy/          compose.yaml  Caddyfile  update.sh  finora-update.service  finora-update.timer  test.sh
+  tests/  docs/  Dockerfile  README.md
 ```
 
 ## Tasks
 
 Each ends with its tests green, `ruff` and `pyright` clean, and a commit.
 
-- [ ] **1. Building blocks.** `crypto.seal(key, plain, context) -> bytes`, `unseal(...)` (raises `Unsealable`), `derive(secret, context)`, `password_keys(password, kdf)`;
+- [x] **1. Building blocks.** `crypto.seal(key, plain, context) -> bytes`, `unseal(...)` (raises `Unsealable`), `derive(secret, context)`, `password_keys(password, kdf)`;
   `Limits.hit(rule, subject)`; `Settings`. Tests: another context, key or a flipped byte doesn't open; vectors are stable; a limit recovers with time.
-- [ ] **2. Storage.** `Storage.put/get/delete/list`, `open_storage(settings)`. The same tests run against memory, a folder and moto's S3.
-- [ ] **3. Database and mirror.** `Database.tx()` counts every change; `Mirror` restores, takes over, uploads, keeps 7 daily versions. Tests: an empty machine
+- [x] **2. Storage.** `Storage.put/get/delete/list`, `open_storage(settings)`. The same tests run against memory, a folder and moto's S3.
+- [x] **3. Database and mirror.** `Database.tx()` counts every change; `Mirror` restores, takes over, uploads, keeps 7 daily versions. Tests: an empty machine
   gets everything back; an older server stops writing; a wrong key or another server's storage refuses to start; storage down and back.
-- [ ] **4. Accounts.** Registration, approval, sign-in, recovery, password change, devices, deletion. Tests: answers for an unknown login and a wrong password
+- [x] **4. Accounts.** Registration, approval, sign-in, recovery, password change, devices, deletion. Tests: answers for an unknown login and a wrong password
   are the same; a growing delay that locks nobody out; one user never reaches another's data (every route).
-- [ ] **5. Copies and the queue.** Sync copy with one publishing phone, backups with `retention.keep(...)`, quota, inbox. Tests: 7 daily, 4 weekly, 6 monthly, 5 by
+- [x] **5. Copies and the queue.** Sync copy with one publishing phone, backups with `retention.keep(...)`, quota, inbox. Tests: 7 daily, 4 weekly, 6 monthly, 5 by
   hand; a repeated upload; a second phone.
-- [ ] **6. Contract and money.** `contract/*`, `split.divide(total, parts, payer)`, `settle.fewest(balances)`. `split-examples.json` is tested here **and by the app's own
+- [x] **6. Contract and money.** `contract/*`, `split.divide(total, parts, payer)`, `settle.fewest(balances)`. `split-examples.json` is tested here **and by the app's own
   `EventAnswerReader` and `SplitCalculator`** in a Kotlin test.
-- [ ] **7. MCP.** The gate (key, limits, usage), eight tools, compact answers. Tests: the restaurant example gives 52.00 / 44.95 / 29.00 in one suggestion;
+- [x] **7. MCP.** The gate (key, limits, usage), eight tools, compact answers. Tests: the restaurant example gives 52.00 / 44.95 / 29.00 in one suggestion;
   the tools take at most 2,500 tokens; an ambiguous name; a removed key; a read-only key; old data after an import.
-- [ ] **8. Friends.** Invitations with a proof the server can't forge, messages with an id of their own.
-- [ ] **9. Shared events and Telegram.** Entries under the event's key; guests; the bot in English and Russian. Tests with a fake Telegram: join, add, see balances, two events, removed.
-- [ ] **10. Admin page.** Own port, own password, users, usage, health; light, dark, phone width, English and Russian.
-- [ ] **11. Running it.** Image, Compose, Caddy, tunnel, update with rollback, `init` and `check` commands, guide. Tested with a real container: memory, wiped machine, a bad
+- [x] **8. Friends.** Invitations with a proof the server can't forge, messages with an id of their own.
+- [x] **9. Shared events and Telegram.** Entries under the event's key; guests; the bot in English and Russian. Tests with a fake Telegram: join, add, see balances, two events, removed.
+- [x] **10. Admin page.** Own port, own password, users, usage, health; light, dark, phone width, English and Russian.
+- [x] **11. Running it.** Image, Compose, Caddy, tunnel, update with rollback, `init` and `check` commands, guide. Tested with a real container: memory, wiped machine, a bad
   image that rolls back.
-- [ ] **12. CI.** Tests, image for two processors, nightly rebuild and scan, Dependabot with a cooldown, auto-merge only after the server's tests; the app's tests stay out of it.
-- [ ] **13. Demo, screenshots, PR.**
+- [x] **12. CI.** Tests, image for two processors, nightly rebuild and scan, Dependabot with a cooldown, auto-merge only after the server's tests; the app's tests stay out of it.
+- [x] **13. Demo, screenshots, PR.**
