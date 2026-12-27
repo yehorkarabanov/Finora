@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
@@ -83,7 +84,10 @@ fun AddFab(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
+    /** The bar under the button: it goes down with a bar that folds, and leaves while a tab is held. */
+    bar: BarState? = null,
 ) {
+    val room = MaterialTheme.barRoom
     val reduce = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
     val hasDial = !speedDial.isNullOrEmpty()
@@ -118,7 +122,8 @@ fun AddFab(
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .navigationBarsPadding()
-                .padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp),
+                .padding(end = FinoraSpacing.xl, bottom = room.buttonBottom)
+                .followsBar(bar),
             horizontalAlignment = Alignment.End,
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
@@ -132,6 +137,7 @@ fun AddFab(
                 open = open,
                 label = label,
                 reduce = reduce,
+                height = room.buttonHeight,
                 onLongClick = onLongClick,
                 longClickLabel = longClickLabel,
                 onClick = onToggle,
@@ -146,6 +152,7 @@ private fun Fab(
     open: Boolean,
     label: String,
     reduce: Boolean,
+    height: Dp,
     onLongClick: (() -> Unit)?,
     longClickLabel: String?,
     onClick: () -> Unit,
@@ -177,7 +184,7 @@ private fun Fab(
                 scaleY = 1f - 0.1f * coerced
             }
             .emphasis(if (open) 0.dp else FabElevation, PillShape)
-            .heightIn(min = AddFabHeightDp.dp)
+            .heightIn(min = height)
             // The glow stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
             .clip(PillShape)
             .background(container)
@@ -287,6 +294,14 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
         }
     }
 }
+
+private fun Modifier.followsBar(bar: BarState?): Modifier = if (bar == null) this else graphicsLayer {
+    translationY = FoldedButtonDrop.toPx() * bar.fold.part
+    alpha = 1f - bar.hold.part
+}
+
+/** The button comes down with a folded bar, a little further than the circles: their names no longer need room. */
+private val FoldedButtonDrop = 20.dp
 
 /** How far the button slides down while it hides. */
 private val HideDistance = 80.dp

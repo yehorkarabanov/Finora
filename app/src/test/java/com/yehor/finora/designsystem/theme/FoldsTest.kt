@@ -2,6 +2,8 @@ package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import com.yehor.finora.designsystem.component.navigation.CLOSED_LABEL
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,6 +27,21 @@ class FoldsTest {
             "income" to (style.finance.income to card),
             "expense" to (style.finance.expense to card),
         )
+    }
+
+    /** Names lie on the page itself, icons on their circles. */
+    @Test
+    fun `the bar of circles reaches 4_5 wherever it is`() = assertReadable(PAGE_BLUR) { style, backdrop ->
+        val text = style.palette.scheme.onBackground
+        mapOf("open name" to (text to backdrop), "closed name" to (text.copy(alpha = CLOSED_LABEL).compositeOver(backdrop) to backdrop))
+    }
+
+    @Test
+    fun `its icons reach 4_5 on the glass`() = assertReadable(GLASS_BLUR) { style, backdrop ->
+        val look = style.bar as BarLook.Circles
+        val light = Color((backdrop.red * look.lift).coerceAtMost(1f), (backdrop.green * look.lift).coerceAtMost(1f), (backdrop.blue * look.lift).coerceAtMost(1f))
+        val text = style.palette.scheme.onBackground
+        mapOf("closed icon" to (text to look.glass.compositeOver(light)), "open icon" to (text to look.open.compositeOver(light)))
     }
 
     /** Never expense: red on what is chosen is under 4.5 in dark, so no screen puts it there. */

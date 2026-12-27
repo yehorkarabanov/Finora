@@ -21,6 +21,7 @@ data class TopCategory(val id: Long, val name: String, val color: Long?, val typ
 /** What Home says about spending besides its total. */
 data class HomeFigures(
     val unit: BucketUnit,
+    val currency: Currency,
     val buckets: List<Bucket>,
     /** Spent in each bucket in minor units; null after today and where it cannot be converted. */
     val spent: List<Long?>,
@@ -61,6 +62,7 @@ internal fun homeFigures(
     val shown = buckets.indices.map { amounts.getOrNull(first + it) }
     return HomeFigures(
         unit = unit,
+        currency = currency,
         buckets = buckets,
         spent = shown,
         peak = shown.indices.filter { (shown[it] ?: 0L) > 0L }.maxByOrNull { shown[it] ?: 0L },

@@ -30,8 +30,8 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

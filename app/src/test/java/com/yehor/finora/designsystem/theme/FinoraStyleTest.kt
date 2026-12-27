@@ -2,6 +2,7 @@ package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertSame

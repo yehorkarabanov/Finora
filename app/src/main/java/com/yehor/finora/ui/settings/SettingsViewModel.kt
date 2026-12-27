@@ -7,6 +7,7 @@ import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.data.update.UpdateRepository
 import com.yehor.finora.data.update.UpdateStatus
 import com.yehor.finora.BuildConfig
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -21,7 +22,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** The look the app is drawn in. */
+data class StartLook(val style: StyleId = StyleId.FINORA, val theme: ThemeMode = ThemeMode.SYSTEM)
+
 data class SettingsUiState(
+    val style: StyleId = StyleId.FINORA,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val displayCurrency: Currency = CurrencyRegistry.get("USD"),
     val displayCurrencyIsAutomatic: Boolean = true,
@@ -39,15 +44,21 @@ class SettingsViewModel @Inject constructor(
     private val updates: UpdateRepository,
 ) : ViewModel() {
 
+    private val stored = combine(repository.style, repository.themeMode, ::StartLook)
+
+    /** What the app is drawn in; null until all of it has been read, so that it never starts in another look. */
+    val look: StateFlow<StartLook?> = stored.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val state: StateFlow<SettingsUiState> = combine(
-        repository.themeMode,
+        stored,
         repository.displayCurrency,
         localeController.language,
         accounts.observeCurrencyUsage(),
         updates.status,
-    ) { theme, display, language, usage, update ->
+    ) { look, display, language, usage, update ->
         SettingsUiState(
-            themeMode = theme,
+            style = look.style,
+            themeMode = look.theme,
             displayCurrency = display.currency,
             displayCurrencyIsAutomatic = display.isAutomatic,
             language = language,
@@ -59,6 +70,10 @@ class SettingsViewModel @Inject constructor(
             update = update,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+
+    fun onStyleSelected(style: StyleId) {
+        viewModelScope.launch { repository.setStyle(style) }
+    }
 
     fun onThemeSelected(mode: ThemeMode) {
         viewModelScope.launch { repository.setThemeMode(mode) }

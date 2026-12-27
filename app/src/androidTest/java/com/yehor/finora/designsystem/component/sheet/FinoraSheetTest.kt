@@ -14,8 +14,8 @@ import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.Touches
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule

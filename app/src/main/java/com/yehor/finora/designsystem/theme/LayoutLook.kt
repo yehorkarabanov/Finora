@@ -4,12 +4,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 
-/** What the few screens with a layout of their own in each look are made of. */
+/** How the few screens with two layouts arrange what they show. */
 sealed interface LayoutLook {
-    /** Cards of rows. */
+    /** One thing under another. */
     data object Rows : LayoutLook
 
-    /** One large thing at the top, and squares. */
+    /** Cards, squares and pills, two in a row where they fit. */
     data object Widgets : LayoutLook
 }
 

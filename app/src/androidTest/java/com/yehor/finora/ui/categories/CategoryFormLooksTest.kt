@@ -27,8 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.common.ColorPalette
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

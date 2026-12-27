@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
@@ -29,6 +30,8 @@ import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.data.update.ProjectLinks
 import com.yehor.finora.data.update.UpdateStatus
+import com.yehor.finora.designsystem.component.display.BetaBadge
+import com.yehor.finora.designsystem.component.input.SegmentNote
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -48,7 +51,9 @@ import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalPreviewStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.settings.AppLanguage
@@ -67,6 +72,7 @@ fun SettingsScreen(
         appVersion = BuildConfig.VERSION_NAME,
         onBack = onBack,
         onOpenData = onOpenData,
+        onStyleSelected = viewModel::onStyleSelected,
         onThemeSelected = viewModel::onThemeSelected,
         onCurrencySelected = viewModel::onDisplayCurrencySelected,
         onLanguageSelected = viewModel::onLanguageSelected,
@@ -85,6 +91,7 @@ internal fun SettingsContent(
     appVersion: String,
     onBack: () -> Unit,
     onOpenData: () -> Unit,
+    onStyleSelected: (StyleId) -> Unit,
     onThemeSelected: (ThemeMode) -> Unit,
     onCurrencySelected: (Currency) -> Unit,
     onLanguageSelected: (AppLanguage) -> Unit,
@@ -113,7 +120,13 @@ internal fun SettingsContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
-            AppearanceSection(state.themeMode, onThemeSelected, state.language, onLanguage = { showLanguageSheet = true })
+            AppearanceSection(
+                state.themeMode,
+                onThemeSelected,
+                state.language,
+                onLanguage = { showLanguageSheet = true },
+                spreads = state.style != StyleId.FINORA,
+            ) { StyleRow(state.style, onStyleSelected) }
 
             CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
 
@@ -278,12 +291,23 @@ private fun FeedbackSheet(
     }
 }
 
-/** How the app looks: its theme and its language. The guide's drawn Settings have this section and [CurrencySection] too. */
+/** The second style is still being tried out: without this it is a style like the first. */
+private const val SECOND_STYLE_IS_BETA = true
+
+/** How the app looks: what [style] draws, its theme and its language. With [spreads] another theme spreads from the finger. The guide's drawn Settings have this section and [CurrencySection] too. */
 @Composable
-internal fun AppearanceSection(theme: ThemeMode, onTheme: (ThemeMode) -> Unit, language: AppLanguage, onLanguage: () -> Unit) {
+internal fun AppearanceSection(
+    theme: ThemeMode,
+    onTheme: (ThemeMode) -> Unit,
+    language: AppLanguage,
+    onLanguage: () -> Unit,
+    spreads: Boolean = false,
+    style: @Composable () -> Unit = {},
+) {
     TitledSection(stringResource(R.string.settings_section_appearance)) {
         GroupedCard(Modifier.fillMaxWidth()) {
-            SettingsThemeBlock(theme, onTheme)
+            style()
+            ThemeRow(theme, onTheme, spreads)
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             NavigationRow(
                 icon = AppIcons.Language,
@@ -331,23 +355,54 @@ internal fun CurrencySection(
 }
 
 @Composable
-private fun SettingsThemeBlock(selected: ThemeMode, onSelected: (ThemeMode) -> Unit) {
+private fun StyleRow(selected: StyleId, onSelected: (StyleId) -> Unit) {
+    val styles = listOf(StyleId.FINORA, StyleId.NOTHING)
+    val second = stringResource(R.string.settings_style_second)
+    val beta = stringResource(R.string.settings_style_beta)
+    val note = SegmentNote(
+        credit = stringResource(R.string.settings_style_credit),
+        badge = if (SECOND_STYLE_IS_BETA) ({ BetaBadge(beta) }) else null,
+    )
+    SwitcherRow(AppIcons.Style, stringResource(R.string.settings_style)) {
+        SegmentedPill(
+            options = listOf(stringResource(R.string.settings_style_first), second),
+            selected = styles.indexOf(selected),
+            onSelect = { onSelected(styles[it]) },
+            descriptions = if (SECOND_STYLE_IS_BETA) listOf(stringResource(R.string.settings_style_first), "$second, $beta") else null,
+            notes = listOf(null, note),
+            changesLook = true,
+        )
+    }
+    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+}
+
+@Composable
+private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, spreads: Boolean) {
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
     val labels = listOf(
         stringResource(R.string.settings_theme_system),
         stringResource(R.string.settings_theme_light),
         stringResource(R.string.settings_theme_dark),
     )
-    Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            RoundIcon(AppIcons.Theme, MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.settings_theme), style = MaterialTheme.typography.bodyLarge)
-        }
+    SwitcherRow(AppIcons.Theme, stringResource(R.string.settings_theme)) {
         SegmentedPill(
             options = labels,
             selected = modes.indexOf(selected),
             onSelect = { onSelected(modes[it]) },
+            changesLook = spreads,
         )
+    }
+}
+
+/** A setting whose few choices are all in sight, on a [switcher] below its name. */
+@Composable
+private fun SwitcherRow(icon: ImageVector, title: String, switcher: @Composable () -> Unit) {
+    Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+            RoundIcon(icon, MaterialTheme.colorScheme.primary)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+        }
+        switcher()
     }
 }
 
@@ -388,10 +443,11 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
         Surface(color = MaterialTheme.colorScheme.background) {
             val inspection = LocalInspectionMode.current
             SettingsContent(
-                state = SettingsUiState(themeMode = mode, language = if (dark) AppLanguage.RUSSIAN else AppLanguage.SYSTEM),
+                state = SettingsUiState(style = LocalPreviewStyle.current, themeMode = mode, language = if (dark) AppLanguage.RUSSIAN else AppLanguage.SYSTEM),
                 appVersion = if (inspection) "1.0" else "",
                 onBack = {},
                 onOpenData = {},
+                onStyleSelected = {},
                 onThemeSelected = {},
                 onCurrencySelected = {},
                 onLanguageSelected = {},

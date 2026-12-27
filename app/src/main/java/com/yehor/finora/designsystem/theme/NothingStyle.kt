@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.icon.TablerSet
+import com.yehor.finora.domain.model.StyleId
 
 /*
  * The second style: black and white, dots as accents, smoked translucent cards. Only money and what the user coloured have
@@ -119,6 +120,9 @@ private val PearlGlass = CardLook.Glass(
     divider = Color.Black.copy(alpha = 0.07f),
 )
 
+private val SilkCircles = BarLook.Circles(glass = Color(13, 13, 13).copy(alpha = 0.46f), open = Color(78, 78, 78).copy(alpha = 0.64f), lift = 2.7f)
+private val PearlCircles = BarLook.Circles(glass = Color(70, 70, 67).copy(alpha = 0.17f), open = Color.White.copy(alpha = 0.84f), lift = 1f)
+
 private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     id = StyleId.NOTHING,
     isDark = dark,
@@ -157,6 +161,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     icons = TablerSet,
     layouts = LayoutLook.Widgets,
     traits = StyleTraits(capsTitles = false, joinedRows = true, pairedControls = true, figureOnCard = true),
+    bar = if (dark) SilkCircles else PearlCircles,
 )
 
 internal val NothingDark = nothingStyle(Silk, dark = true)

@@ -131,9 +131,11 @@ internal fun DotChart(
             .onSizeChanged { grid.size = it },
     ) {
         Canvas(Modifier.fillMaxSize().graphicsLayer()) { draw(grid.places, shift, picked, drawIn.progressOf(valuesKey) * wholeMs) }
-        if (picked != null) {
+        val picking = if (picked != null) label(selectedIndex) else ""
+        // Without a label the screen shows the picked value itself.
+        if (picked != null && picking.isNotEmpty()) {
             val gap = with(LocalDensity.current) { BubbleGap.roundToPx() }
-            PickedBubble(label(selectedIndex), grid.places.x(picked + shift), grid.size.width, gap, glide = !instant && !scrubbing[0])
+            PickedBubble(picking, grid.places.x(picked + shift), grid.size.width, gap, glide = !instant && !scrubbing[0])
         }
     }
 }

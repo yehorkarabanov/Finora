@@ -3,6 +3,7 @@ package com.yehor.finora.designsystem.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.common.ColorPalette
 import kotlin.math.abs
 import kotlin.math.atan2

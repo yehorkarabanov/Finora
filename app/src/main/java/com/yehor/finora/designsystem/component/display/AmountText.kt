@@ -36,12 +36,14 @@ fun AmountText(
     modifier: Modifier = Modifier,
     animate: Boolean = true,
     symbol: String? = null,
+    /** Of the decimals and the symbol; [color] when it is not given. */
+    tail: Color = color,
     /** The text layout, e.g. to place a caret; only reliable with `animate = false` (a roll lays out two values). */
     onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     val reduce = rememberReduceMotion()
     if (!animate || reduce) {
-        Text(styledAmount(text, style, color, symbol), style = style, color = color, maxLines = 1, modifier = modifier, onTextLayout = onTextLayout)
+        Text(styledAmount(text, style, color, symbol, tail), style = style, color = color, maxLines = 1, modifier = modifier, onTextLayout = onTextLayout)
         return
     }
     AnimatedContent(
@@ -58,7 +60,7 @@ fun AmountText(
         },
         label = "amount",
     ) { value ->
-        Text(styledAmount(value, style, color, symbol), style = style, color = color, maxLines = 1, onTextLayout = onTextLayout)
+        Text(styledAmount(value, style, color, symbol, tail), style = style, color = color, maxLines = 1, onTextLayout = onTextLayout)
     }
 }
 
@@ -98,9 +100,9 @@ private const val SMALL_PART = 0.6f
 private const val MIN_TEXT_SP = 11f
 
 /** The fraction tail (see [splitAmount]) and [symbol] are small; the size alone sets them apart, the colour stays. */
-internal fun styledAmount(text: String, style: TextStyle, color: Color, symbol: String? = null): AnnotatedString =
+internal fun styledAmount(text: String, style: TextStyle, color: Color, symbol: String? = null, tail: Color = color): AnnotatedString =
     buildAnnotatedString {
-        val small = SpanStyle(color = color, fontSize = smallAmountSize(style.fontSize))
+        val small = SpanStyle(color = tail, fontSize = smallAmountSize(style.fontSize))
         val (whole, fraction, suffix) = splitAmount(text)
         append(whole)
         if (fraction.isNotEmpty()) withStyle(small) { append(fraction) }

@@ -33,9 +33,9 @@ import com.yehor.finora.designsystem.component.display.SheetTotal
 import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.owed
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
