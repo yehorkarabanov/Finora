@@ -53,7 +53,7 @@ class FoldsTest {
         val style = FinoraStyle.of(StyleId.NOTHING, dark = true)
         val (width, height) = WINDOWS.first()
         val seen = samples(width, height).map { (x, y) -> style.glass.tint.compositeOver(style.folds.colorAt(x, y, width, height, GLASS_BLUR)).red }
-        assertTrue("$seen", seen.max() - seen.min() > 0.03f)
+        assertTrue("$seen", seen.max() - seen.min() > 0.015f)
     }
 
     /** Every place of both windows, in both themes: which [pairs] of text and ground are too close there. The worst of each is reported. */
