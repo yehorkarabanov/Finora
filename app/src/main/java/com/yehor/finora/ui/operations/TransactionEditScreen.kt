@@ -132,7 +132,7 @@ internal fun ScaffoldedEditor(
     if (controller.isTransfer) {
         val transferState = controller.transferState
         TransferEditor(
-            state = transferState,
+            state = controller.shownTransfer,
             target = controller.transferTarget,
             onTargetChange = { controller.transferTarget = it },
             actions = transferViewModel.formActions(),

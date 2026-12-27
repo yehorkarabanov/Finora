@@ -2,21 +2,18 @@ package com.yehor.finora.ui.security
 
 import android.view.WindowManager
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
-import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -28,10 +25,11 @@ import com.yehor.finora.designsystem.component.display.LockNotice
 import com.yehor.finora.designsystem.component.display.OpeningPadlock
 import com.yehor.finora.designsystem.component.display.PadlockPlace
 import com.yehor.finora.designsystem.component.layout.Page
+import com.yehor.finora.designsystem.theme.DialogBarIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
+import kotlinx.coroutines.flow.StateFlow
 
 @HiltViewModel
 class AppLockViewModel @Inject constructor(private val lock: AppLockRepository) : ViewModel() {
@@ -104,16 +102,12 @@ private fun LockWindow(content: @Composable () -> Unit) {
         ),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        val lightTheme = MaterialTheme.colorScheme.background.luminance() > 0.5f
+        DialogBarIcons()
         SideEffect {
             window ?: return@SideEffect
             // A fade-in would show what the lock is there to hide.
             window.setWindowAnimations(0)
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            WindowCompat.getInsetsController(window, window.decorView).apply {
-                isAppearanceLightStatusBars = lightTheme
-                isAppearanceLightNavigationBars = lightTheme
-            }
         }
         content()
     }

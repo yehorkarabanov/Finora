@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
@@ -45,6 +49,8 @@ internal fun ColumnScope.TransferDetailsBody(
     pickers: TransferPickerState,
     onNavigateCreateCategory: ((String) -> Unit)?,
 ) {
+    // Here and not above: the tags are folded again when the details open the next time.
+    var choosingTags by rememberSaveable { mutableStateOf(false) }
     val tree = remember(state.categories) { CategoryTree(state.categories) }
     val symbols = remember { DecimalFormatSymbols.getInstance() }
 
@@ -206,7 +212,7 @@ internal fun ColumnScope.TransferDetailsBody(
                 onChange = actions.onDescriptionChange,
             )
         },
-        tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), pickers.tags, { pickers.tags = it }) {
+        tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), choosingTags, { choosingTags = it }) {
             TagsShelfRow(
                 allTags = state.allTags,
                 selectedTagIds = state.selectedTagIds,
@@ -214,8 +220,8 @@ internal fun ColumnScope.TransferDetailsBody(
                 onToggleTag = actions.onToggleTag,
                 onAddPendingTag = actions.onAddPendingTag,
                 onRemovePendingTag = actions.onRemovePendingTag,
-                editing = pickers.tags,
-                onEditingChange = { pickers.tags = it },
+                editing = choosingTags,
+                onEditingChange = { choosingTags = it },
             )
         },
         DetailsField(DetailsKind.SHORTCUTS) {
