@@ -21,6 +21,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.EventRepository
+import com.yehor.finora.designsystem.component.display.EmptyArt
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -95,6 +96,7 @@ internal fun EventsContent(state: EventsUiState?, onBack: () -> Unit, onAdd: () 
                 modifier = Modifier.padding(padding).padding(bottom = shellBottomPadding),
                 actionLabel = stringResource(R.string.event_new),
                 onAction = onAdd,
+                art = EmptyArt.Salute,
             )
             return@PageScaffold
         }

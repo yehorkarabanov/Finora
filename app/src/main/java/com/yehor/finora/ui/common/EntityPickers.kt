@@ -35,6 +35,8 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.ThreadedRow
+import com.yehor.finora.designsystem.component.list.threadsOf
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -128,30 +130,31 @@ fun CategoryTreePickerContent(
                         )
                     }
                 }
+                val threads = threadsOf(rows.map { it.level })
                 itemsIndexed(rows, key = { _, row -> row.category.id }) { index, row ->
                     val c = row.category
                     if (index > 0 || showNoParent) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    ListRow(
-                        icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type)) },
-                        title = if (query.isBlank()) c.name else row.path,
-                        subtitle = null,
-                        trailing = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (row.hasChildren && query.isBlank()) {
-                                    RoundIconButton(
-                                        if (row.expanded) AppIcons.Collapse else AppIcons.Expand,
-                                        stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
-                                        { expanded = if (row.expanded) expanded - c.id else expanded + c.id },
-                                    )
+                    ThreadedRow(threads[index], open = row.hasChildren && row.expanded && query.isBlank()) {
+                        ListRow(
+                            icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type)) },
+                            title = if (query.isBlank()) c.name else row.path,
+                            subtitle = null,
+                            trailing = {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (row.hasChildren && query.isBlank()) {
+                                        RoundIconButton(
+                                            if (row.expanded) AppIcons.Collapse else AppIcons.Expand,
+                                            stringResource(if (row.expanded) R.string.action_collapse else R.string.action_expand),
+                                            { expanded = if (row.expanded) expanded - c.id else expanded + c.id },
+                                        )
+                                    }
+                                    if (row.selectable && c.id == selectedId) SelectedMark()
                                 }
-                                if (row.selectable && c.id == selectedId) SelectedMark()
-                            }
-                        },
-                        modifier = Modifier
-                            .padding(start = CategoryLevelIndent * row.level)
-                            .semantics { selected = c.id == selectedId },
-                        onClick = if (row.selectable) ({ onSelect(c.id) }) else null,
-                    )
+                            },
+                            modifier = Modifier.semantics { selected = c.id == selectedId },
+                            onClick = if (row.selectable) ({ onSelect(c.id) }) else null,
+                        )
+                    }
                 }
                 if (onCreate != null) {
                     item(key = "create-category") {

@@ -211,8 +211,15 @@ class DesignSystemBoundaryTest {
     /** A screen reads `MaterialTheme`, `FinoraShape` and the components. How they are drawn is not its business. */
     @Test
     fun `screens do not ask how the app looks`() {
-        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|IconSet)\b""")
+        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|IconSet)\b""")
         assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
+    }
+
+    /** Two layouts of one screen are twice the work, so there are only these. */
+    @Test
+    fun `only screens with two layouts ask for one`() {
+        val may = setOf("CategoryFormScreen.kt", "DataContent.kt")
+        assertNone(uiFiles().filter { "MaterialTheme.widgets" in it.readText() && it.name !in may }.map { it.name })
     }
 
     @Test

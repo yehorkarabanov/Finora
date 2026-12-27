@@ -51,10 +51,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.input.PickerStrip
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
@@ -131,18 +133,55 @@ fun IconPicker(
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
     IconPickerRow(selected, color, fallbackColor, onClick = { open = true }, modifier = modifier)
-    if (open) {
-        FinoraSheet(onDismiss = { open = false }) {
-            IconPickerSheetContent(
-                groups = groups,
-                selected = selected,
-                color = color,
-                fallbackColor = fallbackColor,
-                onSelect = { onSelect(it); open = false },
-                modifier = Modifier.fillMaxHeight(0.9f),
-            )
+    if (open) IconPickerSheet(groups, selected, color, fallbackColor, onSelect, onDismiss = { open = false })
+}
+
+/** All icons of [groups] to choose from. */
+@Composable
+private fun IconPickerSheet(
+    groups: List<IconGroup>,
+    selected: String?,
+    color: Long?,
+    fallbackColor: Long,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) = FinoraSheet(onDismiss = onDismiss) {
+    IconPickerSheetContent(
+        groups = groups,
+        selected = selected,
+        color = color,
+        fallbackColor = fallbackColor,
+        onSelect = { onSelect(it); onDismiss() },
+        modifier = Modifier.fillMaxHeight(0.9f),
+    )
+}
+
+/** [IconPicker] as a titled strip of a few icons; "All" opens the rest. */
+@Composable
+internal fun IconStrip(
+    groups: List<IconGroup>,
+    selected: String?,
+    color: Long?,
+    fallbackColor: Long,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    TitledSection(stringResource(R.string.picker_icon), modifier, stringResource(R.string.picker_icon_all), { open = true }) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            val icons = remember(groups, selected) { stripIcons(groups.flatMap { it.keys }, selected) }
+            val tint = storedTint(color, fallbackColor)
+            PickerStrip(icons, selected, key = { it }) { key, chosen -> IconCircle(key, stringResource(IconCatalog.label(key)), chosen, tint, onSelect) }
         }
     }
+    if (open) IconPickerSheet(groups, selected, color, fallbackColor, onSelect, onDismiss = { open = false })
+}
+
+/** The first icons of the strip: the chosen one first when it is not among them. */
+internal fun stripIcons(all: List<String>, chosen: String?, count: Int = 12): List<String> {
+    val icons = all.distinct()
+    val first = icons.take(count)
+    return if (chosen == null || chosen in first || chosen !in icons) first else listOf(chosen) + first.dropLast(1)
 }
 
 /** The form row: badge in the selected color, the "Icon" label with the icon's name, a chevron. */
@@ -251,31 +290,37 @@ internal fun IconPickerSheetContent(
 
 @Composable
 private fun IconOption(key: String, label: String, isSelected: Boolean, tint: Color, onSelect: (String) -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm), contentAlignment = Alignment.Center) {
+        IconCircle(key, label, isSelected, tint, onSelect)
+    }
+}
+
+/** One icon to choose, on a circle of 48dp. */
+@Composable
+private fun IconCircle(key: String, label: String, isSelected: Boolean, tint: Color, onSelect: (String) -> Unit) {
     val description = stringResource(R.string.picker_icon_item, label)
     val interaction = remember { MutableInteractionSource() }
-    Box(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm), contentAlignment = Alignment.Center) {
-        Surface(
-            shape = CircleShape,
-            color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(),
-            modifier = Modifier
-                .size(FinoraSize.touch)
-                .pressScale(interaction)
-                .clip(CircleShape)
-                .semantics { contentDescription = description; this.selected = isSelected }
-                .clickable(
-                    interactionSource = interaction,
-                    indication = LocalIndication.current,
-                    role = Role.RadioButton
-                ) { onSelect(key) },
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    IconCatalog.get(key),
-                    contentDescription = null,
-                    tint = if (isSelected) tint else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    Surface(
+        shape = CircleShape,
+        color = if (isSelected) tint.copy(alpha = FinoraAlpha.TINT) else MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (isSelected) BorderStroke(FinoraSize.ring, tint) else hairline(),
+        modifier = Modifier
+            .size(FinoraSize.touch)
+            .pressScale(interaction)
+            .clip(CircleShape)
+            .semantics { contentDescription = description; this.selected = isSelected }
+            .clickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                role = Role.RadioButton
+            ) { onSelect(key) },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(
+                IconCatalog.get(key),
+                contentDescription = null,
+                tint = if (isSelected) tint else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
@@ -289,36 +334,42 @@ fun ColorPicker(
     modifier: Modifier = Modifier,
 ) {
     FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        ColorPalette.colors.forEachIndexed { index, argb ->
-            val isSelected = argb == selected
-            val description = stringResource(R.string.picker_color_item, index + 1)
-            Box(
-                // 48dp hit area around the 40dp swatch.
-                Modifier
-                    .size(FinoraSize.touch)
-                    .clip(CircleShape)
-                    .semantics { contentDescription = description; this.selected = isSelected }
-                    .clickable(role = Role.RadioButton) { onSelect(argb) }
-                    .padding(FinoraSpacing.xs)
-                    .clip(CircleShape)
-                    .background(Color(argb))
-                    .then(
-                        if (isSelected) Modifier.border(
-                            FinoraSize.ring,
-                            MaterialTheme.colorScheme.onSurface,
-                            CircleShape
-                        ) else Modifier
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (isSelected) Icon(
-                    AppIcons.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.finance.inkOn(Color(argb)),
-                    modifier = Modifier.padding(FinoraSpacing.xs)
-                )
-            }
+        ColorPalette.colors.forEach { ColorSwatch(it, it == selected, onSelect) }
+    }
+}
+
+/** [ColorPicker] as a titled strip. */
+@Composable
+internal fun ColorStrip(selected: Long?, onSelect: (Long) -> Unit, modifier: Modifier = Modifier) =
+    TitledSection(stringResource(R.string.picker_color), modifier) {
+        GroupedCard(Modifier.fillMaxWidth()) {
+            PickerStrip(ColorPalette.colors, selected, key = { it }) { argb, chosen -> ColorSwatch(argb, chosen, onSelect) }
         }
+    }
+
+/** One colour of the palette, in the tone that it has in this look: 40dp in a target of 48dp. */
+@Composable
+private fun ColorSwatch(argb: Long, isSelected: Boolean, onSelect: (Long) -> Unit) {
+    val description = stringResource(R.string.picker_color_item, ColorPalette.colors.indexOf(argb) + 1)
+    val color = MaterialTheme.finance.swatch(argb)
+    Box(
+        Modifier
+            .size(FinoraSize.touch)
+            .clip(CircleShape)
+            .semantics { contentDescription = description; this.selected = isSelected }
+            .clickable(role = Role.RadioButton) { onSelect(argb) }
+            .padding(FinoraSpacing.xs)
+            .clip(CircleShape)
+            .background(color)
+            .then(if (isSelected) Modifier.border(FinoraSize.ring, MaterialTheme.colorScheme.onSurface, CircleShape) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (isSelected) Icon(
+            AppIcons.Check,
+            contentDescription = null,
+            tint = MaterialTheme.finance.inkOn(color),
+            modifier = Modifier.padding(FinoraSpacing.xs)
+        )
     }
 }
 

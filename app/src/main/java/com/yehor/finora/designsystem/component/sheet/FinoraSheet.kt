@@ -16,6 +16,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
+import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -26,10 +27,13 @@ internal val FinoraSheetShape: Shape @Composable @ReadOnlyComposable get() = Fin
 /** The padded content column of [FinoraSheet]; the catalog draws it without the modal window. */
 @Composable
 internal fun FinoraSheetBody(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier
-        .navigationBarsPadding()
-        .padding(horizontal = FinoraSpacing.xl)) {
-        CompositionLocalProvider(LocalOnSheet provides true) { content() }
+    // A window of its own: the page's area does not see its touches, which end what lights up in here.
+    TouchGlowArea(enabled = false) {
+        Column(Modifier
+            .navigationBarsPadding()
+            .padding(horizontal = FinoraSpacing.xl)) {
+            CompositionLocalProvider(LocalOnSheet provides true) { content() }
+        }
     }
 }
 

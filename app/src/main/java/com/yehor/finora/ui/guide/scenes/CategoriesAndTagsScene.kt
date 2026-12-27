@@ -147,8 +147,8 @@ private fun GuideScene.CategoryTreeScreen() {
                     CategoryRow(sampleCategory("food"), inside = 2, open = true)
                     StandIn(FOOD_MENU, Modifier.align(Alignment.CenterEnd).padding(end = FinoraSpacing.md).size(FinoraSize.touch))
                 }
-                CategoryRow(sampleCategory("groceries"), level = 1)
-                CategoryRow(sampleCategory("restaurants_cafes"), level = 1)
+                CategoryRow(sampleCategory("groceries"), threads = listOf(true))
+                CategoryRow(sampleCategory("restaurants_cafes"), threads = listOf(false))
                 listOf("housing" to 2, "transport" to 4, "shopping" to 3).forEach { (key, inside) ->
                     FinoraDivider()
                     CategoryRow(sampleCategory(key), inside)
@@ -165,8 +165,9 @@ private fun GuideScene.CategoryTreeScreen() {
 private val MenuTop = 60.dp
 
 @Composable
-private fun CategoryRow(category: Category, inside: Int = 0, open: Boolean = false, level: Int = 0) = CategoryListRow(
-    PickerRow(category, level, hasChildren = inside > 0, expanded = open, selectable = true, path = category.name),
+private fun CategoryRow(category: Category, inside: Int = 0, open: Boolean = false, threads: List<Boolean> = emptyList()) = CategoryListRow(
+    PickerRow(category, threads.size, hasChildren = inside > 0, expanded = open, selectable = true, path = category.name),
+    threads = threads,
     subcategories = inside,
     onToggle = {},
     onAddChild = {},

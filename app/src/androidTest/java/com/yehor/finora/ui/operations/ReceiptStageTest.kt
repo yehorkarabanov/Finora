@@ -214,6 +214,34 @@ class ReceiptStageTest {
     }
 
     @Test
+    fun theBarIconsAreDarkOnTheLightKeypad() = assertBarIcons(StyleId.NOTHING, darkOverDetails = true)
+
+    /** The sheet of the first look lies over a dimmed page. */
+    @Test
+    fun theBarIconsAreLightAgainOverTheSheet() = assertBarIcons(StyleId.FINORA, darkOverDetails = false)
+
+    private fun assertBarIcons(style: StyleId, darkOverDetails: Boolean) {
+        editor.open()
+        editor.open(edit = editor.base.coffee)
+        var window: Window? = null
+        rule.setContent {
+            Dialog(onDismissRequest = {}, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+                window = (LocalView.current.parent as DialogWindowProvider).window
+                editor.Existing(style)
+            }
+        }
+        fun darkIcons(): Boolean {
+            rule.waitForIdle()
+            return rule.runOnIdle { WindowCompat.getInsetsController(window!!, window!!.decorView).isAppearanceLightStatusBars }
+        }
+        assertEquals("over the details", darkOverDetails, darkIcons())
+        rule.onNode(display).performClick()
+        assertTrue("on the keypad", darkIcons())
+        pressBack()
+        assertEquals("over the details again", darkOverDetails, darkIcons())
+    }
+
+    @Test
     fun theBarIconsAreDarkOnALightPage() {
         editor.open()
         editor.open(edit = editor.base.coffee)

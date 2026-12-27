@@ -66,6 +66,8 @@ import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.ThreadedRow
+import com.yehor.finora.designsystem.component.list.threadsOf
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
@@ -83,7 +85,6 @@ import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.category.SiblingGroup
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.ui.common.CategoryLevelIndent
 import com.yehor.finora.ui.common.CategoryPickerModel
 import com.yehor.finora.ui.common.CategoryTreePicker
 import com.yehor.finora.ui.common.ColorPalette
@@ -241,7 +242,7 @@ internal fun CategoriesContent(
                             CategoryReorderTree(
                                 nodes = state.tree.rootsOf(state.type),
                                 group = SiblingGroup(state.type, null),
-                                level = 0,
+                                threads = emptyList(),
                                 expanded = state.expanded,
                                 listState = listState,
                                 onToggle = onToggle,
@@ -252,13 +253,15 @@ internal fun CategoriesContent(
                                 if (groupIndex > 0) {
                                     FinoraDivider(start = ListRowInset, end = ListRowInset)
                                 }
-                                group.forEach { row ->
+                                val threads = remember(group) { threadsOf(group.map { it.level }) }
+                                group.forEachIndexed { rowIndex, row ->
                                     // Keyed by id: expanding a parent inserts rows without re-running (or
                                     // handing their menu/chevron state to) every row below it.
                                     key(row.category.id) {
                                         val content: @Composable () -> Unit = {
                                             CategoryListRow(
                                                 row = row,
+                                                threads = threads[rowIndex],
                                                 subcategories = state.tree.node(row.category.id)?.children?.size ?: 0,
                                                 onToggle = { onToggle(row.category.id) },
                                                 onAddChild = { onAdd(row.category.type, row.category.id) },
@@ -291,6 +294,7 @@ internal fun CategoriesContent(
 @Composable
 internal fun CategoryListRow(
     row: PickerRow,
+    threads: List<Boolean>,
     subcategories: Int,
     onToggle: () -> Unit,
     onAddChild: () -> Unit,
@@ -298,31 +302,32 @@ internal fun CategoryListRow(
     onDelete: () -> Unit,
 ) {
     val c = row.category
-    ListRow(
-        icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(row.level)) },
-        title = c.name,
-        subtitle = if (subcategories > 0) {
-            pluralStringResource(R.plurals.filter_subcategories_count, subcategories, subcategories)
-        } else {
-            null
-        },
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (row.hasChildren) ExpandChevron(row.expanded, onToggle)
-                MoreMenuButton(
-                    buildList {
-                        if (CategoryFormLogic.canAddSubcategory(row.level)) {
-                            add(MenuAction(stringResource(R.string.category_add_subcategory), AppIcons.Add, onAddChild))
-                        }
-                        add(MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, onEdit))
-                        add(MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true))
-                    },
-                )
-            }
-        },
-        modifier = Modifier.padding(start = CategoryLevelIndent * row.level),
-        onClick = onEdit,
-    )
+    ThreadedRow(threads, open = row.hasChildren && row.expanded, badge = ::badgeSize) {
+        ListRow(
+            icon = { IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(row.level)) },
+            title = c.name,
+            subtitle = if (subcategories > 0) {
+                pluralStringResource(R.plurals.filter_subcategories_count, subcategories, subcategories)
+            } else {
+                null
+            },
+            trailing = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (row.hasChildren) ExpandChevron(row.expanded, onToggle)
+                    MoreMenuButton(
+                        buildList {
+                            if (CategoryFormLogic.canAddSubcategory(row.level)) {
+                                add(MenuAction(stringResource(R.string.category_add_subcategory), AppIcons.Add, onAddChild))
+                            }
+                            add(MenuAction(stringResource(R.string.action_edit), AppIcons.Edit, onEdit))
+                            add(MenuAction(stringResource(R.string.action_delete), AppIcons.Delete, onDelete, destructive = true))
+                        },
+                    )
+                }
+            },
+            onClick = onEdit,
+        )
+    }
 }
 
 /** Edit-mode tree: one [ReorderableColumn] per sibling group, the children's column beside its parent's row. */
@@ -330,7 +335,7 @@ internal fun CategoryListRow(
 private fun CategoryReorderTree(
     nodes: List<CategoryNode>,
     group: SiblingGroup,
-    level: Int,
+    threads: List<Boolean>,
     expanded: Set<Long>,
     listState: LazyListState,
     onToggle: (Long) -> Unit,
@@ -346,12 +351,13 @@ private fun CategoryReorderTree(
         moveDownLabel = stringResource(R.string.reorder_move_down),
         dragArea = ReorderDragArea.Row,
         scrollState = listState,
-    ) { node, index, _ ->
+    ) { node, index, lifted ->
+        val own = if (group.parentId == null) emptyList() else threads + (index < nodes.lastIndex)
         val id = node.category.id
         val hasChildren = node.children.isNotEmpty()
         val open = hasChildren && id in expanded
         Column {
-            if (level == 0 && index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+            if (own.isEmpty() && index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
             // The chevron's own node is cleared, so the merged row carries expand / collapse.
             val toggle = if (hasChildren) {
                 listOf(CustomAccessibilityAction(if (open) collapseLabel else expandLabel) { onToggle(id); true })
@@ -360,14 +366,15 @@ private fun CategoryReorderTree(
             }
             CategoryReorderRow(
                 node = node,
-                level = level,
+                threads = own,
+                tied = !lifted,
                 expanded = open,
                 onToggle = { onToggle(id) },
                 modifier = Modifier.reorderRow(toggle),
                 handleModifier = Modifier.dragHandle(),
             )
             if (open) {
-                CategoryReorderTree(node.children, SiblingGroup(group.type, id), level + 1, expanded, listState, onToggle, onMove)
+                CategoryReorderTree(node.children, SiblingGroup(group.type, id), own, expanded, listState, onToggle, onMove)
             }
         }
     }
@@ -377,34 +384,36 @@ private fun CategoryReorderTree(
 @Composable
 private fun CategoryReorderRow(
     node: CategoryNode,
-    level: Int,
+    threads: List<Boolean>,
+    tied: Boolean,
     expanded: Boolean,
     onToggle: () -> Unit,
     modifier: Modifier,
     handleModifier: Modifier,
 ) {
     val c = node.category
-    Row(
-        modifier
-            .padding(start = CategoryLevelIndent * level)
-            .heightIn(min = FinoraSize.row)
-            .fillMaxWidth()
-            .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-    ) {
-        IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(level))
-        Text(
-            c.name,
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (node.children.isNotEmpty()) ExpandChevron(expanded, onToggle, Modifier.clearAndSetSemantics {})
-            ReorderHandle(handleModifier)
+    ThreadedRow(threads, modifier, open = expanded, tied = tied, badge = ::badgeSize) {
+        Row(
+            Modifier
+                .heightIn(min = FinoraSize.row)
+                .fillMaxWidth()
+                .padding(start = FinoraSpacing.md, end = FinoraSpacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        ) {
+            IconBadge(c.icon, c.color, ColorPalette.defaultFor(c.type), size = badgeSize(threads.size))
+            Text(
+                c.name,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (node.children.isNotEmpty()) ExpandChevron(expanded, onToggle, Modifier.clearAndSetSemantics {})
+                ReorderHandle(handleModifier)
+            }
         }
     }
 }
