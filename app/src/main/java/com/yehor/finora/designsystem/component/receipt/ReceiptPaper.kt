@@ -17,8 +17,9 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
-import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.isTraversalGroup
@@ -85,6 +86,7 @@ internal fun ReceiptPaper(parts: List<@Composable () -> Unit>, modifier: Modifie
                 .pointerInput(Unit) {}
                 .drawWithCache {
                     val whole = paperPath(size, seams)
+                    val end = tornEnd(size.width)
                     onDrawWithContent {
                         val out = shown()
                         if (out >= 1f) {
@@ -94,11 +96,12 @@ internal fun ReceiptPaper(parts: List<@Composable () -> Unit>, modifier: Modifie
                             }
                         } else {
                             val height = (size.height * out).coerceAtLeast(minOf(ShortestPaper.toPx(), size.height))
-                            val paper = paperPath(size.copy(height = height), seams)
-                            clipRect(bottom = height) {
-                                drawPath(paper, fill)
-                                clipPath(paper) { this@onDrawWithContent.drawContent() }
+                            // The same two outlines in every frame, only moved: a new one each time costs the GPU too much.
+                            clipRect(bottom = height - HoleRadius.toPx()) {
+                                drawPath(whole, fill)
+                                this@onDrawWithContent.drawContent()
                             }
+                            translate(top = height - HoleRadius.toPx()) { drawPath(end, fill) }
                         }
                     }
                 },
@@ -125,4 +128,12 @@ private fun Density.paperPath(size: Size, seams: List<Int>): Path {
         addRect(Rect(0f, 0f, size.width, size.height))
         rows.forEach { y -> centers.forEach { x -> addOval(Rect(x - radius, y - radius, x + radius, y + radius)) } }
     }
+}
+
+/** The torn end of a paper that is still coming out: a strip as high as half a hole. */
+private fun Density.tornEnd(width: Float): Path {
+    val radius = HoleRadius.toPx()
+    val strip = Path().apply { addRect(Rect(0f, 0f, width, radius)) }
+    val holes = Path().apply { holeCenters(width, HoleStep.toPx(), radius).forEach { x -> addOval(Rect(x - radius, 0f, x + radius, radius * 2)) } }
+    return Path.combine(PathOperation.Difference, strip, holes)
 }
