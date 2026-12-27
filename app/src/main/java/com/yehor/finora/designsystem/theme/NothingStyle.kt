@@ -151,6 +151,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     emphasis = Emphasis.None,
     charts = ChartLook.Dots,
     figures = FigureLook.Dots,
+    details = DetailsLook.Receipt,
     icons = TablerSet,
     traits = StyleTraits(capsTitles = false, joinedRows = true, pairedControls = true, figureOnCard = true),
 )

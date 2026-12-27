@@ -32,6 +32,23 @@ class ContrastTest {
         assertEquals("", low.joinToString("\n"))
     }
 
+    /** Details on a receipt lie on `surfaceContainerHigh`, and expense red is written there too. */
+    @Test
+    fun `text colors reach 4_5 on the paper of a receipt`() {
+        val receipts = themes().filter { (_, style) -> style.details == DetailsLook.Receipt }
+        assertEquals(2, receipts.size)
+        val low = receipts.flatMap { (theme, style) ->
+            val scheme = style.palette.scheme
+            val paper = mapOf("paper" to scheme.surfaceContainerHigh)
+            tooLow(theme, "text", scheme.onSurface, paper) +
+                tooLow(theme, "secondary", scheme.onSurfaceVariant, paper) +
+                tooLow(theme, "income", style.finance.income, paper) +
+                tooLow(theme, "expense", style.finance.expense, paper) +
+                tooLow(theme, "error", scheme.error, paper)
+        }
+        assertEquals("", low.joinToString("\n"))
+    }
+
     /** The light and the dark look, by name. */
     private fun themes(): List<Pair<String, FinoraStyle>> = StyleId.entries.flatMap { id ->
         listOf(false, true).map { dark -> "$id ${if (dark) "dark" else "light"}" to FinoraStyle.of(id, dark) }

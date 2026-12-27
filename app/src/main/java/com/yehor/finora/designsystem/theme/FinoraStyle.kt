@@ -85,6 +85,15 @@ sealed interface FigureLook {
     data object Dots : FigureLook
 }
 
+/** How the details of a form are shown over its keypad. */
+sealed interface DetailsLook {
+    /** A sheet that slides up, its fields on one card. */
+    data object Sheet : DetailsLook
+
+    /** A paper that grows out of the top bar and tears off once it is saved. */
+    data object Receipt : DetailsLook
+}
+
 /** Differences in how the pieces of the design system are arranged. Screens never read them. */
 @Immutable
 data class StyleTraits(
@@ -115,6 +124,7 @@ data class FinoraStyle(
     val emphasis: Emphasis,
     val charts: ChartLook,
     val figures: FigureLook,
+    val details: DetailsLook,
     val icons: IconSet,
     val traits: StyleTraits,
 ) {
@@ -137,6 +147,7 @@ data class FinoraStyle(
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
             figures = FigureLook.Text,
+            details = DetailsLook.Sheet,
             icons = MaterialSymbolSet,
             traits = FinoraTraits,
         )
@@ -157,6 +168,7 @@ data class FinoraStyle(
             emphasis = Emphasis.Glow,
             charts = ChartLook.Smooth,
             figures = FigureLook.Text,
+            details = DetailsLook.Sheet,
             icons = MaterialSymbolSet,
             traits = FinoraTraits,
         )
