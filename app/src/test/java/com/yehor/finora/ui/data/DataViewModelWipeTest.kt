@@ -34,7 +34,7 @@ class DataViewModelWipeTest {
     private fun TestScope.newViewModel(): DataViewModel {
         coEvery { backup.getLiveSummary() } throws IllegalStateException("no db in unit tests")
         coEvery { backup.wipeAllData() } returns Result.success(Unit)
-        return DataViewModel(backup).also { advanceUntilIdle() }
+        return DataViewModel(backup, dispatcher).also { advanceUntilIdle() }
     }
 
     @Test
