@@ -1,9 +1,11 @@
 package com.yehor.finora.ui.navigation
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.cloudbackup.CloudBackup
 import com.yehor.finora.data.cloudbackup.CloudRestoreFailure
 import com.yehor.finora.data.repo.BackupRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.ui.payments.PaymentLinks
@@ -13,11 +15,15 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 
-/** Reads the result of a restore once, on the first screen after the restart (design 6.5, Outcome). */
+/** What the shell itself shows: the result of a restore, read once after the restart (design 6.5, Outcome), and counts. */
 @HiltViewModel
 class ShellViewModel @Inject constructor(
     backupRepository: BackupRepository,
+    events: EventRepository,
     links: PaymentLinks,
     private val cloudBackup: CloudBackup,
 ) : ViewModel() {
@@ -25,6 +31,10 @@ class ShellViewModel @Inject constructor(
     val openedPayments: Flow<PaymentSuggestion> = links.opened
 
     val restoreOutcome: ImportOutcome? = backupRepository.consumeOutcome()
+
+    /** Events with something left to split, for the count on their tile. */
+    val openEvents: StateFlow<Int> = events.observeAll().map { list -> list.count { it.isOpen } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
     private val _cloudFailure = MutableStateFlow(cloudBackup.restoreFailure())
 

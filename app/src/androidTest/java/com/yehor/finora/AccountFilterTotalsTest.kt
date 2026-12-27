@@ -8,6 +8,7 @@ import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.EntryDraft
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -43,9 +44,10 @@ class AccountFilterTotalsTest {
         ops = OperationRepository(db)
         accounts = AccountRepository(db, ops, appScope)
         val settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
+        val categories = CategoryRepository(db, appScope, testDefaultCategoryNames())
         transactions = TransactionRepository(
-            db, ops, accounts, CategoryRepository(db, appScope, testDefaultCategoryNames()),
-            RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }, settings,
+            db, ops, accounts, categories, RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }, settings,
+            EventRepository(db, ops, accounts, categories, appScope),
         )
     }
 

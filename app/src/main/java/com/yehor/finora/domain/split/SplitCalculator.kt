@@ -61,7 +61,8 @@ object SplitCalculator {
     }
 
     private fun resolveShare(person: SplitPerson, share: Money, total: Money, currency: Currency, rates: RateTable): ResolvedShare {
-        val typed = person.recorded as? Recorded.Typed
+        // Typed for a debt that had another currency then: it says nothing about this one.
+        val typed = (person.recorded as? Recorded.Typed)?.takeIf { it.money.currency == currency }
         var recorded: Money? = share
         var rate: Recorded.AtRate? = null
         if (currency != share.currency) {

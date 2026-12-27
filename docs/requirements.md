@@ -226,6 +226,22 @@ Users should be able to:
 - Sort by amount or date.
   The list should clearly distinguish income, expenses and transfers visually.
 
+  5.6 Shared Events
+  An event groups purchases that several people share and that are split later.
+
+- An event has a name, people and any number of purchases. A person is only a name until a split gives them a debt.
+- A purchase of the owner is an ordinary expense and counts in full as spending until it is split. An expense belongs to one event at most, and one paid from a debt to none.
+- A purchase paid by someone else is a draft. It exists only in the event: it changes no balance and appears in no history, total or export.
+- Each purchase is split on its own. An event with unsplit purchases stays visible on the Dashboard.
+- A split of the owner's purchase writes the shares of 5.2. A split of someone else's writes the owner's share as an expense from the payer's debt; a share of 0 writes nothing. Everything one split writes is written together or not at all, after a preview.
+- Who shares a purchase can be chosen before the split, when it is known. That is remembered in the event and changes no balance. Without a choice everybody shares it, also those who join later.
+- A split purchase can be returned to "not split", which removes what the split wrote and keeps who shared it. Deleting an event deletes its drafts only.
+- Debts between other people are shown but never written to accounts.
+- Every line of who owes whom can be explained, before the split is confirmed as well as after it: by the purchases with how each share was worked out and the rate it was converted at, the debts moved and the money paid back.
+- Money that is paid back is an ordinary transfer that belongs to the event and makes the line smaller. An event is settled when everything is split and nothing is left between the owner and anybody.
+- On request the application folds the debts of an event so that as few payments as possible are left. Everybody pays and gets the same in total; in the accounts a debt moves from one person to another by a transfer between their debts. It can be undone, and each later split works it out anew.
+- An AI chat may fill in the split: the application makes a text, the user takes it to a chat and brings the answer back. The answer only says who shared what; the application checks it, calculates every amount itself and writes nothing before the user confirms.
+
 6. Category Management
    6.1 Overview
    Categories provide the primary classification system for financial transactions.
@@ -744,7 +760,7 @@ Export should support:
 - Selected date ranges.
 - Selected categories.
   The export must preserve original transaction amounts and currencies.
-  A shared expense keeps its full amount. Every expense has the owner's part in `my_share`; each person's share is an extra row of type `SHARE` that points to the expense in `split_of`.
+  A shared expense keeps its full amount. Every expense has the owner's part in `my_share`; each person's share is an extra row of type `SHARE` that points to the expense in `split_of`. An expense that belongs to an event (5.6) has the event's name in `event`; drafts of other people's purchases are not exported.
 
 Transfers should retain both their source and destination information.
 
@@ -844,6 +860,8 @@ The application must not require an internet connection to access or manage fina
 NFR-03 — Privacy
 
 Financial information must not be transmitted to external services except for explicitly required requests, such as retrieving exchange rates, and Android's own Google backup, which is encrypted with the phone's screen lock.
+
+The text for splitting an event with an AI (5.6) is not an exception: the application sends nothing. The user copies the text, or passes it to an app they choose, after seeing all of it. It contains only that event's unsplit purchases and the names of its people: no accounts, balances or other transactions.
 
 NFR-04 — Data Protection
 

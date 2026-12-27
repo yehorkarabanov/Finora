@@ -19,6 +19,8 @@ object ImportReportFormatter {
         categories: Map<Long, String> = emptyMap(),
         tags: Map<Long, String> = emptyMap(),
         schedules: Map<Long, String> = emptyMap(),
+        /** Names of the events of purchases, by purchase id. */
+        purchases: Map<Long, String> = emptyMap(),
     ): String {
         val parts = subject.trim().split(" ", limit = 2)
         if (parts.size != 2) return subject
@@ -29,6 +31,7 @@ object ImportReportFormatter {
             "category" -> categories[id]
             "tag" -> tags[id]
             "schedule" -> schedules[id]
+            "purchase" -> purchases[id]
             else -> null
         }
         return if (name != null) {
