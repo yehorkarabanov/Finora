@@ -211,7 +211,7 @@ class DesignSystemBoundaryTest {
     /** A screen reads `MaterialTheme`, `FinoraShape` and the components. How they are drawn is not its business. */
     @Test
     fun `screens do not ask how the app looks`() {
-        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|IconSet)\b""")
+        val own = Regex("""\b(StyleId|FinoraStyle|LocalFinoraStyle|CardLook|Backdrop|Emphasis|ChartLook|DetailsLook|LayoutLook|BarLook|IconSet)\b""")
         assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
     }
 

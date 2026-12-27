@@ -94,6 +94,18 @@ sealed interface DetailsLook {
     data object Receipt : DetailsLook
 }
 
+/** The tab bar and what stands on it. */
+sealed interface BarLook {
+    /** One floating pill that lists scroll behind. */
+    data object Pill : BarLook
+
+    /**
+     * Four circles with their names under them, which fold away while a list is scrolled. Lists melt before they reach them,
+     * so a circle lies on the backdrop alone: [glass], or [open] for the open tab, over its light made [lift] times brighter.
+     */
+    data class Circles(val glass: Color, val open: Color, val lift: Float) : BarLook
+}
+
 /** Differences in how the pieces of the design system are arranged. Screens never read them. */
 @Immutable
 data class StyleTraits(
@@ -128,6 +140,7 @@ data class FinoraStyle(
     val icons: IconSet,
     val traits: StyleTraits,
     val layout: LayoutLook = LayoutLook.Rows,
+    val bar: BarLook = BarLook.Pill,
 ) {
     companion object {
         private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false, pairedControls = false, figureOnCard = false)

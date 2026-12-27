@@ -434,6 +434,7 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Navigation", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         FinoraNavBar(items, selected, { selected = it }, Modifier.padding(horizontal = 0.dp))
+        CatalogCircles(items)
         Box(Modifier
             .fillMaxWidth()
             .height(80.dp)) {

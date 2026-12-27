@@ -60,8 +60,10 @@ import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.selection
 
@@ -101,7 +103,7 @@ private const val FillStart = 0.3f
  * spring with [FinoraMotion.settle], no overshoot). Labels are never shrunk: when the longest inactive one does not
  * fit its tab (a large font scale) no inactive tab draws its label, and an active label that does not fit is left
  * out too. A tapped tab turns green first and its icon fills in on the green; a tab left behind loses the fill first.
- * Screen readers always get [NavBarItem.description].
+ * Screen readers always get [NavBarItem.description]. A look with [BarLook.Circles] draws a `CircleNavBar` instead.
  */
 @Composable
 fun FinoraNavBar(
@@ -110,7 +112,13 @@ fun FinoraNavBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onLongSelect: ((Int) -> Unit)? = null,
+    state: BarState = rememberBarState(),
 ) {
+    val look = LocalFinoraStyle.current.bar
+    if (look is BarLook.Circles) {
+        CircleNavBar(items, selectedIndex, onSelect, onLongSelect, look, state, modifier)
+        return
+    }
     val scheme = MaterialTheme.colorScheme
     val selection = MaterialTheme.selection
     BoxWithConstraints(
@@ -319,7 +327,7 @@ private fun inactiveLabelWidth(barWidth: Dp, itemCount: Int): Dp {
 
 /** Whether every one of [labels] fits [available] on one line of [style]. */
 @Composable
-private fun rememberLabelsFit(labels: List<String>, style: TextStyle, available: Dp): Boolean {
+internal fun rememberLabelsFit(labels: List<String>, style: TextStyle, available: Dp): Boolean {
     val measurer = rememberTextMeasurer()
     val availablePx = with(LocalDensity.current) { available.toPx() }
     return remember(measurer, labels, style, availablePx) {
