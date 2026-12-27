@@ -47,6 +47,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -192,6 +193,9 @@ internal class TornPaper(private val ms: Float, private val reduced: Boolean) {
         get() = if (reduced) faded else ((FinoraMotion.RECEIPT_TEAR_MS - ms) / FinoraMotion.RECEIPT_PAGE_OUT_MS).coerceIn(0f, 1f)
 }
 
+/** What only moves or fades is drawn once and then moved as an image: drawing paper, dots and glass anew costs the GPU too much. */
+private fun asImage(moves: Boolean) = if (moves) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+
 @Composable
 fun rememberDetailsState(): DetailsState = remember { DetailsState() }
 
@@ -332,6 +336,7 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
                             rotationZ = torn.tilt
                             alpha = torn.paperAlpha
                             transformOrigin = TransformOrigin(0f, 0f)
+                            compositingStrategy = asImage(state.tearing)
                         }
                         .nestedScroll(dragger.content)
                         .verticalScroll(scroll)
@@ -361,7 +366,12 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
             } else {
                 DialogBarIcons()
                 // The page goes on its own when the paper flies away: what is under it comes to light behind the paper.
-                Page(Modifier.matchParentSize().graphicsLayer { alpha = clock.risen() * state.torn.pageAlpha }) {}
+                Page(
+                    Modifier.matchParentSize().graphicsLayer {
+                        alpha = clock.risen() * state.torn.pageAlpha
+                        compositingStrategy = asImage(alpha < 1f)
+                    },
+                ) {}
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { paper() }
             }
         }
@@ -426,6 +436,7 @@ fun Modifier.behindDetails(part: BehindDetails, progress: () -> Float): Modifier
         val come = progress()
         translationY = KeypadDrop.toPx() * come
         alpha = 1f - come
+        compositingStrategy = asImage(come > 0f && come < 1f)
     }
 
     DetailsLook.Sheet -> when (part) {
