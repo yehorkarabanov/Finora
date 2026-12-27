@@ -11,6 +11,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.rememberHorizontalSwipeState
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -54,7 +56,9 @@ fun TransactionEditScreen(
         isEdit = true,
         viewModel = viewModel,
         transferViewModel = transferViewModel,
-        onSaved = dismiss::dismiss,
+        onSaved = {},
+        // The paper has taken the page along: there is nothing left to slide away.
+        onDone = { flew -> if (flew) dismiss.now() else dismiss.dismiss() },
     )
     EditOverlay(
         controller = controller,
@@ -141,12 +145,13 @@ internal fun ScaffoldedEditor(
             onNavigateCreateCategory = onNavigateCreateCategory,
             overlay = overlay,
             kindSwipe = kindSwipe,
+            details = controller.details,
         )
         TransferDialogs(transferState, transferViewModel)
     } else {
         val state = controller.state
         ExpenseIncomeEditor(
-            state = state,
+            state = controller.shown,
             actions = viewModel.formActions(),
             calculator = calculator,
             stage = controller.stage,
@@ -160,6 +165,7 @@ internal fun ScaffoldedEditor(
             onOpenSchedule = onOpenSchedule,
             overlay = overlay,
             kindSwipe = kindSwipe,
+            details = controller.details,
         )
         ExpenseIncomeDialogs(state, viewModel)
     }
@@ -222,6 +228,7 @@ internal fun ExpenseIncomeEditor(
     onOpenSchedule: ((Long) -> Unit)? = null,
     overlay: @Composable () -> Unit = {},
     kindSwipe: KindSwipe? = null,
+    details: DetailsState = rememberDetailsState(),
 ) {
     val pickers = rememberExpenseIncomePickerState()
     val caret = rememberAmountCaret(state.amountText)
@@ -244,6 +251,7 @@ internal fun ExpenseIncomeEditor(
         },
         overlay = overlay,
         kindSwipe = kindSwipe,
+        details = details,
     )
 
     ExpenseIncomePickers(state, actions, pickers, onNavigateCreateCategory)
@@ -406,6 +414,14 @@ private fun NewExpenseSmallLightPreview() = ExpenseIncomePreviewContent(dark = f
 @Preview(name = "New expense, 360×640 · dark", showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
 private fun NewExpenseSmallDarkPreview() = ExpenseIncomePreviewContent(dark = true, stage = EditorStage.AMOUNT)
+
+@Preview(name = "Shelf open, 360×640 · light", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun ShelfOpenSmallLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.DETAILS)
+
+@Preview(name = "Shelf open, 360×640 · dark", showBackground = true, widthDp = 360, heightDp = 640)
+@Composable
+private fun ShelfOpenSmallDarkPreview() = ExpenseIncomePreviewContent(dark = true, stage = EditorStage.DETAILS)
 
 @Composable
 private fun ExpenseIncomePreviewContent(dark: Boolean, stage: EditorStage) {

@@ -151,6 +151,19 @@ object FinoraMotion {
     /** The clock behind all that, [wholeMs] long: each part eases by itself. */
     fun <T> receiptClock(wholeMs: Int): FiniteAnimationSpec<T> = tween(wholeMs, easing = LinearEasing)
 
+    /** A receipt tearing off: it sinks and tilts for the first part, then flies up. A plain clock, each part eases by itself. */
+    const val RECEIPT_TEAR_MS = 640
+    const val RECEIPT_LOOSE_MS = 192
+
+    /** The page of a receipt that was one goes in the last part of the flight, its buttons in the first. */
+    const val RECEIPT_PAGE_OUT_MS = 250
+
+    /** Slow to come loose, and gone at full speed. */
+    val EaseTear: Easing = CubicBezierEasing(0.5f, 0f, 0.9f, 0.4f)
+
+    /** The way of a saved receipt under reduce motion: it fades where it is. */
+    const val RECEIPT_FADE_MS = 150
+
     /** What was behind a receipt going out of its way. */
     fun <T> behindReceipt(): FiniteAnimationSpec<T> = tween(220, easing = EaseOut)
 
