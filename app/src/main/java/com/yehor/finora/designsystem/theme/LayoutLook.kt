@@ -1,0 +1,21 @@
+package com.yehor.finora.designsystem.theme
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+
+/** How the few screens with two layouts arrange what they show. */
+sealed interface LayoutLook {
+    /** One thing under another. */
+    data object Rows : LayoutLook
+
+    /** Cards, squares and pills, two in a row where they fit. */
+    data object Widgets : LayoutLook
+}
+
+/** Whether this look has layouts of its own for the few screens that may ask. */
+@Suppress("UnusedReceiverParameter")
+val MaterialTheme.widgets: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalFinoraStyle.current.layout == LayoutLook.Widgets
