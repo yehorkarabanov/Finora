@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.Avatar
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -27,7 +28,6 @@ import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.balances
 import com.yehor.finora.ui.analytics.signedMoney
 import com.yehor.finora.ui.common.MoneyRow
-import com.yehor.finora.ui.common.isLargeText
 
 /** Everybody's part in what is split: what they paid, what they had, and the difference that "who owes whom" settles. */
 @Composable

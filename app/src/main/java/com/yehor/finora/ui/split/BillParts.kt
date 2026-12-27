@@ -37,6 +37,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.input.AmountPill
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -65,7 +66,6 @@ import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.NoMatches
-import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.shortWithSymbol
 import com.yehor.finora.ui.operations.DefaultKeyHeight
 import com.yehor.finora.ui.operations.rememberAmountCalculator
