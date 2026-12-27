@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.BuildConfig
 import com.yehor.finora.data.dataio.BackupException
 import com.yehor.finora.data.repo.BackupRepository
+import com.yehor.finora.di.DefaultDispatcher
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.dataio.ImportFailure
 import com.yehor.finora.domain.dataio.ImportProblem
@@ -13,7 +14,8 @@ import com.yehor.finora.domain.dataio.StagingResult
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlinx.coroutines.Dispatchers
+import javax.inject.Inject
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +23,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 import kotlinx.coroutines.withContext
 
 sealed interface ExportState {
@@ -74,6 +75,7 @@ data class DataUiState(
 @HiltViewModel
 class DataViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
+    @DefaultDispatcher private val dispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(DataUiState())
@@ -94,7 +96,7 @@ class DataViewModel @Inject constructor(
                 null
             }
             _state.update { it.copy(summary = summary) }
-            val months = withContext(Dispatchers.Default) {
+            val months = withContext(dispatcher) {
                 val zone = ZoneId.systemDefault()
                 val today = LocalDate.now(zone)
                 val from = today.withDayOfMonth(1).minusMonths(MONTHS_SHOWN - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
