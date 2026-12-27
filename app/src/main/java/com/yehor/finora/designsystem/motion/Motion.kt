@@ -183,8 +183,9 @@ object FinoraMotion {
     /** One turn of the ring of dots that stands for waiting. */
     fun ringTurn(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(1_100, easing = LinearEasing), RepeatMode.Restart)
 
-    /** The light under the finger going out once the finger is gone. */
-    fun <T> glowOut(): FiniteAnimationSpec<T> = tween(3_000, easing = EaseOut)
+    /** A dot of the page lighting up under a finger that comes down, and going out again behind it. */
+    const val TOUCH_DOT_ON_MS = 120f
+    const val TOUCH_DOT_OUT_MS = 1_200f
 
     /** Default critically damped spring (page dots, nav pill, FAB hide, chart marker, sizes). */
     fun <T> settle(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
@@ -202,9 +203,10 @@ object FinoraMotion {
 
     /**
      * A tab switch by swipe: the screens slide on this critically damped spring, and the swipe's lean rides the same
-     * spring home, so the motion stays one piece and keeps going the finger's way.
+     * spring home, so the motion stays one piece and keeps going the finger's way. [onePixel] is where it counts as
+     * there: without it the spring ran for another quarter of a second that nobody saw, and the screen took no taps yet.
      */
-    fun <T> tabSlide(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
+    fun <T> tabSlide(onePixel: T): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow, onePixel)
 
     /** A nav bar icon filling in after its pill turned green: slower than the pill's [settle], so it reads as second. */
     fun <T> navFill(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)

@@ -19,6 +19,8 @@ import kotlinx.coroutines.channels.ReceiveChannel
  * [tabVisit] tells one visit of a tab from the next: it grows whenever another tab opens.
  *
  * [tabSlide] is the direction of the last [swipeTab], a transition hint only; any other navigation clears it.
+ *
+ * [tabTurn] tells one slide from the next: it grows with every [swipeTab], and when a tab is picked right after one.
  */
 class FinoraNavigator(
     private val stacks: Map<Tab, NavBackStack<NavKey>>,
@@ -32,6 +34,7 @@ class FinoraNavigator(
     private val quickActions = Tab.entries.associateWith { newReselectChannel() }
 
     private val tabSlideState: MutableState<SwipeDirection?> = mutableStateOf(null)
+    private val tabTurnState: MutableIntState = mutableIntStateOf(0)
 
     var currentTab: Tab
         get() = currentTabState.value
@@ -51,10 +54,14 @@ class FinoraNavigator(
     /** Direction of the last [swipeTab], or `null` after any other navigation. */
     val tabSlide: SwipeDirection? get() = tabSlideState.value
 
+    /** The number of the last slide between tabs. Going back never changes it: see [TabSceneStrategy]. */
+    val tabTurn: Int get() = tabTurnState.intValue
+
     /** Moves one tab in [direction], keeping the target tab's history. Returns `false` and changes nothing at an end. */
     fun swipeTab(direction: SwipeDirection): Boolean {
         val target = currentTab.neighbour(direction) ?: return false
         currentTab = target
+        tabTurnState.intValue++
         tabSlideState.value = direction
         return true
     }
@@ -82,6 +89,7 @@ class FinoraNavigator(
     }
 
     fun selectTab(tab: Tab) {
+        if (tabSlide != null && tab != currentTab) tabTurnState.intValue++
         clearTabSlide()
         if (tab == currentTab) reselect(tab) else currentTab = tab
     }

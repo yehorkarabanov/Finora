@@ -31,7 +31,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The light under the finger only watches: whatever is touched gets the touch as if there were no light. */
+/** The dots under the finger only watch: whatever is touched gets the touch as if there were none. */
 class TouchGlowTest {
 
     @get:Rule
@@ -67,7 +67,7 @@ class TouchGlowTest {
     }
 
     @Test
-    fun theLightIsUnderTheFinger() = withAnimations(on = true) {
+    fun dotsLightUpUnderTheFinger() = withAnimations(on = true) {
         show {}
         assertNotEquals(pixels(), pressed())
     }
@@ -108,7 +108,7 @@ class TouchGlowTest {
         rule.runOnIdle { assertEquals(before, compositions) }
     }
 
-    /** With the finger down, once the light has settled. */
+    /** With the finger down, once the dots are lit. */
     private fun pressed(): List<Int> {
         area().performTouchInput { down(center) }
         val seen = pixels()
@@ -118,11 +118,11 @@ class TouchGlowTest {
 
     private fun area() = rule.onNodeWithTag(AREA)
 
-    /** A coarse picture of the area. */
+    /** A picture of the area, fine enough to meet its dots. */
     private fun pixels(): List<Int> {
         rule.waitForIdle()
         val map = area().captureToImage().toPixelMap()
-        return (0 until map.height step 20).flatMap { y -> (0 until map.width step 20).map { x -> map[x, y].value.hashCode() } }
+        return (0 until map.height step 5).flatMap { y -> (0 until map.width step 5).map { x -> map[x, y].value.hashCode() } }
     }
 
     private fun show(enabled: Boolean = true, content: @Composable () -> Unit) = rule.setContent {
