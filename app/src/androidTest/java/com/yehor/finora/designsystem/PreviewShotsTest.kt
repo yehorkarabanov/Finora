@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.designsystem.theme.LocalPreviewStyle
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import java.io.File
 import java.lang.reflect.Method
 import java.lang.reflect.Modifier.isStatic

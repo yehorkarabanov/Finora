@@ -23,7 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.operations.KeypadScreen
 import com.yehor.finora.ui.operations.NumberPad
 import org.junit.Assert.assertEquals

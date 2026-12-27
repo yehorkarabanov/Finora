@@ -19,9 +19,9 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.EditorFixture
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.model.StyleId
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

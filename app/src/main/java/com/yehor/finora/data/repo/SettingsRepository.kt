@@ -5,6 +5,7 @@ import com.yehor.finora.data.db.AppSettingDao
 import com.yehor.finora.data.db.AppSettingEntity
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.TotalTypes
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.settings.AccountCurrencyInfo
@@ -36,6 +37,9 @@ class SettingsRepository @Inject constructor(
     val themeMode: Flow<ThemeMode> =
         settings.observe(KEY_THEME_MODE).map { ThemeMode.fromStorage(it) }.distinctUntilChanged()
 
+    val style: Flow<StyleId> =
+        settings.observe(KEY_STYLE).map { StyleId.fromStorage(it) }.distinctUntilChanged()
+
     /** The explicit user choice only. The resolved fallback is never stored. */
     val explicitDisplayCurrencyCode: Flow<String?> =
         settings.observe(KEY_DISPLAY_CURRENCY).distinctUntilChanged()
@@ -65,6 +69,10 @@ class SettingsRepository @Inject constructor(
         put(KEY_THEME_MODE, mode.storageValue)
     }
 
+    suspend fun setStyle(style: StyleId) {
+        put(KEY_STYLE, style.storageValue)
+    }
+
     suspend fun setDisplayCurrency(code: String) {
         CurrencyRegistry.get(code)
         put(KEY_DISPLAY_CURRENCY, code)
@@ -80,6 +88,7 @@ class SettingsRepository @Inject constructor(
 
     companion object {
         const val KEY_THEME_MODE = "theme_mode"
+        const val KEY_STYLE = "app_style"
         const val KEY_DISPLAY_CURRENCY = "display_currency"
         const val KEY_TOTAL_TYPES = "total_account_types"
     }

@@ -35,6 +35,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.AvatarPerson
+import com.yehor.finora.designsystem.component.display.BetaBadge
 import com.yehor.finora.designsystem.component.display.FinoraPopup
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.display.Overline
@@ -46,6 +47,7 @@ import com.yehor.finora.designsystem.component.input.FinoraTextField
 import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.RemovableChip
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.input.SegmentNote
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.input.TimeWheel
@@ -72,11 +74,11 @@ import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.designsystem.theme.onAccent
+import com.yehor.finora.domain.model.StyleId
 import java.time.LocalDate
 
 /**
@@ -274,6 +276,7 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         SegmentedPill(listOf("Expense", "Income", "Transfer"), segment, { segment = it })
         SegmentedPill(listOf("Expense", "Income", "Transfer"), 1, {}, enabled = false)
         SegmentedPill(listOf("Week", "Month", "Year"), -1, {})
+        SegmentedPill(listOf("First", "Second"), 1, {}, notes = listOf(null, SegmentNote("by somebody") { BetaBadge("beta") }))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             FilterPill("Account", active = false, onClick = { filter = true })
             FilterPill("Groceries", active = filter, onClick = {}, onClear = { filter = false })

@@ -28,9 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.analytics.StatsPeriodBlock
 import java.time.LocalDate
 import org.junit.Assert.assertEquals

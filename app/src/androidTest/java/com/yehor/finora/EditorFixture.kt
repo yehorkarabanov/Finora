@@ -9,7 +9,7 @@ import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.data.search.IcuNameMatcher
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import com.yehor.finora.ui.operations.EditorMode

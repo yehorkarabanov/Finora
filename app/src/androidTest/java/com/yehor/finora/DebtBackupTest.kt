@@ -12,6 +12,7 @@ import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.SettingsRepository
 import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountType
+import com.yehor.finora.domain.model.StyleId
 import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,7 +23,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A backup is a copy of the database: the account types, the order of the groups and the total's setting are in it. */
+/** A backup is a copy of the database: the account types, the order of the groups, the total's setting and the style are in it. */
 class DebtBackupTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -37,14 +38,17 @@ class DebtBackupTest {
     }
 
     @Test
-    fun backupKeepsTypesGroupOrderAndTheTotalsSetting() = runBlocking {
+    fun backupKeepsTypesGroupOrderAndTheSettings() = runBlocking {
         val source = Room.inMemoryDatabaseBuilder(context, FinoraDatabase::class.java)
             .addCallback(FinoraDatabaseCallback).build().also { open += it }
         AccountRepository(source, OperationRepository(source), appScope)
             .create("Denys", "PLN", "DEBT", "person", null, null, null, null)
         source.appSettingDao().upsert(AppSettingEntity(AccountRepository.KEY_GROUP_ORDER, "DEBTS,ACCOUNTS", 0))
         SettingsRepository(source.appSettingDao(), source.accountDao(), appScope, context)
-            .setTotalTypes(setOf(AccountType.BANK, AccountType.DEBT))
+            .run {
+                setTotalTypes(setOf(AccountType.BANK, AccountType.DEBT))
+                setStyle(StyleId.NOTHING)
+            }
 
         BackupExporter(context, source).export(Uri.fromFile(file.apply { createNewFile() }))
 
@@ -55,5 +59,6 @@ class DebtBackupTest {
         assertEquals(listOf(AccountGroup.DEBTS, AccountGroup.ACCOUNTS), accounts.observeGroupOrder().first())
         val settings = SettingsRepository(restored.appSettingDao(), restored.accountDao(), appScope, context)
         assertEquals(setOf(AccountType.BANK, AccountType.DEBT), settings.totalTypes.first())
+        assertEquals(StyleId.NOTHING, settings.style.first())
     }
 }

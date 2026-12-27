@@ -48,7 +48,7 @@ import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.icon.MaterialSymbols
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
