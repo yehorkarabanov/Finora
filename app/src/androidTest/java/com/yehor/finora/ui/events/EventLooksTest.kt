@@ -29,6 +29,8 @@ import com.yehor.finora.designsystem.component.display.EmptyArt
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.EventFigures
 import com.yehor.finora.designsystem.component.display.LabeledAmounts
+import com.yehor.finora.designsystem.component.display.SheetTotal
+import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
@@ -117,6 +119,21 @@ class EventLooksTest {
             rule.runOnIdle { style = it }
             assertEquals("$it", 1, rule.onAllNodesWithText("Left").fetchSemanticsNodes().size)
         }
+    }
+
+    /** Where the total went to the top, what follows the list does not move up to it. */
+    @Test
+    fun theButtonKeepsAwayFromTheList() {
+        show {
+            Column {
+                Text("the list", Modifier.testTag("list"))
+                SheetTotal("Left", "24.00 $", TotalPlace.Bottom)
+                Text("the button", Modifier.testTag("button"))
+            }
+        }
+        rule.onNodeWithText("Left").assertDoesNotExist()
+        val (list, button) = listOf("list", "button").map { rule.onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+        assertTrue("$list and $button", button.top > list.bottom)
     }
 
     /** The words and the button come first, the drawing gets what is left. */
