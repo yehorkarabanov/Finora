@@ -11,8 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.widget.AccountSquare
 import com.yehor.finora.designsystem.component.widget.CategoryRing
 import com.yehor.finora.designsystem.component.widget.FigurePill
 import com.yehor.finora.designsystem.component.widget.SpendingDay
@@ -22,6 +25,7 @@ import com.yehor.finora.designsystem.component.widget.SwipeSquare
 import com.yehor.finora.designsystem.component.widget.WidgetPage
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.widgetFigure
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.finance
 
@@ -65,6 +69,10 @@ internal fun WidgetsSection(modifier: Modifier = Modifier) {
             },
         )
         WidgetRow(
+            start = { Account("Main card", "-612.30 $", listOf(9, 8, 8, 5, 6, 4, 3)) },
+            end = { Account("A savings account with a long name", "+500.00 $", listOf(2, 2, 3, 3, 6, 7, 7)) },
+        )
+        WidgetRow(
             start = {
                 Pages(1) {
                     WidgetPage("Spending by month") {
@@ -88,6 +96,16 @@ private val YearOfSpending = "JFMAMJJASOND".mapIndexed { month, letter -> Spendi
 
 @Composable
 private fun Pages(pages: Int, page: @Composable (Int) -> Unit) = SwipeSquare(pages, remember { SquareState() }, page = page)
+
+@Composable
+private fun Account(name: String, change: String, line: List<Long>) {
+    val tint = MaterialTheme.finance.income
+    AccountSquare(
+        AppIcons.Account, tint, name, spoken = name, onClick = {},
+        change = { Text(change, style = MaterialTheme.typography.bodySmall) },
+        thread = { WaveChart(line, it, sparkline = true, color = tint, label = { "" }) },
+    ) { AmountText("4218.40", MaterialTheme.typography.titleLarge, MaterialTheme.colorScheme.onSurface, symbol = "$", tail = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
 
 @Composable
 private fun Figure(text: String) = MainFigure(text, FigureSize.Pair, AmountStyle, MaterialTheme.colorScheme.onSurface, Modifier.widgetFigure())

@@ -58,6 +58,8 @@ internal fun AccountGroupsList(
     onMove: (AccountGroup, Int, Int) -> Unit,
     onMoveGroup: (Int, Int) -> Unit,
     listState: LazyListState,
+    /** Accounts as squares, outside of the mode; debts are always a list. */
+    squares: Boolean = false,
 ) {
     val reordering = state.reordering
     val moveUp = if (reordering) stringResource(R.string.reorder_move_up) else null
@@ -88,6 +90,10 @@ internal fun AccountGroupsList(
                         }
                     },
                 )
+            }
+            if (squares && !reordering && section.group != AccountGroup.DEBTS) {
+                AccountSquares(section.open, state.trends, onOpen, onStartReorder.takeIf { state.canReorder })
+                return@Column
             }
             // Settled debts are not shown while reordering; a group of only those keeps just its title.
             if (section.open.isNotEmpty() || !reordering) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,8 +56,10 @@ import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
-import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.dots.FigureMotion
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
@@ -80,6 +83,7 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountGroup
 import com.yehor.finora.domain.account.AccountLayout
@@ -157,6 +161,7 @@ fun AccountsContent(
     listState: LazyListState = rememberLazyListState(),
 ) {
     var archivedExpanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
+    val inSquares = MaterialTheme.widgets
     var totalSheet by rememberSaveable { mutableStateOf(false) }
     val isEmpty = !state.loading && state.active.isEmpty() && state.archived.isEmpty()
     if (!isEmpty && !state.reordering) BindShellFab(listState, null, stringResource(R.string.fab_account), onClick = onAdd)
@@ -222,13 +227,19 @@ fun AccountsContent(
             ) {
                 if (!state.reordering) {
                     state.valuation?.let { valuation ->
-                        item(key = "header") { AccountsTotalHeader(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal) }
+                        item(key = "header") {
+                            if (inSquares) {
+                                AccountsTotalCard(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal)
+                            } else {
+                                AccountsTotalHeader(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal)
+                            }
+                        }
                     }
                 }
                 if (state.active.isNotEmpty()) {
                     // Keyed, so a long press that opens the mode (and drops the header) keeps this slot alive mid-drag.
                     item(key = "active") {
-                        AccountGroupsList(state, onOpen, onStartReorder, onMove, onMoveGroup, listState)
+                        AccountGroupsList(state, onOpen, onStartReorder, onMove, onMoveGroup, listState, inSquares)
                     }
                 } else if (state.archived.isNotEmpty()) {
                     item(key = "no-active") {
@@ -271,8 +282,6 @@ internal fun AccountsTotalHeader(
     onOpenTypes: () -> Unit,
     onRestore: () -> Unit,
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val currencyCode = valuation.total?.currency?.code ?: state.displayCurrency?.code.orEmpty()
     Column(Modifier
         .fillMaxWidth()
         .padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg)) {
@@ -283,48 +292,67 @@ internal fun AccountsTotalHeader(
             itemVerticalAlignment = Alignment.Bottom,
         ) {
             Column {
-                Overline(stringResource(R.string.accounts_total, currencyCode))
+                Overline(stringResource(R.string.accounts_total, state.totalCurrency(valuation)))
                 TotalAmount(valuation, onOpenTypes)
             }
-            val all = valuation.allAccounts
-            Text(
-                if (valuation.countedAccounts == all) {
-                    pluralStringResource(R.plurals.accounts_count, all, all)
-                } else {
-                    pluralStringResource(R.plurals.accounts_count_of, all, valuation.countedAccounts, all)
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.padding(bottom = FinoraSpacing.lg),
-            )
+            AccountsCount(valuation, Modifier.padding(bottom = FinoraSpacing.lg))
         }
-        when {
-            valuation.temporary -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.total_temporary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = scheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                TextAction(stringResource(R.string.accounts_restore), onRestore)
-            }
-            valuation.leftOut.isNotEmpty() -> LeftOutLine(valuation.leftOut)
-        }
-        ValuationNotes(valuation)
+        TotalNotes(valuation, onRestore)
         if (state.shares.isNotEmpty()) {
-            val finance = MaterialTheme.finance
-            val parts = remember(state.active, state.shares, finance) {
-                val colors = state.active.associate { it.account.id to finance.accent(ColorPalette.resolve(it.account.color, ColorPalette.ACCOUNT_DEFAULT)) }
-                state.shares.mapNotNull { (id, share) -> colors[id]?.let { share to it } }
-            }
-            SplitBar(parts = parts, modifier = Modifier.padding(top = FinoraSpacing.md))
+            SplitBar(parts = shareColors(state).map { (_, share, color) -> share to color }, modifier = Modifier.padding(top = FinoraSpacing.md))
         }
     }
 }
 
-/** The total with a caret, one button of at least 48dp. */
+internal fun AccountsUiState.totalCurrency(valuation: ValuationCardState): String = valuation.total?.currency?.code ?: displayCurrency?.code.orEmpty()
+
+/** "7 accounts", or "3 of 7 accounts". */
 @Composable
-private fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit) {
+internal fun AccountsCount(valuation: ValuationCardState, modifier: Modifier = Modifier) {
+    val all = valuation.allAccounts
+    Text(
+        if (valuation.countedAccounts == all) {
+            pluralStringResource(R.plurals.accounts_count, all, all)
+        } else {
+            pluralStringResource(R.plurals.accounts_count_of, all, valuation.countedAccounts, all)
+        },
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
+/** What the total leaves out, or the way back from a total that was changed for now, and how it was converted. */
+@Composable
+internal fun TotalNotes(valuation: ValuationCardState, onRestore: () -> Unit) {
+    when {
+        valuation.temporary -> Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.total_temporary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            TextAction(stringResource(R.string.accounts_restore), onRestore)
+        }
+        valuation.leftOut.isNotEmpty() -> LeftOutLine(valuation.leftOut)
+    }
+    ValuationNotes(valuation)
+}
+
+/** Each counted account with its share of the total and its colour. */
+@Composable
+internal fun shareColors(state: AccountsUiState): List<Triple<Long, Float, Color>> {
+    val finance = MaterialTheme.finance
+    return remember(state.active, state.shares, finance) {
+        val colors = state.active.associate { it.account.id to finance.accent(ColorPalette.resolve(it.account.color, ColorPalette.ACCOUNT_DEFAULT)) }
+        state.shares.mapNotNull { (id, share) -> colors[id]?.let { Triple(id, share, it) } }
+    }
+}
+
+/** The total with a caret, one button of at least 48dp. With a [figure] it is drawn as the main number of the screen. */
+@Composable
+internal fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit, figure: FigureSize? = null) {
     val scheme = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.headlineLarge
     val interaction = remember { MutableInteractionSource() }
@@ -349,7 +377,7 @@ private fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit) {
         if (total != null) {
             val number = (if (valuation.estimated) "≈ " else "") +
                 BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
-            AmountText(number, style, scheme.onSurface, amount.shrinkToFit(), symbol = total.currency.symbol)
+            MainFigure(number, figure, style, scheme.onSurface, amount.shrinkToFit(), total.currency.symbol, FigureMotion.Value)
         } else {
             Text(stringResource(R.string.valuation_unavailable), style = style, color = scheme.onSurfaceVariant, modifier = amount)
         }
@@ -571,7 +599,15 @@ private fun AccountsEmptyLightPreview() = AccountsPreviewContent(dark = false, s
 @Composable
 private fun AccountsEmptyDarkPreview() = AccountsPreviewContent(dark = true, sample = AccountsSample.Empty)
 
-private enum class AccountsSample { Several, One, Debts, Empty }
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun AccountsFivePreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Five)
+
+@Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 1100)
+@Composable
+private fun AccountsTenDarkPreview() = AccountsPreviewContent(dark = true, sample = AccountsSample.Ten)
+
+private enum class AccountsSample { Several, One, Debts, Empty, Five, Ten }
 
 private fun previewAccount(
     id: Long, name: String, code: String, type: AccountType, color: Long?,
@@ -618,6 +654,23 @@ private fun AccountsPreviewContent(
                 trends = mapOf(1L to AccountTrend(listOf(10, 12, 9, 15), -12_000), 2L to AccountTrend(listOf(20, 18, 14), 0)),
                 layout = AccountLayout(settledIds = setOf(6)),
                 debtTotals = debtTotals(active.drop(2), usd, RateTable.EMPTY, 0),
+            )
+        }
+        AccountsSample.Five, AccountsSample.Ten -> {
+            val names = listOf("Card", "Cash", "Savings", "Stocks", "Monobank", "Euro", "Travel fund for the next year", "Gold", "Crypto", "Coins")
+            val minor = listOf(421_840L, 31_200L, 850_000L, 312_075L, 174_010L, 990_000L, 1_250_000_050L, 0L, -45_00L, 1_280L)
+            val count = if (sample == AccountsSample.Five) 5 else 10
+            val active = List(count) { i ->
+                AccountWithBalance(previewAccount(i + 1L, names[i], if (i == 5) "EUR" else "USD", AccountType.BANK, ColorPalette.colors[i * 2]), bal(minor[i], "USD"), true)
+            }
+            val whole = minor.take(count).sumOf { it.coerceAtLeast(0) }
+            AccountsUiState(
+                loading = false,
+                active = active,
+                valuation = total(minor.take(count).sum()).copy(countedAccounts = count, allAccounts = count + 1),
+                displayCurrency = usd,
+                shares = active.mapIndexed { i, item -> item.account.id to minor[i].coerceAtLeast(0).toFloat() / whole },
+                trends = active.mapIndexed { i, item -> item.account.id to AccountTrend(List(8) { (it * (i + 3L) % 7) * 100 }, (i - 4) * 9_445L) }.toMap(),
             )
         }
         AccountsSample.Several -> {
