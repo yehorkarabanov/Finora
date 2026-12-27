@@ -29,6 +29,16 @@
       "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
       "context": "ai/wrap",
       "result": "724a2f8090d8f1ad426fbbfadf04d9036e001bf32de7b6fedfd82a130f38b5e1"
+    },
+    {
+      "secret": "15ff32c04144122c4de66ec20e356c74eb4ed0be8cf1f55b882616855f76934d",
+      "context": "guest/login",
+      "result": "70eb09d00bbd92609be8cd390428417fb01905851b1a116383f407030a326397"
+    },
+    {
+      "secret": "15ff32c04144122c4de66ec20e356c74eb4ed0be8cf1f55b882616855f76934d",
+      "context": "guest/wrap",
+      "result": "8b1808c960ba4ab06c6417da67e709251cf7aa3ccb2d1f24d9d4e93735519075"
     }
   ],
   "password": [
