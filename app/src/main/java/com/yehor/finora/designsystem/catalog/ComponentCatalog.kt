@@ -110,6 +110,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         ReceiptSection()
         DotsSection()
         WidgetsSection()
+        FormsSection()
     }
 }
 

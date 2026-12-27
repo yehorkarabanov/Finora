@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.component
 
 import android.view.KeyEvent
+import android.view.inspector.WindowInspector
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -10,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,8 +24,10 @@ import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.activity.ComponentActivity
@@ -101,7 +105,7 @@ class RowMenuTest {
         open()
         assertEquals(1, menus())
         // A key goes to the window that has the focus.
-        rule.waitUntil(5_000) { !rule.activity.hasWindowFocus() }
+        rule.waitUntil(5_000) { rule.runOnUiThread { WindowInspector.getGlobalWindowViews().last().hasWindowFocus() } }
         InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK)
         rule.waitUntil(5_000) { menus() == 0 }
         assertEquals(emptyList<String>(), done)
@@ -120,6 +124,19 @@ class RowMenuTest {
             tile(it).assertIsDisplayed()
             val bounds = tile(it).getBoundsInRoot()
             assertTrue("$it ends at ${bounds.bottom} of $screen", bounds.bottom <= screen)
+        }
+    }
+
+    /** The longest labels there are, each a single word. */
+    @Test
+    fun noWordIsBrokenInALargeText() {
+        val long = listOf("Дублировать", "Transactions", "Архивировать")
+        show(fontScale = 2f) { Box { MoreMenuButton(long.map { MenuAction(it, icon, {}) }) } }
+        open()
+        long.forEach { label ->
+            val lines = mutableListOf<TextLayoutResult>()
+            rule.onNode(hasText(label) and inMenu).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
+            assertEquals(label, 1, lines.single().lineCount)
         }
     }
 

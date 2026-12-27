@@ -143,6 +143,8 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
         dayExpense = greys.text,
         better = greys.secondary,
         worse = greys.secondary,
+        // Quiet tones are far enough from the stored colours to look like another choice.
+        swatchTones = if (dark) QuietDarkTones else QuietLightTones,
     ),
     shapes = NothingShapes,
     type = NothingType,
@@ -153,6 +155,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     figures = FigureLook.Dots,
     details = DetailsLook.Receipt,
     icons = TablerSet,
+    layouts = LayoutLook.Widgets,
     traits = StyleTraits(capsTitles = false, joinedRows = true, pairedControls = true, figureOnCard = true),
 )
 

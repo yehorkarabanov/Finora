@@ -23,9 +23,10 @@ class MenuTilesTest {
     }
 
     @Test
-    fun `a large text leaves room for two`() {
+    fun `there can be two, or one, side by side`() {
         assertEquals(listOf(2, 1), sizes(3, perRow = 2))
         assertEquals(listOf(2, 2), sizes(4, perRow = 2))
+        assertEquals(listOf(1, 1, 1), sizes(3, perRow = 1))
     }
 
     @Test
