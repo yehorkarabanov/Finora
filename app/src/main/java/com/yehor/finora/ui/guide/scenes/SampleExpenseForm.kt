@@ -121,7 +121,7 @@ internal fun GuideScene.ExpenseDetailsCard(
             onChange = {},
         )
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-        TagsShelfRow(listOfNotNull(tag).map { sampleTag(TAG_ID, it) }, setOf(TAG_ID), emptyList(), {}, {}, {})
+        TagsShelfRow(listOfNotNull(tag).map { sampleTag(TAG_ID, it) }, setOf(TAG_ID), emptyList(), {}, {}, {}, editing = false, onEditingChange = {})
         if (split != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             Box(Modifier.anchor(EXPENSE_SPLIT_ANCHOR)) {

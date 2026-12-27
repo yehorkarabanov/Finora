@@ -187,7 +187,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 CategoryShelfRow(CategoryTree(categories), CategoryType.EXPENSE, state.form.categoryId, false, false, {})
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                TagsShelfRow(emptyList(), emptySet(), emptyList(), {}, {}, {})
+                TagsShelfRow(emptyList(), emptySet(), emptyList(), {}, {}, {}, editing = false, onEditingChange = {})
             }
             TitledSection(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm)) {
                 ScheduleCard(state, callbacks)

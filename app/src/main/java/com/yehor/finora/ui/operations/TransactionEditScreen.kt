@@ -237,7 +237,7 @@ internal fun ExpenseIncomeEditor(
         onBeforeNext = { calculator.close() },
         shelfScroll = shelfScroll,
         shelfContent = {
-            ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule)
+            ExpenseIncomeDetailsBody(state, actions, pickers, onNavigateCreateCategory, onOpenSchedule, onEditAmount = { onStageChange(EditorStage.AMOUNT) })
         },
         shelfFooter = {
             ExpenseIncomeDetailsFooter(state, ctaLabel, onSave, addAnother, onAddAnotherChange)

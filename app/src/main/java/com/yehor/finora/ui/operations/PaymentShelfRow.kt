@@ -36,6 +36,12 @@ internal fun PaymentShelfRow(
         PaymentPlan.MainPaysNothing -> stringResource(R.string.payment_main_pays_nothing, mainName)
         is PaymentPlan.Ready, null -> null
     }
+    // What is left on each account, while a new payment is entered; the main one has no id among the parts.
+    val left: (Long?) -> Money? = if (paid == null || plan !is PaymentPlan.Ready || balances.isEmpty()) {
+        { null }
+    } else {
+        { id -> paid.leaves(id, balances[id ?: main?.id]) }
+    }
     BillShelfRow(
         icon = AppIcons.Linked,
         label = stringResource(R.string.account_group_accounts),
@@ -48,6 +54,12 @@ internal fun PaymentShelfRow(
         errors = paid?.let { billErrors(it, names, R.string.payment_too_much, R.string.payment_missing_for) }.orEmpty() + listOfNotNull(blocked),
         warnings = paid?.let { billWarnings(it, mainName, names) }.orEmpty(),
         onOpen = onOpen.takeIf { paid != null },
+        heading = stringResource(R.string.details_paid_from),
+        group = paid?.let { bill ->
+            (listOf(null to NamedPart(mainName, bill.mine)) + bill.sharing.map { it.accountId to it.named(names) })
+                .filter { (_, part) -> part.share.amountMinor > 0 }
+                .map { (id, part) -> groupPart(part, left(id)?.let { money -> { BalanceLeft(money) } }) }
+        }.orEmpty(),
         lines = if (paid == null || plan !is PaymentPlan.Ready || balances.isEmpty()) {
             null
         } else {

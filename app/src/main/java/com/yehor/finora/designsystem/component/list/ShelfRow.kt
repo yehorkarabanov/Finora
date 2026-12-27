@@ -162,10 +162,13 @@ fun RowScope.ShelfAside(text: String) {
     )
 }
 
-/** The arrow of a sheet's row whose value is missing or does not look pressable. A receipt gives every such row its arrow itself. */
+/**
+ * The sign of a sheet's row whose value is missing or does not look pressable: an arrow, or the [icon] of what a press does.
+ * A receipt gives every row that can be pressed its arrow itself.
+ */
 @Composable
-fun RowScope.ShelfArrow() {
-    if (!LocalOnReceipt.current) RowArrow()
+fun RowScope.ShelfSign(icon: ImageVector = AppIcons.Next, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant, size: Dp = IconSize.Default) {
+    if (!LocalOnReceipt.current) RowArrow(Modifier.size(size), icon, tint)
 }
 
 /** Start inset of content under a field row's label: the shelf icon plus the icon ↔ label gap. A receipt has no icons. */
@@ -307,9 +310,9 @@ private fun RowNote(text: String, isError: Boolean, modifier: Modifier) = Text(
 )
 
 @Composable
-private fun RowArrow(modifier: Modifier = Modifier) = Icon(
-    AppIcons.Next,
+internal fun RowArrow(modifier: Modifier = Modifier, icon: ImageVector = AppIcons.Next, tint: Color = MaterialTheme.colorScheme.onSurfaceVariant) = Icon(
+    icon,
     contentDescription = null,
-    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    tint = tint,
     modifier = modifier.testTag(ROW_ARROW),
 )

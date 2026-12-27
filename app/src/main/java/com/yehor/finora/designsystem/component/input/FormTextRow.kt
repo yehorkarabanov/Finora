@@ -62,7 +62,8 @@ fun FormTextRow(
             InlineTextField(
                 value = value,
                 onValueChange = onValueChange,
-                hint = hint,
+                // The pill has no label: the empty field says what belongs in it.
+                hint = label ?: hint,
                 singleLine = singleLine,
                 maxLines = maxLines,
                 textStyle = MaterialTheme.typography.titleSmall,

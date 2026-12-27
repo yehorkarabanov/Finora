@@ -1167,6 +1167,8 @@
     <string name="editor_save_transfer">Сохранить перевод</string>
     <string name="details_left">Останется</string>
     <string name="details_becomes">Станет</string>
+    <string name="details_paid_from">Оплата</string>
+    <string name="details_shared">Разделено</string>
     <string name="editor_they_receive">Будет зачислено</string>
     <string name="editor_different_amount">Другая сумма</string>
     <!-- Default category names, keyed by DefaultCategory.key (default_category_<key>). -->
