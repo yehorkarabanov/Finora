@@ -70,6 +70,9 @@ sealed class FoldLook {
     /** A dot under a finger, at its brightest. */
     protected abstract val lit: Color
 
+    /** A dot in the middle of a wave. */
+    protected abstract val wave: Color
+
     private var last: FoldPaint? = null
 }
 
@@ -81,12 +84,19 @@ internal class FoldPaint(
     val glass: List<ShaderBrush>,
     val dots: ShaderBrush,
     val lit: Color,
+    val wave: Color,
 )
 
 /** The dots of the page that are lit under a finger and behind it. Read only while drawing: they change on every frame. */
 internal interface TouchGlow {
     /** Every lit dot: its middle in the window, and how lit it is, up to 1. */
     fun forEachLit(draw: (at: Offset, light: Float) -> Unit)
+
+    /** The same for a wave of light on its way over a window of [size], if there is one. */
+    fun forEachInWave(size: IntSize, draw: (at: Offset, light: Float) -> Unit)
+
+    /** Sends a wave of light from [at] in the window through the dots. The one before it ends. */
+    fun wave(at: Offset)
 }
 
 internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticCompositionLocalOf { null }
@@ -94,6 +104,7 @@ internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticComp
 /** Dark: silver folds of cloth, turned by [TILT] and lit unevenly. */
 internal data object SilkFolds : FoldLook() {
     override val lit = Color.White.copy(alpha = 0.60f)
+    override val wave = Color.White.copy(alpha = 0.75f)
 
     override fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color {
         val along = (x - width / 2) * cos(TILT) + (y - height / 2) * sin(TILT)
@@ -108,13 +119,14 @@ internal data object SilkFolds : FoldLook() {
             val stops = foldStops(blur, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
-        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)), lit = lit)
+        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)), lit = lit, wave = wave)
     }
 }
 
 /** Light: daylight from the top right corner and a cool shade from the left. Soft as it is, so a card sees the same. */
 internal data object PearlLight : FoldLook() {
     override val lit = Color.Black.copy(alpha = 0.42f)
+    override val wave = Color.Black.copy(alpha = 0.50f)
     private val Page = Color(0xFFDEDEDB)
     private val Light = Color.White.copy(alpha = 0.55f)
     private val Shade = Color(110, 113, 120).copy(alpha = 0.20f)
@@ -148,7 +160,7 @@ internal data object PearlLight : FoldLook() {
             },
         )
         val page = listOf(ShaderBrush(LinearGradientShader(Offset.Zero, Offset(1f, 0f), listOf(Page, Page))), ShaderBrush(light), ShaderBrush(shade))
-        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)), lit = lit)
+        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)), lit = lit, wave = wave)
     }
 }
 
@@ -229,6 +241,10 @@ private const val DOT_RADIUS = 1.2f
 /** How much a dot grows under a finger. */
 private const val DOT_GROWS = 1.5f
 
+/** A dot in a wave, before it grows and how much. */
+private const val WAVE_RADIUS = 1f
+private const val WAVE_GROWS = 1.7f
+
 /** The dots are brightest here, as parts of the window, and fade to [DOT_FAR] of that at [DOT_REACH] dp. */
 private const val DOT_X = 0.82f
 private const val DOT_Y = 0.22f
@@ -293,11 +309,12 @@ private fun interface WindowPainter {
 private fun DrawScope.drawLitDots(glow: TouchGlow?, paint: FoldPaint, at: Offset) {
     if (glow == null) return
     clipRect(at.x, at.y, at.x + size.width, at.y + size.height) {
-        glow.forEachLit { dot, light ->
-            val radius = (DOT_RADIUS + DOT_GROWS * light) * paint.density
+        fun draw(dot: Offset, radius: Float, color: Color, light: Float) {
             val here = dot.x + radius > at.x && dot.x - radius < at.x + size.width && dot.y + radius > at.y && dot.y - radius < at.y + size.height
-            if (here) drawCircle(paint.lit, radius, dot, alpha = light)
+            if (here) drawCircle(color, radius, dot, alpha = light)
         }
+        glow.forEachLit { dot, light -> draw(dot, (DOT_RADIUS + DOT_GROWS * light) * paint.density, paint.lit, light) }
+        glow.forEachInWave(paint.size) { dot, light -> draw(dot, (WAVE_RADIUS + WAVE_GROWS * light) * paint.density, paint.wave, light) }
     }
 }
 
