@@ -13,7 +13,7 @@ class DotMatrixTest {
 
     @Test
     fun `every character has its own drawing`() {
-        val drawings = "0123456789+−.,%≈$€₴₽FINRA".map { char ->
+        val drawings = "0123456789+−.,%≈$€₴₽złFINRA".map { char ->
             val layout = layout(char.toString())
             assertNotNull("$char", layout)
             assertTrue("$char", layout!!.dots.isNotEmpty())
@@ -26,7 +26,7 @@ class DotMatrixTest {
 
     @Test
     fun `dots stay inside seven rows and the counted columns`() {
-        for (text in listOf("12 345,60", "≈ −1.50 ₴", "FINORA", "$€₴₽%+")) {
+        for (text in listOf("12 345,60", "≈ −1.50 ₴", "FINORA", "$€₴₽zł%+")) {
             val layout = layout(text)!!
             assertTrue(text, layout.dots.all { it.y in 0..6 && it.x in 0 until layout.columns })
             assertEquals(text, layout.columns, layout.dots.maxOf { it.x } + 1)
@@ -56,8 +56,11 @@ class DotMatrixTest {
     @Test
     fun `what it cannot spell is null`() {
         assertNull(layout("1’000"))
-        assertNull(layout("5 zł"))
+        assertNull(layout("5 CHF"))
     }
+
+    @Test
+    fun `it spells the złoty`() = assertEquals(listOf(0, 6, 9, 15, 20), layout("5 zł")!!.starts)
 
     @Test
     fun `nothing has no dots`() {
@@ -71,6 +74,8 @@ class DotMatrixTest {
     fun `an amount is split into its number, its decimals and its symbol`() {
         assertEquals(listOf("12 345" to 0, ".60" to 6, "₴" to 10), parts("12 345.60 ₴"))
         assertEquals(listOf("5" to 0, "zł" to 2), parts("5 zł"))
+        assertNotNull(figureParts("5 zł", null)!!.last().dots)
+        assertNull(figureParts("5 CHF", null)!!.last().dots)
         assertEquals(listOf("1234." to 0, "$" to 6), parts("1234. $"))
         assertEquals(listOf("−7" to 0, "₽" to 3), parts("−7", symbol = "₽"))
         assertEquals(listOf("+" to 0), parts("+"))
