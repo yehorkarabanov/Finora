@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -44,10 +45,12 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -55,7 +58,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
-import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.dots.eased
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -86,6 +88,10 @@ internal fun menuRows(items: List<MenuAction>, perRow: Int = 3): MenuRows {
     )
 }
 
+/** How many tiles, at most [most], stand side by side in [width], so that [longestWord] fits in each between its [paddings]. */
+internal fun tilesPerRow(longestWord: Int, width: Int, gap: Int, paddings: Int, most: Int = 3): Int =
+    (most downTo 2).firstOrNull { count -> (width - gap * (count - 1)) / count - paddings >= longestWord } ?: 1
+
 /** The least height of a tile. */
 private val TileHeight = 72.dp
 
@@ -96,7 +102,8 @@ private val UnderRow = 10.dp
 private const val LIFTED = 1.02f
 
 /**
- * The actions of a menu as tiles, icon over label (beside it, one tile in a row, when the text is large), and what deletes as a pill under them. A tap gives its action to [onChoose].
+ * The actions of a menu as tiles, icon over label, and what deletes as a pill under them. As many stand side by side as leave
+ * every word whole; one alone has its icon beside the label. A tap gives its action to [onChoose].
  * [rise] is how far the tile with that number has come in, 0..1, read only while drawing.
  */
 @Composable
@@ -106,10 +113,16 @@ internal fun MenuTiles(
     modifier: Modifier = Modifier,
     itemModifier: (Int) -> Modifier = { Modifier },
     rise: (Int) -> Float = { 1f },
-) {
-    // A word of a large text does not fit on a third of a phone, nor on a half.
-    val large = isLargeText()
-    val rows = menuRows(items, perRow = if (large) 1 else 3)
+) = BoxWithConstraints(modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.bodyMedium
+    val density = LocalDensity.current
+    val perRow = remember(items, style, density, constraints.maxWidth) {
+        val words = items.filter { !it.destructive }.flatMap { it.label.split(' ') }
+        val longest = words.maxOfOrNull { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } ?: 0
+        with(density) { tilesPerRow(longest, constraints.maxWidth, FinoraSpacing.sm.roundToPx(), FinoraSpacing.md.roundToPx() * 2) }
+    }
+    val rows = menuRows(items, perRow)
     val scheme = MaterialTheme.colorScheme
     fun Modifier.item(item: MenuAction, drawn: Int) = then(itemModifier(items.indexOf(item))).graphicsLayer {
         val light = rise(drawn)
@@ -117,7 +130,7 @@ internal fun MenuTiles(
         translationY = FinoraMotion.MenuRise.toPx() * (1f - light)
     }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
         var drawn = 0
         rows.rows.forEach { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
@@ -126,12 +139,12 @@ internal fun MenuTiles(
                         .weight(1f)
                         .fillMaxHeight()
                         .item(item, drawn++)
-                        .heightIn(min = if (large) FinoraSize.row else TileHeight)
+                        .heightIn(min = if (perRow == 1) FinoraSize.row else TileHeight)
                         .clip(FinoraShape.lg)
                         .background(scheme.surfaceContainerHigh)
                         .clickable(role = Role.Button) { onChoose(item) }
                         .padding(FinoraSpacing.md)
-                    if (large) {
+                    if (perRow == 1) {
                         Row(tile, Arrangement.spacedBy(FinoraSpacing.md), Alignment.CenterVertically) { TileFace(item) }
                     } else {
                         Column(tile, Arrangement.SpaceBetween) { TileFace(item) }
