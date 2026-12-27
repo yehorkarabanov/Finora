@@ -108,6 +108,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         CardsSection()
         FiguresSection()
         ReceiptSection()
+        DotsSection()
     }
 }
 
