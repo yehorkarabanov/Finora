@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -99,7 +100,8 @@ private const val ALWAYS = 1
 
 /** These drawings belong to the look of dots; the other look has none. */
 @Composable
-private fun hasDots(): Boolean = LocalFinoraStyle.current.charts == ChartLook.Dots
+@ReadOnlyComposable
+internal fun hasDots(): Boolean = LocalFinoraStyle.current.charts == ChartLook.Dots
 
 private fun DrawScope.placed(dots: List<PlacedDot>, unit: Float, appear: DotsAppear<Int>, color: Color, red: Color) = dots.forEach { dot ->
     val light = appear.light(dot.late)
