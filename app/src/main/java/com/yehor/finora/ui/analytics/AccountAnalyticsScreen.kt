@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -83,6 +84,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.accounts.AccountBalanceAmount
+import com.yehor.finora.ui.accounts.accountTint
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -235,7 +237,8 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
         stringResource(R.string.stats_account_opened, currency.code, formatDate(opening.occurredAt), opening.money.format())
     }
     val press = remember { MutableInteractionSource() }
-    val chart: (@Composable () -> Unit)? = if (loaded.series.isEmpty()) null else ({ BalanceWave(loaded.series, loaded.seriesUnit) })
+    val chart: (@Composable () -> Unit)? =
+        if (loaded.series.isEmpty()) null else ({ BalanceWave(loaded.series, loaded.seriesUnit, accountTint(loaded.detail.account)) })
     FigureAndChart(chart) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         // A flow row: when the amount and the badge do not fit side by side, the badge wraps below
@@ -340,9 +343,12 @@ private fun AccountCategorySheet(
 /** Height of the small balance wave. */
 private val BalanceWaveHeight = 72.dp
 
-/** A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". */
+/**
+ * A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". Without a [color] it is green, and
+ * red below zero.
+ */
 @Composable
-private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
+private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit, color: Color? = null) {
     val summary = stringResource(
         R.string.stats_account_chart_summary,
         series.first().balance.format(),
@@ -355,6 +361,7 @@ private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit) {
             .height(BalanceWaveHeight)
             .semantics { contentDescription = summary },
         label = { i -> "${pointLabel(series[i].bucket.fromDate, unit)}, ${series[i].balance.format()}" },
+        color = color,
         live = false,
     )
 }
