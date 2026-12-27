@@ -27,7 +27,7 @@ import com.yehor.finora.ui.split.BillFooter
 @Composable
 internal fun PlannedOwedSheet(plan: EventSplitPlan, line: Owed, onDismiss: () -> Unit) {
     FinoraSheet(onDismiss = onDismiss) {
-        SheetHeader(line.text())
+        SheetHeader(line.text(), titleContent = { line.OwesTitle() })
         PlannedOwedContent(plan, line)
     }
 }

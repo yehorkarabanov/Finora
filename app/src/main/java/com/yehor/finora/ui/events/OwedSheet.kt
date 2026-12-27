@@ -51,7 +51,7 @@ internal class OwedActions(
 @Composable
 internal fun OwedSheet(event: Event, line: Owed, debt: Money?, actions: OwedActions) {
     FinoraSheet(onDismiss = actions.onDismiss) {
-        SheetHeader(line.text())
+        SheetHeader(line.text(), titleContent = { line.OwesTitle() })
         OwedSheetContent(event, line, debt, actions)
     }
 }
