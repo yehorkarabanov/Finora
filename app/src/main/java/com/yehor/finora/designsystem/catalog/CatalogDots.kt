@@ -32,6 +32,8 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.menu.MenuAction
+import com.yehor.finora.designsystem.component.menu.MenuCard
 import com.yehor.finora.designsystem.dots.DotArch
 import com.yehor.finora.designsystem.dots.DotArrow
 import com.yehor.finora.designsystem.dots.DotBalance
@@ -80,6 +82,13 @@ internal fun DotsSection(modifier: Modifier = Modifier) {
                 DifferenceLine(-4_200, largest = 16_200, finance.expense)
                 TotalPlace.entries.forEach { SheetTotal("Left", "45.00 $", it) }
                 TotalRow("My share", "80.00 $")
+                MenuCard(
+                    listOf(
+                        MenuAction("Transactions", AppIcons.Receipt, {}),
+                        MenuAction("Edit", AppIcons.Edit, {}),
+                        MenuAction("Delete", AppIcons.Delete, {}, destructive = true),
+                    ),
+                )
                 OwesText("Anna", "me", "Anna → me", style = MaterialTheme.typography.bodyLarge)
                 PillFlow {
                     FilterPill("Anna", active = true, {}, person = AvatarPerson("Anna", finance.expense))
