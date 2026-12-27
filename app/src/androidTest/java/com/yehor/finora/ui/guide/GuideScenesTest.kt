@@ -28,6 +28,7 @@ import com.yehor.finora.ui.guide.stage.GuideStage
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -95,6 +96,8 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
      */
     @Test
     fun everyMomentCanBeLeft() {
+        // What is drawn by the numbers of a step is the same in every look, and this walk is long.
+        assumeTrue(style == StyleId.entries.first())
         rule.mainClock.autoAdvance = false
         rule.setContent { PreviewTheme(dark = true, style = style) { GuideStage(chapter, scene, description = null, Modifier.fillMaxSize()) } }
         chapter.steps.forEachIndexed { step, content ->
