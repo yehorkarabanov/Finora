@@ -86,10 +86,10 @@ fun Modifier.barSurface(shape: Shape = PillShape): Modifier = when (val card = L
 @Composable
 private fun barBlur(): Dp? = (LocalFinoraStyle.current.card as? CardLook.Glass)?.barBlur
 
-private val LocalBlurSources: ProvidableCompositionLocal<BlurSources?> = staticCompositionLocalOf { null }
+internal val LocalBlurSources: ProvidableCompositionLocal<BlurSources?> = staticCompositionLocalOf { null }
 
 /** The pieces of one [BlurScope] that are on screen. */
-private class BlurSources {
+internal class BlurSources {
     val pieces = mutableStateListOf<BlurSourceNode>()
 }
 
@@ -104,7 +104,7 @@ private data class BlurSourceElement(val sources: BlurSources) : ModifierNodeEle
 }
 
 /** Records its content into a layer, draws the layer, and lends it to the bars. */
-private class BlurSourceNode(private var sources: BlurSources) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+internal class BlurSourceNode(private var sources: BlurSources) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
     var layer: GraphicsLayer? = null
         private set
 

@@ -44,9 +44,12 @@ import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlert
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.PillFlow
@@ -151,11 +154,12 @@ internal fun RecurringHero(schedule: RecurringSchedule, modifier: Modifier = Mod
         ) {
             RecurringScheduleBadge(schedule, FinoraSize.badgeXl)
             Text(schedule.name, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            AmountText(
+            MainFigure(
                 RecurringListLogic.signedAmount(schedule.kind, schedule.money),
-                style = MaterialTheme.typography.headlineMedium,
-                color = recurringSignedAmountColor(schedule.kind),
-                animate = false,
+                FigureSize.Hero,
+                MaterialTheme.typography.headlineMedium,
+                recurringSignedAmountColor(schedule.kind),
+                Modifier.figureAir(),
             )
             @OptIn(ExperimentalLayoutApi::class)
             FlowRow(

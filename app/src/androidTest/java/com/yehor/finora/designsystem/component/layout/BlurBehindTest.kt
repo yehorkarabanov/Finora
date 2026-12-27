@@ -30,6 +30,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -43,6 +44,7 @@ class BlurBehindTest {
 
     private val list = LazyListState()
     private lateinit var scope: CoroutineScope
+    private lateinit var sources: BlurSources
 
     @Test
     fun aRowBehindABarIsBlurred() {
@@ -74,7 +76,10 @@ class BlurBehindTest {
         scrollBy(ROW * 1.5f)
         repeat(5) { scrollBy(ROW * 8f) }
         repeat(5) { scrollBy(-ROW * 8f) }
-        bar()
+        val (kept, seen) = rule.runOnIdle { sources.pieces.toList() to list.layoutInfo.visibleItemsInfo.size - 1 }
+        // The list keeps some rows ready on both sides of the screen, but not the 40 that went by.
+        assertTrue("${kept.size} pieces for $seen rows", kept.size in seen..seen * 2)
+        assertEquals("each of them once", kept.size, kept.toSet().size)
     }
 
     /** Neither the black nor the white of the row, and no edge between them. */
@@ -102,6 +107,7 @@ class BlurBehindTest {
             CompositionLocalProvider(LocalFinoraStyle provides style) {
                 Page(Modifier.fillMaxSize()) {
                     BlurScope {
+                        sources = LocalBlurSources.current!!
                         LazyColumn(Modifier.fillMaxSize(), state = list) {
                             stickyHeader { Box(Modifier.testTag(BAR).fillMaxWidth().height(ROW.dp).barSurface()) }
                             items(60) { index ->
