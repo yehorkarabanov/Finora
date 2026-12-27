@@ -126,6 +126,7 @@ data class FinoraStyle(
     val figures: FigureLook,
     val details: DetailsLook,
     val icons: IconSet,
+    val layouts: LayoutLook,
     val traits: StyleTraits,
 ) {
     companion object {
@@ -149,6 +150,7 @@ data class FinoraStyle(
             figures = FigureLook.Text,
             details = DetailsLook.Sheet,
             icons = MaterialSymbolSet,
+            layouts = LayoutLook.Rows,
             traits = FinoraTraits,
         )
         private val FinoraDark = FinoraStyle(
@@ -170,6 +172,7 @@ data class FinoraStyle(
             figures = FigureLook.Text,
             details = DetailsLook.Sheet,
             icons = MaterialSymbolSet,
+            layouts = LayoutLook.Rows,
             traits = FinoraTraits,
         )
 

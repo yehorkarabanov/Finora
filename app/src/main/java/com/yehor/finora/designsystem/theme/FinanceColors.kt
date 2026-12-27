@@ -31,9 +31,14 @@ data class FinanceColors(
     /** A comparison with the period before that went the good way, or the other. */
     val better: Color = income,
     val worse: Color = negative,
+    /** How a colour to choose is shown. */
+    val swatchTones: ColorTones = StoredTones,
 ) {
     /** A stored category/account color as it should be drawn. The stored value is never changed. */
     fun accent(argb: Long): Color = tones.of(argb)
+
+    /** The same colour among others to choose from. */
+    fun swatch(argb: Long): Color = swatchTones.of(argb)
 
     /**
      * [color] (usually an [accent]) as TEXT: moved toward [onSurface] (darker in light theme, lighter in dark)
