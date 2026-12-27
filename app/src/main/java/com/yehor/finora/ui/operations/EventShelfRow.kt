@@ -1,13 +1,13 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.list.ShelfArrow
 import com.yehor.finora.designsystem.component.list.ShelfContentInset
 import com.yehor.finora.designsystem.component.list.ShelfIcon
 import com.yehor.finora.designsystem.component.list.ShelfRow
@@ -33,7 +33,7 @@ internal fun EventShelfRow(row: EventRowState, onOpen: () -> Unit, onRemove: () 
             onClick = onOpen,
             trailing = {
                 ShelfValue(row.name)
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShelfArrow()
             },
         )
         is EventRowState.WrittenBy -> ShelfRow(

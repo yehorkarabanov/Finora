@@ -1136,6 +1136,8 @@
     <string name="editor_save_expense">Save expense</string>
     <string name="editor_save_income">Save income</string>
     <string name="editor_save_transfer">Save transfer</string>
+    <string name="details_left">Left</string>
+    <string name="details_becomes">Becomes</string>
     <string name="editor_they_receive">They receive</string>
     <string name="editor_different_amount">Different amount</string>
     <!-- Default category names, keyed by DefaultCategory.key (default_category_<key>). -->

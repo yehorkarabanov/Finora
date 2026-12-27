@@ -1,13 +1,9 @@
 package com.yehor.finora.ui.operations
 
 import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,8 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,10 +36,15 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.Shortcut
+import com.yehor.finora.designsystem.component.input.ShortcutRow
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.RowOutcome
+import com.yehor.finora.designsystem.component.list.ShelfArrow
+import com.yehor.finora.designsystem.component.list.ShelfAside
 import com.yehor.finora.designsystem.component.list.ShelfContentInset
 import com.yehor.finora.designsystem.component.list.ShelfIcon
 import com.yehor.finora.designsystem.component.list.ShelfRow
@@ -55,16 +54,18 @@ import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
-import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.isUnsaved
 import com.yehor.finora.domain.category.CategoryTree
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftValidator
@@ -75,6 +76,7 @@ import com.yehor.finora.ui.common.NewAccountBadge
 import com.yehor.finora.ui.common.PendingTagChip
 import com.yehor.finora.ui.common.TagChip
 import com.yehor.finora.ui.common.TagPicker
+import com.yehor.finora.ui.common.categoryTint
 import com.yehor.finora.ui.common.rememberTimeFormatter
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -145,9 +147,6 @@ internal fun EditorMoreMenu(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
 
 /** A longer account name is cut, so the balance beside it always fits. */
 private val PillNameMaxWidth = 180.dp
-
-/** Column of one recent category: its badge and a one-line name. */
-private val RecentCategoryWidth = 68.dp
 
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker or the payment sheet. */
 @Composable
@@ -271,16 +270,19 @@ internal fun QuickAmountRow(
 // Shelf rows (one GroupedCard)
 // ---------------------------------------------------------------------------
 
-/** An account row: name and balance at the end; [supporting] carries the "after saving" line or an error. */
+/**
+ * An account row: name and balance at the end, and under them the [error], that the account is archived, or what it has
+ * once the operation is saved ([balanceAfter]).
+ */
 @Composable
 internal fun AccountShelfRow(
     label: String,
     account: Account?,
     balance: Money?,
     symbols: DecimalFormatSymbols,
-    supporting: String?,
-    supportingIsError: Boolean,
+    balanceAfter: Money?,
     onClick: () -> Unit,
+    error: String? = null,
     extraTrailing: (@Composable () -> Unit)? = null,
     below: (@Composable () -> Unit)? = null,
 ) {
@@ -288,22 +290,18 @@ internal fun AccountShelfRow(
         icon = { IconBadge(account?.icon, account?.color, ColorPalette.ACCOUNT_DEFAULT) },
         label = label,
         onClick = onClick,
-        supporting = supporting,
-        supportingIsError = supportingIsError,
+        supporting = error ?: if (account?.status == AccountStatus.ARCHIVED) stringResource(R.string.account_detail_archived_banner) else null,
+        supportingIsError = error != null,
+        outcome = accountOutcome(account, balance, balanceAfter, symbols),
         trailing = {
             if (account == null) {
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShelfArrow()
             } else {
                 ShelfValue(account.name)
                 if (account.isUnsaved) {
                     NewAccountBadge()
                 } else if (balance != null) {
-                    Text(
-                        "· " + formatMoney(balance, symbols),
-                        style = AmountSmallStyle,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                    )
+                    ShelfAside(formatMoney(balance, symbols))
                 }
             }
             extraTrailing?.invoke()
@@ -312,16 +310,21 @@ internal fun AccountShelfRow(
     )
 }
 
-/** "Balance → after saving" or the archived note for an account row, with the red flag for a negative result. */
+/** What saving does to an [account], when it is known. A debt is no store of money: it has no strip of what is left. */
 @Composable
-internal fun accountSupporting(archived: Boolean, balance: Money?, balanceAfter: Money?, symbols: DecimalFormatSymbols): Pair<String?, Boolean> = when {
-    archived -> stringResource(R.string.account_detail_archived_banner) to false
-    balance != null && balanceAfter != null -> stringResource(
-        R.string.transaction_form_balance_after,
-        formatMoney(balance, symbols),
-        formatMoney(balanceAfter, symbols),
-    ) to (balanceAfter.amountMinor < 0)
-    else -> null to false
+private fun accountOutcome(account: Account?, balance: Money?, after: Money?, symbols: DecimalFormatSymbols): RowOutcome? {
+    if (account == null || balance == null || after == null) return null
+    val change = after.amountMinor - balance.amountMinor
+    val value = formatMoney(after, symbols)
+    return RowOutcome(
+        line = stringResource(R.string.transaction_form_balance_after, formatMoney(balance, symbols), value),
+        label = stringResource(if (change > 0) R.string.details_becomes else R.string.details_left),
+        value = value,
+        belowZero = after.amountMinor < 0,
+        before = balance.amountMinor,
+        change = change,
+        strip = account.type != AccountType.DEBT,
+    )
 }
 
 @Composable
@@ -353,18 +356,19 @@ internal fun CategoryShelfRow(
         onClick = onClick,
         supporting = if (showError) errorText else parentText,
         supportingIsError = showError,
+        tint = category?.let { categoryTint(it, categoryType) },
         trailing = {
             if (categoryName != null) {
                 ShelfValue(categoryName)
             } else {
-                Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                ShelfArrow()
             }
         },
     )
 }
 
 /**
- * Recent-category shortcuts as round icons under the card, plus "Create category" when the kind has none yet.
+ * Recent categories as shortcuts under the card, plus "Create category" when the kind has none yet.
  * Renders nothing when there is nothing to offer.
  */
 @Composable
@@ -381,62 +385,24 @@ internal fun RecentCategoriesRow(
     val recents = recentCategoryIds.mapNotNull { tree.category(it) }.take(6)
     val offerCreate = !hasCategoriesOfKind && onCreateCategory != null
     if (recents.isEmpty() && !offerCreate) return
-    Column(modifier.fillMaxWidth()) {
-        if (recents.isNotEmpty()) {
-            Text(
-                stringResource(R.string.transaction_form_recent),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = FinoraSpacing.xs, bottom = FinoraSpacing.sm),
+    ShortcutRow(
+        title = stringResource(R.string.transaction_form_recent),
+        shortcuts = recents.map { recent ->
+            Shortcut(
+                label = recent.name,
+                glyph = IconCatalog.get(recent.icon),
+                tint = categoryTint(recent, categoryType),
+                selected = recent.id == selectedCategoryId,
+                onClick = { onSelectRecent(recent.id) },
             )
-        }
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            recents.forEach { recent ->
-                val selected = recent.id == selectedCategoryId
-                val interaction = remember { MutableInteractionSource() }
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier
-                        .width(RecentCategoryWidth)
-                        .pressScale(interaction)
-                        .clip(FinoraShape.lg)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            role = Role.Button
-                        ) { onSelectRecent(recent.id) }
-                        .padding(vertical = FinoraSpacing.sm)
-                        .semantics(mergeDescendants = true) { this.selected = selected },
-                ) {
-                    val ring = if (selected) Modifier.border(FinoraSize.ring, MaterialTheme.colorScheme.primary, CircleShape) else Modifier
-                    Box(ring.padding(FinoraSpacing.xs)) {
-                        IconBadge(recent.icon, recent.color, ColorPalette.defaultFor(categoryType))
-                    }
-                    Text(
-                        recent.name,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = FinoraSpacing.xs),
-                    )
-                }
-            }
-            if (offerCreate) {
-                FilterPill(
-                    label = stringResource(R.string.transaction_form_create_category),
-                    active = false,
-                    onClick = onCreateCategory,
-                )
-            }
-        }
-    }
+        },
+        modifier = modifier,
+        more = if (offerCreate) {
+            { FilterPill(label = stringResource(R.string.transaction_form_create_category), active = false, onClick = onCreateCategory) }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
