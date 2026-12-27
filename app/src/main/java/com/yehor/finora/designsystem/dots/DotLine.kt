@@ -17,6 +17,9 @@ private const val LINE_DOT = 0.37f
 private val LineDotMax = 3.7.dp
 private val LineHeight = 9.dp
 
+/** The dots of what is not there yet show through faintly. */
+internal const val LINE_REST = 0.16f
+
 /**
  * How many of [dots] each of [weights] gets: the largest remainders get what is left over, and a weight above zero has one
  * dot at least, paid for by the longest part. More parts than dots get one each; without any weight there are none.

@@ -5,12 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.yehor.finora.designsystem.dots.DotLine
 import com.yehor.finora.designsystem.dots.LINE_DOTS
+import com.yehor.finora.designsystem.dots.LINE_REST
 import com.yehor.finora.designsystem.dots.LinePart
 import com.yehor.finora.designsystem.dots.doneDots
 import com.yehor.finora.designsystem.dots.hasDots
-
-/** The dots of what is not done yet show through faintly. */
-private const val REST_ALPHA = 0.16f
 
 /** How much of something is done, [done] of [all]: a bar, or a line of dots. Silent: a text beside it says the same. */
 @Composable
@@ -25,7 +23,7 @@ fun ProgressLine(done: Int, all: Int, modifier: Modifier = Modifier) {
     DotLine(
         listOf(
             LinePart("done", lit.toDouble(), scheme.onSurface),
-            LinePart("rest", (LINE_DOTS - lit).toDouble(), scheme.onSurface.copy(alpha = REST_ALPHA)),
+            LinePart("rest", (LINE_DOTS - lit).toDouble(), scheme.onSurface.copy(alpha = LINE_REST)),
         ),
         modifier,
     )
