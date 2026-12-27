@@ -4,7 +4,7 @@ import asyncio
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Annotated, NamedTuple, cast
+from typing import Annotated, cast
 
 from fastapi import Depends, Request
 
@@ -17,12 +17,13 @@ from finora_server.usage import Usage
 from finora_server.vault import Vault
 
 
-class News(NamedTuple):
+@dataclass(frozen=True, slots=True)
+class News:
     """An entry that an event's guests have to hear about, and the key that opens it."""
 
     event_id: str
     seq: int
-    event_key: bytes
+    event_key: bytes = field(repr=False)
 
 
 @dataclass(slots=True)
