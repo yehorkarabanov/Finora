@@ -216,6 +216,13 @@ object FinoraMotion {
     /** The clock of the wave through the dots of the page. */
     fun barWave(): FiniteAnimationSpec<Float> = tween(550, easing = LinearEasing)
 
+    /** A new look spreads from the finger: a hole at the far corner waits [LOOK_REACH_MS], and each opens in [LOOK_HOLE_MS]. */
+    const val LOOK_REACH_MS = 430f
+    const val LOOK_HOLE_MS = 330f
+
+    /** The clock behind it. */
+    fun lookSpread(): FiniteAnimationSpec<Float> = tween((LOOK_REACH_MS + LOOK_HOLE_MS).toInt(), easing = LinearEasing)
+
     /** Chevrons and other rotating indicators: a barely-there overshoot (damping 0.8). */
     fun <T> rotate(): SpringSpec<T> = SpringSpec(0.8f, Spring.StiffnessMediumLow)
 
