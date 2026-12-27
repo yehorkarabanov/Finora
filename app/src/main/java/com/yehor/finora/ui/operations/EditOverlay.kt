@@ -256,7 +256,7 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
     onNavigateCreateCategory: ((String) -> Unit)?,
     onOpenSchedule: ((Long) -> Unit)?,
 ) {
-    val state = controller.state
+    val state = controller.shown
     val pickers = rememberExpenseIncomePickerState()
     val ctaLabel = expenseIncomeCtaLabel(state)
     OverlayStages(
@@ -308,7 +308,7 @@ private fun AnimatedVisibilityScope.TransferOverlay(
     overlay: OverlayActions,
     onNavigateCreateCategory: ((String) -> Unit)?,
 ) {
-    val state = controller.transferState
+    val state = controller.shownTransfer
     val target = controller.transferTarget
     val onTargetChange: (TransferTarget) -> Unit = { controller.transferTarget = it }
     val pickers = rememberTransferPickerState()

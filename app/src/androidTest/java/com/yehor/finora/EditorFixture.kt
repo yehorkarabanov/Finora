@@ -34,7 +34,8 @@ class EditorFixture {
 
     lateinit var form: TransactionEditViewModel
         private set
-    private lateinit var transfer: TransferEditViewModel
+    lateinit var transfer: TransferEditViewModel
+        private set
 
     /** How often the editor said that it saved, and that it wants to be closed. */
     var saves = 0
@@ -42,11 +43,11 @@ class EditorFixture {
     var closes = 0
         private set
 
-    fun open(edit: Long? = null, amount: String? = null, category: Boolean = true) = runBlocking {
+    fun open(edit: Long? = null, amount: String? = null, category: Boolean = true, suggestion: String? = null) = runBlocking {
         with(base) {
             if (main == 0L) december()
             withContext(Dispatchers.Main) {
-                val args = EditorArgs(EditorMode.EXPENSE, edit, null, main.takeIf { edit == null })
+                val args = EditorArgs(EditorMode.EXPENSE, edit, null, main.takeIf { edit == null }, suggestionId = suggestion)
                 val tags = TagRepository(db, uiScope)
                 val source = AccountPickerSource(accounts, settings, IcuNameMatcher(Dispatchers.Default), Dispatchers.Default)
                 val events = EventRepository(db, operations, accounts, categories, uiScope)

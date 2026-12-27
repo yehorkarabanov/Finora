@@ -24,7 +24,6 @@ internal class TransferPickerState(
     private val sideState: MutableState<String?>,
     private val categoryState: MutableState<Boolean>,
     private val dateTimeState: MutableState<Boolean>,
-    private val tagsState: MutableState<Boolean>,
 ) {
     var side: AccountSide?
         get() = sideState.value?.let { AccountSide.valueOf(it) }
@@ -35,11 +34,6 @@ internal class TransferPickerState(
     var dateTime: Boolean
         get() = dateTimeState.value
         set(value) { dateTimeState.value = value }
-
-    /** Whether tags are being chosen, in the form itself. */
-    var tags: Boolean
-        get() = tagsState.value
-        set(value) { tagsState.value = value }
 }
 
 @Composable
@@ -47,8 +41,7 @@ internal fun rememberTransferPickerState(): TransferPickerState {
     val side = rememberSaveable { mutableStateOf<String?>(null) }
     val category = rememberSaveable { mutableStateOf(false) }
     val dateTime = rememberSaveable { mutableStateOf(false) }
-    val tags = rememberSaveable { mutableStateOf(false) }
-    return remember(side, category, dateTime, tags) { TransferPickerState(side, category, dateTime, tags) }
+    return remember(side, category, dateTime) { TransferPickerState(side, category, dateTime) }
 }
 
 /** The account sheet (for the chosen side), category sheet and date/time flow of a Transfer. */

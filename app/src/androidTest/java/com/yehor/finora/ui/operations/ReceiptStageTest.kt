@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.window.Dialog
@@ -29,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.EditorFixture
+import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,9 +51,9 @@ class ReceiptStageTest {
     private val display = SemanticsMatcher("the amount on the receipt") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Edit amount" }
 
     /** A new expense of 54.45 on its receipt. */
-    private fun openReceipt() {
+    private fun openReceipt(style: StyleId = StyleId.NOTHING) {
         editor.open(amount = "54.45")
-        rule.setContent { editor.New() }
+        rule.setContent { editor.New(style) }
         next()
     }
 
@@ -105,6 +107,49 @@ class ReceiptStageTest {
     }
 
     @Test
+    fun theTagsAreFoldedWhenItOpensAgain() = tagsFold(StyleId.NOTHING)
+
+    @Test
+    fun theTagsOfASheetAreFoldedWhenItOpensAgain() = tagsFold(StyleId.FINORA)
+
+    private fun tagsFold(style: StyleId) {
+        openReceipt(style)
+        rule.onNodeWithText("Tags").performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Done").assertExists()
+        pressBack()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Done")).fetchSemanticsNodes().isEmpty() }
+        next()
+        rule.onNodeWithText("Done").assertDoesNotExist()
+        rule.onNodeWithText("Tags").assertExists()
+    }
+
+    @Test
+    fun aReceiptThatWasPulledStandsInItsPlaceAgain() {
+        editor.open()
+        editor.open(edit = editor.base.coffee)
+        rule.setContent { editor.Existing() }
+        rule.waitForIdle()
+        val place = rule.onNode(display).fetchSemanticsNode().positionInRoot
+        rule.mainClock.autoAdvance = false
+        rule.onNode(display).performTouchInput {
+            down(center)
+            repeat(10) { moveBy(Offset(0f, 12f), 40) }
+            advanceEventTime(300)
+            up()
+        }
+        rule.mainClock.advanceTimeByFrame()
+        assertTrue("it is pulled", rule.onNode(display).fetchSemanticsNode().positionInRoot.y > place.y + 20f)
+        rule.onNode(display).performSemanticsAction(SemanticsActions.OnClick)
+        rule.mainClock.autoAdvance = true
+        rule.waitUntil(5_000) { !onReceipt() }
+        pressBack()
+        rule.waitUntil(5_000) { onReceipt() }
+        rule.waitForIdle()
+        assertEquals(place, rule.onNode(display).fetchSemanticsNode().positionInRoot)
+    }
+
+    @Test
     fun theKindCanBeChangedOnTheReceipt() {
         openReceipt()
         rule.onNodeWithText("Income").performClick()
@@ -133,6 +178,16 @@ class ReceiptStageTest {
         rule.waitForIdle()
         val field = rule.onNode(hasSetTextAction()).fetchSemanticsNode()
         assertTrue(field.positionInWindow.y + field.size.height <= rule.activity.window.decorView.height - keyboard())
+        rule.onNode(hasSetTextAction()).assertIsDisplayed()
+        // The keyboard moves by a clock of its own.
+        rule.waitUntil("the button is above it", 5_000) {
+            val save = rule.onNodeWithText("Save expense").fetchSemanticsNode()
+            save.positionInWindow.y + save.size.height <= rule.activity.window.decorView.height - keyboard()
+        }
+        pressBack()
+        rule.waitUntil(5_000) { keyboard() == 0 }
+        rule.waitForIdle()
+        assertTrue("only the keyboard is gone", onReceipt())
         rule.onNode(hasSetTextAction()).assertIsDisplayed()
     }
 

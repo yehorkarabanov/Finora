@@ -51,12 +51,16 @@ internal class EditorController(
     val transferState: TransferEditUiState by transferStateHolder
     private var transferSelected: Boolean by transferSelectedHolder
 
-    /** [state] while there was nothing saved that is not handled yet. */
-    internal var beforeReset: TransactionEditUiState? by mutableStateOf(null)
+    /** Whether something is being saved or was, and the form is not ready for the next entry. Not so after a delete or "Skip". */
+    val savingOrSaved: Boolean
+        get() = viewModel.saving || transferViewModel.saving || state.savedAnotherCount != handledSavedAnother.intValue
 
-    /** What the form shows: a receipt flies away with the entry it was saved with. */
-    val shown: TransactionEditUiState
-        get() = shownState(state, beforeReset, state.savedAnotherCount, handledSavedAnother.intValue, details.tears)
+    /** Both forms as they were when the button was pressed. */
+    internal var beforeSave: Pair<TransactionEditUiState, TransferEditUiState>? by mutableStateOf(null)
+
+    /** What the forms show: a receipt flies away as it was saved, while the money and the next entry are there already. */
+    val shown: TransactionEditUiState get() = shownState(state, beforeSave?.first, savingOrSaved, details.tears)
+    val shownTransfer: TransferEditUiState get() = shownState(transferState, beforeSave?.second, savingOrSaved, details.tears)
 
     var stage: EditorStage by stageHolder
     var transferTarget: TransferTarget by transferTargetHolder
@@ -142,9 +146,9 @@ internal class EditorController(
     }
 }
 
-/** What the form shows: while a saved entry is still flying, the state from before the reset. */
-internal fun <S> shownState(current: S, before: S?, savedCount: Int, handledCount: Int, tears: Boolean): S =
-    if (tears && savedCount != handledCount && before != null) before else current
+/** What a form shows: from a save until the receipt is gone, the state from before it. A refused save shows the form again. */
+internal fun <S> shownState(current: S, before: S?, saving: Boolean, tears: Boolean): S =
+    if (tears && saving && before != null) before else current
 
 /**
  * Creates the [EditorController] and runs the editor's screen-level effects. [isEdit] comes from the navigation
@@ -204,12 +208,13 @@ internal fun rememberEditorController(
         when {
             confirmingDelete -> deleteRequested = true
             saved -> {
-                val flies = !deleteRequested && details.tears
+                // A payment that was skipped closes the form too, with nothing saved.
+                val flies = controller.savingOrSaved && details.tears
                 if (!deleteRequested) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     onSaved()
-                    details.tearOff()
                 }
+                if (flies) details.tearOff()
                 onDone(flies)
             }
             else -> deleteRequested = false
@@ -217,11 +222,11 @@ internal fun rememberEditorController(
     }
 
     val savedAnotherMessage = stringResource(R.string.transaction_form_saved_another)
-    SideEffect { if (state.savedAnotherCount == handledSavedAnother.intValue) controller.beforeReset = state }
+    SideEffect { if (!controller.savingOrSaved) controller.beforeSave = state to transferState }
     LaunchedEffect(state.savedAnotherCount) {
         if (state.savedAnotherCount > 0 && state.savedAnotherCount != handledSavedAnother.intValue) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-            if (controller.beforeReset != null) details.tearOff()
+            if (controller.beforeSave != null) details.tearOff()
             handledSavedAnother.intValue = state.savedAnotherCount
             // Ready for the next entry: back to the keypad.
             controller.stage = EditorStage.AMOUNT

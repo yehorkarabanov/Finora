@@ -4,6 +4,7 @@ import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -13,17 +14,20 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.EditorFixture
 import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
+import com.yehor.finora.domain.model.CategoryType
 import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -92,6 +96,58 @@ class ReceiptSaveTest {
         rule.mainClock.advanceTimeBy(250)
         assertEquals(1, editor.closes)
         assertEquals(before + 1, count())
+    }
+
+    private fun printed() = rule.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Text)).fetchSemanticsNodes()
+        .flatMap { node -> node.config[SemanticsProperties.Text].map { it.text } }
+
+    /** The money is on the way to the accounts already: what is printed as left must not take it off again. */
+    @Test
+    fun whatIsLeftStaysAsItWasSaved() {
+        openReceipt()
+        val printed = printed()
+        val balance = editor.form.state.value.balances[editor.base.main]
+        saveAndStop()
+        rule.waitUntil(5_000) { editor.form.state.value.balances[editor.base.main] != balance }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertEquals("still flying", 0, editor.closes)
+        assertEquals(printed, printed())
+    }
+
+    @Test
+    fun aTransferStaysAsItWasSaved() {
+        openReceipt()
+        rule.onNodeWithText("Transfer").performScrollTo().performClick()
+        rule.runOnUiThread {
+            with(editor.transfer) { onSourceChange(editor.base.main); onDestChange(editor.base.denys); onSentChange("54.45") }
+        }
+        val own = runBlocking { editor.base.categories.create("Own transfer", CategoryType.TRANSFER, null, null, null) }
+        rule.waitUntil(5_000) { editor.transfer.state.value.categories.any { it.id == own } }
+        rule.runOnUiThread { editor.transfer.onCategoryChange(own) }
+        rule.waitForIdle()
+        assertTrue("${printed()} ${editor.transfer.state.value.errors}", "Save transfer" in printed())
+        val printed = printed()
+        val balance = editor.transfer.state.value.balances[editor.base.main]
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Save transfer").performClick()
+        runFrames { editor.transfer.state.value.saved && editor.transfer.state.value.balances[editor.base.main] != balance }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertEquals("still flying", 0, editor.closes)
+        assertEquals(printed, printed())
+    }
+
+    @Test
+    fun aSkippedPaymentDoesNotTear() {
+        editor.open(amount = "54.45", suggestion = "bank-1")
+        before
+        rule.setContent { editor.New(filledIn = true) }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.runOnUiThread { editor.form.onSkipSuggestion() }
+        runFrames { editor.form.state.value.saved }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertEquals("nothing was saved, nothing flies", 1, editor.closes)
+        assertEquals(before, count())
     }
 
     @Test
