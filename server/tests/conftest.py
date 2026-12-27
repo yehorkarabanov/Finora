@@ -1,0 +1,100 @@
+import pytest
+
+from finora_server.storage import folder_storage, memory_storage
+
+
+@pytest.fixture(scope="session")
+def s3_server():
+    """A local S3 that lives in this process."""
+    from moto.server import ThreadedMotoServer
+
+    server = ThreadedMotoServer(ip_address="127.0.0.1", port=0, verbose=False)
+    server.start()
+    host, port = server.get_host_and_port()
+    yield f"http://{host}:{port}"
+    server.stop()
+
+
+@pytest.fixture(params=["memory", "folder", "s3"])
+def storage(request, tmp_path):
+    if request.param == "memory":
+        return memory_storage()
+    if request.param == "folder":
+        return folder_storage(tmp_path)
+    import uuid
+
+    import boto3
+
+    from finora_server.config import Settings
+    from finora_server.crypto import to_text
+    from finora_server.storage import s3_storage
+
+    endpoint, bucket = request.getfixturevalue("s3_server"), f"finora-{uuid.uuid4().hex[:12]}"
+    access = {"aws_access_key_id": "test", "aws_secret_access_key": "test"}
+    boto3.client("s3", endpoint_url=endpoint, region_name="us-east-1", **access).create_bucket(Bucket=bucket)
+    return s3_storage(
+        Settings(
+            server_key=to_text(b"k" * 32),
+            storage="s3",
+            s3_endpoint=endpoint,
+            s3_region="us-east-1",
+            s3_bucket=bucket,
+            s3_access_key="test",
+            s3_secret_key="test",
+        )
+    )
+
+
+class World:
+    """A running server, without a network: phones talk to it in memory."""
+
+    def __init__(self, server, app):
+        self.server, self.app = server, app
+        self.time = 1_800_000_000.0
+
+    def client(self, address="10.0.0.1"):
+        import httpx2
+
+        return httpx2.AsyncClient(transport=httpx2.ASGITransport(self.app, client=(address, 1234)), base_url="http://testserver")
+
+    def phone(self, name="Pixel 9", address="10.0.0.1"):
+        from phone import Phone
+
+        phone = Phone(self.client(address), name)
+        phone.KDF_MEMORY, phone.KDF_PASSES = 19 * 1024, 2
+        return phone
+
+    async def user(self, login, name=None, address="10.0.0.1"):
+        """Somebody with an approved account."""
+        from finora_server.accounts import approve
+
+        phone = self.phone(address=address)
+        phone.code = await phone.register(login, f"password of {login}", name or login.title())
+        phone.id = (await phone.me())["id"]
+        assert approve(self.server, phone.id)
+        return phone
+
+
+@pytest.fixture
+async def world(tmp_path):
+    from finora_server.app import create_app
+    from finora_server.config import Settings
+    from finora_server.crypto import to_text
+    from finora_server.database import Database
+    from finora_server.server import Server
+
+    settings = Settings(
+        server_key=to_text(b"k" * 32),
+        data_dir=tmp_path,
+        admin_password="an admin password",
+        registrations_per_day=1000,
+        sign_in_per_hour=1000,
+    )
+    server = Server(settings, Database(tmp_path / "state.db"), memory_storage())
+    made = World(server, None)
+    server.clock = lambda: made.time
+    server.limits._clock = lambda: made.time
+    made.app = create_app(server)
+    async with made.app.router.lifespan_context(made.app):
+        yield made
+    server.db.close()

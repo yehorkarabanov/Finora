@@ -1,0 +1,82 @@
+"""Puts the features together."""
+
+import logging
+from collections.abc import AsyncIterator, Callable
+from contextlib import asynccontextmanager
+from datetime import timedelta
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from finora_server import __version__, accounts, copies, inbox
+from finora_server.server import Ctx, Server
+from finora_server.web import Doorway, add_error_handlers
+
+log = logging.getLogger(__name__)
+
+API_VERSION = 1
+
+
+class About(BaseModel):
+    """What the app has to know before it signs in."""
+
+    server: str
+    api: int
+    registration: bool
+    mcp: bool
+    telegram: bool
+    max_copy_mb: int
+
+
+def stopped(server: Server) -> Callable[[], str | None]:
+    return lambda: "Another server has taken over the storage of this one" if server.mirror.superseded else None
+
+
+def create_app(server: Server) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+
+    app = FastAPI(title="Finora server", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
+    app.state.server = server
+    add_error_handlers(app)
+    for feature in (accounts, copies, inbox):
+        app.include_router(feature.router)
+
+    @app.get("/health")
+    async def health() -> JSONResponse:
+        """For Docker and the update script: whether this server should be running at all."""
+        good = not server.mirror.superseded
+        return JSONResponse({"status": "ok" if good else "stopped", "version": __version__}, 200 if good else 503)
+
+    @app.get("/v1/server")
+    async def about(server: Ctx) -> About:
+        settings = server.settings
+        return About(
+            server=__version__,
+            api=API_VERSION,
+            registration=settings.registration,
+            mcp=settings.mcp,
+            telegram=settings.telegram_token is not None,
+            max_copy_mb=settings.max_copy_mb,
+        )
+
+    app.add_middleware(Doorway, settings=server.settings, limits=server.limits, stopped=stopped(server), large=copies.is_large)
+    return app
+
+
+async def housekeeping(server: Server) -> None:
+    """Once a day: what has expired and what was left behind."""
+    settings, now = server.settings, server.now()
+    with server.db.tx() as db:
+        db.run("DELETE FROM user WHERE state = 'waiting' AND created_at < ?", now - settings.waiting_days * 86400)
+        db.run("DELETE FROM device WHERE seen_at < ?", now - settings.session_days * 86400)
+        db.run("DELETE FROM friend_invite WHERE expires_at < ?", now)
+        db.run("DELETE FROM guest_invite WHERE expires_at < ?", now)
+        db.run("DELETE FROM ai_day WHERE day < date(?, 'unixepoch')", now - int(timedelta(days=90).total_seconds()))
+    inbox.expire(server)
+    for row in server.db.all("SELECT DISTINCT user_id FROM backup"):
+        await copies.expire_backups(server, row["user_id"])
+    if swept := await copies.sweep_storage(server):
+        log.info("Deleted %d objects that belonged to nobody", swept)

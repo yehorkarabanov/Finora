@@ -1,0 +1,74 @@
+{
+  "derive": [
+    {
+      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "context": "password/login",
+      "result": "6e1e3c374331fff48e8f3c1848d20c34315d5c7713048196f06ad73b14b76ea6"
+    },
+    {
+      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "context": "password/wrap",
+      "result": "d6dd78ca1571eada0c9199c7fa2dc8b8d508f02bb451c5514b466619b47a2e52"
+    },
+    {
+      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "context": "recovery/login",
+      "result": "77d37f95fc78cfb38cfa09177640c111773aa0f873078d68f189fb7a0f222c2b"
+    },
+    {
+      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "context": "recovery/wrap",
+      "result": "2fd74aaa952d4aec7083e949028baea5bf7ab9aaeb0e18e2b49cee459bc77e41"
+    },
+    {
+      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "context": "ai/login",
+      "result": "7305b0e7c45064a889148fb3d200da4804d72bd93e1f77aa71ef5dd5739e8efe"
+    },
+    {
+      "secret": "5d7a6a2d232bf736fcc2f439159d843681fc057bf04aa5d4066a9099af9fd2de",
+      "context": "ai/wrap",
+      "result": "724a2f8090d8f1ad426fbbfadf04d9036e001bf32de7b6fedfd82a130f38b5e1"
+    }
+  ],
+  "password": [
+    {
+      "password": "correct horse battery staple",
+      "salt": "0af315c34ac323f104452cbe6405be0d",
+      "memory_kib": 65536,
+      "passes": 3,
+      "lanes": 1,
+      "login": "bb46f1193d3efd9a317265a6ae2b06e04d43af6e959af20629ddca2577cee837",
+      "wrap": "9f49e47a95f0ac1eaef042b20ce3b7e8f4bd2005a307e2522d960955a41e48e5"
+    },
+    {
+      "password": "пароль с пробелами",
+      "salt": "b45d68fb5a91d3366f001c84bf1378ad",
+      "memory_kib": 65536,
+      "passes": 3,
+      "lanes": 1,
+      "login": "8438cee5fde103a5b482cc35198ae26eb71cfbada0e9dc200fd107b48c46cd34",
+      "wrap": "b22e57a022d012b82efed03adc13f7c06c3a10483efafb399462caf6eaea758c"
+    }
+  ],
+  "seal": [
+    {
+      "key": "add64943ea5e34b5e2875ef2624a7e73487233ae3f8a24b05971838a54d3e02f",
+      "context": "empty",
+      "plain": "",
+      "sealed": "464e5231058dbebcbaaf7447545299de2fe15eac91205d55513484edb8dee4ad44f26823db274770b1a9c026bfe301f321c04d4f"
+    },
+    {
+      "key": "add64943ea5e34b5e2875ef2624a7e73487233ae3f8a24b05971838a54d3e02f",
+      "context": "sync/2f9c",
+      "plain": "Чек на 125.95 zł",
+      "sealed": "464e5231a4fad5026ece78674ff3ca241c2859dc26ca881bb5ec6369cc10ca11ce4213e97295d2ee4adf3ed57aa946cc12238028a5c2ce7c9bfc69366cc3a8d9898ad98ca8b88f7a9fbe"
+    },
+    {
+      "key": "add64943ea5e34b5e2875ef2624a7e73487233ae3f8a24b05971838a54d3e02f",
+      "context": "suggestion/7k2m",
+      "plain": "{\"format\":1}",
+      "sealed": "464e52311543755d4eb8c125baf34d8a210e8547ec2bbe95789b86641b5b67dd5195a9685ac9e0c2cb7396c7c00bd86cac3e73e92e82edde7cd31e92a4e3d420"
+    }
+  ]
+}
