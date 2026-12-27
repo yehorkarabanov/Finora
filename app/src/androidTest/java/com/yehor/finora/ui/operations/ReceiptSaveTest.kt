@@ -14,7 +14,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.platform.app.InstrumentationRegistry
@@ -117,7 +116,8 @@ class ReceiptSaveTest {
     @Test
     fun aTransferStaysAsItWasSaved() {
         openReceipt()
-        rule.onNodeWithText("Transfer").performScrollTo().performClick()
+        // Not a tap: where the screen is narrow the modes scroll, and where it is wide there is nothing to scroll.
+        rule.onNodeWithText("Transfer").performSemanticsAction(SemanticsActions.OnClick)
         rule.runOnUiThread {
             with(editor.transfer) { onSourceChange(editor.base.main); onDestChange(editor.base.denys); onSentChange("54.45") }
         }
