@@ -1,42 +1,50 @@
 package com.yehor.finora.designsystem.component.layout
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.Touches
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.motion.watchDowns
 import com.yehor.finora.designsystem.theme.Backdrop
+import com.yehor.finora.designsystem.theme.DOT_STEP
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.LocalTouchGlow
 import com.yehor.finora.designsystem.theme.TouchGlow
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.hypot
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * Around a page and what lies on it: a soft light follows the finger under the cards and goes out slowly. It only watches
- * the touches, so every control inside works as without it. No light while not [enabled]. Dots that are lighting up inside are
+ * Around a page and what lies on it: the dots of the page light up under the finger and go out behind it. It only watches
+ * the touches, so every control inside works as without it. No dot lights up while not [enabled]. Dots that are lighting up inside are
  * all lit once a finger comes down ([LocalTouches]). Nothing at all in a look with a plain backdrop or with reduced motion.
  */
 @Composable
 fun TouchGlowArea(enabled: Boolean, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
-    val light = remember { FollowingLight(scope) }
+    val step = DOT_STEP * LocalDensity.current.density
+    val light = remember(step) { FollowingLight(scope, LitDots(step, reach = step * REACH_STEPS)) }
     val shines = LocalFinoraStyle.current.backdrop is Backdrop.Folds && !rememberReduceMotion()
     val touches = remember { Touches() }
     val follows by rememberUpdatedState(enabled)
@@ -66,36 +74,109 @@ private fun Modifier.watchTouches(light: FollowingLight, follows: () -> Boolean)
     }
 }
 
-/** The light: springs after the finger, and fades once the finger is gone. */
-internal class FollowingLight(private val scope: CoroutineScope) : TouchGlow {
+/** How far from the finger dots light up, in steps of the grid: just past a fingertip. */
+private const val REACH_STEPS = 4.5f
+
+/** A frame that took longer, after a pause, counts as this. */
+private const val LONGEST_FRAME_MS = 50f
+
+/** The dots under the finger, from one frame to the next. It runs only while a dot is still changing. */
+internal class FollowingLight(private val scope: CoroutineScope, private val dots: LitDots) : TouchGlow {
     /** Where the area begins in the window. */
     var origin = Offset.Zero
 
-    private val place = Animatable(Offset.Zero, Offset.VectorConverter)
-    private val power = Animatable(0f)
+    private var frame by mutableIntStateOf(0)
+    private var running: Job? = null
 
-    /** Asked to shine, even if its first frame has yet to come. */
-    private var on = false
-
-    override val at: Offset get() = place.value
-    override val strength: Float get() = power.value
+    override fun forEachLit(draw: (at: Offset, light: Float) -> Unit) {
+        // Whoever draws the dots draws them again with the next frame.
+        frame
+        dots.forEach(draw)
+    }
 
     fun comeOn(finger: Offset) {
-        on = true
-        scope.launch {
-            // A light still on its way out glides over; a dark one starts under the finger.
-            if (power.value == 0f) place.snapTo(origin + finger) else place.animateTo(origin + finger, FinoraMotion.settle())
-        }
-        scope.launch { power.animateTo(1f, FinoraMotion.fade()) }
+        dots.put(origin + finger)
+        run()
     }
 
     fun follow(finger: Offset) {
-        scope.launch { place.animateTo(origin + finger, FinoraMotion.settle()) }
+        dots.slide(origin + finger)
+        run()
     }
 
     fun goOut() {
-        if (!on) return
-        on = false
-        scope.launch { power.animateTo(0f, FinoraMotion.glowOut()) }
+        if (dots.lift()) run()
+    }
+
+    private fun run() {
+        if (running?.isActive == true) return
+        running = scope.launch {
+            var last = withFrameNanos { it }
+            do {
+                val changes = withFrameNanos { now ->
+                    val ms = ((now - last) / 1_000_000f).coerceAtMost(LONGEST_FRAME_MS)
+                    last = now
+                    dots.advance(ms).also { frame++ }
+                }
+            } while (changes)
+        }
+    }
+}
+
+/** Which dots of a grid [step] px wide are lit by a finger that lights up to [reach] px around it. */
+internal class LitDots(private val step: Float, private val reach: Float) {
+    private val lit = HashMap<Long, Float>()
+    private var finger: Offset? = null
+
+    fun put(at: Offset) {
+        finger = at
+    }
+
+    /** The dots on the way light up at once, however fast the finger goes: no gaps in the trail. */
+    fun slide(to: Offset) {
+        val from = finger ?: to
+        finger = to
+        val parts = ceil((to - from).getDistance() / step).toInt().coerceAtLeast(1)
+        for (part in 1..parts) around(from + (to - from) * (part / parts.toFloat())) { dot, light -> if (light > (lit[dot] ?: 0f)) lit[dot] = light }
+    }
+
+    /** False when no finger was there. */
+    fun lift(): Boolean = (finger != null).also { finger = null }
+
+    /** Takes every dot [ms] closer to where it is going; false once all are there. */
+    fun advance(ms: Float): Boolean {
+        var changes = false
+        val wanted = HashMap<Long, Float>()
+        finger?.let { at -> around(at) { dot, light -> wanted[dot] = light } }
+        for ((dot, light) in wanted) {
+            val now = lit[dot] ?: 0f
+            if (now >= light) continue
+            lit[dot] = minOf(light, now + ms / FinoraMotion.TOUCH_DOT_ON_MS)
+            changes = true
+        }
+        val all = lit.entries.iterator()
+        while (all.hasNext()) {
+            val entry = all.next()
+            val light = wanted[entry.key] ?: 0f
+            if (entry.value <= light) continue
+            changes = true
+            val left = maxOf(light, entry.value - ms / FinoraMotion.TOUCH_DOT_OUT_MS)
+            if (left <= 0f) all.remove() else entry.setValue(left)
+        }
+        return changes
+    }
+
+    fun forEach(draw: (at: Offset, light: Float) -> Unit) {
+        for ((dot, light) in lit) draw(Offset(((dot shr 32).toInt() + 0.5f) * step, (dot.toInt() + 0.5f) * step), light)
+    }
+
+    /** The dots within reach of a finger at [at], and how lit each one is: fully under it, softly less towards the edge. */
+    private inline fun around(at: Offset, use: (dot: Long, light: Float) -> Unit) {
+        for (column in floor((at.x - reach) / step).toInt()..floor((at.x + reach) / step).toInt()) {
+            for (row in floor((at.y - reach) / step).toInt()..floor((at.y + reach) / step).toInt()) {
+                val near = 1f - hypot((column + 0.5f) * step - at.x, (row + 0.5f) * step - at.y) / reach
+                if (near > 0f) use((column.toLong() shl 32) or (row.toLong() and 0xFFFFFFFFL), near * near * (3f - 2f * near))
+            }
+        }
     }
 }

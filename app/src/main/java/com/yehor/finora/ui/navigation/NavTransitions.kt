@@ -9,6 +9,7 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.navigation3.scene.Scene
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -62,8 +63,8 @@ object NavTransitions {
 
     private fun slide(fromEnd: Boolean): ContentTransform {
         val sign = if (fromEnd) 1 else -1
-        return slideInHorizontally(FinoraMotion.tabSlide()) { sign * it } togetherWith
-                slideOutHorizontally(FinoraMotion.tabSlide()) { -sign * it }
+        val spec = FinoraMotion.tabSlide(onePixel = IntOffset(1, 1))
+        return slideInHorizontally(spec) { sign * it } togetherWith slideOutHorizontally(spec) { -sign * it }
     }
 
     internal fun transform(kind: Kind, reduceMotion: Boolean): ContentTransform = when (kind) {
