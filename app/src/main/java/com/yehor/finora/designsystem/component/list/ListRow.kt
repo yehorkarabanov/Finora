@@ -11,9 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +65,8 @@ fun ListRow(
     subtitleColor: Color = Color.Unspecified,
     /** More lines right under the second one, inside the row's tap area, as wide as the row is after a 36dp icon. */
     below: (@Composable ColumnScope.() -> Unit)? = null,
+    /** Drawn instead of [title], in its style and color. It says the same to a screen reader. */
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -94,14 +99,21 @@ fun ListRow(
             ) {
                 icon()
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = titleWeight,
-                        color = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface },
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    val ink = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
+                    if (titleContent != null) {
+                        CompositionLocalProvider(LocalContentColor provides ink) {
+                            ProvideTextStyle(MaterialTheme.typography.bodyLarge.merge(fontWeight = titleWeight), titleContent)
+                        }
+                    } else {
+                        Text(
+                            title,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = titleWeight,
+                            color = ink,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                     if (subtitle != null) {
                         Text(
                             subtitle,

@@ -16,11 +16,14 @@ import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
+import com.yehor.finora.designsystem.component.display.NoteTone
+import com.yehor.finora.designsystem.component.display.OwesText
+import com.yehor.finora.designsystem.component.display.ProgressIcon
+import com.yehor.finora.designsystem.component.display.color
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -107,6 +110,13 @@ internal fun Event.stateText(debtOf: (accountId: Long) -> Money?): String = when
     EventState.NOT_SPLIT, EventState.PARTLY_SPLIT -> pluralStringResource(R.plurals.event_state_unsplit, unsplit.size, unsplit.size)
 }
 
+/** Owing is only for a note that says nothing else: "you get" beside it is no debt. */
+private fun Event.noteTone(debtOf: (accountId: Long) -> Money?): NoteTone = when {
+    purchases.isEmpty() || isSettled(debtOf) -> NoteTone.Quiet
+    !isOpen && openLines(debtOf).all { it.from == null } -> NoteTone.Owing
+    else -> NoteTone.Waits
+}
+
 /** Currencies a row has room for; the event's page has them all. */
 private const val SHOWN_CURRENCIES = 3
 
@@ -117,7 +127,10 @@ internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier =
     val waits = !event.isSettled(debtOf)
     val people = event.people.size + 1
     MoneyRow(
-        icon = { RoundIcon(AppIcons.Event, if (waits) scheme.primary else scheme.onSurfaceVariant) },
+        icon = {
+            val all = event.purchases.size
+            ProgressIcon(all - event.unsplit.size, all, AppIcons.Event, if (waits) scheme.primary else scheme.onSurfaceVariant)
+        },
         title = event.name,
         subtitle = listOf(
             pluralStringResource(R.plurals.event_purchases, event.purchases.size, event.purchases.size),
@@ -126,7 +139,8 @@ internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier =
         // Currencies are never added together.
         amounts = event.totals.take(SHOWN_CURRENCIES).map { it.format() },
         note = event.stateText(debtOf),
-        noteColor = if (waits && event.purchases.isNotEmpty()) scheme.primary else scheme.onSurfaceVariant,
+        noteColor = event.noteTone(debtOf).color,
+        noteMark = event.unsplit.isNotEmpty(),
         modifier = modifier,
         onClick = { onOpen(event.id) },
         titleWeight = FontWeight.SemiBold,
@@ -181,6 +195,7 @@ private fun OwedCard(
             MoneyRow(
                 icon = { Avatar(person.avatar()) },
                 title = line.text(),
+                titleContent = { line.OwesTitle(maxLines = 2) },
                 modifier = rowModifier(line),
                 subtitle = debt?.let { debtText(it) } ?: parts.takeIf { it.isNotEmpty() }?.sourceText(),
                 amounts = listOf(line.amount.format()),
@@ -219,8 +234,14 @@ private fun debtText(balance: Money): String = when {
 
 /** "Vadym → me". */
 @Composable
-internal fun Owed.text(): String = stringResource(
-    R.string.event_owes,
-    from?.name ?: stringResource(R.string.split_me),
-    to?.name ?: stringResource(R.string.event_owes_me),
-)
+internal fun Owed.text(): String = stringResource(R.string.event_owes, fromName(), toName())
+
+@Composable
+private fun Owed.fromName(): String = from?.name ?: stringResource(R.string.split_me)
+
+@Composable
+private fun Owed.toName(): String = to?.name ?: stringResource(R.string.event_owes_me)
+
+/** [text] as the title of a row or a sheet. */
+@Composable
+internal fun Owed.OwesTitle(maxLines: Int = Int.MAX_VALUE) = OwesText(fromName(), toName(), text(), maxLines = maxLines)
