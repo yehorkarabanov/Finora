@@ -74,6 +74,9 @@ class PaymentInbox internal constructor(
     /** The part of [pending] that the app has not shown yet. */
     val fresh: Flow<List<PaymentSuggestion>> = observe { !it.seen }
 
+    /** Ids of the [pending] payments that the app has not shown yet. */
+    val freshIds: Flow<Set<String>> = observeEntries { list -> list.filter { !it.seen }.pending().map { it.id }.toSet() }
+
     /** The operations that were made from payments. */
     val savedOperations: Flow<Set<Long>> = observeEntries { list -> list.mapNotNull { it.operationId }.toSet() }
 

@@ -15,7 +15,6 @@ import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
-import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ScopeConverter
@@ -280,9 +279,6 @@ class DashboardViewModel @Inject constructor(
             )
         }
     }
-
-    private fun bucketCells(buckets: List<Bucket>, rows: Rows, converter: ScopeConverter): List<Cell> =
-        if (rows is Rows.Overflow) buckets.map { ReportBuilder.OVERFLOW } else Reports.trend(buckets, rows.list(), converter).map { it.cell }
 
     private fun accountIds(env: AnalyticsEnv): List<Long> = env.allAccounts.map { it.id }
 

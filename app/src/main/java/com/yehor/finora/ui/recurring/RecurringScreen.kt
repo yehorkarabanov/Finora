@@ -306,7 +306,7 @@ internal fun RecurringListRow(
 
 /** "in 3 days" / "today"; a date already behind [today] (overdue, not yet generated) reads as today. */
 @Composable
-private fun dueText(date: LocalDate, today: LocalDate): String {
+internal fun dueText(date: LocalDate, today: LocalDate): String {
     val days = ChronoUnit.DAYS.between(today, date).toInt()
     return if (days <= 0) {
         stringResource(R.string.recurring_due_today)

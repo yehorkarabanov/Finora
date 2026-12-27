@@ -93,4 +93,16 @@ class PaymentInboxTest {
         assertTrue(inbox.add(payment("a")))
         assertEquals(1, inbox().pending.first().size)
     }
+
+    @Test
+    fun `a payment is new until it was shown or decided`() = runTest {
+        val inbox = inbox()
+        inbox.add(payment("a"))
+        inbox.add(payment("b", minor = 100))
+        inbox.add(payment("c", minor = 200))
+        assertEquals(setOf("a", "b", "c"), inbox.freshIds.first())
+        inbox.setSeen(listOf("a"))
+        inbox.setDecided("b")
+        assertEquals(setOf("c"), inbox.freshIds.first())
+    }
 }
