@@ -29,6 +29,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.offset
 import com.yehor.finora.designsystem.component.layout.countTargetAs
+import com.yehor.finora.designsystem.component.menu.InLiftableRow
+import com.yehor.finora.designsystem.component.menu.liftable
+import com.yehor.finora.designsystem.component.menu.rememberLiftableRow
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -83,9 +86,11 @@ fun ListRow(
     } else {
         Modifier
     }
+    val lifted = rememberLiftableRow(title, subtitle)
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .liftable(lifted)
             .then(clickable)
             .heightIn(min = FinoraSize.row)
             .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
@@ -129,7 +134,7 @@ fun ListRow(
                 Modifier.rowEnd().countTargetAs(ListRowContent),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-            ) { trailing() }
+            ) { InLiftableRow(lifted, trailing) }
         }
         if (below != null) Column(Modifier.padding(start = ListRowIconInset - ListRowInset), content = below)
     }
