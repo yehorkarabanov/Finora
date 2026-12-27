@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.component
 
+import android.content.res.Configuration
 import android.view.KeyEvent
 import android.view.inspector.WindowInspector
 import androidx.compose.foundation.layout.Box
@@ -12,8 +13,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.DeviceConfigurationOverride
-import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
@@ -71,10 +70,14 @@ class RowMenuTest {
         }
     }
 
-    private fun show(fontScale: Float = 1f, content: @Composable () -> Unit = { Rows() }) = rule.setContent {
-        DeviceConfigurationOverride(DeviceConfigurationOverride.FontScale(fontScale)) {
-            PreviewTheme(dark = true, style = StyleId.NOTHING, content = content)
+    /** The size of the text is that of the activity: a dialog does not know what is overridden around it. */
+    @Suppress("DEPRECATION")
+    private fun show(fontScale: Float = 1f, content: @Composable () -> Unit = { Rows() }) {
+        rule.runOnUiThread {
+            val resources = rule.activity.resources
+            resources.updateConfiguration(Configuration(resources.configuration).apply { this.fontScale = fontScale }, resources.displayMetrics)
         }
+        rule.setContent { PreviewTheme(dark = true, style = StyleId.NOTHING, content = content) }
     }
 
     private val inMenu = hasAnyAncestor(isDialog())
@@ -127,16 +130,22 @@ class RowMenuTest {
         }
     }
 
-    /** The longest labels there are, each a single word. */
     @Test
-    fun noWordIsBrokenInALargeText() {
+    fun noWordIsBroken() = wordsAreWhole(fontScale = 1f)
+
+    @Test
+    fun noWordIsBrokenInALargeText() = wordsAreWhole(fontScale = 2f)
+
+    /** The longest labels there are, each a single word. */
+    private fun wordsAreWhole(fontScale: Float) {
         val long = listOf("Дублировать", "Transactions", "Архивировать")
-        show(fontScale = 2f) { Box { MoreMenuButton(long.map { MenuAction(it, icon, {}) }) } }
+        show(fontScale) { Box { MoreMenuButton(long.map { MenuAction(it, icon, {}) }) } }
         open()
         long.forEach { label ->
             val lines = mutableListOf<TextLayoutResult>()
             rule.onNode(hasText(label) and inMenu).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(lines) }
-            assertEquals(label, 1, lines.single().lineCount)
+            assertEquals("$label at ${lines.single().layoutInput.density.fontScale}", 1, lines.single().lineCount)
+            assertEquals(fontScale, lines.single().layoutInput.density.fontScale)
         }
     }
 
@@ -167,8 +176,8 @@ class RowMenuTest {
         val row = rule.onNode(hasContentDescription("Row 1", substring = true) and inMenu).getBoundsInRoot()
         val tops = labels.map { tile(it).getBoundsInRoot() }
         assertTrue(tops.all { it.top >= row.bottom })
-        assertEquals("one row of tiles", 1, tops.take(3).map { it.top }.toSet().size)
-        assertTrue("Delete is under them", tops.last().top >= tops.first().bottom)
+        assertEquals("in the order they are given", tops.take(3).sortedWith(compareBy({ it.top }, { it.left })), tops.take(3))
+        assertTrue("Delete is under them", tops.take(3).all { tops.last().top >= it.bottom })
     }
 
     private companion object {

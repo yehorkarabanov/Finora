@@ -30,6 +30,15 @@ class MenuTilesTest {
     }
 
     @Test
+    fun `as many side by side as leave the longest word whole`() {
+        // Three of 100 with gaps of 8, less paddings of 24.
+        assertEquals(3, tilesPerRow(longestWord = 76, width = 316, gap = 8, paddings = 24))
+        assertEquals(2, tilesPerRow(longestWord = 77, width = 316, gap = 8, paddings = 24))
+        assertEquals(1, tilesPerRow(longestWord = 131, width = 316, gap = 8, paddings = 24))
+        assertEquals("nothing smaller than one", 1, tilesPerRow(longestWord = 900, width = 316, gap = 8, paddings = 24))
+    }
+
+    @Test
     fun `the order stays`() =
         assertEquals(listOf("0", "1", "2", "3", "4"), menuRows(actions(5)).rows.flatten().map { it.label })
 

@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -65,6 +68,14 @@ class CategoryFormLooksTest {
     private fun says(what: String) = hasText(what, substring = true, ignoreCase = true) or hasContentDescription(what, substring = true)
     private fun there(what: String) = assertTrue("$style: $what", rule.onAllNodes(says(what)).fetchSemanticsNodes().isNotEmpty())
 
+    /** The colours are the last thing on the page; `performScrollTo` moves only the strip they are in. */
+    private fun color(number: Int): SemanticsNodeInteraction {
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
+        rule.waitForIdle()
+        return rule.onNodeWithContentDescription(text(R.string.picker_color_item, number)).performScrollTo()
+    }
+
     @Test
     fun everythingTheFormCanDoIsThere() {
         show()
@@ -81,7 +92,7 @@ class CategoryFormLooksTest {
     @Test
     fun theColourIsTheOneThatWasTapped() {
         show()
-        inBoth { rule.onNodeWithContentDescription(text(R.string.picker_color_item, 3)).performScrollTo().performClick() }
+        inBoth { color(3).performClick() }
         assertEquals(List(StyleId.entries.size) { ColorPalette.colors[2] }, colors)
     }
 
@@ -91,8 +102,8 @@ class CategoryFormLooksTest {
         state = state.copy(color = ColorPalette.colors[25])
         show()
         inBoth {
-            val chosen = rule.onNodeWithContentDescription(text(R.string.picker_color_item, 26))
-            chosen.performScrollTo().assertIsDisplayed()
+            val chosen = color(26)
+            chosen.assertIsDisplayed()
             chosen.assertIsSelected()
         }
     }
