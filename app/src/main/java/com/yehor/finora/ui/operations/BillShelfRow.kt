@@ -12,14 +12,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.WarningLine
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.ui.common.NBSP
-import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.shortNumber
 import com.yehor.finora.ui.common.shortWithSymbol
 

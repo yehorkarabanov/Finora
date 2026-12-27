@@ -58,6 +58,7 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.ExpandRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -93,7 +94,6 @@ import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance

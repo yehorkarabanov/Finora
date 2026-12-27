@@ -23,6 +23,10 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -38,10 +42,6 @@ import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.operations.EditorTopBar
 import com.yehor.finora.ui.operations.FORM_MINUS
-import com.yehor.finora.ui.operations.ShelfContentInset
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 
 /** Anchors of [TransferDetailsStage]. */
 internal const val TRANSFER_FROM_ANCHOR = "transfer:from"
