@@ -50,7 +50,10 @@ import kotlin.math.ceil
 /** Without blur a bar is this opaque: a row behind it is a hint, not text. */
 private const val OPAQUE_BAR = 0.96f
 
-/** What [blurSource] draws in here is seen, blurred, through every [barSurface] in here. */
+/**
+ * What [blurSource] draws in here is seen, blurred, through every [barSurface] in here, except the source that the bar itself
+ * stands in. Two sources beside each other must not both hold a bar: each would draw the other.
+ */
 @Composable
 fun BlurScope(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalBlurSources provides remember { BlurSources() }, content = content)
