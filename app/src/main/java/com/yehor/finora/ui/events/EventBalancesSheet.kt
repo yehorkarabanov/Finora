@@ -9,10 +9,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.DifferenceLine
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -26,8 +28,10 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.event.EventBalance
 import com.yehor.finora.domain.event.balances
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.ui.analytics.signedMoney
 import com.yehor.finora.ui.common.MoneyRow
+import kotlin.math.abs
 
 /** Everybody's part in what is split: what they paid, what they had, and the difference that "who owes whom" settles. */
 @Composable
@@ -40,6 +44,7 @@ internal fun EventBalancesContent(balances: List<EventBalance>, modifier: Modifi
     Column(modifier) {
         SheetHeader(stringResource(R.string.event_balances_title))
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            val largest = remember(balances) { balances.largest() }
             GroupedCard(Modifier.fillMaxWidth()) {
                 balances.forEachIndexed { i, balance ->
                     if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -62,6 +67,12 @@ internal fun EventBalancesContent(balances: List<EventBalance>, modifier: Modifi
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                     )
+                    DifferenceLine(
+                        difference.amountMinor,
+                        largest.getValue(balance.currency),
+                        if (balance.person == null) MaterialTheme.colorScheme.onSurface else person.color,
+                        Modifier.padding(start = ListRowInset, end = ListRowInset, bottom = FinoraSpacing.md),
+                    )
                 }
             }
             Text(
@@ -73,6 +84,10 @@ internal fun EventBalancesContent(balances: List<EventBalance>, modifier: Modifi
         }
     }
 }
+
+/** The largest difference of each currency, to measure the others against: 100 zł and 100 € are not the same. */
+internal fun List<EventBalance>.largest(): Map<Currency, Long> =
+    groupBy { it.currency }.mapValues { (_, all) -> all.maxOf { abs(it.difference.amountMinor) } }
 
 // ---- Previews ----
 
