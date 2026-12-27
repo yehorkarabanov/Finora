@@ -93,7 +93,7 @@ async def close(seq: int, body: Decision, who: User, server: Ctx) -> None:
     """The user has decided, and the phone has written it down. Saying it twice is fine."""
     with server.db.tx() as db:
         changed = db.run(
-            "UPDATE inbox SET state = ?, closed_at = ? WHERE seq = ? AND user_id = ? AND state = 'waiting'",
+            "UPDATE inbox SET state = ?, closed_at = ?, body = x'' WHERE seq = ? AND user_id = ? AND state = 'waiting'",
             body.result,
             server.now(),
             seq,

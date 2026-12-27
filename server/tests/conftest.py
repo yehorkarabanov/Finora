@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 import pytest
 
 from finora_server.storage import folder_storage, memory_storage
@@ -70,7 +73,6 @@ class World:
 
         phone = self.phone(address=address)
         phone.code = await phone.register(login, f"password of {login}", name or login.title())
-        phone.id = (await phone.me())["id"]
         assert approve(self.server, phone.id)
         return phone
 
@@ -95,6 +97,49 @@ async def world(tmp_path):
     server.clock = lambda: made.time
     server.limits._clock = lambda: made.time
     made.app = create_app(server)
-    async with made.app.router.lifespan_context(made.app):
+    async with _running(made.app):
         yield made
     server.db.close()
+
+
+@asynccontextmanager
+async def _running(app):
+    """The app's start and end in one task: pytest runs the two halves of a fixture in different ones."""
+    started, done = asyncio.Event(), asyncio.Event()
+
+    async def live():
+        async with app.router.lifespan_context(app):
+            started.set()
+            await done.wait()
+
+    task = asyncio.create_task(live())
+    await asyncio.wait({task, asyncio.create_task(started.wait())}, return_when=asyncio.FIRST_COMPLETED)
+    yield
+    done.set()
+    await task
+
+
+@pytest.fixture
+def claude(world):
+    """`async with claude(key) as ask` gives a function that calls a tool as Claude does and returns its text."""
+    import httpx2
+    from fastmcp import Client
+    from fastmcp.client.transports import StreamableHttpTransport
+
+    def client(**options):
+        options.pop("transport", None)
+        return httpx2.AsyncClient(transport=httpx2.ASGITransport(world.app), **options)
+
+    @asynccontextmanager
+    async def connect(key):
+        async with Client(StreamableHttpTransport("http://testserver/mcp/", auth=key, httpx_client_factory=client)) as connection:
+
+            async def ask(tool, **arguments):
+                result = await connection.call_tool(tool, arguments, raise_on_error=False)
+                text = result.content[0].text
+                return f"REFUSED: {text}" if result.is_error else text
+
+            ask.tools = await connection.list_tools()
+            yield ask
+
+    return connect

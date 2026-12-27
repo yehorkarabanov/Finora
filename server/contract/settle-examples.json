@@ -1,0 +1,11 @@
+{
+  "about": "Who pays whom with the fewest payments. Read by server/tests/test_money.py and by the app's ServerContractTest. A balance is what a person is to get, below zero what they are to pay.",
+  "examples": [
+    {"name": "two people", "balances": [500, -500], "payments": [[1, 0, 500]]},
+    {"name": "everybody is even", "balances": [0, 0, 0], "payments": []},
+    {"name": "one paid for all", "balances": [6000, -2000, -2000, -2000], "payments": [[1, 0, 2000], [2, 0, 2000], [3, 0, 2000]]},
+    {"name": "two pairs that add up among themselves", "balances": [3000, -3000, 1000, -1000], "payments": [[1, 0, 3000], [3, 2, 1000]]},
+    {"name": "largest to largest", "balances": [7000, 1000, -5000, -3000], "payments": [[2, 0, 5000], [3, 0, 2000], [3, 1, 1000]]},
+    {"name": "a hidden group", "balances": [400, 500, -900, 300, -300, 0], "payments": [[2, 1, 500], [2, 0, 400], [4, 3, 300]]}
+  ]
+}

@@ -194,7 +194,7 @@ class Doorway:
             await self._handle(scope, receive, answer, address)
         finally:
             # The route's pattern, not the path: a path may have an id or a code in it.
-            route = getattr(scope.get("route"), "path", None) or ("/mcp" if scope["path"].startswith("/mcp") else "-")
+            route = getattr(scope.get("route"), "path", None) or scope["state"].get("route", "-")
             log.info("%s %s %s %dms", scope["method"], route, status or "aborted", (time.perf_counter() - started) * 1000)
 
     async def _handle(self, scope: Scope, receive: Receive, send: Send, address: str) -> None:

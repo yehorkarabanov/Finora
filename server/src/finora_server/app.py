@@ -8,8 +8,12 @@ from datetime import timedelta
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.routing import Route
 
 from finora_server import __version__, accounts, copies, inbox
+from finora_server.ai import keys as ai_keys
+from finora_server.ai.gate import ADDRESS, Gate
+from finora_server.ai.tools import create_mcp
 from finora_server.server import Ctx, Server
 from finora_server.web import Doorway, add_error_handlers
 
@@ -34,14 +38,17 @@ def stopped(server: Server) -> Callable[[], str | None]:
 
 
 def create_app(server: Server) -> FastAPI:
+    mcp = create_mcp(server).http_app(path=ADDRESS, json_response=True, stateless_http=True, host_origin_protection=False)
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-        yield
+        async with mcp.lifespan(mcp):
+            yield
 
     app = FastAPI(title="Finora server", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.server = server
     add_error_handlers(app)
-    for feature in (accounts, copies, inbox):
+    for feature in (accounts, copies, inbox, ai_keys):
         app.include_router(feature.router)
 
     @app.get("/health")
@@ -62,6 +69,10 @@ def create_app(server: Server) -> FastAPI:
             max_copy_mb=settings.max_copy_mb,
         )
 
+    if server.settings.mcp:
+        gate = Gate(server, mcp)
+        # Both, because a redirect would lose the key or the request on the way.
+        app.router.routes += [Route(ADDRESS, gate), Route(f"{ADDRESS}/", gate)]
     app.add_middleware(Doorway, settings=server.settings, limits=server.limits, stopped=stopped(server), large=copies.is_large)
     return app
 

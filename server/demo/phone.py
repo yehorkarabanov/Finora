@@ -14,6 +14,7 @@ from typing import Any
 import httpx2
 
 from finora_server import crypto
+from finora_server.ai.keys import key_text, login_of, wrap_context, wrap_of
 
 
 class Refused(Exception):
@@ -33,6 +34,8 @@ class Keys:
     identity: bytes = field(default_factory=crypto.new_key)
     ai: dict[str, bytes] = field(default_factory=dict)
     """Claude's keys: what each of them wraps the sync key with, so that a new sync key can reach them."""
+    old_sync: dict[str, bytes] = field(default_factory=dict)
+    """Replaced sync keys: a suggestion made just before may still be encrypted with one."""
     password_slot: bytes = b""
     recovery_slot: bytes = b""
     """The account key, wrapped with the password and with the recovery code."""
@@ -43,6 +46,7 @@ class Keys:
             "backup": crypto.to_text(self.backup),
             "identity": crypto.to_text(self.identity),
             "ai": {key_id: crypto.to_text(wrap) for key_id, wrap in self.ai.items()},
+            "old_sync": {key_id: crypto.to_text(key) for key_id, key in self.old_sync.items()},
         }
         return json.dumps(inside).encode()
 
@@ -55,6 +59,7 @@ class Keys:
             crypto.from_text(inside["backup"]),
             crypto.from_text(inside["identity"]),
             {key_id: crypto.from_text(wrap) for key_id, wrap in inside["ai"].items()},
+            {key_id: crypto.from_text(key) for key_id, key in inside["old_sync"].items()},
             password_slot,
             recovery_slot,
         )
@@ -77,6 +82,7 @@ class Phone:
     def __init__(self, http: httpx2.AsyncClient, name: str = "Pixel 9") -> None:
         self.http, self.name = http, name
         self.token = ""
+        self.id = ""
         self.keys: Keys
         self.copy_id = secrets.token_hex(8)
         self.version = 0
@@ -134,6 +140,7 @@ class Phone:
             },
         )
         self.token = answer["token"]
+        self.id = (await self.me())["id"]
         return code
 
     async def sign_in(self, login: str, password: str) -> None:
@@ -153,6 +160,7 @@ class Phone:
         body = {"login": login, "secret": crypto.to_text(keys.login), "by": by, "device_name": self.name}
         self.token = (await self.call("POST", "/v1/sign-in", json=body))["token"]
         me = await self.me()
+        self.id = me["id"]
         self._open_ring(me["keyring"], "password" if by == "password" else "recovery", keys.wrap)
 
     async def me(self) -> dict[str, Any]:
@@ -174,7 +182,6 @@ class Phone:
 
     async def publish(self, data: dict[str, Any], *, take_over: bool = False) -> None:
         """Sends the sync copy: what Claude sees."""
-        me = await self.me()
         if self.version == 0 or take_over:
             try:
                 self.version = (await self.call("GET", "/v1/sync/info"))["version"]
@@ -183,7 +190,7 @@ class Phone:
                     raise
         self.version += 1
         plain = gzip.compress(json.dumps(data | {"copy_id": self.copy_id, "version": self.version}, ensure_ascii=False).encode())
-        sealed = crypto.seal(self.keys.sync, plain, f"sync/{me['id']}")
+        sealed = crypto.seal(self.keys.sync, plain, f"sync/{self.id}")
         query = {"copy_id": self.copy_id, "version": self.version, "key_id": self.keys.sync_id, "take_over": take_over}
         await self.call("PUT", "/v1/sync", params=query, content=sealed)
 
@@ -195,6 +202,52 @@ class Phone:
     async def restore(self, backup_id: str) -> bytes:
         sealed = await self.call("GET", f"/v1/backups/{backup_id}")
         return gzip.decompress(crypto.unseal(self.keys.backup, sealed, f"backup/{backup_id}"))
+
+    # Claude.
+
+    async def new_ai_key(self, name: str, *, read_only: bool = False) -> str:
+        """The key to paste into Claude. Shown once: the server keeps only what recognizes it."""
+        key_id, secret = secrets.token_hex(8), crypto.new_key()
+        self.keys.ai[key_id] = wrap_of(secret)
+        await self._save_ring()
+        body = {
+            "id": key_id,
+            "name": name,
+            "login_secret": crypto.to_text(login_of(secret)),
+            "wrapped_sync_key": self._wrapped_for(key_id),
+            "sync_key_id": self.keys.sync_id,
+            "read_only": read_only,
+        }
+        await self.call("POST", "/v1/ai-keys", json=body)
+        return key_text(key_id, secret)
+
+    async def remove_ai_key(self, key_id: str) -> None:
+        """It stops working at once. The sync key it knew is replaced; the next [publish] sends the copy with the new one."""
+        await self.call("DELETE", f"/v1/ai-keys/{key_id}")
+        self.keys.ai.pop(key_id, None)
+        self.keys.old_sync[self.keys.sync_id] = self.keys.sync
+        self.keys.sync, self.keys.sync_id = crypto.new_key(), secrets.token_hex(8)
+        await self._save_ring()
+
+    def _wrapped_for(self, key_id: str) -> str:
+        return crypto.to_text(crypto.seal(self.keys.ai[key_id], self.keys.sync, wrap_context(key_id)))
+
+    async def _save_ring(self) -> None:
+        body = {
+            "keyring": self._ring(),
+            "keyring_version": (await self.me())["keyring_version"],
+            "sync_key_id": self.keys.sync_id,
+            "ai_keys": [{"id": key_id, "wrapped_sync_key": self._wrapped_for(key_id)} for key_id in self.keys.ai],
+        }
+        await self.call("PUT", "/v1/me/keyring", json=body)
+
+    async def suggestions(self) -> list[tuple[int, dict[str, Any]]]:
+        """What Claude wants to change, with the number to close each one by."""
+        return [(i["seq"], self._open_suggestion(i)) for i in await self.inbox() if i["kind"] == "suggestion"]
+
+    def _open_suggestion(self, item: dict[str, Any]) -> dict[str, Any]:
+        key = (self.keys.old_sync | {self.keys.sync_id: self.keys.sync})[item["key_id"]]
+        return json.loads(crypto.unseal(key, crypto.from_text(item["body"]), f"suggestion/{self.id}/{item['id']}"))
 
     # What waits for a yes.
 

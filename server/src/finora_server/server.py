@@ -13,6 +13,7 @@ from finora_server.database import Database
 from finora_server.limits import Limits
 from finora_server.mirror import MirrorStatus
 from finora_server.storage import Storage
+from finora_server.usage import Usage
 
 
 @dataclass(slots=True)
@@ -22,9 +23,12 @@ class Server:
     storage: Storage
     mirror: MirrorStatus = field(default_factory=MirrorStatus)
     limits: Limits = field(default_factory=Limits)
+    usage: Usage = field(default_factory=Usage)
     clock: Callable[[], float] = time.time
     heavy: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(3))
-    """Held while a whole copy is in memory, so that a few phones at once don't need more than there is."""
+    """Held while a whole copy is received or sent, so that a few phones at once don't need more memory than there is."""
+    opening: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(3))
+    """Held while a copy is open for Claude. Separate, so that a slow upload doesn't hold Claude up."""
 
     def now(self) -> int:
         return int(self.clock())

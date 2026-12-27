@@ -133,8 +133,8 @@ async def test_a_broken_registration_is_refused_without_repeating_it(world, chan
     phone = world.phone()
 
     async def catch(method, path, **more):
-        sent.update(more["json"])
-        return {"token": "x"}
+        sent.update(more.get("json", {}))
+        return {"token": "x", "id": "x"}
 
     phone.call = catch
     await phone.register("anna", "a long password", "Anna")
