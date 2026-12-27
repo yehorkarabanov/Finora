@@ -10,6 +10,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -67,27 +68,38 @@ class SplitMemory internal constructor(internal var shown: IntArray?)
 @Composable
 fun rememberSplitMemory(): SplitMemory = rememberSaveable(saver = Saver({ it.shown }, { SplitMemory(it) })) { SplitMemory(null) }
 
-/** How a field gets from the colours that were seen to its own. */
-private class FieldChange(val from: IntArray?, val to: List<Color>, instant: Boolean) {
+/** How a field gets from the colours that were seen to its own, begun [startMs] ago. */
+private class FieldChange(val from: IntArray?, val to: List<Color>, instant: Boolean, startMs: Float) {
     private val same = from.contentEquals(IntArray(to.size) { to[it].toArgb() })
     val recolours = from != null && from.size == to.size
     val pace = if (recolours) FinoraMotion.Dots.Recolour else FinoraMotion.Dots.Field
     val wholeMs = if (instant || same || to.isEmpty()) 0 else pace.wholeMs
     val sweep = DotSweep(COLUMNS, ROWS, pace)
-    val clock = Animatable(0f)
+    val clock = Animatable(startMs)
+
+    /** The time without following it. */
+    fun now(): Float = Snapshot.withoutReadObservation { clock.value }
 }
 
-/** [HundredDots] that light up column by column, and later change their colours in place. [memory] keeps what was seen. */
+/**
+ * [HundredDots] that light up column by column, and later change their colours in place. Other parts that come meanwhile do not
+ * start it again. [memory] keeps what was seen.
+ */
 @Composable
 internal fun LightingDots(parts: List<Pair<Float, Color>>, memory: SplitMemory, modifier: Modifier) {
     val instant = rememberReduceMotion() || LocalInspectionMode.current
     val touches = LocalTouches.current
+    val last = remember { arrayOfNulls<FieldChange>(1) }
     val change = remember(parts) {
         val field = dotField(parts)
-        FieldChange(memory.shown, field, instant).also { memory.shown = IntArray(field.size) { at -> field[at].toArgb() } }
+        val running = last[0]?.takeIf { it.now() < it.wholeMs }
+        val next = if (running == null) FieldChange(memory.shown, field, instant, 0f) else FieldChange(running.from, field, instant, running.now())
+        memory.shown = IntArray(field.size) { at -> field[at].toArgb() }
+        next.also { last[0] = it }
     }
     LaunchedEffect(change) {
-        if (change.wholeMs > 0) change.clock.playUntilTouch(change.wholeMs.toFloat(), FinoraMotion.dotClock(change.wholeMs), touches)
+        val left = (change.wholeMs - change.now()).toInt()
+        if (left > 0) change.clock.playUntilTouch(change.wholeMs.toFloat(), FinoraMotion.dotClock(left), touches)
     }
     DotFieldCanvas(modifier) {
         val ms = change.clock.value

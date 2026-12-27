@@ -74,6 +74,18 @@ class LightingDotsTest {
         assertEquals(Color.Blue, lastDot())
     }
 
+    /** The rates come a moment after the first figures: the field goes on filling, in the new colours. */
+    @Test
+    fun otherPartsWhileItFillsDoNotEndIt() = withAnimations(on = true) {
+        show()
+        rule.mainClock.advanceTimeBy(200)
+        color = Color.Blue
+        frames()
+        assertEquals("still filling", Color.White, lastDot())
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals(Color.Blue, lastDot())
+    }
+
     private companion object {
         const val FIELD = "field"
     }
