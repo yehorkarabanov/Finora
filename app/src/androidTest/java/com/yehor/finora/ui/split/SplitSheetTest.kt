@@ -83,6 +83,7 @@ class SplitSheetTest {
 
     private var result: Pair<SplitDraft?, List<NewDebt>>? = null
     private var dismissed = 0
+    private var style = StyleId.FINORA
 
     private fun debt(id: Long, name: String) =
         PickableAccount(Account(id, name, pln, AccountType.DEBT, "person", null, null, AccountStatus.ACTIVE, 0), false)
@@ -92,7 +93,7 @@ class SplitSheetTest {
 
     @Composable
     private fun Sheet(total: Money, initial: SplitDraft?, rates: RateTable, people: List<PickableAccount> = this.people) {
-        PreviewTheme(dark = false) {
+        PreviewTheme(dark = false, style = style) {
             SplitSheet(
                 total, initial, people,
                 AccountPickerData(AccountLayout(settledIds = setOf(3)), names = runBlocking { IcuNameMatcher(Dispatchers.Default).get() }),
@@ -191,6 +192,17 @@ class SplitSheetTest {
         text("My share").assertExists()
         done.performClick()
         rule.runOnIdle { assertEquals(ShareRule.percent("25"), result!!.first!!.people.first().rule) }
+    }
+
+    /** The line of dots over the bill must not take the room of the row that the keypad is about. */
+    @Test
+    fun theEditedRowIsWholeInBothLooks() {
+        style = StyleId.NOTHING
+        show()
+        openShareOf("Anna", "60.00 zł")
+        rule.waitForIdle()
+        val row = rule.onNodeWithText("Anna").fetchSemanticsNode()
+        assertEquals("all of it is seen", row.size.height.toFloat(), row.boundsInRoot.height, 1f)
     }
 
     @Test
