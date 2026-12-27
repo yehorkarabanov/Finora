@@ -20,6 +20,8 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.SheetTotal
+import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -34,7 +36,6 @@ import com.yehor.finora.domain.event.owedReasons
 import com.yehor.finora.domain.event.partsOf
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Money
-import com.yehor.finora.ui.split.BillFooter
 
 /** What can be done about a line of "who owes whom". */
 internal class OwedActions(
@@ -51,7 +52,7 @@ internal class OwedActions(
 @Composable
 internal fun OwedSheet(event: Event, line: Owed, debt: Money?, actions: OwedActions) {
     FinoraSheet(onDismiss = actions.onDismiss) {
-        SheetHeader(line.text())
+        SheetHeader(line.text(), titleContent = { line.OwesTitle() })
         OwedSheetContent(event, line, debt, actions)
     }
 }
@@ -75,13 +76,14 @@ internal fun OwedSheetContent(
     val remind = stringResource(R.string.event_remind)
     Column(modifier) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            SheetTotal(stringResource(R.string.event_line_left), left.format(), TotalPlace.Top)
             if (explained) {
                 OwedPartsCard(parts, line, outside = (left - line.amount).takeIf { it.amountMinor != 0L })
             } else {
                 OwedNote(stringResource(R.string.event_line_folded))
             }
             if (left != line.amount) OwedNote(stringResource(R.string.event_line_outside_note))
-            BillFooter(stringResource(R.string.event_line_left), left)
+            SheetTotal(stringResource(R.string.event_line_left), left.format(), TotalPlace.Bottom)
         }
         Column(
             Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.lg),

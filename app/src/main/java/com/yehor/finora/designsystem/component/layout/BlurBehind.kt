@@ -29,8 +29,10 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.node.GlobalPositionAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.TraversableNode
 import androidx.compose.ui.node.invalidateDraw
 import androidx.compose.ui.node.requireGraphicsContext
+import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -48,7 +50,10 @@ import kotlin.math.ceil
 /** Without blur a bar is this opaque: a row behind it is a hint, not text. */
 private const val OPAQUE_BAR = 0.96f
 
-/** What [blurSource] draws in here is seen, blurred, through every [barSurface] in here. */
+/**
+ * What [blurSource] draws in here is seen, blurred, through every [barSurface] in here, except the source that the bar itself
+ * stands in. Two sources beside each other must not both hold a bar: each would draw the other.
+ */
 @Composable
 fun BlurScope(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalBlurSources provides remember { BlurSources() }, content = content)
@@ -86,10 +91,10 @@ fun Modifier.barSurface(shape: Shape = PillShape): Modifier = when (val card = L
 @Composable
 private fun barBlur(): Dp? = (LocalFinoraStyle.current.card as? CardLook.Glass)?.barBlur
 
-private val LocalBlurSources: ProvidableCompositionLocal<BlurSources?> = staticCompositionLocalOf { null }
+internal val LocalBlurSources: ProvidableCompositionLocal<BlurSources?> = staticCompositionLocalOf { null }
 
 /** The pieces of one [BlurScope] that are on screen. */
-private class BlurSources {
+internal class BlurSources {
     val pieces = mutableStateListOf<BlurSourceNode>()
 }
 
@@ -104,7 +109,10 @@ private data class BlurSourceElement(val sources: BlurSources) : ModifierNodeEle
 }
 
 /** Records its content into a layer, draws the layer, and lends it to the bars. */
-private class BlurSourceNode(private var sources: BlurSources) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+internal class BlurSourceNode(private var sources: BlurSources) :
+    Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode, TraversableNode {
+    override val traverseKey: Any = BlurSourceNode::class
+
     var layer: GraphicsLayer? = null
         private set
 
@@ -157,7 +165,10 @@ private data class BlurredElement(val sources: BlurSources, val radius: Float) :
     }
 }
 
-/** Draws the [sources] that are behind it, blurred by [radius] px, under its content. */
+/**
+ * Draws the [sources] that are behind it, blurred by [radius] px, under its content. A source that this bar itself stands on, as
+ * the bar of the phone drawn in the guide, is not behind it: its picture has the bar in it, and drawing it would never end.
+ */
 private class BlurredNode(var sources: BlurSources, var radius: Float) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
     private var layer: GraphicsLayer? = null
     private var at = Offset.Zero
@@ -183,7 +194,9 @@ private class BlurredNode(var sources: BlurSources, var radius: Float) : Modifie
         // Wider than the bar by the blur, so a row's edge comes in from outside softly.
         val margin = ceil(radius)
         val seen = Rect(at, size).inflate(margin)
-        val behind = sources.pieces.filter { it.bounds.overlaps(seen) }
+        val around = mutableSetOf<TraversableNode>()
+        traverseAncestors(BlurSourceNode::class) { around.add(it) }
+        val behind = sources.pieces.filter { it !in around && it.bounds.overlaps(seen) }
         if (blurred != null && behind.isNotEmpty()) {
             blurred.renderEffect = BlurEffect(radius, radius, TileMode.Decal)
             blurred.record(size = IntSize(ceil(seen.width).toInt(), ceil(seen.height).toInt())) {

@@ -46,7 +46,7 @@ class ErrorsOnPageTest {
 
     @Test
     fun aBackupThatDoesNotFit() = check(R.string.cloud_backup_too_large_help, null) {
-        CloudBackupContent(CloudBackupUiState(CloudBackupStatus(enabled = true, tooLarge = true)), {}, {})
+        CloudBackupContent(CloudBackupUiState(CloudBackupStatus(enabled = true, tooLarge = true)), asTile = true, {}, {})
     }
 
     private fun check(whole: Int?, part: String?, content: @Composable () -> Unit) {

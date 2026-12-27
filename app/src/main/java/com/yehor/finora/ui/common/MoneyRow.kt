@@ -1,7 +1,9 @@
 package com.yehor.finora.ui.common
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -13,28 +15,34 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.NewMark
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** Amounts at the end of a row, one line each, with an optional [note] under them. */
 @Composable
-private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color: Color, note: String?, noteColor: Color) {
+private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color: Color, note: String?, noteColor: Color, noteMark: Boolean = false) {
     amounts.forEach { AmountText(it, style, color.takeOrElse { MaterialTheme.colorScheme.onSurface }, animate = false) }
     if (note != null) {
-        Text(
-            note,
-            style = MaterialTheme.typography.bodySmall,
-            color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            if (noteMark) NewMark()
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+            )
+        }
     }
 }
 
 /**
  * A [ListRow] that ends with money: [amounts], one per currency, and a [note] under them ("2 not split"). From a large
  * text on they stand under the title instead, so neither the name nor a digit is lost. [details] take lines of their own
- * under all of it: how the amount came about.
+ * under all of it: how the amount came about. A [noteMark] stands before a note that waits for the user. [titleContent] is
+ * drawn instead of [title] and says the same.
  */
 @Composable
 fun MoneyRow(
@@ -51,8 +59,10 @@ fun MoneyRow(
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
     details: String? = null,
+    noteMark: Boolean = false,
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
-    val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor) }
+    val money: @Composable ColumnScope.() -> Unit = { RowMoney(amounts, amountStyle, amountColor, note, noteColor, noteMark) }
     val large = isLargeText()
     ListRow(
         icon = icon,
@@ -72,6 +82,7 @@ fun MoneyRow(
         } else {
             null
         },
+        titleContent = titleContent,
     )
 }
 

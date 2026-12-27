@@ -2,6 +2,7 @@ package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import com.yehor.finora.ui.common.ColorPalette
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -48,6 +49,26 @@ class ContrastTest {
         }
         assertEquals("", low.joinToString("\n"))
     }
+
+    /** A category of the form is an icon on a full circle of its colour, not on a pale one. */
+    @Test
+    fun `the icon on a circle of its colour reaches 3`() {
+        val low = themes().flatMap { (theme, style) ->
+            ColorPalette.colors.mapNotNull { argb ->
+                val circle = style.finance.accent(argb)
+                val ratio = contrastRatio(style.finance.inkOn(circle), circle)
+                if (ratio >= 3f) null else "$theme %x %.2f".format(argb, ratio)
+            }
+        }
+        assertEquals("", low.joinToString("\n"))
+    }
+
+    /** What is tapped is what the category then has everywhere. */
+    @Test
+    fun `a swatch has the tone of the look with dots`() =
+        themes().filter { (_, style) -> style.id == StyleId.NOTHING }.forEach { (theme, style) ->
+            ColorPalette.colors.forEach { assertEquals(theme, style.finance.accent(it), style.finance.swatch(it)) }
+        }
 
     /** The light and the dark look, by name. */
     private fun themes(): List<Pair<String, FinoraStyle>> = StyleId.entries.flatMap { id ->

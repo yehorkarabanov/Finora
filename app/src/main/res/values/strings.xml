@@ -142,6 +142,7 @@
     <string name="action_expand">Expand</string>
     <string name="action_collapse">Collapse</string>
     <string name="picker_icon">Icon</string>
+    <string name="picker_icon_all">All</string>
     <string name="picker_color">Color</string>
     <string name="picker_icon_item">Icon %1$s</string>
     <string name="picker_color_item">Color %1$d</string>
@@ -424,6 +425,7 @@
     <string name="category_delete_target_chosen">Category: %1$s</string>
     <string name="category_empty_hint">Add a category to organize your transactions.</string>
     <string name="category_form_parent_title">Parent category</string>
+    <string name="category_form_in_parent">in %1$s</string>
     <string name="category_form_name_counter">%1$d/%2$d</string>
     <string name="category_cta_create">Create category</string>
     <string name="category_cta_name_missing">Enter a name</string>
@@ -990,6 +992,7 @@
     <string name="data_schema_version">Schema version</string>
     <string name="data_app_version">App version</string>
     <string name="data_backup_title">Create backup</string>
+    <string name="data_backup_plain">Unencrypted file</string>
     <string name="data_backup_button">Back up now</string>
     <string name="data_backup_exporting">Creating backup…</string>
     <string name="data_backup_done_title">Backup created</string>
@@ -1049,6 +1052,10 @@
     <string name="data_restore_reject_close">Close</string>
     <string name="data_restore_reject_choose_another">Choose another file</string>
     <string name="data_restore_outcome_success">Backup restored: %1$s, %2$s.</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">from %1$d to %2$d transaction a month, %3$d this month</item>
+        <item quantity="other">from %1$d to %2$d transactions a month, %3$d this month</item>
+    </plurals>
     <plurals name="data_restore_outcome_accounts">
         <item quantity="one">%d account</item>
         <item quantity="other">%d accounts</item>
@@ -1078,6 +1085,7 @@
     <!-- CSV Export -->
     <string name="data_export_csv_title">Export transactions (CSV)</string>
     <string name="data_export_csv_button">Export as CSV</string>
+    <string name="data_export_csv_hint">For Excel and other programs</string>
     <string name="csv_export_title">Export as CSV</string>
     <string name="csv_export_count_zero">No transactions match the selected filter</string>
     <string name="csv_export_button">Export CSV</string>
@@ -1209,6 +1217,8 @@
     <string name="calendar_prev_year">Previous year</string>
     <string name="calendar_next_year">Next year</string>
     <string name="calendar_choose_month">Choose month</string>
+    <string name="calendar_day_spending">%1$s, spending</string>
+    <string name="mark_new">New: %1$s</string>
     <string name="widget_next_page">Next page</string>
     <string name="widget_previous_page">Previous page</string>
     <string name="editor_discard_title">Leave without saving?</string>

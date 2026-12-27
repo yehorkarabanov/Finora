@@ -145,6 +145,13 @@ object FinoraMotion {
         internal const val SCATTER_MS = 310
     }
 
+    /** A tile of a menu coming in, and how much later than the one before it. */
+    const val MENU_TILE_MS = 220
+    const val MENU_STEP_MS = 30
+
+    /** From how far below its place a tile rises. */
+    val MenuRise: Dp = 12.dp
+
     /** A receipt coming out of the top of the page: the paper grows for this long. */
     const val RECEIPT_GROW_MS = 720
 

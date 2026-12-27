@@ -47,6 +47,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.MarkedWordmark
 import com.yehor.finora.designsystem.component.guide.NoraPortrait
 import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.NoraVoice
@@ -131,6 +132,7 @@ private fun WelcomePages(onEnd: (WelcomeEnd) -> Unit, onChoosePersonality: (Nora
                 title = stringResource(R.string.guide_welcome_hello_title),
                 text = stringResource(R.string.guide_welcome_hello_text),
                 pose = NoraPose.HELLO,
+                above = { MarkedWordmark(Modifier.padding(bottom = FinoraSpacing.sm)) },
             ) {
                 PrimaryButton(stringResource(R.string.guide_welcome_show), { page = WelcomePage.WHO })
                 TextAction(stringResource(R.string.guide_welcome_skip), skip, Modifier.align(Alignment.CenterHorizontally))
@@ -190,6 +192,7 @@ private fun PortraitPage(
     title: String,
     text: String,
     pose: NoraPose,
+    above: @Composable () -> Unit = {},
     extra: @Composable () -> Unit = {},
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
@@ -204,7 +207,7 @@ private fun PortraitPage(
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl),
             ) {
                 PortraitAndWords(if (wide) null else portrait, Modifier.weight(1f)) {
-                    Words(title, text, voice, extra)
+                    Words(title, text, voice, above, extra)
                 }
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = buttons)
             }
@@ -213,12 +216,13 @@ private fun PortraitPage(
 }
 
 @Composable
-private fun Words(title: String, text: String, voice: NoraVoice, extra: @Composable () -> Unit) {
+private fun Words(title: String, text: String, voice: NoraVoice, above: @Composable () -> Unit, extra: @Composable () -> Unit) {
     Column(
         Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
+        above()
         Text(
             title.tidied(),
             style = MaterialTheme.typography.headlineLarge.forTitle(),

@@ -31,6 +31,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.DayToCome
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FormTextRow
@@ -508,6 +509,18 @@ private fun EndDateRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 
 @Composable
 internal fun PreviewRow(state: RecurringEditUiState) {
+    val next = state.preview as? FormPreview.Next
+    if (next == null) {
+        PreviewText(state)
+        return
+    }
+    val today = remember { LocalDate.now() }
+    val title = stringResource(R.string.recurring_form_preview_next, formatScheduleDate(next.date))
+    DayToCome(title, dueText(next.date, today), next.date, today) { PreviewText(state) }
+}
+
+@Composable
+private fun PreviewText(state: RecurringEditUiState) {
     val (icon, text) = when (val preview = state.preview) {
         FormPreview.None -> return
         is FormPreview.Next ->

@@ -33,6 +33,9 @@ enum class FigureSize(val pitch: Float, val smallPitch: Float) {
 
     /** Two figures side by side, decimals as large as the rest. */
     Pair(2.5f, 2.5f),
+
+    /** The number of a step in an instruction. */
+    Step(3.6f, 3.6f),
 }
 
 /** Room above and below a figure that stands between lines of text: a line has air of its own, dots begin at the very top. */

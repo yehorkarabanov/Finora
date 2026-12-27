@@ -8,7 +8,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertContentDescriptionEquals
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +26,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.guide.NoraPersonality
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -41,9 +47,9 @@ class GuideWelcomeTest {
 
     private fun text(id: Int) = context.getString(id)
 
-    private fun show(size: DpSize, fontScale: Float) {
+    private fun show(size: DpSize, fontScale: Float, style: StyleId = StyleId.FINORA) {
         rule.setContent {
-            PreviewTheme(dark = true) {
+            PreviewTheme(dark = true, style = style) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(LocalDensity.current.density, fontScale),
                     LocalNoraPersonality provides chosen,
@@ -55,8 +61,14 @@ class GuideWelcomeTest {
     }
 
     @Test
-    fun aSmallPhoneWithLargeTextShowsEveryButton() {
-        show(DpSize(320.dp, 600.dp), fontScale = 2f)
+    fun aSmallPhoneWithLargeTextShowsEveryButton() = everyButtonIsThere(StyleId.FINORA)
+
+    /** The arch and the name in dots take room too. */
+    @Test
+    fun soItDoesInTheOtherLook() = everyButtonIsThere(StyleId.NOTHING)
+
+    private fun everyButtonIsThere(style: StyleId) {
+        show(DpSize(320.dp, 600.dp), fontScale = 2f, style)
         rule.onNodeWithText(text(R.string.guide_welcome_show)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guide_welcome_skip)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guide_welcome_show)).performClick()
@@ -78,5 +90,18 @@ class GuideWelcomeTest {
         rule.onNodeWithText(text(R.string.guide_welcome_show)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.guide_welcome_skip)).assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(WelcomeEnd.LOOK_AROUND, end) }
+    }
+
+    @Test
+    fun theNextTopicSaysSo() {
+        val seen = setOf(GuideTopic.shown.first())
+        rule.setContent {
+            PreviewTheme(dark = true, style = StyleId.NOTHING) {
+                GuideContent(seen, onBack = {}, onOpenTopic = {}, onChoosePersonality = {}, offersOn = true, onOffersChange = {})
+            }
+        }
+        val next = context.getString(GuideTopic.shown[1].chapter.title)
+        rule.onNode(hasText(next)).assertContentDescriptionEquals(text(R.string.guide_topic_next))
+        rule.onAllNodes(hasContentDescription(text(R.string.guide_topic_next))).assertCountEquals(1)
     }
 }

@@ -13,6 +13,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,8 +25,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.capture.PaymentDuplicates
@@ -36,6 +40,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.display.WarningLine
+import com.yehor.finora.designsystem.component.display.newTitle
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
@@ -45,6 +50,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.di.ApplicationScope
 import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.capture.RecordedAmount
 import com.yehor.finora.domain.money.CurrencyRegistry
@@ -56,9 +62,13 @@ import com.yehor.finora.ui.recurring.RecurringListLogic
 import com.yehor.finora.ui.recurring.recurringSignedAmountColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -66,6 +76,7 @@ class PaymentSuggestionsViewModel @Inject constructor(
     private val inbox: PaymentInbox,
     private val notifier: PaymentNotifier,
     duplicates: PaymentDuplicates,
+    @ApplicationScope private val appScope: CoroutineScope,
 ) : ViewModel() {
 
     /** Null until the list is read. */
@@ -75,6 +86,21 @@ class PaymentSuggestionsViewModel @Inject constructor(
     /** Entries that look like a waiting payment, by its id. */
     val recorded: StateFlow<Map<String, RecordedAmount>> =
         duplicates.found.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    private val found = MutableStateFlow(emptySet<String>())
+
+    /** Those the app had not shown before the list came to the screen this time, and those that came while it is there. */
+    val new: StateFlow<Set<String>> = found.asStateFlow()
+
+    /** Runs while the list is on the screen. What it shows is seen at once; written even if this screen is gone the next moment. */
+    suspend fun watch() {
+        found.value = emptySet()
+        inbox.freshIds.collect { ids ->
+            if (ids.isEmpty()) return@collect
+            found.update { it + ids }
+            appScope.launch { inbox.setSeen(ids) }
+        }
+    }
 
     fun skip(id: String) {
         notifier.cancel(id)
@@ -95,6 +121,9 @@ fun PaymentSuggestionsScreen(
 ) {
     val payments by viewModel.payments.collectAsStateWithLifecycle()
     val recorded by viewModel.recorded.collectAsStateWithLifecycle()
+    val new by viewModel.new.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.watch() } }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val skipped = stringResource(R.string.payments_skipped)
@@ -102,6 +131,7 @@ fun PaymentSuggestionsScreen(
     PaymentSuggestionsContent(
         payments = payments,
         recorded = recorded,
+        new = new,
         snackbarHostState = snackbar,
         onBack = onBack,
         onOpen = onOpen,
@@ -121,6 +151,7 @@ fun PaymentSuggestionsScreen(
 internal fun PaymentSuggestionsContent(
     payments: List<PaymentSuggestion>?,
     recorded: Map<String, RecordedAmount>,
+    new: Set<String>,
     snackbarHostState: SnackbarHostState,
     onBack: () -> Unit,
     onOpen: (PaymentSuggestion) -> Unit,
@@ -152,7 +183,7 @@ internal fun PaymentSuggestionsContent(
                 item {
                     GroupedCard(Modifier.fillMaxWidth()) {
                         payments.forEach { payment ->
-                            PaymentRow(payment, paidWith(payment), onOpen = { onOpen(payment) }, recorded = recorded[payment.id]) {
+                            PaymentRow(payment, paidWith(payment), onOpen = { onOpen(payment) }, recorded = recorded[payment.id], new = payment.id in new) {
                                 RoundIconButton(AppIcons.Close, stringResource(R.string.payments_skip), { onSkip(payment) }, contained = false)
                             }
                         }
@@ -191,6 +222,8 @@ internal fun PaymentRow(
     onOpen: () -> Unit,
     subtitleColor: Color = Color.Unspecified,
     recorded: RecordedAmount? = null,
+    /** The app has not shown it before. */
+    new: Boolean = false,
     action: @Composable () -> Unit,
 ) {
     ListRow(
@@ -212,6 +245,7 @@ internal fun PaymentRow(
         onClick = onOpen,
         onClickLabel = stringResource(R.string.payments_add),
         titleWeight = FontWeight.SemiBold,
+        titleContent = newTitle(payment.shop, new),
         below = recorded?.let { { WarningLine(alreadyRecordedText(it), Modifier.padding(top = FinoraSpacing.xs)) } },
     )
 }
@@ -242,6 +276,6 @@ private fun sampleRecorded(payments: List<PaymentSuggestion>): Map<String, Recor
 @Composable
 private fun PaymentSuggestionsPreview(dark: Boolean, payments: List<PaymentSuggestion>) {
     PreviewTheme(dark = dark) {
-        PaymentSuggestionsContent(payments, sampleRecorded(payments), remember { SnackbarHostState() }, {}, {}, {})
+        PaymentSuggestionsContent(payments, sampleRecorded(payments), new = setOf("1"), remember { SnackbarHostState() }, {}, {}, {})
     }
 }

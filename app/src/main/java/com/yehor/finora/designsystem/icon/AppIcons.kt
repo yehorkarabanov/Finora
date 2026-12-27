@@ -41,6 +41,7 @@ object AppIcons {
     val Calendar: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.CalendarMonth.drawn
     val Time: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Schedule.drawn
     val Account: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.AccountBalanceWallet.drawn
+    val Cloud: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Cloud.drawn
     val Archive: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Archive.drawn
     val Category: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Category.drawn
     val Tag: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Sell.drawn

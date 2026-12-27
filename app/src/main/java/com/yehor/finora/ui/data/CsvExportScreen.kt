@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.data
 
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,7 +35,12 @@ import com.yehor.finora.R
 import com.yehor.finora.data.dataio.CsvExportResult
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.FigureOrRow
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.StatusBanner
+import com.yehor.finora.designsystem.component.display.TotalPlace
+import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.PillFlow
@@ -50,6 +57,7 @@ import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -154,6 +162,9 @@ internal fun CsvExportContent(
                 ),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
+            val openDetails = { detailsSheetOpen = true }.takeIf { count > 0 }
+            FigureOrRow(TotalPlace.Top, figure = { FileFigure(state.summary, zone, openDetails) }) {}
+
             TitledSection(
                 stringResource(R.string.csv_export_type),
                 actionLabel = if (filter.isActive) stringResource(R.string.filter_clear_all) else null,
@@ -186,31 +197,7 @@ internal fun CsvExportContent(
                 )
             }
 
-            TitledSection(stringResource(R.string.csv_export_in_file)) {
-                val noInitial = stringResource(R.string.csv_export_no_initial)
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    ListRow(
-                        icon = {
-                            RoundIcon(
-                                AppIcons.Export,
-                                tint = scheme.onSurfaceVariant,
-                                container = scheme.surfaceContainerHighest,
-                            )
-                        },
-                        title = if (count > 0) {
-                            pluralStringResource(R.plurals.csv_export_rows, count, count)
-                        } else {
-                            stringResource(R.string.csv_export_count_zero)
-                        },
-                        subtitle = summarySubtitle(state.summary, zone, LocalLocale.current.platformLocale, noInitial),
-                        trailing = {},
-                        // The subtitle is cut to one line; the sheet spells every part out.
-                        onClick = if (count > 0) ({ detailsSheetOpen = true }) else null,
-                        onClickLabel = stringResource(R.string.csv_export_details_open),
-                        role = Role.Button,
-                    )
-                }
-            }
+            FigureOrRow(TotalPlace.Bottom, figure = {}) { FileRow(state.summary, zone, openDetails) }
 
             state.exportResult?.let { result ->
                 StatusBanner(
@@ -268,6 +255,55 @@ internal fun CsvExportContent(
             usage = state.tagUsage,
             onFilterChange = onFilterChange,
             onDismiss = { tagSheetOpen = false },
+        )
+    }
+}
+
+/** What the file will have in it, on one line. The sheet that [onOpen] shows spells every part out. */
+@Composable
+private fun FileRow(summary: ExportSummary, zone: ZoneId, onOpen: (() -> Unit)?) = TitledSection(stringResource(R.string.csv_export_in_file)) {
+    val scheme = MaterialTheme.colorScheme
+    GroupedCard(Modifier.fillMaxWidth()) {
+        ListRow(
+            icon = {
+                RoundIcon(
+                    AppIcons.Export,
+                    tint = scheme.onSurfaceVariant,
+                    container = scheme.surfaceContainerHighest,
+                )
+            },
+            title = if (summary.count > 0) {
+                pluralStringResource(R.plurals.csv_export_rows, summary.count, summary.count)
+            } else {
+                stringResource(R.string.csv_export_count_zero)
+            },
+            subtitle = summarySubtitle(summary, zone, LocalLocale.current.platformLocale, stringResource(R.string.csv_export_no_initial)),
+            trailing = {},
+            onClick = onOpen,
+            onClickLabel = stringResource(R.string.csv_export_details_open),
+            role = Role.Button,
+        )
+    }
+}
+
+/** The same as the figure of the page: it changes with the filters under it. */
+@Composable
+private fun FileFigure(summary: ExportSummary, zone: ZoneId, onOpen: (() -> Unit)?) = GroupedCard(Modifier.fillMaxWidth()) {
+    val open = if (onOpen == null) Modifier.semantics(mergeDescendants = true) {} else {
+        Modifier.clickable(onClickLabel = stringResource(R.string.csv_export_details_open), role = Role.Button, onClick = onOpen)
+    }
+    val scheme = MaterialTheme.colorScheme
+    Column(open.fillMaxWidth().padding(FinoraSpacing.lg)) {
+        Text(stringResource(R.string.csv_export_in_file), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+        MainFigure(
+            summary.count.toString(), FigureSize.Hero, MaterialTheme.typography.headlineMedium, scheme.onSurface, Modifier.figureAir(),
+            motion = FigureMotion.Value,
+        )
+        val parts = summarySubtitle(summary, zone, LocalLocale.current.platformLocale, stringResource(R.string.csv_export_no_initial))
+        Text(
+            if (parts == null) stringResource(R.string.csv_export_count_zero) else "${stringResource(R.string.csv_export_details_count)} · $parts",
+            style = MaterialTheme.typography.bodySmall,
+            color = scheme.onSurfaceVariant,
         )
     }
 }

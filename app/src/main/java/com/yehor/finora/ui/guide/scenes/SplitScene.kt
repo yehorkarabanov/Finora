@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.TotalRow
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -41,7 +42,7 @@ import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.operations.SplitRowState
-import com.yehor.finora.ui.split.BillFooter
+import com.yehor.finora.ui.split.BillLine
 import com.yehor.finora.ui.split.SplitSheetState
 import com.yehor.finora.ui.split.SplitText
 import java.time.LocalTime
@@ -158,6 +159,9 @@ private fun GuideScene.Shares(accounts: SampleAccounts) {
         // The real sheet gives the title's place up as well when the keypad needs it.
         if (edit == null) {
             SheetHeader(stringResource(R.string.split_sheet_title, shortWithSymbol(state.total)))
+        }
+        BillLine(state.resolve(RateTable.EMPTY)) { id -> state.rows.find { it.id == id } }
+        if (edit == null) {
             SearchField(
                 query,
                 {},
@@ -178,7 +182,7 @@ private fun GuideScene.Shares(accounts: SampleAccounts) {
             }
         }
         if (edit == null) {
-            BillFooter(stringResource(R.string.split_my_share), state.resolve(RateTable.EMPTY).mine)
+            TotalRow(stringResource(R.string.split_my_share), state.resolve(RateTable.EMPTY).mine.format())
         } else {
             BillKeys(state, edit, stringResource(R.string.split_share_of, accounts.vadym.name))
         }

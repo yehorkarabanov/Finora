@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.component.layout
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,4 +27,21 @@ fun FigureCard(modifier: Modifier = Modifier, atStart: Boolean = false, content:
     } else {
         Column(modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally, content = content)
     }
+}
+
+/**
+ * The [FigureCard] of a page with a [chart] of the same figure. A look that has figures on cards draws the chart under the
+ * figure; for any other the page has a [ChartApart] at a later place.
+ */
+@Composable
+fun FigureAndChart(chart: (@Composable () -> Unit)?, modifier: Modifier = Modifier, figure: @Composable ColumnScope.() -> Unit) =
+    FigureCard(modifier, atStart = true) {
+        figure()
+        if (chart != null && LocalFinoraStyle.current.traits.figureOnCard) Box(Modifier.padding(top = FinoraSpacing.lg)) { chart() }
+    }
+
+/** The place of a chart that a [FigureAndChart] has not drawn. */
+@Composable
+fun ChartApart(section: @Composable () -> Unit) {
+    if (!LocalFinoraStyle.current.traits.figureOnCard) section()
 }

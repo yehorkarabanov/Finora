@@ -5,6 +5,7 @@
 -->
 <resources>
     <string name="guide_title">Guide</string>
+    <string name="guide_topic_next">Next topic</string>
     <string name="guide_more_subtitle">What Finora can do and where to find it</string>
     <string name="guide_home_empty">How Finora works</string>
     <string name="guide_greeting">I\'m Nora. Pick something and I\'ll show you: every topic takes less than a minute.</string>

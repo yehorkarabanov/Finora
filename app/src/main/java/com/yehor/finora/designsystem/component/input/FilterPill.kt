@@ -22,6 +22,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +46,7 @@ import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.list.controlSurface
+import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
@@ -42,6 +54,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import kotlin.math.roundToInt
 
 /**
  * Filter chip: a 32dp visible pill inside a 48dp touch target. Active shows the primary soft tint and, when
@@ -50,6 +63,7 @@ import com.yehor.finora.designsystem.theme.PillShape
  * after the label is never cut: a long label gives way to it. Press scale and ripple are drawn on the visible pill, not on the touch target.
  * Disabled ([enabled] = false) dims the pill to [FinoraAlpha.DISABLED] and never shows the active tint or the clear glyph;
  * it still calls [onClick] so the caller can explain why, and [disabledReason] is exposed as the state description.
+ * [absent] is for one of several people who is left out: where the look has dots, only a dotted outline is left of their pill.
  */
 @Composable
 fun FilterPill(
@@ -65,11 +79,13 @@ fun FilterPill(
     onClickLabel: String? = null,
     person: AvatarPerson? = null,
     value: String? = null,
+    absent: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = active && enabled
     val showClear = isActive && onClear != null
     val content = if (isActive) scheme.primary else scheme.onSurfaceVariant
+    val leftOut = absent && hasDots()
     val interaction = remember { MutableInteractionSource() }
     val pill = Modifier
         .drawnPart()
@@ -77,7 +93,7 @@ fun FilterPill(
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
-        .controlSurface(chosen = isActive, oneOf = true)
+        .then(if (leftOut) Modifier.dottedOutline(scheme.onSurfaceVariant) else Modifier.controlSurface(chosen = isActive, oneOf = true))
     Box(
         modifier
             .heightIn(min = FinoraSize.touch)
@@ -99,7 +115,8 @@ fun FilterPill(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (person != null) {
-                Avatar(person, size = PersonSize)
+                if (leftOut) Avatar(person.copy(color = scheme.onSurfaceVariant), Modifier.alpha(FinoraAlpha.MUTED), PersonSize)
+                else Avatar(person, size = PersonSize)
                 Spacer(Modifier.width(FinoraSpacing.sm))
             } else if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
@@ -137,3 +154,21 @@ fun FilterPill(
 
 /** A person in a pill. */
 private val PersonSize = 24.dp
+
+/** A dot of the outline around somebody who is left out. */
+private val OutlineDot = 1.6.dp
+
+/** Between the middles of two of them. */
+private val OutlineStep = 4.6.dp
+
+/** Round dots along the edge of a pill. */
+private fun Modifier.dottedOutline(color: Color): Modifier = drawWithCache {
+    val dot = OutlineDot.toPx()
+    val radius = CornerRadius(size.height / 2 - dot)
+    val edge = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size).deflate(dot), radius)) }
+    val length = PathMeasure().apply { setPath(edge, forceClosed = true) }.length
+    // As many as fit, evenly: no seam where the outline closes.
+    val step = length / (length / OutlineStep.toPx()).roundToInt().coerceAtLeast(1)
+    val dots = Stroke(dot, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0f, step)))
+    onDrawBehind { drawPath(edge, color, style = dots) }
+}
