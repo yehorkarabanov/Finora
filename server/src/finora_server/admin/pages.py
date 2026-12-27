@@ -1,6 +1,5 @@
 """The admin's page. Its own port, its own password, no script. Nothing of a user's records gets here."""
 
-import hashlib
 import ipaddress
 import json
 import secrets
@@ -46,9 +45,8 @@ class Admin:
         limits.check_wait(subject)
         limits.check(GUESSES, "everybody")
         expected = self.server.settings.admin_password
-        given = hashlib.sha256(password.strip().encode()).digest()
-        right = hashlib.sha256((expected.get_secret_value().strip() if expected else secrets.token_hex()).encode()).digest()
-        if not crypto.same(given, right):
+        right = expected.get_secret_value() if expected else secrets.token_hex()
+        if not crypto.same(password.strip().encode(), right.strip().encode()):
             limits.fail(subject)
             limits.hit(GUESSES, "everybody")
             raise Wrong
@@ -149,6 +147,13 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
         if not crypto.same(form_key.encode(), (admin.form_key(request) or "").encode()):
             raise HTTPException(403, "The page is too old. Try again.")
 
+    async def known(user_id: str) -> str:
+        """The id as the records have it, not as the address does."""
+        found = server.db.value("SELECT id FROM user WHERE id = ?", user_id)
+        if found is None:
+            raise HTTPException(404)
+        return found
+
     @app.exception_handler(SignedOut)
     async def _(_: Request, __: SignedOut) -> Response:
         return back("/sign-in")
@@ -246,22 +251,22 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
         return back("/")
 
     @app.post("/users/{user_id}/block", dependencies=[Depends(own_form)])
-    async def block(user_id: str) -> Response:
+    async def block(user_id: Annotated[str, Depends(known)]) -> Response:
         accounts.set_blocked(server, user_id, True)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/unblock", dependencies=[Depends(own_form)])
-    async def unblock(user_id: str) -> Response:
+    async def unblock(user_id: Annotated[str, Depends(known)]) -> Response:
         accounts.set_blocked(server, user_id, False)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/devices/{device_id}/disconnect", dependencies=[Depends(own_form)])
-    async def disconnect(user_id: str, device_id: str) -> Response:
+    async def disconnect(user_id: Annotated[str, Depends(known)], device_id: str) -> Response:
         accounts.disconnect(server, user_id, device_id)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/delete", dependencies=[Depends(own_form)])
-    async def delete(user_id: str, login: Annotated[str, Form()] = "") -> Response:
+    async def delete(user_id: Annotated[str, Depends(known)], login: Annotated[str, Form()] = "") -> Response:
         if login.strip().lower() != server.db.value("SELECT login FROM user WHERE id = ?", user_id):
             return back(f"/users/{user_id}?problem=login")
         await accounts.delete_user(server, user_id)

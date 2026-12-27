@@ -152,6 +152,9 @@ async def test_another_sites_form_does_nothing(world, admin):
         response = await page.http.post(f"/users/{anna.id}/block", data=fields)
         assert response.status_code == 403
     assert (await anna.me())["state"] == "active"
+    key = re.search(r'name="form_key" value="(\w+)"', (await page.get(f"/users/{anna.id}")).text)[1]
+    response = await page.http.post("/users/nobody/block", data={"form_key": key}, follow_redirects=False)
+    assert response.status_code == 404
     # A name that somebody else pointed at this machine.
     assert (await page.http.get("/", headers={"Host": "evil.example.com"})).status_code == 421
     for own in ("localhost:8081", "127.0.0.1:8081", "192.168.1.5:8081", "[::1]:8081"):
