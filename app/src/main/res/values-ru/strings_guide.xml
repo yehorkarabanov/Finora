@@ -6,6 +6,7 @@
 -->
 <resources>
     <string name="guide_title">Гид</string>
+    <string name="guide_topic_next">Следующая тема</string>
     <string name="guide_more_subtitle">Что умеет Finora и где это найти</string>
     <string name="guide_home_empty">Как пользоваться Finora</string>
     <string name="guide_greeting">Я Нора. Выбирай, что показать: каждая тема занимает меньше минуты.</string>

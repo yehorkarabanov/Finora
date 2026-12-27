@@ -26,21 +26,20 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.guide.Nora
+import com.yehor.finora.designsystem.component.guide.NoraAtArch
 import com.yehor.finora.designsystem.component.guide.NoraPose
 import com.yehor.finora.designsystem.component.guide.NoraVoice
 import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
+import com.yehor.finora.designsystem.component.guide.TopicRow
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.guide.GuideSection
@@ -95,9 +94,10 @@ internal fun GuideContent(
                     subtitle = stringResource(R.string.guide_offers_subtitle),
                 )
             }
+            val next = nextTopic(GuideTopic.shown, opened)
             GuideSection.entries.forEach { section ->
                 val topics = GuideTopic.shown.filter { it.section == section }
-                if (topics.isNotEmpty()) TopicSection(section, topics, opened, onOpenTopic)
+                if (topics.isNotEmpty()) TopicSection(section, topics, opened, next, onOpenTopic)
             }
         }
     }
@@ -107,7 +107,7 @@ internal fun GuideContent(
 private fun Greeting(finished: Boolean) {
     val voice = remember { NoraVoice() }
     Column(Modifier.fillMaxWidth()) {
-        Nora(
+        NoraAtArch(
             if (finished) NoraPose.DONE else NoraPose.HELLO,
             voice = voice,
             modifier = Modifier.align(Alignment.CenterHorizontally).width(HostWidth).offset(y = FinoraSpacing.sm),
@@ -127,21 +127,28 @@ private fun Greeting(finished: Boolean) {
 }
 
 @Composable
-private fun TopicSection(section: GuideSection, topics: List<GuideTopic>, opened: Set<GuideTopic>, onOpenTopic: (GuideTopic) -> Unit) {
+private fun TopicSection(
+    section: GuideSection,
+    topics: List<GuideTopic>,
+    opened: Set<GuideTopic>,
+    next: GuideTopic?,
+    onOpenTopic: (GuideTopic) -> Unit,
+) {
     TitledSection(stringResource(section.titleRes)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             topics.forEachIndexed { index, topic ->
                 if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
                 val chapter = topic.chapter
                 val seen = topic in opened
-                NavigationRow(
+                TopicRow(
                     icon = chapter.icon(),
                     title = stringResource(chapter.title),
                     subtitle = stringResource(chapter.summary),
+                    color = section.color,
+                    seen = seen,
+                    next = topic == next,
                     onClick = { onOpenTopic(topic) },
                     onClickLabel = stringResource(if (seen) R.string.guide_topic_again else R.string.guide_topic_open),
-                    tint = if (seen) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
-                    trailingIcon = if (seen) AppIcons.Check else AppIcons.Next,
                 )
             }
         }

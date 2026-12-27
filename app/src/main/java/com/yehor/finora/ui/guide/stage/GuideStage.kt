@@ -34,6 +34,7 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.mark
 
 /** How much closer the camera comes for [GuideStep.closeUp]. */
 private const val CLOSE_UP = 1.35f
@@ -91,7 +92,7 @@ internal fun GuideStage(chapter: GuideChapter, scene: GuideScene, description: S
 @Composable
 private fun SceneOverlay(scene: GuideScene, spot: String?) {
     val pulse = rememberInfiniteTransition(label = "guideSpot").animateFloat(0f, 1f, FinoraMotion.guideSpot(), label = "guideSpotPulse")
-    val ring = MaterialTheme.colorScheme.primary
+    val ring = MaterialTheme.mark
     val dot = MaterialTheme.colorScheme.onSurface
     val corner = FinoraRadius.xl
     Canvas(Modifier.fillMaxSize().then(with(scene) { Modifier.sceneRoot() })) {
