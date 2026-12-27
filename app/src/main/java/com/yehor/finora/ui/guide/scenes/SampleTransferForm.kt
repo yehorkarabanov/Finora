@@ -93,7 +93,7 @@ internal fun GuideScene.TransferDetailsStage(
             )
             GroupedCard(Modifier.fillMaxWidth()) {
                 Box(Modifier.anchor(TRANSFER_FROM_ANCHOR)) {
-                    AccountShelfRow(stringResource(R.string.transfer_form_from), from, null, symbols, null, false, {})
+                    AccountShelfRow(stringResource(R.string.transfer_form_from), from, null, symbols, null, {})
                 }
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 Box(Modifier.anchor(TRANSFER_TO_ANCHOR)) {
@@ -103,7 +103,6 @@ internal fun GuideScene.TransferDetailsStage(
                         null,
                         symbols,
                         null,
-                        false,
                         {},
                         extraTrailing = {
                             if (toIsNew && to != null) NewAccountBadge()

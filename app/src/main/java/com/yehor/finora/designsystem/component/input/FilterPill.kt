@@ -77,7 +77,7 @@ fun FilterPill(
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
-        .controlSurface(chosen = isActive)
+        .controlSurface(chosen = isActive, oneOf = true)
     Box(
         modifier
             .heightIn(min = FinoraSize.touch)

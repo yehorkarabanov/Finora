@@ -19,7 +19,6 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
-import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.AmountParseResult
 import com.yehor.finora.domain.money.AmountParser
@@ -114,19 +113,12 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
                 onOpen = { pickers.payment = true },
             )
         } else {
-            val (accountNote, accountNoteIsError) = accountSupporting(
-                archived = selectedAccount?.status == AccountStatus.ARCHIVED,
-                balance = balance,
-                balanceAfter = balanceAfter,
-                symbols = symbols,
-            )
             AccountShelfRow(
                 label = stringResource(R.string.transaction_form_account),
                 account = selectedAccount,
                 balance = balance,
                 symbols = symbols,
-                supporting = accountNote,
-                supportingIsError = accountNoteIsError,
+                balanceAfter = balanceAfter,
                 onClick = { pickers.account = true },
             )
         }
