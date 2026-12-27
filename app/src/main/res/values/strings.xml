@@ -1217,6 +1217,8 @@
     <string name="calendar_prev_year">Previous year</string>
     <string name="calendar_next_year">Next year</string>
     <string name="calendar_choose_month">Choose month</string>
+    <string name="calendar_day_spending">%1$s, spending</string>
+    <string name="mark_new">New: %1$s</string>
     <string name="widget_next_page">Next page</string>
     <string name="widget_previous_page">Previous page</string>
     <string name="editor_discard_title">Leave without saving?</string>

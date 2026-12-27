@@ -73,7 +73,7 @@ internal fun homeFigures(
 }
 
 /** Zero where nothing happened; null when a part of it has no rate or it does not fit. */
-private fun Cell.exactMinor(): Long? = when {
+internal fun Cell.exactMinor(): Long? = when {
     isEmpty -> 0L
     partial || overflowed -> null
     else -> estimate?.amountMinor

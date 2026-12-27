@@ -10,10 +10,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.semantics
+import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
 /** The two places in a sheet or on a page where its total may stand. */
 enum class TotalPlace { Top, Bottom }
@@ -63,5 +68,23 @@ fun TotalRow(label: String, amount: String, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         AmountText(amount, AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
+    }
+}
+
+/**
+ * The last line of a card that reads as a sum: what it comes to. Only a look that has figures on cards shows it, where the
+ * card is a page of a ledger; in any other the figure of the page says it.
+ */
+@Composable
+fun LedgerTotal(label: String, amount: String, color: Color = Color.Unspecified) {
+    if (!LocalFinoraStyle.current.traits.figureOnCard) return
+    FinoraDivider()
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.padding(horizontal = ListRowInset, vertical = FinoraSpacing.lg),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+        AmountText(amount, AmountStyle, color.takeOrElse { MaterialTheme.colorScheme.onSurface }, animate = false)
     }
 }
