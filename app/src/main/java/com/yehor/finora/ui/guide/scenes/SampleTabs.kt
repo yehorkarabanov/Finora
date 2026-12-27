@@ -245,6 +245,7 @@ internal fun SampleTotal(
     types: List<TypeTotal> = emptyList(),
     /** The accounts of the total in its currency, for the bar of their shares. */
     parts: List<Pair<Account, String>> = emptyList(),
+    sum: Modifier = Modifier,
 ) {
     val basis = EstimateBasis(usesConversion = approximate, hasOutdatedRate = false)
     val valuation = ValuationCardState(
@@ -262,7 +263,7 @@ internal fun SampleTotal(
         displayCurrency = currency,
         shares = accountShares(parts.map { (account, balance) -> account.id to money(balance, currency).amountMinor }),
     )
-    AccountsTotal(state, valuation, {}, {})
+    AccountsTotal(state, valuation, {}, {}, sum)
 }
 
 /** All accounts of a [type] together, for the total's sheet and the line under the total. */
