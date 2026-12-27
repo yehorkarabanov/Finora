@@ -6,8 +6,12 @@ import com.yehor.finora.domain.analytics.PeriodCalculator
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 enum class HomeMode { DAYS, MONTHS }
+
+/** The spending square has room for so many months. */
+private const val SQUARE_MONTHS = 12L
 
 /** Inclusive month range. DAYS default = current month; MONTHS default = Jan..Dec of current year. */
 data class HomePeriod(val mode: HomeMode, val from: YearMonth, val to: YearMonth) {
@@ -97,4 +101,25 @@ data class HomePeriod(val mode: HomeMode, val from: YearMonth, val to: YearMonth
             HomeMode.MONTHS -> HomePeriod(mode, YearMonth.of(today.year, 1), YearMonth.of(today.year, 12))
         }
     }
+}
+
+/** The days before that a period is measured against: as many as have passed of this one, or all of them once it is over. */
+fun HomePeriod.comparedRange(today: LocalDate): Pair<LocalDate, LocalDate> {
+    val before = shifted(-1)
+    val first = before.from.atDay(1)
+    val last = before.to.atEndOfMonth()
+    if (to.atEndOfMonth().isBefore(today)) return first to last
+    val passed = ChronoUnit.DAYS.between(from.atDay(1), today).coerceAtLeast(0)
+    return first to minOf(first.plusDays(passed), last)
+}
+
+/** What Home's figures count: the days of one month, else every month. */
+internal fun HomePeriod.countedBuckets(zone: ZoneId, today: LocalDate): Pair<BucketUnit, List<Bucket>> =
+    (if (monthCount == 1) this else copy(mode = HomeMode.MONTHS)).buckets(zone, today)
+
+/** What the spending square shows: the days of one month, else the up to 12 latest months, if there are as many that have begun. */
+fun HomePeriod.spendingBuckets(zone: ZoneId, today: LocalDate): Pair<BucketUnit, List<Bucket>> {
+    if (monthCount <= SQUARE_MONTHS) return countedBuckets(zone, today)
+    val last = minOf(to, maxOf(YearMonth.from(today), from.plusMonths(SQUARE_MONTHS - 1)))
+    return copy(from = last.minusMonths(SQUARE_MONTHS - 1), to = last).countedBuckets(zone, today)
 }
