@@ -17,9 +17,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,7 +41,7 @@ import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowOutcome
-import com.yehor.finora.designsystem.component.list.ShelfArrow
+import com.yehor.finora.designsystem.component.list.ShelfSign
 import com.yehor.finora.designsystem.component.list.ShelfAside
 import com.yehor.finora.designsystem.component.list.ShelfContentInset
 import com.yehor.finora.designsystem.component.list.ShelfIcon
@@ -53,6 +51,9 @@ import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
+import com.yehor.finora.designsystem.component.receipt.DetailsField
+import com.yehor.finora.designsystem.component.receipt.DetailsKind
+import com.yehor.finora.designsystem.component.receipt.FieldButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconSize
@@ -295,7 +296,7 @@ internal fun AccountShelfRow(
         outcome = accountOutcome(account, balance, balanceAfter, symbols),
         trailing = {
             if (account == null) {
-                ShelfArrow()
+                ShelfSign()
             } else {
                 ShelfValue(account.name)
                 if (account.isUnsaved) {
@@ -361,7 +362,7 @@ internal fun CategoryShelfRow(
             if (categoryName != null) {
                 ShelfValue(categoryName)
             } else {
-                ShelfArrow()
+                ShelfSign()
             }
         },
     )
@@ -483,6 +484,14 @@ internal fun NoteShelfRow(
     )
 }
 
+/** The tags of an entry as a field of the form: a receipt has a button until there is a tag or one is being chosen. */
+@Composable
+internal fun tagsField(hasTags: Boolean, editing: Boolean, onEditingChange: (Boolean) -> Unit, row: @Composable () -> Unit) = DetailsField(
+    DetailsKind.EXTRA,
+    button = FieldButton(stringResource(R.string.transaction_form_tags), AppIcons.Tag) { onEditingChange(true) }.takeIf { !hasTags && !editing },
+    content = row,
+)
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TagsShelfRow(
@@ -492,20 +501,22 @@ internal fun TagsShelfRow(
     onToggleTag: (Long) -> Unit,
     onAddPendingTag: (String) -> Unit,
     onRemovePendingTag: (String) -> Unit,
+    /** Whether the tags are being chosen, right in the row. */
+    editing: Boolean,
+    onEditingChange: (Boolean) -> Unit,
 ) {
-    var editing by rememberSaveable { mutableStateOf(false) }
     val selected = allTags.filter { it.id in selectedTagIds }
     ShelfRow(
         icon = { ShelfIcon(AppIcons.Tag) },
         label = stringResource(R.string.transaction_form_tags),
-        onClick = if (editing) null else ({ editing = true }),
+        onClick = if (editing) null else ({ onEditingChange(true) }),
         trailing = {
             if (editing) {
-                TextAction(stringResource(R.string.transaction_form_tags_done), onClick = { editing = false })
+                TextAction(stringResource(R.string.transaction_form_tags_done), onClick = { onEditingChange(false) })
             } else if (selected.isEmpty() && pendingTagNames.isEmpty()) {
                 ShelfValue(stringResource(R.string.transaction_form_add_tag), color = MaterialTheme.colorScheme.primary)
             } else {
-                Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small))
+                ShelfSign(AppIcons.Add, MaterialTheme.colorScheme.primary, IconSize.Small)
             }
         },
         below = {

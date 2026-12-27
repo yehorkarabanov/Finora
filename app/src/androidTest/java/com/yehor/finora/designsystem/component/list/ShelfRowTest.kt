@@ -97,7 +97,7 @@ class ShelfRowTest {
 
     @Test
     fun aRowWithoutAValueHasAnArrowInBoth() {
-        show { ShelfRow({}, "Category", onClick = {}, trailing = { ShelfArrow() }) }
+        show { ShelfRow({}, "Category", onClick = {}, trailing = { ShelfSign() }) }
         assertEquals(1, arrows())
         layOnPaper()
         rule.runOnIdle { }
@@ -162,7 +162,7 @@ class ShelfRowTest {
         var typed by mutableStateOf("")
         show {
             FormTextRow(
-                icon = {}, label = "Description", value = typed, onValueChange = { typed = it }, hint = "Shop or description",
+                icon = {}, label = "Shop or description", value = typed, onValueChange = { typed = it }, hint = "For example, Starbucks",
                 singleLine = false, maxLines = 3, notes = { Text("Too long") },
             )
         }

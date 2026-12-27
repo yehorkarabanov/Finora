@@ -33,6 +33,7 @@ internal class ExpenseIncomePickerState(
     private val splitState: MutableState<Boolean>,
     private val paymentState: MutableState<Boolean>,
     private val eventState: MutableState<Boolean>,
+    private val tagsState: MutableState<Boolean>,
 ) {
     var account: Boolean
         get() = accountState.value
@@ -60,6 +61,11 @@ internal class ExpenseIncomePickerState(
     var event: Boolean
         get() = eventState.value
         set(value) { eventState.value = value }
+
+    /** Whether tags are being chosen, in the form itself. */
+    var tags: Boolean
+        get() = tagsState.value
+        set(value) { tagsState.value = value }
 }
 
 @Composable
@@ -70,8 +76,9 @@ internal fun rememberExpenseIncomePickerState(): ExpenseIncomePickerState {
     val split = rememberSaveable { mutableStateOf(false) }
     val payment = rememberSaveable { mutableStateOf(false) }
     val event = rememberSaveable { mutableStateOf(false) }
-    return remember(account, category, dateTime, split, payment, event) {
-        ExpenseIncomePickerState(account, category, dateTime, split, payment, event)
+    val tags = rememberSaveable { mutableStateOf(false) }
+    return remember(account, category, dateTime, split, payment, event, tags) {
+        ExpenseIncomePickerState(account, category, dateTime, split, payment, event, tags)
     }
 }
 
