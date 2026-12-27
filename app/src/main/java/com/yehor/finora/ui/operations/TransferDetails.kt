@@ -24,7 +24,6 @@ import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
-import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransferAmountParser
@@ -93,36 +92,23 @@ internal fun ColumnScope.TransferDetailsBody(
     val theyReceive = stringResource(R.string.editor_they_receive)
 
     GroupedCard(Modifier.fillMaxWidth()) {
-        val (sourceNote, sourceNoteIsError) = accountSupporting(
-            archived = source?.status == AccountStatus.ARCHIVED,
-            balance = sourceBalance,
-            balanceAfter = sourceAfter,
-            symbols = symbols,
-        )
         val sameAccountsText = stringResource(R.string.transfer_form_error_same_accounts)
         AccountShelfRow(
             label = stringResource(R.string.transfer_form_from),
             account = source,
             balance = sourceBalance,
             symbols = symbols,
-            supporting = if (sameAccounts) sameAccountsText else sourceNote,
-            supportingIsError = sameAccounts || sourceNoteIsError,
+            balanceAfter = sourceAfter,
+            error = sameAccountsText.takeIf { sameAccounts },
             onClick = { pickers.side = AccountSide.SOURCE },
         )
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-        val (destNote, destNoteIsError) = accountSupporting(
-            archived = dest?.status == AccountStatus.ARCHIVED,
-            balance = destBalance,
-            balanceAfter = destAfter,
-            symbols = symbols,
-        )
         AccountShelfRow(
             label = stringResource(R.string.transfer_form_to),
             account = dest,
             balance = destBalance,
             symbols = symbols,
-            supporting = destNote,
-            supportingIsError = destNoteIsError,
+            balanceAfter = destAfter,
             onClick = { pickers.side = AccountSide.DEST },
             extraTrailing = {
                 RoundIconButton(AppIcons.SwapVertical, stringResource(R.string.transfer_form_swap), actions.onSwap)
