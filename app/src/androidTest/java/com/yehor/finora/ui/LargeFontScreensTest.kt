@@ -27,9 +27,11 @@ import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.AccountWithBalance
 import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.model.AccountStatus
@@ -37,6 +39,7 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.ui.accounts.AccountHeaderCard
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsTotalHeader
@@ -113,6 +116,14 @@ class LargeFontScreensTest {
         val card = ValuationCardState(total, emptyList(), null, countedAccounts = 3, allAccounts = 8)
         show { AccountsTotalHeader(AccountsUiState(active = List(8) { account }), card, onOpenTypes = {}, onRestore = {}) }
         assertWholeAmount("185280.86")
+    }
+
+    @Test
+    fun theOpeningBalanceIsNotBrokenIntoLetters() {
+        val opened = OpeningBalance(1, Money(11_145_625, uah), 1_780_000_000_000)
+        show { AccountHeaderCard(AccountDetail(account.account, account.balance, opened, null), archived = false, AccountTrend(emptyList(), 324_000)) }
+        val lines = layoutOf("111456.25").lineCount
+        assertTrue("$lines lines", lines <= 3)
     }
 
     @Test
