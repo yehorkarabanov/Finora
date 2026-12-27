@@ -32,6 +32,13 @@ class FigureLightTest {
         assertEquals(listOf(0, 1, 2, null, 3), keptGlyphs("123$".toList(), "1234$".toList(), typed = true))
     }
 
+    /** The separator comes and goes by itself; the digits around it were there before. */
+    @Test
+    fun `a separator between thousands leaves the typed digits lit`() {
+        assertEquals(listOf(0, null, 1, 2, null, 3), keptGlyphs("123$".toList(), "1,234$".toList(), typed = true) { it == ',' })
+        assertEquals(listOf(0, 2, 3, 5), keptGlyphs("1,234$".toList(), "123$".toList(), typed = true) { it == ',' })
+    }
+
     @Test
     fun `the same digits typed twice are counted once`() {
         assertEquals(listOf(0, 1, null, 2), keptGlyphs("11$".toList(), "111$".toList(), typed = true))
