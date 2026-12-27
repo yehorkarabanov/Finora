@@ -55,21 +55,26 @@ fun AccountsPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    FilterPill(
+        label = accountsLabel(accounts, excluded),
+        active = AccountSelection.normalize(excluded, accounts.map { it.id }).isNotEmpty(),
+        onClick = onClick,
+        modifier = modifier,
+        trailingIcon = AppIcons.Dropdown,
+    )
+}
+
+/** "All accounts", the name of the only one, "3 accounts" or "No accounts". */
+@Composable
+fun accountsLabel(accounts: List<Account>, excluded: Set<Long>): String {
     val normalized = AccountSelection.normalize(excluded, accounts.map { it.id })
     val included = accounts.filter { AccountSelection.isIncluded(it.id, normalized) }
-    val label = when {
+    return when {
         normalized.isEmpty() -> stringResource(R.string.filter_all_accounts_selected)
         included.isEmpty() -> stringResource(R.string.filter_no_accounts_selected)
         included.size == 1 -> included.single().name
         else -> pluralStringResource(R.plurals.analytics_accounts_selected, included.size, included.size)
     }
-    FilterPill(
-        label = label,
-        active = normalized.isNotEmpty(),
-        onClick = onClick,
-        modifier = modifier,
-        trailingIcon = AppIcons.Dropdown,
-    )
 }
 
 /**

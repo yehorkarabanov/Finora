@@ -32,7 +32,8 @@ fun WidgetRow(start: @Composable () -> Unit, end: @Composable () -> Unit, modifi
                 placed.forEachIndexed { index, widget -> widget.placeRelative(index * (column + gap), 0) }
             }
         } else {
-            val placed = widgets.map { it.measure(Constraints(minWidth = constraints.maxWidth, maxWidth = constraints.maxWidth)) }
+            // A height for each: pills that share one between them would get none on a page that scrolls.
+            val placed = widgets.map { it.measure(Constraints.fixed(constraints.maxWidth, it.maxIntrinsicHeight(constraints.maxWidth))) }
             layout(constraints.maxWidth, placed.sumOf { it.height } + gap * (placed.size - 1).coerceAtLeast(0)) {
                 var top = 0
                 placed.forEach { widget ->
@@ -49,6 +50,9 @@ fun WidgetRow(start: @Composable () -> Unit, end: @Composable () -> Unit, modifi
  * as a word does that has no room.
  */
 fun Modifier.widgetFigure(): Modifier = then(NarrowAsNeeded).shrinkToFit()
+
+/** For a name the user gave, on a widget: cut when it is too long, it never changes how the widgets stand either. */
+internal fun Modifier.widgetName(): Modifier = then(NarrowAsNeeded)
 
 private object NarrowAsNeeded : LayoutModifier {
     override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {

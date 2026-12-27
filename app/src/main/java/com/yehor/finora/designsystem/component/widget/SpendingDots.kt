@@ -32,8 +32,8 @@ import kotlin.math.sqrt
 
 private const val WEEK = 7
 
-/** A month touches at most so many weeks. */
-private const val WEEKS = 6
+/** Most months touch so many weeks. One that touches six has its weeks closer together, so every month is as high. */
+private const val WEEKS = 5
 private const val MONTHS_IN_ROW = 4
 
 /** Height of a week, and of the dot of a month. */
@@ -62,8 +62,8 @@ private class DotColors(val quiet: Color, val spent: Color, val red: Color)
 
 /**
  * The [days] of a month as dots under the letters of its [week], the first one [offset] places in; or, without a [week], up
- * to 12 months over their labels. The larger a dot, the more was spent; the [red] one cost most. A month keeps the height of
- * six weeks. Screen readers get the [description].
+ * to 12 months over their labels. The larger a dot, the more was spent; the [red] one cost most. Every month is as high
+ * as one of five weeks. Screen readers get the [description].
  */
 @Composable
 fun SpendingDots(days: List<SpendingDay>, offset: Int, week: List<String>, red: Int?, description: String, modifier: Modifier = Modifier) {
@@ -84,12 +84,14 @@ private fun Weeks(week: List<String>, appear: DotsAppear<SpendingDrawing>, color
     Spacer(
         Modifier.fillMaxWidth().height(RowHeight * WEEKS).drawBehind {
             val column = size.width / WEEK
-            val row = RowHeight.toPx()
+            val weeks = maxOf(WEEKS, (appear.shown.offset + appear.shown.dots.size + WEEK - 1) / WEEK)
+            val row = size.height / weeks
+            val scale = WEEKS.toFloat() / weeks
             appear.shown.dots.indices.forEach { index ->
                 val place = index + appear.shown.offset
                 val x = column * (place % WEEK + 0.5f)
                 val y = row * (place / WEEK + 0.5f)
-                drawDay(appear, index, colors, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, y))
+                drawDay(appear, index, colors, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, y), scale)
             }
         },
     )
@@ -125,7 +127,7 @@ private fun DotLabel(text: String, modifier: Modifier = Modifier) = Text(
 )
 
 /** The dots grow one after another, each from what stood in its place. */
-private fun DrawScope.drawDay(appear: DotsAppear<SpendingDrawing>, index: Int, colors: DotColors, at: Offset) {
+private fun DrawScope.drawDay(appear: DotsAppear<SpendingDrawing>, index: Int, colors: DotColors, at: Offset, scale: Float = 1f) {
     val place = index + appear.shown.offset
     val light = appear.light(index.toFloat() / appear.shown.dots.size)
     fun color(drawing: SpendingDrawing?) = when {
@@ -134,5 +136,5 @@ private fun DrawScope.drawDay(appear: DotsAppear<SpendingDrawing>, index: Int, c
         else -> colors.spent
     }
     val size = lerp(appear.before?.size(place) ?: QUIET_DOT, appear.shown.size(place), light)
-    drawCircle(lerp(color(appear.before), color(appear.shown), light), size.dp.toPx() / 2, at)
+    drawCircle(lerp(color(appear.before), color(appear.shown), light), size.dp.toPx() / 2 * scale, at)
 }

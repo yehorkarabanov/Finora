@@ -884,6 +884,24 @@
     <string name="home_days">Дни</string>
     <string name="home_months">Месяцы</string>
     <string name="home_today">Сегодня</string>
+    <string name="home_total">Итог</string>
+    <string name="home_on_day">На %1$s</string>
+    <string name="home_spending_by_day">Траты по дням</string>
+    <string name="home_spending_by_month">Траты по месяцам</string>
+    <string name="home_most_spent">Больше всего потрачено: %1$s, %2$s</string>
+    <string name="home_average_day">В среднем за день</string>
+    <string name="home_average_month">В среднем за месяц</string>
+    <string name="home_no_spending">Трат пока нет</string>
+    <string name="home_vs_month">к прошлому месяцу</string>
+    <string name="home_vs_period">к прошлому периоду</string>
+    <string name="home_quiet_days">Дней без трат</string>
+    <string name="home_quiet_months">Месяцев без трат</string>
+    <!-- For screen readers: «Траты к прошлому месяцу, на 12% больше» -->
+    <string name="home_change_spoken">Траты %1$s, %2$s</string>
+    <string name="home_change_more">на %1$d%% больше</string>
+    <string name="home_change_less">на %1$d%% меньше</string>
+    <string name="home_change_same">без изменений</string>
+    <string name="home_change_unknown">не с чем сравнить</string>
     <string name="quick_recurring">Регулярные</string>
     <string name="dashboard_first_account_title">Добавьте первый счёт, чтобы видеть здесь свои финансы</string>
     <string name="dashboard_net">Итог</string>

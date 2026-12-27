@@ -30,13 +30,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.Wordmark
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.bleed
@@ -51,7 +51,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
@@ -73,15 +72,7 @@ internal fun HomeTopBar(modifier: Modifier = Modifier) {
         .bleed(TopBarBleed)
         .fillMaxWidth()
         .padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.app_name).uppercase(),
-            style = WordmarkStyle,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = FinoraSpacing.sm)
-                .semantics { heading() },
-        )
+        Box(Modifier.weight(1f).padding(start = FinoraSpacing.sm)) { Wordmark() }
         RoundIconButton(AppIcons.NavMore, stringResource(R.string.nav_more), LocalOpenMore.current)
     }
 }
@@ -137,28 +128,38 @@ internal fun HomePeriodControls(
         )
     }
 
-    if (showRange) {
-        val current = HomePeriod.current(period.mode, today)
-        val quick = stringResource(if (period.mode == HomeMode.DAYS) R.string.period_this_month else R.string.period_this_year)
-        RangeWheelsSheet(
-            initial = DateRangeResult.Months(period.from, period.sheetTo(today)),
-            today = today,
-            earliest = earliest,
-            quickOptions = listOf(
-                quick to {
-                    showRange = false
-                    onRange(current.from, current.to)
-                },
-            ),
-            onConfirm = { result ->
-                if (result is DateRangeResult.Months) {
-                    showRange = false
-                    onRange(result.from, result.to)
-                }
+    if (showRange) HomeRangeSheet(period, today, earliest, onRange, onDismiss = { showRange = false })
+}
+
+/** The range wheels for [period]; "This month" or "This year" is a tap away. */
+@Composable
+internal fun HomeRangeSheet(
+    period: HomePeriod,
+    today: LocalDate,
+    earliest: LocalDate?,
+    onRange: (YearMonth, YearMonth) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val current = HomePeriod.current(period.mode, today)
+    val quick = stringResource(if (period.mode == HomeMode.DAYS) R.string.period_this_month else R.string.period_this_year)
+    RangeWheelsSheet(
+        initial = DateRangeResult.Months(period.from, period.sheetTo(today)),
+        today = today,
+        earliest = earliest,
+        quickOptions = listOf(
+            quick to {
+                onDismiss()
+                onRange(current.from, current.to)
             },
-            onDismiss = { showRange = false },
-        )
-    }
+        ),
+        onConfirm = { result ->
+            if (result is DateRangeResult.Months) {
+                onDismiss()
+                onRange(result.from, result.to)
+            }
+        },
+        onDismiss = onDismiss,
+    )
 }
 
 /** "NET IN NOVEMBER", big net (mint ≥ 0, red < 0, "≈" when converted) and the "In · Out" pill. */

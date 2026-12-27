@@ -127,6 +127,7 @@ data class FinoraStyle(
     val details: DetailsLook,
     val icons: IconSet,
     val traits: StyleTraits,
+    val layout: LayoutLook = LayoutLook.Rows,
 ) {
     companion object {
         private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false, pairedControls = false, figureOnCard = false)
