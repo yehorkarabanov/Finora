@@ -21,6 +21,9 @@ private const val SIGN_GAP = 2f
 /** Height of capitals and digits in the text font, as a part of its size. */
 private const val CAP_HEIGHT = 0.71f
 
+/** The size of a text whose digits are as tall as seven dots [pitch] px apart. */
+internal fun Density.capSize(pitch: Float): TextUnit = (pitch * DOT_ROWS / CAP_HEIGHT).toSp()
+
 /** Everything of a figure that depends on the room it has, in px. */
 internal class FigureDrawing(
     parts: List<FigurePart>,
@@ -64,9 +67,6 @@ internal class FigureDrawing(
         // A sign drawn apart from its number, in another colour, brings the gap between them.
         width = if (parts.singleOrNull()?.text in Signs) end + SIGN_GAP * step else end
     }
-
-    /** The size of a text whose digits are as tall as seven dots. */
-    private fun Density.capSize(pitch: Float): TextUnit = (pitch * DOT_ROWS / CAP_HEIGHT).toSp()
 
     /** The characters one by one, without the spaces: only a figure that lights up needs them. */
     val glyphs: List<Glyph> by lazy {

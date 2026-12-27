@@ -127,6 +127,10 @@ object FinoraMotion {
         /** The same field for other parts: every dot takes its new colour where it is. */
         val Recolour = SweepPace(wholeMs = 300, rowMs = 0, lightMs = 160)
 
+        /** The display of a receipt, column after column from [DISPLAY_FROM_MS] on: the paper has begun to come out by then. */
+        val Display = DotPace(columnMs = 11, rowMs = 0, lightMs = 200)
+        internal const val DISPLAY_FROM_MS = 120
+
         /** The padlock over the app that is open again: the shackle goes up, then the dots fly apart from the middle. */
         const val UNLOCK_MS = 500
         internal const val SHACKLE_MS = 170
