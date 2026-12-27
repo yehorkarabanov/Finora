@@ -29,6 +29,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.component.receipt.DetailsBarScrim
 import com.yehor.finora.designsystem.component.receipt.DetailsLayer
+import com.yehor.finora.designsystem.component.receipt.DetailsState
 import com.yehor.finora.designsystem.component.receipt.rememberDetailsProgress
 import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -112,12 +113,12 @@ internal fun EditorScaffold(
     /** Runs when Next is pressed, before the shelf opens (e.g. to close the calculator). */
     onBeforeNext: () -> Unit = {},
     kindSwipe: KindSwipe? = null,
+    details: DetailsState = rememberDetailsState(),
 ) {
     val open = stage == EditorStage.DETAILS
     val focusManager = LocalFocusManager.current
     // Leaving the shelf hides the keyboard of the note field.
     LaunchedEffect(open) { if (!open) focusManager.clearFocus() }
-    val details = rememberDetailsState()
     val detailsProgress = rememberDetailsProgress(details, open)
     val backTarget = stageOnBack(stage, false)
     BackHandler(enabled = backTarget != null) { backTarget?.let(onStageChange) }

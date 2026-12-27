@@ -1,7 +1,9 @@
 package com.yehor.finora.designsystem.component.receipt
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -10,6 +12,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -24,8 +28,12 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
@@ -37,7 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -57,6 +65,10 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.DetailsLook
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private const val AMOUNT_SHRINK = 0.85f
 
@@ -94,10 +106,86 @@ internal class ReceiptClock(private val ms: () -> Float) {
 
 internal val LocalReceiptClock: ProvidableCompositionLocal<ReceiptClock> = staticCompositionLocalOf { ReceiptClock.Done }
 
-/** The details of an operation over its keypad: where they are. */
+/** The flight of a torn off paper: how far it sinks and tilts, how far up it goes in heights of its own, and its last tilt. */
+private val TearSink = 7.dp
+private const val TEAR_TILT = 1.6f
+private const val TEAR_RISE = 1.15f
+private const val TEAR_LAST_TILT = -5f
+
+/** The details of an operation over its keypad: where they are, and how a receipt goes once it is saved. */
 @Stable
 class DetailsState {
     val drag = SheetDragState()
+
+    /** The receipt that is open; null for a sheet, and while the receipt closes. */
+    internal var open: OpenReceipt? by mutableStateOf(null)
+    private val flightMs = Animatable(0f)
+    private var flight: Job? = null
+
+    /** Whether something is there to fly away: an open receipt. Never for a sheet. */
+    val tears: Boolean get() = open != null
+
+    var tearing: Boolean by mutableStateOf(false)
+        private set
+
+    /** How the last one went: it stays that way while the empty form closes. */
+    private var faded by mutableStateOf(false)
+
+    internal val torn: TornPaper get() = TornPaper(flightMs.value, reduced = faded)
+
+    /** Returns when the paper is gone, at once when nothing [tears]. It stays gone until the details open again. */
+    suspend fun tearOff() {
+        faded = (open ?: return).reduceMotion
+        val whole = if (faded) FinoraMotion.RECEIPT_FADE_MS else FinoraMotion.RECEIPT_TEAR_MS
+        tearing = true
+        try {
+            // Without animations the system ends one in its first frame; this fade has to be seen.
+            withContext(if (faded) FullSpeed else EmptyCoroutineContext) {
+                val flying = launch { flightMs.animateTo(whole.toFloat(), FinoraMotion.receiptClock(whole)) }
+                flight = flying
+                flying.join()
+            }
+            flightMs.snapTo(whole.toFloat())
+        } finally {
+            flight = null
+            tearing = false
+        }
+    }
+
+    /** The paper is gone at once, for whoever does not want to wait. */
+    fun finish() {
+        flight?.cancel()
+    }
+
+    internal suspend fun reset() {
+        drag.reset()
+        flightMs.snapTo(0f)
+    }
+}
+
+internal class OpenReceipt(val reduceMotion: Boolean)
+
+private object FullSpeed : MotionDurationScale {
+    override val scaleFactor = 1f
+}
+
+/** Where a saved receipt is, [ms] after it was torn off. With [reduced] motion it only fades. */
+@Immutable
+internal class TornPaper(private val ms: Float, private val reduced: Boolean) {
+    private val loose = FinoraMotion.EaseOut.transform((ms / FinoraMotion.RECEIPT_LOOSE_MS).coerceIn(0f, 1f))
+    private val up = FinoraMotion.EaseTear.transform(
+        ((ms - FinoraMotion.RECEIPT_LOOSE_MS) / (FinoraMotion.RECEIPT_TEAR_MS - FinoraMotion.RECEIPT_LOOSE_MS)).coerceIn(0f, 1f),
+    )
+
+    /** How far from its place a paper [height] px high is; up is negative. */
+    fun offset(sink: Float, height: Float): Float = if (reduced) 0f else lerp(sink * loose, -TEAR_RISE * height, up)
+    val tilt: Float get() = if (reduced) 0f else lerp(TEAR_TILT * loose, TEAR_LAST_TILT, up)
+
+    private val faded: Float get() = 1f - (ms / FinoraMotion.RECEIPT_FADE_MS).coerceIn(0f, 1f)
+    val paperAlpha: Float get() = if (reduced) faded else 1f
+    val footerAlpha: Float get() = faded
+    val pageAlpha: Float
+        get() = if (reduced) faded else ((FinoraMotion.RECEIPT_TEAR_MS - ms) / FinoraMotion.RECEIPT_PAGE_OUT_MS).coerceIn(0f, 1f)
 }
 
 @Composable
@@ -105,11 +193,11 @@ fun rememberDetailsState(): DetailsState = remember { DetailsState() }
 
 /**
  * How far the details have come, from 0 to 1, for what is behind them ([behindDetails]); dragging them down takes it back in
- * step with the finger. Read it in a layer: it changes with every frame. Opening puts a dragged [state] back to its place.
+ * step with the finger. Read it in a layer: it changes with every frame. Opening puts a dragged or torn off [state] back to its place.
  */
 @Composable
 fun rememberDetailsProgress(state: DetailsState, open: Boolean): () -> Float {
-    LaunchedEffect(open) { if (open) state.drag.reset() }
+    LaunchedEffect(open) { if (open) state.reset() }
     val receipt = LocalFinoraStyle.current.details == DetailsLook.Receipt
     val progress by animateFloatAsState(
         targetValue = if (open) 1f else 0f,
@@ -203,25 +291,40 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val clock = receiptClock()
+    val reduceMotion = rememberReduceMotion()
+    val stays = transition.targetState == EnterExitState.Visible
+    DisposableEffect(state, stays, reduceMotion) {
+        // Two forms swap places when the kind changes: only the receipt that was put here takes itself away.
+        val receipt = OpenReceipt(reduceMotion).takeIf { stays }
+        if (receipt != null) state.open = receipt
+        onDispose { if (state.open === receipt) state.open = null }
+    }
     val dragger = rememberSheetDragger(state.drag, confirmClose, onClose)
     val place = Modifier
         .fillMaxSize()
         .padding(top = topClearance)
         .onSizeChanged { state.drag.heightPx = it.height.toFloat() }
-        .clipToBounds()
         .pointerInput(Unit) {}
         .then(dragger.handle)
         .graphicsLayer { translationY = state.drag.offset.value }
     val paper: @Composable () -> Unit = {
         CompositionLocalProvider(LocalReceiptClock provides clock) {
-            Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
+            Column(Modifier.padding(top = if (topBar == null) BarGap else 0.dp).windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
                 if (topBar != null) {
-                    Box(Modifier.statusBarsPadding().padding(horizontal = FinoraSpacing.xl).padding(vertical = BarGap)) { topBar() }
+                    Box(Modifier.graphicsLayer { alpha = state.torn.pageAlpha }.statusBarsPadding().padding(horizontal = FinoraSpacing.xl).padding(vertical = BarGap)) { topBar() }
                 }
                 Column(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
+                        // Around the scrolling: what of a long receipt is not on the screen does not fly either.
+                        .graphicsLayer {
+                            val torn = state.torn
+                            translationY = torn.offset(TearSink.toPx(), size.height)
+                            rotationZ = torn.tilt
+                            alpha = torn.paperAlpha
+                            transformOrigin = TransformOrigin(0f, 0f)
+                        }
                         .nestedScroll(dragger.content)
                         .verticalScroll(scroll)
                         .graphicsLayer {
@@ -235,7 +338,7 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
                 )
                 Column(
                     Modifier
-                        .graphicsLayer { alpha = clock.risen() }
+                        .graphicsLayer { alpha = clock.risen() * state.torn.footerAlpha }
                         .padding(horizontal = FinoraSpacing.xl)
                         .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
                     content = footer,
@@ -243,10 +346,27 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
             }
         }
     }
-    if (topBar == null) {
-        Box(place) { paper() }
-    } else {
-        Page(place.graphicsLayer { alpha = clock.risen() }) { paper() }
+    Box(Modifier.fillMaxSize()) {
+        Box(place) {
+            if (topBar == null) {
+                paper()
+            } else {
+                // The page goes on its own when the paper flies away: what is under it comes to light behind the paper.
+                Page(Modifier.matchParentSize().graphicsLayer { alpha = clock.risen() * state.torn.pageAlpha }) {}
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) { paper() }
+            }
+        }
+        if (state.tearing) {
+            BackHandler { state.finish() }
+            Box(
+                Modifier.fillMaxSize().pointerInput(state) {
+                    awaitEachGesture {
+                        awaitFirstDown().consume()
+                        state.finish()
+                    }
+                },
+            )
+        }
     }
 }
 

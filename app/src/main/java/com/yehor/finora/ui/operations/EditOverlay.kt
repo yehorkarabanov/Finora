@@ -39,7 +39,7 @@ import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.receipt.DetailsLayer
-import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
+import com.yehor.finora.designsystem.component.receipt.DetailsState
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.rememberCloseGuard
@@ -61,6 +61,14 @@ internal class AnimatedDismiss(private val onDismissed: () -> Unit) {
         if (requested) return
         requested = true
         visible.targetState = false
+    }
+
+    /** Removes the entry at once: whatever was there is gone already. */
+    fun now() {
+        if (fired) return
+        requested = true
+        fired = true
+        onDismissed()
     }
 
     /** Call when [visible] may have settled; fires [onDismissed] once, and only after [dismiss]. */
@@ -105,7 +113,7 @@ private class OverlayActions(
  * down, then `goBack`); save and delete close without asking. [EditorStage.AMOUNT]: the opaque keypad screen;
  * ✕ and Back put the amounts back as they were and return to the sheet. Save in either stage saves everything, except
  * that an amount which leaves a typed share behind goes to the sheet first, where the "Split" row says so;
- * closing after a save is driven only by the view model's `saved` (the controller's `onSaved` is [dismiss]).
+ * closing after a save is driven only by the view model's `saved` (the controller's `onDone`).
  */
 @Composable
 internal fun EditOverlay(
@@ -252,6 +260,7 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
     val pickers = rememberExpenseIncomePickerState()
     val ctaLabel = expenseIncomeCtaLabel(state)
     OverlayStages(
+        details = controller.details,
         stage = controller.stage,
         onDismiss = overlay.dismiss,
         confirmDismiss = overlay.confirmDismiss,
@@ -304,6 +313,7 @@ private fun AnimatedVisibilityScope.TransferOverlay(
     val onTargetChange: (TransferTarget) -> Unit = { controller.transferTarget = it }
     val pickers = rememberTransferPickerState()
     OverlayStages(
+        details = controller.details,
         stage = controller.stage,
         onDismiss = overlay.dismiss,
         confirmDismiss = overlay.confirmDismiss,
@@ -364,6 +374,7 @@ private fun AnimatedVisibilityScope.TransferOverlay(
  */
 @Composable
 private fun AnimatedVisibilityScope.OverlayStages(
+    details: DetailsState,
     stage: EditorStage,
     onDismiss: () -> Unit,
     confirmDismiss: () -> Boolean,
@@ -380,7 +391,7 @@ private fun AnimatedVisibilityScope.OverlayStages(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             DetailsLayer(
-                state = rememberDetailsState(),
+                state = details,
                 onClose = onDismiss,
                 confirmClose = confirmDismiss,
                 closeLabel = stringResource(R.string.editor_details),

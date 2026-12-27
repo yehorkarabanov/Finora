@@ -4,8 +4,10 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -19,6 +21,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.component.receipt.rememberDetailsState
 import com.yehor.finora.domain.operation.TransactionKind
 
 /**
@@ -39,10 +43,20 @@ internal class EditorController(
     addAnotherHolder: MutableState<Boolean>,
     val shelfScroll: ScrollState,
     val snackbarHostState: SnackbarHostState,
+    /** Where the details are; a receipt flies away once it is saved. */
+    val details: DetailsState = DetailsState(),
+    private val handledSavedAnother: IntState = mutableIntStateOf(0),
 ) {
     val state: TransactionEditUiState by stateHolder
     val transferState: TransferEditUiState by transferStateHolder
     private var transferSelected: Boolean by transferSelectedHolder
+
+    /** [state] while there was nothing saved that is not handled yet. */
+    internal var beforeReset: TransactionEditUiState? by mutableStateOf(null)
+
+    /** What the form shows: a receipt flies away with the entry it was saved with. */
+    val shown: TransactionEditUiState
+        get() = shownState(state, beforeReset, state.savedAnotherCount, handledSavedAnother.intValue, details.tears)
 
     var stage: EditorStage by stageHolder
     var transferTarget: TransferTarget by transferTargetHolder
@@ -128,10 +142,15 @@ internal class EditorController(
     }
 }
 
+/** What the form shows: while a saved entry is still flying, the state from before the reset. */
+internal fun <S> shownState(current: S, before: S?, savedCount: Int, handledCount: Int, tears: Boolean): S =
+    if (tears && savedCount != handledCount && before != null) before else current
+
 /**
  * Creates the [EditorController] and runs the editor's screen-level effects. [isEdit] comes from the navigation
- * entry, not from loaded state. [onSaved] is called after a save or a confirmed delete; only saves buzz.
- * "Save and add another" does not call it: it shows a snackbar and returns to the keypad.
+ * entry, not from loaded state. [onSaved] is called at once after a save, which also buzzes; [onDone] when the form can
+ * close: after a confirmed delete, or once a saved receipt has flown away (`flew`, and nothing of it is left to animate).
+ * "Save and add another" calls neither: it shows a snackbar and returns to the keypad.
  */
 @Composable
 internal fun rememberEditorController(
@@ -139,6 +158,7 @@ internal fun rememberEditorController(
     viewModel: TransactionEditViewModel,
     transferViewModel: TransferEditViewModel,
     onSaved: () -> Unit,
+    onDone: (flew: Boolean) -> Unit,
     filledIn: Boolean = false,
 ): EditorController {
     val stateHolder = viewModel.state.collectAsStateWithLifecycle()
@@ -149,6 +169,9 @@ internal fun rememberEditorController(
     val addAnotherHolder = rememberSaveable { mutableStateOf(false) }
     val shelfScroll = rememberScrollState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val details = rememberDetailsState()
+    // Remembered so a configuration change does not replay the confirmation or drop the shelf again.
+    val handledSavedAnother = rememberSaveable { mutableIntStateOf(0) }
     val controller = remember(
         isEdit, viewModel, transferViewModel, stateHolder, transferStateHolder,
         transferSelectedHolder, stageHolder, transferTargetHolder, addAnotherHolder, shelfScroll,
@@ -165,6 +188,8 @@ internal fun rememberEditorController(
             addAnotherHolder = addAnotherHolder,
             shelfScroll = shelfScroll,
             snackbarHostState = snackbarHostState,
+            details = details,
+            handledSavedAnother = handledSavedAnother,
         )
     }
 
@@ -179,20 +204,25 @@ internal fun rememberEditorController(
         when {
             confirmingDelete -> deleteRequested = true
             saved -> {
-                if (!deleteRequested) haptics.performHapticFeedback(HapticFeedbackType.Confirm)
-                onSaved()
+                val flies = !deleteRequested && details.tears
+                if (!deleteRequested) {
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onSaved()
+                    details.tearOff()
+                }
+                onDone(flies)
             }
             else -> deleteRequested = false
         }
     }
 
     val savedAnotherMessage = stringResource(R.string.transaction_form_saved_another)
-    // Remembered so a configuration change does not replay the confirmation or drop the shelf again.
-    var handledSavedAnother by rememberSaveable { mutableIntStateOf(0) }
+    SideEffect { if (state.savedAnotherCount == handledSavedAnother.intValue) controller.beforeReset = state }
     LaunchedEffect(state.savedAnotherCount) {
-        if (state.savedAnotherCount > 0 && state.savedAnotherCount != handledSavedAnother) {
-            handledSavedAnother = state.savedAnotherCount
+        if (state.savedAnotherCount > 0 && state.savedAnotherCount != handledSavedAnother.intValue) {
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            if (controller.beforeReset != null) details.tearOff()
+            handledSavedAnother.intValue = state.savedAnotherCount
             // Ready for the next entry: back to the keypad.
             controller.stage = EditorStage.AMOUNT
             shelfScroll.scrollTo(0)
