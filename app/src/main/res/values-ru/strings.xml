@@ -1011,6 +1011,7 @@
     <string name="data_schema_version">Версия схемы</string>
     <string name="data_app_version">Версия приложения</string>
     <string name="data_backup_title">Создать резервную копию</string>
+    <string name="data_backup_plain">Файл без шифрования</string>
     <string name="data_backup_button">Создать копию</string>
     <string name="data_backup_exporting">Создание копии…</string>
     <string name="data_backup_done_title">Копия создана</string>
@@ -1070,6 +1071,12 @@
     <string name="data_restore_reject_close">Закрыть</string>
     <string name="data_restore_reject_choose_another">Выбрать другой файл</string>
     <string name="data_restore_outcome_success">Копия восстановлена: %1$s, %2$s.</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">от %1$d до %2$d операции в месяц, в этом месяце %3$d</item>
+        <item quantity="few">от %1$d до %2$d операций в месяц, в этом месяце %3$d</item>
+        <item quantity="many">от %1$d до %2$d операций в месяц, в этом месяце %3$d</item>
+        <item quantity="other">от %1$d до %2$d операции в месяц, в этом месяце %3$d</item>
+    </plurals>
     <plurals name="data_restore_outcome_accounts">
         <item quantity="one">%d счёт</item>
         <item quantity="few">%d счёта</item>
@@ -1100,6 +1107,7 @@
     <string name="import_failure_invariant_violations">Файл содержит некорректные данные.</string>
     <string name="data_export_csv_title">Экспорт операций (CSV)</string>
     <string name="data_export_csv_button">Экспорт в CSV</string>
+    <string name="data_export_csv_hint">Для Excel и других программ</string>
     <string name="csv_export_title">Экспорт в CSV</string>
     <string name="csv_export_count_zero">Нет операций, подходящих под выбранный фильтр</string>
     <string name="csv_export_button">Экспорт CSV</string>
