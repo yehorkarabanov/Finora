@@ -38,7 +38,8 @@ import org.junit.Test
 /**
  * Takes a picture of every `@Preview` without parameters, to compare the look before and after a change. Runs only with
  * the runner argument `previewShots=true`; `scripts/preview-shots.ps1` starts it, collects the pictures and compares them.
- * `previewStyle` and `previewFontScale` take the pictures of another style or of larger text.
+ * `previewStyle` and `previewFontScale` take the pictures of another style or of larger text, `previewOnly` those whose name has
+ * a match for this regular expression.
  */
 class PreviewShotsTest {
 
@@ -53,15 +54,19 @@ class PreviewShotsTest {
     private val style = arguments.getString("previewStyle")?.let(StyleId::valueOf) ?: StyleId.FINORA
     private val fontScale = arguments.getString("previewFontScale")?.toFloat() ?: 1f
 
+    private val only = arguments.getString("previewOnly")?.let(::Regex)
+
     private var shown by mutableStateOf<Shot?>(null)
 
     @Test
     fun everyPreview() {
         assumeTrue(arguments.getString("previewShots") == "true")
-        val shots = previews()
-        assertTrue("only ${shots.size} previews found", shots.size >= 160)
-        val catalog = shots.count { it.name.startsWith("ComponentCatalog.") }
+        val all = previews()
+        assertTrue("only ${all.size} previews found", all.size >= 160)
+        val catalog = all.count { it.name.startsWith("ComponentCatalog.") }
         assertTrue("$catalog previews of the catalog found", catalog == 4)
+        val shots = all.filter { only?.containsMatchIn(it.name) != false }
+        assertTrue("no preview is called $only", shots.isNotEmpty())
 
         folder.deleteRecursively()
         folder.mkdirs()
