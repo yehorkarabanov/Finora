@@ -21,6 +21,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AvatarStack
+import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -38,9 +40,7 @@ import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.errorOutline
-import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.common.rememberCloseGuard
 
 /** A new event, or an event's name and people. [onSaved] gets the event's id. */

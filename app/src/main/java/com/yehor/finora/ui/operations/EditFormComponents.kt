@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -31,32 +30,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
-import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconSize
-import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -71,7 +70,6 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftValidator
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.NewAccountBadge
 import com.yehor.finora.ui.common.PendingTagChip
@@ -272,95 +270,6 @@ internal fun QuickAmountRow(
 // ---------------------------------------------------------------------------
 // Shelf rows (one GroupedCard)
 // ---------------------------------------------------------------------------
-
-/**
- * One row of the details card: round icon, muted [label], [trailing] value at the end; [supporting] is a
- * second line (red when [supportingIsError]); [below] holds extra controls under the row. A control in a 48dp target
- * at the end does not make the row taller.
- */
-@Composable
-internal fun ShelfRow(
-    icon: @Composable () -> Unit,
-    label: String,
-    onClick: (() -> Unit)?,
-    supporting: String? = null,
-    supportingIsError: Boolean = false,
-    trailing: @Composable RowScope.() -> Unit = {},
-    below: (@Composable () -> Unit)? = null,
-) {
-    val interaction = remember { MutableInteractionSource() }
-    val clickModifier = if (onClick != null) {
-        Modifier
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClick = onClick
-            )
-    } else {
-        Modifier
-    }
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .then(clickModifier)
-            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
-    ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = FinoraSize.badge),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-        ) {
-            icon()
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Row(
-                Modifier.weight(1f).countTargetAs(FinoraSize.badge),
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-                content = trailing,
-            )
-        }
-        if (supporting != null) {
-            Text(
-                supporting,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (supportingIsError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.xs),
-            )
-        }
-        below?.invoke()
-    }
-}
-
-/** The bold value at the end of a [ShelfRow]. */
-@Composable
-internal fun RowScope.ShelfValue(text: String, muted: Boolean = false, color: Color? = null) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = color ?: if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-        textAlign = TextAlign.End,
-        modifier = Modifier.weight(1f, fill = false),
-    )
-}
-
-/** Start inset of content under a field row's label: the shelf icon plus the icon ↔ label gap. */
-internal val ShelfContentInset = FinoraSize.badge + FinoraSpacing.md
-
-/** Neutral round icon for the field rows. */
-@Composable
-internal fun ShelfIcon(icon: ImageVector) {
-    RoundIcon(
-        icon,
-        MaterialTheme.colorScheme.onSurfaceVariant,
-        container = MaterialTheme.colorScheme.surfaceContainerHigh,
-    )
-}
 
 /** An account row: name and balance at the end; [supporting] carries the "after saving" line or an error. */
 @Composable

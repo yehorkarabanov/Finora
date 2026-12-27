@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.input.digitsOnly
@@ -41,6 +42,10 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.ShelfContentInset
+import com.yehor.finora.designsystem.component.list.ShelfIcon
+import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -60,7 +65,6 @@ import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
-import com.yehor.finora.ui.common.FormTextRow
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AccountSelectorPill
@@ -71,10 +75,6 @@ import com.yehor.finora.ui.operations.EditorMoreMenu
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.RecentCategoriesRow
-import com.yehor.finora.ui.operations.ShelfContentInset
-import com.yehor.finora.ui.operations.ShelfIcon
-import com.yehor.finora.ui.operations.ShelfRow
-import com.yehor.finora.ui.operations.ShelfValue
 import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.rememberAmountCalculator
 import java.text.DecimalFormatSymbols

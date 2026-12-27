@@ -51,10 +51,10 @@ import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.guide.StoryProgress
 import com.yehor.finora.designsystem.component.guide.phoneFrameWidth
+import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.ui.common.isLargeText
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideStage

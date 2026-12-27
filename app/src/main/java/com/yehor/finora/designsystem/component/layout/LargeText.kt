@@ -1,4 +1,4 @@
-package com.yehor.finora.ui.common
+package com.yehor.finora.designsystem.component.layout
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalDensity
