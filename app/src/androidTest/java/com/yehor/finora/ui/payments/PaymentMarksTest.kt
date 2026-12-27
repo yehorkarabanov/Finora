@@ -111,10 +111,14 @@ class PaymentMarksTest {
     private fun news() = rule.onAllNodes(hasContentDescription(context.getString(R.string.mark_new, "Biedronka"))).fetchSemanticsNodes().size
     private fun marked() = rule.onAllNodes(hasContentDescription(context.getString(R.string.mark_new, "Zara"))).fetchSemanticsNodes().size
 
+    private fun waitForNews(count: Int) = rule.waitUntil(5_000) { news() == count }
+    private fun leaveTheApp() = rule.runOnIdle { phone.lifecycle.currentState = Lifecycle.State.CREATED }
+    private fun comeBack() = rule.runOnIdle { phone.lifecycle.currentState = Lifecycle.State.RESUMED }
+
     @Test
     fun aNewPaymentIsMarkedAndSaysSo() {
         show()
-        assertEquals("the new one", 1, news())
+        waitForNews(1)
         assertEquals("the one seen before", 0, marked())
         rule.onNodeWithText("Zara").assertIsDisplayed()
     }
@@ -122,8 +126,47 @@ class PaymentMarksTest {
     @Test
     fun theMarkStaysWhileTheListIsOpen() {
         show()
-        runBlocking { inbox.setSeen(listOf("1")) }
+        waitForNews(1)
+        // Seen as soon as it is on the screen, so that Home counts it right when one returns.
+        rule.waitUntil(5_000) { runBlocking { inbox.freshIds.first() }.isEmpty() }
         rule.waitForIdle()
+        assertEquals(1, news())
+    }
+
+    /** The list stays where it was in its tab, with everything it remembers. */
+    @Test
+    fun comingBackToTheSameListItIsNotNewAnyMore() {
+        show()
+        waitForNews(1)
+        leaveTheApp()
+        rule.waitUntil(5_000) { runBlocking { inbox.freshIds.first() }.isEmpty() }
+        comeBack()
+        waitForNews(0)
+    }
+
+    @Test
+    fun whatCameAndWasSeenElsewhereIsNotNewHere() {
+        show()
+        waitForNews(1)
+        leaveTheApp()
+        runBlocking {
+            inbox.add(samplePayments().first().copy(id = "4", shop = "Costa", paidAt = samplePayments().first().paidAt - 3_600_000))
+            inbox.setSeen(listOf("4"))
+        }
+        comeBack()
+        rule.waitUntil(5_000) { rule.onAllNodes(hasText("Costa")).fetchSemanticsNodes().isNotEmpty() }
+        waitForNews(0)
+        assertEquals(0, rule.onAllNodes(hasContentDescription(context.getString(R.string.mark_new, "Costa"))).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun whatComesWhileTheListIsOpenIsMarked() {
+        show()
+        waitForNews(1)
+        runBlocking { inbox.add(samplePayments().first().copy(id = "4", shop = "Costa", paidAt = samplePayments().first().paidAt - 3_600_000)) }
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(hasContentDescription(context.getString(R.string.mark_new, "Costa"))).fetchSemanticsNodes().isNotEmpty()
+        }
         assertEquals(1, news())
     }
 

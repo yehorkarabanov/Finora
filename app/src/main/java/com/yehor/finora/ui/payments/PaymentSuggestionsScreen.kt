@@ -13,6 +13,7 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -24,9 +25,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.R
 import com.yehor.finora.data.capture.PaymentDuplicates
@@ -60,10 +63,12 @@ import com.yehor.finora.ui.recurring.recurringSignedAmountColor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.runningFold
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -82,14 +87,19 @@ class PaymentSuggestionsViewModel @Inject constructor(
     val recorded: StateFlow<Map<String, RecordedAmount>> =
         duplicates.found.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    /** Those the app had not shown before this list, and those that came while it is open. */
-    val new: StateFlow<Set<String>> =
-        inbox.freshIds.runningFold(emptySet<String>()) { all, more -> all + more }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    private val found = MutableStateFlow(emptySet<String>())
 
-    /** The list is left, or the app is: what it showed is not new any more. Written even if this screen is gone at once. */
-    fun onLeave() {
-        val shown = payments.value.orEmpty().map { it.id }
-        if (shown.isNotEmpty()) appScope.launch { inbox.setSeen(shown) }
+    /** Those the app had not shown before the list came to the screen this time, and those that came while it is there. */
+    val new: StateFlow<Set<String>> = found.asStateFlow()
+
+    /** Runs while the list is on the screen. What it shows is seen at once; written even if this screen is gone the next moment. */
+    suspend fun watch() {
+        found.value = emptySet()
+        inbox.freshIds.collect { ids ->
+            if (ids.isEmpty()) return@collect
+            found.update { it + ids }
+            appScope.launch { inbox.setSeen(ids) }
+        }
     }
 
     fun skip(id: String) {
@@ -112,7 +122,8 @@ fun PaymentSuggestionsScreen(
     val payments by viewModel.payments.collectAsStateWithLifecycle()
     val recorded by viewModel.recorded.collectAsStateWithLifecycle()
     val new by viewModel.new.collectAsStateWithLifecycle()
-    LifecycleStartEffect(viewModel) { onStopOrDispose { viewModel.onLeave() } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(viewModel, lifecycle) { lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.watch() } }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val skipped = stringResource(R.string.payments_skipped)
