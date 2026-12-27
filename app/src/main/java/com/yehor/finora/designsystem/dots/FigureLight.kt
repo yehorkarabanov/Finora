@@ -16,9 +16,14 @@ enum class FigureMotion {
 
 /**
  * For every character of [new] the place in [old] of the one that stays lit as it, null when it has to light up. Digits of
- * an amount are matched by what they stand for, so from the right; [typed] ones by what the change left before and after it.
+ * an amount are matched by what they stand for, so from the right; [typed] ones by what the change left before and after it, whatever became of the [separator]s between them.
  */
-internal fun <K> keptGlyphs(old: List<K>, new: List<K>, typed: Boolean): List<Int?> {
+internal fun <K> keptGlyphs(old: List<K>, new: List<K>, typed: Boolean, separator: (K) -> Boolean = { false }): List<Int?> {
+    if (typed && (old.any(separator) || new.any(separator))) {
+        val (oldDigits, newDigits) = listOf(old, new).map { all -> all.indices.filterNot { separator(all[it]) } }
+        val kept = keptGlyphs(oldDigits.map { old[it] }, newDigits.map { new[it] }, typed = true)
+        return arrayOfNulls<Int>(new.size).also { all -> kept.forEachIndexed { at, from -> all[newDigits[at]] = from?.let(oldDigits::get) } }.toList()
+    }
     val longer = old.size - new.size
     if (!typed) return new.indices.map { index -> (index + longer).takeIf { it in old.indices && old[it] == new[index] } }
     val shorter = minOf(old.size, new.size)
@@ -32,6 +37,9 @@ internal fun <K> keptGlyphs(old: List<K>, new: List<K>, typed: Boolean): List<In
         }
     }
 }
+
+/** What may stand between the thousands; a space is no character of a figure. */
+private val Separators = setOf(",", ".")
 
 /** A character that lights up [begins] ms after the start of its scene, or began before it. */
 private class GlyphLight(val begins: Float, val pace: DotPace) {
@@ -71,7 +79,7 @@ internal class FigureScene private constructor(
         val now = clock.value
         val typed = motion == FigureMotion.Typed
         val old = drawing.glyphs
-        val kept = keptGlyphs(old.map { it.key }, next.glyphs.map { it.key }, typed)
+        val kept = keptGlyphs(old.map { it.key }, next.glyphs.map { it.key }, typed) { !it.small && it.text in Separators }
         val shifts = next.glyphs.indices.map { index ->
             // Typed digits are at their places at once, as fast as they come; so are those of a figure that only got other room.
             val from = kept[index].takeIf { !typed && text != this.text } ?: return@map 0f
