@@ -75,6 +75,8 @@ data class NavBarItem(
     val icon: ImageVector,
     val selectedIcon: ImageVector,
     val longClickLabel: String? = null,
+    /** Rise when the tab is held, in a bar of circles; the pill has no place for them and does what a long press did. */
+    val actions: List<BarAction> = emptyList(),
 )
 
 /** The whole floating bar. */

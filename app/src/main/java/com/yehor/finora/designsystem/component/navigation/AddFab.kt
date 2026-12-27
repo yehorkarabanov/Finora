@@ -84,7 +84,7 @@ fun AddFab(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
-    /** The bar under the button: it goes down with a bar that folds. */
+    /** The bar under the button: it goes down with a bar that folds, and leaves while a tab is held. */
     bar: BarState? = null,
 ) {
     val room = MaterialTheme.barRoom
@@ -291,6 +291,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
 
 private fun Modifier.followsBar(bar: BarState?): Modifier = if (bar == null) this else graphicsLayer {
     translationY = FoldedButtonDrop.toPx() * bar.fold.part
+    alpha = 1f - bar.hold.part
 }
 
 /** The button comes down with a folded bar, a little further than the circles: their names no longer need room. */

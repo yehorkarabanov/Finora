@@ -22,14 +22,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
@@ -44,10 +49,11 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.LocalTouchGlow
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.foldedGlass
 
-/** The icon of a tab, in its circle. */
+/** The icon of a tab or of an action, in its circle. */
 internal val BarIcon = 22.dp
 
 /** The pill of the open tab. */
@@ -74,7 +80,8 @@ internal const val CLOSED_LABEL = 0.68f
 /**
  * The tabs as circles of smoked glass with their names under them; the open one is a pill, which moves over on a soft
  * spring. While a list is scrolled down the circles come together, lower and without names. A name that does not fit its
- * tab takes all of them away; screen readers always get [NavBarItem.description].
+ * tab takes all of them away; screen readers always get [NavBarItem.description]. A tap on the open tab sends a wave of
+ * light through the dots of the page. Holding a tab with [NavBarItem.actions] raises them.
  */
 @Composable
 internal fun CircleNavBar(
@@ -93,7 +100,7 @@ internal fun CircleNavBar(
             content = {
                 items.forEachIndexed { index, item ->
                     CircleTab(
-                        item, selected = index == selectedIndex, look, state, labelLine.takeIf { labels },
+                        item, index, selected = index == selectedIndex, look, state, labelLine.takeIf { labels },
                         onSelect = {
                             state.fold.unfold()
                             onSelect(index)
@@ -119,6 +126,7 @@ internal fun CircleNavBar(
 @Composable
 private fun CircleTab(
     item: NavBarItem,
+    index: Int,
     selected: Boolean,
     look: BarLook.Circles,
     state: BarState,
@@ -133,20 +141,36 @@ private fun CircleTab(
     val wide = animateFloatAsState(target, if (reduce) snap() else FinoraMotion.barPill(), label = "barPill")
     val lit = animateFloatAsState(target, if (reduce) snap() else FinoraMotion.fade(), label = "barLight")
     val glass = remember(look) { { lerp(look.glass, look.open, lit.value) } }
+    val glow = LocalTouchGlow.current
+    val middle = remember { TabMiddle() }
     val touch = remember { MutableInteractionSource() }
+    val actions = item.actions
     Box(
         Modifier
+            .onGloballyPositioned { middle.at = it.positionInWindow() + Offset(it.size.width / 2f, 0f) }
+            .holdForActions(index, actions, state)
             .semantics {
                 this.selected = selected
                 contentDescription = item.description
+                if (actions.isNotEmpty()) {
+                    customActions = actions.filter { it.enabled }.map { action ->
+                        CustomAccessibilityAction(action.label) {
+                            action.onPick()
+                            true
+                        }
+                    }
+                }
             }
             .combinedClickable(
                 interactionSource = touch,
                 indication = null,
                 role = Role.Tab,
-                onLongClickLabel = item.longClickLabel,
-                onLongClick = onLongSelect,
-                onClick = onSelect,
+                onLongClickLabel = item.longClickLabel.takeIf { actions.isEmpty() },
+                onLongClick = onLongSelect.takeIf { actions.isEmpty() },
+                onClick = {
+                    if (selected) glow?.wave(middle.at + Offset(0f, middle.radius))
+                    onSelect()
+                },
             ),
         contentAlignment = Alignment.TopCenter,
     ) {
@@ -155,6 +179,7 @@ private fun CircleTab(
                 .layout { measurable, _ ->
                     val open = lerp(OpenWidth, FoldedOpenWidth, state.fold.part)
                     val width = (BarCircle + (open - BarCircle) * wide.value).roundToPx()
+                    middle.radius = BarCircle.toPx() / 2
                     val pill = measurable.measure(Constraints.fixed(width.coerceAtLeast(0), BarCircle.roundToPx()))
                     layout(pill.width, pill.height) { pill.place(0, 0) }
                 }
@@ -180,7 +205,14 @@ private fun CircleTab(
                     .clearAndSetSemantics { testTag = NAV_LABEL_TAG },
             )
         }
+        if (actions.isNotEmpty()) RisenActions(actions, held = state.hold.tab == index, picked = state.hold.picked.takeIf { state.hold.tab == index }, look)
     }
+}
+
+/** Where the circle of a tab is in the window. Only a tap reads it, so nothing is composed for it. */
+private class TabMiddle {
+    var at = Offset.Zero
+    var radius = 0f
 }
 
 /** Smoked glass over the light of the page alone, with a [tint] that may change on every frame. */
