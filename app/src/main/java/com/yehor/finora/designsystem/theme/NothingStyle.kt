@@ -154,6 +154,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     details = DetailsLook.Receipt,
     icons = TablerSet,
     traits = StyleTraits(capsTitles = false, joinedRows = true, pairedControls = true, figureOnCard = true),
+    layout = LayoutLook.Widgets,
 )
 
 internal val NothingDark = nothingStyle(Silk, dark = true)

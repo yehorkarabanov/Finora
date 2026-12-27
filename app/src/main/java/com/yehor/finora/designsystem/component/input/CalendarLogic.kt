@@ -34,6 +34,12 @@ object CalendarLogic {
         return (0 until 7).map { capitalized(first.plus(it.toLong()).getDisplayName(TextStyle.SHORT_STANDALONE, locale), locale).take(2) }
     }
 
+    /** The same days as single letters, for a week that is only a few dots wide. */
+    fun weekdayLetters(locale: Locale): List<String> {
+        val first = firstDayOfWeek(locale)
+        return (0 until 7).map { capitalized(first.plus(it.toLong()).getDisplayName(TextStyle.NARROW_STANDALONE, locale), locale) }
+    }
+
     /** "Ноябрь 2026" / "November 2026": FULL_STANDALONE, capitalized, space, year. */
     fun monthTitle(month: YearMonth, locale: Locale): String =
         capitalized(month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale), locale) + " " + month.year

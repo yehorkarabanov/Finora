@@ -21,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
@@ -40,6 +41,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.analytics.UpcomingItem
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.OperationType
@@ -52,6 +54,7 @@ import com.yehor.finora.ui.recurring.RecurringListLogic
 import com.yehor.finora.ui.recurring.RecurringScheduleBadge
 import com.yehor.finora.ui.recurring.formatScheduleDate
 import com.yehor.finora.ui.recurring.recurringSignedAmountColor
+import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -108,6 +111,10 @@ internal fun DashboardContent(
 ) {
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
+    val inWidgets = MaterialTheme.widgets
+    val widgetsState = rememberHomeWidgets()
+    // Widgets stand closer to each other than to the groups after them.
+    val beforeGroup = Modifier.padding(top = if (inWidgets) FinoraSpacing.xs else 0.dp)
     // No FAB on Home (quick actions instead); the list keeps its last row clear of the floating bar.
     PageScaffold { padding ->
         val period = state.homePeriod
@@ -130,54 +137,70 @@ internal fun DashboardContent(
                     .padding(padding),
                 state = listState,
                 contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(if (inWidgets) FinoraSpacing.sm else FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
                 notices.warning?.let { item(key = "warning") { Box(listItemMotion(reduceMotion)) { it() } } }
-                item(key = "period") {
-                    guide()
-                    HomePeriodControls(
-                        period = period,
-                        today = today,
-                        earliest = state.firstDate,
-                        accounts = state.accounts,
-                        accountLayout = state.accountLayout,
-                        excludedAccountIds = state.excludedAccountIds,
-                        onMode = onMode,
-                        onRange = onRange,
-                        onAccountsChange = onAccountsChange,
+                val onOpenPeriod = { periodFilter(state)?.let { actions.onOpenTransactions(it) } ?: Unit }
+                if (inWidgets) {
+                    homeWidgets(
+                        state, period, today, widgetsState, guide, notices.payments, reduceMotion,
+                        actions, chartFor, onMode, onShow, onRange, onAccountsChange, onOpenPeriod,
                     )
-                }
-                item(key = "hero") {
-                    HomeHero(period, today, state.chart) {
-                        periodFilter(state)?.let { actions.onOpenTransactions(it) }
+                } else {
+                    item(key = "period") {
+                        guide()
+                        HomePeriodControls(
+                            period = period,
+                            today = today,
+                            earliest = state.firstDate,
+                            accounts = state.accounts,
+                            accountLayout = state.accountLayout,
+                            excludedAccountIds = state.excludedAccountIds,
+                            onMode = onMode,
+                            onRange = onRange,
+                            onAccountsChange = onAccountsChange,
+                        )
                     }
-                }
-                item(key = "chart") {
-                    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        HomeChartPager(period, today, state.display, chartFor, onShow)
-                        val chart = state.chart
-                        val display = state.display
-                        if (chart != null && display != null) {
-                            ConversionNote(
-                                chart.conversion,
-                                resolveScope(state.accountFilterIds, state.accounts, display),
-                                Modifier.padding(horizontal = FinoraSpacing.xs),
-                            )
-                        }
+                    item(key = "hero") {
+                        HomeHero(period, today, state.chart, onOpenPeriod)
                     }
+                    item(key = "chart") { ChartWithNote(state, period, today, chartFor, onShow) }
+                    item(key = "quick") { QuickActions(state.canTransfer, actions) }
+                    notices.payments?.let { item(key = "payments") { Box(listItemMotion(reduceMotion)) { it() } } }
                 }
-                item(key = "quick") { QuickActions(state.canTransfer, actions) }
-                notices.payments?.let { item(key = "payments") { Box(listItemMotion(reduceMotion)) { it() } } }
                 if (state.openEvents.isNotEmpty()) {
-                    item(key = "events") { Box(listItemMotion(reduceMotion)) { EventsSection(state.openEvents, actions) } }
+                    item(key = "events") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { EventsSection(state.openEvents, actions) } }
                 }
                 if (state.upcoming.hasActiveSchedules) {
-                    item(key = "upcoming") { Box(listItemMotion(reduceMotion)) { UpcomingSection(state.upcoming, actions) } }
+                    item(key = "upcoming") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { UpcomingSection(state.upcoming, actions) } }
                 }
-                item(key = "recent") { Box(listItemMotion(reduceMotion)) { RecentSection(state.recent, state.accountFilterIds, actions) } }
+                item(key = "recent") { Box(listItemMotion(reduceMotion).then(beforeGroup)) { RecentSection(state.recent, state.accountFilterIds, actions) } }
             }
         }
+    }
+}
+
+/** The chart of [period] and, under it, how its amounts were converted. */
+@Composable
+internal fun ChartWithNote(
+    state: DashboardUiState,
+    period: HomePeriod,
+    today: LocalDate,
+    chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
+    onShow: (HomePeriod) -> Unit,
+    readout: Boolean = false,
+    seen: SeenInFront? = null,
+) = Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+    HomeChartPager(period, today, state.display, chartFor, onShow, readout = readout, seen = seen)
+    val chart = state.chart
+    val display = state.display
+    if (chart != null && display != null) {
+        ConversionNote(
+            chart.conversion,
+            resolveScope(state.accountFilterIds, state.accounts, display),
+            Modifier.padding(horizontal = FinoraSpacing.xs),
+        )
     }
 }
 

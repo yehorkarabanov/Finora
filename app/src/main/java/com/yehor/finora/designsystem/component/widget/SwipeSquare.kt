@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -50,9 +51,12 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.cardSurface
@@ -75,6 +79,9 @@ private val PageDot = 5.dp
 
 /** The dot of the page that is shown is stretched to so much. */
 private val PageDotActive = 12.dp
+
+/** The line of a note at the usual text size; the page dots stand in its middle. */
+private val PageDotsLine = 16.sp
 
 /** The page a [SwipeSquare] is on. It may lie past the last one when the square has lost pages; the last is shown then. */
 @Stable
@@ -125,7 +132,9 @@ fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, p
         Modifier.semantics(mergeDescendants = true) {}
     }
     val square = !isLargeText()
-    CompositionLocalProvider(LocalOnSheet provides true) {
+    // Outside of the provider: the square itself lies on the page, only what is on it lies on a card.
+    val surface = modifier.pressScale(touch, PressScale.ROW).cardSurface()
+    CompositionLocalProvider(LocalOnSheet provides true, LocalPageDotsRoom provides if (pages > 1) pageDotsWidth(pages) + FinoraSpacing.sm else 0.dp) {
         Layout(
             contents = listOf(
                 {
@@ -143,33 +152,30 @@ fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, p
                     }
                 },
             ),
-            modifier = modifier.pressScale(touch, PressScale.ROW).cardSurface().then(turning).padding(vertical = SquarePadding),
+            modifier = surface.then(turning).padding(vertical = SquarePadding),
             measurePolicy = remember(square) { SquarePolicy(square) },
         )
     }
 }
 
-/** The pager over the page dots, as high as the highest of the pages, which are only asked for their size. */
+/** The pager with the page dots at the end of its last line, where a page has its note. As high as the highest of the pages, which are only asked for their size. */
 private class SquarePolicy(private val square: Boolean) : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
         val (pager, dots) = measurables
         val width = constraints.maxWidth
         val height = if (constraints.hasFixedHeight) constraints.maxHeight else constraints.constrainHeightTo(naturalHeight(measurables, width))
         val row = dots.map { it.measure(Constraints(maxWidth = width)) }
-        val below = row.sumOf { it.height + FinoraSpacing.sm.roundToPx() }
-        val shown = pager.map { it.measure(Constraints.fixed(width, (height - below).coerceAtLeast(0))) }
+        val shown = pager.map { it.measure(Constraints.fixed(width, height)) }
         return layout(width, height) {
             shown.forEach { it.place(0, 0) }
-            row.forEach { it.place((width - it.width) / 2, height - it.height) }
+            row.forEach { it.placeRelative(width - SquarePadding.roundToPx() - it.width, height - (PageDotsLine.roundToPx() + it.height) / 2) }
         }
     }
 
     private fun Constraints.constrainHeightTo(height: Int) = height.coerceIn(minHeight, maxHeight)
 
     private fun IntrinsicMeasureScope.naturalHeight(measurables: List<List<IntrinsicMeasurable>>, width: Int): Int {
-        val (_, dots, pages) = measurables
-        val below = dots.sumOf { it.maxIntrinsicHeight(width) + FinoraSpacing.sm.roundToPx() }
-        val content = (pages.maxOfOrNull { it.maxIntrinsicHeight(width) } ?: 0) + below
+        val content = measurables[2].maxOfOrNull { it.maxIntrinsicHeight(width) } ?: 0
         // The padding above and below is outside of this layout, the width is that of the card.
         return if (square) maxOf(content, width - 2 * SquarePadding.roundToPx()) else content
     }
@@ -225,13 +231,18 @@ private fun KeepInStep(state: SquareState, pager: PagerState, shown: Int, pages:
     }
 }
 
+private fun pageDotsWidth(pages: Int): Dp = PageDot * (2 * pages - 1) + (PageDotActive - PageDot)
+
+/** What the page dots take from the end of a page's note. */
+private val LocalPageDotsRoom = compositionLocalOf { 0.dp }
+
 /** A dot for each page; the stretched one moves with the finger. Silent: the page says what it is. */
 @Composable
 private fun PageDots(pager: PagerState, pages: Int, modifier: Modifier = Modifier) {
     val on = MaterialTheme.colorScheme.onSurface
     val off = on.copy(alpha = FinoraAlpha.TINT)
     Spacer(
-        modifier.size(PageDot * (2 * pages - 1) + (PageDotActive - PageDot), PageDot).drawBehind {
+        modifier.size(pageDotsWidth(pages), PageDot).drawBehind {
             val at = pager.currentPage + pager.currentPageOffsetFraction
             val dot = PageDot.toPx()
             var x = 0f
@@ -246,15 +257,31 @@ private fun PageDots(pager: PagerState, pages: Int, modifier: Modifier = Modifie
     )
 }
 
-/** A page of a [SwipeSquare]: its [title], the [content] in the middle of the height that is left, and a quiet [note] at the bottom. */
+/**
+ * A page of a [SwipeSquare]: its [title], the [content] in the middle of the height that is left, and a quiet [note] at the
+ * bottom. A title that is a [name] given by the user has one line and is cut.
+ */
 @Composable
-fun WidgetPage(title: String, modifier: Modifier = Modifier, note: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+fun WidgetPage(
+    title: String,
+    modifier: Modifier = Modifier,
+    name: Boolean = false,
+    note: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
     Column(modifier.fillMaxSize()) {
-        Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(
+            title,
+            if (name) Modifier.widgetName() else Modifier,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = if (name) 1 else Int.MAX_VALUE,
+            overflow = TextOverflow.Ellipsis,
+        )
         Middle(content)
         if (note != null) {
             CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant) {
-                ProvideTextStyle(MaterialTheme.typography.bodySmall, note)
+                ProvideTextStyle(MaterialTheme.typography.bodySmall) { Box(Modifier.padding(end = LocalPageDotsRoom.current)) { note() } }
             }
         }
     }

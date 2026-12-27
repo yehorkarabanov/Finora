@@ -43,7 +43,12 @@ internal fun WidgetsSection(modifier: Modifier = Modifier) {
                     }
                 }
             },
-            end = { Pills("Income" to "194.67", "Expense" to "5490.73") },
+            end = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FigurePill("Income", Modifier.fillMaxWidth().weight(1f), dot = finance.income) { Figure("194.67") }
+                    FigurePill("Expense", Modifier.fillMaxWidth().weight(1f), dot = finance.negative) { Figure("5490.73") }
+                }
+            },
         )
         WidgetRow(
             start = { Pills("vs last month" to "+12%", "Days without spending" to "4") },
