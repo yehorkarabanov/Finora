@@ -10,7 +10,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.routing import Route
 
-from finora_server import __version__, accounts, copies, inbox
+from finora_server import __version__, accounts, copies, events, friends, inbox
 from finora_server.ai import keys as ai_keys
 from finora_server.ai.gate import ADDRESS, Gate
 from finora_server.ai.tools import create_mcp
@@ -48,8 +48,9 @@ def create_app(server: Server) -> FastAPI:
     app = FastAPI(title="Finora server", version=__version__, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.server = server
     add_error_handlers(app)
-    for feature in (accounts, copies, inbox, ai_keys):
+    for feature in (accounts, copies, inbox, ai_keys, friends, events):
         app.include_router(feature.router)
+    app.include_router(friends.page)
 
     @app.get("/health")
     async def health() -> JSONResponse:

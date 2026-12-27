@@ -102,6 +102,17 @@ async def world(tmp_path):
     server.db.close()
 
 
+@pytest.fixture
+async def friends(world):
+    """Two people who have met."""
+    anna, denys = await world.user("anna"), await world.user("denys")
+    await denys.accept_friend(await anna.invite_friend())
+    (item,) = await anna.inbox()
+    anna.meet(item)
+    await anna.close(item["seq"], "accepted")
+    return anna, denys
+
+
 @asynccontextmanager
 async def _running(app):
     """The app's start and end in one task: pytest runs the two halves of a fixture in different ones."""

@@ -12,9 +12,11 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx2
+from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey, X25519PublicKey
 
 from finora_server import crypto
 from finora_server.ai.keys import key_text, login_of, wrap_context, wrap_of
+from finora_server.contract.event import ENTRY, SharedEvent
 
 
 class Refused(Exception):
@@ -84,6 +86,9 @@ class Phone:
         self.token = ""
         self.id = ""
         self.keys: Keys
+        self.invites: dict[str, bytes] = {}
+        self.friends: dict[str, bytes] = {}
+        self.events: dict[str, bytes] = {}
         self.copy_id = secrets.token_hex(8)
         self.version = 0
 
@@ -249,6 +254,104 @@ class Phone:
         key = (self.keys.old_sync | {self.keys.sync_id: self.keys.sync})[item["key_id"]]
         return json.loads(crypto.unseal(key, crypto.from_text(item["body"]), f"suggestion/{self.id}/{item['id']}"))
 
+    # Friends. Each phone remembers the other's public key from the moment they met.
+
+    async def invite_friend(self) -> str:
+        """The link to give to a friend, by hand. What is behind `#` never reaches the server."""
+        code, secret = crypto.new_key(), crypto.new_key()
+        answer = await self.call("POST", "/v1/friends/invites", json={"code": crypto.to_text(code)})
+        self.invites[crypto.to_text(crypto.fingerprint(code))[:32]] = secret
+        return f"{answer['url']}#{crypto.to_text(public_key(self.keys.identity) + secret)}"
+
+    async def accept_friend(self, link: str) -> str:
+        """Returns the friend's id."""
+        address, _, fragment = link.partition("#")
+        behind = crypto.from_text(fragment)
+        their_key, secret = behind[:32], behind[32:]
+        proof = crypto.seal(secret, public_key(self.keys.identity), "friend/proof")
+        body = {"code": address.rsplit("/", 1)[-1], "proof": crypto.to_text(proof)}
+        friend = await self.call("POST", "/v1/friends/accept", json=body)
+        if friend["identity_key"] != crypto.to_text(their_key):
+            await self.call("DELETE", f"/v1/friends/{friend['id']}")
+            raise ValueError("The server gave another key than the one in the link")
+        self.friends[friend["id"]] = their_key
+        return friend["id"]
+
+    def meet(self, item: dict[str, Any]) -> str:
+        """A `friend` item of the inbox: somebody accepted the invitation. Only who had the link could make the proof."""
+        secret = self.invites.pop(item["id"])
+        self.friends[item["from_user"]] = crypto.unseal(secret, crypto.from_text(item["body"]), "friend/proof")
+        return item["from_user"]
+
+    def _key_with(self, friend_id: str) -> bytes:
+        """The same on both phones, and nobody else can work it out: neither read nor forge a message."""
+        shared = exchange(self.keys.identity, self.friends[friend_id])
+        return crypto.derive(shared, "friends/" + "/".join(sorted((self.id, friend_id))))
+
+    def seal_for(self, friend_id: str, message: dict[str, Any], message_id: str) -> str:
+        context = f"message/{self.id}/{friend_id}/{message_id}"
+        return crypto.to_text(crypto.seal(self._key_with(friend_id), json.dumps(message).encode(), context))
+
+    async def write(self, friend_id: str, message: dict[str, Any], message_id: str | None = None) -> None:
+        message_id = message_id or secrets.token_hex(8)
+        body = {"id": message_id, "body": self.seal_for(friend_id, message, message_id)}
+        await self.call("POST", f"/v1/friends/{friend_id}/messages", json=body)
+
+    def read(self, item: dict[str, Any]) -> dict[str, Any]:
+        """A `message` or `event` item of the inbox."""
+        context = f"message/{item['from_user']}/{self.id}/{item['id']}"
+        return json.loads(crypto.unseal(self._key_with(item["from_user"]), crypto.from_text(item["body"]), context))
+
+    # Shared events.
+
+    async def create_event(self, *entries: dict[str, Any]) -> str:
+        event_id, key = secrets.token_hex(8), crypto.new_key()
+        self.events[event_id] = key
+        await self.call("POST", "/v1/events", json={"id": event_id, "sealed_key": self._own_event_key(event_id)})
+        for entry in entries:
+            await self.add_entry(event_id, entry)
+        return event_id
+
+    async def invite_to_event(self, event_id: str, friend_id: str, name: str) -> None:
+        message = {"type": "event", "event": event_id, "name": name, "key": crypto.to_text(self.events[event_id])}
+        message_id = secrets.token_hex(8)
+        body = {"friend_id": friend_id, "id": message_id, "body": self.seal_for(friend_id, message, message_id)}
+        await self.call("POST", f"/v1/events/{event_id}/invite", json=body)
+
+    async def join_event(self, invitation: dict[str, Any]) -> str:
+        event_id = invitation["event"]
+        self.events[event_id] = crypto.from_text(invitation["key"])
+        await self.call("POST", f"/v1/events/{event_id}/join", json={"sealed_key": self._own_event_key(event_id)})
+        return event_id
+
+    def _own_event_key(self, event_id: str) -> str:
+        return crypto.to_text(crypto.seal(self.keys.account, self.events[event_id], f"event/{event_id}/key"))
+
+    async def load_events(self) -> None:
+        """On a new phone: the event keys come back with the account key."""
+        for event in await self.call("GET", "/v1/events"):
+            if event["joined"]:
+                sealed = crypto.from_text(event["sealed_key"])
+                self.events[event["id"]] = crypto.unseal(self.keys.account, sealed, f"event/{event['id']}/key")
+
+    async def add_entry(self, event_id: str, entry: dict[str, Any], entry_id: str | None = None) -> int:
+        entry_id = entry_id or secrets.token_hex(8)
+        sealed = crypto.seal(self.events[event_id], json.dumps(entry).encode(), f"event/{event_id}/{entry_id}")
+        return await self.call("POST", f"/v1/events/{event_id}/entries", json={"id": entry_id, "body": crypto.to_text(sealed)})
+
+    async def open_event(self, event_id: str) -> SharedEvent:
+        rows = await self.call("GET", f"/v1/events/{event_id}/entries")
+        key = self.events[event_id]
+        return SharedEvent.of(
+            (r["author"], ENTRY.validate_json(crypto.unseal(key, crypto.from_text(r["body"]), f"event/{event_id}/{r['id']}")))
+            for r in rows
+        )
+
+    async def invite_guest(self, event_id: str, person_id: str | None = None) -> str:
+        """A link to the Telegram bot. From now on the server can read this event."""
+        await self.call("PUT", f"/v1/events/{event_id}/guests", json={"event_key": crypto.to_text(self.events[event_id])})
+        return (await self.call("POST", f"/v1/events/{event_id}/guests/invites", json={"person_id": person_id}))["url"]
+
     # What waits for a yes.
 
     async def inbox(self) -> list[dict[str, Any]]:
@@ -259,9 +362,11 @@ class Phone:
 
 
 def public_key(private: bytes) -> bytes:
-    from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
-
     return X25519PrivateKey.from_private_bytes(private).public_key().public_bytes_raw()
+
+
+def exchange(private: bytes, public: bytes) -> bytes:
+    return X25519PrivateKey.from_private_bytes(private).exchange(X25519PublicKey.from_public_bytes(public))
 
 
 def _kdf(kdf: crypto.Kdf) -> dict[str, Any]:

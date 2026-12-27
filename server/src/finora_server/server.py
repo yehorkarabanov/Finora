@@ -24,6 +24,10 @@ class Server:
     mirror: MirrorStatus = field(default_factory=MirrorStatus)
     limits: Limits = field(default_factory=Limits)
     usage: Usage = field(default_factory=Usage)
+    telegram_name: str | None = None
+    """The bot's name, once Telegram has told it."""
+    entry_added: list[Callable[[str, int], None]] = field(default_factory=list)
+    """Told the event and the number of every entry that guests can see."""
     clock: Callable[[], float] = time.time
     heavy: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(3))
     """Held while a whole copy is received or sent, so that a few phones at once don't need more memory than there is."""
