@@ -6,6 +6,7 @@ import android.content.ContextWrapper
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
@@ -40,15 +41,23 @@ private fun SystemBarIcons(dark: Boolean) {
     }
 }
 
-/** The same for a page that fills a dialog window, whose bars know nothing of the theme. Call it right in the dialog. */
+/**
+ * The same for a page that fills a dialog window, whose bars know nothing of the theme. Call it right in the dialog; once the
+ * page is gone the icons are as they were.
+ */
 @Composable
 internal fun DialogBarIcons() {
     val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
     val light = MaterialTheme.colorScheme.background.luminance() > 0.5f
-    SideEffect {
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = light
-            isAppearanceLightNavigationBars = light
+    DisposableEffect(window, light) {
+        val icons = WindowCompat.getInsetsController(window, window.decorView)
+        val status = icons.isAppearanceLightStatusBars
+        val navigation = icons.isAppearanceLightNavigationBars
+        icons.isAppearanceLightStatusBars = light
+        icons.isAppearanceLightNavigationBars = light
+        onDispose {
+            icons.isAppearanceLightStatusBars = status
+            icons.isAppearanceLightNavigationBars = navigation
         }
     }
 }
