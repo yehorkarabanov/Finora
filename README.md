@@ -198,6 +198,7 @@ ___
 |--------|-------------------------------|
 | `en`   | `app/src/main/res/values/`    |
 | `ru`   | `app/src/main/res/values-ru/` |
+| `uk`   | `app/src/main/res/values-uk/` |
 
 Language is switchable in **Settings**, independent of the system locale.
 

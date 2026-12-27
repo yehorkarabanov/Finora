@@ -1,0 +1,326 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The guide: everything Nora says. Names of buttons and screens come in as %1$s from strings.xml, so the guide and the
+  app cannot drift apart (see GuideStep.labels). Nora is brief, friendly and a little dry.
+-->
+<resources>
+    <string name="guide_title">Гід</string>
+    <string name="guide_more_subtitle">Що вміє Finora і де це знайти</string>
+    <string name="guide_home_empty">Як користуватися Finora</string>
+    <string name="guide_greeting">Я Нора. Вибирай, що показати: кожна тема займає менше хвилини.</string>
+    <string name="guide_greeting_finished">Це було все. Тепер ти орієнтуєшся у Finora не гірше за мене.</string>
+    <string name="guide_topic_open">Показати</string>
+    <string name="guide_topic_again">Показати ще раз</string>
+
+    <string name="guide_next">Далі</string>
+    <string name="guide_previous">Попередній крок</string>
+    <string name="guide_done">Готово</string>
+    <string name="guide_close">Закрити</string>
+    <string name="guide_step_of">Крок %1$d з %2$d</string>
+
+    <string name="guide_section_start">Для початку</string>
+    <string name="guide_section_daily">Щодня</string>
+    <string name="guide_section_people">Гроші та люди</string>
+    <string name="guide_section_figures">Порядок і цифри</string>
+    <string name="guide_section_shortcuts">Чого не видно одразу</string>
+    <string name="guide_section_data">Твої дані</string>
+
+    <!-- The button on a topic's last step -->
+    <string name="guide_try_add_account">Додати рахунок</string>
+    <string name="guide_try_add_expense">Записати витрату</string>
+    <string name="guide_try_add_transfer">Зробити переказ</string>
+    <string name="guide_try_history">Відкрити операції</string>
+    <string name="guide_try_accounts">Відкрити рахунки</string>
+    <string name="guide_try_statistics">Відкрити звіти</string>
+    <string name="guide_try_categories">Відкрити категорії</string>
+    <string name="guide_try_recurring">Відкрити регулярні</string>
+    <string name="guide_try_events">Відкрити події</string>
+    <string name="guide_try_settings">Відкрити налаштування</string>
+    <string name="guide_try_data">Відкрити дані</string>
+
+    <!-- The welcome on the first launch -->
+    <string name="guide_welcome_hello_title">Привіт, я Нора</string>
+    <string name="guide_welcome_hello_text">Finora пам’ятає, куди йдуть гроші. Покажу головне, це менше хвилини.</string>
+    <string name="guide_welcome_show">Показуй</string>
+    <string name="guide_welcome_skip">Пропустити</string>
+    <string name="guide_welcome_title">Знайомство</string>
+    <string name="guide_welcome_1_title">Спочатку рахунки</string>
+    <string name="guide_welcome_1_text">Рахунок показує, де лежать гроші: на картці, у гаманці, у скарбничці. Додай ті, якими користуєшся.</string>
+    <string name="guide_welcome_2_title">Потім витрати</string>
+    <string name="guide_welcome_2_text">Набери суму, вибери категорію, збережи. П’ять секунд, можна прямо біля каси.</string>
+    <string name="guide_welcome_3_title">І видно, куди пішло</string>
+    <string name="guide_welcome_3_text">Звіти самі розкладуть витрати за категоріями за тиждень, місяць або рік.</string>
+    <string name="guide_welcome_4_title">Це лише твоє</string>
+    <string name="guide_welcome_4_text">Ні реєстрації, ні реклами, ні серверів. Дані лежать на цьому телефоні, копія у твоєму обліковому записі Google.</string>
+    <string name="guide_welcome_start_title">Почнемо?</string>
+    <string name="guide_welcome_start_text">Додай перший рахунок, а далі підкажу на головному екрані. Усі теми лежать у «Ще», у розділі «Гід».</string>
+    <string name="guide_welcome_restore">У мене є копія</string>
+    <string name="guide_welcome_look_around">Спочатку роззирнуся</string>
+
+    <!-- Nora's card on Home -->
+    <string name="guide_card_close">Більше не показувати</string>
+    <string name="guide_card_show">Показати</string>
+    <string name="guide_card_open">Відкрити гід</string>
+    <string name="guide_card_expense_title">Рахунок є, тепер витрата</string>
+    <string name="guide_card_expense_text">Набери суму, вибери категорію, і графік оживе.</string>
+    <string name="guide_card_more_title">Головне ти вже вмієш</string>
+    <string name="guide_card_more_text">Ще є борги, теги й кілька жестів, про які одразу не здогадаєшся.</string>
+    <string name="guide_card_intro_title">Ми не знайомі, я Нора</string>
+    <string name="guide_card_intro_text">Тепер у Finora є гід: борги, жести й те, чого не видно одразу. Він у «Ще».</string>
+    <string name="guide_card_debts_title">Перший борг записано</string>
+    <string name="guide_card_debts_text">Просто число означає, що винні тобі, а з мінусом у боргу ти. Показати, що робити, коли повернуть?</string>
+    <string name="guide_card_gestures_title">Можна швидше</string>
+    <string name="guide_card_gestures_text">Утримай вкладку «Огляд», і одразу відкриється нова витрата. Є ще кілька таких жестів.</string>
+
+    <!-- Nora's offer on a page that is opened for the first time, and the switch for it in the guide -->
+    <string name="guide_offer_text">Уперше тут? Усе покажу.</string>
+    <string name="guide_offer_never">Більше не пропонувати</string>
+    <string name="guide_offers_title">Пропонувати теми на сторінках</string>
+    <string name="guide_offers_subtitle">Один раз, коли сторінку відкрито вперше</string>
+
+    <!-- Where things are -->
+    <string name="guide_tour_title">Де що розташовано</string>
+    <string name="guide_tour_summary">Чотири вкладки і три крапки</string>
+    <string name="guide_tour_1_title">Огляд</string>
+    <string name="guide_tour_1_text">Підсумок місяця, графік і швидкі кнопки. Загальної суми грошей тут немає навмисно: раптом хтось зазирне через плече.</string>
+    <string name="guide_tour_2_title">Операції</string>
+    <string name="guide_tour_2_text">Уся історія за днями. Угорі пошук і фільтри, а кнопка з плюсом додає новий запис.</string>
+    <string name="guide_tour_3_title">Рахунки</string>
+    <string name="guide_tour_3_text">Скільки й де лежить. Борги йдуть окремою групою.</string>
+    <string name="guide_tour_4_title">Звіти</string>
+    <string name="guide_tour_4_text">Витрати, доходи, теги й рахунки за будь-який період.</string>
+    <string name="guide_tour_5_title">Ще</string>
+    <string name="guide_tour_5_text">Три крапки на «Огляді». Там категорії, теги, регулярні платежі, копія даних і налаштування. І я там само.</string>
+
+    <!-- Accounts -->
+    <string name="guide_accounts_title">Рахунки: з чого почати</string>
+    <string name="guide_accounts_summary">Які завести і що вписати в баланс</string>
+    <string name="guide_accounts_1_title">Рахунок на кожне місце</string>
+    <string name="guide_accounts_1_text">Картка, гаманець, заощадження: де лежать гроші, там і рахунок. Дробити дрібніше ні до чого.</string>
+    <string name="guide_accounts_2_title">Скільки там зараз</string>
+    <string name="guide_accounts_2_text">Впиши в «%1$s» те, що є на рахунку сьогодні. Звідси Finora почне рахувати.</string>
+    <string name="guide_accounts_3_title">Далі рахує сама</string>
+    <string name="guide_accounts_3_text">Кожна витрата й кожен дохід змінюють баланс. Не зійшлося з життям? Запиши різницю витратою або доходом.</string>
+    <string name="guide_accounts_4_title">Що входить у підсумок</string>
+    <string name="guide_accounts_4_text">Натисни на загальну суму й познач, що рахувати. Інвестиції та борги спочатку в неї не входять.</string>
+
+    <!-- Expense -->
+    <string name="guide_expense_title">Записати витрату</string>
+    <string name="guide_expense_summary">Сума, категорія, готово</string>
+    <string name="guide_expense_1_title">Сума</string>
+    <string name="guide_expense_1_text">Натисни «%1$s» і набери суму. Кнопки +10, +25 і +50 додають до неї.</string>
+    <string name="guide_expense_2_title">Категорія</string>
+    <string name="guide_expense_2_text">Тепер на що. Останні категорії лежать унизу, до них один дотик.</string>
+    <string name="guide_expense_3_title">Решта за бажанням</string>
+    <string name="guide_expense_3_text">Рахунок і дата вже стоять. Опис і теги знадобляться потім, коли шукатимеш.</string>
+    <string name="guide_expense_4_title">Кілька поспіль</string>
+    <string name="guide_expense_4_text">Розбираєш чеки? Увімкни «%1$s», і форма одразу відкриється знову.</string>
+
+    <!-- Transfer -->
+    <string name="guide_transfer_title">Переказ між рахунками</string>
+    <string name="guide_transfer_summary">Зняти готівку, відкласти, обміняти</string>
+    <string name="guide_transfer_1_title">Гроші залишилися в тебе</string>
+    <string name="guide_transfer_1_text">Знімаєш готівку чи відкладаєш? Це переказ. Він рухає гроші між рахунками й у витрати не потрапляє.</string>
+    <string name="guide_transfer_2_title">Звідки й куди</string>
+    <string name="guide_transfer_2_text">Вибери два рахунки. Не в той бік? Кнопка зі стрілками поміняє їх місцями.</string>
+    <string name="guide_transfer_3_title">Різні валюти</string>
+    <string name="guide_transfer_3_text">Впиши, скільки пішло і скільки прийшло. Курс Finora порахує сама.</string>
+    <string name="guide_transfer_4_title">Прийшло менше</string>
+    <string name="guide_transfer_4_text">Банк узяв комісію? Натисни «%1$s» і впиши, що дійшло насправді.</string>
+
+    <!-- History -->
+    <string name="guide_history_title">Знайти й виправити</string>
+    <string name="guide_history_summary">Пошук, фільтри, виправлення</string>
+    <string name="guide_history_1_title">Пошук і фільтри</string>
+    <string name="guide_history_1_text">Шукай за описом або звужуй список: рахунки, дати, категорії, теги, сума.</string>
+    <string name="guide_history_2_title">Треба виправити?</string>
+    <string name="guide_history_2_text">Натисни на операцію, і вона відкриється. Змінити можна все, крім виду: витрата доходом не стане.</string>
+    <string name="guide_history_3_title">Така сама витрата</string>
+    <string name="guide_history_3_text">У меню операції є «%1$s»: той самий запис із сьогоднішньою датою. Залишиться зберегти.</string>
+
+    <!-- Several accounts -->
+    <string name="guide_several_title">Оплата з двох рахунків</string>
+    <string name="guide_several_summary">Одна витрата, гроші з різних рахунків</string>
+    <string name="guide_several_1_title">Одна витрата, два рахунки</string>
+    <string name="guide_several_1_text">Оренда 4000: три тисячі з картки, тисяча готівкою. Коли вибираєш рахунок, натисни «%1$s».</string>
+    <string name="guide_several_2_title">Хто скільки платить</string>
+    <string name="guide_several_2_text">Познач рахунки і впиши частини, решта порахується сама. Під кожним видно, скільки на ньому залишиться.</string>
+    <string name="guide_several_3_title">В історії один рядок</string>
+    <string name="guide_several_3_text">У списку й у звітах це одна витрата, а з кожного рахунку пішла його частина.</string>
+
+    <!-- Payments by phone -->
+    <string name="guide_payments_title">Оплата телефоном</string>
+    <string name="guide_payments_summary">Платиш, і витрату вже майже записано</string>
+    <string name="guide_payments_1_title">Запропонує сама</string>
+    <string name="guide_payments_1_text">Платиш телефоном? Finora прочитає сповіщення Google Гаманця і запропонує додати витрату.</string>
+    <string name="guide_payments_2_title">Залишиться зберегти</string>
+    <string name="guide_payments_2_text">Суму, магазин і час уже вписано, а рахунок і категорію вона запам’ятає з минулого разу. Без тебе нічого не запишеться.</string>
+    <string name="guide_payments_3_title">Увімкнути</string>
+    <string name="guide_payments_3_text">У налаштуваннях, розділ «%1$s». Сповіщення читаються на телефоні й нікуди не йдуть.</string>
+
+    <!-- Debts -->
+    <string name="guide_debts_title">Чим борг відрізняється від рахунку</string>
+    <string name="guide_debts_summary">Хто кому винен і чому це не витрата</string>
+    <string name="guide_debts_1_title">Рахунок і борг</string>
+    <string name="guide_debts_1_text">Рахунок відповідає, скільки грошей у тебе. Борг відповідає, скільки між тобою і людиною, тому названий її ім’ям.</string>
+    <string name="guide_debts_2_title">Хто кому винен</string>
+    <string name="guide_debts_2_text">Просто число: винні тобі. З мінусом: у боргу ти. Нуль: ви квити, і борг сам переходить у «%1$s».</string>
+    <string name="guide_debts_3_title">Даєш у борг</string>
+    <string name="guide_debts_3_text">Зроби переказ, а замість рахунку впиши ім’я. Борг з’явиться сам, і витратою це не вважається.</string>
+    <string name="guide_debts_4_title">Тобі повернули</string>
+    <string name="guide_debts_4_text">Той самий переказ у зворотний бік: від людини на твій рахунок. Доходом це теж не стане.</string>
+    <string name="guide_debts_5_title">Заплатили за тебе</string>
+    <string name="guide_debts_5_text">Друг купив тобі квиток? Запиши витрату, а рахунком вибери друга. Витрата твоя, і в боргу тепер ти.</string>
+
+    <!-- Split -->
+    <string name="guide_split_title">Один чек на всіх</string>
+    <string name="guide_split_summary">Кафе, таксі, подарунок у складчину</string>
+    <string name="guide_split_1_title">Уся сума цілком</string>
+    <string name="guide_split_1_text">Платиш 180 за трьох? Запиши витрату на 180 і натисни «%1$s».</string>
+    <string name="guide_split_2_title">З ким</string>
+    <string name="guide_split_2_text">Познач людей, частки одразу рівні. Кого немає у списку, впиши за іменем.</string>
+    <string name="guide_split_3_title">Якщо не порівну</string>
+    <string name="guide_split_3_text">Натисни на частку й задай її: половина, третина, відсоток або точна сума. Решта перерахується.</string>
+    <string name="guide_split_4_title">Що вийшло</string>
+    <string name="guide_split_4_text">З рахунку пішло 180, але у витратах лише твої 60. Решту друзі тобі винні.</string>
+
+    <!-- Events -->
+    <string name="guide_events_title">Поїздка або свято</string>
+    <string name="guide_events_summary">Зібрати чеки зараз, розділити потім</string>
+    <string name="guide_events_1_title">Одна подія</string>
+    <string name="guide_events_1_text">Створи подію і додай учасників. Ділити кожен чек одразу не треба.</string>
+    <string name="guide_events_2_title">Покупки накопичуються</string>
+    <string name="guide_events_2_text">Додавай свої та чужі. Чужа покупка твоїх рахунків не чіпає, поки ти не розділиш.</string>
+    <string name="guide_events_3_title">Хто в чому брав участь</string>
+    <string name="guide_events_3_text">Натисни «%1$s» і торкнися кожного, хто не брав участі, щоб прибрати його. Нижче одразу видно, хто кому винен.</string>
+    <string name="guide_events_4_title">Допоможе ШІ</string>
+    <string name="guide_events_4_text">Напиши, хто що брав, і надішли текст у будь-який ШІ-чат. Відповідь встав назад, суми Finora порахує сама.</string>
+    <string name="guide_events_5_title">Підсумок у чат</string>
+    <string name="guide_events_5_text">«Поділитися підсумком» надішле друзям готовий список.</string>
+    <string name="guide_events_6_title">Поки всі не розрахуються</string>
+    <string name="guide_events_6_text">«%1$s» об’єднує борги. Коли хтось поверне гроші, торкнися рядка й натисни «%2$s».</string>
+
+    <!-- Categories and tags -->
+    <string name="guide_tags_title">Категорія чи тег?</string>
+    <string name="guide_tags_summary">Два способи розкласти витрати</string>
+    <string name="guide_tags_1_title">Категорія: на що</string>
+    <string name="guide_tags_1_text">Продукти, транспорт, оренда. У кожної витрати вона одна, і звіти складаються з категорій.</string>
+    <string name="guide_tags_2_title">Категорії всередині</string>
+    <string name="guide_tags_2_text">У «Їжі» лежать «Продукти» й «Кафе», і сума «Їжі» рахує їх разом. Свої підкатегорії додаються в меню.</string>
+    <string name="guide_tags_3_title">Тег: з якого приводу</string>
+    <string name="guide_tags_3_text">#відпустка збере квитки, кафе й таксі з різних категорій. Тегів у витрати може бути скільки завгодно.</string>
+    <string name="guide_tags_4_title">Теги разом</string>
+    <string name="guide_tags_4_text">У звітах утримай тег, познач інші й подивися, скільки вийшло на всіх.</string>
+
+    <!-- Statistics -->
+    <string name="guide_statistics_title">Куди йдуть гроші</string>
+    <string name="guide_statistics_summary">Періоди, категорії, порівняння</string>
+    <string name="guide_statistics_1_title">Період</string>
+    <string name="guide_statistics_1_text">Тиждень, місяць або рік. Гортай стрілками чи свайпом по назві.</string>
+    <string name="guide_statistics_2_title">Усередину категорії</string>
+    <string name="guide_statistics_2_text">Натисни на категорію, і вона розкриється: спочатку підкатегорії, потім самі операції.</string>
+    <string name="guide_statistics_3_title">Графік живий</string>
+    <string name="guide_statistics_3_text">Веди по ньому пальцем, і він поїде в часі. Двома пальцями змінюється масштаб.</string>
+    <string name="guide_statistics_4_title">Більше чи менше?</string>
+    <string name="guide_statistics_4_text">У фільтрі ввімкни «%1$s», і стане видно, де витрати зросли.</string>
+
+    <!-- Recurring -->
+    <string name="guide_recurring_title">Оренда й підписки</string>
+    <string name="guide_recurring_summary">Повторюється саме, записується саме</string>
+    <string name="guide_recurring_1_title">Налаштувати один раз</string>
+    <string name="guide_recurring_1_text">Оренда, підписка, зарплата: задай суму, рахунок і як часто.</string>
+    <string name="guide_recurring_2_title">Запишеться саме</string>
+    <string name="guide_recurring_2_text">У потрібний день операція з’явиться сама. Тебе не було тиждень? Пропущене додасться, щойно зайдеш.</string>
+    <string name="guide_recurring_3_title">Пауза</string>
+    <string name="guide_recurring_3_text">Їдеш на місяць? Постав на паузу або пропусти один раз. Минулі записи залишаться.</string>
+
+    <!-- Currencies -->
+    <string name="guide_currencies_title">Кілька валют</string>
+    <string name="guide_currencies_summary">Що означає ≈ і як рахується підсумок</string>
+    <string name="guide_currencies_1_title">У рахунку своя валюта</string>
+    <string name="guide_currencies_1_text">Її вибирають один раз, коли створюють рахунок. Суми на ньому завжди точні, без перерахунку.</string>
+    <string name="guide_currencies_2_title">Знак ≈</string>
+    <string name="guide_currencies_2_text">Він стоїть там, де складено різні валюти. Рахую за сьогоднішнім курсом, тому підсумок приблизний.</string>
+    <string name="guide_currencies_3_title">Валюта підсумків</string>
+    <string name="guide_currencies_3_text">Змінюється в налаштуваннях, рядок «%1$s». На рахунки й операції це не впливає.</string>
+
+    <!-- Gestures -->
+    <string name="guide_gestures_title">Швидкі жести</string>
+    <string name="guide_gestures_summary">Утримати, змахнути, повторити</string>
+    <string name="guide_gestures_1_title">Утримай вкладку</string>
+    <string name="guide_gestures_1_text">«Огляд» відкриє нову витрату, «Операції» пошук, «Рахунки» новий рахунок, «Звіти» вибір періоду.</string>
+    <string name="guide_gestures_2_title">Гортай убік</string>
+    <string name="guide_gestures_2_text">Вкладки перемикаються свайпом. У новому записі так само змінюються витрата, дохід і переказ.</string>
+    <string name="guide_gestures_3_title">Повторити останню</string>
+    <string name="guide_gestures_3_text">Утримай кнопку з плюсом в «Операціях». Відкриється копія останнього запису, залишиться зберегти.</string>
+    <string name="guide_gestures_4_title">Калькулятор у сумі</string>
+    <string name="guide_gestures_4_text">Він ховається за значком поруч із +50. Складе чек, поділить, візьме відсоток.</string>
+    <string name="guide_gestures_5_title">Усе на початок</string>
+    <string name="guide_gestures_5_text">Натисни на відкриту вкладку ще раз: список поїде вгору, фільтри знімуться. Якщо даремно, є «%1$s».</string>
+    <string name="guide_gestures_6_title">Свій порядок</string>
+    <string name="guide_gestures_6_text">Утримай рахунок і перетягни. З категоріями так само.</string>
+
+    <!-- Backup -->
+    <string name="guide_backup_title">Своя копія у файлі</string>
+    <string name="guide_backup_summary">Зберегти, повернути, вивантажити в таблицю</string>
+    <string name="guide_backup_1_title">Де твої записи</string>
+    <string name="guide_backup_1_text">Записи тут, а копія раз на день іде у твій обліковий запис Google. Свій файл знадобиться, якщо Google не буде під рукою.</string>
+    <string name="guide_backup_2_title">Зробити копію</string>
+    <string name="guide_backup_2_text">У «Даних» натисни «%1$s» і збережи файл не на телефон: у хмару або на комп’ютер.</string>
+    <string name="guide_backup_3_title">Повернути</string>
+    <string name="guide_backup_3_text">На новому телефоні відкрий цей файл через «%1$s». Він замінить усе, що є в застосунку.</string>
+    <string name="guide_backup_4_title">У таблицю</string>
+    <string name="guide_backup_4_text">Для Excel і Google Таблиць є вивантаження в CSV. Можна взяти один рахунок або один місяць.</string>
+
+    <!-- Google backup -->
+    <string name="guide_google_title">Копія в Google</string>
+    <string name="guide_google_summary">Новий телефон, а записи на місці</string>
+    <string name="guide_google_1_title">Зберігає сам Android</string>
+    <string name="guide_google_1_text">Приблизно раз на день, коли телефон заряджається та підключений до Wi-Fi. Від тебе нічого не треба.</string>
+    <string name="guide_google_2_title">Потрібне блокування екрана</string>
+    <string name="guide_google_2_text">Ним копія шифрується. Без PIN-коду або відбитка на телефоні копії не буде.</string>
+    <string name="guide_google_3_title">На новому телефоні</string>
+    <string name="guide_google_3_text">Постав Finora з тим самим обліковим записом Google, і записи вже всередині.</string>
+
+    <!-- App lock -->
+    <string name="guide_lock_title">Вхід за відбитком</string>
+    <string name="guide_lock_summary">Щоб у записи ніхто не зазирнув</string>
+    <string name="guide_lock_1_title">Увімкнути</string>
+    <string name="guide_lock_1_text">У налаштуваннях, розділ «%1$s». Finora питатиме відбиток, обличчя або PIN-код телефона.</string>
+    <string name="guide_lock_2_title">Коли запитає</string>
+    <string name="guide_lock_2_text">Під час запуску і якщо тебе не було понад хвилину. Відкрита форма нікуди не зникне.</string>
+
+    <!-- Examples on the drawn phone -->
+    <string name="guide_sample_no_signup">Без реєстрації</string>
+    <string name="guide_sample_no_ads">Без реклами</string>
+    <string name="guide_sample_no_servers">Без серверів</string>
+    <string name="guide_sample_card">Картка</string>
+    <string name="guide_sample_cash">Готівка</string>
+    <string name="guide_sample_savings">Скарбничка</string>
+    <string name="guide_sample_travel_card">Картка в $</string>
+    <string name="guide_sample_vadym">Вадим</string>
+    <string name="guide_sample_anna">Аня</string>
+    <string name="guide_sample_denys">Денис</string>
+    <string name="guide_sample_supermarket">Супермаркет</string>
+    <string name="guide_sample_coffee">Кава із собою</string>
+    <string name="guide_sample_dinner">Вечеря на трьох</string>
+    <string name="guide_sample_ticket">Квиток у кіно</string>
+    <string name="guide_sample_rent">Оренда</string>
+    <string name="guide_sample_music">Музика</string>
+    <string name="guide_sample_tag_holiday">відпустка</string>
+    <string name="guide_sample_tag_home">дім</string>
+    <!-- The beginning of event_ai_prompt: the rest does not fit into the drawn phone. -->
+    <string name="guide_sample_ai_prompt">Допоможи розділити спільні покупки. Привід: «%1$s».\n\nУчасники (використовуй ці імена точно так, як написано):\n%2$s</string>
+    <string name="guide_sample_event">Новий рік</string>
+    <string name="guide_sample_broker">Брокер</string>
+    <string name="guide_sample_difference">Різниця</string>
+    <string name="guide_sample_cloud">Хмара</string>
+    <string name="guide_sample_computer">Комп’ютер</string>
+    <string name="guide_sample_this_phone">Цей телефон</string>
+    <string name="guide_sample_pizza">Піца</string>
+    <string name="guide_sample_ai_note">Денис не пив</string>
+    <string name="guide_sample_ai_chat">ШІ-чат</string>
+    <string name="guide_sample_ai_ready">Готово. Вставте це у Finora:</string>
+    <string name="guide_sample_chat_question">То хто кому скільки винен?</string>
+    <string name="guide_sample_wallet">Google Гаманець</string>
+</resources>

@@ -34,11 +34,13 @@ class NoraLinesTest {
     private fun NoraPersonality.arrayName(topic: GuideTopic?) = "nora_${name.lowercase()}_${topic?.name?.lowercase() ?: "welcome"}"
 
     @Test
-    fun `both languages have the same lines, short enough for a remark`() {
-        val (english, russian) = LANGUAGES.map { read(it) }
-        assertEquals(english.strings().keys, russian.strings().keys)
-        assertEquals(english.arrays().keys, russian.arrays().keys)
-        val all = listOf(english, russian).flatMap { it.strings().values + it.arrays().values.flatten() }
+    fun `every language has the same lines, short enough for a remark`() {
+        val english = read("values")
+        LANGUAGES.forEach { language ->
+            assertEquals(language, english.strings().keys, read(language).strings().keys)
+            assertEquals(language, english.arrays().keys, read(language).arrays().keys)
+        }
+        val all = LANGUAGES.map(::read).flatMap { it.strings().values + it.arrays().values.flatten() }
         assertEquals(emptyList<String>(), all.filter { it.length > MAX_REMARK || it.isBlank() })
     }
 
@@ -86,6 +88,6 @@ class NoraLinesTest {
 
     private companion object {
         const val MAX_REMARK = 95
-        val LANGUAGES = listOf("values", "values-ru")
+        val LANGUAGES = listOf("values", "values-ru", "values-uk")
     }
 }

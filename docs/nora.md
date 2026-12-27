@@ -126,19 +126,19 @@ clever and doesn't come on to anybody. On every drawing she is an adult, dressed
 ## What she says
 
 Every personality except the classic one has a remark for each step of each chapter and of the welcome. They are in
-`strings_nora.xml` (both languages), one `string-array` per personality and chapter with one item per step. The other
+`strings_nora.xml` (every language), one `string-array` per personality and chapter with one item per step. The other
 moments (choosing her, the greeting, the end of the welcome, Home's cards) are single strings, listed in `NoraLine`.
 `ui/guide/NoraLines.kt` finds the right one. `NoraLinesTest` keeps them complete, different from each other and at most
 95 characters long.
 
 - A new step or chapter needs a remark from all four. The test names the arrays that are short.
-- Every line has to pass as something her type would say, see "Who she is". The English one keeps the type and the joke,
-  not the words: when a pun doesn't survive, write another.
+- Every line has to pass as something her type would say, see "Who she is". The English one and the Ukrainian one keep
+  the type and the joke, not the words: when a pun doesn't survive, write another.
 - A remark comes first, the explanation right after it. Don't say in the remark what the explanation is about to say.
 - Read a personality's lines in a row before adding one. The same joke or sentence shape twice in a chapter is one too
   many: a tsundere who denies something in every line, or a double meaning that always ends in "the account, I mean".
-- The reader's gender is unknown: no forms that assume one. In Russian every Nora says "ты", in the remarks and in the
-  explanations alike; the app itself stays with "вы".
+- The reader's gender is unknown: no forms that assume one. In Russian and Ukrainian every Nora says "ты" / "ти", in
+  the remarks and in the explanations alike; the app itself stays with "вы" / "ви".
 - Milder on Home, which others may see. No jokes where data is deleted or something has failed.
 
 ## Poses
@@ -167,7 +167,7 @@ The words move her mouth. `SpokenText` and `Nora` get the same `NoraVoice`: the 
 of the mouth, the other draws it. `spokenFrames` in `NoraVoice.kt` turns a text into frames, and `NoraVoiceTest` checks it
 on everything she says.
 
-- A frame is 6 letters, about 84 ms. Its last vowel gives the shape: а я э a are `WIDE`, о ё у ю o u `ROUND`, е и ы e i y
+- A frame is 6 letters, about 84 ms. Its last vowel gives the shape: а я э a are `WIDE`, о ё у ю o u `ROUND`, е и ы є і ї e i y
   `SMALL`. Without a vowel, as in a number, her mouth is `SHUT`.
 - The same shape twice in a row would look frozen: the second one becomes `SMALL`, or `SHUT` if it was `SMALL`.
 - After the end of a sentence she pauses for 140 ms, after a comma, a semicolon, a colon or a dash for 60 ms, with her

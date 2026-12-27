@@ -356,6 +356,7 @@ private fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
     AppLanguage.ENGLISH -> R.string.settings_language_english
     AppLanguage.RUSSIAN -> R.string.settings_language_russian
+    AppLanguage.UKRAINIAN -> R.string.settings_language_ukrainian
 }
 
 @Composable

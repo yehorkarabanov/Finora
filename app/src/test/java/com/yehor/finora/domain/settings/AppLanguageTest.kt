@@ -8,6 +8,7 @@ class AppLanguageTest {
         assertEquals(AppLanguage.RUSSIAN, AppLanguage.fromTag("ru-RU"))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.fromTag("en-GB"))
         assertEquals(AppLanguage.RUSSIAN, AppLanguage.fromTag("ru"))
+        assertEquals(AppLanguage.UKRAINIAN, AppLanguage.fromTag("uk-UA"))
     }
 
     @Test fun emptyOrNullIsSystem() {
@@ -15,10 +16,10 @@ class AppLanguageTest {
         assertEquals(AppLanguage.SYSTEM, AppLanguage.fromTag(""))
     }
 
-    @Test fun resolveSystemPicksRussianOnlyForPrimaryRu() {
+    @Test fun resolveSystemPicksThePrimaryLanguageOrEnglish() {
         assertEquals(AppLanguage.RUSSIAN, AppLanguage.resolveSystem("ru-RU"))
         assertEquals(AppLanguage.RUSSIAN, AppLanguage.resolveSystem("ru"))
-        assertEquals(AppLanguage.ENGLISH, AppLanguage.resolveSystem("uk-UA"))
+        assertEquals(AppLanguage.UKRAINIAN, AppLanguage.resolveSystem("uk-UA"))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.resolveSystem("de"))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.resolveSystem("en-US"))
         assertEquals(AppLanguage.ENGLISH, AppLanguage.resolveSystem(null))

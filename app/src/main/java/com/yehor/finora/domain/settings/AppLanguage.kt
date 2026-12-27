@@ -3,7 +3,8 @@ package com.yehor.finora.domain.settings
 enum class AppLanguage(val tag: String?) {
     SYSTEM(null),
     ENGLISH("en"),
-    RUSSIAN("ru");
+    RUSSIAN("ru"),
+    UKRAINIAN("uk");
 
     companion object {
         /** Maps a BCP-47 tag (e.g. "ru-RU") or null/blank to a supported language; unknown becomes SYSTEM. */
@@ -12,8 +13,8 @@ enum class AppLanguage(val tag: String?) {
             return entries.firstOrNull { it.tag != null && it.tag == lang } ?: SYSTEM
         }
 
-        /** Language used for SYSTEM: Russian if the primary system locale is Russian, otherwise English. */
+        /** Language used for SYSTEM: that of the primary system locale if the app has it, otherwise English. */
         fun resolveSystem(primarySystemLanguageTag: String?): AppLanguage =
-            if (fromTag(primarySystemLanguageTag) == RUSSIAN) RUSSIAN else ENGLISH
+            fromTag(primarySystemLanguageTag).takeIf { it != SYSTEM } ?: ENGLISH
     }
 }
