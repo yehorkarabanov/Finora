@@ -41,7 +41,13 @@ internal fun <T> squareRows(items: List<T>, columns: Int): List<List<T>> = items
 
 /** The total on a card: how many accounts are in it, their shares as one line of dots, and what is left out. */
 @Composable
-internal fun AccountsTotalCard(state: AccountsUiState, valuation: ValuationCardState, onOpenTypes: () -> Unit, onRestore: () -> Unit) {
+internal fun AccountsTotalCard(
+    state: AccountsUiState,
+    valuation: ValuationCardState,
+    onOpenTypes: () -> Unit,
+    onRestore: () -> Unit,
+    sum: Modifier = Modifier,
+) {
     GroupedCard(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm)) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
@@ -49,7 +55,7 @@ internal fun AccountsTotalCard(state: AccountsUiState, valuation: ValuationCardS
                 AccountsCount(valuation)
             }
             Spacer(Modifier.height(FinoraSpacing.sm))
-            TotalAmount(valuation, onOpenTypes, FigureSize.Hero)
+            Box(sum) { TotalAmount(valuation, onOpenTypes, FigureSize.Hero) }
             val parts = shareColors(state).map { (id, share, color) -> LinePart(id, share.toDouble(), color) }
             if (parts.isNotEmpty()) DotLine(parts, Modifier.padding(vertical = FinoraSpacing.sm))
             TotalNotes(valuation, onRestore)

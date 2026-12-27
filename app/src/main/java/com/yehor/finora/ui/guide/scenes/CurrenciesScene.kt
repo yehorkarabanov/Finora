@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -89,12 +88,6 @@ private fun GuideScene.CurrenciesPicture() {
     SceneSheet(open = during(STEP_TOTAL_CURRENCY, 1) && !reached(STEP_TOTAL_CURRENCY, 3)) { CurrencyChoice() }
 }
 
-/** Room of the total's label and sum. */
-private val SumWidth = 212.dp
-
-/** Room of the total's label and sum. */
-private val SumHeight = 80.dp
-
 /** The Accounts tab with a euro and a dollar account; only the total is in the [display] currency. */
 @Composable
 private fun GuideScene.TwoCurrencies(display: Currency) {
@@ -104,17 +97,15 @@ private fun GuideScene.TwoCurrencies(display: Currency) {
         actions = { AccountsActions() },
     ) {
         Column {
-            Box {
-                SampleTotal(
-                    if (display == Usd) TOTAL_IN_DOLLARS else TOTAL_IN_EUROS,
-                    counted = 2,
-                    all = 2,
-                    approximate = true,
-                    currency = display,
-                )
+            SampleTotal(
+                if (display == Usd) TOTAL_IN_DOLLARS else TOTAL_IN_EUROS,
+                counted = 2,
+                all = 2,
+                approximate = true,
+                currency = display,
                 // Only the sum, so that the sign in front of it is in the picture when the camera comes closer.
-                StandIn(TOTAL, Modifier.size(SumWidth, SumHeight))
-            }
+                sum = Modifier.anchor(TOTAL),
+            )
             SectionHeader(stringResource(R.string.account_group_accounts))
             val items = listOf(accounts.card.with(CARD_BALANCE), accounts.dollars.with("500"))
             val trends = listOf(AccountTrend(listOf(30, 34, 31, 38, 36, 42), 12_000), AccountTrend(listOf(24, 22, 23, 20, 19, 18), -8_000))

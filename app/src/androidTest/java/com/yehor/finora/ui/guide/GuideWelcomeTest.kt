@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,6 +38,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /** The first screen anyone sees: its ways on have to be in sight on any phone, whatever the size of the text. */
+private const val STYLES = "styles"
+
 @RunWith(AndroidJUnit4::class)
 class GuideWelcomeTest {
 
@@ -58,7 +62,9 @@ class GuideWelcomeTest {
                     LocalNoraPersonality provides chosen,
                 ) {
                     Box(Modifier.requiredSize(size)) {
-                        GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }, onChoosePersonality = { chosen = it }) { StyleSwitcher(look) { look = it } }
+                        GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }, onChoosePersonality = { chosen = it }) {
+                            Box(Modifier.testTag(STYLES)) { StyleSwitcher(look) { look = it } }
+                        }
                     }
                 }
             }
@@ -86,6 +92,8 @@ class GuideWelcomeTest {
         } else {
             StyleId.FINORA to text(R.string.settings_style_first)
         }
+        // The page up to the switch, then the switch sideways: with large text it is wider than the phone.
+        rule.onNodeWithTag(STYLES).performScrollTo().assertIsDisplayed()
         rule.onNodeWithContentDescription(name).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(other, look) }
         rule.onNodeWithText(text(R.string.guide_next)).assertIsDisplayed().performClick()
