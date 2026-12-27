@@ -1,6 +1,8 @@
 package com.yehor.finora.designsystem.component.receipt
 
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.fadeIn
@@ -9,31 +11,88 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetDragState
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
+import com.yehor.finora.designsystem.component.sheet.rememberSheetDragger
+import com.yehor.finora.designsystem.dots.DisplayLitMs
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.DetailsLook
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
 private const val AMOUNT_SHRINK = 0.85f
 
 /** How far the amount block rises while a sheet covers the keypad. */
 private val AmountLift = 24.dp
+
+/** How far everything of the keypad screen goes down when a receipt comes in its place. */
+private val KeypadDrop = 34.dp
+
+/** How far below its place the paper begins to come out, and how solid it is then. */
+private val PaperRise = 44.dp
+private const val PAPER_FROM_ALPHA = 0.2f
+
+/** Under the top bar of the page, as much as over it. */
+private val BarGap = FinoraSpacing.sm
+
+/** The time since a receipt began to come out, in ms, read only while drawing. A receipt outside a layer is whole and lit. */
+@Stable
+internal class ReceiptClock(private val ms: () -> Float) {
+    /** The share of the paper that is out. */
+    fun grown(): Float = FinoraMotion.EaseReceipt.transform((ms() / FinoraMotion.RECEIPT_GROW_MS).coerceIn(0f, 1f))
+
+    /** How far it has risen into place. */
+    fun risen(): Float = FinoraMotion.EaseOut.transform((ms() / FinoraMotion.RECEIPT_RISE_MS).coerceIn(0f, 1f))
+
+    /** The time the display goes by; null once it is lit. */
+    fun light(): Float? = ms().takeIf { it < DisplayLitMs }
+
+    companion object {
+        /** When everything is there: the last dot is lit a little after the paper has stopped. */
+        val WHOLE_MS = maxOf(FinoraMotion.RECEIPT_GROW_MS, DisplayLitMs)
+        val Done = ReceiptClock { Float.MAX_VALUE }
+    }
+}
+
+internal val LocalReceiptClock: ProvidableCompositionLocal<ReceiptClock> = staticCompositionLocalOf { ReceiptClock.Done }
 
 /** The details of an operation over its keypad: where they are. */
 @Stable
@@ -51,13 +110,15 @@ fun rememberDetailsState(): DetailsState = remember { DetailsState() }
 @Composable
 fun rememberDetailsProgress(state: DetailsState, open: Boolean): () -> Float {
     LaunchedEffect(open) { if (open) state.drag.reset() }
+    val receipt = LocalFinoraStyle.current.details == DetailsLook.Receipt
     val progress by animateFloatAsState(
         targetValue = if (open) 1f else 0f,
-        // The same length and curve as the slide of the details each way, so that both move as one.
+        // The same length and curve as the slide of a sheet each way, so that both move as one. A receipt needs the room at once.
         animationSpec = when {
             rememberReduceMotion() -> snap()
-            open -> FinoraMotion.editorEnter()
-            else -> FinoraMotion.editorExit()
+            !open -> FinoraMotion.editorExit()
+            receipt -> FinoraMotion.behindReceipt()
+            else -> FinoraMotion.editorEnter()
         },
         label = "detailsProgress",
     )
@@ -65,9 +126,10 @@ fun rememberDetailsProgress(state: DetailsState, open: Boolean): () -> Float {
 }
 
 /**
- * The details over the keypad, with the scrim they need: a press on it, or dragging them down, asks [confirmClose] and calls
- * [onClose]. They come and go with the visibility this stands in, which needs no transition of its own. [topClearance] stays
- * free of the scrim; [header] and [sheetMaxHeight] are a sheet's.
+ * The details over the keypad: a sheet with its scrim, or a receipt that comes out under the top bar. A press on the scrim, or
+ * dragging them down, asks [confirmClose] and calls [onClose]. They come and go with the visibility this stands in, which
+ * needs no transition of its own. [topClearance] stays free. [header] and [sheetMaxHeight] are a sheet's; [topBar] is for a
+ * receipt that is a whole page, null when the keypad's own bar stays above it.
  */
 @Composable
 fun AnimatedVisibilityScope.DetailsLayer(
@@ -77,9 +139,29 @@ fun AnimatedVisibilityScope.DetailsLayer(
     topClearance: Dp,
     sheetMaxHeight: Dp,
     scroll: ScrollState,
+    topBar: (@Composable () -> Unit)?,
     header: @Composable ColumnScope.() -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
     confirmClose: () -> Boolean = { true },
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    when (LocalFinoraStyle.current.details) {
+        DetailsLook.Sheet -> SheetLayer(state, onClose, closeLabel, topClearance, sheetMaxHeight, scroll, header, footer, confirmClose, content)
+        DetailsLook.Receipt -> ReceiptLayer(state, onClose, topClearance, scroll, topBar, footer, confirmClose, content)
+    }
+}
+
+@Composable
+private fun AnimatedVisibilityScope.SheetLayer(
+    state: DetailsState,
+    onClose: () -> Unit,
+    closeLabel: String,
+    topClearance: Dp,
+    maxHeight: Dp,
+    scroll: ScrollState,
+    header: @Composable ColumnScope.() -> Unit,
+    footer: @Composable ColumnScope.() -> Unit,
+    confirmClose: () -> Boolean,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceMotion = rememberReduceMotion()
@@ -90,7 +172,7 @@ fun AnimatedVisibilityScope.DetailsLayer(
             confirmDismiss = confirmClose,
             drag = state.drag,
             handleLabel = closeLabel,
-            maxHeight = sheetMaxHeight,
+            maxHeight = maxHeight,
             scroll = scroll,
             header = header,
             footer = footer,
@@ -105,10 +187,89 @@ fun AnimatedVisibilityScope.DetailsLayer(
     }
 }
 
-/** The part of the scrim behind the keypad's top bar, whose controls stay bright. */
+/**
+ * The paper on the page, whole from the start when it was there already (a rotation, a payment from a notification). Nothing
+ * behind it can be pressed, neither beside the paper nor through its holes. Dragged down, it takes the page of a [topBar] along.
+ */
 @Composable
-fun AnimatedVisibilityScope.DetailsBarScrim(state: DetailsState, height: Dp, onClick: () -> Unit) =
-    DetailsScrim(state, Modifier.height(height), onClick)
+private fun AnimatedVisibilityScope.ReceiptLayer(
+    state: DetailsState,
+    onClose: () -> Unit,
+    topClearance: Dp,
+    scroll: ScrollState,
+    topBar: (@Composable () -> Unit)?,
+    footer: @Composable ColumnScope.() -> Unit,
+    confirmClose: () -> Boolean,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val clock = receiptClock()
+    val dragger = rememberSheetDragger(state.drag, confirmClose, onClose)
+    val place = Modifier
+        .fillMaxSize()
+        .padding(top = topClearance)
+        .onSizeChanged { state.drag.heightPx = it.height.toFloat() }
+        .clipToBounds()
+        .pointerInput(Unit) {}
+        .then(dragger.handle)
+        .graphicsLayer { translationY = state.drag.offset.value }
+    val paper: @Composable () -> Unit = {
+        CompositionLocalProvider(LocalReceiptClock provides clock) {
+            Column(Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.ime))) {
+                if (topBar != null) {
+                    Box(Modifier.statusBarsPadding().padding(horizontal = FinoraSpacing.xl).padding(vertical = BarGap)) { topBar() }
+                }
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .nestedScroll(dragger.content)
+                        .verticalScroll(scroll)
+                        .graphicsLayer {
+                            val risen = clock.risen()
+                            translationY = (1f - risen) * PaperRise.toPx()
+                            alpha = lerp(PAPER_FROM_ALPHA, 1f, risen)
+                        }
+                        .padding(horizontal = FinoraSpacing.xl)
+                        .padding(bottom = FinoraSpacing.lg),
+                    content = content,
+                )
+                Column(
+                    Modifier
+                        .graphicsLayer { alpha = clock.risen() }
+                        .padding(horizontal = FinoraSpacing.xl)
+                        .padding(top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
+                    content = footer,
+                )
+            }
+        }
+    }
+    if (topBar == null) {
+        Box(place) { paper() }
+    } else {
+        Page(place.graphicsLayer { alpha = clock.risen() }) { paper() }
+    }
+}
+
+/** Runs with the visibility: forward while the receipt comes, back from wherever it is, in a sheet's time, while it goes. */
+@Composable
+private fun AnimatedVisibilityScope.receiptClock(): ReceiptClock {
+    val whole = ReceiptClock.WHOLE_MS
+    val ms = transition.animateFloat(
+        transitionSpec = { if (targetState == EnterExitState.Visible) FinoraMotion.receiptClock(whole) else FinoraMotion.editorExit() },
+        label = "receipt",
+    ) { if (it == EnterExitState.Visible) whole.toFloat() else 0f }
+    // The visibility of an entry starts anew when the phone is turned, but what was seen does not come out again.
+    var seen by rememberSaveable { mutableStateOf(false) }
+    val wasSeen = remember { seen }
+    LaunchedEffect(Unit) { seen = true }
+    return remember(ms) { ReceiptClock { if (wasSeen && transition.currentState == EnterExitState.PreEnter) whole.toFloat() else ms.value } }
+}
+
+/** The part of a sheet's scrim behind the keypad's top bar, whose controls stay bright. A receipt has no scrim. */
+@Composable
+fun AnimatedVisibilityScope.DetailsBarScrim(state: DetailsState, height: Dp, onClick: () -> Unit) {
+    if (LocalFinoraStyle.current.details == DetailsLook.Sheet) DetailsScrim(state, Modifier.height(height), onClick)
+}
 
 @Composable
 private fun AnimatedVisibilityScope.DetailsScrim(state: DetailsState, modifier: Modifier, onClick: () -> Unit) {
@@ -126,16 +287,27 @@ private fun AnimatedVisibilityScope.DetailsScrim(state: DetailsState, modifier: 
 /** What of the keypad screen is behind the details. */
 enum class BehindDetails { AMOUNT, KEYS }
 
-/** What the keypad screen does as the details come ([progress] from 0 to 1): the amount gets smaller and stays in sight over a sheet. */
+/**
+ * What the keypad screen does as the details come ([progress] from 0 to 1): the amount gets smaller and stays in sight over a
+ * sheet; a receipt sends all of it down and out, so that TalkBack leaves it out too.
+ */
 @Composable
-fun Modifier.behindDetails(part: BehindDetails, progress: () -> Float): Modifier = when (part) {
-    BehindDetails.KEYS -> this
-    BehindDetails.AMOUNT -> graphicsLayer {
+fun Modifier.behindDetails(part: BehindDetails, progress: () -> Float): Modifier = when (LocalFinoraStyle.current.details) {
+    DetailsLook.Receipt -> graphicsLayer {
         val come = progress()
-        val scale = 1f - (1f - AMOUNT_SHRINK) * come
-        scaleX = scale
-        scaleY = scale
-        translationY = -AmountLift.toPx() * come
-        transformOrigin = TransformOrigin(0.5f, 0f)
+        translationY = KeypadDrop.toPx() * come
+        alpha = 1f - come
+    }
+
+    DetailsLook.Sheet -> when (part) {
+        BehindDetails.KEYS -> this
+        BehindDetails.AMOUNT -> graphicsLayer {
+            val come = progress()
+            val scale = 1f - (1f - AMOUNT_SHRINK) * come
+            scaleX = scale
+            scaleY = scale
+            translationY = -AmountLift.toPx() * come
+            transformOrigin = TransformOrigin(0.5f, 0f)
+        }
     }
 }

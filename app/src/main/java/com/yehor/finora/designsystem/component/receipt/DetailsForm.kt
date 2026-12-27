@@ -99,6 +99,7 @@ fun ColumnScope.DetailsForm(amount: DetailsAmount, fields: List<DetailsField>, l
             val (head, rest) = parts.partition { part -> part.first().kind == DetailsKind.NOTE }
             ReceiptPaper(
                 listOf<@Composable () -> Unit>({ ReceiptHead(amount, head.flatten()) }) + rest.map { part -> @Composable { ReceiptPart(part) } },
+                shown = LocalReceiptClock.current::grown,
             )
         }
     }
@@ -135,6 +136,7 @@ private fun ReceiptHead(amount: DetailsAmount, notes: List<DetailsField>) {
                 amount.number,
                 amount.symbol,
                 color = if (amount.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                light = LocalReceiptClock.current::light,
             )
         }
         notes.forEach { it.content() }

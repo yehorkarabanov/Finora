@@ -94,6 +94,8 @@ private class OverlayActions(
     val confirmDismiss: () -> Boolean,
     val duplicate: (() -> Unit)?,
     val topBar: @Composable () -> Unit,
+    /** The top bar of details that are a page of their own: its ✕ closes the entry. */
+    val detailsBar: @Composable () -> Unit,
 )
 
 /**
@@ -170,6 +172,16 @@ internal fun EditOverlay(
         duplicatePending = false
         guard.request(controller.hasUnsavedChanges)
     }
+    val topBar: @Composable (onClose: () -> Unit) -> Unit = { onClose ->
+        EditorTopBar(
+            mode = controller.mode,
+            isEdit = true,
+            onClose = onClose,
+            onModeChange = controller::changeMode,
+            onDuplicate = duplicate,
+            onDelete = controller::requestDelete,
+        )
+    }
     val actions = OverlayActions(
         enterAmount = enterAmount,
         acceptAmount = {
@@ -183,16 +195,8 @@ internal fun EditOverlay(
         dismiss = dismiss::dismiss,
         confirmDismiss = requestClose,
         duplicate = duplicate,
-        topBar = {
-            EditorTopBar(
-                mode = controller.mode,
-                isEdit = true,
-                onClose = cancelAmount,
-                onModeChange = controller::changeMode,
-                onDuplicate = duplicate,
-                onDelete = controller::requestDelete,
-            )
-        },
+        topBar = { topBar(cancelAmount) },
+        detailsBar = { topBar { if (requestClose()) dismiss.dismiss() } },
     )
 
     BackHandler(enabled = true) {
@@ -252,6 +256,7 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
         onDismiss = overlay.dismiss,
         confirmDismiss = overlay.confirmDismiss,
         scroll = controller.shelfScroll,
+        topBar = overlay.detailsBar,
         header = {
             DetailsAmountHeader(
                 sign = if (state.kind == TransactionKind.INCOME) "+" else FORM_MINUS,
@@ -303,6 +308,7 @@ private fun AnimatedVisibilityScope.TransferOverlay(
         onDismiss = overlay.dismiss,
         confirmDismiss = overlay.confirmDismiss,
         scroll = controller.shelfScroll,
+        topBar = overlay.detailsBar,
         header = {
             // The header shows the sent side, so "Edit amount" edits it.
             DetailsAmountHeader(
@@ -362,6 +368,7 @@ private fun AnimatedVisibilityScope.OverlayStages(
     onDismiss: () -> Unit,
     confirmDismiss: () -> Boolean,
     scroll: ScrollState,
+    topBar: @Composable () -> Unit,
     header: @Composable ColumnScope.() -> Unit,
     footer: @Composable ColumnScope.() -> Unit,
     body: @Composable ColumnScope.() -> Unit,
@@ -380,6 +387,7 @@ private fun AnimatedVisibilityScope.OverlayStages(
                 topClearance = 0.dp,
                 sheetMaxHeight = maxHeight - statusTop - TopBarClearance,
                 scroll = scroll,
+                topBar = topBar,
                 header = header,
                 footer = footer,
                 content = body,
