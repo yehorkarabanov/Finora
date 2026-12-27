@@ -151,3 +151,14 @@ async def test_one_user_never_reaches_anothers_data(world):
     device = (await anna.call("GET", "/v1/devices"))[0]["id"]
     await refused(denys.call("DELETE", f"/v1/devices/{device}"), "not_found")
     assert await anna.restore(made["id"]) == b"Anna's"
+
+
+async def test_the_newest_backup_stays_when_the_clock_stands_or_goes_back(world):
+    anna = await world.user("anna")
+    for i in range(6):
+        await anna.back_up(b"same second %d" % i)
+    world.time -= 40 * 86400
+    world.server.limits._full_at.clear()  # Outside the tests they count with a clock that never goes back.
+    made = await anna.back_up(b"a machine that forgot the time")
+    assert (await anna.call("GET", "/v1/backups"))[0]["id"] == made["id"]
+    assert await anna.restore(made["id"]) == b"a machine that forgot the time"

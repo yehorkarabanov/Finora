@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="{{ say.language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>{% block title %}{{ say("Overview") }}{% endblock %} · Finora</title>
+<link rel="icon" href="{{ prefix }}/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{ prefix }}/static/admin.css">
+</head>
+<body>
+<header class="top">
+  <a class="wordmark" href="{{ prefix }}/">FINORA <span>{{ say("Server") }}</span></a>
+  <nav>
+    <span class="languages" role="group" aria-label="{{ say('Language') }}">
+      <a href="?lang=en" {% if say.language == "en" %}aria-current="true"{% endif %}>EN</a>
+      <a href="?lang=ru" {% if say.language == "ru" %}aria-current="true"{% endif %}>RU</a>
+    </span>
+    {% if form_key %}
+    <form method="post" action="{{ prefix }}/sign-out">
+      <input type="hidden" name="form_key" value="{{ form_key }}">
+      <button class="text">{{ say("Sign out") }}</button>
+    </form>
+    {% endif %}
+  </nav>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>

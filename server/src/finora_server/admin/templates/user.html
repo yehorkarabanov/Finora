@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block main %}
+<p><a class="back" href="{{ prefix }}/">← {{ say("Overview") }}</a></p>
+<header class="person"><h1>{{ person.name }} {{ parts.badge(say, person.state) }}</h1><p class="quiet">{{ person.login }} · {{ say("signed up {ago}", ago=say.ago(person.created_at)) }}</p></header>
+
+<section>
+  <h2 class="section">{{ say("Devices") }}</h2>
+  <ul class="card rows">
+    {% for d in devices %}
+    <li><span class="who"><b>{{ d["name"] }}</b><span>{{ say("signed in {ago}", ago=say.ago(d["created_at"])) }}</span></span><span class="quiet">{{ say("seen {ago}", ago=say.ago(d["seen_at"])) }}</span></li>
+    {% else %}
+    <li class="quiet">{{ say("No device is signed in.") }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2 class="section">{{ say("On the server") }}</h2>
+  <dl class="card facts">
+    <div><dt>{{ say("Space") }}</dt><dd>{{ parts.meter(say, person.used, limit) }}</dd></div>
+    <div><dt>{{ say("Backups") }}</dt><dd>{{ backups["count"] }}{% if backups["count"] %} <span class="quiet">{{ say("the last one {ago}", ago=say.ago(backups["latest"])) }}</span>{% endif %}</dd></div>
+    <div><dt>{{ say("Copy for AI assistants") }}</dt><dd>{{ say.ago(sync) if sync else say("none") }}</dd></div>
+    <div><dt>{{ say("Keys for AI assistants") }}</dt><dd>{{ keys }}</dd></div>
+    <div><dt>{{ say("Friends") }}</dt><dd>{{ friends }}</dd></div>
+  </dl>
+</section>
+
+<section class="card">{{ parts.requests_chart(say, chart, days) }}</section>
+
+{% if person.state == "waiting" %}
+<section class="card choice">
+  <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/decline", say("Decline"), "text") }}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/approve", say("Approve"), "primary small") }}</span>
+</section>
+{% else %}
+<section class="card choice">
+  <p>{{ say("A blocked user can't sign in, and Claude can't use their keys. Nothing is deleted.") }}</p>
+  {% if person.state == "blocked" %}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/unblock", say("Unblock")) }}
+  {% else %}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/block", say("Block")) }}{% endif %}
+</section>
+<section class="card danger">
+  <h2>{{ say("Delete the account") }}</h2>
+  <form method="post" action="{{ prefix }}/users/{{ person.id }}/delete">
+    <input type="hidden" name="form_key" value="{{ form_key }}">
+    <label for="login">{{ say("All copies on the server are deleted for good. What is on the phone stays. Write {login} to confirm.", login=person.login) }}</label>
+    <input id="login" name="login" autocomplete="off" autocapitalize="none" spellcheck="false" required {% if mismatch %}aria-invalid="true" aria-describedby="mismatch"{% endif %}>
+    {% if mismatch %}<p id="mismatch" class="problem" role="alert">{{ say("The login doesn't match, nothing was deleted.") }}</p>{% endif %}
+    <button class="destructive">{{ say("Delete for good") }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

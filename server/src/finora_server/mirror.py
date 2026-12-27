@@ -55,7 +55,7 @@ class Mirror:
         self, path: Path, storage: Storage, key: bytes, previous_key: bytes | None = None, now: Callable[[], float] = time.time
     ) -> None:
         self._path = path
-        self._storage = storage
+        self.storage = storage
         self._key = key
         self._previous_key = previous_key
         self._now = now
@@ -73,7 +73,7 @@ class Mirror:
         remote: bytes | None = None
         reachable = True
         try:
-            sealed = await self._storage.get(CURRENT)
+            sealed = await self.storage.get(CURRENT)
             remote = await asyncio.to_thread(self._unpack, sealed) if sealed is not None else None
         except StorageError as error:
             if not self._path.exists():
@@ -157,9 +157,9 @@ class Mirror:
                     return False
                 seq = self.db.seq
                 sealed = await asyncio.to_thread(self._pack, self.db.snapshot())
-                await self._storage.put(CURRENT, sealed)
+                await self.storage.put(CURRENT, sealed)
                 await self._save_daily(sealed)
-            except StorageError as error:
+            except (StorageError, StartRefused) as error:
                 self.status.error = str(error)
                 log.warning("The records are not saved to the storage yet. %s", error)
                 return False
@@ -169,22 +169,22 @@ class Mirror:
 
     async def _save_daily(self, sealed: bytes) -> None:
         today = datetime.fromtimestamp(self._now(), UTC).date().isoformat()
-        kept = sorted(o.key for o in await self._storage.list(DAILY)) if today != self.db.meta("daily") else None
+        kept = sorted(o.key for o in await self.storage.list(DAILY)) if today != self.db.meta("daily") else None
         if kept is None:
             return
-        await self._storage.put(DAILY + today, sealed)
+        await self.storage.put(DAILY + today, sealed)
         for key in [k for k in kept if k != DAILY + today][: -(self.DAILY_KEPT - 1) or None]:
-            await self._storage.delete(key)
+            await self.storage.delete(key)
         with self.db.tx(quiet=True):
             self.db.set_meta("daily", today)
 
     async def _claim(self) -> None:
         owner = json.dumps({"instance": self._instance}).encode()
-        await self._storage.put(OWNER, crypto.seal(self._key, owner, _OWNER_CONTEXT))
+        await self.storage.put(OWNER, crypto.seal(self._key, owner, _OWNER_CONTEXT))
         self._claimed = True
 
     async def _is_owner(self) -> bool:
-        sealed = await self._storage.get(OWNER)
+        sealed = await self.storage.get(OWNER)
         owner = json.loads(self._open(sealed, _OWNER_CONTEXT))["instance"] if sealed is not None else None
         if self._claimed and owner == self._instance:
             return True
@@ -198,7 +198,7 @@ class Mirror:
 
     async def _check_owner_quietly(self) -> None:
         async with self._lock:
-            with contextlib.suppress(StorageError):
+            with contextlib.suppress(StorageError, StartRefused):
                 await self._is_owner()
 
     def _pack(self, data: bytes) -> bytes:

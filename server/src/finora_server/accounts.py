@@ -1,5 +1,6 @@
 """Accounts, signing in, devices. The server never gets a password, only a secret the phone derives from it."""
 
+import contextlib
 import json
 import logging
 import re
@@ -14,6 +15,7 @@ from finora_server import crypto
 from finora_server.database import Database
 from finora_server.limits import Rule
 from finora_server.server import Ctx, Server
+from finora_server.storage import StorageError
 from finora_server.text import new_id, one_line
 from finora_server.web import ApiError, Key32, SealedText, ShortBytes, moment
 
@@ -388,6 +390,7 @@ def set_blocked(server: Server, user_id: str, blocked: bool) -> bool:
 async def delete_user(server: Server, user_id: str) -> None:
     with server.db.tx() as db:
         db.run("DELETE FROM user WHERE id = ?", user_id)
-    # After the records: what is left behind by a failure is encrypted, belongs to nobody and is swept up daily.
-    for stored in await server.storage.list(f"users/{user_id}/"):
-        await server.storage.delete(stored.key)
+    # What a failure leaves behind is encrypted, belongs to nobody and is swept up daily.
+    with contextlib.suppress(StorageError):
+        for stored in await server.storage.list(f"users/{user_id}/"):
+            await server.storage.delete(stored.key)

@@ -44,6 +44,8 @@ class Settings(BaseSettings):
 
     # Where things are kept.
     data_dir: Path = Path("/data")
+    status_dir: Path = Path("/status")
+    """Where the machine's update script says how the last update went."""
     storage: Literal["folder", "s3"] = "folder"
     s3_endpoint: str | None = None
     s3_region: str = "auto"

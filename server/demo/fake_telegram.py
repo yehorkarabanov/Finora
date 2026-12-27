@@ -1,5 +1,6 @@
 """Telegram's Bot API in memory, for the tests and the demo: nothing leaves the machine. People press buttons and write; the bot answers."""
 
+import asyncio
 import json
 from dataclasses import dataclass, field
 from typing import Any
@@ -29,6 +30,8 @@ class FakeTelegram:
                 result = {"username": self.username}
             case "getUpdates":
                 result = [u for u in self.updates if u["update_id"] >= values["offset"]]
+                if not result:
+                    await asyncio.sleep(0.2)
             case "sendMessage" | "editMessageText":
                 buttons = values.get("reply_markup", {}).get("inline_keyboard", [])
                 if any(len(b["callback_data"].encode()) > 64 for row in buttons for b in row):

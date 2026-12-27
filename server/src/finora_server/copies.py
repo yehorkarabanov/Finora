@@ -221,9 +221,10 @@ async def add_backup(request: Request, who: User, server: Ctx, id: Annotated[Id,
         name = f"users/{who.user_id}/backups/{id}"
         await server.storage.put(name, data)
         with server.db.tx() as db:
-            db.run(
-                "INSERT OR IGNORE INTO backup VALUES (?, ?, ?, ?, ?, ?)", id, who.user_id, by_hand, name, len(data), server.now()
-            )
+            # Always later than the one before, also when the machine's clock isn't set yet, or the newest could count as an old one.
+            latest = db.value("SELECT max(made_at) FROM backup WHERE user_id = ?", who.user_id) or 0
+            made_at = max(server.now(), latest + 1)
+            db.run("INSERT OR IGNORE INTO backup VALUES (?, ?, ?, ?, ?, ?)", id, who.user_id, by_hand, name, len(data), made_at)
     await expire_backups(server, who.user_id)
     made = _backup(server, who.user_id, id)
     assert made  # noqa: S101 - the newest one is always kept

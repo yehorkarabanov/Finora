@@ -11,6 +11,7 @@ from pydantic import BaseModel
 from starlette.routing import Route
 
 from finora_server import __version__, accounts, copies, events, friends, inbox
+from finora_server.admin.pages import create_admin
 from finora_server.ai import keys as ai_keys
 from finora_server.ai.gate import ADDRESS, Gate
 from finora_server.ai.tools import create_mcp
@@ -74,6 +75,8 @@ def create_app(server: Server) -> FastAPI:
         gate = Gate(server, mcp)
         # Both, because a redirect would lose the key or the request on the way.
         app.router.routes += [Route(ADDRESS, gate), Route(f"{ADDRESS}/", gate)]
+    if server.settings.admin_public and server.settings.admin_password:
+        app.mount("/admin", create_admin(server, "/admin"))
     app.add_middleware(Doorway, settings=server.settings, limits=server.limits, stopped=stopped(server), large=copies.is_large)
     return app
 
