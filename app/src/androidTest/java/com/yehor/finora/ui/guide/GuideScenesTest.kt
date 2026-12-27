@@ -5,9 +5,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -18,8 +18,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.guide.scenes.WelcomeChapter
 import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideChapter
@@ -78,7 +78,7 @@ internal class GuideScenesTest(private val name: String, private val chapter: Gu
                 }
                 rule.runOnIdle {
                     listOfNotNull(touched, content.spotAt(beat), content.closeUp)
-                        .filter { scene.bounds(it) == null }
+                        .filter { name -> scene.centerOf(name)?.let { it.x in 0f..1f && it.y in 0f..1f } != true }
                         .forEach { missing += "step ${step + 1}, beat $beat: $it" }
                 }
                 if (shots) {

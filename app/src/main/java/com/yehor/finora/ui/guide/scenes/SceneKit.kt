@@ -47,12 +47,13 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.guide.PhoneStatusBarHeight
 import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.navigation.AddFab
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
-import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.navigation.barRoom
+import com.yehor.finora.designsystem.component.navigation.rememberBarState
+import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -90,9 +91,6 @@ private val HandleWidth = 32.dp
 
 /** The grab handle of a drawn sheet. */
 private val HandleHeight = 4.dp
-
-/** How much wider the open tab is than the others; the bar itself grows it the same way. */
-private const val OPEN_TAB_WEIGHT = 2.1f
 
 /** A typed letter follows the one before it at this pace. */
 private const val TYPE_MS = 110L
@@ -143,7 +141,7 @@ internal fun GuideScene.TabScreen(
 ) {
     Box(Modifier.fillMaxSize()) {
         Column(
-            Modifier.fillMaxSize().padding(horizontal = FinoraSpacing.xl),
+            Modifier.fillMaxSize().underBar(rememberBarState(), shown = true).padding(horizontal = FinoraSpacing.xl),
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
         ) {
             Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -165,7 +163,7 @@ internal fun GuideScene.TabScreen(
             AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
             StandIn(
                 FAB_ANCHOR,
-                Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp).size(AddFabHeightDp.dp),
+                Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
             )
         }
     }
@@ -192,17 +190,9 @@ internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
 @Composable
 internal fun GuideScene.TabBar(selected: Tab) {
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-        FinoraNavBar(navBarItems(), selected.ordinal, {})
-        Row(Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xxl).padding(bottom = FinoraSpacing.lg)) {
-            Tab.entries.forEach {
-                StandIn(tabAnchor(it), Modifier.weight(if (it == selected) OPEN_TAB_WEIGHT else 1f).height(NavBarHeight))
-            }
-        }
+        FinoraNavBar(navBarItems(), selected.ordinal, {}, tabModifier = { Modifier.anchor(tabAnchor(Tab.entries[it])) })
     }
 }
-
-/** Height of the floating tab bar. */
-private val NavBarHeight = 56.dp
 
 /** A screen opened from "More" or a row: the back button and [title], then the [content]. */
 @Composable

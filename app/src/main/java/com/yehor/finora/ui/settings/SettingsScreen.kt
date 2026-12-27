@@ -30,8 +30,6 @@ import com.yehor.finora.R
 import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.data.update.ProjectLinks
 import com.yehor.finora.data.update.UpdateStatus
-import com.yehor.finora.designsystem.component.display.BetaBadge
-import com.yehor.finora.designsystem.component.input.SegmentNote
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -291,9 +289,6 @@ private fun FeedbackSheet(
     }
 }
 
-/** The second style is still being tried out: without this it is a style like the first. */
-private const val SECOND_STYLE_IS_BETA = true
-
 /** How the app looks: what [style] draws, its theme and its language. With [spreads] another theme spreads from the finger. The guide's drawn Settings have this section and [CurrencySection] too. */
 @Composable
 internal fun AppearanceSection(
@@ -355,28 +350,6 @@ internal fun CurrencySection(
 }
 
 @Composable
-private fun StyleRow(selected: StyleId, onSelected: (StyleId) -> Unit) {
-    val styles = listOf(StyleId.FINORA, StyleId.NOTHING)
-    val second = stringResource(R.string.settings_style_second)
-    val beta = stringResource(R.string.settings_style_beta)
-    val note = SegmentNote(
-        credit = stringResource(R.string.settings_style_credit),
-        badge = if (SECOND_STYLE_IS_BETA) ({ BetaBadge(beta) }) else null,
-    )
-    SwitcherRow(AppIcons.Style, stringResource(R.string.settings_style)) {
-        SegmentedPill(
-            options = listOf(stringResource(R.string.settings_style_first), second),
-            selected = styles.indexOf(selected),
-            onSelect = { onSelected(styles[it]) },
-            descriptions = if (SECOND_STYLE_IS_BETA) listOf(stringResource(R.string.settings_style_first), "$second, $beta") else null,
-            notes = listOf(null, note),
-            changesLook = true,
-        )
-    }
-    FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-}
-
-@Composable
 private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, spreads: Boolean) {
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
     val labels = listOf(
@@ -396,7 +369,7 @@ private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, sprea
 
 /** A setting whose few choices are all in sight, on a [switcher] below its name. */
 @Composable
-private fun SwitcherRow(icon: ImageVector, title: String, switcher: @Composable () -> Unit) {
+internal fun SwitcherRow(icon: ImageVector, title: String, switcher: @Composable () -> Unit) {
     Column(Modifier.padding(ListRowInset), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
             RoundIcon(icon, MaterialTheme.colorScheme.primary)

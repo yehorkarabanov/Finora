@@ -1,8 +1,5 @@
 package com.yehor.finora.designsystem.component.navigation
 
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,7 +67,7 @@ private val HeldBlur = 7.dp
 fun Modifier.underBar(bar: BarState, shown: Boolean): Modifier {
     if (LocalFinoraStyle.current.bar !is BarLook.Circles) return this
     val under by rememberUpdatedState(shown)
-    val top by rememberUpdatedState(MaterialTheme.barRoom.top + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
+    val top by rememberUpdatedState(MaterialTheme.barRoom.top + systemBar())
     return nestedScroll(bar.fold.connection)
         .graphicsLayer {
             val part = bar.hold.part

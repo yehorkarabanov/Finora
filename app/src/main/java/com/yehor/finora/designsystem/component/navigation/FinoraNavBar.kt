@@ -115,10 +115,12 @@ fun FinoraNavBar(
     modifier: Modifier = Modifier,
     onLongSelect: ((Int) -> Unit)? = null,
     state: BarState = rememberBarState(),
+    /** For what is seen of a tab, its pill or its circle. */
+    tabModifier: (Int) -> Modifier = { Modifier },
 ) {
     val look = LocalFinoraStyle.current.bar
     if (look is BarLook.Circles) {
-        CircleNavBar(items, selectedIndex, onSelect, onLongSelect, look, state, modifier)
+        CircleNavBar(items, selectedIndex, onSelect, onLongSelect, look, state, modifier, tabModifier)
         return
     }
     val scheme = MaterialTheme.colorScheme
@@ -181,7 +183,7 @@ fun FinoraNavBar(
                 // 48dp hit area around the 42dp visual pill; press scale and ripple are drawn on the pill (as in
                 // SegmentedPill), so the touch feedback is pill-shaped, not the rectangular hit box.
                 Box(
-                    modifier = Modifier
+                    modifier = tabModifier(index)
                         .height(FinoraSize.touch)
                         .semantics {
                             selected = active

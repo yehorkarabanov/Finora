@@ -22,11 +22,13 @@ import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
+import com.yehor.finora.ui.accounts.AccountsPicture
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -114,10 +116,12 @@ private fun GuideScene.TwoCurrencies(display: Currency) {
                 StandIn(TOTAL, Modifier.size(SumWidth, SumHeight))
             }
             SectionHeader(stringResource(R.string.account_group_accounts))
-            GroupedCard(Modifier.fillMaxWidth()) {
-                AccountRow(accounts.card.with(CARD_BALANCE), AccountTrend(listOf(30, 34, 31, 38, 36, 42), 12_000), {}, null)
-                Box(Modifier.anchor(DOLLARS)) {
-                    AccountRow(accounts.dollars.with("500"), AccountTrend(listOf(24, 22, 23, 20, 19, 18), -8_000), {}, null)
+            val items = listOf(accounts.card.with(CARD_BALANCE), accounts.dollars.with("500"))
+            val trends = listOf(AccountTrend(listOf(30, 34, 31, 38, 36, 42), 12_000), AccountTrend(listOf(24, 22, 23, 20, 19, 18), -8_000))
+            val mark = { account: Account -> if (account.id == accounts.dollars.id) Modifier.anchor(DOLLARS) else Modifier }
+            AccountsPicture(items, trends::get, mark = mark) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    items.forEachIndexed { index, item -> Box(mark(item.account)) { AccountRow(item, trends[index], {}, null) } }
                 }
             }
         }

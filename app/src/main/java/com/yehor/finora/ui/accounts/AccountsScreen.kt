@@ -57,7 +57,6 @@ import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
@@ -70,6 +69,7 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -228,11 +228,7 @@ fun AccountsContent(
                 if (!state.reordering) {
                     state.valuation?.let { valuation ->
                         item(key = "header") {
-                            if (inSquares) {
-                                AccountsTotalCard(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal)
-                            } else {
-                                AccountsTotalHeader(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal)
-                            }
+                            AccountsTotal(state, valuation, onOpenTypes = { totalSheet = true }, onRestoreTotal)
                         }
                     }
                 }
@@ -268,6 +264,30 @@ fun AccountsContent(
             onByDefault = { totalSheet = false; onSaveTotalTypes(it) },
             onDismiss = { totalSheet = false },
         )
+    }
+}
+
+/** The total as this look has it. */
+@Composable
+internal fun AccountsTotal(state: AccountsUiState, valuation: ValuationCardState, onOpenTypes: () -> Unit, onRestore: () -> Unit) =
+    if (MaterialTheme.widgets) AccountsTotalCard(state, valuation, onOpenTypes, onRestore) else AccountsTotalHeader(state, valuation, onOpenTypes, onRestore)
+
+/**
+ * My own accounts as this look has them, for the guide's drawn phone: squares, or the [rows]. While they are put in order they
+ * are rows in every look, then [ordering] is true. [mark] is for the square of an account.
+ */
+@Composable
+internal fun AccountsPicture(
+    items: List<AccountWithBalance>,
+    trends: (Int) -> AccountTrend,
+    ordering: Boolean = false,
+    mark: (Account) -> Modifier = { Modifier },
+    rows: @Composable () -> Unit,
+) {
+    if (MaterialTheme.widgets && !ordering) {
+        AccountSquares(items, items.withIndex().associate { (index, item) -> item.account.id to trends(index) }, {}, null, mark)
+    } else {
+        rows()
     }
 }
 

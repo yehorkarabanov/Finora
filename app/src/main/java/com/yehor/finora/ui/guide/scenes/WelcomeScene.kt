@@ -32,6 +32,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.ui.accounts.AccountRow
+import com.yehor.finora.ui.accounts.AccountsPicture
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
@@ -128,9 +129,19 @@ private fun GuideScene.FirstAccounts(accounts: SampleAccounts) {
     TabScreen(Tab.ACCOUNTS, actions = { AccountsActions() }, fab = stringResource(R.string.fab_account)) {
         Column {
             SampleTotal(total, counted = count, all = count, parts = all.take(count))
-            GroupedCard(Modifier.fillMaxWidth()) {
-                all.forEachIndexed { index, (account, balance) ->
-                    Appear(index < count) { FirstAccount(account, balance, index) }
+            val arrived = all.indices.map { animateFloatAsState(if (it < count) 1f else 0f, unlessStill(FinoraMotion.fade()), label = "firstAccount") }
+            AccountsPicture(
+                all.take(count).map { (account, balance) -> account.with(balance) },
+                SampleTrends::get,
+                mark = { account ->
+                    val shown = arrived[all.indexOfFirst { it.first.id == account.id }]
+                    Modifier.graphicsLayer { alpha = shown.value }
+                },
+            ) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    all.forEachIndexed { index, (account, balance) ->
+                        Appear(index < count) { FirstAccount(account, balance, index) }
+                    }
                 }
             }
         }

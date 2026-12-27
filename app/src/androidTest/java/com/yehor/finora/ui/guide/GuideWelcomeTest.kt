@@ -26,9 +26,10 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.LocalNoraPersonality
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.guide.NoraPersonality
+import com.yehor.finora.domain.model.StyleId
+import com.yehor.finora.ui.settings.StyleSwitcher
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -44,17 +45,21 @@ class GuideWelcomeTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
     private var end: WelcomeEnd? = null
     private var chosen by mutableStateOf(NoraPersonality.CLASSIC)
+    private var look by mutableStateOf(StyleId.FINORA)
 
     private fun text(id: Int) = context.getString(id)
 
     private fun show(size: DpSize, fontScale: Float, style: StyleId = StyleId.FINORA) {
+        look = style
         rule.setContent {
-            PreviewTheme(dark = true, style = style) {
+            PreviewTheme(dark = true, style = look) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(LocalDensity.current.density, fontScale),
                     LocalNoraPersonality provides chosen,
                 ) {
-                    Box(Modifier.requiredSize(size)) { GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }, onChoosePersonality = { chosen = it }) }
+                    Box(Modifier.requiredSize(size)) {
+                        GuideWelcome(WelcomeState.SHOWN, onEnd = { end = it }, onChoosePersonality = { chosen = it }) { StyleSwitcher(look) { look = it } }
+                    }
                 }
             }
         }
@@ -75,6 +80,14 @@ class GuideWelcomeTest {
         // Who she is can be chosen here, and need not be.
         rule.onNodeWithText(text(R.string.nora_name_tsundere)).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(NoraPersonality.TSUNDERE, chosen) }
+        // So can the look of the app, and the page is the same one afterwards.
+        val (other, name) = if (style == StyleId.FINORA) {
+            StyleId.NOTHING to "${text(R.string.settings_style_second)}, ${text(R.string.settings_style_beta)}"
+        } else {
+            StyleId.FINORA to text(R.string.settings_style_first)
+        }
+        rule.onNodeWithContentDescription(name).performScrollTo().performClick()
+        rule.runOnIdle { assertEquals(other, look) }
         rule.onNodeWithText(text(R.string.guide_next)).assertIsDisplayed().performClick()
         // Leaving the story early still leads to the first account.
         rule.onNodeWithContentDescription(text(R.string.guide_welcome_skip)).performClick()
