@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -30,6 +33,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.event.Owed
+import com.yehor.finora.domain.event.owed
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -100,6 +104,19 @@ class EventLooksTest {
         val share = bounds("My share so far 78.00 $")
         assertTrue("$done and $share", share.top >= done.bottom)
         rule.onNodeWithText("12.00 €").assertExists()
+    }
+
+    /** At the top as the figure of the sheet, or under the list: never twice. */
+    @Test
+    fun whatIsLeftStandsOnce() {
+        val event = previewEvent(split = true)
+        val line = event.owed().first { it.isMine }
+        var style by mutableStateOf(StyleId.NOTHING)
+        rule.setContent { PreviewTheme(dark = true, style = style) { OwedSheetContent(event, line, debt = line.amount, OwedActions()) } }
+        StyleId.entries.forEach {
+            rule.runOnIdle { style = it }
+            assertEquals("$it", 1, rule.onAllNodesWithText("Left").fetchSemanticsNodes().size)
+        }
     }
 
     /** The words and the button come first, the drawing gets what is left. */
