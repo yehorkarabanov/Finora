@@ -15,6 +15,7 @@ import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.db.InvariantChecker
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -24,11 +25,15 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.RepeatSource
-import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.operation.TransactionSort
+import com.yehor.finora.domain.operation.TransferDraft
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneOffset
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,10 +47,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import java.io.File
-import java.time.LocalDate
-import java.time.ZoneOffset
-import kotlin.time.Duration.Companion.seconds
 
 class TransactionRepositoryTest {
 
@@ -71,6 +72,7 @@ class TransactionRepositoryTest {
             categoryRepo,
             RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
             settings,
+            EventRepository(db, opRepo, AccountRepository(db, opRepo, appScope), categoryRepo, appScope),
         )
     }
 

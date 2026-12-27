@@ -25,6 +25,7 @@ import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import com.yehor.finora.ui.analytics.AnalyticsEnvironment
 import com.yehor.finora.ui.analytics.DashboardUiState
 import com.yehor.finora.ui.analytics.DashboardViewModel
+import com.yehor.finora.ui.events.noEvents
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
@@ -100,6 +101,7 @@ class DashboardExcludedAccountsTest {
             SavedStateHandle(),
             transactions,
             recurring,
+            noEvents(),
         )
     }
 

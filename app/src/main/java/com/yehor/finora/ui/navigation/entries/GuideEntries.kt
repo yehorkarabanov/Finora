@@ -25,6 +25,7 @@ import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.navigation.AccountNew
 import com.yehor.finora.ui.navigation.Categories
 import com.yehor.finora.ui.navigation.Data
+import com.yehor.finora.ui.navigation.Events
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.Guide
@@ -62,6 +63,7 @@ private fun FinoraNavigator.tryOut(action: GuideAction) = when (action) {
     GuideAction.STATISTICS -> selectTab(Tab.STATISTICS)
     GuideAction.CATEGORIES -> navigate(Categories)
     GuideAction.RECURRING -> navigate(Recurring)
+    GuideAction.EVENTS -> navigate(Events)
     GuideAction.SETTINGS -> navigate(Settings)
     GuideAction.DATA -> navigate(Data)
 }

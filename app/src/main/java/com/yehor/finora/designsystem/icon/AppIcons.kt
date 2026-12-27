@@ -27,6 +27,8 @@ object AppIcons {
     val Export: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Download.drawn
     val Backspace: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Backspace.drawn
     val Calculator: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Calculate.drawn
+    val Share: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Share.drawn
+    val Paste: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.ContentPaste.drawn
 
     // Search, filter, sort
     val Search: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Search.drawn
@@ -43,6 +45,9 @@ object AppIcons {
     val Category: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Category.drawn
     val Tag: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Sell.drawn
     val People: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Group.drawn
+    val AddPeople: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.GroupAdd.drawn
+    val Event: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Celebration.drawn
+    val Ai: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.AutoAwesome.drawn
 
     /** Several accounts paying one bill: where it starts, in the form and in lists. */
     val Linked: ImageVector @Composable @ReadOnlyComposable get() = MaterialSymbols.Link.drawn

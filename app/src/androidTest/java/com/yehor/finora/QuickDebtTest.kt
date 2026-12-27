@@ -11,6 +11,7 @@ import com.yehor.finora.data.db.InvariantChecker
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.EntryDraft
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.RecurringRepository
@@ -75,6 +76,7 @@ class QuickDebtTest {
         settings = SettingsRepository(db.appSettingDao(), db.accountDao(), appScope, context)
         transactions = TransactionRepository(
             db, ops, accounts, categories, RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L }, settings,
+            EventRepository(db, ops, accounts, categories, appScope),
         )
         transfers = TransferRepository(db, ops, accounts, categories)
         bank = accounts.create("Bank", "PLN", "BANK", null, null, null, openingMinor = 100_000, openingDate = null)
@@ -105,6 +107,7 @@ class QuickDebtTest {
             TransactionEditViewModel(
                 EditorArgs(mode, edit, null, null), transactions, accounts, recurring, categories, TagRepository(db, appScope), settings, source(),
                 RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
+                EventRepository(db, ops, accounts, categories, appScope),
             ).also {
                 forms += it
                 it.state.launchIn(uiScope)
@@ -113,7 +116,7 @@ class QuickDebtTest {
 
     private suspend fun transferForm(): TransferEditViewModel = withContext(Dispatchers.Main) {
         TransferEditViewModel(
-            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, TagRepository(db, appScope), settings, source(),
+            EditorArgs(EditorMode.TRANSFER, null, null, null), transfers, accounts, categories, TagRepository(db, appScope), settings, source(), EventRepository(db, ops, accounts, categories, appScope),
         ).also {
                 forms += it
                 it.state.launchIn(uiScope)

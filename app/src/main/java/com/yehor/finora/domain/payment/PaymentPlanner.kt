@@ -50,12 +50,17 @@ object PaymentPlanner {
         val inBillCurrency = parts.map { it.accountId }.filter { currencyOf(it) == paid.total.currency }
         val first = inBillCurrency.firstOrNull() ?: return PaymentPlan.MainPaysNothing
         val ordered = parts.sortedByDescending { it.accountId == first }
-        return distribute(ordered, inBillCurrency.toSet(), debts?.toWrite(), currencyOf)?.let(PaymentPlan::Ready) ?: PaymentPlan.DebtsDontFit
+        return divide(ordered, debts?.toWrite(), currencyOf)?.let(PaymentPlan::Ready) ?: PaymentPlan.DebtsDontFit
     }
 
-    /** Puts the shares of the whole bill on [parts], filling those [inBillCurrency] first; null when one can't be divided. */
-    private fun distribute(parts: List<PartWrite>, inBillCurrency: Set<Long>, split: SplitWrite?, currencyOf: (Long) -> Currency): List<PartWrite>? {
+    /**
+     * Puts the shares of the whole bill on [parts], the main one first, filling those in its currency, the bill's one,
+     * before the others; null when one can't be divided.
+     */
+    fun divide(parts: List<PartWrite>, split: SplitWrite?, currencyOf: (Long) -> Currency): List<PartWrite>? {
         if (split == null) return parts
+        val billCurrency = currencyOf(parts.first().accountId)
+        val inBillCurrency = parts.map { it.accountId }.filter { currencyOf(it) == billCurrency }.toSet()
         val order = parts.indices.sortedByDescending { parts[it].accountId in inBillCurrency }
         val room = parts.map { it.shareMinor }.toLongArray()
         val shares = parts.map { mutableListOf<ShareWrite>() }
