@@ -1,4 +1,8 @@
-"""The command line: running the server, and what an admin does without the admin page."""
+"""The command line: running the server, and what an admin does without the admin page.
+
+The commands run beside the server, in the same container and within the same memory. So what only one of them
+needs, like the web and Telegram, is imported there and not above.
+"""
 
 import asyncio
 import contextlib
@@ -12,10 +16,7 @@ import typer
 from pydantic import ValidationError
 from sqlalchemy import URL, text
 from sqlalchemy.exc import SQLAlchemyError
-from telegram import Bot
-from telegram.error import TelegramError
 
-from finora_server import run
 from finora_server.context import Context
 from finora_server.domains.accounts import service as accounts
 from finora_server.infrastructure.config import MB, Settings
@@ -37,6 +38,8 @@ app = typer.Typer(
 @app.command()
 def serve() -> None:
     """Run the server."""
+    from finora_server import run
+
     settings = _settings()
     set_up_log(settings.log_level)
     try:
@@ -139,6 +142,9 @@ async def _try_database(address: URL) -> str | None:
 
 
 async def _try_telegram(token: str, api: str) -> tuple[str | None, str]:
+    from telegram import Bot
+    from telegram.error import TelegramError
+
     try:
         async with Bot(token, base_url=f"{api}/bot") as bot:
             return None, f"@{bot.username}"

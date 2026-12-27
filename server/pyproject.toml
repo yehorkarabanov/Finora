@@ -100,6 +100,7 @@ allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "г
 "scripts/*" = ["T201", "INP001"]
 "demo/run.py" = ["S311"]            # Dice for made-up numbers. Keys are made in crypto.py.
 "demo/sample.py" = ["PLR0913", "PLR0917"]  # Each call is a row of a table.
+"src/finora_server/interfaces/cli.py" = ["PLC0415"]  # Its docstring says why.
 # Claude sees the parameters and gives them by name: they are the tool.
 "src/finora_server/interfaces/mcp/server.py" = ["A002", "FBT001", "FBT002", "PLR0913", "PLR0917"]
 # Alembic finds them by their numbers.

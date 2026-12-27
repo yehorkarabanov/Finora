@@ -70,7 +70,7 @@ How it works: [docs/encryption.md](docs/encryption.md).
 ## Install
 
 You need a machine with [Docker](https://docs.docker.com/engine/install/), version 27 or newer. The smallest rented server or a Raspberry Pi 3 with a
-64-bit system is enough: the server takes 130 to 150 MB of memory, and is never allowed more than 320.
+64-bit system is enough: the server takes 160 to 180 MB of memory, and is never allowed more than 384.
 
 **1. Run the script**
 

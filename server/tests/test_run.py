@@ -4,6 +4,8 @@ import asyncio
 import logging
 import signal
 import socket
+import subprocess
+import sys
 
 import httpx2
 import psycopg
@@ -131,6 +133,15 @@ def test_check_tries_the_storage_and_leaves_nothing(monkeypatch, capsys, tmp_pat
     assert code == 1
     assert "BAD  Storage: Can't write" in text
     assert "secret key" not in text
+
+
+def test_a_command_beside_the_server_is_light():
+    # It shares the container's memory with the server: loading everything twice could end them both.
+    code = "import sys; import finora_server.interfaces.cli; print(*sys.modules)"
+    ran = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True)  # noqa: S603 - our own line
+    loaded = ran.stdout.split()
+    assert "sqlalchemy" in loaded
+    assert not {"fastapi", "fastmcp", "telegram", "uvicorn", "jinja2"} & set(loaded)
 
 
 async def test_accounts_from_the_command_line(world, monkeypatch, capsys, tmp_path, database_url):
