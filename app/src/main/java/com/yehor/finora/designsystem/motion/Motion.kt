@@ -139,6 +139,21 @@ object FinoraMotion {
         internal const val SCATTER_MS = 310
     }
 
+    /** A receipt coming out of the top of the page: the paper grows for this long. */
+    const val RECEIPT_GROW_MS = 720
+
+    /** In this first part of it the paper also rises into place and gets solid. */
+    const val RECEIPT_RISE_MS = 200
+
+    /** How the paper grows: quick at first, then it slows down like paper out of a printer. */
+    val EaseReceipt: Easing = CubicBezierEasing(0.3f, 0.7f, 0.25f, 1f)
+
+    /** The clock behind all that, [wholeMs] long: each part eases by itself. */
+    fun <T> receiptClock(wholeMs: Int): FiniteAnimationSpec<T> = tween(wholeMs, easing = LinearEasing)
+
+    /** What was behind a receipt going out of its way. */
+    fun <T> behindReceipt(): FiniteAnimationSpec<T> = tween(220, easing = EaseOut)
+
     /** One turn of the ring of dots that stands for waiting. */
     fun ringTurn(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(1_100, easing = LinearEasing), RepeatMode.Restart)
 
