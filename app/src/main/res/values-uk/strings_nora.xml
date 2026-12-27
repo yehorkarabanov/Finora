@@ -20,7 +20,7 @@
     <string name="nora_tsundere_pick">Я не заради тебе це пояснюю, ясно? Просто боляче дивитися, як ти шукаєш кнопку.</string>
     <string name="nora_tsundere_hello">Ну привіт. І не треба так дивитися, мені просто було по дорозі.</string>
     <string name="nora_tsundere_leaving">Ідеш? Ну й будь ласка. Я не чекатиму.</string>
-    <string name="nora_tsundere_start">Ну все, перший рахунок за тобою. Я поруч. По роботі!</string>
+    <string name="nora_tsundere_start">Ну все, перший рахунок за тобою. Я поруч. Суто у справах!</string>
     <string name="nora_tsundere_finished">Невже до кінця?! Я… зворушена. І ні слова про це.</string>
     <string name="nora_tsundere_expense">Знову витрати? Гаразд, записуй. Не те щоб мені було цікаво.</string>
     <string name="nora_tsundere_first_expense">Непогано. Тобто… як на перший раз, зійде. І я не пишаюся!</string>
@@ -41,15 +41,15 @@
         <item>Якщо раптом знадоблюся, я тут. Але це не запрошення!</item>
     </string-array>
     <string-array name="nora_tsundere_accounts">
-        <item>По рахунку на місце, і не дрібни. Мені ж потім у цьому розбиратися.</item>
+        <item>Один рахунок на кожне місце, і не захоплюйся. Мені ж потім у цьому розбиратися.</item>
         <item>Мені взагалі-то байдуже, скільки там. Просто без цього баланс не зійдеться.</item>
         <item>Далі я сама порахую. Не дякуй. …Ну, один раз можна.</item>
-        <item>Інвестиції сюди поки не лізуть. Правила не мої, не дивися так.</item>
+        <item>Інвестиції поки що окремо. Правила не мої, не дивися так.</item>
     </string-array>
     <string-array name="nora_tsundere_expense">
         <item>Набирай уже. Я не дивлюся! …Скільки-скільки?!</item>
         <item>Категорію вибери. Не підкажу, навіть не проси. …Ну, попроси.</item>
-        <item>Можна й не заповнювати. Але потім не скаржся, що не знайти!</item>
+        <item>Можна й не заповнювати. Але потім не скаржся, що не можеш знайти!</item>
         <item>Ціла купа чеків? Давай сюди. У мене просто вечір вільний.</item>
     </string-array>
     <string-array name="nora_tsundere_transfer">
@@ -114,7 +114,7 @@
     <string-array name="nora_tsundere_currencies">
         <item>Думай зараз, потім не скигли. Я попередила, ясно?</item>
         <item>Так, приблизно. Курс скаче, а винна чомусь я.</item>
-        <item>Підсумок в іншій валюті? Вередуєш. Гаразд, ось де змінюється.</item>
+        <item>Підсумок в іншій валюті? Вередуєш. Гаразд, це ось тут.</item>
     </string-array>
     <string-array name="nora_tsundere_gestures">
         <item>Просто потримай палець, що тут складного… Хм. Молодець. Забудь, що я це сказала.</item>
@@ -136,12 +136,12 @@
         <item>Новий телефон, а я вже всередині. І не роби таке здивоване обличчя.</item>
     </string-array>
     <string-array name="nora_tsundere_app_lock">
-        <item>Закрий на відбиток! Нічого чужим на тебе дивитися. …На записи, бака! На записи!</item>
+        <item>Замкни відбитком! Нема чого чужим на тебе дивитися. …На записи, бака! На записи!</item>
         <item>Тебе не було цілу хвилину. Я… тобто Finora спитає, хто прийшов.</item>
     </string-array>
 
     <!-- Shy -->
-    <string name="nora_shy_pick">Ем… якщо не складно… можеш натиснути ось сюди.</string>
+    <string name="nora_shy_pick">Ем… якщо не важко… можеш натиснути ось сюди.</string>
     <string name="nora_shy_hello">П-привіт… Я постараюся не заважати.</string>
     <string name="nora_shy_leaving">Ти вже?.. Нічого, я зачекаю. Тихенько.</string>
     <string name="nora_shy_start">Ну… тепер твоя черга. Але я буду поруч.</string>
@@ -237,7 +237,7 @@
     </string-array>
     <string-array name="nora_shy_currencies">
         <item>Я свою три дні вибирала… Можна не поспішати.</item>
-        <item>Точніше не виходить… Я правда старалася.</item>
+        <item>Точніше не виходить… Я справді старалася.</item>
         <item>Можна змінити, якщо хочеться. Рахунки навіть не помітять.</item>
     </string-array>
     <string-array name="nora_shy_gestures">
@@ -331,14 +331,14 @@
     <string-array name="nora_deredere_split">
         <item>Ти платиш за всіх?! Семпаю, ти просто диво!</item>
         <item>Вечеря з друзями, обожнюю! Я все поділю, а ти їж!</item>
-        <item>Комусь дістався десерт? Правильно, ділимо по-чесному!</item>
+        <item>Комусь дістався десерт? Правильно, ділимо чесно!</item>
         <item>Твоїх тут усього 60! На решту можна повечеряти ще раз!</item>
     </string-array>
     <string-array name="nora_deredere_events">
         <item>Свято! Клич усіх, я спечу торт!</item>
         <item>Чек до чека, як фотографії на згадку! Складай усі!</item>
         <item>Раз, і все поділено! Оплески семпаю!</item>
-        <item>Тепер нас троє: ти, я і розумний чат! Заведемо спільну групу?</item>
+        <item>Тепер нас троє: ти, я і розумний чат! Створимо спільну групу?</item>
         <item>Надсилай! І сердечко постав! Два сердечка!</item>
         <item>Усі квити! Час вигадувати нове свято, семпаю!</item>
     </string-array>
@@ -391,7 +391,7 @@
     <!-- Playful -->
     <string name="nora_playful_pick">Іди сюди, золотце. Я точно знаю, куди натискати.</string>
     <string name="nora_playful_hello">Ну що, чим займемося? Я сьогодні на все згодна.</string>
-    <string name="nora_playful_leaving">Уже все? А я лише розігрілася.</string>
+    <string name="nora_playful_leaving">Уже все? А я тільки-но розігрілася.</string>
     <string name="nora_playful_start">Ну що, заведемо… перший рахунок?</string>
     <string name="nora_playful_finished">До самого кінця, і разом. Рідкість, між іншим.</string>
     <string name="nora_playful_expense">Ну і які транзакції ми сьогодні запишемо, га? Розповідай, я нікому.</string>
