@@ -5,22 +5,21 @@ import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.CurrencyChangeNotConfirmedException
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.FutureDateException
 import com.yehor.finora.data.repo.OpeningBalanceOrderException
-import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.SettingsRepository
+import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.repo.TransferRepository
 import com.yehor.finora.domain.account.Account
-import com.yehor.finora.domain.account.Balance
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.account.keepOnly
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.ui.common.AccountPickerData
-import com.yehor.finora.ui.common.AccountPickerSource
-import kotlinx.coroutines.flow.filterNotNull
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.MoneyOverflowException
@@ -34,22 +33,25 @@ import com.yehor.finora.domain.operation.TransferItem
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.domain.tag.TagNameRules
 import com.yehor.finora.domain.tag.TagSuggestions
+import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.common.AccountPickerSource
 import com.yehor.finora.ui.navigation.EditorArgs
 import com.yehor.finora.ui.navigation.KeyedFactory
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.LocalTime
+import java.time.ZoneId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.ZoneId
 
 data class TransferEditUiState(
     val isEdit: Boolean = false,
@@ -127,10 +129,11 @@ class TransferEditViewModel @AssistedInject constructor(
     @Assisted args: EditorArgs,
     private val transferRepository: TransferRepository,
     private val accountRepository: AccountRepository,
-    categoryRepository: CategoryRepository,
+    private val categoryRepository: CategoryRepository,
     tagRepository: TagRepository,
     settingsRepository: SettingsRepository,
     pickerSource: AccountPickerSource,
+    private val eventRepository: EventRepository,
 ) : ViewModel() {
     @AssistedFactory interface Factory : KeyedFactory<EditorArgs, TransferEditViewModel>
 
@@ -141,6 +144,11 @@ class TransferEditViewModel @AssistedInject constructor(
     private val duplicateOf: Long? =
         args.duplicateOf?.takeIf { it > 0 && isTransferMode }
     private val presetSourceId: Long? = args.sourceAccountId?.takeIf { it > 0 }
+    private val presetDestId: Long? = args.destAccountId?.takeIf { isTransferMode }
+    private val presetAmount: String? = args.amount?.takeIf { isTransferMode }
+
+    /** The event this new transfer settles a part of. */
+    private val eventId: Long? = args.eventId?.takeIf { isTransferMode && operationId == null }
 
     private val _state = MutableStateFlow(
         TransferEditUiState(isEdit = operationId != null, operationId = operationId ?: 0),
@@ -162,9 +170,7 @@ class TransferEditViewModel @AssistedInject constructor(
         val destCurrency = accounts.find { it.id == current.destAccountId }?.currency
         current.copy(
             allAccounts = accounts,
-            balances = accountsWithBalance.mapNotNull { row ->
-                (row.balance as? Balance.Value)?.let { row.account.id to it.money }
-            }.toMap(),
+            balances = accountsWithBalance.balances(),
             sourceChoices = choices(current.originalSourceId),
             destChoices = choices(current.originalDestId),
             categories = categories,
@@ -221,14 +227,27 @@ class TransferEditViewModel @AssistedInject constructor(
         if (source != null) {
             applySource(source)
         } else {
-            // From and To start empty. Only an account page can preselect From.
-            val presetSource = presetSourceId?.let { id ->
-                accountRepository.getAccounts()
-                    .firstOrNull { it.id == id && it.status == AccountStatus.ACTIVE }
+            // From and To start empty. Only an account page can preselect From, and an event all of a repayment.
+            val active = accountRepository.getAccounts().filter { it.status == AccountStatus.ACTIVE }
+            val source = active.find { it.id == presetSourceId }
+            val dest = active.find { it.id == presetDestId }
+            val event = eventId?.let { eventRepository.get(it) }
+            // Whoever settles up for the first time has no recent category; any one will do then.
+            val category = recent.firstOrNull() ?: if (event == null) null else {
+                categoryRepository.observeAll().first().firstOrNull { it.type == CategoryType.TRANSFER }?.id
             }
-            _state.value = _state.value.copy(
-                sourceAccountId = presetSource?.id ?: _state.value.sourceAccountId,
-                selectedCategoryId = _state.value.selectedCategoryId ?: recent.firstOrNull(),
+            val current = _state.value
+            // The amount is the debt's. What my account gives for it in another currency has to be typed.
+            val known = source == null || dest == null || source.currency == dest.currency
+            val mineIsKnown = known || dest?.type != AccountType.DEBT
+            _state.value = current.copy(
+                sourceAccountId = source?.id ?: current.sourceAccountId,
+                destAccountId = dest?.id ?: current.destAccountId,
+                sentText = presetAmount?.takeIf { mineIsKnown } ?: current.sentText,
+                receivedText = presetAmount?.takeIf { known || !mineIsKnown } ?: current.receivedText,
+                receivedLinked = current.receivedLinked && (presetAmount == null || mineIsKnown),
+                description = event?.name ?: current.description,
+                selectedCategoryId = current.selectedCategoryId ?: category,
             )
         }
         _state.value = _state.value.copy(recentCategoryIds = recent)
@@ -418,7 +437,8 @@ class TransferEditViewModel @AssistedInject constructor(
                             confirmCurrencyChange = confirmCurrencyChange,
                         )
                     } else {
-                        transferRepository.create(resolved, moveOpeningBalanceBack)
+                        val id = transferRepository.create(resolved, moveOpeningBalanceBack)
+                        eventId?.let { eventRepository.addTransfer(it, id) }
                     }
                 }
                 _state.value = _state.value.copy(saved = true, currencyChangeLines = null, showOpeningOrderDialog = false)

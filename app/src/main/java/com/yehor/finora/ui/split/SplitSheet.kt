@@ -36,9 +36,16 @@ import com.yehor.finora.ui.operations.newPerson
 import java.time.LocalDate
 
 /**
- * Chooses who shares a bill of [total] and how. [people] are the debts that may be ticked, in any order. "Done" reports
- * the split, or null when nobody else is ticked, with the people created here; closing the sheet reports nothing.
- * It knows nothing about the bill itself, so any bill can use it.
+ * Someone else paid the bill: [account] takes the first row, gets what nobody took and the rounding, as I do in a bill
+ * of mine. I am one of the people then, by [myId].
+ */
+data class SplitPayer(val account: Account, val myId: Long)
+
+/**
+ * Chooses who shares a bill of [total] and how. [people] are the debts that may be ticked, in any order; [findable] ones
+ * only show up when their name is typed. "Done" reports the split, or null when nobody shares the bill with its payer,
+ * with the people created here; closing the sheet reports nothing. It knows nothing about the bill itself, so any bill
+ * can use it: [payer] is null for one I paid, and [onlyNames] adds people without choosing a currency for their debt.
  */
 @Composable
 fun SplitSheet(
@@ -49,11 +56,14 @@ fun SplitSheet(
     rates: RateTable,
     onDone: (SplitDraft?, List<NewDebt>) -> Unit,
     onDismiss: () -> Unit,
+    payer: SplitPayer? = null,
+    findable: List<PickableAccount> = emptyList(),
+    onlyNames: Boolean = false,
 ) {
     // Outside of the sheet's window, so it is kept with the screen that opened it.
-    val state = rememberSplitSheetState(total, initial, people, data)
+    val state = rememberSplitSheetState(total, initial, people, data, findable)
     FinoraSheet(onDismiss = onDismiss) {
-        SplitSheetContent(state, data, rates, onDone)
+        SplitSheetContent(state, data, rates, onDone, payer = payer, onlyNames = onlyNames)
     }
 }
 
@@ -63,6 +73,7 @@ internal fun rememberSplitSheetState(
     initial: SplitDraft?,
     people: List<PickableAccount>,
     data: AccountPickerData,
+    findable: List<PickableAccount> = emptyList(),
     firstHandsOver: Boolean = false,
 ): SplitSheetState {
     // People by use, settled ones included; the data loads a moment after the sheet may open.
@@ -72,7 +83,10 @@ internal fun rememberSplitSheetState(
         ordered + people.map { it.account }.filter { it !in ordered }
     }
     val state = rememberSaveable(total, saver = SplitSheetState.saver(total, accounts, firstHandsOver)) { SplitSheetState(total, initial, accounts, firstHandsOver) }
-    SideEffect { state.accounts = accounts }
+    SideEffect {
+        state.accounts = accounts
+        state.findable = findable.map { it.account }
+    }
     return state
 }
 
@@ -97,10 +111,12 @@ internal fun SplitSheetContent(
     rates: RateTable,
     onDone: (SplitDraft?, List<NewDebt>) -> Unit,
     modifier: Modifier = Modifier,
+    payer: SplitPayer? = null,
+    onlyNames: Boolean = false,
 ) = BillPartsContent(
     state = state,
     text = SplitText,
-    footerAmount = ResolvedSplit::mine,
+    footerAmount = { split -> if (payer == null) split.mine else split.people.find { it.accountId == payer.myId }?.share ?: Money.zero(split.total.currency) },
     data = data,
     rates = rates,
     onDone = {
@@ -108,6 +124,9 @@ internal fun SplitSheetContent(
         onDone(result, state.newDebts.filter { new -> result?.people.orEmpty().any { it.accountId == new.id } })
     },
     modifier = modifier,
+    first = payer?.account,
+    myId = payer?.myId,
+    onlyNames = onlyNames,
     onAdd = { name, currency -> state.add(newPerson(name, currency, state.rows)) },
 )
 

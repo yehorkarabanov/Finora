@@ -34,6 +34,7 @@ class CsvFormatTest {
             "my_share",
             "split_of",
             "payment",
+            "event",
         )
         assertEquals(expected, CsvFormat.HEADER)
     }

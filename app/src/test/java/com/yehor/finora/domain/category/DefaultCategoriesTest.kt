@@ -115,9 +115,9 @@ class DefaultCategoriesTest {
         assertEquals("transfer_other", DefaultCategories.transfer.single { it.name == "Other" }.key)
     }
 
-    @Test fun everyKeyHasEnglishAndRussianString() {
+    @Test fun everyKeyHasAStringInEveryLanguage() {
         // Gradle runs unit tests with the module dir as working dir.
-        listOf("src/main/res/values/strings.xml", "src/main/res/values-ru/strings.xml").forEach { path ->
+        listOf("values", "values-ru", "values-uk").map { "src/main/res/$it/strings.xml" }.forEach { path ->
             val xml = java.io.File(path).readText()
             DefaultCategories.allKeys.forEach { key ->
                 assertTrue("$path missing default_category_$key", xml.contains("<string name=\"default_category_$key\">"))

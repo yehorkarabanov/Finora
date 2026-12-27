@@ -9,6 +9,7 @@ import com.yehor.finora.data.db.FinoraDatabaseCallback
 import com.yehor.finora.data.db.TransactionQuery
 import com.yehor.finora.data.repo.AccountRepository
 import com.yehor.finora.data.repo.CategoryRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.OperationRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -25,6 +26,9 @@ import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.rate.CurrencyPair
 import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.rate.RateTable
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,9 +38,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
-import java.math.BigDecimal
-import java.time.LocalDate
-import java.time.ZoneOffset
 
 class MultiCurrencyAmountSortTest {
 
@@ -91,6 +92,7 @@ class MultiCurrencyAmountSortTest {
             CategoryRepository(db, appScope, testDefaultCategoryNames()),
             RateRepository(db, settings, UnusedFrankfurterClient, appScope) { 0L },
             settings,
+            EventRepository(db, opRepo, AccountRepository(db, opRepo, appScope), CategoryRepository(db, appScope, testDefaultCategoryNames()), appScope),
         )
         plnAccount = insertAccount("Santander", "PLN")
         usdAccount = insertAccount("Wise", "USD")

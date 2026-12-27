@@ -42,6 +42,7 @@ internal enum class GuideAction(@StringRes val label: Int) {
     STATISTICS(R.string.guide_try_statistics),
     CATEGORIES(R.string.guide_try_categories),
     RECURRING(R.string.guide_try_recurring),
+    EVENTS(R.string.guide_try_events),
     SETTINGS(R.string.guide_try_settings),
     DATA(R.string.guide_try_data),
 }

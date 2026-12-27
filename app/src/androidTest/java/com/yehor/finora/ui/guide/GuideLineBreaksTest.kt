@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** Everything Nora says, in both languages and on narrow and wide phones: no line ends with a word that belongs to the next. */
+/** Everything Nora says, in every language and on narrow and wide phones: no line ends with a word that belongs to the next. */
 class GuideLineBreaksTest {
     @get:Rule
     val rule = createComposeRule()
@@ -30,7 +30,7 @@ class GuideLineBreaksTest {
         val localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) })
         fun ids(group: Class<*>) = group.fields.filter { it.name.startsWith("guide_") || it.name.startsWith("nora_") }.map { it.getInt(null) }
         return (ids(R.string::class.java).map(localized::getString) + ids(R.array::class.java).flatMap { localized.resources.getStringArray(it).toList() })
-            .map { it.replace(Regex("""%\d?\$?[sd]"""), if (language == "ru") "Главная" else "Accounts") }
+            .map { it.replace(Regex("""%\d?\$?[sd]"""), if (language == "en") "Accounts" else "Главная") }
     }
 
     private class Hanging(val line: String, val next: String) {
@@ -44,7 +44,7 @@ class GuideLineBreaksTest {
             val next = text.substring(layout.getLineEnd(i))
             val last = line.trimEnd().substringAfterLast(' ').substringAfterLast('\u00A0').trimStart('«', '“', '(')
             // A particle belongs to the word before it, so a line may end with one.
-            val left = !line.endsWith('\n') && last.length in 1..2 && last.all(Char::isLetter) && last.lowercase() !in setOf("бы", "же", "ли")
+            val left = !line.endsWith('\n') && last.length in 1..2 && last.all(Char::isLetter) && last.lowercase() !in setOf("бы", "би", "б", "же", "ж", "ли")
             Hanging(line.trim(), next.trim().substringBefore(' ')).takeIf { left || next.startsWith("— ") }
         }
     }
@@ -61,7 +61,7 @@ class GuideLineBreaksTest {
         }
         rule.waitForIdle()
         val density = Density(context)
-        for (language in listOf("ru", "en")) {
+        for (language in listOf("ru", "uk", "en")) {
             val words = words(language)
             assertTrue("nothing found for $language", words.size > 200)
             // Inside the bubble of a phone 320, 360 and 411 dp wide, and beside her face on a card.

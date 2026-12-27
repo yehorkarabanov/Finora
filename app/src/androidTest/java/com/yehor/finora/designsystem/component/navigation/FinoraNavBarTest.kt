@@ -65,6 +65,7 @@ class FinoraNavBarTest {
     }
 
     private val ru = items("Обзор" to "Обзор", "Операции" to "Операции", "Счета" to "Счета", "Отчёты" to "Статистика")
+    private val uk = items("Огляд" to "Огляд", "Операції" to "Операції", "Рахунки" to "Рахунки", "Звіти" to "Статистика")
     private val en = items("Home" to "Dashboard", "History" to "Transactions", "Accounts" to "Accounts", "Stats" to "Statistics")
 
     private fun tab(description: String) = rule.onNode(hasContentDescription(description) and hasRole(Role.Tab))
@@ -98,7 +99,7 @@ class FinoraNavBarTest {
             Bar(shown.first, shown.second, density = 3f)
         }
         assertEquals(11.sp, FinoraTypography.labelSmall.fontSize)
-        listOf(en, ru).forEach { items ->
+        listOf(en, ru, uk).forEach { items ->
             items.indices.forEach { selected ->
                 shown = items to selected
                 rule.waitForIdle()

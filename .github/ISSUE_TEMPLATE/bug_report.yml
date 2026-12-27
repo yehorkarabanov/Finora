@@ -48,6 +48,7 @@ body:
       options:
         - English
         - Русский
+        - Українська
   - type: dropdown
     id: frequency
     attributes:

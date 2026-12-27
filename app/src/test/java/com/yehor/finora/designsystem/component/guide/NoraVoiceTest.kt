@@ -45,7 +45,7 @@ class NoraVoiceTest {
         val words = mapOf(
             WIDE to listOf("карта ", "СЕМЬЯ ", " поэт ", "dollar"),
             ROUND to listOf("вагон ", "ЗАЁМ 5", "минуту", "салют ", "photo ", "REFUND"),
-            SMALL to listOf("монете", "рубли ", "ПЛАНЫ ", "limits", "agreed", "money "),
+            SMALL to listOf("монете", "рубли ", "ПЛАНЫ ", "записі", "твої  ", "борг є", "limits", "agreed", "money "),
             SHUT to listOf("42 000", "3,50 $", "вздрг "),
         )
         words.forEach { (shape, frames) -> frames.forEach { assertEquals(it, it to shape, said("$it.").first()) } }
@@ -74,10 +74,10 @@ class NoraVoiceTest {
     @Test
     fun `nothing to say, nothing to show`() = assertEquals(emptyList<SpokenFrame>(), spokenFrames(""))
 
-    /** Everything she says in the app, in both languages. */
+    /** Everything she says in the app, in every language. */
     @Test
     fun `her mouth neither flickers nor freezes and ends shut`() {
-        val texts = listOf("values", "values-ru").flatMap { folder -> listOf("strings_guide", "strings_nora").flatMap { texts("$folder/$it.xml") } }
+        val texts = listOf("values", "values-ru", "values-uk").flatMap { folder -> listOf("strings_guide", "strings_nora").flatMap { texts("$folder/$it.xml") } }
         assertTrue("no texts found", texts.size > 100)
         texts.forEach { text ->
             val frames = spokenFrames(text)
