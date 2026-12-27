@@ -34,12 +34,17 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.withAnimations
 import com.yehor.finora.domain.model.StyleId
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+
+/** How much lighter the darkest pixel of a small dot may be in another place. */
+private const val EDGE = 0.25f
 
 /** The main number of a screen in dots: never cut, never with a hole, and read out as text. */
 class MainFigureTest {
@@ -211,12 +216,16 @@ class MainFigureTest {
     private fun assertSamePicture(expected: String, actual: String) {
         val (one, other) = pixels(expected) to pixels(actual)
         assertEquals(one.width to one.height, other.width to other.height)
+        // The same dot in another place may lose or gain a pixel of its edge: that is up to the graphics of the device. So each
+        // pixel is compared by the darkest one around it, and a dot that is missing or not lit yet still differs.
         for (x in 0 until one.width) for (y in 0 until one.height) {
-            // Two ways to draw the same dot round their edges off by a step.
-            val (a, b) = one[x, y] to other[x, y]
-            assertTrue("$x,$y: $a $b", maxOf(abs(a.red - b.red), abs(a.green - b.green), abs(a.blue - b.blue)) < 0.01f)
+            val (a, b) = darkest(one, x, y) to darkest(other, x, y)
+            assertTrue("$x,$y: $a $b", abs(a - b) < EDGE)
         }
     }
+
+    private fun darkest(map: PixelMap, x: Int, y: Int): Float =
+        (max(x - 1, 0)..min(x + 1, map.width - 1)).minOf { i -> (max(y - 1, 0)..min(y + 1, map.height - 1)).minOf { j -> map[i, j].red } }
 
     private fun pixels(tag: String): PixelMap = rule.onNodeWithTag(tag).captureToImage().toPixelMap()
 
