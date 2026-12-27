@@ -11,13 +11,21 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.chart.MonthColumns
+import com.yehor.finora.designsystem.component.button.SecondaryButton
+import com.yehor.finora.designsystem.component.display.FigureOrRow
+import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.component.input.HeadlineField
 import com.yehor.finora.designsystem.component.input.PickerStrip
+import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.ThreadedRow
 import com.yehor.finora.designsystem.component.list.threadsOf
+import com.yehor.finora.designsystem.component.widget.ActionSquare
+import com.yehor.finora.designsystem.component.widget.SwitchTile
+import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.finance
@@ -51,5 +59,15 @@ internal fun FormsSection(modifier: Modifier = Modifier) {
                 Box(Modifier.size(40.dp).background(finance.swatch(color), CircleShape))
             }
         }
+        FigureCard { MonthColumns(List(28) { 6 + it * 7 % 23 }, mapOf(0 to "Sep 2024", 27 to "Dec"), "Transactions by month") }
+        WidgetRow(
+            { ActionSquare(AppIcons.Export, "Back up now", "A file for you to keep", scheme.primary, {}) },
+            { ActionSquare(AppIcons.Delete, "Delete", "Asks first", scheme.error, {}, enabled = false) },
+        )
+        GroupedCard { SwitchTile(AppIcons.Cloud, "Google copy", "Every night", scheme.primary, checked = true, {}) }
+        TotalPlace.entries.forEach { place ->
+            FigureOrRow(place, figure = { Text("A figure at the top", color = scheme.onSurface) }) { Text("A row at the bottom", color = scheme.onSurface) }
+        }
+        SecondaryButton("Delete all data", {}, destructive = true)
     }
 }

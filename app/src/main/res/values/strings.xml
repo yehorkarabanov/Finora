@@ -991,6 +991,7 @@
     <string name="data_schema_version">Schema version</string>
     <string name="data_app_version">App version</string>
     <string name="data_backup_title">Create backup</string>
+    <string name="data_backup_plain">Unencrypted file</string>
     <string name="data_backup_button">Back up now</string>
     <string name="data_backup_exporting">Creating backup…</string>
     <string name="data_backup_done_title">Backup created</string>
@@ -1050,6 +1051,10 @@
     <string name="data_restore_reject_close">Close</string>
     <string name="data_restore_reject_choose_another">Choose another file</string>
     <string name="data_restore_outcome_success">Backup restored: %1$s, %2$s.</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">from %1$d to %2$d transaction a month, %3$d this month</item>
+        <item quantity="other">from %1$d to %2$d transactions a month, %3$d this month</item>
+    </plurals>
     <plurals name="data_restore_outcome_accounts">
         <item quantity="one">%d account</item>
         <item quantity="other">%d accounts</item>
@@ -1079,6 +1084,7 @@
     <!-- CSV Export -->
     <string name="data_export_csv_title">Export transactions (CSV)</string>
     <string name="data_export_csv_button">Export as CSV</string>
+    <string name="data_export_csv_hint">For Excel and other programs</string>
     <string name="csv_export_title">Export as CSV</string>
     <string name="csv_export_count_zero">No transactions match the selected filter</string>
     <string name="csv_export_button">Export CSV</string>

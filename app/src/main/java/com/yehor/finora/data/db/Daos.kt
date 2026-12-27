@@ -320,6 +320,10 @@ interface OperationDao {
     """)
     fun observeRecorded(from: Long, to: Long): Flow<List<RecordedAmountRow>>
 
+    /** When each income and expense since [from] happened. */
+    @Query("SELECT occurred_at FROM operation WHERE occurred_at >= :from AND type IN ('INCOME', 'EXPENSE')")
+    suspend fun occurredSince(from: Long): List<Long>
+
     /** Earliest operation timestamp (opening balances included), or null when there are none. */
     @Query("SELECT MIN(occurred_at) FROM operation")
     fun observeEarliestOccurredAt(): Flow<Long?>

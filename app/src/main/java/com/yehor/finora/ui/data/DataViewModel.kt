@@ -11,6 +11,9 @@ import com.yehor.finora.domain.dataio.ImportFailure
 import com.yehor.finora.domain.dataio.ImportProblem
 import com.yehor.finora.domain.dataio.StagingResult
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlinx.coroutines.withContext
 
 sealed interface ExportState {
     data object Idle : ExportState
@@ -58,6 +62,8 @@ sealed interface WipeState {
 
 data class DataUiState(
     val summary: DataSummary? = null,
+    /** Income and expenses of each month; null while they are read. */
+    val months: List<MonthCount>? = null,
     val appVersion: String = BuildConfig.VERSION_NAME,
     val isBusy: Boolean = false,
     val exportState: ExportState = ExportState.Idle,
@@ -88,6 +94,13 @@ class DataViewModel @Inject constructor(
                 null
             }
             _state.update { it.copy(summary = summary) }
+            val months = withContext(Dispatchers.Default) {
+                val zone = ZoneId.systemDefault()
+                val today = LocalDate.now(zone)
+                val from = today.withDayOfMonth(1).minusMonths(MONTHS_SHOWN - 1L).atStartOfDay(zone).toInstant().toEpochMilli()
+                runCatching { operationsByMonth(backupRepository.getOperationTimes(from), today, zone) }.getOrDefault(emptyList())
+            }
+            _state.update { it.copy(months = months) }
         }
     }
 

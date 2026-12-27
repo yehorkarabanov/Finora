@@ -35,7 +35,7 @@ import com.yehor.finora.designsystem.theme.hairline
  * Outlined pill for the secondary choice next to a [PrimaryButton]: 52dp tall (same as the primary),
  * transparent fill with a hairline outline, or a glass pill, `onSurface` text. Width comes from [modifier]
  * (`Modifier.fillMaxWidth()`, `Modifier.weight(1f)`); without it the button wraps its label.
- * [icon] is a decorative `primary` glyph before the label.
+ * [icon] is a decorative `primary` glyph before the label. A [destructive] one is in the error colour.
  * When disabled the whole pill (outline and text) is dimmed.
  */
 @Composable
@@ -45,7 +45,9 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    destructive: Boolean = false,
 ) {
+    val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
@@ -73,9 +75,9 @@ fun SecondaryButton(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(IconSize.Small))
+                Icon(icon, contentDescription = null, tint = if (destructive) scheme.error else scheme.primary, modifier = Modifier.size(IconSize.Small))
             }
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (destructive) scheme.error else scheme.onSurface)
         }
     }
 }
