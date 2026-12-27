@@ -205,16 +205,20 @@ internal fun HomePicture(period: HomePeriod, today: LocalDate, month: HomeChart,
 
 /** The chart of [period] and, under it, how its amounts were converted. */
 @Composable
-internal fun ChartWithNote(
+private fun ChartWithNote(
     state: DashboardUiState,
     period: HomePeriod,
     today: LocalDate,
     chartFor: (HomePeriod) -> SharedFlow<HomeChart>,
     onShow: (HomePeriod) -> Unit,
-    readout: Boolean = false,
-    seen: SeenInFront? = null,
 ) = Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-    HomeChartPager(period, today, state.display, chartFor, onShow, readout = readout, seen = seen)
+    HomeChartPager(period, today, state.display, chartFor, onShow)
+    HomeConversionNote(state)
+}
+
+/** How the amounts of Home's period were converted, when they were. */
+@Composable
+internal fun HomeConversionNote(state: DashboardUiState) {
     val chart = state.chart
     val display = state.display
     if (chart != null && display != null) {

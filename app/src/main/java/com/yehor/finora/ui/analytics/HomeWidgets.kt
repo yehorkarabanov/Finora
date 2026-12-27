@@ -130,8 +130,14 @@ internal fun LazyListScope.homeWidgets(
         val figures = widgets.seen.value("figures" to period, state.figures)
         WidgetRow(start = { SpendingSquare(period, figures, widgets.spending) }, end = { MoneyPills(chart) })
     }
-    item(key = "chart") { ChartWithNote(state, period, today, chartFor, onShow, readout = true, widgets.seen) }
-    item(key = "quick") { ActionsCard(state.canTransfer, actions) }
+    item(key = "chart") { HomeChartPager(period, today, state.display, chartFor, onShow, readout = true, seen = widgets.seen) }
+    item(key = "quick") {
+        // The note is about every amount above, and under the actions it leaves them clear of the bar.
+        Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            ActionsCard(state.canTransfer, actions)
+            HomeConversionNote(state)
+        }
+    }
     if (payments != null) item(key = "payments") { Box(listItemMotion(reduceMotion)) { payments() } }
     item(key = "figures") {
         val figures = widgets.seen.value("figures" to period, state.figures)
