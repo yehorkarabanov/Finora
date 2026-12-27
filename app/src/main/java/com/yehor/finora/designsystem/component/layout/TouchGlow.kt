@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -15,7 +17,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.LocalTouches
+import com.yehor.finora.designsystem.motion.Touches
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.motion.watchDowns
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.LocalTouchGlow
@@ -25,31 +30,32 @@ import kotlinx.coroutines.launch
 
 /**
  * Around a page and what lies on it: a soft light follows the finger under the cards and goes out slowly. It only watches
- * the touches, so every control inside works as without it. Nothing in a look with a plain backdrop, with reduced motion,
- * or while not [enabled].
+ * the touches, so every control inside works as without it. No light while not [enabled]. Dots that are lighting up inside are
+ * all lit once a finger comes down ([LocalTouches]). Nothing at all in a look with a plain backdrop or with reduced motion.
  */
 @Composable
 fun TouchGlowArea(enabled: Boolean, content: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     val light = remember { FollowingLight(scope) }
     val shines = LocalFinoraStyle.current.backdrop is Backdrop.Folds && !rememberReduceMotion()
-    val watches = shines && enabled
+    val touches = remember { Touches() }
+    val follows by rememberUpdatedState(enabled)
     // Another screen opened under the finger: its lift will not be seen.
-    LaunchedEffect(watches) { if (!watches) light.goOut() }
+    LaunchedEffect(enabled) { if (!enabled) light.goOut() }
     Box(
-        if (watches) Modifier.onGloballyPositioned { light.origin = it.positionInWindow() }.watchTouches(light) else Modifier,
+        if (shines) Modifier.onGloballyPositioned { light.origin = it.positionInWindow() }.watchDowns(touches::onDown).watchTouches(light) { follows } else Modifier,
         propagateMinConstraints = true,
     ) {
-        CompositionLocalProvider(LocalTouchGlow provides light.takeIf { shines }, content = content)
+        CompositionLocalProvider(LocalTouchGlow provides light.takeIf { shines }, LocalTouches provides touches.takeIf { shines }, content = content)
     }
 }
 
-private fun Modifier.watchTouches(light: FollowingLight): Modifier = pointerInput(light) {
+private fun Modifier.watchTouches(light: FollowingLight, follows: () -> Boolean): Modifier = pointerInput(light) {
     awaitPointerEventScope {
         var following = false
         while (true) {
             // Seen on the way down to the controls, and never consumed.
-            val finger = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
+            val finger = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed && follows() }
             when {
                 finger == null -> if (following) light.goOut()
                 following -> light.follow(finger.position)
@@ -84,6 +90,7 @@ private class FollowingLight(private val scope: CoroutineScope) : TouchGlow {
     }
 
     fun goOut() {
+        if (power.value == 0f && !power.isRunning) return
         scope.launch { power.animateTo(0f, FinoraMotion.glowOut()) }
     }
 }

@@ -22,8 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextAlign
 import com.yehor.finora.designsystem.component.button.PrimaryButton
+import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.layout.countTargetAs
@@ -119,13 +119,7 @@ internal fun FormCtaBar(
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         if (error != null) {
-            Text(
-                error,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            ErrorNote(error, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth())
         }
         PrimaryButton(text = label, onClick = onClick, enabled = enabled)
     }

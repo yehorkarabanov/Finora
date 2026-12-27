@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.dots.DotPace
+import com.yehor.finora.designsystem.dots.SweepPace
 
 /** Shared animation specs for the Obsidian design language. */
 object FinoraMotion {
@@ -90,11 +92,51 @@ object FinoraMotion {
     /** The live point settling back to rest when the chart stops being live. */
     fun <T> pulseRest(): FiniteAnimationSpec<T> = tween(PULSE_MS / 4, easing = EaseOut)
 
-    /** How long one dot of a figure takes to light up. */
-    const val DOT_LIGHT_MS = 180
+    /** The clock of dots that light up one after another, [wholeMs] long; every dot eases by itself. */
+    fun dotClock(wholeMs: Int): FiniteAnimationSpec<Float> = tween(wholeMs, easing = LinearEasing)
 
-    /** The clock of a figure that lights up dot by dot, [wholeMs] long; every dot eases by itself. */
-    fun dotLight(wholeMs: Int): FiniteAnimationSpec<Float> = tween(wholeMs, easing = LinearEasing)
+    /** Dots light up and go out, they do not travel. Every drawing of dots takes its times from here. */
+    object Dots {
+        /** A figure seen for the first time. */
+        val Figure = DotPace(columnMs = 14, rowMs = 9, lightMs = 180)
+
+        /** Digits that changed: 350ms with [CHANGED_WAIT_MS], the time the old ones have to go out. */
+        val Changed = DotPace(columnMs = 10, rowMs = 8, lightMs = 180)
+        const val CHANGED_WAIT_MS = 80
+
+        /** A digit that is typed: 120ms. */
+        val Typed = DotPace(columnMs = 4, rowMs = 4, lightMs = 80)
+
+        /** A digit going out. */
+        const val OUT_MS = 120
+
+        /** What stays of a figure moving to its new place. */
+        const val SLIDE_MS = 350
+
+        /** The board: day after day, each from the zero row to its value. */
+        val Board = SweepPace(wholeMs = 600, rowMs = 16, lightMs = 200)
+
+        /** Columns that stack from the bottom; from [PEAK_FROM_MS] the highest turns red: 750ms in all. */
+        val Stack = SweepPace(wholeMs = 520, rowMs = 26, lightMs = 190)
+        const val PEAK_FROM_MS = 520
+        val Peak = SweepPace(wholeMs = 230, rowMs = 18, lightMs = 160)
+
+        /** The field of a hundred dots, column after column. */
+        val Field = SweepPace(wholeMs = 600, rowMs = 14, lightMs = 220)
+
+        /** The same field for other parts: every dot takes its new colour where it is. */
+        val Recolour = SweepPace(wholeMs = 300, rowMs = 0, lightMs = 160)
+
+        /** The padlock over the app that is open again: the shackle goes up, then the dots fly apart from the middle. */
+        const val UNLOCK_MS = 500
+        internal const val SHACKLE_MS = 170
+        internal const val SCATTER_FROM_MS = 120
+        internal const val SCATTER_STEP_MS = 8
+        internal const val SCATTER_MS = 310
+    }
+
+    /** One turn of the ring of dots that stands for waiting. */
+    fun ringTurn(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(1_100, easing = LinearEasing), RepeatMode.Restart)
 
     /** The light under the finger going out once the finger is gone. */
     fun <T> glowOut(): FiniteAnimationSpec<T> = tween(3_000, easing = EaseOut)

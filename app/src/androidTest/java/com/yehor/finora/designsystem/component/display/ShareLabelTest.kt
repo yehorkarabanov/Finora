@@ -1,13 +1,16 @@
 package com.yehor.finora.designsystem.component.display
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.badgeContainer
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -40,6 +43,18 @@ class ShareLabelTest {
         }
         val pixels = rule.onNodeWithTag(TAG).captureToImage().toPixelMap()
         assertFalse(isColoured(pixels[pixels.width / 2, 2]))
+    }
+
+    /** Red letters are hard to read on the folds of a page, so only a mark before them is red. */
+    @Test
+    fun anErrorOfTheSecondStyleIsWrittenInTheColourOfText() {
+        rule.setContent {
+            PreviewTheme(dark = true, style = StyleId.NOTHING) { Box(Modifier.testTag(TAG)) { ErrorNote("Enter an amount", MaterialTheme.typography.bodySmall) } }
+        }
+        rule.onNodeWithText("Enter an amount").assertIsDisplayed()
+        val pixels = rule.onNodeWithTag(TAG).captureToImage().toPixelMap()
+        val coloured = (0 until pixels.width).filter { x -> (0 until pixels.height).any { y -> isColoured(pixels[x, y]) } }
+        assertTrue("$coloured", coloured.isNotEmpty() && coloured.last() < pixels.width / 5)
     }
 
     private fun shareIsColoured(style: StyleId): Boolean {

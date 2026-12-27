@@ -41,10 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.CaretMap
+import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.TextCaretMap
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.lineHeight
@@ -128,12 +130,7 @@ internal fun AmountBlock(
             {
                 Box(contentAlignment = Alignment.Center) {
                     if (error != null) {
-                        Text(
-                            error,
-                            style = errorStyle,
-                            color = MaterialTheme.colorScheme.error,
-                            autoSize = TextAutoSize.StepBased(MinErrorSize, errorStyle.fontSize),
-                        )
+                        ErrorNote(error, errorStyle, autoSize = TextAutoSize.StepBased(MinErrorSize, errorStyle.fontSize))
                     }
                 }
             },
@@ -240,6 +237,8 @@ internal fun EditorAmount(
     // The space before the symbol does not count towards the size steps.
     val size = amountFontSize(sign.length + formatted.length - 1, maxFontSize)
     val style = MaterialTheme.typography.displayLarge.copy(fontSize = size, lineHeight = size * AMOUNT_LINE_HEIGHT)
+    // On other screens the amount is not typed, it is opened.
+    val motion = if (figure == FigureSize.Keypad) FigureMotion.Typed else FigureMotion.None
     val color = when {
         isError -> MaterialTheme.colorScheme.error
         amountText.isEmpty() -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -251,7 +250,7 @@ internal fun EditorAmount(
     ) {
         if (sign.isNotEmpty()) MainFigure(sign, figure, style, MaterialTheme.colorScheme.onSurfaceVariant)
         if (caret == null) {
-            MainFigure(formatted, figure, style, color)
+            MainFigure(formatted, figure, style, color, motion = motion)
         } else {
             var map by remember { mutableStateOf<CaretMap?>(null) }
             MainFigure(
@@ -259,6 +258,7 @@ internal fun EditorAmount(
                 figure,
                 style,
                 color,
+                motion = motion,
                 onCaretMap = { map = it },
                 modifier = Modifier.textCaret(
                     shown = caret.shown,

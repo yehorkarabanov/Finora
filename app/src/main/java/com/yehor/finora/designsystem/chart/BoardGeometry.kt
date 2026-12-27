@@ -5,8 +5,8 @@ import kotlin.math.floor
 import kotlin.math.pow
 import kotlin.math.roundToInt
 
-/** A square grid of dots, [step] dp apart. */
-internal data class BoardGrid(val step: Float, val columns: Int, val rows: Int)
+/** A grid of dots, [step] dp apart, its columns [across]: the same but for columns that stand by themselves. */
+internal data class BoardGrid(val step: Float, val columns: Int, val rows: Int, val across: Float = step)
 
 /** Room for half a dot on every side, dp. */
 private const val EDGE = 3f
@@ -31,6 +31,12 @@ internal fun boardGrid(width: Float, height: Float, points: Int): BoardGrid {
     }
     val columns = if (step == exact) points else floor(across / step).toInt() + 1
     return BoardGrid(step, columns, floor(up / step).toInt() + 1)
+}
+
+/** [boardGrid] without empty dots: fewer [points] than columns stand evenly from edge to edge. */
+internal fun columnGrid(width: Float, height: Float, points: Int): BoardGrid {
+    val grid = boardGrid(width, height, points)
+    return if (points !in 1 until grid.columns) grid else grid.copy(columns = points, across = (width - 2 * EDGE) / (points - 1).coerceAtLeast(1))
 }
 
 /** One column of lit dots: [lit] of them from the zero row for the value at [point], less than 0 when they go down. */

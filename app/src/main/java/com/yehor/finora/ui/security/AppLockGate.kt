@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
@@ -24,6 +25,8 @@ import com.yehor.finora.R
 import com.yehor.finora.data.security.AppLockRepository
 import com.yehor.finora.designsystem.component.dialog.LocalWindowCover
 import com.yehor.finora.designsystem.component.display.LockNotice
+import com.yehor.finora.designsystem.component.display.OpeningPadlock
+import com.yehor.finora.designsystem.component.display.PadlockPlace
 import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -71,6 +74,7 @@ fun AppLockGate(
     content: @Composable () -> Unit,
 ) {
     val locked by viewModel.locked.collectAsStateWithLifecycle()
+    val padlock = remember { PadlockPlace() }
     if (!locked) SideEffect { viewModel.onOpened() }
     if (!locked || viewModel.opened) CompositionLocalProvider(LocalWindowCover provides viewModel.locked, content)
     if (locked) {
@@ -80,7 +84,10 @@ fun AppLockGate(
             if (viewModel.takeFirstAsk()) ask()
             onPauseOrDispose { }
         }
-        LockWindow { LockScreen(onUnlock = ask) }
+        LockWindow { LockScreen(padlock, onUnlock = ask) }
+    } else {
+        // The lock is gone and the app in use already; only the drawing of the padlock is left for a moment.
+        OpeningPadlock(padlock)
     }
 }
 
@@ -113,13 +120,14 @@ private fun LockWindow(content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun LockScreen(onUnlock: () -> Unit) {
+internal fun LockScreen(padlock: PadlockPlace = remember { PadlockPlace() }, onUnlock: () -> Unit) {
     Page(Modifier.fillMaxSize()) {
         LockNotice(
             title = stringResource(R.string.app_lock_locked_title),
             body = stringResource(R.string.app_lock_locked_body),
             actionLabel = stringResource(R.string.app_lock_unlock),
             onAction = onUnlock,
+            padlock = padlock,
         )
     }
 }

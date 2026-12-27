@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.chart
 
+import androidx.compose.ui.graphics.Color
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -32,5 +33,11 @@ class HundredDotsTest {
         assertEquals(emptyList<Int>(), hundredDots(emptyList()))
         assertEquals(listOf(0, 0), hundredDots(listOf(0f, 0f)))
         assertEquals(listOf(0, 0, 100), hundredDots(listOf(Float.NaN, -5f, 3f)))
+    }
+
+    @Test
+    fun `a field takes the colours of its parts in order`() {
+        assertEquals(List(75) { Color.Red } + List(25) { Color.Blue }, dotField(listOf(3f to Color.Red, 1f to Color.Blue)))
+        assertEquals(emptyList<Color>(), dotField(listOf(0f to Color.Red)))
     }
 }

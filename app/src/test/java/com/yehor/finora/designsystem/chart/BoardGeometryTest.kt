@@ -147,4 +147,16 @@ class BoardGeometryTest {
     private fun nine(values: List<Long?>, includeZero: Boolean = false) = board(values, BoardGrid(9f, values.size, 9), includeZero)
 
     private fun lit(values: List<Long?>, includeZero: Boolean = false) = nine(values, includeZero).columns.map { it?.lit }
+
+    /** Without empty dots between them an uneven gap looks like a missing month. */
+    @Test
+    fun `a few columns stand evenly from edge to edge`() {
+        val year = columnGrid(300f, 98f, points = 12)
+        assertEquals(12, year.columns)
+        assertEquals(294f / 11, year.across, 0.01f)
+        assertEquals(boardGrid(300f, 98f, points = 12).step, year.step, 0f)
+        assertEquals(boardGrid(300f, 98f, points = 31), columnGrid(300f, 98f, points = 31))
+        assertEquals(1, columnGrid(300f, 98f, points = 1).columns)
+        assertEquals(0, columnGrid(0f, 98f, points = 12).columns)
+    }
 }

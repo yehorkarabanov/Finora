@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,14 +25,18 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.TouchGlowArea
+import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.withAnimations
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -105,6 +110,75 @@ class MainFigureTest {
         }
     }
 
+    /** A list gives up what is scrolled away; the total was already seen. */
+    @Test
+    fun aFigureThatComesBackIsLit() = withAnimations(on = true) {
+        var there by mutableStateOf(true)
+        show(StyleId.NOTHING) {
+            val holder = rememberSaveableStateHolder()
+            Column {
+                Box(Modifier.testTag(BOX)) { if (there) holder.SaveableStateProvider("figure") { Figure("1234.50", "₴", "lit", animate = true) } }
+                Figure("1234.50", "₴")
+            }
+        }
+        rule.waitForIdle()
+        there = false
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        there = true
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertSamePicture("lit", FIGURE)
+    }
+
+    /** What was typed is told at once and only the new digit is still dark; the others never go out. */
+    @Test
+    fun aTypedDigitLightsUpAlone() = withAnimations(on = true) {
+        var text by mutableStateOf("123")
+        show(StyleId.NOTHING) {
+            Column {
+                Box(Modifier.background(Color.White)) {
+                    MainFigure(text, FigureSize.Keypad, MaterialTheme.typography.displayLarge, Color.Black, Modifier.testTag("typed"), motion = FigureMotion.Typed)
+                }
+                Box(Modifier.background(Color.White)) {
+                    MainFigure("1234", FigureSize.Keypad, MaterialTheme.typography.displayLarge, Color.Black, Modifier.testTag(FIGURE))
+                }
+            }
+        }
+        rule.mainClock.autoAdvance = false
+        text = "1234"
+        rule.mainClock.advanceTimeByFrame()
+        rule.onNodeWithTag("typed").assertTextEquals("1234")
+        val (half, whole) = pixels("typed") to pixels(FIGURE)
+        assertEquals(whole.width, half.width)
+        val fourth = whole.width * 3 / 4 + 4
+        assertEquals(litColumns(whole).filter { it < fourth - 8 }, litColumns(half).filter { it < fourth - 8 })
+        assertTrue("${litColumns(half)}", litColumns(half).none { it > fourth })
+        rule.mainClock.advanceTimeBy(200)
+        assertSamePicture(FIGURE, "typed")
+    }
+
+    @Test
+    fun aTouchAnywhereLightsTheWholeFigure() = withAnimations(on = true) {
+        var text by mutableStateOf("1234.50")
+        show(StyleId.NOTHING) {
+            TouchGlowArea(enabled = true) {
+                Column {
+                    Figure(text, "₴", "lit", animate = true)
+                    Figure("987.65", "₴")
+                    Box(Modifier.testTag("elsewhere").size(40.dp))
+                }
+            }
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        text = "987.65"
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertNotEquals(litColumns(pixels(FIGURE)), litColumns(pixels("lit")))
+        rule.onNodeWithTag("elsewhere").performTouchInput { down(center) }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertSamePicture("lit", FIGURE)
+    }
+
     /** A line of text has air of its own above the digits; dots begin at the very top. */
     @Test
     fun dotsHaveAirAroundThem() {
@@ -119,7 +193,7 @@ class MainFigureTest {
 
     @Composable
     private fun Figure(text: String, symbol: String, tag: String = FIGURE, animate: Boolean = false) = Box(Modifier.background(Color.White)) {
-        MainFigure(text, FigureSize.Hero, MaterialTheme.typography.displayLarge, Color.Black, Modifier.testTag(tag), symbol = symbol, animate = animate)
+        MainFigure(text, FigureSize.Hero, MaterialTheme.typography.displayLarge, Color.Black, Modifier.testTag(tag), symbol = symbol, motion = if (animate) FigureMotion.Value else FigureMotion.None)
     }
 
     private fun show(style: StyleId, fontScale: Float = 1f, content: @Composable () -> Unit) = rule.setContent {

@@ -28,8 +28,10 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.designsystem.withAnimations
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -135,6 +137,25 @@ class DotBoardTest {
         rule.waitForIdle()
         assertTrue(colouredPixels() > 0)
     }
+
+    /** The touch that ends the lighting up is a tap on the chart as well. */
+    @Test
+    fun aTapWhileItLightsUpPicksADayAndEndsIt() = withAnimations(on = true) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { TouchedPage { Chart({ List(31) { 100L + it } }) } }
+        repeat(4) { rule.mainClock.advanceTimeByFrame() }
+        val early = colouredPixels()
+        rule.onNodeWithTag(CHART).performTouchInput { down(Offset(1f, height - 4f)) }
+        repeat(3) { rule.mainClock.advanceTimeByFrame() }
+        assertTrue("$early ${colouredPixels()}", colouredPixels() > early * 2)
+        rule.onNodeWithTag(CHART).performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(500)
+        rule.runOnIdle { assertEquals(0, selected) }
+    }
+
+    @Composable
+    private fun TouchedPage(content: @Composable () -> Unit) =
+        PreviewTheme(dark = false, style = StyleId.NOTHING) { TouchGlowArea(enabled = true, content) }
 
     private val styles = mutableListOf<StyleId>()
 

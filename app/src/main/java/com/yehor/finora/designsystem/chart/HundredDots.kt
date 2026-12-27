@@ -1,12 +1,28 @@
 package com.yehor.finora.designsystem.chart
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalInspectionMode
+import com.yehor.finora.designsystem.dots.DotSweep
+import com.yehor.finora.designsystem.dots.grown
+import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.LocalTouches
+import com.yehor.finora.designsystem.motion.playUntilTouch
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 
 /** 25 columns of 4, filled column by column. */
 private const val DOTS = 100
@@ -34,19 +50,65 @@ internal fun hundredDots(weights: List<Float>): List<Int> {
     return dots.toList()
 }
 
+/** The colours of the field, dot by dot; empty when there is nothing to split. */
+internal fun dotField(parts: List<Pair<Float, Color>>): List<Color> =
+    hundredDots(parts.map { it.first }).flatMapIndexed { index, count -> List(count) { parts[index].second } }
+
 /** A split as one field of a hundred dots, a percent each. [parts] are read only while drawing. */
 @Composable
-internal fun HundredDots(parts: () -> List<Pair<Float, Color>>, modifier: Modifier) {
-    Canvas(modifier.fillMaxWidth().aspectRatio(DRAWN_WIDTH / DRAWN_HEIGHT)) {
-        val shown = parts()
-        val scale = size.width / DRAWN_WIDTH
-        var at = 0
-        hundredDots(shown.map { it.first }).forEachIndexed { index, count ->
-            repeat(count) {
-                val center = Offset(RADIUS + at / ROWS * STEP, RADIUS + at % ROWS * STEP) * scale
-                drawCircle(shown[index].second, RADIUS * scale, center)
-                at++
-            }
+internal fun HundredDots(parts: () -> List<Pair<Float, Color>>, modifier: Modifier) = DotFieldCanvas(modifier) {
+    dotField(parts()).forEachIndexed { at, color -> dot(at, color, 1f) }
+}
+
+/** What a split last looked like: other parts take their colours where the old ones are, and one that comes back is there at once. */
+@Stable
+class SplitMemory internal constructor(internal var shown: IntArray?)
+
+@Composable
+fun rememberSplitMemory(): SplitMemory = rememberSaveable(saver = Saver({ it.shown }, { SplitMemory(it) })) { SplitMemory(null) }
+
+/** How a field gets from the colours that were seen to its own. */
+private class FieldChange(val from: IntArray?, val to: List<Color>, instant: Boolean) {
+    private val same = from.contentEquals(IntArray(to.size) { to[it].toArgb() })
+    val recolours = from != null && from.size == to.size
+    val pace = if (recolours) FinoraMotion.Dots.Recolour else FinoraMotion.Dots.Field
+    val wholeMs = if (instant || same || to.isEmpty()) 0 else pace.wholeMs
+    val sweep = DotSweep(COLUMNS, ROWS, pace)
+    val clock = Animatable(0f)
+}
+
+/** [HundredDots] that light up column by column, and later change their colours in place. [memory] keeps what was seen. */
+@Composable
+internal fun LightingDots(parts: List<Pair<Float, Color>>, memory: SplitMemory, modifier: Modifier) {
+    val instant = rememberReduceMotion() || LocalInspectionMode.current
+    val touches = LocalTouches.current
+    val change = remember(parts) {
+        val field = dotField(parts)
+        FieldChange(memory.shown, field, instant).also { memory.shown = IntArray(field.size) { at -> field[at].toArgb() } }
+    }
+    LaunchedEffect(change) {
+        if (change.wholeMs > 0) change.clock.playUntilTouch(change.wholeMs.toFloat(), FinoraMotion.dotClock(change.wholeMs), touches)
+    }
+    DotFieldCanvas(modifier) {
+        val ms = change.clock.value
+        change.to.forEachIndexed { at, color ->
+            val light = if (ms >= change.wholeMs) 1f else change.sweep.light(at / ROWS, at % ROWS, ms)
+            if (change.recolours) dot(at, if (light == 1f) color else lerp(Color(change.from!![at]), color, light), 1f) else dot(at, color, light)
         }
     }
 }
+
+/** Draws dot [at] of the field, counted down its columns. */
+private class FieldScope(private val scope: DrawScope) {
+    private val scale = scope.size.width / DRAWN_WIDTH
+
+    fun dot(at: Int, color: Color, light: Float) {
+        if (light <= 0f) return
+        val center = Offset(RADIUS + at / ROWS * STEP, RADIUS + at % ROWS * STEP) * scale
+        scope.drawCircle(color, RADIUS * scale * grown(light), center, light)
+    }
+}
+
+@Composable
+private fun DotFieldCanvas(modifier: Modifier, draw: FieldScope.() -> Unit) =
+    Canvas(modifier.fillMaxWidth().aspectRatio(DRAWN_WIDTH / DRAWN_HEIGHT)) { FieldScope(this).draw() }
