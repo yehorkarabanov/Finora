@@ -40,6 +40,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.receipt.DetailsLayer
 import com.yehor.finora.designsystem.component.receipt.DetailsState
+import com.yehor.finora.designsystem.theme.DialogBarIcons
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.rememberCloseGuard
@@ -386,6 +387,7 @@ private fun AnimatedVisibilityScope.OverlayStages(
     keypadScreen: @Composable () -> Unit,
 ) {
     if (stage == EditorStage.AMOUNT) {
+        DialogBarIcons()
         keypadScreen()
     } else {
         BoxWithConstraints(Modifier.fillMaxSize()) {
