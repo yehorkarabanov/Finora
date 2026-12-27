@@ -134,6 +134,10 @@ moments (choosing her, the greeting, the end of the welcome, Home's cards) are s
 - A new step or chapter needs a remark from all four. The test names the arrays that are short.
 - Every line has to pass as something her type would say, see "Who she is". The English one and the Ukrainian one keep
   the type and the joke, not the words: when a pun doesn't survive, write another.
+- The Ukrainian Nora jokes the way Ukrainians do. Where there is a saying, a song or a custom for the moment, she uses
+  it instead of a translated joke: "Хтось відкусив шматок? Щоб його качка копнула!", "Жодних стрибків у гречку, гречку
+  тільки купуємо.", "А моя хата скраю…". One saying in a remark, and most remarks have none. Nothing about the war or
+  politics. "Золотце" is "серденько" there.
 - A remark comes first, the explanation right after it. Don't say in the remark what the explanation is about to say.
 - Read a personality's lines in a row before adding one. The same joke or sentence shape twice in a chapter is one too
   many: a tsundere who denies something in every line, or a double meaning that always ends in "the account, I mean".

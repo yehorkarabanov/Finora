@@ -104,7 +104,7 @@
     <string name="payments_skip">Не додавати</string>
     <string name="payments_title">Додати оплати</string>
     <string name="payments_skipped">Оплату прибрано</string>
-    <string name="payments_empty_title">Додавати нічого</string>
+    <string name="payments_empty_title">Немає чого додавати</string>
     <string name="payments_empty_body">Тут з’являться нові оплати з Google Гаманця.</string>
     <plurals name="payments_waiting">
         <item quantity="one">%1$d оплата чекає на додавання</item>
@@ -180,7 +180,7 @@
     <string name="icon_entertainment">Розваги</string>
     <string name="icon_health">Здоров’я</string>
     <string name="icon_fitness">Фітнес</string>
-    <string name="icon_pets">Домашні тварини</string>
+    <string name="icon_pets">Домашні улюбленці</string>
     <string name="icon_school">Школа</string>
     <string name="icon_repairs">Ремонт</string>
     <string name="icon_subscriptions">Підписки</string>
@@ -1509,7 +1509,7 @@
     <string name="event_line_paid_by_me">Ви повернули гроші</string>
     <string name="event_line_moved">Перенесення боргу: %1$s</string>
     <string name="event_line_outside">Погашено поза подією</string>
-    <string name="event_line_outside_note">Загальний борг менший, ніж за цією подією: частину повернули або зарахували в рахунок іншого боргу.</string>
+    <string name="event_line_outside_note">Загальний борг менший, ніж за цією подією: частину повернули або врахували в іншому боргу.</string>
     <string name="event_line_left">Залишилося</string>
     <string name="event_line_total">Разом</string>
     <string name="event_line_converted">з %1$s</string>
@@ -1535,7 +1535,7 @@
     <string name="event_all_settled">Усе розділено й повернено</string>
     <string name="event_people_same">Як у «%1$s»</string>
     <string name="event_ai_planned">поки ділять: %1$s</string>
-    <string name="event_fewest_none">Зараз об’єднувати нічого</string>
+    <string name="event_fewest_none">Зараз немає чого об’єднувати</string>
     <string name="event_my_share_so_far">Моя частка поки що</string>
     <string name="event_line_rest">залишилося %1$s</string>
     <string name="event_who_paid_what">Хто скільки заплатив</string>
