@@ -1,0 +1,1067 @@
+{
+ "$defs": {
+  "AccountData": {
+   "properties": {
+    "record": {
+     "const": "account",
+     "default": "account",
+     "title": "Record",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "type": {
+     "anyOf": [
+      {
+       "enum": [
+        "bank",
+        "cash",
+        "savings",
+        "investment",
+        "debt",
+        "other"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Type"
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Currency"
+    },
+    "opening": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The balance it starts with"
+    },
+    "archived": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Archived"
+    }
+   },
+   "title": "AccountData",
+   "type": "object"
+  },
+  "CategoryData": {
+   "properties": {
+    "record": {
+     "const": "category",
+     "default": "category",
+     "title": "Record",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "enum": [
+        "expense",
+        "income",
+        "transfer"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Kind"
+    },
+    "parent": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "title": "CategoryData",
+   "type": "object"
+  },
+  "Data": {
+   "discriminator": {
+    "mapping": {
+     "account": "#/$defs/AccountData",
+     "category": "#/$defs/CategoryData",
+     "event": "#/$defs/EventData",
+     "schedule": "#/$defs/ScheduleData",
+     "tag": "#/$defs/TagData",
+     "transaction": "#/$defs/TransactionData",
+     "transfer": "#/$defs/TransferData"
+    },
+    "propertyName": "record"
+   },
+   "oneOf": [
+    {
+     "$ref": "#/$defs/TransactionData"
+    },
+    {
+     "$ref": "#/$defs/TransferData"
+    },
+    {
+     "$ref": "#/$defs/EventData"
+    },
+    {
+     "$ref": "#/$defs/AccountData"
+    },
+    {
+     "$ref": "#/$defs/CategoryData"
+    },
+    {
+     "$ref": "#/$defs/TagData"
+    },
+    {
+     "$ref": "#/$defs/ScheduleData"
+    }
+   ]
+  },
+  "EventData": {
+   "properties": {
+    "record": {
+     "const": "event",
+     "default": "event",
+     "title": "Record",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "add_people": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Add People",
+     "type": "array"
+    },
+    "purchases": {
+     "default": [],
+     "items": {
+      "$ref": "#/$defs/PurchaseData"
+     },
+     "title": "Purchases",
+     "type": "array"
+    }
+   },
+   "title": "EventData",
+   "type": "object"
+  },
+  "EventPortion": {
+   "properties": {
+    "person": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "Name in the event; null is me",
+     "title": "Person"
+    },
+    "rule": {
+     "$ref": "#/$defs/Rule"
+    },
+    "what": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "What",
+     "type": "array"
+    },
+    "preview": {
+     "$ref": "#/$defs/Minor"
+    }
+   },
+   "required": [
+    "person",
+    "rule",
+    "preview"
+   ],
+   "title": "EventPortion",
+   "type": "object"
+  },
+  "Exact": {
+   "properties": {
+    "exact": {
+     "$ref": "#/$defs/Minor"
+    }
+   },
+   "required": [
+    "exact"
+   ],
+   "title": "Exact",
+   "type": "object"
+  },
+  "Minor": {
+   "description": "Whole minor units, 12595 for 125.95",
+   "type": "integer"
+  },
+  "Moment": {
+   "description": "Milliseconds since 1970-01-01 UTC",
+   "type": "integer"
+  },
+  "PaidFrom": {
+   "properties": {
+    "account": {
+     "$ref": "#/$defs/Ref"
+    },
+    "minor": {
+     "$ref": "#/$defs/Minor"
+    }
+   },
+   "required": [
+    "account",
+    "minor"
+   ],
+   "title": "PaidFrom",
+   "type": "object"
+  },
+  "Portion": {
+   "properties": {
+    "who": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "description": "null is me; otherwise the person's debt"
+    },
+    "rule": {
+     "$ref": "#/$defs/Rule"
+    },
+    "what": {
+     "default": [],
+     "description": "What they had, for the user to check",
+     "items": {
+      "type": "string"
+     },
+     "title": "What",
+     "type": "array"
+    },
+    "preview": {
+     "$ref": "#/$defs/Minor",
+     "description": "What the server worked out. The phone does it again and shows its own"
+    }
+   },
+   "required": [
+    "who",
+    "rule",
+    "preview"
+   ],
+   "title": "Portion",
+   "type": "object"
+  },
+  "PurchaseData": {
+   "description": "Somebody else's purchase of an event, or who had what of any purchase in it.",
+   "properties": {
+    "id": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Id"
+    },
+    "rev": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Revision"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "payer": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The person's name in the event; null is me",
+     "title": "Payer"
+    },
+    "minor": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Currency"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Moment"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "category": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "portions": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/EventPortion"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Portions"
+    }
+   },
+   "title": "PurchaseData",
+   "type": "object"
+  },
+  "Record": {
+   "enum": [
+    "transaction",
+    "transfer",
+    "event",
+    "purchase",
+    "account",
+    "category",
+    "tag",
+    "schedule"
+   ],
+   "type": "string"
+  },
+  "Ref": {
+   "description": "A record of the copy by its [id], or a new one by its name. Two new ones with one name are the same record.",
+   "properties": {
+    "id": {
+     "anyOf": [
+      {
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Id"
+    },
+    "new": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "New"
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Of a new debt",
+     "title": "Currency"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Of an existing one, to show it when it is gone meanwhile",
+     "title": "Name"
+    }
+   },
+   "title": "Ref",
+   "type": "object"
+  },
+  "Revision": {
+   "description": "Grows with every change of the record; milliseconds of the last one will do",
+   "type": "integer"
+  },
+  "Rule": {
+   "anyOf": [
+    {
+     "const": "equal",
+     "type": "string"
+    },
+    {
+     "$ref": "#/$defs/Exact"
+    }
+   ]
+  },
+  "ScheduleData": {
+   "properties": {
+    "record": {
+     "const": "schedule",
+     "default": "schedule",
+     "title": "Record",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "enum": [
+        "expense",
+        "income"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Kind"
+    },
+    "account": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "minor": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "category": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "unit": {
+     "anyOf": [
+      {
+       "enum": [
+        "day",
+        "week",
+        "month",
+        "year"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Unit"
+    },
+    "every": {
+     "anyOf": [
+      {
+       "maximum": 366,
+       "minimum": 1,
+       "type": "integer"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Every"
+    },
+    "start": {
+     "anyOf": [
+      {
+       "format": "date",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Start"
+    },
+    "end": {
+     "anyOf": [
+      {
+       "format": "date",
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "End"
+    },
+    "active": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Active"
+    }
+   },
+   "title": "ScheduleData",
+   "type": "object"
+  },
+  "TagData": {
+   "properties": {
+    "record": {
+     "const": "tag",
+     "default": "tag",
+     "title": "Record",
+     "type": "string"
+    },
+    "name": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Name"
+    }
+   },
+   "title": "TagData",
+   "type": "object"
+  },
+  "Target": {
+   "properties": {
+    "record": {
+     "$ref": "#/$defs/Record"
+    },
+    "id": {
+     "title": "Id",
+     "type": "integer"
+    },
+    "rev": {
+     "$ref": "#/$defs/Revision",
+     "description": "As Claude saw it. When the record has another one now, the user is told"
+    }
+   },
+   "required": [
+    "record",
+    "id",
+    "rev"
+   ],
+   "title": "Target",
+   "type": "object"
+  },
+  "TransactionData": {
+   "properties": {
+    "record": {
+     "const": "transaction",
+     "default": "transaction",
+     "title": "Record",
+     "type": "string"
+    },
+    "kind": {
+     "anyOf": [
+      {
+       "enum": [
+        "expense",
+        "income"
+       ],
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Kind"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Moment"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "account": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "A debt's account when that person paid"
+    },
+    "minor": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "currency": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Currency"
+    },
+    "category": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "tags": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Ref"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tags"
+    },
+    "portions": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Portion"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "How it is shared; empty for not shared. In an event it says who had what, for the event's split to use",
+     "title": "Portions"
+    },
+    "paid_from": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/PaidFrom"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Paid From"
+    },
+    "event": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    }
+   },
+   "title": "TransactionData",
+   "type": "object"
+  },
+  "TransferData": {
+   "properties": {
+    "record": {
+     "const": "transfer",
+     "default": "transfer",
+     "title": "Record",
+     "type": "string"
+    },
+    "at": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Moment"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "source": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "to": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "minor": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "received": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "When the accounts have different currencies"
+    },
+    "category": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null
+    },
+    "note": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Note"
+    },
+    "tags": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Ref"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tags"
+    }
+   },
+   "title": "TransferData",
+   "type": "object"
+  }
+ },
+ "description": "Encrypted with the sync key; the context is `suggestion/<user id>/<id>`.",
+ "properties": {
+  "format": {
+   "const": 1,
+   "default": 1,
+   "title": "Format",
+   "type": "integer"
+  },
+  "id": {
+   "title": "Id",
+   "type": "string"
+  },
+  "made_at": {
+   "$ref": "#/$defs/Moment"
+  },
+  "by": {
+   "description": "The name of Claude's key",
+   "title": "By",
+   "type": "string"
+  },
+  "copy_id": {
+   "title": "Copy Id",
+   "type": "string"
+  },
+  "copy_version": {
+   "title": "Copy Version",
+   "type": "integer"
+  },
+  "action": {
+   "enum": [
+    "add",
+    "change",
+    "delete"
+   ],
+   "title": "Action",
+   "type": "string"
+  },
+  "target": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Target"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "data": {
+   "anyOf": [
+    {
+     "$ref": "#/$defs/Data"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null
+  },
+  "title": {
+   "description": "One line for a notification or a list",
+   "title": "Title",
+   "type": "string"
+  },
+  "preview": {
+   "description": "What Claude was told will happen",
+   "items": {
+    "type": "string"
+   },
+   "title": "Preview",
+   "type": "array"
+  },
+  "similar": {
+   "default": [],
+   "description": "Transactions of the copy that may be the same purchase; not for \"Confirm all\"",
+   "items": {
+    "type": "integer"
+   },
+   "title": "Similar",
+   "type": "array"
+  }
+ },
+ "required": [
+  "id",
+  "made_at",
+  "by",
+  "copy_id",
+  "copy_version",
+  "action",
+  "title",
+  "preview"
+ ],
+ "title": "Suggestion",
+ "type": "object"
+}

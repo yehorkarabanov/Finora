@@ -73,7 +73,7 @@ def new_recovery_code() -> str:
     return "-".join(text[i : i + 4] for i in range(0, len(text), 4))
 
 
-def _recovery_bytes(code: str) -> bytes:
+def recovery_bytes(code: str) -> bytes:
     return base64.b32decode(code.replace("-", "").replace(" ", "").upper())
 
 
@@ -125,7 +125,7 @@ class Phone:
     async def register(self, login: str, password: str, name: str) -> str:
         """Returns the recovery code, which the user has to write down."""
         code, kdf = new_recovery_code(), self._new_kdf()
-        by_password, by_code = crypto.password_keys(password, kdf), crypto.recovery_keys(_recovery_bytes(code))
+        by_password, by_code = crypto.password_keys(password, kdf), crypto.recovery_keys(recovery_bytes(code))
         self.keys = Keys(crypto.new_key())
         self.keys.password_slot = crypto.seal(by_password.wrap, self.keys.account, "keyring/password")
         self.keys.recovery_slot = crypto.seal(by_code.wrap, self.keys.account, "keyring/recovery")
@@ -157,7 +157,7 @@ class Phone:
         await self._sign_in(login, keys, "password")
 
     async def recover(self, login: str, code: str, new_password: str) -> None:
-        await self._sign_in(login, crypto.recovery_keys(_recovery_bytes(code)), "recovery_code")
+        await self._sign_in(login, crypto.recovery_keys(recovery_bytes(code)), "recovery_code")
         await self.change_password(new_password)
 
     async def _sign_in(self, login: str, keys: crypto.PasswordKeys, by: str) -> None:

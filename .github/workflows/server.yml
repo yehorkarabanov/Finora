@@ -1,0 +1,168 @@
+name: Server
+
+# The optional server in server/. Its changes don't start the app's tests and the other way round, except for server/contract,
+# which both are tested against.
+#
+# Every night the image is built from nothing, so that fixes of Debian and Python get in, and goes through the same tests. Merges
+# that Dependabot does by itself start no workflow, so the nightly run is also what publishes those.
+#
+# Nothing is published until the repository variable SERVER_IMAGE is set to "publish" (Settings > Secrets and variables > Actions).
+on:
+  pull_request:
+    branches: [ master ]
+  push:
+    branches: [ master ]
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: server-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/yehorkarabanov/finora-server
+
+jobs:
+  # Skipped jobs count as passed for required checks: see ci.yml.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      server: ${{ steps.filter.outputs.server || 'true' }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+      - uses: dorny/paths-filter@v4
+        id: filter
+        if: github.event_name == 'pull_request' || github.event_name == 'push'
+        with:
+          filters: |
+            server:
+              - 'server/**'
+              - '.github/workflows/server.yml'
+
+  tests:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check
+      - run: uv run ruff format --check
+      - run: uv run pyright
+      - run: uv run pytest
+
+  # Installed, updated and rolled back the way the guide says, on both kinds of machines: a PC and a Raspberry Pi.
+  image:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+
+      - name: Build
+        run: docker build --pull --no-cache --tag finora-server:${{ matrix.arch }} server
+
+      - name: Install, update, roll back
+        run: bash server/deploy/test.sh finora-server:${{ matrix.arch }}
+
+      # Only holes that can be closed by an update: the others would block every build and nobody could do anything.
+      - name: Look for known holes
+        if: matrix.arch == 'amd64'
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: finora-server:${{ matrix.arch }}
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+
+      - name: Keep the image for publishing
+        if: github.ref == 'refs/heads/master' && vars.SERVER_IMAGE == 'publish'
+        run: docker save finora-server:${{ matrix.arch }} | gzip > image.tar.gz
+      - uses: actions/upload-artifact@v7
+        if: github.ref == 'refs/heads/master' && vars.SERVER_IMAGE == 'publish'
+        with:
+          name: image-${{ matrix.arch }}
+          path: image.tar.gz
+          retention-days: 1
+
+  # One name for all of the above, to be required in the ruleset of master.
+  server-tests:
+    needs: [ changes, tests, image ]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = false
+
+  publish:
+    needs: [ changes, server-tests ]
+    if: github.ref == 'refs/heads/master' && vars.SERVER_IMAGE == 'publish' && needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: images
+      - name: Publish what was tested
+        run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' server/pyproject.toml)
+          for arch in amd64 arm64; do
+            docker load --input "images/image-$arch/image.tar.gz"
+            docker tag "finora-server:$arch" "$IMAGE:build-$arch"
+            docker push "$IMAGE:build-$arch"
+          done
+          docker buildx imagetools create --tag "$IMAGE:latest" --tag "$IMAGE:$version" --tag "$IMAGE:$(date -u +%Y%m%d)" \
+            "$IMAGE:build-amd64" "$IMAGE:build-arm64"
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Patch and minor updates of the server merge themselves, but only after its own tests: GitHub's auto-merge waits for the
+  # required checks alone. dependabot-auto-merge.yml leaves these to this job.
+  auto-merge:
+    needs: server-tests
+    if: >-
+      github.event_name == 'pull_request' && github.event.pull_request.user.login == 'dependabot[bot]' &&
+      (startsWith(github.head_ref, 'dependabot/uv/server') || startsWith(github.head_ref, 'dependabot/docker/server'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Read Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Merge patch and minor updates
+        if: contains(fromJSON('["version-update:semver-patch", "version-update:semver-minor"]'), steps.meta.outputs.update-type)
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

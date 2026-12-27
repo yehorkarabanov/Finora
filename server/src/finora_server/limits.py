@@ -34,16 +34,19 @@ class Limits:
 
     def hit(self, rule: Rule, subject: str) -> None:
         """Counts a request. Raises [TooMany], and doesn't count it, when there were too many."""
-        now = self._clock()
         key = (rule.name, subject)
-        step = rule.seconds / rule.count
-        full_at = max(self._full_at.get(key, now), now) + step
-        if full_at - now > rule.seconds + 1e-9:
-            raise TooMany(full_at - now - rule.seconds)
-        self._full_at[key] = full_at
+        self._full_at[key] = self.check(rule, subject)
         self._full_at.move_to_end(key)
         while len(self._full_at) > self.MAX_SUBJECTS:
             self._full_at.popitem(last=False)
+
+    def check(self, rule: Rule, subject: str) -> float:
+        """Raises [TooMany] when one more would be too many, and counts nothing."""
+        now = self._clock()
+        full_at = max(self._full_at.get((rule.name, subject), now), now) + rule.seconds / rule.count
+        if full_at - now > rule.seconds + 1e-9:
+            raise TooMany(full_at - now - rule.seconds)
+        return full_at
 
     FREE_FAILURES = 5
     LONGEST_WAIT = 15 * 60.0

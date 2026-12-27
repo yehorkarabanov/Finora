@@ -11,6 +11,9 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Self
 
+# An update that doesn't start is taken back, and then the version before has to read these records. So a migration only adds, and
+# names the oldest version that still can: INSERT OR REPLACE INTO meta VALUES ('oldest_reader', 1). What can't be done by adding takes
+# two updates.
 MIGRATIONS = [
     """
     CREATE TABLE meta (key TEXT PRIMARY KEY, value ANY NOT NULL) STRICT;
@@ -188,6 +191,9 @@ class Database:
     def _migrate(self) -> None:
         version: int = self._connection.execute("PRAGMA user_version").fetchone()[0]
         if version > len(MIGRATIONS):
+            oldest = self.meta("oldest_reader")
+            if oldest is not None and oldest <= len(MIGRATIONS):
+                return
             self.close()
             raise NewerDatabase(
                 f"The records have version {version}, this server knows up to {len(MIGRATIONS)}. Update the server."

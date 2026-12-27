@@ -27,6 +27,7 @@ from finora_server.web import MB, Doorway, moment
 HERE = Path(__file__).parent
 COOKIE = "finora_admin"
 SESSION_SECONDS = 12 * 3600
+GUESSES = Rule("admin-guess", 300, 3600)
 DAYS = 30
 POLICY = "default-src 'none'; style-src 'self'; font-src 'self'; img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
 
@@ -43,12 +44,13 @@ class Admin:
         """The cookie's value. Raises [Wrong], or [TooMany] after a few failures."""
         limits, subject = self.server.limits, f"admin {address}"
         limits.check_wait(subject)
+        limits.check(GUESSES, "everybody")
         expected = self.server.settings.admin_password
         given = hashlib.sha256(password.strip().encode()).digest()
         right = hashlib.sha256((expected.get_secret_value().strip() if expected else secrets.token_hex()).encode()).digest()
         if not crypto.same(given, right):
             limits.fail(subject)
-            limits.hit(Rule("admin-guess", 60, 3600), "everybody")
+            limits.hit(GUESSES, "everybody")
             raise Wrong
         limits.succeed(subject)
         token = crypto.to_text(crypto.new_key())

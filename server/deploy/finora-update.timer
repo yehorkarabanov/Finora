@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the Finora server every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

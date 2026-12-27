@@ -54,3 +54,32 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # The optional server. Security updates come at once. The others wait a week after their release, so that somebody notices
+  # when a package was hijacked. server.yml tests and merges them.
+  - package-ecosystem: uv
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: server
+    groups:
+      server:
+        update-types: [ minor, patch ]
+
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: server
+    ignore:
+      # A new Python is a change of ours, together with uv.lock.
+      - dependency-name: python
+        update-types: [ "version-update:semver-major", "version-update:semver-minor" ]

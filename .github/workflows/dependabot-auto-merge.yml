@@ -14,7 +14,10 @@ permissions:
 
 jobs:
   auto-merge:
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    # The server's updates wait for the server's tests: see auto-merge in server.yml.
+    if: >-
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      !startsWith(github.head_ref, 'dependabot/uv/') && !startsWith(github.head_ref, 'dependabot/docker/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

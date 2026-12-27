@@ -75,6 +75,22 @@ async def test_guessing_gets_slower_but_never_locks_the_owner_out(world):
     await thief.sign_in("anna", "password of anna")
 
 
+async def test_guessing_from_many_addresses_stops_every_password_but_not_the_owner(world):
+    anna = await world.user("anna")
+    body = {"login": "anna", "secret": "A" * 43, "device_name": "x"}
+    codes = set()
+    for i in range(301):
+        async with world.client(f"6.6.{i // 250}.{i % 250 + 1}") as http:
+            codes.add((await http.post("/v1/sign-in", json=body)).status_code)
+    assert codes == {401, 429}
+    # Even the right password, or the thief would know it by the answer.
+    await refused(world.phone(address="7.7.7.7").sign_in("anna", "password of anna"), "too_many")
+    await anna.me()
+    await world.phone(address="8.8.8.8").recover("anna", anna.code, "a new long password")
+    world.time += 60
+    await world.phone(address="7.7.7.7").sign_in("anna", "a new long password")
+
+
 async def test_a_blocked_account_can_do_nothing(world):
     phone = await world.user("anna")
     accounts.set_blocked(world.server, phone.id, True)

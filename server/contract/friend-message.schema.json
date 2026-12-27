@@ -1,0 +1,177 @@
+{
+ "$defs": {
+  "Answer": {
+   "description": "To a version of a debt. Yes links the two records; no leaves the sender's own one as it is, marked as declined.",
+   "properties": {
+    "type": {
+     "const": "answer",
+     "default": "answer",
+     "title": "Type",
+     "type": "string"
+    },
+    "debt": {
+     "$ref": "#/$defs/Id"
+    },
+    "version": {
+     "minimum": 1,
+     "title": "Version",
+     "type": "integer"
+    },
+    "result": {
+     "enum": [
+      "accepted",
+      "declined"
+     ],
+     "title": "Result",
+     "type": "string"
+    }
+   },
+   "required": [
+    "debt",
+    "version",
+    "result"
+   ],
+   "title": "Answer",
+   "type": "object"
+  },
+  "Debt": {
+   "description": "\"You owe me 50 for the taxi. Is that right?\" A correction is the same debt with the next version.",
+   "properties": {
+    "type": {
+     "const": "debt",
+     "default": "debt",
+     "title": "Type",
+     "type": "string"
+    },
+    "debt": {
+     "$ref": "#/$defs/Id",
+     "description": "The same on both phones and in every version"
+    },
+    "version": {
+     "minimum": 1,
+     "title": "Version",
+     "type": "integer"
+    },
+    "owed_by": {
+     "enum": [
+      "sender",
+      "receiver"
+     ],
+     "title": "Owed By",
+     "type": "string"
+    },
+    "minor": {
+     "$ref": "#/$defs/Minor"
+    },
+    "currency": {
+     "title": "Currency",
+     "type": "string"
+    },
+    "at": {
+     "$ref": "#/$defs/Moment"
+    },
+    "note": {
+     "default": "",
+     "maxLength": 500,
+     "title": "Note",
+     "type": "string"
+    }
+   },
+   "required": [
+    "debt",
+    "version",
+    "owed_by",
+    "minor",
+    "currency",
+    "at"
+   ],
+   "title": "Debt",
+   "type": "object"
+  },
+  "EventInvitation": {
+   "description": "The key of a shared event. Comes with kind `event` in the inbox.",
+   "properties": {
+    "type": {
+     "const": "event",
+     "default": "event",
+     "title": "Type",
+     "type": "string"
+    },
+    "event": {
+     "$ref": "#/$defs/Id"
+    },
+    "name": {
+     "title": "Name",
+     "type": "string"
+    },
+    "key": {
+     "description": "The event's key as base64url text",
+     "title": "Key",
+     "type": "string"
+    }
+   },
+   "required": [
+    "event",
+    "name",
+    "key"
+   ],
+   "title": "EventInvitation",
+   "type": "object"
+  },
+  "Id": {
+   "pattern": "^[A-Za-z0-9_-]{4,32}$",
+   "type": "string"
+  },
+  "Minor": {
+   "description": "Whole minor units, 12595 for 125.95",
+   "exclusiveMinimum": 0,
+   "type": "integer"
+  },
+  "Moment": {
+   "description": "Milliseconds since 1970-01-01 UTC",
+   "type": "integer"
+  },
+  "Withdrawn": {
+   "description": "The sender deleted the debt before or after it was accepted. The other phone asks what to do with its record.",
+   "properties": {
+    "type": {
+     "const": "withdrawn",
+     "default": "withdrawn",
+     "title": "Type",
+     "type": "string"
+    },
+    "debt": {
+     "$ref": "#/$defs/Id"
+    }
+   },
+   "required": [
+    "debt"
+   ],
+   "title": "Withdrawn",
+   "type": "object"
+  }
+ },
+ "discriminator": {
+  "mapping": {
+   "answer": "#/$defs/Answer",
+   "debt": "#/$defs/Debt",
+   "event": "#/$defs/EventInvitation",
+   "withdrawn": "#/$defs/Withdrawn"
+  },
+  "propertyName": "type"
+ },
+ "oneOf": [
+  {
+   "$ref": "#/$defs/Debt"
+  },
+  {
+   "$ref": "#/$defs/Answer"
+  },
+  {
+   "$ref": "#/$defs/Withdrawn"
+  },
+  {
+   "$ref": "#/$defs/EventInvitation"
+  }
+ ]
+}

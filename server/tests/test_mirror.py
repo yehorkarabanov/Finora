@@ -3,7 +3,7 @@ import contextlib
 
 import pytest
 
-from finora_server.database import Database
+from finora_server.database import MIGRATIONS, Database, NewerDatabase
 from finora_server.mirror import DAILY, Mirror, StartRefused
 from finora_server.storage import StorageError, memory_storage
 
@@ -183,3 +183,17 @@ def test_a_failed_block_changes_nothing_and_quiet_changes_are_not_counted(tmp_pa
     with db.tx():
         db.one("SELECT 1")
     assert db.seq == seq
+
+
+def test_records_of_a_newer_server_are_opened_only_when_it_allows_that(tmp_path):
+    path = tmp_path / "state.db"
+    newer = Database(path)
+    newer.run(f"PRAGMA user_version = {len(MIGRATIONS) + 1}")
+    with pytest.raises(NewerDatabase, match="Update the server"):
+        Database(path)
+    newer.set_meta("oldest_reader", len(MIGRATIONS))
+    newer.close()
+    # An update that was taken back: the version before goes on with what the newer one left.
+    older = Database(path)
+    assert older.meta("oldest_reader") == len(MIGRATIONS)
+    older.close()

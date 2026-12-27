@@ -1,3 +1,6 @@
+import re
+from pathlib import Path
+
 import pytest
 from pydantic import ValidationError
 
@@ -33,3 +36,9 @@ def test_secrets_come_from_files(tmp_path, monkeypatch):
 def test_a_mistake_says_what_to_do(values, says):
     with pytest.raises(ValidationError, match=says):
         Settings(**({"server_key": KEY} | values))
+
+
+def test_every_setting_is_explained():
+    text = (Path(__file__).parent.parent / "docs" / "settings.md").read_text(encoding="utf-8")
+    explained = {name.removeprefix("FINORA_").lower() for name in re.findall(r"`(FINORA_\w+)`", text)}
+    assert set(Settings.model_fields) == explained - {"local_port", "local_admin_port"}

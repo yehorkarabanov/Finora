@@ -1,0 +1,265 @@
+{
+ "$defs": {
+  "About": {
+   "properties": {
+    "type": {
+     "const": "event",
+     "default": "event",
+     "title": "Type",
+     "type": "string"
+    },
+    "name": {
+     "maxLength": 200,
+     "title": "Name",
+     "type": "string"
+    },
+    "settled": {
+     "default": false,
+     "title": "Settled",
+     "type": "boolean"
+    },
+    "currency": {
+     "default": "",
+     "description": "For a purchase that doesn't name one",
+     "title": "Currency",
+     "type": "string"
+    },
+    "currencies": {
+     "additionalProperties": {
+      "type": "integer"
+     },
+     "default": {},
+     "description": "Decimals of the currencies that may be used, by code",
+     "title": "Currencies",
+     "type": "object"
+    }
+   },
+   "required": [
+    "name"
+   ],
+   "title": "About",
+   "type": "object"
+  },
+  "Id": {
+   "pattern": "^[A-Za-z0-9_-]{4,32}$",
+   "type": "string"
+  },
+  "Moment": {
+   "description": "Milliseconds since 1970-01-01 UTC",
+   "type": "integer"
+  },
+  "Paid": {
+   "description": "Money that went from one person to another to be even.",
+   "properties": {
+    "type": {
+     "const": "paid",
+     "default": "paid",
+     "title": "Type",
+     "type": "string"
+    },
+    "id": {
+     "$ref": "#/$defs/Id"
+    },
+    "payer": {
+     "$ref": "#/$defs/Id"
+    },
+    "receiver": {
+     "$ref": "#/$defs/Id"
+    },
+    "minor": {
+     "$ref": "#/$defs/finora_server__contract__copy__Minor__1"
+    },
+    "currency": {
+     "title": "Currency",
+     "type": "string"
+    },
+    "at": {
+     "$ref": "#/$defs/Moment"
+    },
+    "removed": {
+     "default": false,
+     "title": "Removed",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "payer",
+    "receiver",
+    "minor",
+    "currency",
+    "at"
+   ],
+   "title": "Paid",
+   "type": "object"
+  },
+  "Person": {
+   "description": "Everybody is one, also the event's owner.",
+   "properties": {
+    "type": {
+     "const": "person",
+     "default": "person",
+     "title": "Type",
+     "type": "string"
+    },
+    "id": {
+     "$ref": "#/$defs/Id"
+    },
+    "name": {
+     "maxLength": 200,
+     "title": "Name",
+     "type": "string"
+    },
+    "user": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Their account on this server, if they have one",
+     "title": "User"
+    },
+    "removed": {
+     "default": false,
+     "title": "Removed",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "name"
+   ],
+   "title": "Person",
+   "type": "object"
+  },
+  "Purchase": {
+   "properties": {
+    "type": {
+     "const": "purchase",
+     "default": "purchase",
+     "title": "Type",
+     "type": "string"
+    },
+    "id": {
+     "$ref": "#/$defs/Id"
+    },
+    "payer": {
+     "$ref": "#/$defs/Id"
+    },
+    "minor": {
+     "$ref": "#/$defs/finora_server__contract__copy__Minor__1"
+    },
+    "currency": {
+     "title": "Currency",
+     "type": "string"
+    },
+    "at": {
+     "$ref": "#/$defs/Moment"
+    },
+    "note": {
+     "default": "",
+     "maxLength": 500,
+     "title": "Note",
+     "type": "string"
+    },
+    "parts": {
+     "default": [],
+     "description": "Who had what; empty for equally among everybody",
+     "items": {
+      "$ref": "#/$defs/Shared"
+     },
+     "title": "Parts",
+     "type": "array"
+    },
+    "removed": {
+     "default": false,
+     "title": "Removed",
+     "type": "boolean"
+    }
+   },
+   "required": [
+    "id",
+    "payer",
+    "minor",
+    "currency",
+    "at"
+   ],
+   "title": "Purchase",
+   "type": "object"
+  },
+  "Shared": {
+   "properties": {
+    "minor": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/finora_server__contract__copy__Minor__2"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "null for \"the rest\""
+    },
+    "what": {
+     "default": "",
+     "maxLength": 200,
+     "title": "What",
+     "type": "string"
+    },
+    "people": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "description": "Who shares it, with a weight",
+     "propertyNames": {
+      "$ref": "#/$defs/Id"
+     },
+     "title": "People",
+     "type": "object"
+    }
+   },
+   "required": [
+    "people"
+   ],
+   "title": "Shared",
+   "type": "object"
+  },
+  "finora_server__contract__copy__Minor__1": {
+   "description": "Whole minor units, 12595 for 125.95",
+   "exclusiveMinimum": 0,
+   "type": "integer"
+  },
+  "finora_server__contract__copy__Minor__2": {
+   "description": "Whole minor units, 12595 for 125.95",
+   "type": "integer"
+  }
+ },
+ "discriminator": {
+  "mapping": {
+   "event": "#/$defs/About",
+   "paid": "#/$defs/Paid",
+   "person": "#/$defs/Person",
+   "purchase": "#/$defs/Purchase"
+  },
+  "propertyName": "type"
+ },
+ "oneOf": [
+  {
+   "$ref": "#/$defs/About"
+  },
+  {
+   "$ref": "#/$defs/Person"
+  },
+  {
+   "$ref": "#/$defs/Purchase"
+  },
+  {
+   "$ref": "#/$defs/Paid"
+  }
+ ]
+}

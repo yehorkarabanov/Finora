@@ -1,5 +1,6 @@
 import pytest
 
+from finora_server import crypto
 from finora_server.app import housekeeping
 from finora_server.copies import kept_backups
 from phone import Refused
@@ -162,3 +163,18 @@ async def test_the_newest_backup_stays_when_the_clock_stands_or_goes_back(world)
     made = await anna.back_up(b"a machine that forgot the time")
     assert (await anna.call("GET", "/v1/backups"))[0]["id"] == made["id"]
     assert await anna.restore(made["id"]) == b"a machine that forgot the time"
+
+
+async def test_a_backup_opens_without_the_server(world, tmp_path):
+    """With two files from the bucket and the password."""
+    from open_backup import open_backup
+
+    anna = await world.user("anna")
+    made = await anna.back_up(b"SQLite format 3 and so on")
+    (tmp_path / "keyring").write_bytes(await world.server.storage.get(f"users/{anna.id}/keyring"))
+    backup = tmp_path / made["id"]
+    backup.write_bytes(await world.server.storage.get(f"users/{anna.id}/backups/{made['id']}"))
+    for secret in ("password of anna", anna.code):
+        assert open_backup(tmp_path / "keyring", backup, secret) == b"SQLite format 3 and so on"
+    with pytest.raises(crypto.Unsealable):
+        open_backup(tmp_path / "keyring", backup, "another password")

@@ -24,6 +24,7 @@ router = APIRouter(prefix="/v1", tags=["accounts"])
 
 SESSION_PREFIX = "fnrs_"
 SEEN_EVERY = 3600
+GUESSES = Rule("guess", 300, 3600)
 
 
 def _login(value: str) -> str:
@@ -250,16 +251,21 @@ async def sign_in(body: SignIn, request: Request, server: Ctx) -> Session:
 
 
 def _check_secret(server: Server, login: str, secret: bytes, address: str, *, by: str = "password") -> str:
-    """The user's id. After five failures every further try from there has to wait longer; nobody else is held up by it."""
+    """The user's id. After five failures every further try from there has to wait longer; nobody else is held up by it.
+
+    A login that is guessed at from many addresses takes no password at all until that stops, or the right one would still get
+    through. Phones that are signed in go on, and the recovery code works: it can't be guessed.
+    """
     column = "login_secret" if by == "password" else "recovery_secret"
     subject = f"{login} {address}"
     server.limits.check_wait(subject)
+    if by == "password":
+        server.limits.check(GUESSES, login)
     row = server.db.one(f"SELECT id, state, {column} AS secret FROM user WHERE login = ?", login)  # noqa: S608 - one of two names
     fits = crypto.same(crypto.fingerprint(secret), row["secret"] if row else bytes(32))
     if row is None or not fits:
         server.limits.fail(subject)
-        # From many addresses at once: slows the guessing down to one try in half a minute.
-        server.limits.hit(Rule("guess", 120, 3600), login)
+        server.limits.hit(GUESSES, login)
         raise ApiError(401, "wrong_login", "The login or the password is wrong")
     server.limits.succeed(subject)
     if row["state"] == "blocked":
