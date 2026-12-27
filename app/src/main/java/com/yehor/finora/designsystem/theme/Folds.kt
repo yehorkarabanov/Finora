@@ -65,17 +65,11 @@ sealed class FoldLook {
 
     internal abstract fun build(size: IntSize, density: Float): FoldPaint
 
-    /** The light under a finger, at its brightest. */
-    protected abstract val glow: Color
-
-    /** Drawn around the origin: whoever draws it moves it under the finger. */
-    protected fun glowBrush(density: Float) =
-        ShaderBrush(RadialGradientShader(Offset.Zero, GLOW_RADIUS * density, listOf(glow, glow.copy(alpha = 0f))))
+    /** A dot under a finger, at its brightest. */
+    protected abstract val lit: Color
 
     private var last: FoldPaint? = null
 }
-
-private const val GLOW_RADIUS = 160f
 
 /** The light of one window, ready to be drawn: nothing is made anew while a screen is drawn. */
 internal class FoldPaint(
@@ -84,23 +78,20 @@ internal class FoldPaint(
     val page: List<ShaderBrush>,
     val glass: List<ShaderBrush>,
     val dots: ShaderBrush,
-    val glow: ShaderBrush,
+    val lit: Color,
 )
 
-/** The light that follows a finger over the page. Read only while drawing: it changes on every frame. */
+/** The dots of the page that are lit under a finger and behind it. Read only while drawing: they change on every frame. */
 internal interface TouchGlow {
-    /** Its middle, in the window. */
-    val at: Offset
-
-    /** 0, dark, to 1. */
-    val strength: Float
+    /** Every lit dot: its middle in the window, and how lit it is, up to 1. */
+    fun forEachLit(draw: (at: Offset, light: Float) -> Unit)
 }
 
 internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticCompositionLocalOf { null }
 
 /** Dark: silver folds of cloth, turned by [TILT] and lit unevenly. */
 internal data object SilkFolds : FoldLook() {
-    override val glow = Color.White.copy(alpha = 0.10f)
+    override val lit = Color.White.copy(alpha = 0.60f)
 
     override fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color {
         val along = (x - width / 2) * cos(TILT) + (y - height / 2) * sin(TILT)
@@ -115,13 +106,13 @@ internal data object SilkFolds : FoldLook() {
             val stops = foldStops(blur, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
-        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)), glow = glowBrush(density))
+        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)), lit = lit)
     }
 }
 
 /** Light: daylight from the top right corner and a cool shade from the left. Soft as it is, so a card sees the same. */
 internal data object PearlLight : FoldLook() {
-    override val glow = Color.White.copy(alpha = 0.30f)
+    override val lit = Color.Black.copy(alpha = 0.42f)
     private val Page = Color(0xFFDEDEDB)
     private val Light = Color.White.copy(alpha = 0.55f)
     private val Shade = Color(110, 113, 120).copy(alpha = 0.20f)
@@ -155,7 +146,7 @@ internal data object PearlLight : FoldLook() {
             },
         )
         val page = listOf(ShaderBrush(LinearGradientShader(Offset.Zero, Offset(1f, 0f), listOf(Page, Page))), ShaderBrush(light), ShaderBrush(shade))
-        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)), glow = glowBrush(density))
+        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)), lit = lit)
     }
 }
 
@@ -166,6 +157,9 @@ private const val TILT = (24 * PI / 180).toFloat()
 private fun foldLength(width: Float): Float = 1.9f * width
 
 private val FoldPage = Color(0xFF070708)
+
+/** All folds together: at 1 they were too bright behind the figures on a real phone. */
+private const val FOLD_LIGHT = 0.5f
 
 /** The folds before the blur, along their axis. Between two of them the light changes evenly. */
 private val FoldRow: List<Pair<Float, Color>> = listOf(
@@ -179,7 +173,7 @@ private val FoldRow: List<Pair<Float, Color>> = listOf(
     0.71f to Color(200, 204, 214).copy(alpha = 0.15f),
     0.86f to Color.Transparent,
     // Laid on the page first: over one opaque colour, mixing the results is mixing with premultiplied alpha.
-).map { (at, light) -> at to light.compositeOver(FoldPage) }
+).map { (at, light) -> at to light.copy(alpha = light.alpha * FOLD_LIGHT).compositeOver(FoldPage) }
 
 private const val FOLD_STOPS = 65
 
@@ -227,8 +221,12 @@ private fun List<Pair<Float, Color>>.colorAt(at: Float): Color {
     )
 }
 
-private const val DOT_STEP = 12f
+internal const val DOT_STEP = 12f
 private const val DOT_RADIUS = 1.2f
+
+/** How much a dot grows under a finger, and how much of its light is left on a card, where text lies over it. */
+private const val DOT_GROWS = 1.5f
+private const val DOT_ON_GLASS = 0.5f
 
 /** The dots are brightest here, as parts of the window, and fade to [DOT_FAR] of that at [DOT_REACH] dp. */
 private const val DOT_X = 0.82f
@@ -283,20 +281,23 @@ private fun interface WindowPainter {
     fun DrawScope.paint(at: Offset)
 }
 
-/** The light of [glow] on the piece of the window that begins at [at]. */
-private fun DrawScope.drawGlow(glow: TouchGlow?, paint: FoldPaint, at: Offset) {
-    val strength = glow?.strength ?: 0f
-    if (glow == null || strength == 0f) return
+/** The dots of [glow] on the piece of the window that begins at [at]. */
+private fun DrawScope.drawLitDots(glow: TouchGlow?, paint: FoldPaint, at: Offset, share: Float) {
+    if (glow == null) return
     clipRect(at.x, at.y, at.x + size.width, at.y + size.height) {
-        translate(glow.at.x, glow.at.y) { drawCircle(paint.glow, GLOW_RADIUS * paint.density, Offset.Zero, alpha = strength) }
+        glow.forEachLit { dot, light ->
+            val radius = (DOT_RADIUS + DOT_GROWS * light) * paint.density
+            val here = dot.x + radius > at.x && dot.x - radius < at.x + size.width && dot.y + radius > at.y && dot.y - radius < at.y + size.height
+            if (here) drawCircle(paint.lit, radius, dot, alpha = light * share)
+        }
     }
 }
 
 private data class PagePainter(val paint: FoldPaint, val grain: Float, val glow: TouchGlow?) : WindowPainter {
     override fun DrawScope.paint(at: Offset) {
         paint.page.forEach { drawRect(it, at, size) }
-        drawGlow(glow, paint, at)
         drawRect(paint.dots, at, size)
+        drawLitDots(glow, paint, at, share = 1f)
         drawRect(GrainBrush, at, size, alpha = grain)
     }
 }
@@ -304,8 +305,8 @@ private data class PagePainter(val paint: FoldPaint, val grain: Float, val glow:
 private data class GlassPainter(val paint: FoldPaint, val tint: Color, val glow: TouchGlow?) : WindowPainter {
     override fun DrawScope.paint(at: Offset) {
         paint.glass.forEach { drawRect(it, at, size) }
-        drawGlow(glow, paint, at)
         drawRect(tint, at, size)
+        drawLitDots(glow, paint, at, share = DOT_ON_GLASS)
     }
 }
 
