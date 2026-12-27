@@ -1,19 +1,21 @@
 """Everything Claude can read: the names, a search, totals."""
 
 from collections import Counter, defaultdict
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from dataclasses import dataclass
 from datetime import date
 from itertools import groupby
 from typing import Literal
 
 from finora_server.ai import render
-from finora_server.ai.book import Book, Id, Unclear
+from finora_server.ai.book import Book, Id, UnclearError
+from finora_server.ai.drafting import gone
 from finora_server.contract.copy import Account, Transaction
 from finora_server.money import plain
 from finora_server.text import key_of, one_line
 
 PAGE = 20
+SILENT_DAYS = 2
 MOST_GROUPS = 40
 
 type Kind = Literal["", "expense", "income", "transfer", "waiting", "repeating"]
@@ -25,7 +27,7 @@ def context(book: Book) -> str:
     copy = book.copy
     made = book.moment(copy.made_at)
     lines = [f"Today is {book.today:%Y-%m-%d, %A}. Main currency {copy.currency}. Records as of {made:%Y-%m-%d %H:%M}."]
-    if (book.today - made.date()).days >= 2:
+    if (book.today - made.date()).days >= SILENT_DAYS:
         lines.append("The phone hasn't sent changes for days: tell the user to open Finora if something is missing.")
     used = Counter(t.account for t in copy.transactions[-500:])
     own = sorted((a for a in book.own_accounts if not a.archived), key=lambda a: -used[a.id])
@@ -37,9 +39,8 @@ def context(book: Book) -> str:
         if not a.archived
     )
     lines.append("People: " + (render.listed(people, 60) or "none yet"))
-    for kind in ("expense", "income", "transfer"):
-        if tree := _category_tree(book, kind):
-            lines.append(f"{kind.title()} categories: {tree}")
+    trees = ((kind, _category_tree(book, kind)) for kind in ("expense", "income", "transfer"))
+    lines += [f"{kind.title()} categories: {tree}" for kind, tree in trees if tree]
     if copy.tags:
         lines.append("Tags: " + render.listed((one_line(t.name, 30) for t in copy.tags), 40))
     unsettled = [e for e in copy.events if not e.settled]
@@ -110,13 +111,13 @@ def _accounts_of(t: Transaction) -> set[int | None]:
 
 
 def _category_ids(book: Book, name: str, kind: str) -> set[int]:
-    problem: Unclear | None = None
+    problem: UnclearError | None = None
     for candidate in [kind] if kind else ["expense", "income", "transfer"]:
         try:
             return book.children[book.category(name, candidate).id]
-        except Unclear as error:
+        except UnclearError as error:
             problem = problem or error
-    raise problem or Unclear("No such category")
+    raise problem or UnclearError("No such category")
 
 
 def _text_test(book: Book, text: str) -> Callable[[Transaction], bool]:
@@ -151,38 +152,61 @@ def find(book: Book, chosen: Filter, record_id: str = "", page: int = 1) -> str:
 
 def _details(book: Book, text: str) -> str:
     given = Id.read(text)
-    if given:
-        n = given.number
-        match given.kind:
-            case "t" if n in book.transactions:
-                return render.transaction_line(book, book.transactions[n], with_time=True)
-            case "e" if n in book.events:
-                return "\n".join(render.event_lines(book, book.events[n]))
-            case "r" if n in book.schedules:
-                return render.schedule_line(book, book.schedules[n])
-            case "a" if n in book.accounts:
-                a = book.accounts[n]
-                return f"a{n} {render.quoted(a.name)} {a.type}, balance {book.money(a.balance, a.currency)}{', archived' if a.archived else ''}"
-            case "s":
-                for w in book.waiting:
-                    if w.seq == n:
-                        return "\n".join([render.waiting_line(w), *w.suggestion.preview])
-                return f"s{n} doesn't wait any more: the user has answered it, or it was withdrawn."
-    raise Unclear(f'There is no record "{one_line(text, 20)}"')
+    show = _DETAILS.get(given.kind) if given else None
+    return (show(book, given.number) if given and show else None) or gone(text)
+
+
+def _transaction_details(book: Book, number: int) -> str | None:
+    t = book.transactions.get(number)
+    return None if t is None else render.transaction_line(book, t, with_time=True)
+
+
+def _event_details(book: Book, number: int) -> str | None:
+    e = book.events.get(number)
+    return None if e is None else "\n".join(render.event_lines(book, e))
+
+
+def _schedule_details(book: Book, number: int) -> str | None:
+    s = book.schedules.get(number)
+    return None if s is None else render.schedule_line(book, s)
+
+
+def _account_details(book: Book, number: int) -> str | None:
+    a = book.accounts.get(number)
+    if a is None:
+        return None
+    archived = ", archived" if a.archived else ""
+    return f"a{number} {render.quoted(a.name)} {a.type}, balance {book.money(a.balance, a.currency)}{archived}"
+
+
+def _waiting_details(book: Book, number: int) -> str:
+    found = next((w for w in book.waiting if w.seq == number), None)
+    if found is None:
+        return f"s{number} doesn't wait any more: the user has answered it, or it was withdrawn."
+    return "\n".join([render.waiting_line(found), *found.suggestion.preview])
+
+
+_DETAILS: Mapping[str, Callable[[Book, int], str | None]] = {
+    "t": _transaction_details,
+    "e": _event_details,
+    "r": _schedule_details,
+    "a": _account_details,
+    "s": _waiting_details,
+}
 
 
 def summary(book: Book, by: By, chosen: Filter) -> str:
     if by == "balance":
         return _balances(book)
     if chosen.kind not in ("expense", "income"):
-        raise Unclear("Totals are for kind expense or income")
+        raise UnclearError("Totals are for kind expense or income")
     found, start, end = chosen.of(book)
     totals: dict[str, Counter[str]] = defaultdict(Counter)
     counts: dict[str, Counter[str]] = defaultdict(Counter)
     records: Counter[str] = Counter()
     for t in found:
-        code = book.accounts[t.account].currency if t.account in book.accounts else book.copy.currency
-        groups = list(_groups(book, by, t, chosen.category))
+        code = book.code_of(t.account)
+        groups = _groups(book, by, t, chosen.category)
         records[code] += bool(groups)
         for group, minor in groups:
             totals[code][group] += minor
@@ -204,29 +228,27 @@ def summary(book: Book, by: By, chosen: Filter) -> str:
     return "\n".join(lines) if totals else f"{lines[0]}: nothing."
 
 
-def _groups(book: Book, by: By, t: Transaction, category: str) -> Iterator[tuple[str, int]]:
-    mine = book.my_part(t)
+def _groups(book: Book, by: By, t: Transaction, category: str) -> list[tuple[str, int]]:
+    """Where a record belongs, and with how much."""
+    if by == "person":
+        return [(book.account_name(share.account), share.minor) for share in t.split.shares] if t.split else []
+    names: list[str] = []
     match by:
         case "category":
-            path = book.category_path(t.category).split("/")
+            path = book.category_path(t.category)
             # Inside a chosen category its own parts are of interest, else only the top ones.
-            yield ("/".join(path) if category.strip() else path[0]) or "no category", mine
+            names = [(path if category.strip() else path.split("/")[0]) or "no category"]
         case "month":
-            yield f"{book.day(t.at):%Y-%m}", mine
+            names = [f"{book.day(t.at):%Y-%m}"]
         case "account":
-            yield book.account_name(t.account), mine
+            names = [book.account_name(t.account)]
         case "tag":
-            for tag in t.tags:
-                if tag in book.tags:
-                    yield f"#{one_line(book.tags[tag].name, 30)}", mine
+            names = [f"#{one_line(book.tags[tag].name, 30)}" for tag in t.tags if tag in book.tags]
         case "event":
-            if t.event in book.events and t.event:
-                yield one_line(book.events[t.event].name, 40), mine
-        case "person":
-            for share in t.split.shares if t.split else ():
-                yield book.account_name(share.account), share.minor
-        case _:
-            raise Unclear(f"Can't group by {by}")
+            names = [one_line(e.name, 40) for e in book.copy.events if e.id == t.event]
+        case "balance":
+            pass
+    return [(name, book.my_part(t)) for name in names]
 
 
 def _balances(book: Book) -> str:

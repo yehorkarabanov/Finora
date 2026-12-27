@@ -18,7 +18,7 @@ type Buttons = list[list[tuple[str, str]]]
 _TRIES: Final = 3
 
 
-class TelegramAway(Exception):  # noqa: N818
+class TelegramAwayError(Exception):
     """Without the reason's text: it may have the token in it."""
 
 
@@ -92,11 +92,11 @@ class Telegram:
                 response = await self._http.post(method, json=values)
                 answer = _Answer.model_validate_json(response.content)
             except (httpx2.HTTPError, ValidationError) as error:
-                raise TelegramAway(f"{method}: {type(error).__name__}") from None
+                raise TelegramAwayError(f"{method}: {type(error).__name__}") from None
             if answer.ok:
                 return answer.result
             if last or not answer.parameters.retry_after:
-                raise TelegramAway(f"{method}: {answer.error_code} {answer.description[:100]}")
+                raise TelegramAwayError(f"{method}: {answer.error_code} {answer.description[:100]}")
             await asyncio.sleep(min(answer.parameters.retry_after, 60))
         raise AssertionError
 
@@ -122,7 +122,7 @@ class Telegram:
         values = {"chat_id": chat, "message_id": message, "text": text[:4000], **_markup(buttons)}
         try:
             await self._call("editMessageText", values)
-        except TelegramAway as error:
+        except TelegramAwayError as error:
             if "not modified" not in str(error):
                 raise
 
@@ -144,11 +144,11 @@ def _read[Model: BaseModel](model: type[Model], method: str, result: object) -> 
     try:
         return model.model_validate(result)
     except ValidationError:
-        raise TelegramAway(f"{method}: an unexpected answer") from None
+        raise TelegramAwayError(f"{method}: an unexpected answer") from None
 
 
 def _markup(buttons: Buttons | None) -> dict[str, object]:
-    if not buttons:
+    if buttons is None:
         return {}
     rows = [[{"text": text[:60], "callback_data": data} for text, data in row] for row in buttons]
     return {"reply_markup": {"inline_keyboard": rows}}

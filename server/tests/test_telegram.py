@@ -10,6 +10,8 @@ from sqlalchemy import select
 from fake_telegram import FakeTelegram
 from finora_server import crypto, guests
 from finora_server.records import Guest, GuestInvite
+from finora_server.telegram import bot as listening
+from finora_server.telegram import talk
 from finora_server.telegram.bot import Bot
 from finora_server.telegram.client import Telegram, Update
 from finora_server.telegram.texts import TRANSLATIONS, say
@@ -20,34 +22,43 @@ VADYM, OLENA = 501, 502
 TOKEN = "123:secret"
 
 
+class Chats(FakeTelegram):
+    """Telegram with the bot at its other end. What a person does gives what the bot has answered."""
+
+    bot: Bot
+
+    async def write(self, person, text, language="en"):
+        return await self._hand_over(person, self.writes(person, text, language))
+
+    async def press(self, person, label, language="en"):
+        return await self._hand_over(person, self.presses(person, label, language))
+
+    async def press_pinned(self, person, number, label):
+        """The button under one of the pinned messages, counted from the oldest."""
+        return await self._hand_over(person, self.presses_under(self.pinned[person][number], label))
+
+    async def send_data(self, person, data):
+        return await self._hand_over(person, self.sends_data(person, data))
+
+    async def everybody_told(self):
+        """Waits until the bot has passed on what was added."""
+        async with asyncio.timeout(10):
+            await self.bot._news.join()
+
+    async def _hand_over(self, person, update):
+        await self.bot.handle(Update.model_validate(update))
+        return self.last(person)
+
+
 @pytest.fixture
 async def bot(world):
-    fake = FakeTelegram()
+    chats = Chats()
     world.server.settings.telegram_token = SecretStr(TOKEN)
-    world.server.telegram_name = fake.username
-    telegram = Telegram(TOKEN, "https://api.telegram.org", fake.as_transport())
-    running = Bot(world.server, telegram)
-    news = asyncio.create_task(running.tell_news())
-
-    async def writes(person, text, language="en"):
-        await running.handle(Update.model_validate(fake.writes(person, text, language)))
-        return fake.last(person)
-
-    async def presses(person, label, language="en"):
-        await running.handle(Update.model_validate(fake.presses(person, label, language)))
-        return fake.last(person)
-
-    async def presses_pinned(person, number, label):
-        """The button under one of the pinned messages, counted from the oldest."""
-        await running.handle(Update.model_validate(fake.presses_under(fake.pinned[person][number], label)))
-        return fake.last(person)
-
-    async def sends(person, data):
-        await running.handle(Update.model_validate(fake.sends_data(person, data)))
-        return fake.last(person)
-
-    fake.write, fake.press, fake.press_pinned, fake.send_data, fake.bot = writes, presses, presses_pinned, sends, running
-    yield fake
+    world.server.telegram_name = chats.username
+    telegram = Telegram(TOKEN, "https://api.telegram.org", chats.as_transport())
+    chats.bot = Bot(world.server, telegram)
+    news = asyncio.create_task(chats.bot.tell_news())
+    yield chats
     news.cancel()
     with contextlib.suppress(asyncio.CancelledError):
         await news
@@ -55,7 +66,7 @@ async def bot(world):
 
 
 @pytest.fixture
-async def party(world, bot):
+async def party(world, bot):  # noqa: ARG001 - guests can only be invited while there is a bot
     anna = await world.user("anna")
     anna.event = await anna.create_event(
         {"type": "event", "name": "New Year", "currency": "PLN", "currencies": {"PLN": 2, "EUR": 2}},
@@ -112,15 +123,14 @@ async def test_a_guest_adds_a_purchase_and_the_others_hear_of_it(party, bot):
     await bot.press(VADYM, "Anna")
     assert bot.buttons(VADYM)[0] == "☐ Anna"
     assert "Saved: 120.00 PLN · pizza, large" in await bot.press(VADYM, "Save")
-    await asyncio.sleep(0)
-    await asyncio.sleep(0.05)
+    await bot.everybody_told()
     assert bot.last(OLENA) == "“New Year”\nVadym paid 120.00 PLN · pizza, large"
     assert "Saved" in bot.last(VADYM)
     event = await party.open_event(party.event)
     # Auchan was 300 for the two who were there, but nobody named them, so Olena shares it as well.
     assert event.balances() == {"PLN": {"anna": 20000, "vadym": -4000, event.present[2].id: -16000}}
     await party.add_entry(party.event, purchase("anna", 5000, "Taxi"))
-    await asyncio.sleep(0.05)
+    await bot.everybody_told()
     assert bot.last(VADYM) == bot.last(OLENA) == "“New Year”\nAnna paid 50.00 PLN · Taxi"
 
 
@@ -203,7 +213,7 @@ async def test_the_records_alone_open_no_event(world, party, bot):
     for tried in known_to_the_server:
         for sealed in (guest.sealed_key, invite.sealed_key):
             for opener in (tried, guests.wrap_of(tried)):
-                with pytest.raises(crypto.Unsealable):
+                with pytest.raises(crypto.UnsealableError):
                     crypto.unseal(opener, sealed, guests.key_context(party.event))
     dump = await world.dump()
     code = crypto.from_text(link.partition("?start=")[2])
@@ -287,20 +297,17 @@ async def test_it_speaks_russian_and_ukrainian(party, bot):
     assert "Вітаємо, Olena!" in await bot.write(OLENA, "Olena", "uk")
     # What others add comes in the language of whoever reads it.
     await party.add_entry(party.event, purchase("anna", 5000, "Taxi"))
-    await asyncio.sleep(0.1)
+    await bot.everybody_told()
     assert bot.last(OLENA) == "«New Year»\nAnna: 50.00 PLN · Taxi"
 
 
 def test_every_text_is_translated_with_the_same_places():
-    from finora_server.telegram import bot as listening
-    from finora_server.telegram import talk
-
     source = inspect.getsource(talk) + inspect.getsource(listening)
     used = {t.replace("\\n", "\n") for t in re.findall(r'(?<!f)"((?:[^"\\\n]|\\.)*)"', source)}
     english = TRANSLATIONS["ru"].keys()
     assert english == TRANSLATIONS["uk"].keys()
     assert english <= used, "nothing is left over"
-    assert {t for t in re.findall(r'say\((?:self\._language, |language, )?"((?:[^"\\]|\\.)+)"', source)} <= {
+    assert set(re.findall(r'say\((?:self\._language, |language, )?"((?:[^"\\]|\\.)+)"', source)) <= {
         t.replace("\n", "\\n") for t in english
     }
     for translations in TRANSLATIONS.values():
@@ -328,7 +335,8 @@ async def test_what_is_kept_is_encrypted_and_the_token_stays_secret(world, party
         assert secret not in server_side
 
 
-async def test_groups_floods_and_nonsense(party, bot):
+@pytest.mark.usefixtures("party")
+async def test_groups_floods_and_nonsense(bot):
     before = len(bot.log)
     await bot.bot.handle(Update.model_validate(bot.writes(VADYM, "/start x", chat="group")))
     assert len(bot.log) == before + 1
@@ -353,6 +361,6 @@ async def test_a_strange_update_is_counted_and_skipped(bot):
     await telegram.close()
 
 
-async def test_guest_invites_need_a_bot_that_answers(world, party, bot):
+async def test_guest_invites_need_a_bot_that_answers(world, party):
     world.server.telegram_name = None
     await refused(party.invite_guest(party.event), "telegram_away")

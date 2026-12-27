@@ -25,7 +25,7 @@ def test_secrets_come_from_files(tmp_path, monkeypatch):
 @pytest.mark.parametrize(
     ("values", "says"),
     [
-        ({"server_key": ""}, "32 random bytes"),
+        ({"server_key": " "}, "Field required"),
         ({"server_key": "short"}, "32 random bytes"),
         ({"public_url": "http://finora.example.com"}, "https://"),
         ({"public_url": "https://finora.example.com/path"}, "without a path"),
@@ -48,13 +48,17 @@ def test_a_mistake_says_what_to_do(values, says):
     [
         ("postgresql://a:b@db.example.com/finora", "postgresql+psycopg://a:b@db.example.com/finora?sslmode=require"),
         ("postgres://a:b@db.example.com:6543/finora", "postgresql+psycopg://a:b@db.example.com:6543/finora?sslmode=require"),
-        ("postgresql://a:b@db.example.com/f?sslmode=verify-full", "postgresql+psycopg://a:b@db.example.com/f?sslmode=verify-full"),
+        (
+            "postgresql://a:b@db.example.com/f?sslmode=verify-full",
+            "postgresql+psycopg://a:b@db.example.com/f?sslmode=verify-full",
+        ),
         ("postgresql://a:b@postgres/finora", "postgresql+psycopg://a:b@postgres/finora"),
         ("postgresql://a:b@localhost:5432/finora", "postgresql+psycopg://a:b@localhost:5432/finora"),
     ],
 )
 def test_a_provided_database_is_reached_only_encrypted(given, opened):
     settings = Settings(server_key=KEY, database_url=given)
+    assert settings.database is not None
     assert settings.database.render_as_string(hide_password=False) == opened
     assert "a:b@" not in repr(settings)
 

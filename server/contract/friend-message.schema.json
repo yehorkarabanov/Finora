@@ -35,7 +35,7 @@
    "type": "object"
   },
   "Debt": {
-   "description": "\"You owe me 50 for the taxi. Is that right?\" A correction is the same debt with the next version.",
+   "description": "Asks: \"You owe me 50 for the taxi. Is that right?\" A correction is the same debt with the next version.",
    "properties": {
     "type": {
      "const": "debt",

@@ -1,15 +1,16 @@
 """The records themselves, on SQLite and on PostgreSQL."""
 
+import asyncio
 import contextlib
 
 import pytest
 from alembic.autogenerate import compare_metadata
 from alembic.runtime.migration import MigrationContext
-from sqlalchemy import func, select, text
+from sqlalchemy import select, text
 
 from finora_server.config import Settings
 from finora_server.crypto import to_text
-from finora_server.database import Database, NewerDatabase, Superseded, get_meta, set_meta
+from finora_server.database import Database, NewerDatabaseError, SupersededError, get_meta, set_meta
 from finora_server.records import Base, InboxItem, Meta, User
 
 
@@ -31,7 +32,7 @@ async def test_a_failed_block_changes_nothing_and_quiet_changes_are_not_counted(
     with contextlib.suppress(ZeroDivisionError):
         async with database.tx() as db:
             await set_meta(db, "test", "1")
-            _ = 1 / 0
+            raise ZeroDivisionError
     assert await database.meta("test") is None
     seq = await database.seq()
     async with database.tx(quiet=True) as db:
@@ -57,11 +58,13 @@ async def test_the_tables_are_what_the_code_expects(database):
 
 async def test_records_of_a_newer_server_are_opened_only_when_it_allows_that(where):
     newer = await Database.open(where)
-    table = "alembic_version" if newer.is_sqlite else "finora.alembic_version"
+    stamp = "UPDATE alembic_version SET version_num = '9999'"
+    if not newer.is_sqlite:
+        stamp = "UPDATE finora.alembic_version SET version_num = '9999'"
     async with newer.tx() as db:
-        await db.execute(text(f"UPDATE {table} SET version_num = '9999'"))
+        await db.execute(text(stamp))
         await set_meta(db, "oldest_reader", "9998")
-    with pytest.raises(NewerDatabase, match="Update this one"):
+    with pytest.raises(NewerDatabaseError, match="Update this one"):
         await Database.open(where)
     async with newer.tx() as db:
         await set_meta(db, "oldest_reader", "0001")
@@ -78,7 +81,7 @@ async def test_a_server_that_was_replaced_can_not_write_any_more(where):
     async with second.tx() as db:
         await set_meta(db, "instance", "second")
     second.instance = "second"
-    with pytest.raises(Superseded):
+    with pytest.raises(SupersededError):
         async with first.tx() as db:
             await set_meta(db, "test", "from the old one")
     assert await second.meta("test") is None
@@ -88,7 +91,6 @@ async def test_a_server_that_was_replaced_can_not_write_any_more(where):
 
 async def test_what_a_transaction_checks_stays_true_until_it_ends(database):
     """Twenty at once, and every one of them counts what the one before has written."""
-    import asyncio
 
     async def add_one():
         async with database.tx() as db:
@@ -140,5 +142,5 @@ async def test_a_number_never_comes_twice(database, tmp_path):
     moved = await Database.open(copy)
     assert await add(moved, "four") > second
     async with moved.read() as db:
-        assert await db.scalar(select(func.count()).select_from(Meta)) > 2
+        assert len((await db.scalars(select(Meta))).all()) > 2
     await moved.close()

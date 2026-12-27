@@ -4,7 +4,7 @@ import asyncio
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Annotated, NamedTuple
+from typing import Annotated, NamedTuple, cast
 
 from fastapi import Depends, Request
 
@@ -58,7 +58,7 @@ class Server:
 
 
 def get_server(request: Request) -> Server:
-    return request.app.state.server
+    return cast("Server", request.app.state.server)
 
 
 type Ctx = Annotated[Server, Depends(get_server)]

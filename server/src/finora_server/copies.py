@@ -5,11 +5,11 @@ import contextlib
 import logging
 import os
 import shutil
-from collections.abc import AsyncIterator, Callable, Iterable
+from collections.abc import AsyncGenerator, Callable, Iterable
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, BinaryIO
 
 from fastapi import APIRouter, Query, Request, Response
 from fastapi.responses import StreamingResponse
@@ -63,7 +63,7 @@ class Upload:
 
 
 @contextlib.asynccontextmanager
-async def _upload(request: Request, server: Server) -> AsyncIterator[Upload]:
+async def _upload(request: Request, server: Server) -> AsyncGenerator[Upload]:
     """Into a file that is deleted afterwards: a few large backups at once would need more memory than there is."""
     folder = _incoming(server)
     file = folder / new_id()
@@ -85,7 +85,7 @@ async def _upload(request: Request, server: Server) -> AsyncIterator[Upload]:
 async def _receive(request: Request, file: Path) -> tuple[bytes, int]:
     """The first bytes, and how many there were."""
     start, size = b"", 0
-    target = await asyncio.to_thread(file.open, "wb")
+    target = await asyncio.to_thread(_create, file)
     try:
         async for piece in request.stream():
             if len(start) < crypto.OVERHEAD:
@@ -95,6 +95,10 @@ async def _receive(request: Request, file: Path) -> tuple[bytes, int]:
     finally:
         await asyncio.to_thread(target.close)
     return start, size
+
+
+def _create(file: Path) -> BinaryIO:
+    return file.open("wb")
 
 
 def _incoming(server: Server) -> Path:
@@ -215,7 +219,7 @@ async def get_sync(who: User, server: Ctx) -> Response:
 
 
 async def _download(server: Server, name: str | None, missing: str) -> Response:
-    found = await server.storage.open(name) if name else None
+    found = None if name is None else await server.storage.open(name)
     if found is None:
         raise ApiError(404, "not_found", missing)
     return StreamingResponse(found.pieces, media_type="application/octet-stream", headers={"Content-Length": str(found.size)})
@@ -399,7 +403,7 @@ async def sweep_storage(server: Server) -> int:
         known = {*await db.scalars(select(records.Backup.object)), *await db.scalars(select(records.SyncCopy.object))}
         known |= {f"users/{user_id}/keyring" for user_id in await db.scalars(select(records.User.id))}
     yesterday = moment(server.now() - 86400)
-    lost = [o.key for o in await server.storage.list("users/") if o.key not in known and o.changed_at < yesterday]
+    lost = [o.key for o in await server.storage.objects("users/") if o.key not in known and o.changed_at < yesterday]
     for key in lost:
         await server.storage.delete(key)
     return len(lost)

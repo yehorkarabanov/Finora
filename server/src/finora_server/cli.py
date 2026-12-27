@@ -6,12 +6,15 @@ import contextlib
 import os
 import secrets
 import sys
-from collections.abc import AsyncIterator, Coroutine
+from collections.abc import AsyncGenerator, Coroutine
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
+    from sqlalchemy import URL
+
     from finora_server.config import Settings
     from finora_server.server import Server
+
 
 def main() -> None:
     parser = argparse.ArgumentParser("finora-server", description="Optional self-hosted server for Finora.")
@@ -66,33 +69,34 @@ def _settings() -> Settings | None:
 
 
 def _serve(settings: Settings) -> int:
-    from finora_server.database import NewerDatabase
+    from finora_server.database import NewerDatabaseError
     from finora_server.main import serve, set_up_log
-    from finora_server.mirror import StartRefused
+    from finora_server.mirror import StartRefusedError
 
     set_up_log(settings.log_level)
     try:
         _run_async(serve(settings))
-    except (StartRefused, NewerDatabase) as error:
+    except (StartRefusedError, NewerDatabaseError) as error:
         print(error, file=sys.stderr)
         return 1
     return 0
 
 
 def _healthcheck() -> int:
+    from http import HTTPStatus
     from http.client import HTTPConnection
 
     connection = HTTPConnection("127.0.0.1", int(os.environ.get("FINORA_PORT", "8080")), timeout=5)
     try:
         connection.request("GET", "/health")
-        return 0 if connection.getresponse().status == 200 else 1
+        return 0 if connection.getresponse().status == HTTPStatus.OK else 1
     except OSError:
         return 1
 
 
 async def _check(settings: Settings) -> int:
     from finora_server.storage import StorageError, open_storage
-    from finora_server.telegram.client import Telegram, TelegramAway
+    from finora_server.telegram.client import Telegram, TelegramAwayError
 
     good = True
 
@@ -106,7 +110,7 @@ async def _check(settings: Settings) -> int:
     try:
         await storage.put(probe, b"finora")
         same = await storage.get(probe) == b"finora"
-        listed = [o.key for o in await storage.list("check/")]
+        listed = [o.key for o in await storage.objects("check/")]
         await storage.delete(probe)
         gone = await storage.get(probe) is None
         tell(
@@ -114,35 +118,35 @@ async def _check(settings: Settings) -> int:
             None if same and probe in listed and gone else "answers, but doesn't give back what was put there",
             settings.storage,
         )
-        used = sum(o.size for o in await storage.list(""))
+        used = sum(o.size for o in await storage.objects(""))
         print(f"     {used / 1024 / 1024:.1f} MB in use")
     except StorageError as error:
         tell("Storage", str(error), "")
-    if settings.database:
-        problem = await _try_database(settings)
+    if settings.database is not None:
+        problem = await _try_database(settings.database)
         tell("Database", problem, "PostgreSQL")
-    if settings.telegram_token:
-        telegram = Telegram(settings.telegram_token.get_secret_value().strip(), settings.telegram_api)
+    if settings.telegram_token is not None:
+        telegram = Telegram(settings.telegram_token.get_secret_value(), settings.telegram_api)
         try:
             tell("Telegram", None, f"@{await telegram.name()}")
-        except TelegramAway as error:
+        except TelegramAwayError as error:
             tell("Telegram", str(error), "")
         await telegram.close()
     else:
         print("off  Telegram")
     print(f"{'on ' if settings.mcp else 'off'}  AI assistants")
-    print(f"{'on ' if settings.admin_password else 'off'}  Admin page")
+    print(f"{'off' if settings.admin_password is None else 'on '}  Admin page")
     return 0 if good else 1
 
 
-async def _try_database(settings: Settings) -> str | None:
+async def _try_database(address: URL) -> str | None:
     """What is wrong with it, if anything. Creates nothing."""
     from sqlalchemy import text
     from sqlalchemy.exc import SQLAlchemyError
 
     from finora_server.database import Database, reason
 
-    database = Database(settings.where)
+    database = Database(address)
     try:
         async with database.read() as db:
             may = await db.scalar(text("SELECT has_database_privilege(current_database(), 'CREATE')"))
@@ -154,7 +158,7 @@ async def _try_database(settings: Settings) -> str | None:
 
 
 @contextlib.asynccontextmanager
-async def _records(settings: Settings) -> AsyncIterator[Server | None]:
+async def _records(settings: Settings) -> AsyncGenerator[Server | None]:
     """Beside the running server: it notices the change and saves it to the storage."""
     from finora_server.database import Database
     from finora_server.server import Server

@@ -50,7 +50,8 @@ def _groups[P: Hashable](unsettled: list[tuple[P, int]]) -> list[list[tuple[P, i
 
 def _pay_off[P: Hashable](group: list[tuple[P, int]]) -> list[Settlement[P]]:
     """Whoever owes the most pays whoever gets the most: every payment makes somebody even."""
-    left, payments = dict(group), []
+    left = dict(group)
+    payments: list[Settlement[P]] = []
     while left:
         payer, receiver = min(left, key=lambda p: left[p]), max(left, key=lambda p: left[p])
         minor = min(-left[payer], left[receiver])

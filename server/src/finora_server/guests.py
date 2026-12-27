@@ -79,7 +79,7 @@ async def guests(event_id: str, who: User, server: Ctx) -> list[GuestInfo]:
 async def invite(event_id: str, body: NewInvite, who: User, server: Ctx) -> Invite:
     if server.settings.telegram_token is None:
         raise ApiError(409, "telegram_off", "This server has no Telegram bot")
-    if not server.telegram_name:
+    if server.telegram_name is None:
         raise ApiError(503, "telegram_away", "The Telegram bot doesn't answer, try again later")
     code, expires = crypto.fingerprint(body.login), server.now() + INVITE_DAYS * 86400
     async with server.db.tx() as db:
@@ -90,9 +90,7 @@ async def invite(event_id: str, body: NewInvite, who: User, server: Ctx) -> Invi
         if await db.get(GuestInvite, code) is not None:
             raise ApiError(409, "id_taken", "Choose another code")
         db.add(
-            GuestInvite(
-                code=code, event_id=event_id, sealed_key=body.sealed_key, person_id=body.person_id, expires_at=expires
-            )
+            GuestInvite(code=code, event_id=event_id, sealed_key=body.sealed_key, person_id=body.person_id, expires_at=expires)
         )
     return Invite(bot=server.telegram_name, expires_at=moment(expires))
 
@@ -155,7 +153,7 @@ async def _open_invite(db: AsyncSession, server: Server, code: bytes, chat: int)
         return None
     try:
         event_key = crypto.unseal(wrap_of(code), found.sealed_key, key_context(found.event_id))
-    except crypto.Unsealable:
+    except crypto.UnsealableError:
         return None
     here = (await db.scalars(select(Guest).where(Guest.event_id == found.event_id))).all()
     mark = server.vault.mark("chat", str(chat))
@@ -203,7 +201,7 @@ async def find_seat(server: Server, ticket: bytes, chat: int) -> Seat | None:
     async with server.db.read() as db:
         seats = (await db.scalars(select(Guest).where(Guest.chat_mark == server.vault.mark("chat", str(chat))))).all()
     for seat in seats:
-        with contextlib.suppress(crypto.Unsealable):
+        with contextlib.suppress(crypto.UnsealableError):
             event_key = crypto.unseal(wrap, seat.sealed_key, key_context(seat.event_id))
             return Seat(seat.event_id, event_key, seat.person_id, ticket)
     return None
@@ -245,6 +243,4 @@ async def listeners(server: Server, event_id: str) -> list[Listener]:
     """Every guest's chat, for what the others add."""
     async with server.db.read() as db:
         rows = (await db.scalars(select(Guest).where(Guest.event_id == event_id))).all()
-    return [
-        Listener(int(server.vault.show("chat", event_id, g.chat)), g.person_id, language_of(g.language)) for g in rows
-    ]
+    return [Listener(int(server.vault.show("chat", event_id, g.chat)), g.person_id, language_of(g.language)) for g in rows]

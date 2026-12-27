@@ -1,11 +1,16 @@
 import re
+from datetime import UTC, datetime
+from pathlib import Path
 
+import httpx2
 import pytest
 
+from finora_server.admin import pages, texts
 from finora_server.admin.pages import create_admin
 from finora_server.app import create_app
 from finora_server.config import Settings
 from finora_server.records import User
+from sample import records
 
 PASSWORD = "an admin password"
 
@@ -13,9 +18,7 @@ PASSWORD = "an admin password"
 class Page:
     """A browser: keeps cookies, follows redirects, presses buttons by what they do."""
 
-    def __init__(self, world, app, address="10.9.9.9", language="en", base="http://localhost:8081"):
-        import httpx2
-
+    def __init__(self, app, address="10.9.9.9", language="en", base="http://localhost:8081"):
         self.http = httpx2.AsyncClient(
             transport=httpx2.ASGITransport(app, client=(address, 1)),
             base_url=base,
@@ -31,9 +34,14 @@ class Page:
         return self._keep(await self.http.post(f"{prefix}/sign-in", data={"password": password}))
 
     async def press(self, action, **fields):
-        key = re.search(r'name="form_key" value="(\w+)"', self.text)
         assert f'action="{action}"' in self.text, "there is no such button"
-        return self._keep(await self.http.post(action, data={"form_key": key[1]} | fields))
+        return self._keep(await self.http.post(action, data={"form_key": self.form_key} | fields))
+
+    @property
+    def form_key(self):
+        found = re.search(r'name="form_key" value="(\w+)"', self.text)
+        assert found is not None, "there is no form"
+        return found[1]
 
     def _keep(self, response):
         self.text, self.status = response.text, response.status_code
@@ -44,7 +52,7 @@ class Page:
 @pytest.fixture
 def admin(world):
     app = create_admin(world.server)
-    return lambda **more: Page(world, app, **more)
+    return lambda **more: Page(app, **more)
 
 
 async def test_nothing_is_shown_without_the_password(world, admin):
@@ -112,7 +120,7 @@ async def test_the_admin_lets_people_in_blocks_and_deletes(world, admin):
     assert "nothing was deleted" in page.text
     await page.press(f"/users/{anna.id}/delete", login=" Anna ")
     assert "Nobody uses the server yet" in page.text
-    assert not await world.server.storage.list("users/")
+    assert not await world.server.storage.objects("users/")
 
 
 async def test_a_lost_phone_is_disconnected_and_only_that_one(world, admin):
@@ -123,7 +131,7 @@ async def test_a_lost_phone_is_disconnected_and_only_that_one(world, admin):
     await page.get(f"/users/{lost.id}")
     device = next(d["id"] for d in await lost.call("GET", "/v1/devices") if d["this_one"])
     # Somebody else's page can't do it.
-    key = re.search(r'name="form_key" value="(\w+)"', page.text)[1]
+    key = page.form_key
     await page.http.post(f"/users/{denys.id}/devices/{device}/disconnect", data={"form_key": key})
     assert (await lost.me())["login"] == "anna"
 
@@ -142,7 +150,7 @@ async def test_declining_removes_only_somebody_who_waits(world, admin):
     await page.get("/")
     await page.press(f"/users/{vadym.id}/decline")
     assert "Vadym" not in page.text
-    key = re.search(r'name="form_key" value="(\w+)"', page.text)[1]
+    key = page.form_key
     await page.http.post(f"/users/{anna.id}/decline", data={"form_key": key})
     assert (await anna.me())["login"] == "anna"
 
@@ -153,7 +161,7 @@ async def test_another_sites_form_does_nothing(world, admin):
         response = await page.http.post(f"/users/{anna.id}/block", data=fields)
         assert response.status_code == 403
     assert (await anna.me())["state"] == "active"
-    key = re.search(r'name="form_key" value="(\w+)"', (await page.get(f"/users/{anna.id}")).text)[1]
+    key = (await page.get(f"/users/{anna.id}")).form_key
     response = await page.http.post("/users/nobody/block", data={"form_key": key}, follow_redirects=False)
     assert response.status_code == 404
     # A name that somebody else pointed at this machine.
@@ -178,10 +186,6 @@ async def test_a_name_is_shown_as_text(world, admin):
 
 
 async def test_the_page_shows_figures_and_no_money(world, admin, claude):
-    from datetime import UTC, datetime
-
-    from sample import records
-
     anna = await world.user("anna")
     await anna.publish(records(datetime.fromtimestamp(world.time, UTC).date()))
     async with claude(await anna.new_ai_key("Claude")) as ask:
@@ -213,10 +217,6 @@ async def test_russian(world, admin):
 
 
 def test_every_text_of_the_templates_has_a_translation():
-    from pathlib import Path
-
-    from finora_server.admin import pages, texts
-
     found = set()
     for file in (pages.HERE / "templates").glob("*.html"):
         for double, single in re.findall(r"""say\((?:"([^"]+)"|'([^']+)')""", file.read_text(encoding="utf-8")):
@@ -272,13 +272,13 @@ async def test_a_replaced_server_changes_nothing_more(world, admin):
 
 
 async def test_on_the_public_address_only_when_asked(world):
-    page = Page(world, world.app, base="http://testserver")
+    page = Page(world.app, base="http://testserver")
     assert (await page.http.get("/admin/")).status_code == 404
 
     values = world.server.settings.model_dump() | {"admin_public": True, "public_url": "https://finora.example.com"}
     world.server.settings = Settings(**values)
     app = create_app(world.server)
-    page = Page(world, app, base="https://finora.example.com")
+    page = Page(app, base="https://finora.example.com")
     assert (await page.get("/admin/")).response.url.path == "/admin/sign-in"
     await page.sign_in(prefix="/admin")
     assert page.response.url.path == "/admin/"

@@ -26,7 +26,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
 
 from finora_server import crypto
-from finora_server.database import DATABASE_AWAY, Database, Superseded, copy_records, get_meta, reason, remove_file, set_meta
+from finora_server.database import DATABASE_AWAY, Database, SupersededError, copy_records, get_meta, reason, remove_file, set_meta
 from finora_server.storage import Storage, StorageError
 
 log = logging.getLogger(__name__)
@@ -38,7 +38,7 @@ _CONTEXT: Final = "server/state"
 _OWNER_CONTEXT: Final = "server/owner"
 
 
-class StartRefused(Exception):  # noqa: N818
+class StartRefusedError(Exception):
     """Going on would lose or overwrite something. The message says what to do."""
 
 
@@ -59,7 +59,7 @@ class Origin(NamedTuple):
     seq: int
 
     def is_newer_than(self, other: Origin) -> bool:
-        return self[1:] > other[1:]
+        return (self.epoch, self.seq) > (other.epoch, other.seq)
 
 
 class Mirror:
@@ -120,7 +120,7 @@ class Mirror:
             sealed = await self.storage.get(CURRENT)
         except StorageError as error:
             if self._url is None and not self._path.exists():
-                raise StartRefused(
+                raise StartRefusedError(
                     f"The storage can't be reached, and this machine has no records of its own yet. {error}"
                 ) from error
             self.status.error = str(error)
@@ -136,10 +136,10 @@ class Mirror:
         theirs, ours = _origin(incoming), _origin(self._path) if self._path.exists() else None
         if theirs is None:
             incoming.unlink()
-            raise StartRefused("The storage holds something that isn't this server's records. Use another bucket or prefix.")
+            raise StartRefusedError("The storage holds something that isn't this server's records. Use another bucket or prefix.")
         if ours is not None and ours.lineage != theirs.lineage:
             incoming.unlink()
-            raise StartRefused(
+            raise StartRefusedError(
                 f"The storage holds the records of another Finora server. Use another bucket or prefix, or remove {self._path} "
                 "to continue as that server."
             )
@@ -165,7 +165,7 @@ class Mirror:
         try:
             db = await Database.open(url)
         except (DBAPIError, PoolTimeout) as error:
-            raise StartRefused(f"The database can't be opened. {reason(error)}") from None
+            raise StartRefusedError(f"The database can't be opened. {reason(error)}") from None
         try:
             await self._move_in(db)
         except BaseException:
@@ -186,9 +186,11 @@ class Mirror:
                 await source.close()
             log.info("The records have moved into the PostgreSQL database")
         elif lineage != file.lineage:
-            raise StartRefused("The database and the storage hold the records of two different Finora servers. Use another of either.")
+            raise StartRefusedError(
+                "The database and the storage hold the records of two different Finora servers. Use another of either."
+            )
         elif file.epoch > int(await db.meta("epoch") or 0):
-            raise StartRefused(
+            raise StartRefusedError(
                 "The storage has newer records than the database: this server has run without it since. To go on with the newer ones, "
                 "delete the schema finora in the database. To go on with the older ones, delete state/current in the storage."
             )
@@ -231,10 +233,10 @@ class Mirror:
                 sealed = await asyncio.to_thread(self._pack, await self.db.snapshot(self._path.parent))
                 await self.storage.put(CURRENT, sealed)
                 await self._save_daily(sealed)
-            except Superseded:
+            except SupersededError:
                 self._stop()
                 return False
-            except (StorageError, StartRefused, *DATABASE_AWAY) as error:
+            except (StorageError, StartRefusedError, *DATABASE_AWAY) as error:
                 self.status.error = type(error).__name__ if isinstance(error, DATABASE_AWAY) else str(error)
                 log.warning("The records are not saved to the storage yet. %s", self.status.error)
                 return False
@@ -246,7 +248,7 @@ class Mirror:
         today = datetime.fromtimestamp(self._now(), UTC).date().isoformat()
         if today == await self.db.meta("daily"):
             return
-        kept = sorted(o.key for o in await self.storage.list(DAILY))
+        kept = sorted(o.key for o in await self.storage.objects(DAILY))
         await self.storage.put(DAILY + today, sealed)
         for key in [k for k in kept if k != DAILY + today][: -(self.DAILY_KEPT - 1) or None]:
             await self.storage.delete(key)
@@ -277,7 +279,7 @@ class Mirror:
 
     async def _check_owner_quietly(self) -> None:
         async with self._lock:
-            with contextlib.suppress(StorageError, StartRefused, *DATABASE_AWAY):
+            with contextlib.suppress(StorageError, StartRefusedError, *DATABASE_AWAY):
                 if not self.status.superseded:
                     await self._is_owner()
 
@@ -289,9 +291,9 @@ class Mirror:
 
     def _open(self, sealed: bytes, context: str) -> bytes:
         for key in filter(None, (self._key, self._previous_key)):
-            with contextlib.suppress(crypto.Unsealable):
+            with contextlib.suppress(crypto.UnsealableError):
                 return crypto.unseal(key, sealed, context)
-        raise StartRefused(
+        raise StartRefusedError(
             "FINORA_SERVER_KEY doesn't open the records in the storage. Use the key they were made with; if you are replacing it, put "
             "the old one in FINORA_SERVER_KEY_PREVIOUS."
         )

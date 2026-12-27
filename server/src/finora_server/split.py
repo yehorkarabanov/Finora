@@ -16,7 +16,7 @@ class Part[P: Hashable]:
     weights: Mapping[P, Decimal]
 
 
-class WrongSum(ValueError):
+class WrongSumError(ValueError):
     """The parts are more ([difference] above 0) or less than the bill."""
 
     def __init__(self, difference: int) -> None:
@@ -24,7 +24,7 @@ class WrongSum(ValueError):
         self.difference = difference
 
 
-def check(total: int, parts: Sequence[Part]) -> None:
+def check[P: Hashable](total: int, parts: Sequence[Part[P]]) -> None:
     if not parts or any(not p.weights or any(w <= 0 for w in p.weights.values()) for p in parts):
         raise ValueError("Every part needs somebody it is for")
     if any(p.minor is not None and p.minor <= 0 for p in parts):
@@ -34,10 +34,10 @@ def check(total: int, parts: Sequence[Part]) -> None:
         raise ValueError('Only one part can be "rest"')
     difference = sum(set_parts) - total
     if difference > 0 or (difference < 0 and len(set_parts) == len(parts)):
-        raise WrongSum(difference)
+        raise WrongSumError(difference)
 
 
-def is_equal(parts: Sequence[Part]) -> bool:
+def is_equal[P: Hashable](parts: Sequence[Part[P]]) -> bool:
     """The same people in equal weights everywhere: stays "equally", so it follows the bill when that changes later."""
     return all(len(set(p.weights.values())) == 1 and p.weights.keys() == parts[0].weights.keys() for p in parts)
 

@@ -7,7 +7,7 @@ pinned message of each has its buttons.
 
 import contextlib
 import re
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass, field, replace
 from typing import Final
 
@@ -15,10 +15,10 @@ from finora_server import crypto, events, guests
 from finora_server.contract.event import Paid, Person, Purchase, Shared, SharedEvent
 from finora_server.guests import Seat
 from finora_server.languages import Language
-from finora_server.limits import Rule, TooMany
-from finora_server.money import Currency, NotAnAmount, parse_amount, plain
+from finora_server.limits import Rule, TooManyError
+from finora_server.money import Currency, NotAnAmountError, parse_amount, plain
 from finora_server.server import Server
-from finora_server.telegram.client import Buttons, Telegram, TelegramAway
+from finora_server.telegram.client import Buttons, Telegram, TelegramAwayError
 from finora_server.telegram.memory import Looking, Memory, Naming, PayingBack, Sharing
 from finora_server.telegram.texts import say
 from finora_server.text import key_of, new_id, one_line
@@ -29,6 +29,18 @@ NOTE: Final = 200
 HISTORY: Final = 15
 _INVITATION, _EVENT = "i", "e"
 """What a button's first letter says about the 22 characters after it."""
+_SYMBOLS: Final[Mapping[str, str]] = {
+    "zł": "PLN",
+    "zl": "PLN",
+    "€": "EUR",
+    "$": "USD",
+    "£": "GBP",
+    "₴": "UAH",
+    "грн": "UAH",
+    "kč": "CZK",
+    "₽": "RUB",
+    "¥": "JPY",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -153,7 +165,7 @@ class Talk:
 
     async def _invited(self, code: bytes | None) -> None:
         self._memory.forget(self.chat)
-        invite = await guests.open_invite(self._server, code, self.chat) if code else None
+        invite = None if code is None else await guests.open_invite(self._server, code, self.chat)
         if code is None or invite is None:
             await self._no_invitation()
             return
@@ -161,12 +173,12 @@ class Talk:
         if invite.mine is not None:
             await self._come_in(code, invite.mine)
             return
-        free = [p for p in event.present if p.id not in invite.taken and not p.user and invite.only in {None, p.id}]
-        if not free and invite.only:
+        free = [p for p in event.present if p.id not in invite.taken and p.user is None and invite.only in {None, p.id}]
+        if not free and invite.only is not None:
             await self._no_invitation()
             return
         buttons: Buttons = [[(one_line(p.name, NAME), _data(_INVITATION, code, "am", p.id))] for p in free[:50]]
-        if not invite.only:
+        if invite.only is None:
             buttons.append([(self.say("Somebody else"), _data(_INVITATION, code, "new"))])
         name = one_line(event.about.name, NAME)
         await self.send(self.say("You are invited to “{event}”. Who are you?", event=name), buttons)
@@ -179,7 +191,7 @@ class Talk:
             await self._come_in(code, person_id)
             return
         invite = await guests.open_invite(self._server, code, self.chat)
-        if invite is None or invite.only or invite.mine:
+        if invite is None or invite.only is not None or invite.mine is not None:
             await self._invited(code)
             return
         self._memory.put(self.chat, Naming(code))
@@ -204,23 +216,23 @@ class Talk:
         if invite is not None and isinstance(who, str):
             event = events.shared_event(await events.read_entries(self._server, invite.event_id, invite.event_key))
             found = event.people.get(who)
-            if found is None or found.removed or found.user:
+            if found is None or found.removed or found.user is not None:
                 invite = None
         seat = await guests.take_seat(self._server, code, self.chat, who, self._language) if invite else None
         if invite is None or seat is None:
             # Somebody else was faster: who is still free?
-            await (self._invited(code) if invite and not invite.only else self._no_invitation())
+            await (self._invited(code) if invite and invite.only is None else self._no_invitation())
             return
         view = await self._view(seat)
         text = (
             "You are in “{event}” already, as {name}."
-            if invite.mine
+            if invite.mine is not None
             else "Welcome, {name}! You are in “{event}” now. Everything you add here, the others see."
         )
         name = one_line(view.event.name_of(seat.person_id), NAME)
         number = await self._menu(view, self.say(text, name=name, event=view.name))
         # So that its buttons can be found later. Without it everything works as well.
-        with contextlib.suppress(TelegramAway):
+        with contextlib.suppress(TelegramAwayError):
             await self._telegram.pin(self.chat, number)
 
     # Looking.
@@ -412,17 +424,15 @@ class Talk:
         return [[(self.say("Cancel"), view.data("cancel"))]]
 
     async def _read_amount(self, event: SharedEvent, text: str) -> tuple[int, str, str] | None:
-        """ "45.50 pizza", "45.50 EUR pizza" or "45,50€ pizza"."""
+        """Such as "45.50 pizza", "45.50 EUR pizza" or "45,50€ pizza"."""
         problem = "I don't understand the amount. Write it like this: 45.50 pizza"
         found = re.fullmatch(r"\s*(\d[\d.,]*)\s*([^\s\d]\S*)?\s*(.*)", text, re.DOTALL)
         if not found:
             await self.send(self.say(problem))
             return None
-        number, word, rest = found[1].rstrip(".,"), found[2] or "", found[3]
+        number, word, rest = str(found[1]).rstrip(".,"), str(found[2] or ""), str(found[3])
         known = event.about.currencies or {event.about.currency or "EUR": 2}
-        code = next((c for c in known if c.casefold() == word.casefold()), None) or _SYMBOLS.get(word.casefold())
-        if not code and re.fullmatch(r"[A-Z]{3}", word):
-            code = word
+        code = _currency_in(word, known)
         if code and code not in known:
             unknown = "This event has no currency {currency}. There are: {known}"
             await self.send(self.say(unknown, currency=code, known=", ".join(known)))
@@ -431,7 +441,7 @@ class Talk:
         note = rest if code else f"{word} {rest}"
         try:
             return parse_amount(number, Currency(currency, known.get(currency, 2))), currency, one_line(note, NOTE)
-        except NotAnAmount:
+        except NotAnAmountError:
             await self.send(self.say(problem))
             return None
 
@@ -439,7 +449,7 @@ class Talk:
         try:
             self._server.limits.hit(Rule("guest-entry", 100, 86400), str(self.chat))
             await guests.write(self._server, view.seat, entry)
-        except TooMany, ApiError:
+        except TooManyError, ApiError:
             await self.send(self.say("Something went wrong. Try again a little later."))
             return False
         return True
@@ -461,6 +471,14 @@ def money(event: SharedEvent, minor: int, code: str) -> str:
     return f"{plain(minor, Currency(code, event.about.currencies.get(code, 2)))} {code}"
 
 
+def _currency_in(word: str, known: Iterable[str]) -> str:
+    """The code that [word] is or stands for. Empty when it is no currency but the beginning of a note."""
+    for code in known:
+        if code.casefold() == word.casefold():
+            return code
+    return _SYMBOLS.get(word.casefold(), word if re.fullmatch(r"[A-Z]{3}", word) else "")
+
+
 def _after(note: str) -> str:
     return f" · {note}" if note else ""
 
@@ -475,17 +493,3 @@ def _ticket(text: str) -> bytes | None:
         ticket = crypto.from_text(text)
         return ticket if len(ticket) == guests.TICKET_SIZE else None
     return None
-
-
-_SYMBOLS: Final = {
-    "zł": "PLN",
-    "zl": "PLN",
-    "€": "EUR",
-    "$": "USD",
-    "£": "GBP",
-    "₴": "UAH",
-    "грн": "UAH",
-    "kč": "CZK",
-    "₽": "RUB",
-    "¥": "JPY",
-}

@@ -11,7 +11,7 @@ class Currency:
     symbol: str = ""
 
 
-class NotAnAmount(ValueError):
+class NotAnAmountError(ValueError):
     pass
 
 
@@ -28,15 +28,15 @@ def parse_amount(text: str, currency: Currency) -> int:
             number = re.sub(rf"^{re.escape(unit)}|{re.escape(unit)}$", "", number, flags=re.IGNORECASE).strip()
     found = _AMOUNT.fullmatch(number)
     if not found:
-        raise NotAnAmount(f'"{text[:40]}" is not an amount in {currency.code}. Write it like 1250.50, without separators')
+        raise NotAnAmountError(f'"{text[:40]}" is not an amount in {currency.code}. Write it like 1250.50, without separators')
     whole, separator, decimals = found.group(1), found.group(2), found.group(3) or ""
     if len(decimals) > (2 if separator == "," else max(2, currency.scale)):
-        raise NotAnAmount(f'"{text[:40]}" can be read in two ways. Write it like 1250.50, without separators')
+        raise NotAnAmountError(f'"{text[:40]}" can be read in two ways. Write it like 1250.50, without separators')
     if decimals[currency.scale :].strip("0"):
-        raise NotAnAmount(f"{currency.code} has only {currency.scale} decimals")
+        raise NotAnAmountError(f"{currency.code} has only {currency.scale} decimals")
     minor = int(whole + decimals[: currency.scale].ljust(currency.scale, "0"))
     if minor <= 0:
-        raise NotAnAmount("The amount has to be more than 0")
+        raise NotAnAmountError("The amount has to be more than 0")
     return minor
 
 

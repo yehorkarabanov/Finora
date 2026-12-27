@@ -1,7 +1,7 @@
 """Puts the features together."""
 
 import logging
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -18,7 +18,7 @@ from finora_server.ai.tools import create_mcp
 from finora_server.records import AiDay, Device, FriendInvite, GuestInvite
 from finora_server.server import Ctx, Server
 from finora_server.usage import day_of
-from finora_server.web import STOPPED, Doorway, add_error_handlers
+from finora_server.web import HEALTH, Doorway, add_error_handlers
 
 log = logging.getLogger(__name__)
 
@@ -38,15 +38,11 @@ class About(BaseModel):
     max_copy_mb: int
 
 
-def stopped(server: Server) -> Callable[[], str | None]:
-    return lambda: STOPPED if server.mirror.superseded else None
-
-
 def create_app(server: Server) -> FastAPI:
     mcp = create_mcp(server).http_app(path=ADDRESS, json_response=True, stateless_http=True, host_origin_protection=False)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    async def lifespan(_: FastAPI) -> AsyncGenerator[None]:
         async with mcp.lifespan(mcp):
             yield
 
@@ -57,7 +53,7 @@ def create_app(server: Server) -> FastAPI:
         app.include_router(feature.router)
     app.include_router(friends.page)
 
-    @app.get("/health")
+    @app.get(HEALTH)
     async def health() -> JSONResponse:
         """For Docker and the update script: whether this server should be running at all."""
         good = not server.mirror.superseded
@@ -79,9 +75,9 @@ def create_app(server: Server) -> FastAPI:
         gate = Gate(server, mcp)
         # Both, because a redirect would lose the key or the request on the way.
         app.router.routes += [Route(ADDRESS, gate), Route(f"{ADDRESS}/", gate)]
-    if server.settings.admin_public and server.settings.admin_password:
+    if server.settings.admin_public and server.settings.admin_password is not None:
         app.mount("/admin", create_admin(server, "/admin"))
-    app.add_middleware(Doorway, settings=server.settings, limits=server.limits, stopped=stopped(server), large=copies.is_large)
+    app.add_middleware(Doorway, server=server, is_large=copies.is_large)
     return app
 
 

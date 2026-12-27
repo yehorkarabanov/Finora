@@ -17,7 +17,7 @@ class Part(BaseModel):
 
 
 class Debt(Part):
-    """ "You owe me 50 for the taxi. Is that right?" A correction is the same debt with the next version."""
+    """Asks: "You owe me 50 for the taxi. Is that right?" A correction is the same debt with the next version."""
 
     type: Literal["debt"] = "debt"
     debt: Id = Field(description="The same on both phones and in every version")

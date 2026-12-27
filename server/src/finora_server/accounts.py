@@ -57,8 +57,8 @@ class KdfBody(Body):
     """Lower values than these would make a stolen password list cheap to try out."""
 
     salt: ShortBytes = Field(min_length=16)
-    memory_kib: int = Field(ge=19 * 1024, le=1024 * 1024)
-    passes: int = Field(ge=2, le=20)
+    memory_kib: int = Field(ge=crypto.LEAST_MEMORY_KIB, le=1024 * 1024)
+    passes: int = Field(ge=crypto.LEAST_PASSES, le=20)
     lanes: int = Field(ge=1, le=8)
 
 
@@ -217,7 +217,7 @@ async def register(body: Registration, request: Request, server: Ctx) -> Session
         waiting = select(func.count()).select_from(records.User).where(records.User.state == "waiting")
         if (await db.scalar(waiting) or 0) >= settings.max_waiting:
             raise ApiError(503, "too_many_waiting", "Too many accounts wait for approval, try again later")
-        if await db.scalar(select(records.User.id).where(records.User.login_mark == mark)):
+        if await db.scalar(select(records.User.id).where(records.User.login_mark == mark)) is not None:
             raise ApiError(409, "login_taken", "Somebody already has this login")
         user_id = new_id()
         db.add(
@@ -252,9 +252,7 @@ async def forget_waiting(db: AsyncSession, server: Server) -> None:
 async def start_sign_in(body: SignInStart, server: Ctx) -> KdfBody:
     """How to turn the password into a secret. An unknown login gets an answer that looks the same, and always the same one."""
     async with server.db.read() as db:
-        found = await db.scalar(
-            select(records.User.kdf).where(records.User.login_mark == server.vault.mark("login", body.login))
-        )
+        found = await db.scalar(select(records.User.kdf).where(records.User.login_mark == server.vault.mark("login", body.login)))
     if found is not None:
         return KdfBody.model_validate_json(found)
     kdf = crypto.Kdf(crypto.derive(server.settings.key, f"unknown-login/{body.login}", 16))
@@ -344,11 +342,9 @@ async def change_password(body: NewPassword, who: User, server: Ctx) -> None:
         user.kdf, user.keyring = kdf, keyring
         user.keyring_version += 1
         user.login_secret = crypto.fingerprint(body.login_secret)
-        if body.recovery_secret:
+        if body.recovery_secret is not None:
             user.recovery_secret = crypto.fingerprint(body.recovery_secret)
-        await db.execute(
-            delete(records.Device).where(records.Device.user_id == who.user_id, records.Device.id != who.device_id)
-        )
+        await db.execute(delete(records.Device).where(records.Device.user_id == who.user_id, records.Device.id != who.device_id))
 
 
 @router.put("/me/keyring", status_code=204)
@@ -439,7 +435,7 @@ async def disconnect(server: Server, user_id: str, device_id: str) -> bool:
 async def login_of(server: Server, user_id: str) -> str | None:
     async with server.db.read() as db:
         hidden = await db.scalar(select(records.User.login).where(records.User.id == user_id))
-    return server.vault.show("login", user_id, hidden) if hidden else None
+    return None if hidden is None else server.vault.show("login", user_id, hidden)
 
 
 async def approve(server: Server, user_id: str) -> bool:
@@ -470,5 +466,5 @@ async def delete_user(server: Server, user_id: str, *, only: str | None = None) 
         await db.delete(user)
     # What a failure leaves behind is encrypted, belongs to nobody and is swept up daily.
     with contextlib.suppress(StorageError):
-        for stored in await server.storage.list(f"users/{user_id}/"):
+        for stored in await server.storage.objects(f"users/{user_id}/"):
             await server.storage.delete(stored.key)

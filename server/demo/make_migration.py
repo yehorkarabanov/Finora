@@ -14,11 +14,11 @@ from alembic import command
 from alembic.script import ScriptDirectory
 from sqlalchemy import Connection
 
-from finora_server.database import Database, _config
+from finora_server.database import Database, alembic_config
 
 
 def write(connection: Connection, message: str) -> None:
-    config = _config(connection)
+    config = alembic_config(connection)
     number = len(list(ScriptDirectory.from_config(config).walk_revisions())) + 1
     command.revision(config, message, autogenerate=True, rev_id=f"{number:04}")
 
@@ -26,7 +26,7 @@ def write(connection: Connection, message: str) -> None:
 async def main(message: str) -> None:
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         database = await Database.open(Path(folder) / "empty.db")
-        async with database._engine.begin() as connection:
+        async with database.begin() as connection:
             await connection.run_sync(write, message)
         await database.close()
 

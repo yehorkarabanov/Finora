@@ -3,9 +3,11 @@
 import asyncio
 import json
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, override
 
 import httpx2
+
+BUTTON_BYTES = 64
 
 type Said = tuple[int, str, str, list[list[dict[str, str]]]]
 """(chat, "bot" or "person", text, buttons)"""
@@ -37,18 +39,21 @@ class FakeTelegram:
                     await asyncio.sleep(0.2)
             case "sendMessage" | "editMessageText":
                 buttons = values.get("reply_markup", {}).get("inline_keyboard", [])
-                if any(len(b["callback_data"].encode()) > 64 for row in buttons for b in row):
+                if any(len(b["callback_data"].encode()) > BUTTON_BYTES for row in buttons for b in row):
                     return httpx2.Response(400, json={"ok": False, "error_code": 400, "description": "BUTTON_DATA_INVALID"})
                 self.log.append((values["chat_id"], "bot", values["text"], buttons))
                 result = {"message_id": len(self.log)}
             case "pinChatMessage":
                 self.pinned.setdefault(values["chat_id"], []).append(self.log[values["message_id"] - 1])
+            case _:
+                pass
         return httpx2.Response(200, json={"ok": True, "result": result})
 
     def as_transport(self) -> httpx2.AsyncBaseTransport:
         fake = self
 
         class Transport(httpx2.AsyncBaseTransport):
+            @override
             async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
                 return await fake.handle_async_request(request)
 

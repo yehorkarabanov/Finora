@@ -65,7 +65,7 @@ async def ai_keys(who: User, server: Ctx) -> list[AiKey]:
                 name=server.vault.show("ai-key", k.id, k.name),
                 read_only=k.read_only,
                 created_at=moment(k.created_at),
-                used_at=moment(k.used_at) if k.used_at else None,
+                used_at=None if k.used_at is None else moment(k.used_at),
             )
             for k in await db.scalars(own.order_by(records.AiKey.created_at, records.AiKey.id))
         ]

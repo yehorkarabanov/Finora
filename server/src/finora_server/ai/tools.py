@@ -3,21 +3,20 @@
 import asyncio
 import contextlib
 import logging
-import traceback
-from collections.abc import Callable, Iterator, Sequence
-from typing import Annotated, Literal
+from collections.abc import Callable, Generator, Sequence
+from typing import Annotated, Literal, override
 
 from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.dependencies import get_http_request
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.tools import Tool
-from mcp.types import ToolAnnotations
+from mcp.types import ListToolsRequest, ToolAnnotations
 from pydantic import Field
 
 from finora_server import __version__
-from finora_server.ai import desk, events, reports, setup, transactions
-from finora_server.ai.book import Book, Id, Unclear
+from finora_server.ai import desk, events, reports, setup, transactions, transfers
+from finora_server.ai.book import Book, Id, UnclearError
 from finora_server.ai.drafting import Draft, NewPurchase, PaidPart, SplitPart, Text
 from finora_server.ai.keys import AiCaller
 from finora_server.database import DATABASE_AWAY
@@ -46,34 +45,67 @@ Amount = Annotated[Text, Field(description='"125.95", in the account\'s currency
 class _OnlyReading(Middleware):
     """A key that can only read doesn't get the tools that write."""
 
-    async def on_list_tools(self, context: MiddlewareContext, call_next: CallNext) -> Sequence[Tool]:
+    @override
+    async def on_list_tools(
+        self, context: MiddlewareContext[ListToolsRequest], call_next: CallNext[ListToolsRequest, Sequence[Tool]]
+    ) -> Sequence[Tool]:
         tools = await call_next(context)
         if _caller().read_only:
-            return [t for t in tools if t.annotations and t.annotations.read_only_hint]
+            return [t for t in tools if t.annotations is not None and t.annotations.read_only_hint is True]
         return tools
 
 
 def _caller() -> AiCaller:
-    return get_http_request().scope["state"]["claude"]
+    caller = get_http_request().scope["state"]["claude"]
+    if not isinstance(caller, AiCaller):
+        raise TypeError("The gate has let somebody in without a key")
+    return caller
 
 
 @contextlib.contextmanager
-def _in_words() -> Iterator[None]:
+def _in_words() -> Generator[None]:
     """Every mistake as something Claude can tell or correct, and nobody's records in the log."""
     try:
         yield
-    except Unclear as error:
+    except UnclearError as error:
         raise ToolError(str(error)) from None
     except ApiError as error:
         raise ToolError(error.message) from None
     except (StorageError, *DATABASE_AWAY) as error:
         log.warning("%s", type(error).__name__)
         raise ToolError("The server can't reach its records now. Try again in a minute") from None
-    except Exception as error:
-        # Only where it happened: the message may quote somebody's records.
-        place = traceback.extract_tb(error.__traceback__)[-1]
-        log.error("%s in %s:%s", type(error).__name__, place.name, place.lineno)  # noqa: TRY400
+    except Exception:
+        log.exception("A tool failed")
         raise ToolError("Something went wrong on the server. It is written down there") from None
+
+
+class _Work:
+    """What every tool does around its own part: opens the records of whoever asks, and puts away what is suggested."""
+
+    def __init__(self, server: Server) -> None:
+        self._server = server
+
+    async def read(self, work: Callable[[Book], str]) -> str:
+        with _in_words():
+            _, answer = await self._on_book(work)
+            return answer
+
+    async def suggest(self, work: Callable[[Book], Draft]) -> str:
+        with _in_words():
+            await desk.check_may_write(self._server, _caller())
+            book, draft = await self._on_book(work)
+            return await desk.submit(self._server, _caller(), book, draft)
+
+    async def withdraw(self, suggestion: Id) -> str:
+        with _in_words():
+            await desk.check_may_write(self._server, _caller())
+            book, _ = await self._on_book(lambda _: None)
+            return await desk.withdraw(self._server, _caller(), book, suggestion)
+
+    async def _on_book[T](self, work: Callable[[Book], T]) -> tuple[Book, T]:
+        async with self._server.opening:
+            book = await desk.open_book(self._server, _caller())
+            return book, await asyncio.to_thread(work, book)
 
 
 def create_mcp(server: Server) -> FastMCP:
@@ -84,28 +116,12 @@ def create_mcp(server: Server) -> FastMCP:
         mask_error_details=True,
         middleware=[_OnlyReading()],
     )
-
-    async def on_book[T](work: Callable[[Book], T], *, writes: bool = False) -> tuple[Book, T]:
-        caller = _caller()
-        if writes:
-            await desk.check_may_write(server, caller)
-        async with server.opening:
-            book = await desk.open_book(server, caller)
-            return book, await asyncio.to_thread(work, book)
-
-    async def read(work: Callable[[Book], str]) -> str:
-        with _in_words():
-            return (await on_book(work))[1]
-
-    async def suggest(work: Callable[[Book], Draft]) -> str:
-        with _in_words():
-            book, draft = await on_book(work, writes=True)
-            return await desk.submit(server, _caller(), book, draft)
+    work = _Work(server)
 
     @mcp.tool(annotations=READS, output_schema=None)
     async def context() -> str:
         """Today's date and all names: accounts, people, categories, tags, open events."""
-        return await read(reports.context)
+        return await work.read(reports.context)
 
     @mcp.tool(annotations=READS, output_schema=None)
     async def find(
@@ -123,7 +139,7 @@ def create_mcp(server: Server) -> FastMCP:
     ) -> str:
         """Records, the newest first, 20 a page. For totals use summary."""
         chosen = reports.Filter(text, since, until, kind, account, person, category, tag, event)
-        return await read(lambda book: reports.find(book, chosen, id, page))
+        return await work.read(lambda book: reports.find(book, chosen, id, page))
 
     @mcp.tool(annotations=READS, output_schema=None)
     async def summary(
@@ -139,7 +155,7 @@ def create_mcp(server: Server) -> FastMCP:
     ) -> str:
         """Totals of a period, own shares only. by=balance: what is on accounts now and who owes whom."""
         chosen = reports.Filter("", since, until, kind, account, person, category, tag, event)
-        return await read(lambda book: reports.summary(book, by, chosen))
+        return await work.read(lambda book: reports.summary(book, by, chosen))
 
     @mcp.tool(annotations=SUGGESTS, output_schema=None)
     async def save_transaction(
@@ -163,23 +179,21 @@ def create_mcp(server: Server) -> FastMCP:
         event: Annotated[str | None, Field(description="The event it belongs to")] = None,
     ) -> str:
         """Suggest an expense or income, or a change of one: then give id and only what changes. A shared bill is one expense with split."""
-        return await suggest(
-            lambda book: transactions.transaction(
-                book,
-                id=id,
-                kind=kind,
-                amount=amount,
-                account=account,
-                paid_by=paid_by,
-                paid_from=paid_from,
-                category=category,
-                date=date,
-                note=note,
-                tags=tags,
-                split=split,
-                event=event,
-            )
+        given = transactions.Given(
+            id=id,
+            kind=kind,
+            amount=amount,
+            account=account,
+            paid_by=paid_by,
+            paid_from=paid_from or [],
+            category=category,
+            date=date,
+            note=note,
+            tags=tags,
+            split=split,
+            event=event,
         )
+        return await work.suggest(lambda book: transactions.transaction(book, given))
 
     @mcp.tool(annotations=SUGGESTS, output_schema=None)
     async def save_transfer(
@@ -194,20 +208,10 @@ def create_mcp(server: Server) -> FastMCP:
         tags: list[str] | None = None,
     ) -> str:
         """Suggest a transfer between accounts, or money lent or paid back: a person is an account too, "new Max" for a new one."""
-        return await suggest(
-            lambda book: transactions.transfer(
-                book,
-                id=id,
-                amount=amount,
-                source=source,
-                to=to,
-                received=received,
-                category=category,
-                date=date,
-                note=note,
-                tags=tags,
-            )
+        given = transfers.Given(
+            id=id, amount=amount, source=source, to=to, received=received, category=category, date=date, note=note, tags=tags
         )
+        return await work.suggest(lambda book: transfers.transfer(book, given))
 
     @mcp.tool(annotations=SUGGESTS, output_schema=None)
     async def save_event(
@@ -221,11 +225,8 @@ def create_mcp(server: Server) -> FastMCP:
         ] = None,
     ) -> str:
         """Suggest a new event or additions to one. The user's own purchases go to save_transaction with event."""
-        return await suggest(
-            lambda book: events.event(
-                book, name=event, create=create, rename=rename, people=people or [], purchases=purchases or []
-            )
-        )
+        given = events.Given(name=event, create=create, rename=rename, people=people or [], purchases=purchases or [])
+        return await work.suggest(lambda book: events.event(book, given))
 
     @mcp.tool(annotations=SUGGESTS, output_schema=None)
     async def save_setup(
@@ -247,36 +248,32 @@ def create_mcp(server: Server) -> FastMCP:
         active: bool | None = None,
     ) -> str:
         """Suggest a new or changed account, debt (a person), category, tag, or recurring expense or income."""
-        return await suggest(
-            lambda book: setup.setup(
-                book,
-                what=what,
-                id=id,
-                name=name,
-                currency=currency,
-                account_type=account_type,
-                balance=balance,
-                archived=archived,
-                kind=kind,
-                parent=parent,
-                amount=amount,
-                account=account,
-                category=category,
-                every=every,
-                start=start,
-                end=end,
-                active=active,
-            )
+        given = setup.Given(
+            what=what,
+            id=id,
+            name=name,
+            currency=currency,
+            account_type=account_type,
+            balance=balance,
+            archived=archived,
+            kind=kind,
+            parent=parent,
+            amount=amount,
+            account=account,
+            category=category,
+            every=every,
+            start=start,
+            end=end,
+            active=active,
         )
+        return await work.suggest(lambda book: setup.setup(book, given))
 
     @mcp.tool(annotations=DELETES, output_schema=None)
     async def delete(id: str) -> str:
         """Suggest deleting a record by id. A suggestion that still waits (s41) is withdrawn at once."""
         given = Id.read(id)
         if given and given.kind == "s":
-            with _in_words():
-                book, _ = await on_book(lambda _: None, writes=True)
-                return await desk.withdraw(server, _caller(), book, given)
-        return await suggest(lambda book: setup.deletion(book, id))
+            return await work.withdraw(given)
+        return await work.suggest(lambda book: setup.deletion(book, id))
 
     return mcp

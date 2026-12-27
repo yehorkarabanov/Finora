@@ -59,7 +59,7 @@ async def people(server: Server) -> list[Person]:
     async with server.db.read() as db:
         users = (await db.scalars(select(User).order_by(User.created_at.desc(), User.id))).all()
         seen_rows = await db.execute(select(Device.user_id, func.max(Device.seen_at)).group_by(Device.user_id))
-        seen = {user_id: at for user_id, at in seen_rows}
+        seen = dict(seen_rows.tuples().all())
         request_rows = await db.execute(
             select(AiDay.user_id, func.sum(AiDay.requests)).where(AiDay.day >= since).group_by(AiDay.user_id)
         )

@@ -5,8 +5,8 @@ import pytest
 
 from finora_server.config import Settings
 from finora_server.crypto import to_text
-from finora_server.database import Database, Superseded, set_meta
-from finora_server.mirror import CURRENT, DAILY, Mirror, StartRefused
+from finora_server.database import Database, SupersededError, set_meta
+from finora_server.mirror import CURRENT, DAILY, Mirror, StartRefusedError
 from finora_server.storage import StorageError, memory_storage
 
 KEY = b"k" * 32
@@ -105,7 +105,7 @@ async def test_the_wrong_key_changes_nothing(machine):
     storage = memory_storage()
     await machine("a", storage)
     before = await storage.get(CURRENT)
-    with pytest.raises(StartRefused, match="FINORA_SERVER_KEY"):
+    with pytest.raises(StartRefusedError, match="FINORA_SERVER_KEY"):
         await machine("b", storage, key=b"x" * 32)
     assert await storage.get(CURRENT) == before
 
@@ -124,7 +124,7 @@ async def test_another_servers_storage_is_refused(machine):
     await (await machine("a", ours)).db.close()
     await machine("b", theirs)
     before = await theirs.get(CURRENT)
-    with pytest.raises(StartRefused, match="another Finora server"):
+    with pytest.raises(StartRefusedError, match="another Finora server"):
         await machine("a", theirs)
     assert await theirs.get(CURRENT) == before
 
@@ -132,7 +132,7 @@ async def test_another_servers_storage_is_refused(machine):
 async def test_a_first_start_without_the_storage_is_refused(machine, tmp_path):
     storage = Unreliable()
     storage.away = True
-    with pytest.raises(StartRefused, match="can't be reached"):
+    with pytest.raises(StartRefusedError, match="can't be reached"):
         await machine("a", storage)
     assert not (tmp_path / "a" / "state.db").exists()
 
@@ -170,7 +170,7 @@ async def test_a_week_of_daily_versions_is_kept(machine):
         await write(mirror, day)
         await mirror.save()
         await mirror.save()
-    assert len(await storage.list(DAILY)) == 7
+    assert len(await storage.objects(DAILY)) == 7
 
 
 async def test_changes_are_uploaded_by_themselves(machine):
@@ -234,7 +234,7 @@ async def test_newer_records_in_the_storage_are_not_overwritten_by_the_database(
     await alone.save()
     await alone.db.close()
     before = await storage.get(CURRENT)
-    with pytest.raises(StartRefused, match="newer records than the database"):
+    with pytest.raises(StartRefusedError, match="newer records than the database"):
         await machine("a", storage, url)
     assert await storage.get(CURRENT) == before
 
@@ -243,7 +243,7 @@ async def test_the_database_of_another_server_is_refused(machine, url):
     await (await machine("a", memory_storage(), url)).db.close()
     theirs = memory_storage()
     await machine("b", theirs)
-    with pytest.raises(StartRefused, match="two different Finora servers"):
+    with pytest.raises(StartRefusedError, match="two different Finora servers"):
         await machine("c", theirs, url)
 
 
@@ -251,7 +251,7 @@ async def test_two_servers_with_one_database(machine, url):
     storage = memory_storage()
     old = await machine("a", storage, url)
     new = await machine("b", storage, url)
-    with pytest.raises(Superseded):
+    with pytest.raises(SupersededError):
         await write(old, "too late")
     assert not await old.save()
     assert old.status.superseded
@@ -260,6 +260,6 @@ async def test_two_servers_with_one_database(machine, url):
 
 
 async def test_a_database_that_can_not_be_reached(machine, url):
-    with pytest.raises(StartRefused, match="database can't be opened") as error:
+    with pytest.raises(StartRefusedError, match="database can't be opened") as error:
         await machine("a", memory_storage(), url.set(port=1, password="hidden-word"))
     assert "hidden-word" not in str(error.value)

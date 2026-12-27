@@ -6,7 +6,7 @@ opens them, so its admin can still see who is waiting for approval.
 
 import hashlib
 import hmac
-from typing import Literal
+from typing import Literal, override
 
 from finora_server import crypto
 
@@ -18,6 +18,7 @@ class Vault:
         self._keys = [k for k in (key, previous_key) if k is not None]
         self._mark_key = crypto.derive(key, "server/marks")
 
+    @override
     def __repr__(self) -> str:
         return "Vault()"
 
@@ -30,7 +31,7 @@ class Vault:
         for key in others:
             try:
                 return crypto.unseal(key, hidden, f"server/{what}/{whose}").decode()
-            except crypto.Unsealable:
+            except crypto.UnsealableError:
                 continue
         return crypto.unseal(last, hidden, f"server/{what}/{whose}").decode()
 

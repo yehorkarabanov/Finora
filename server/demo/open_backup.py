@@ -39,6 +39,6 @@ if __name__ == "__main__":
     files = parser.parse_args()
     try:
         files.result.write_bytes(open_backup(files.keyring, files.backup, getpass.getpass("Password or recovery code: ")))
-    except crypto.Unsealable as error:
+    except crypto.UnsealableError as error:
         parser.exit(1, f"{error}\n")
     print(f"Saved to {files.result}")

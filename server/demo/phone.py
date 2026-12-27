@@ -9,6 +9,7 @@ import gzip
 import json
 import secrets
 from dataclasses import dataclass, field
+from http import HTTPStatus
 from typing import Any
 
 import httpx2
@@ -19,7 +20,7 @@ from finora_server.ai.keys import key_text, login_of, wrap_context, wrap_of
 from finora_server.contract.event import ENTRY, SharedEvent
 
 
-class Refused(Exception):
+class RefusedError(Exception):
     def __init__(self, status: int, code: str, message: str) -> None:
         super().__init__(f"{status} {code}: {message}")
         self.status, self.code = status, code
@@ -97,9 +98,9 @@ class Phone:
     async def call(self, method: str, path: str, **more: Any) -> Any:
         headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
         response = await self.http.request(method, path, headers=headers, **more)
-        if response.status_code >= 400:
+        if response.status_code >= HTTPStatus.BAD_REQUEST:
             error = response.json()["error"]
-            raise Refused(response.status_code, error["code"], error["message"])
+            raise RefusedError(response.status_code, error["code"], error["message"])
         if response.headers.get("content-type") == "application/octet-stream":
             return response.content
         return response.json() if response.content else None
@@ -153,7 +154,7 @@ class Phone:
     async def sign_in(self, login: str, password: str) -> None:
         start = await self.call("POST", "/v1/sign-in/start", json={"login": login})
         kdf = crypto.Kdf(crypto.from_text(start["salt"]), start["memory_kib"], start["passes"], start["lanes"])
-        if kdf.memory_kib < 19 * 1024 or kdf.passes < 2:
+        if kdf.memory_kib < crypto.LEAST_MEMORY_KIB or kdf.passes < crypto.LEAST_PASSES:
             raise ValueError("The server asks for a weak derivation")
         keys = crypto.password_keys(password, kdf)
         await self._sign_in(login, keys, "password")
@@ -192,8 +193,8 @@ class Phone:
         if self.version == 0 or take_over:
             try:
                 self.version = (await self.call("GET", "/v1/sync/info"))["version"]
-            except Refused as error:
-                if error.status != 404:
+            except RefusedError as error:
+                if error.status != HTTPStatus.NOT_FOUND:
                     raise
         self.version += 1
         plain = gzip.compress(json.dumps(data | {"copy_id": self.copy_id, "version": self.version}, ensure_ascii=False).encode())
@@ -280,13 +281,13 @@ class Phone:
             await self.call("DELETE", f"/v1/friends/{friend['id']}")
             raise ValueError("The server gave another key than the one in the link")
         self.friends[friend["id"]] = their_key
-        return friend["id"]
+        return str(friend["id"])
 
     def meet(self, item: dict[str, Any]) -> str:
         """A `friend` item of the inbox: somebody accepted the invitation. Only who had the link could make the proof."""
-        secret = self.invites.pop(item["id"])
-        self.friends[item["from_user"]] = crypto.unseal(secret, crypto.from_text(item["body"]), "friend/proof")
-        return item["from_user"]
+        secret, friend_id = self.invites.pop(item["id"]), str(item["from_user"])
+        self.friends[friend_id] = crypto.unseal(secret, crypto.from_text(item["body"]), "friend/proof")
+        return friend_id
 
     def _key_with(self, friend_id: str) -> bytes:
         """The same on both phones, and nobody else can work it out: neither read nor forge a message."""
@@ -324,7 +325,7 @@ class Phone:
         await self.call("POST", f"/v1/events/{event_id}/invite", json=body)
 
     async def join_event(self, invitation: dict[str, Any]) -> str:
-        event_id = invitation["event"]
+        event_id = str(invitation["event"])
         self.events[event_id] = crypto.from_text(invitation["key"])
         await self.call("POST", f"/v1/events/{event_id}/join", json={"sealed_key": self._own_event_key(event_id)})
         return event_id
@@ -346,7 +347,7 @@ class Phone:
         body = {"id": entry_id, "body": crypto.to_text(sealed)}
         if event_id in self.with_guests:
             body["event_key"] = crypto.to_text(self.events[event_id])
-        return await self.call("POST", f"/v1/events/{event_id}/entries", json=body)
+        return int(await self.call("POST", f"/v1/events/{event_id}/entries", json=body))
 
     async def open_event(self, event_id: str) -> SharedEvent:
         rows = await self.call("GET", f"/v1/events/{event_id}/entries")

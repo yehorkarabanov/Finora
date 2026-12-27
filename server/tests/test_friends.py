@@ -1,6 +1,6 @@
 import pytest
 
-from finora_server import crypto
+from finora_server import crypto, inbox
 from finora_server.contract.message import Debt
 from finora_server.records import User
 from test_accounts import refused
@@ -48,7 +48,7 @@ async def test_the_server_can_neither_read_nor_forge(world, friends):
     # Somebody with the machine passes a message off as another one's, or changes who it is from.
     (item,) = await denys.inbox()
     for change in ({"from_user": denys.id}, {"id": "another"}):
-        with pytest.raises((crypto.Unsealable, KeyError)):
+        with pytest.raises((crypto.UnsealableError, KeyError)):
             denys.read(item | change)
     # Or gives an own key instead of the friend's.
     async with world.server.db.tx() as db:
@@ -88,9 +88,7 @@ async def test_strangers_and_former_friends_cannot_write(world, friends):
     assert await denys.call("GET", "/v1/friends") == []
 
 
-async def test_a_full_inbox_refuses_politely(world, friends, monkeypatch):
-    from finora_server import inbox
-
+async def test_a_full_inbox_refuses_politely(friends, monkeypatch):
     monkeypatch.setattr(inbox, "MOST_WAITING", 2)
     anna, denys = friends
     for _ in range(2):
@@ -109,7 +107,7 @@ async def test_the_page_behind_an_invitation_tells_nothing(world, friends):
     assert "Приглашение" in (await client.get("/i/x", headers={"Accept-Language": "ru-RU"})).text
 
 
-async def test_nobody_can_make_a_link_they_were_given_their_own(world, friends):
+async def test_nobody_can_make_a_link_they_were_given_their_own(friends):
     anna, denys = friends
     code = (await anna.invite_friend()).partition("#")[0].rsplit("/", 1)[-1]
     await refused(denys.call("POST", "/v1/friends/invites", json={"code": code}), "id_taken")

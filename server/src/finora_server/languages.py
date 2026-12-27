@@ -23,4 +23,5 @@ def language_of(wish: str | None) -> Language:
 
 
 def translate(translations: Translations, language: Language, text: str, values: Mapping[str, object]) -> str:
-    return translations.get(language, {}).get(text, text).format(**values)
+    known = translations.get(language)
+    return (text if known is None else known.get(text, text)).format(**values)

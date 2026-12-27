@@ -15,6 +15,7 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx2
+from pydantic import SecretStr
 
 from fake_telegram import FakeTelegram
 from finora_server import accounts, crypto, main
@@ -27,6 +28,7 @@ from sample import records
 
 PASSWORD = "a demo password"  # noqa: S105 - for made-up people
 CLAUDE_SECRET = crypto.fingerprint(b"Finora's demo")
+IDLE_DAYS = 0.2
 
 
 async def fill(server: Server, url: str) -> dict[str, str]:
@@ -86,7 +88,7 @@ async def _use_history(server: Server, today: date, *people: tuple[str, int]) ->
     async with server.db.tx() as db:
         for user_id, usual in people:
             for back in range(1, 26):
-                if dice.random() < 0.2:
+                if dice.random() < IDLE_DAYS:
                     continue
                 requests = max(1, round(dice.gauss(usual, usual / 2)))
                 day = (today - timedelta(days=back)).isoformat()
@@ -98,9 +100,9 @@ async def _main(arguments: argparse.Namespace) -> None:
     url = f"http://localhost:{arguments.port}"
     with tempfile.TemporaryDirectory(prefix="finora-demo-", ignore_cleanup_errors=True) as folder:
         settings = Settings(
-            server_key=crypto.to_text(crypto.new_key()),  # pyright: ignore[reportArgumentType]
-            admin_password=PASSWORD,  # pyright: ignore[reportArgumentType]
-            telegram_token="1:demo",  # noqa: S106 # pyright: ignore[reportArgumentType]
+            server_key=SecretStr(crypto.to_text(crypto.new_key())),
+            admin_password=SecretStr(PASSWORD),
+            telegram_token=SecretStr("1:demo"),
             data_dir=Path(folder),
             port=arguments.port,
             admin_port=arguments.port + 1,

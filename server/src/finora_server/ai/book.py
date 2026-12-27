@@ -16,9 +16,11 @@ from finora_server.text import key_of, one_line
 
 ME = "me"
 _ME_NAMES = {"me", "i", "myself", "я"}
+DEEPEST = 5
+"""Categories inside categories: the app has fewer, but a wrong copy must not go round in circles."""
 
 
-class Unclear(Exception):
+class UnclearError(Exception):
     """Something Claude has to ask or correct. The message is for Claude."""
 
 
@@ -30,7 +32,7 @@ class Waiting:
 
 @dataclass(frozen=True, slots=True)
 class Id:
-    """ "t123": what kind of record, and its number."""
+    """Such as t123: what kind of record, and its number."""
 
     kind: str
     number: int
@@ -99,11 +101,15 @@ class Book:
     def currency(self, code: str) -> Currency:
         found = self.currencies.get(code.strip().upper())
         if found is None:
-            raise Unclear(f'Unknown currency "{one_line(code, 10)}". Use a code such as {self.copy.currency}')
+            raise UnclearError(f'Unknown currency "{one_line(code, 10)}". Use a code such as {self.copy.currency}')
         return found
 
     def currency_of(self, account: Account) -> Currency:
         return self.currency(account.currency)
+
+    def code_of(self, account_id: int) -> str:
+        found = self.accounts.get(account_id)
+        return found.currency if found else self.copy.currency
 
     def money(self, minor: int, code: str) -> str:
         return with_code(minor, self.currency(code))
@@ -116,7 +122,7 @@ class Book:
 
     def category_path(self, category_id: int | None) -> str:
         names: list[str] = []
-        while (found := self.categories.get(category_id or 0)) and len(names) < 5:
+        while (found := self.categories.get(category_id or 0)) and len(names) < DEEPEST:
             names.insert(0, one_line(found.name, 40))
             category_id = found.parent
         return "/".join(names)
@@ -132,14 +138,14 @@ class Book:
         found = _matches(text, choices, "a")
         if len(found) > 1:
             found = [a for a in found if not a.archived] or found
-        if len(found) > 1 and currency:
+        if len(found) > 1 and currency is not None:
             found = [a for a in found if a.currency == currency] or found
         if len(found) == 1:
             return found[0]
         if found:
-            raise Unclear(f'"{one_line(text, 40)}" may be {self._choice(found, "a")}. Use the id')
+            raise UnclearError(f'"{one_line(text, 40)}" may be {self._choice(found, "a")}. Use the id')
         shown = ", ".join(f"{one_line(a.name, 40)} {a.currency}" for a in choices if not a.archived)
-        raise Unclear(f'There is no account "{one_line(text, 40)}". There are: {shown[:600]}')
+        raise UnclearError(f'There is no account "{one_line(text, 40)}". There are: {shown[:600]}')
 
     def person(self, text: str, currency: str) -> Account | None:
         """The debt of this person, None when there is none yet."""
@@ -149,9 +155,9 @@ class Book:
         if len(found) > 1:
             found = [a for a in found if a.currency == currency] or found
         if len(found) > 1:
-            raise Unclear(f'"{one_line(text, 40)}" may be {self._choice(found, "a")}. Ask the user, then use the id')
+            raise UnclearError(f'"{one_line(text, 40)}" may be {self._choice(found, "a")}. Ask the user, then use the id')
         if not found and _matches(text, self.own_accounts, "a"):
-            raise Unclear(f'"{one_line(text, 40)}" is the user\'s own account, not a person')
+            raise UnclearError(f'"{one_line(text, 40)}" is the user\'s own account, not a person')
         return found[0] if found else None
 
     def category(self, text: str, kind: str) -> Category:
@@ -163,9 +169,9 @@ class Book:
         if len(found) == 1:
             return found[0]
         if found:
-            raise Unclear(f'"{one_line(text, 40)}" may be {self._choice(found, "c")}. Use the id')
+            raise UnclearError(f'"{one_line(text, 40)}" may be {self._choice(found, "c")}. Use the id')
         shown = ", ".join(self.category_path(c.id) for c in choices)
-        raise Unclear(f'There is no {kind} category "{one_line(text, 40)}". There are: {shown[:1200]}')
+        raise UnclearError(f'There is no {kind} category "{one_line(text, 40)}". There are: {shown[:1200]}')
 
     def event(self, text: str) -> Event:
         found = _matches(text, self.copy.events, "e")
@@ -174,9 +180,9 @@ class Book:
         if len(found) == 1:
             return found[0]
         if found:
-            raise Unclear(f'"{one_line(text, 40)}" may be {self._choice(found, "e")}. Use the id')
+            raise UnclearError(f'"{one_line(text, 40)}" may be {self._choice(found, "e")}. Use the id')
         shown = ", ".join(one_line(e.name, 40) for e in self.copy.events[-20:])
-        raise Unclear(f'There is no event "{one_line(text, 40)}". There are: {shown or "none"}')
+        raise UnclearError(f'There is no event "{one_line(text, 40)}". There are: {shown or "none"}')
 
     def person_of(self, event: Event, text: str) -> Person | None:
         """None is me."""
@@ -186,7 +192,7 @@ class Book:
         if len(found) == 1:
             return found[0]
         names = ", ".join(one_line(p.name, 40) for p in event.people)
-        raise Unclear(f'"{one_line(text, 40)}" is not one person of {one_line(event.name, 40)}. There are: Me, {names}')
+        raise UnclearError(f'"{one_line(text, 40)}" is not one person of {one_line(event.name, 40)}. There are: Me, {names}')
 
     def _choice(self, found: Iterable[Account | Category | Event], letter: str) -> str:
         def detail(record: Account | Category | Event) -> str:
@@ -199,7 +205,7 @@ class Book:
     # Dates.
 
     def read_moment(self, text: str) -> int:
-        """ "today", "yesterday", "2026-12-24" or "2026-12-24 18:30"; empty is now. In the phone's time zone."""
+        """Reads "today", "yesterday", "2026-12-24" or "2026-12-24 18:30"; empty is now. In the phone's time zone."""
         words = text.strip().lower()
         if not words:
             return int(self.now.timestamp() * 1000)
@@ -208,13 +214,15 @@ class Book:
         try:
             clock = time.fromisoformat(time_text.strip()) if time_text.strip() else None
         except ValueError:
-            raise Unclear(f'"{one_line(text, 40)}" is not a time. Write it like 2026-12-24 18:30') from None
+            raise UnclearError(f'"{one_line(text, 40)}" is not a time. Write it like 2026-12-24 18:30') from None
         now = self.now.astimezone(self.zone)
         if clock is None:
             clock = now.time() if day == self.today else time(12)
         at = datetime.combine(day, clock.replace(tzinfo=None), self.zone)
         if at > now + timedelta(minutes=5):
-            raise Unclear(f"{at:%Y-%m-%d %H:%M} is in the future, and today is {self.today}. What repeats goes to save_setup")
+            raise UnclearError(
+                f"{at:%Y-%m-%d %H:%M} is in the future, and today is {self.today}. What repeats goes to save_setup"
+            )
         return int(min(at, now).timestamp() * 1000)
 
     def read_day(self, text: str) -> date:
@@ -224,7 +232,7 @@ class Book:
         try:
             return date.fromisoformat(words)
         except ValueError:
-            raise Unclear(f'"{one_line(text, 40)}" is not a date. Write it like 2026-12-24') from None
+            raise UnclearError(f'"{one_line(text, 40)}" is not a date. Write it like 2026-12-24') from None
 
     def period(self, since: str, until: str) -> tuple[date, date]:
         """A month ("2026-12") or a year ("2026") may stand for its first or last day."""
@@ -232,14 +240,14 @@ class Book:
         def edge(text: str, *, last: bool) -> date:
             if found := re.fullmatch(r"(\d{4})(?:-(\d{2}))?", text.strip()):
                 year, month = int(found[1]), int(found[2] or (12 if last else 1))
-                if 1 <= month <= 12 and year > 0:
+                if month in calendar.Month and year:
                     return date(year, month, calendar.monthrange(year, month)[1] if last else 1)
             return self.read_day(text)
 
         start = edge(since, last=False) if since.strip() else date.min
         end = edge(until, last=True) if until.strip() else date.max
         if start > end:
-            raise Unclear("`since` is after `until`")
+            raise UnclearError("`since` is after `until`")
         return start, end
 
     # What a transaction means.
@@ -258,7 +266,7 @@ class Book:
         recorded = [
             t
             for t in self.copy.transactions
-            if t.kind == kind and t.minor == minor and near(t.at) and self._currency_code(t.account) == currency
+            if t.kind == kind and t.minor == minor and near(t.at) and self.code_of(t.account) == currency
         ]
         queued = [
             w
@@ -271,17 +279,13 @@ class Book:
         ]
         return recorded, queued
 
-    def _currency_code(self, account_id: int) -> str | None:
-        found = self.accounts.get(account_id)
-        return found.currency if found else None
-
     @cached_property
     def children(self) -> dict[int, set[int]]:
         """Every category with the ones below it, itself included."""
         below: dict[int, set[int]] = defaultdict(set)
         for category in self.copy.categories:
             current: int | None = category.id
-            for _ in range(5):
+            for _ in range(DEEPEST):
                 if current is None:
                     break
                 below[current].add(category.id)

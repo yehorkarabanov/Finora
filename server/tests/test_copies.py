@@ -1,9 +1,13 @@
+import secrets
+from datetime import UTC, datetime, timedelta
+
 import pytest
 
 from finora_server import crypto
 from finora_server.app import housekeeping
 from finora_server.copies import forget_uploads, kept_backups
-from phone import Refused
+from open_backup import open_backup
+from phone import RefusedError
 from test_accounts import refused
 
 DAY = 86400
@@ -22,7 +26,7 @@ async def test_nothing_readable_is_stored(world):
     phone = await world.user("anna")
     await phone.publish({"transactions": [{"note": "Restaurant"}]})
     await phone.back_up(b"Restaurant 125.95")
-    for stored in await world.server.storage.list(""):
+    for stored in await world.server.storage.objects(""):
         assert b"Restaurant" not in await world.server.storage.get(stored.key)
     for file in world.server.settings.data_dir.rglob("*"):
         assert file.is_dir() or b"Restaurant" not in file.read_bytes()
@@ -46,7 +50,7 @@ async def test_only_one_phone_sends_the_sync_copy(world):
     info = await old.call("GET", "/v1/sync/info")
     assert info["version"] == 2
     assert not info["from_this_device"]
-    assert len(await world.server.storage.list("users/")) == 1
+    assert len(await world.server.storage.objects("users/")) == 1
 
 
 async def test_an_older_version_does_not_replace_a_newer_one(world):
@@ -73,14 +77,12 @@ async def test_an_upload_without_a_length_is_cut_off_too(world):
         for _ in range(30):
             yield b"x" * 1024 * 1024
 
-    with pytest.raises(Refused) as error:
+    with pytest.raises(RefusedError) as error:
         await phone.call("POST", "/v1/backups", params={"id": "backup-1"}, content=endless())
     assert error.value.code == "too_large"
 
 
 async def test_space_is_limited(world):
-    import secrets
-
     world.server.settings.max_user_mb = 1
     phone = await world.user("anna")
     await phone.back_up(secrets.token_bytes(700 * 1024))
@@ -110,8 +112,6 @@ def test_several_backups_a_day_count_as_one():
 
 
 async def test_what_was_left_behind_is_swept_up(world):
-    from datetime import UTC, datetime, timedelta
-
     world.time = datetime.now(UTC).timestamp()
     phone = await world.user("anna")
     await phone.back_up(b"data")
@@ -121,7 +121,7 @@ async def test_what_was_left_behind_is_swept_up(world):
     assert await world.server.storage.get("users/gone/backups/x")
     await housekeeping(world.server)
     assert await world.server.storage.get("users/gone/backups/x") is None
-    assert len(await world.server.storage.list("users/")) == 2
+    assert len(await world.server.storage.objects("users/")) == 2
 
 
 async def test_one_user_never_reaches_anothers_data(world):
@@ -149,8 +149,6 @@ async def test_the_newest_backup_stays_when_the_clock_stands_or_goes_back(world)
 
 async def test_a_backup_opens_without_the_server(world, tmp_path):
     """With two files from the bucket and the password."""
-    from open_backup import open_backup
-
     anna = await world.user("anna")
     made = await anna.back_up(b"SQLite format 3 and so on")
     (tmp_path / "keyring").write_bytes(await world.server.storage.get(f"users/{anna.id}/keyring"))
@@ -158,7 +156,7 @@ async def test_a_backup_opens_without_the_server(world, tmp_path):
     backup.write_bytes(await world.server.storage.get(f"users/{anna.id}/backups/{made['id']}"))
     for secret in ("password of anna", anna.code):
         assert open_backup(tmp_path / "keyring", backup, secret) == b"SQLite format 3 and so on"
-    with pytest.raises(crypto.Unsealable):
+    with pytest.raises(crypto.UnsealableError):
         open_backup(tmp_path / "keyring", backup, "another password")
 
 
@@ -166,7 +164,7 @@ async def test_uploads_leave_no_files_behind(world):
     anna = await world.user("anna")
     made = await anna.back_up(b"x" * 100_000)
     await anna.publish({"any": "thing"})
-    with pytest.raises(Refused, match="not_encrypted"):
+    with pytest.raises(RefusedError, match="not_encrypted"):
         await anna.call("POST", "/v1/backups", params={"id": "abcd1234"}, content=b"in the open")
     incoming = world.server.settings.data_dir / "incoming"
     assert not list(incoming.iterdir())

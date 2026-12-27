@@ -8,8 +8,8 @@ refused, so two of them can't write into each other's work.
 import asyncio
 import sqlite3
 import sys
-from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager
+from collections.abc import AsyncGenerator
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 from pathlib import Path
 from typing import Any, Final, Self
 
@@ -19,6 +19,7 @@ from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
 from alembic.util import CommandError
 from sqlalchemy import URL, Connection, delete, event, insert, select, text
+from sqlalchemy.engine.default import DefaultExecutionContext
 from sqlalchemy.engine.interfaces import DBAPIConnection, DBAPICursor, ExecutionContext
 from sqlalchemy.exc import InterfaceError, OperationalError, SQLAlchemyError
 from sqlalchemy.exc import TimeoutError as PoolTimeout
@@ -37,11 +38,11 @@ DATABASE_AWAY: Final = (OperationalError, InterfaceError, PoolTimeout)
 """What a database on another machine raises when it can't be reached. It is there again a little later."""
 
 
-class NewerDatabase(Exception):  # noqa: N818 - says what is there, not that something broke
+class NewerDatabaseError(Exception):
     """The records were written by a newer version of the server."""
 
 
-class Superseded(Exception):  # noqa: N818
+class SupersededError(Exception):
     """Another server has taken over these records."""
 
 
@@ -57,7 +58,7 @@ class Database:
         if self.is_sqlite:
             event.listen(sync, "connect", _set_up_sqlite)
             event.listen(sync, "begin", _begin_sqlite)
-        event.listen(sync, "after_cursor_execute", _note_change)
+        event.listen(sync, "after_cursor_execute", _note_change, named=True)
         self._reader = self._engine
         if not self.is_sqlite:
             self._reader = self._engine.execution_options(schema_translate_map={None: SCHEMA})
@@ -68,7 +69,7 @@ class Database:
         """Brings the tables up to date first."""
         database = cls(sqlite_url(where) if isinstance(where, Path) else where)
         try:
-            async with database._writer.begin() as connection:
+            async with database.begin() as connection:
                 await connection.run_sync(_migrate)
         except BaseException:
             await database.close()
@@ -79,13 +80,13 @@ class Database:
         await self._engine.dispose()
 
     @asynccontextmanager
-    async def read(self) -> AsyncIterator[AsyncSession]:
+    async def read(self) -> AsyncGenerator[AsyncSession]:
         """For looking. What was read may have changed by the time something is done with it: whoever decides and writes uses [tx]."""
         async with AsyncSession(self._reader, expire_on_commit=False) as session:
             yield session
 
     @asynccontextmanager
-    async def tx(self, *, quiet: bool = False) -> AsyncIterator[AsyncSession]:
+    async def tx(self, *, quiet: bool = False) -> AsyncGenerator[AsyncSession]:
         """All of the block's changes or none. Nothing else changes anything meanwhile, so wait for nothing but the database inside.
 
         [quiet] is for what may be lost with the machine, such as when a device was last seen: it is saved with the next change.
@@ -97,13 +98,23 @@ class Database:
             )
             meta = {row.key: row for row in rows}
             if self.instance is not None and meta["instance"].value != self.instance:
-                raise Superseded
+                raise SupersededError
             info = (await session.connection()).info
-            info["changed"] = False
+            info.pop("changed", None)
             yield session
             await session.flush()
-            if info["changed"] and not quiet:
+            if info.get("changed") and not quiet:
                 meta["seq"].value = str(int(meta["seq"].value) + 1)
+
+    def begin(self) -> AbstractAsyncContextManager[AsyncConnection]:
+        """A transaction that doesn't ask who owns the records, for when they are only being made."""
+        return self._writer.begin()
+
+    def connect(self) -> AsyncConnection:
+        """For reading everything as it is at one moment."""
+        if self.is_sqlite:
+            return self._reader.connect()
+        return self._reader.execution_options(isolation_level="REPEATABLE READ").connect()
 
     async def meta(self, key: str) -> str | None:
         async with self.read() as db:
@@ -139,8 +150,7 @@ async def set_meta(db: AsyncSession, key: str, value: str) -> None:
 
 async def copy_records(source: Database, target: Database) -> None:
     """Everything, into a database that has nothing yet. Also how a server moves from SQLite to PostgreSQL and back."""
-    seen_as_one = source._reader if source.is_sqlite else source._reader.execution_options(isolation_level="REPEATABLE READ")
-    async with seen_as_one.connect() as old, target._writer.begin() as new:
+    async with source.connect() as old, target.begin() as new:
         await new.execute(delete(Meta))
         for table in Base.metadata.sorted_tables:
             rows = await old.stream(select(table))
@@ -222,14 +232,13 @@ def _begin_sqlite(connection: Connection) -> None:
     connection.exec_driver_sql("BEGIN IMMEDIATE" if writes else "BEGIN")
 
 
-def _note_change(
-    connection: Connection, cursor: DBAPICursor, _statement: str, _values: object, context: ExecutionContext | None, _many: bool
-) -> None:
-    if context is not None and (context.isinsert or context.isupdate or context.isdelete) and cursor.rowcount != 0:
-        connection.info["changed"] = True
+def _note_change(*, conn: Connection, cursor: DBAPICursor, context: ExecutionContext | None, **_: object) -> None:
+    writes = isinstance(context, DefaultExecutionContext) and (context.isinsert or context.isupdate or context.isdelete)
+    if writes and cursor.rowcount != 0:
+        conn.info["changed"] = True
 
 
-def _config(connection: Connection | None = None) -> Config:
+def alembic_config(connection: Connection) -> Config:
     config = Config()
     config.set_main_option("script_location", MIGRATIONS)
     config.attributes["connection"] = connection
@@ -243,7 +252,7 @@ def _migrate(connection: Connection) -> None:
         connection.execute(text("SELECT pg_advisory_xact_lock(7037466)"))
         connection.execute(text(f"SET LOCAL search_path TO {SCHEMA}"))
         connection.dialect.default_schema_name = SCHEMA
-    config = _config(connection)
+    config = alembic_config(connection)
     known = ScriptDirectory.from_config(config)
     current = MigrationContext.configure(connection).get_current_revision()
     if current is not None and not _knows(known, current):
@@ -251,7 +260,7 @@ def _migrate(connection: Connection) -> None:
         oldest = connection.scalar(select(Meta.value).where(Meta.key == "oldest_reader"))
         if oldest is not None and _knows(known, oldest):
             return
-        raise NewerDatabase("The records were written by a newer version of the server. Update this one.")
+        raise NewerDatabaseError("The records were written by a newer version of the server. Update this one.")
     command.upgrade(config, "head")
 
 

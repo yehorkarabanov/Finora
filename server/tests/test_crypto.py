@@ -12,9 +12,9 @@ def test_only_the_same_key_and_context_open_it():
     key = crypto.new_key()
     sealed = crypto.seal(key, b"125.95", "sync/anna")
     assert crypto.unseal(key, sealed, "sync/anna") == b"125.95"
-    with pytest.raises(crypto.Unsealable):
+    with pytest.raises(crypto.UnsealableError):
         crypto.unseal(crypto.new_key(), sealed, "sync/anna")
-    with pytest.raises(crypto.Unsealable):
+    with pytest.raises(crypto.UnsealableError):
         crypto.unseal(key, sealed, "sync/denys")
 
 
@@ -23,13 +23,13 @@ def test_a_changed_byte_is_noticed(position):
     key = crypto.new_key()
     sealed = bytearray(crypto.seal(key, b"125.95", "sync"))
     sealed[position] ^= 1
-    with pytest.raises(crypto.Unsealable):
+    with pytest.raises(crypto.UnsealableError):
         crypto.unseal(key, bytes(sealed), "sync")
 
 
 @pytest.mark.parametrize("data", [b"", b"FNR1", b"FNR1" + b"x" * 40, b"SQLite format 3\0" + b"x" * 100])
 def test_what_is_not_encrypted_is_refused(data):
-    with pytest.raises(crypto.Unsealable):
+    with pytest.raises(crypto.UnsealableError):
         crypto.unseal(crypto.new_key(), data, "sync")
 
 

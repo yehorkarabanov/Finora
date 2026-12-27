@@ -1,6 +1,6 @@
 """Where encrypted data is kept: any S3-compatible service, or a folder. The rest of the server doesn't know which."""
 
-from collections.abc import AsyncIterator, Awaitable
+from collections.abc import AsyncGenerator, AsyncIterator, Awaitable
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -49,7 +49,7 @@ class Storage(Protocol):
         """Deleting what isn't there is fine."""
         ...
 
-    async def list(self, prefix: str) -> list[StoredObject]: ...
+    async def objects(self, prefix: str) -> list[StoredObject]: ...
 
 
 class ObjectStorage:
@@ -82,7 +82,7 @@ class ObjectStorage:
         async with _errors("delete", key):
             await _or_none(obstore.delete_async(self._store, key))
 
-    async def list(self, prefix: str) -> list[StoredObject]:
+    async def objects(self, prefix: str) -> list[StoredObject]:
         async with _errors("list", prefix):
             found: list[StoredObject] = []
             async for batch in obstore.list(self._store, prefix):
@@ -99,7 +99,7 @@ async def _or_none[T](call: Awaitable[T]) -> T | None:
 
 
 @asynccontextmanager
-async def _errors(what: str, key: str) -> AsyncIterator[None]:
+async def _errors(what: str, key: str) -> AsyncGenerator[None]:
     try:
         yield
     except (BaseError, OSError) as error:
@@ -124,23 +124,24 @@ def memory_storage() -> Storage:
 
 
 def s3_storage(settings: Settings) -> Storage:
-    assert settings.s3_access_key and settings.s3_secret_key  # noqa: S101 - checked by Settings
-    endpoint = settings.s3_endpoint
+    if settings.s3_access_key is None or settings.s3_secret_key is None:
+        raise ValueError("The settings let S3 through without its keys")
+    endpoint = settings.s3_endpoint or ""
     return ObjectStorage(
         S3Store(
             settings.s3_bucket,
             prefix=settings.s3_prefix.strip("/") or None,
             region=settings.s3_region,
-            access_key_id=settings.s3_access_key.get_secret_value().strip(),
-            secret_access_key=settings.s3_secret_key.get_secret_value().strip(),
+            access_key_id=settings.s3_access_key.get_secret_value(),
+            secret_access_key=settings.s3_secret_key.get_secret_value(),
             virtual_hosted_style_request=False,
             client_options={
                 "timeout": timedelta(seconds=60),
                 "connect_timeout": timedelta(seconds=10),
-                "allow_http": bool(endpoint and endpoint.startswith("http://")),
+                "allow_http": endpoint.startswith("http://"),
             },
             # The type stubs don't let `endpoint` be None.
             retry_config={"max_retries": 3, "retry_timeout": timedelta(seconds=30)},
-            **({"endpoint": endpoint} if endpoint else {}),  # pyright: ignore[reportCallIssue]
+            **({"endpoint": endpoint} if endpoint else {}),
         )
     )

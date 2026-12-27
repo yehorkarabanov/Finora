@@ -70,7 +70,7 @@ ignore = [
     "EM", "TRY003",           # A message is easiest to read where it is raised.
     "TC001", "TC002", "TC003",  # FastAPI, pydantic and SQLAlchemy read annotations while the program runs.
 ]
-allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "М", "н", "Н", "о", "О", "р", "Р", "с", "С", "Т", "у", "У", "х", "Х", "’", "×", "−", "ј"]
+allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "г", "б", "М", "н", "Н", "о", "О", "р", "Р", "с", "С", "Т", "у", "У", "х", "Х", "’", "×", "−", "–", "ј"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/*" = [
@@ -81,17 +81,27 @@ allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "М
     "SLF001",
     "INP001",
 ]
-"demo/*" = ["T201", "INP001"]
+"demo/*" = [
+    "T201", "INP001",
+    "ANN401",           # The phone reads JSON, and that can be anything.
+]
+"demo/run.py" = ["S311"]            # Dice for made-up numbers. Keys are made in crypto.py.
+"demo/sample.py" = ["PLR0913", "PLR0917"]  # Each call is a row of a table.
 "src/finora_server/cli.py" = [
     "T201",             # Printing is what a command line does.
     "PLC0415",          # Docker asks for the health all day: that must not load the whole server.
 ]
+# Claude sees the parameters and gives them by name: they are the tool.
+"src/finora_server/ai/tools.py" = ["A002", "FBT001", "FBT002", "PLR0913", "PLR0917"]
+# Alembic finds them by their numbers.
+"src/finora_server/migrations/versions/*" = ["INP001"]
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.Query", "fastapi.Depends"]
 
 [tool.ty.environment]
 python-version = "3.14"
+root = ["src", "demo", "tests"]
 
 [tool.ty.src]
 include = ["src", "demo", "tests"]
@@ -101,3 +111,8 @@ all = "error"
 
 [tool.ty.terminal]
 error-on-warning = true
+
+[[tool.ty.overrides]]
+# SQLAlchemy says that `mapped_column()` can be anything. What a column holds is written beside it.
+include = ["src/finora_server/records.py"]
+rules = { unsound-assignment = "ignore" }

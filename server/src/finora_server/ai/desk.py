@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from finora_server import crypto, inbox
-from finora_server.ai.book import Book, Id, Unclear, Waiting
+from finora_server.ai.book import Book, Id, UnclearError, Waiting
 from finora_server.ai.drafting import Draft
 from finora_server.ai.keys import AiCaller
 from finora_server.contract.copy import SyncCopy
@@ -31,11 +31,11 @@ async def open_book(server: Server, caller: AiCaller) -> Book:
     """Readable only in memory, and only until the answer is sent."""
     copy = await load_sync(server, caller.user_id)
     if copy is None:
-        raise Unclear(
+        raise UnclearError(
             "The phone hasn't sent any records yet. Ask the user to open Finora and switch on the copy for AI assistants"
         )
     if copy.key_id != caller.sync_key_id:
-        raise Unclear("The phone is changing its keys. Ask the user to open Finora, then try again")
+        raise UnclearError("The phone is changing its keys. Ask the user to open Finora, then try again")
     suggested = select(InboxItem).where(
         InboxItem.user_id == caller.user_id,
         InboxItem.kind == "suggestion",
@@ -56,14 +56,16 @@ async def open_book(server: Server, caller: AiCaller) -> Book:
 
     try:
         return await asyncio.to_thread(read)
-    except crypto.Unsealable, zlib.error:
-        raise Unclear("This key doesn't open the records. Ask the user to make a new one in Finora") from None
+    except crypto.UnsealableError, zlib.error:
+        raise UnclearError("This key doesn't open the records. Ask the user to make a new one in Finora") from None
     except ValidationError as error:
         # Without what was sent: only where it doesn't fit.
         log.warning(
             "A sync copy doesn't fit the format: %s", [(e["loc"], e["type"]) for e in error.errors(include_input=False)][:3]
         )
-        raise Unclear("The server doesn't understand this version of the records. Finora or the server needs an update") from None
+        raise UnclearError(
+            "The server doesn't understand this version of the records. Finora or the server needs an update"
+        ) from None
 
 
 def _unzip(data: bytes) -> bytes:
@@ -71,7 +73,7 @@ def _unzip(data: bytes) -> bytes:
     unpacking = zlib.decompressobj(wbits=31)
     plain = unpacking.decompress(data, LONGEST_COPY)
     if not unpacking.eof:
-        raise Unclear("There are more records than this server can open")
+        raise UnclearError("There are more records than this server can open")
     return plain
 
 
@@ -81,12 +83,12 @@ def _context(user_id: str, suggestion_id: str) -> str:
 
 async def check_may_write(server: Server, caller: AiCaller) -> None:
     if caller.read_only:
-        raise Unclear("This key can only read. The user can make another one in Finora")
+        raise UnclearError("This key can only read. The user can make another one in Finora")
     limit = server.settings.ai_suggestions_per_day
     async with server.db.read() as db:
         today = await db.get(AiDay, (caller.user_id, day_of(server.now())))
     if today is not None and today.suggestions >= limit:
-        raise Unclear(f"{limit} suggestions were made today, that is the limit. Go on tomorrow")
+        raise UnclearError(f"{limit} suggestions were made today, that is the limit. Go on tomorrow")
 
 
 async def submit(server: Server, caller: AiCaller, book: Book, draft: Draft) -> str:
@@ -131,6 +133,6 @@ async def withdraw(server: Server, caller: AiCaller, book: Book, given: Id) -> s
     async with server.db.tx() as db:
         item = await db.get(InboxItem, given.number)
         if title is None or item is None or item.user_id != caller.user_id or item.state != "waiting":
-            raise Unclear(f"s{given.number} doesn't wait any more")
+            raise UnclearError(f"s{given.number} doesn't wait any more")
         inbox.shut(item, "withdrawn", server)
     return f"Withdrawn: {title}"

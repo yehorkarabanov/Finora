@@ -112,7 +112,7 @@ async def accept(body: Acceptance, who: User, server: Ctx) -> Friend:
 
 async def name_of(db: AsyncSession, server: Server, user_id: str) -> str:
     hidden = await db.scalar(select(records.User.name).where(records.User.id == user_id))
-    return server.vault.show("name", user_id, hidden) if hidden else ""
+    return "" if hidden is None else server.vault.show("name", user_id, hidden)
 
 
 @router.get("")

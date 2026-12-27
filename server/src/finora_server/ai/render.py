@@ -19,14 +19,16 @@ def joined(*parts: str) -> str:
 
 
 def transaction_line(book: Book, t: Transaction, *, with_time: bool = False) -> str:
-    code = book.accounts[t.account].currency if t.account in book.accounts else book.copy.currency
+    code = book.code_of(t.account)
     when = f"{book.moment(t.at):%Y-%m-%d %H:%M}" if with_time else f"{book.day(t.at)}"
     if t.kind == "transfer":
         target = book.accounts.get(t.to or 0)
-        received = f" → {book.money(t.received, target.currency)}" if target and t.received and target.currency != code else ""
+        other = target is not None and target.currency != code
+        received = f" → {book.money(t.received, target.currency)}" if other and t.received is not None else ""
         route = f"{book.account_name(t.account)} → {book.account_name(t.to)}"
     else:
         received, route = "", book.account_name(t.account)
+    event = book.events.get(t.event or 0)
     return joined(
         f"t{t.id} {when} {t.kind} {book.money(t.minor, code)}{received}",
         book.category_path(t.category),
@@ -34,13 +36,13 @@ def transaction_line(book: Book, t: Transaction, *, with_time: bool = False) -> 
         quoted(t.note),
         " ".join(f"#{one_line(book.tags[g].name, 30)}" for g in t.tags if g in book.tags),
         shares(book, t, code),
-        f"event {one_line(book.events[t.event].name, 40)}" if t.event in book.events and t.event else "",
-        "repeats" if t.schedule and with_time else "",
+        f"event {one_line(event.name, 40)}" if event else "",
+        "repeats" if t.schedule is not None and with_time else "",
     )
 
 
 def paid_from(book: Book, t: Transaction) -> str:
-    code = book.accounts[t.account].currency if t.account in book.accounts else book.copy.currency
+    code = book.code_of(t.account)
     return " + ".join(f"{book.account_name(p.account)} {plain(p.minor, book.currency(code))}" for p in t.paid_from)
 
 
@@ -58,7 +60,7 @@ def waiting_line(waiting: Waiting) -> str:
 
 
 def schedule_line(book: Book, s: Schedule) -> str:
-    code = book.accounts[s.account].currency if s.account in book.accounts else book.copy.currency
+    code = book.code_of(s.account)
     every = f"every {s.every} {s.unit}s" if s.every > 1 else f"every {s.unit}"
     return joined(
         f"r{s.id} {quoted(s.name)} {s.kind} {book.money(s.minor, code)} {every}",
@@ -69,8 +71,12 @@ def schedule_line(book: Book, s: Schedule) -> str:
     )
 
 
+def names_of(event: Event) -> dict[int | None, str]:
+    return {None: "Me"} | {p.id: one_line(p.name, 40) for p in event.people}
+
+
 def event_lines(book: Book, event: Event) -> list[str]:
-    names = {None: "Me"} | {p.id: one_line(p.name, 40) for p in event.people}
+    names = names_of(event)
     lines = [
         f"e{event.id} {quoted(event.name)}{', settled' if event.settled else ''}. People: {', '.join(names.values())}",
         *(purchase_line(book, p, names) for p in event.purchases),

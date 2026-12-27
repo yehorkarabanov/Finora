@@ -1,13 +1,13 @@
 import pytest
 
-from finora_server import accounts
-from phone import Refused
+from finora_server import accounts, crypto
+from phone import RefusedError
 
 DAY = 86400
 
 
 async def refused(call, code):
-    with pytest.raises(Refused) as error:
+    with pytest.raises(RefusedError) as error:
         await call
     assert error.value.code == code, error.value
 
@@ -148,7 +148,7 @@ async def test_a_broken_registration_is_refused_without_repeating_it(world, chan
     sent = {}
     phone = world.phone()
 
-    async def catch(method, path, **more):
+    async def catch(*_, **more):
         sent.update(more.get("json", {}))
         return {"token": "x", "id": "x"}
 
@@ -161,16 +161,14 @@ async def test_a_broken_registration_is_refused_without_repeating_it(world, chan
 
 
 async def test_deleting_asks_for_the_password_and_leaves_nothing(world):
-    from finora_server import crypto
-
     phone = await world.user("anna")
     await phone.publish({"transactions": []})
     await phone.back_up(b"database")
-    assert await world.server.storage.list("users/")
+    assert await world.server.storage.objects("users/")
     await refused(phone.call("POST", "/v1/me/delete", json={"login_secret": "A" * 43}), "wrong_login")
     me = await phone.me()
     kdf = crypto.Kdf(crypto.from_text(me["kdf"]["salt"]), me["kdf"]["memory_kib"], me["kdf"]["passes"], me["kdf"]["lanes"])
     secret = crypto.password_keys("password of anna", kdf).login
     await phone.call("POST", "/v1/me/delete", json={"login_secret": crypto.to_text(secret)})
-    assert await world.server.storage.list("users/") == []
+    assert await world.server.storage.objects("users/") == []
     await refused(phone.me(), "signed_out")

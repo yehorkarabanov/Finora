@@ -16,7 +16,7 @@ class Rule:
     seconds: float
 
 
-class TooMany(Exception):
+class TooManyError(Exception):
     def __init__(self, retry_after: float) -> None:
         super().__init__("Too many requests")
         self.retry_after = max(1, math.ceil(retry_after))
@@ -33,7 +33,7 @@ class Limits:
         self._failures: OrderedDict[str, tuple[int, float]] = OrderedDict()
 
     def hit(self, rule: Rule, subject: str) -> None:
-        """Counts a request. Raises [TooMany], and doesn't count it, when there were too many."""
+        """Counts a request. Raises [TooManyError], and doesn't count it, when there were too many."""
         key = (rule.name, subject)
         self._full_at[key] = self.check(rule, subject)
         self._full_at.move_to_end(key)
@@ -41,22 +41,22 @@ class Limits:
             self._full_at.popitem(last=False)
 
     def check(self, rule: Rule, subject: str) -> float:
-        """Raises [TooMany] when one more would be too many, and counts nothing."""
+        """Raises [TooManyError] when one more would be too many, and counts nothing."""
         now = self._clock()
         full_at = max(self._full_at.get((rule.name, subject), now), now) + rule.seconds / rule.count
         if full_at - now > rule.seconds + 1e-9:
-            raise TooMany(full_at - now - rule.seconds)
+            raise TooManyError(full_at - now - rule.seconds)
         return full_at
 
     FREE_FAILURES = 5
     LONGEST_WAIT = 15 * 60.0
 
     def check_wait(self, subject: str) -> None:
-        """Raises [TooMany] while [subject] has to wait because of its failures."""
+        """Raises [TooManyError] while [subject] has to wait because of its failures."""
         count, last = self._failures.get(subject, (0, 0.0))
         left = last + self._wait(count) - self._clock()
         if left > 0:
-            raise TooMany(left)
+            raise TooManyError(left)
 
     def fail(self, subject: str) -> None:
         count, last = self._failures.get(subject, (0, 0.0))

@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from finora_server.money import Currency, NotAnAmount, parse_amount, plain
+from finora_server.money import Currency, NotAnAmountError, parse_amount, plain
 from finora_server.settle import fewest_transfers
-from finora_server.split import Part, WrongSum, divide, is_equal
+from finora_server.split import Part, WrongSumError, divide, is_equal
 
 CONTRACT = Path(__file__).parent.parent / "contract"
 SPLITS = json.loads((CONTRACT / "split-examples.json").read_text(encoding="utf-8"))["examples"]
@@ -26,7 +26,7 @@ def test_shares_are_what_the_app_works_out(example):
         for part in example["parts"]
     ]
     if "difference" in example:
-        with pytest.raises(WrongSum) as error:
+        with pytest.raises(WrongSumError) as error:
             divide(example["total"], parts, example["payer"])
         assert error.value.difference == example["difference"]
     else:
@@ -84,7 +84,7 @@ def test_amounts_are_read(text, currency, minor):
     ],
 )
 def test_amounts_that_may_mean_something_else_are_refused(text, currency):
-    with pytest.raises(NotAnAmount):
+    with pytest.raises(NotAnAmountError):
         parse_amount(text, currency)
 
 

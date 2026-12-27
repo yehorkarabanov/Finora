@@ -4,7 +4,7 @@ In a change only the fields that change are there. A field that is there and nul
 """
 
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Literal, override
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -16,6 +16,7 @@ FORMAT = 1
 class Part(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
+    @override
     def model_post_init(self, _: object) -> None:
         # What isn't set isn't sent, but what the thing is has to be.
         self.__pydantic_fields_set__.update({"format", "record"} & type(self).model_fields.keys())

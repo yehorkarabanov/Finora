@@ -6,14 +6,22 @@ import signal
 import socket
 
 import httpx2
+import psycopg
 import pytest
 
+from fake_telegram import FakeTelegram
 from finora_server import cli
 from finora_server.admin import figures
 from finora_server.config import Settings
-from finora_server.crypto import from_text, to_text
+from finora_server.contract.event import Purchase
+from finora_server.crypto import LEAST_MEMORY_KIB, LEAST_PASSES, from_text, to_text
+from finora_server.events import read_entries, shared_event
+from finora_server.guests import open_invite
 from finora_server.main import PrivateFormatter, serve
-from finora_server.mirror import StartRefused
+from finora_server.mirror import StartRefusedError
+from finora_server.telegram.client import Telegram
+from phone import Phone
+from run import fill
 
 
 def free_port():
@@ -37,12 +45,10 @@ def settings(tmp_path, database_url):
 
 
 async def test_it_starts_answers_saves_and_stops(settings, caplog, monkeypatch):
-    from phone import Phone
-
-    async def register(server):
+    async def register(_):
         async with httpx2.AsyncClient(base_url=f"http://127.0.0.1:{settings.port}") as http:
             phone = Phone(http)
-            phone.KDF_MEMORY, phone.KDF_PASSES = 19 * 1024, 2
+            phone.KDF_MEMORY, phone.KDF_PASSES = LEAST_MEMORY_KIB, LEAST_PASSES
             await phone.register("anna", "a long password", "Anna")
             response = await http.get("/health")
             assert response.json()["status"] == "ok"
@@ -75,18 +81,15 @@ async def test_a_taken_port_ends_the_server(settings):
     with socket.socket() as taken:
         taken.bind(("127.0.0.1", settings.admin_port))
         taken.listen()
-        with pytest.raises(StartRefused, match=f"Port {settings.admin_port} can't be opened"):
+        with pytest.raises(StartRefusedError, match=f"Port {settings.admin_port} can't be opened"):
             await serve(settings)
     assert not settings.database_path.exists()
 
 
 def test_the_log_doesnt_quote_an_error():
-    try:
+    with pytest.raises(ValueError, match="a secret note") as error:
         int("a secret note")
-    except ValueError:
-        import sys
-
-        record = logging.LogRecord("x", logging.ERROR, "", 0, "It failed", (), sys.exc_info())
+    record = logging.LogRecord("x", logging.ERROR, "", 0, "It failed", (), (error.type, error.value, error.tb))
     text = PrivateFormatter("%(message)s").format(record)
     assert "ValueError in test_the_log_doesnt_quote_an_error" in text
     assert "secret" not in text
@@ -148,8 +151,6 @@ async def test_accounts_from_the_command_line(world, monkeypatch, capsys, tmp_pa
 
 
 async def test_check_tries_the_database_and_creates_nothing(monkeypatch, capsys, tmp_path, empty_postgres):
-    import psycopg
-
     async def check(address):
         environment = {"SERVER_KEY": to_text(b"k" * 32), "DATA_DIR": tmp_path, "DATABASE_URL": address}
         return await asyncio.to_thread(run, monkeypatch, capsys, "check", **environment)
@@ -165,14 +166,7 @@ async def test_check_tries_the_database_and_creates_nothing(monkeypatch, capsys,
     assert "hidden-word" not in text
 
 
-async def test_the_demo_is_full_of_people(settings, tmp_path):
-    from fake_telegram import FakeTelegram
-    from finora_server.contract.event import Purchase
-    from finora_server.events import read_entries, shared_event
-    from finora_server.guests import open_invite
-    from finora_server.telegram.client import Telegram
-    from run import fill
-
+async def test_the_demo_is_full_of_people(settings):
     telegram, seen = FakeTelegram(), {}
     settings = Settings(**settings.model_dump() | {"registrations_per_day": 100, "telegram_token": "1:demo"})
 
@@ -182,6 +176,7 @@ async def test_the_demo_is_full_of_people(settings, tmp_path):
             seen["states"] = sorted(p.state for p in await figures.people(server))
             code = from_text(known["invitation"].partition("?start=")[2])
             invite = await open_invite(server, code, 1)
+            assert invite is not None
             seen["event"] = shared_event(await read_entries(server, invite.event_id, invite.event_key))
         finally:
             signal.raise_signal(signal.SIGTERM)

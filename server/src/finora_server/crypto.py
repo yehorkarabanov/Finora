@@ -25,9 +25,12 @@ SALT_SIZE: Final = 32
 _NONCE_SIZE: Final = 12
 _TAG_SIZE: Final = 16
 OVERHEAD: Final = len(MAGIC) + SALT_SIZE + _TAG_SIZE
+LEAST_MEMORY_KIB: Final = 19 * 1024
+LEAST_PASSES: Final = 2
+"""A password turned into keys with less work than this would be cheap to guess. The phone refuses it, and so does the server."""
 
 
-class Unsealable(Exception):
+class UnsealableError(Exception):
     """The key or the context is wrong, or the data was changed. Which of them can't be told."""
 
 
@@ -47,12 +50,12 @@ def seal(key: bytes, plain: bytes, context: str) -> bytes:
 
 def unseal(key: bytes, sealed: bytes, context: str) -> bytes:
     if len(sealed) < OVERHEAD or not sealed.startswith(MAGIC):
-        raise Unsealable("This is not something Finora encrypted")
+        raise UnsealableError("This is not something Finora encrypted")
     salt = sealed[len(MAGIC) : len(MAGIC) + SALT_SIZE]
     try:
         return _cipher(key, salt, context, sealed[len(MAGIC) + SALT_SIZE :], encrypt=False)
     except InvalidTag:
-        raise Unsealable("Wrong key, or the data was changed") from None
+        raise UnsealableError("Wrong key, or the data was changed") from None
 
 
 def is_sealed(data: bytes) -> bool:

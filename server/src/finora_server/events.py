@@ -112,7 +112,7 @@ async def events(who: User, server: Ctx) -> list[Event]:
             )
         ).all()
         last = select(EventEntry.event_id, func.max(EventEntry.seq)).where(EventEntry.event_id.in_(mine))
-        latest = {event_id: seq for event_id, seq in await db.execute(last.group_by(EventEntry.event_id))}
+        latest = dict((await db.execute(last.group_by(EventEntry.event_id))).tuples().all())
         guests = select(Guest.event_id).where(Guest.event_id.in_(mine))
         invites = select(GuestInvite.event_id).where(GuestInvite.event_id.in_(mine), GuestInvite.expires_at >= server.now())
         with_guests = set(await db.scalars(guests.union(invites)))
@@ -252,9 +252,7 @@ async def append(db: AsyncSession, server: Server, event_id: str, entry: SealedE
     seq = (await db.scalar(select(func.max(EventEntry.seq)).where(EventEntry.event_id == event_id)) or 0) + 1
     if seq > MOST_ENTRIES:
         raise ApiError(409, "event_full", "The event has too many entries")
-    db.add(
-        EventEntry(event_id=event_id, seq=seq, id=entry.id, author=entry.author, body=entry.body, created_at=server.now())
-    )
+    db.add(EventEntry(event_id=event_id, seq=seq, id=entry.id, author=entry.author, body=entry.body, created_at=server.now()))
     return Added(seq, is_new=True)
 
 
@@ -276,9 +274,7 @@ def entry_context(event_id: str, entry_id: str) -> str:
 
 def seal_entry(event_id: str, key: bytes, author: str, content: Content) -> SealedEntry:
     entry_id = new_id()
-    return SealedEntry(
-        entry_id, author, crypto.seal(key, content.model_dump_json().encode(), entry_context(event_id, entry_id))
-    )
+    return SealedEntry(entry_id, author, crypto.seal(key, content.model_dump_json().encode(), entry_context(event_id, entry_id)))
 
 
 async def read_entries(server: Server, event_id: str, key: bytes) -> list[OpenEntry]:
@@ -287,7 +283,7 @@ async def read_entries(server: Server, event_id: str, key: bytes) -> list[OpenEn
         rows = (await db.scalars(select(EventEntry).where(EventEntry.event_id == event_id).order_by(EventEntry.seq))).all()
     opened: list[OpenEntry] = []
     for row in rows:
-        with contextlib.suppress(crypto.Unsealable, ValidationError):
+        with contextlib.suppress(crypto.UnsealableError, ValidationError):
             plain = crypto.unseal(key, row.body, entry_context(event_id, row.id))
             opened.append(OpenEntry(row.seq, row.author, ENTRY.validate_json(plain)))
     return opened

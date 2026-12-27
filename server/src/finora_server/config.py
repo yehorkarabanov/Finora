@@ -16,6 +16,8 @@ from finora_server import crypto
 
 type Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
+SHORTEST_PASSWORD = 12
+
 
 def _secrets_folder() -> Path | None:
     folder = Path(os.environ.get("FINORA_SECRETS_DIR", "/run/secrets"))
@@ -25,10 +27,10 @@ def _secrets_folder() -> Path | None:
 def _database_url(text: str) -> URL:
     """Never says in an error what was given: there is a password in it."""
     try:
-        url = make_url(text.strip())
+        url = make_url(text)
     except ArgumentError, ValueError:
         url = None
-    if url is None or url.drivername not in {"postgres", "postgresql"} or not url.host or not url.database:
+    if url is None or url.drivername not in {"postgres", "postgresql"} or "" in {url.host or "", url.database or ""}:
         raise ValueError("has to look like postgresql://user:password@host/database")
     url = url.set(drivername="postgresql+psycopg")
     if not _is_near(url.host or ""):
@@ -105,7 +107,14 @@ class Settings(BaseSettings):
 
     @classmethod
     def load(cls) -> Settings:
-        return cls(_secrets_dir=_secrets_folder())  # pyright: ignore[reportCallIssue]
+        return cls(_secrets_dir=_secrets_folder())
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_empty(cls, values: dict[str, object]) -> dict[str, object]:
+        """`FINORA_X=` in the .env is the same as nothing. Spaces and line breaks around a value came with the copying."""
+        tidy = {name: value.strip() if isinstance(value, str) else value for name, value in values.items()}
+        return {name: value for name, value in tidy.items() if value != ""}
 
     @field_validator("trusted_proxies", mode="before")
     @classmethod
@@ -118,7 +127,7 @@ class Settings(BaseSettings):
         if value is None:
             return None
         try:
-            fits = len(crypto.from_text(value.get_secret_value().strip())) == crypto.KEY_SIZE
+            fits = len(crypto.from_text(value.get_secret_value())) == crypto.KEY_SIZE
         except ValueError:
             fits = False
         if not fits:
@@ -128,16 +137,15 @@ class Settings(BaseSettings):
     @field_validator("database_url")
     @classmethod
     def _check_database(cls, value: SecretStr | None) -> SecretStr | None:
-        if value is None or not value.get_secret_value().strip():
-            return None
-        _database_url(value.get_secret_value())
+        if value is not None:
+            _database_url(value.get_secret_value())
         return value
 
     @field_validator("public_url")
     @classmethod
     def _check_url(cls, value: str) -> str:
         parts = urlsplit(value)
-        if parts.scheme not in ("http", "https") or not parts.hostname or parts.path.strip("/") or parts.query:
+        if parts.scheme not in ("http", "https") or parts.hostname is None or parts.path.strip("/") or parts.query:
             raise ValueError("has to look like https://finora.example.com, without a path")
         if parts.scheme == "http" and parts.hostname not in ("localhost", "127.0.0.1", "::1", "testserver"):
             raise ValueError("has to start with https://, or the keys would travel in the open")
@@ -145,23 +153,23 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_rest(self) -> Settings:
-        if self.storage == "s3" and not (self.s3_bucket and self.s3_access_key and self.s3_secret_key):
+        if self.storage == "s3" and (not self.s3_bucket or None in {self.s3_access_key, self.s3_secret_key}):
             raise ValueError("FINORA_STORAGE=s3 needs FINORA_S3_BUCKET, FINORA_S3_ACCESS_KEY and FINORA_S3_SECRET_KEY")
-        if self.admin_password and len(self.admin_password.get_secret_value().strip()) < 12:
-            raise ValueError("FINORA_ADMIN_PASSWORD needs at least 12 characters")
+        if self.admin_password is not None and len(self.admin_password) < SHORTEST_PASSWORD:
+            raise ValueError(f"FINORA_ADMIN_PASSWORD needs at least {SHORTEST_PASSWORD} characters")
         return self
 
     @cached_property
     def key(self) -> bytes:
-        return crypto.from_text(self.server_key.get_secret_value().strip())
+        return crypto.from_text(self.server_key.get_secret_value())
 
     @cached_property
     def previous_key(self) -> bytes | None:
-        return crypto.from_text(self.server_key_previous.get_secret_value().strip()) if self.server_key_previous else None
+        return None if self.server_key_previous is None else crypto.from_text(self.server_key_previous.get_secret_value())
 
     @cached_property
     def database(self) -> URL | None:
-        return _database_url(self.database_url.get_secret_value()) if self.database_url else None
+        return None if self.database_url is None else _database_url(self.database_url.get_secret_value())
 
     @property
     def database_path(self) -> Path:
