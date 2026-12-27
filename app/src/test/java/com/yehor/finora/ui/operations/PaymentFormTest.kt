@@ -355,7 +355,7 @@ class PaymentFormTest {
 
     @Test fun withoutAnAmountThePillOpensThePicker() = runTest {
         fun closed() = mutableStateOf(false)
-        fun pickers() = ExpenseIncomePickerState(closed(), closed(), closed(), closed(), closed(), closed(), closed())
+        fun pickers() = ExpenseIncomePickerState(closed(), closed(), closed(), closed(), closed(), closed())
         val vm = form(backgroundScope)
         vm.fill()
         pickers().let { it.openAccounts(vm.now); assertEquals(false to true, it.account to it.payment) }
