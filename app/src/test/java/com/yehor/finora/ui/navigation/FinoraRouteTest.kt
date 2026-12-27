@@ -19,7 +19,7 @@ import org.junit.Test
 
 class FinoraRouteTest {
 
-    /** One instance of each of the 21 key types, with non-default arguments where a key has any. */
+    /** One instance of each key type, with non-default arguments where a key has any. */
     private val allKeys: List<FinoraRoute> = listOf(
         DashboardRoute,
         TransactionsRoute,
@@ -27,7 +27,7 @@ class FinoraRouteTest {
         StatisticsRoute,
         TransactionsPreset(FilterCodec.encode(TransactionFilter(accountIds = setOf(4)))),
         StatisticsPreset(StatsTab.TAGS, tagId = 2, period = "MONTH|2026-11"),
-        TransactionNew(EditorMode.TRANSFER, duplicateOf = 3, sourceAccountId = 7),
+        TransactionNew(EditorMode.TRANSFER, duplicateOf = 3, sourceAccountId = 7, eventId = 4),
         TransactionEdit(9, EditorMode.INCOME),
         AccountNew,
         AccountDetail(5),
@@ -43,6 +43,12 @@ class FinoraRouteTest {
         RecurringNew,
         RecurringDetail(6),
         RecurringEdit(6),
+        Events,
+        EventNew,
+        EventEdit(4),
+        EventDetail(4),
+        EventPurchaseForm(4, purchaseId = 5),
+        EventSplit(4, purchaseId = 5, ai = true),
         Settings,
         PaymentSuggestions,
         Data,
@@ -72,7 +78,7 @@ class FinoraRouteTest {
     }
 
     @Test
-    fun `showsBottomBar false exactly for the seven forms`() {
+    fun `showsBottomBar false exactly for the forms`() {
         val withoutBar = allKeys.filterNot { it.showsBottomBar }.map { it::class }.toSet()
         assertEquals(
             setOf(
@@ -85,6 +91,10 @@ class FinoraRouteTest {
                 CategoryEdit::class,
                 RecurringNew::class,
                 RecurringEdit::class,
+                EventNew::class,
+                EventEdit::class,
+                EventPurchaseForm::class,
+                EventSplit::class,
             ),
             withoutBar,
         )

@@ -6,6 +6,7 @@ import com.yehor.finora.SplitFixture.Companion.EUR
 import com.yehor.finora.SplitFixture.Companion.PLN
 import com.yehor.finora.SplitFixture.Companion.pln
 import com.yehor.finora.data.db.InvariantChecker
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TagRepository
 import com.yehor.finora.data.search.IcuNameMatcher
@@ -58,7 +59,8 @@ class SplitFormDeviceTest {
         with(fixture) {
             val source = AccountPickerSource(accounts, settings, IcuNameMatcher(Dispatchers.Default), Dispatchers.Default)
             val recurring = RecurringRepository(db, operations, accounts, categories, tags)
-            TransactionEditViewModel(EditorArgs(EditorMode.EXPENSE, edit, null, null), transactions, accounts, recurring, categories, tags, settings, source, rates)
+            val events = EventRepository(db, operations, accounts, categories, uiScope)
+            TransactionEditViewModel(EditorArgs(EditorMode.EXPENSE, edit, null, null), transactions, accounts, recurring, categories, tags, settings, source, rates, events)
                 .also {
                     forms += it
                     it.state.launchIn(uiScope)

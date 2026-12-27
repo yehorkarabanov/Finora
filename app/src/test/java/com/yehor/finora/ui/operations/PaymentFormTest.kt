@@ -40,6 +40,7 @@ import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.AccountPickerSource
+import com.yehor.finora.ui.events.noEvents
 import com.yehor.finora.ui.navigation.EditorArgs
 import io.mockk.coEvery
 import io.mockk.every
@@ -121,7 +122,7 @@ class PaymentFormTest {
         val source = mockk<AccountPickerSource> { every { observe() } returns flowOf(AccountPickerData()) }
         val rateRepository = mockk<RateRepository> { every { observeTable() } returns rates }
         val args = EditorArgs(EditorMode.EXPENSE, if (edit) 7L else null, if (duplicate) 7L else null, null)
-        return TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rateRepository)
+        return TransactionEditViewModel(args, transactions, accounts, mockk<RecurringRepository>(), categories, tags, settings, source, rateRepository, noEvents())
             .also { it.state.onEach { }.launchIn(scope + Dispatchers.Unconfined) }
     }
 
@@ -353,7 +354,8 @@ class PaymentFormTest {
     }
 
     @Test fun withoutAnAmountThePillOpensThePicker() = runTest {
-        fun pickers() = ExpenseIncomePickerState(mutableStateOf(false), mutableStateOf(false), mutableStateOf(false), mutableStateOf(false), mutableStateOf(false))
+        fun closed() = mutableStateOf(false)
+        fun pickers() = ExpenseIncomePickerState(closed(), closed(), closed(), closed(), closed(), closed())
         val vm = form(backgroundScope)
         vm.fill()
         pickers().let { it.openAccounts(vm.now); assertEquals(false to true, it.account to it.payment) }

@@ -149,6 +149,7 @@ class CategoryRepository @Inject constructor(
         }
         db.recurringDao().reassignCategory(id, targetId)
         db.categoryDao().reassignOperations(id, targetId, now)
+        db.eventDao().reassignCategory(id, targetId)
         val base = db.categoryDao().nextPosition(entity.type, entity.parentId)
         db.categoryDao().childrenOf(id).forEachIndexed { i, child ->
             db.categoryDao().setParentAt(child.id, entity.parentId, base + i)
