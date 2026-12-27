@@ -58,11 +58,13 @@ fun FinoraNavDisplay(
     val reduceMotion = rememberReduceMotion()
     val transitionSpec = remember(navigator, reduceMotion) { NavTransitions.transitionSpec({ navigator.tabSlide }, reduceMotion) }
     val popTransitionSpec = remember(navigator, reduceMotion) { NavTransitions.popTransitionSpec({ navigator.tabSlide }, reduceMotion) }
+    val turn = navigator.tabTurn
+    // The dialogs are overlays, so they go first.
+    val sceneStrategies = remember(turn) { listOf(DialogSceneStrategy(), TabSceneStrategy(turn)) }
     NavDisplay(
         entries = navigator.visibleEntries().flatMap { (tab, _) -> decorated.getValue(tab) },
         modifier = modifier,
-        // An overlay strategy, so it goes first.
-        sceneStrategies = listOf(DialogSceneStrategy()),
+        sceneStrategies = sceneStrategies,
         transitionSpec = transitionSpec,
         popTransitionSpec = popTransitionSpec,
         predictivePopTransitionSpec = NavTransitions.predictivePopTransitionSpec,

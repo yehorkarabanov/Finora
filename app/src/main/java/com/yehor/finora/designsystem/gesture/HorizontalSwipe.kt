@@ -138,7 +138,7 @@ class HorizontalSwipeState internal constructor(private val scope: CoroutineScop
             when (style) {
                 // The lean shrinks on the very spring the caller's slide runs on, so the two screens stay edge to
                 // edge and both keep moving the finger's way (no lean springing back against the slide).
-                SwipeCommit.SLIDE -> offset.animateTo(0f, FinoraMotion.tabSlide())
+                SwipeCommit.SLIDE -> offset.animateTo(0f, FinoraMotion.tabSlide(onePixel = 1f))
                 // The new content takes the mirror of the lean, so it arrives from the side the finger pulled toward.
                 SwipeCommit.MIRROR -> {
                     offset.snapTo(-offset.value)
