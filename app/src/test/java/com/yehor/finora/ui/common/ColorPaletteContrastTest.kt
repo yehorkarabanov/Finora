@@ -1,8 +1,8 @@
 package com.yehor.finora.ui.common
 
 import com.yehor.finora.designsystem.theme.FinoraStyle
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.designsystem.theme.contrastRatio
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

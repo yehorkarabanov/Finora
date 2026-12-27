@@ -11,8 +11,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
 import com.yehor.finora.data.cloudbackup.CloudBackupStatus
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
 import com.yehor.finora.domain.analytics.CurrencyScope
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis

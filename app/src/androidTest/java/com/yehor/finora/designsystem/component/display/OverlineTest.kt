@@ -15,7 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import com.yehor.finora.designsystem.theme.StyleId
+import com.yehor.finora.domain.model.StyleId
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Rule

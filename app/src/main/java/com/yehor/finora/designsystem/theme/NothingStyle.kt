@@ -4,6 +4,7 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.icon.TablerSet
+import com.yehor.finora.domain.model.StyleId
 
 /*
  * The second style: black and white, dots as accents, smoked translucent cards. Only money and what the user coloured have

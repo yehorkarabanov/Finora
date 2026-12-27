@@ -3,6 +3,7 @@ package com.yehor.finora.designsystem.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import com.yehor.finora.designsystem.component.navigation.CLOSED_LABEL
+import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

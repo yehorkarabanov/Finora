@@ -46,9 +46,6 @@ android {
                 }
             ?: 1
 
-        // -PstyleTrial=true makes a build that takes its look from the intent that starts it (MainActivity).
-        buildConfigField("boolean", "STYLE_TRIAL", (findProperty("styleTrial") == "true").toString())
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // A test that hangs fails under its own name instead of holding the CI job until its limit. The slowest
         // tests take seconds.

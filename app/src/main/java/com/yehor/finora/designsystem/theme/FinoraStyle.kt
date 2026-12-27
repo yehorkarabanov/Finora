@@ -15,9 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.IconSet
 import com.yehor.finora.designsystem.icon.MaterialSymbolSet
-
-/** Names a look of the app, drawn in light and in dark. */
-enum class StyleId { FINORA, NOTHING }
+import com.yehor.finora.domain.model.StyleId
 
 /** Surfaces and the accent. Income green and expense red are apart, in [FinanceColors]: they have a meaning. */
 @Immutable

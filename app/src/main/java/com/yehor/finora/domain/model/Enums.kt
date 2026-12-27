@@ -12,6 +12,17 @@ enum class ThemeMode(val storageValue: String) {
     }
 }
 
+/** Names a look of the app, drawn in light and in dark. */
+enum class StyleId(val storageValue: String) {
+    FINORA("finora"),
+    NOTHING("nothing");
+
+    companion object {
+        /** A missing or unknown value means [FINORA]. */
+        fun fromStorage(value: String?): StyleId = entries.firstOrNull { it.storageValue == value } ?: FINORA
+    }
+}
+
 enum class AccountStatus { ACTIVE, ARCHIVED }
 
 enum class CategoryType { INCOME, EXPENSE, TRANSFER }
