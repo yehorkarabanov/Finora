@@ -176,8 +176,9 @@ object FinoraMotion {
     /** One turn of the ring of dots that stands for waiting. */
     fun ringTurn(): InfiniteRepeatableSpec<Float> = infiniteRepeatable(tween(1_100, easing = LinearEasing), RepeatMode.Restart)
 
-    /** The light under the finger going out once the finger is gone. */
-    fun <T> glowOut(): FiniteAnimationSpec<T> = tween(3_000, easing = EaseOut)
+    /** A dot of the page lighting up under a finger that comes down, and going out again behind it. */
+    const val TOUCH_DOT_ON_MS = 120f
+    const val TOUCH_DOT_OUT_MS = 1_200f
 
     /** Default critically damped spring (page dots, nav pill, FAB hide, chart marker, sizes). */
     fun <T> settle(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMedium)
