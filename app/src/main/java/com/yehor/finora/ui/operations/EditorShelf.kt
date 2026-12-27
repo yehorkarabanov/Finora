@@ -166,6 +166,7 @@ internal fun EditorScaffold(
                     topClearance = statusTop + TopBarClearance,
                     sheetMaxHeight = shelfMaxHeight,
                     scroll = shelfScroll,
+                    topBar = null,
                     header = { SheetHeader(stringResource(R.string.editor_details)) },
                     footer = shelfFooter,
                     content = shelfContent,
