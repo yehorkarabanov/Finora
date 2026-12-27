@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.LinearGradientShader
 import androidx.compose.ui.graphics.Paint
@@ -275,6 +277,13 @@ internal fun Modifier.foldedPage(look: FoldLook): Modifier {
 @Composable
 internal fun Modifier.foldedGlass(look: FoldLook, tint: Color): Modifier = this then WindowPaintElement(GlassPainter(look.rememberPaint(), tint))
 
+/** The same with the light [lift] times brighter; [tint] is read only while drawing, so it can change on every frame. */
+@Composable
+internal fun Modifier.foldedGlass(look: FoldLook, lift: Float, tint: () -> Color): Modifier {
+    val paint = look.rememberPaint()
+    return this then WindowPaintElement(remember(paint, lift, tint) { LiftedGlassPainter(paint, lift, tint) })
+}
+
 /** Paints in the coordinates of the window, [at] being where the painted piece begins. */
 private fun interface WindowPainter {
     fun DrawScope.paint(at: Offset)
@@ -305,6 +314,15 @@ private data class GlassPainter(val paint: FoldPaint, val tint: Color) : WindowP
     override fun DrawScope.paint(at: Offset) {
         paint.glass.forEach { drawRect(it, at, size) }
         drawRect(tint, at, size)
+    }
+}
+
+private class LiftedGlassPainter(private val paint: FoldPaint, lift: Float, private val tint: () -> Color) : WindowPainter {
+    private val brighter = if (lift == 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(lift, lift, lift, 1f) })
+
+    override fun DrawScope.paint(at: Offset) {
+        paint.glass.forEach { drawRect(it, at, size, colorFilter = brighter) }
+        drawRect(tint(), at, size)
     }
 }
 

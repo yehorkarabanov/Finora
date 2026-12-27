@@ -204,6 +204,12 @@ object FinoraMotion {
     /** A nav bar icon filling in after its pill turned green: slower than the pill's [settle], so it reads as second. */
     fun <T> navFill(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
 
+    /** The pill of a bar of circles going to another tab: soft, 16% too far and back in 0.55s. */
+    fun <T> barPill(): SpringSpec<T> = SpringSpec(0.5f, 600f)
+
+    /** That bar folding while a list is scrolled, and opening again. */
+    fun <T> barFold(): FiniteAnimationSpec<T> = tween(450, easing = EaseOut)
+
     /** Chevrons and other rotating indicators: a barely-there overshoot (damping 0.8). */
     fun <T> rotate(): SpringSpec<T> = SpringSpec(0.8f, Spring.StiffnessMediumLow)
 
@@ -254,6 +260,9 @@ object PressScale {
 
     /** Scale is relative to size: 0.96 on a full-width row shrinks it ~16dp, which reads as a jump. */
     const val ROW = 0.985f
+
+    /** An icon alone, in a circle that stays as it is. */
+    const val ICON = 0.84f
 }
 
 /** True when the system animator duration scale is 0 (animations disabled): use instant/crossfade. */
