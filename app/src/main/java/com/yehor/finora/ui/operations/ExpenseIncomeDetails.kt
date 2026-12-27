@@ -3,7 +3,11 @@ package com.yehor.finora.ui.operations
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
@@ -61,6 +65,8 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
     onOpenSchedule: ((Long) -> Unit)?,
     onEditAmount: () -> Unit = {},
 ) {
+    // Here and not above: the tags are folded again when the details open the next time.
+    var choosingTags by rememberSaveable { mutableStateOf(false) }
     val isIncome = state.kind == TransactionKind.INCOME
     val categoryType = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
     val tree = remember(state.categories) { CategoryTree(state.categories) }
@@ -152,7 +158,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             },
         )
         add(
-            tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), pickers.tags, { pickers.tags = it }) {
+            tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), choosingTags, { choosingTags = it }) {
                 TagsShelfRow(
                     allTags = state.allTags,
                     selectedTagIds = state.selectedTagIds,
@@ -160,8 +166,8 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
                     onToggleTag = actions.onToggleTag,
                     onAddPendingTag = actions.onAddPendingTag,
                     onRemovePendingTag = actions.onRemovePendingTag,
-                    editing = pickers.tags,
-                    onEditingChange = { pickers.tags = it },
+                    editing = choosingTags,
+                    onEditingChange = { choosingTags = it },
                 )
             },
         )

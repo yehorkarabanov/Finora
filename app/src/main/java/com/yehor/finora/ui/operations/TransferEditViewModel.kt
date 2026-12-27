@@ -1,5 +1,8 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AccountRepository
@@ -398,7 +401,8 @@ class TransferEditViewModel @AssistedInject constructor(
     }
 
     /** From a save until it is refused: a second tap must not write again. */
-    private var saving = false
+    var saving by mutableStateOf(false)
+        private set
 
     fun save(confirmCurrencyChange: Boolean = false, moveOpeningBalanceBack: Boolean = false) {
         if (saving) return
