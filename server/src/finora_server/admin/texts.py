@@ -77,6 +77,7 @@ RUSSIAN = {
     ),
     "Devices": "Устройства",
     "signed in {ago}": "вход {ago}",
+    "Disconnect": "Отключить",
     "No device is signed in.": "Ни на одном устройстве нет входа.",
     "Backups": "Резервные копии",
     "Copy for AI assistants": "Копия для ИИ",

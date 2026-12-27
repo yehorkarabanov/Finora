@@ -371,9 +371,13 @@ async def devices(who: User, server: Ctx) -> list[Device]:
 
 @router.delete("/devices/{device_id}", status_code=204)
 async def sign_out(device_id: str, who: AnyUser, server: Ctx) -> None:
+    if not disconnect(server, who.user_id, device_id):
+        raise ApiError(404, "not_found", "No such device")
+
+
+def disconnect(server: Server, user_id: str, device_id: str) -> bool:
     with server.db.tx() as db:
-        if not db.run("DELETE FROM device WHERE id = ? AND user_id = ?", device_id, who.user_id):
-            raise ApiError(404, "not_found", "No such device")
+        return db.run("DELETE FROM device WHERE id = ? AND user_id = ?", device_id, user_id) > 0
 
 
 # For the admin.

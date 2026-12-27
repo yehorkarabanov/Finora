@@ -224,7 +224,7 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
             "user.html",
             person=person,
             limit=server.settings.max_user_mb * MB,
-            devices=db.all("SELECT name, created_at, seen_at FROM device WHERE user_id = ? ORDER BY seen_at DESC", user_id),
+            devices=db.all("SELECT id, name, created_at, seen_at FROM device WHERE user_id = ? ORDER BY seen_at DESC", user_id),
             backups=db.one("SELECT count(*) AS count, max(made_at) AS latest FROM backup WHERE user_id = ?", user_id),
             sync=db.value("SELECT saved_at FROM sync_copy WHERE user_id = ?", user_id),
             keys=db.value("SELECT count(*) FROM ai_key WHERE user_id = ?", user_id),
@@ -253,6 +253,11 @@ def create_admin(server: Server, prefix: str = "") -> ASGIApp:
     @app.post("/users/{user_id}/unblock", dependencies=[Depends(own_form)])
     async def unblock(user_id: str) -> Response:
         accounts.set_blocked(server, user_id, False)
+        return back(f"/users/{user_id}")
+
+    @app.post("/users/{user_id}/devices/{device_id}/disconnect", dependencies=[Depends(own_form)])
+    async def disconnect(user_id: str, device_id: str) -> Response:
+        accounts.disconnect(server, user_id, device_id)
         return back(f"/users/{user_id}")
 
     @app.post("/users/{user_id}/delete", dependencies=[Depends(own_form)])

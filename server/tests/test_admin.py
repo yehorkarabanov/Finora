@@ -114,6 +114,26 @@ async def test_the_admin_lets_people_in_blocks_and_deletes(world, admin):
     assert not await world.server.storage.list("users/")
 
 
+async def test_a_lost_phone_is_disconnected_and_only_that_one(world, admin):
+    lost, denys = await world.user("anna"), await world.user("denys")
+    new = world.phone(name="Pixel 10")
+    await new.sign_in("anna", "password of anna")
+    page = await admin().sign_in()
+    await page.get(f"/users/{lost.id}")
+    device = next(d["id"] for d in await lost.call("GET", "/v1/devices") if d["this_one"])
+    # Somebody else's page can't do it.
+    key = re.search(r'name="form_key" value="(\w+)"', page.text)[1]
+    await page.http.post(f"/users/{denys.id}/devices/{device}/disconnect", data={"form_key": key})
+    assert (await lost.me())["login"] == "anna"
+
+    await page.press(f"/users/{lost.id}/devices/{device}/disconnect")
+    assert "Pixel 10" in page.text
+    assert "Pixel 9" not in page.text
+    with pytest.raises(Exception, match="signed_out"):
+        await lost.me()
+    assert (await new.me())["login"] == "anna"
+
+
 async def test_declining_removes_only_somebody_who_waits(world, admin):
     page = await admin().sign_in()
     vadym, anna = world.phone(), await world.user("anna")

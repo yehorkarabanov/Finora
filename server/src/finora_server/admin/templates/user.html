@@ -9,7 +9,10 @@
   <h2 class="section">{{ say("Devices") }}</h2>
   <ul class="card rows">
     {% for d in devices %}
-    <li><span class="who"><b>{{ d["name"] }}</b><span>{{ say("signed in {ago}", ago=say.ago(d["created_at"])) }}</span></span><span class="quiet">{{ say("seen {ago}", ago=say.ago(d["seen_at"])) }}</span></li>
+    <li>
+      <span class="who"><b>{{ d["name"] }}</b><span>{{ say("signed in {ago}", ago=say.ago(d["created_at"])) }} · {{ say("seen {ago}", ago=say.ago(d["seen_at"])) }}</span></span>
+      <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/devices/" ~ d["id"] ~ "/disconnect", say("Disconnect"), "text") }}</span>
+    </li>
     {% else %}
     <li class="quiet">{{ say("No device is signed in.") }}</li>
     {% endfor %}
