@@ -63,6 +63,7 @@ fun ShortcutRow(title: String, shortcuts: List<Shortcut>, modifier: Modifier = M
         if (offered.isEmpty() && more == null) return
         Row(
             modifier
+                .padding(bottom = FinoraSpacing.sm)
                 .bleed(FinoraSpacing.xl)
                 .trimTarget()
                 .horizontalScroll(rememberScrollState())

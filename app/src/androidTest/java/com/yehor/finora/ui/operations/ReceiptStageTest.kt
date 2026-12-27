@@ -73,11 +73,11 @@ class ReceiptStageTest {
         val key = rule.onNodeWithText("7").fetchSemanticsNode().boundsInRoot.center
         next()
         rule.onNode(display).assertIsDisplayed()
-        // Beside the paper as well as on it.
-        listOf(key, Offset(4f, key.y)).forEach { at -> rule.onRoot().performTouchInput { click(at) } }
-        rule.runOnIdle { assertEquals("54.45", editor.form.state.value.amountText) }
         assertTrue("the display is there for TalkBack", "54.45" in spokenTexts().joinToString())
         assertTrue("the keys are not", "7" !in spokenTexts())
+        // Beside the paper, then on it: that one may open what the paper has there.
+        listOf(Offset(4f, key.y), key).forEach { at -> rule.onRoot().performTouchInput { click(at) } }
+        rule.runOnIdle { assertEquals("54.45", editor.form.state.value.amountText) }
     }
 
     @Test
@@ -159,11 +159,13 @@ class ReceiptStageTest {
         val restoration = StateRestorationTester(rule)
         restoration.setContent { editor.Existing() }
         rule.waitForIdle()
+        // The end of the paper is what would still be missing.
+        rule.onNodeWithText("Tags").performScrollTo()
         rule.mainClock.autoAdvance = false
         restoration.emulateSavedInstanceStateRestore()
         rule.mainClock.advanceTimeByFrame()
         rule.mainClock.advanceTimeByFrame()
-        rule.onNodeWithText("Tags").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Tags").assertIsDisplayed()
         rule.mainClock.autoAdvance = true
     }
 

@@ -35,7 +35,8 @@ internal fun Modifier.drawnPart(): Modifier = layout { measurable, constraints -
  */
 fun Modifier.trimTarget(): Modifier = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints)
-    val top = if (placeable.hasTarget) placeable[DrawnTop].coerceAtLeast(0) else 0
+    // With nothing left inside, the lines still say where the last control was.
+    val top = if (placeable.hasTarget) placeable[DrawnTop].coerceIn(0, placeable.height) else 0
     val bottom = if (placeable.hasTarget) placeable[DrawnBottom].coerceIn(top, placeable.height) else placeable.height
     layout(placeable.width, bottom - top) { placeable.place(0, -top) }
 }

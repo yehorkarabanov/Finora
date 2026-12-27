@@ -151,7 +151,7 @@ class ReceiptFieldsTest {
     @Test
     fun anExpenseHasEverythingOnce() {
         showTransaction(expense.copy(events = listOf(trip)))
-        assertOnce("Shop or description", "Category", "Food", "Account", "Main card", "312.00 zł", "Left", "132.00 zł", "Tags", "Split", "Event")
+        assertOnce("Merchant & Description", "Category", "Food", "Account", "Main card", "312.00 zł", "Left", "132.00 zł", "Tags", "Split", "Event")
     }
 
     @Test
