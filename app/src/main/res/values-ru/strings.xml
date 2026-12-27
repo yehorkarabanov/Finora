@@ -1237,6 +1237,8 @@
     <string name="calendar_prev_year">Предыдущий год</string>
     <string name="calendar_next_year">Следующий год</string>
     <string name="calendar_choose_month">Выбрать месяц</string>
+    <string name="widget_next_page">Следующая страница</string>
+    <string name="widget_previous_page">Предыдущая страница</string>
     <string name="editor_discard_title">Выйти без сохранения?</string>
     <string name="editor_discard_confirm">Не сохранять</string>
     <string name="editor_discard_keep">Продолжить</string>

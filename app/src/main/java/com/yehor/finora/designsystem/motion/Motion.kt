@@ -130,6 +130,9 @@ object FinoraMotion {
         /** Any other drawing of dots coming on: from its start, from its middle or from the ground up. */
         val Appear = SweepPace(wholeMs = 600, rowMs = 0, lightMs = 200)
 
+        /** The same on a small square: days grow in their order, a ring fills clockwise. */
+        val Widget = SweepPace(wholeMs = 500, rowMs = 0, lightMs = 200)
+
         /** The display of a receipt, column after column from [DISPLAY_FROM_MS] on: the paper has begun to come out by then. */
         val Display = DotPace(columnMs = 11, rowMs = 0, lightMs = 200)
         internal const val DISPLAY_FROM_MS = 120
