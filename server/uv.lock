@@ -594,6 +594,15 @@ wheels = [
 ]
 
 [[package]]
+name = "diskcache"
+version = "5.6.4"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1b/6b/06b84518f61ca6f965c2b68c46d2b2ee90121eff18f101d8a3f59c94d4a3/diskcache-5.6.4.tar.gz", hash = "sha256:2aef168044f9ca1323b7771423b60f63af912430795f82e868891bf4f2f0a21c", size = 68052, upload-time = "2026-12-15T06:08:04.97Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/15/5f/95d2929ca0075b9f0a58661e2b5c3e3eb2f57a934073538655b9dafae726/diskcache-5.6.4-py3-none-any.whl", hash = "sha256:b7e1a5b62f7a3846abce2e809251c681af45e53f6b1f2ef30d354026cdafb622", size = 45631, upload-time = "2026-12-15T06:08:03.536Z" },
+]
+
+[[package]]
 name = "dnspython"
 version = "2.9.2"
 source = { registry = "https://pypi.org/simple" }
@@ -756,6 +765,7 @@ dependencies = [
     { name = "babel" },
     { name = "cachetools" },
     { name = "cryptography" },
+    { name = "diskcache" },
     { name = "fastapi" },
     { name = "fastmcp" },
     { name = "itsdangerous" },
@@ -798,6 +808,7 @@ requires-dist = [
     { name = "babel", specifier = ">=2.19.0" },
     { name = "cachetools", specifier = ">=8.0.5" },
     { name = "cryptography", specifier = ">=51.0.1" },
+    { name = "diskcache", specifier = ">=5.6.4" },
     { name = "fastapi", specifier = ">=0.168.5" },
     { name = "fastmcp", specifier = ">=4.2.11" },
     { name = "itsdangerous", specifier = ">=2.2.0" },

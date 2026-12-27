@@ -3,6 +3,7 @@ import secrets
 import pytest
 import time_machine
 
+from finora_server.domains.copies.cache import cached, keep
 from finora_server.domains.copies.retention import kept_backups
 from finora_server.domains.copies.service import forget_uploads
 from finora_server.domains.maintenance import housekeeping
@@ -172,3 +173,27 @@ async def test_uploads_leave_no_files_behind(world):
     (incoming / "half").write_bytes(b"of an upload")
     forget_uploads(world.ctx)
     assert not incoming.exists()
+
+
+def test_the_cache_has_only_the_newest_copy_of_each(tmp_path):
+    folder = tmp_path / "cache"
+    (tmp_path / "upload").write_bytes(b"from a file" * 10_000)
+    keep(folder, "anna", "sync/1", b"the first")
+    keep(folder, "denys", "sync/9", b"his")
+    assert cached(folder, "anna", "sync/1") == b"the first"
+    keep(folder, "anna", "sync/2", tmp_path / "upload")
+    assert cached(folder, "anna", "sync/2") == b"from a file" * 10_000
+    assert cached(folder, "anna", "sync/1") is None
+    assert cached(folder, "denys", "sync/9") == b"his"
+    assert cached(folder, "olena", "sync/3") is None
+
+
+def test_a_broken_cache_only_makes_it_slower(tmp_path):
+    (tmp_path / "file").write_text("where the folder should be")
+    keep(tmp_path / "file", "anna", "sync/1", b"x")
+    assert cached(tmp_path / "file", "anna", "sync/1") is None
+    broken = tmp_path / "broken"
+    broken.mkdir()
+    (broken / "cache.db").write_bytes(b"not a database at all" * 100)
+    keep(broken, "anna", "sync/1", b"x")
+    assert cached(broken, "anna", "sync/1") is None

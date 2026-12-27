@@ -55,7 +55,7 @@ Before writing something yourself, look whether one of these already does it.
 | Telegram | [python-telegram-bot](https://docs.python-telegram-bot.org), also its pauses and new tries |
 | Translations, dates, sizes | [Babel](https://babel.pocoo.org) and gettext |
 | Tables and their changes | [SQLAlchemy](https://www.sqlalchemy.org), [Alembic](https://alembic.sqlalchemy.org) |
-| Storage | [obstore](https://developmentseed.org/obstore) |
+| Storage, and a cache of it on the disk | [obstore](https://developmentseed.org/obstore), [diskcache](https://grantjenks.com/docs/diskcache/) |
 | Encryption | [cryptography](https://cryptography.io) |
 | Settings | [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) |
 | Limits | [limits](https://limits.readthedocs.io) |

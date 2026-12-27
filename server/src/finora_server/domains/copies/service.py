@@ -24,7 +24,7 @@ from finora_server.domains.common.errors import (
 )
 from finora_server.domains.common.schemas import moment
 from finora_server.domains.common.text import new_id
-from finora_server.domains.copies.cache import CopyCache
+from finora_server.domains.copies.cache import cached, keep
 from finora_server.domains.copies.models import Backup, SyncCopy
 from finora_server.domains.copies.retention import kept_backups
 from finora_server.domains.copies.schemas import BackupInfo, BackupQuery, Space, SyncInfo, SyncQuery
@@ -142,7 +142,7 @@ async def save_sync(ctx: Context, who: Caller, about: SyncQuery, pieces: AsyncIt
         except RefusedError:
             await ctx.storage.delete(name)
             raise
-        await asyncio.to_thread(_cache(ctx).put, who.user_id, name, data.file)
+        await asyncio.to_thread(keep, ctx.settings.cache_dir, who.user_id, name, data.file)
     if before is not None:
         await ctx.storage.delete(before)
 
@@ -203,22 +203,18 @@ class LoadedSync:
 
 async def load_sync(ctx: Context, user_id: str) -> LoadedSync | None:
     """From this machine if it is still here, else from the storage. Encrypted in both."""
-    cache = _cache(ctx)
+    folder = ctx.settings.cache_dir
     for _ in range(2):  # Once more if it was replaced while it was being read.
         async with ctx.db.read() as db:
             found = await db.get(SyncCopy, user_id)
         if found is None:
             return None
-        data = await asyncio.to_thread(cache.get, user_id, found.object)
+        data = await asyncio.to_thread(cached, folder, user_id, found.object)
         if data is None and (data := await ctx.storage.get(found.object)) is not None:
-            await asyncio.to_thread(cache.put, user_id, found.object, data)
+            await asyncio.to_thread(keep, folder, user_id, found.object, data)
         if data is not None:
             return LoadedSync(found.copy_id, found.version, found.key_id, found.saved_at, data)
     return None
-
-
-def _cache(ctx: Context) -> CopyCache:
-    return CopyCache(ctx.settings.cache_dir)
 
 
 # Backups: added and expired, never changed.

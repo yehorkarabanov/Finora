@@ -156,7 +156,7 @@ msgstr "ещё не заходил"
 #: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
 #, python-format
 msgid "seen %(ago)s"
-msgstr "был на связи %(ago)s"
+msgstr "на связи %(ago)s"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Claude, 30 days"

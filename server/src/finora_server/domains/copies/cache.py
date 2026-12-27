@@ -1,50 +1,41 @@
-"""Sync copies on this machine's disk, still encrypted, so that Claude's next question doesn't fetch them from the storage again."""
+"""Sync copies on this machine's disk, still encrypted, so that Claude's next question doesn't fetch them from the storage again.
+
+The library `diskcache` keeps them. When there are too many, the one that wasn't used for the longest time goes.
+"""
 
 import contextlib
-import os
+import functools
+import sqlite3
 from pathlib import Path
 from typing import Final
+
+from diskcache import Cache, Timeout
 
 from finora_server.infrastructure.config import MB
 
 CACHE_BYTES: Final = 200 * MB
+_BROKEN: Final = (OSError, sqlite3.Error, Timeout)
+"""A full or broken disk only makes it slower."""
 
 
-class CopyCache:
-    """A full or broken disk only makes it slower."""
+@functools.cache
+def _open(folder: Path) -> Cache:
+    return Cache(folder, size_limit=CACHE_BYTES, eviction_policy="least-recently-used", sqlite_mmap_size=0)
 
-    def __init__(self, folder: Path) -> None:
-        self._folder = folder
 
-    def _path(self, user_id: str, name: str) -> Path:
-        return self._folder / f"{user_id}.{name.rsplit('/', 1)[-1]}"
+def cached(folder: Path, user_id: str, name: str) -> bytes | None:
+    """The user's copy, if it is still the one with this name."""
+    with contextlib.suppress(*_BROKEN):
+        data, found = _open(folder).get(user_id, tag=True)
+        return bytes(data) if found == name else None
+    return None
 
-    def get(self, user_id: str, name: str) -> bytes | None:
-        path = self._path(user_id, name)
-        with contextlib.suppress(OSError):
-            os.utime(path)
-            return path.read_bytes()
-        return None
 
-    def put(self, user_id: str, name: str, data: bytes | Path) -> None:
-        """In place of the user's copy before. A file is moved, not copied."""
-        with contextlib.suppress(OSError):
-            self._folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-            for old in self._folder.glob(f"{user_id}.*"):
-                old.unlink(missing_ok=True)
-            target = self._path(user_id, name)
-            if isinstance(data, Path):
-                data.replace(target)
-            else:
-                target.write_bytes(data)
-            self._make_room()
-
-    def _make_room(self) -> None:
-        """What wasn't used for the longest time goes first."""
-        files = sorted(((f.stat().st_mtime, f.stat().st_size, f) for f in self._folder.iterdir()), key=lambda f: f[0])
-        total = sum(size for _, size, _ in files)
-        for _, size, file in files:
-            if total <= CACHE_BYTES:
-                break
-            file.unlink(missing_ok=True)
-            total -= size
+def keep(folder: Path, user_id: str, name: str, data: bytes | Path) -> None:
+    """In place of the user's copy before."""
+    with contextlib.suppress(*_BROKEN):
+        if isinstance(data, Path):
+            with data.open("rb") as file:
+                _open(folder).set(user_id, file, read=True, tag=name)
+        else:
+            _open(folder).set(user_id, data, tag=name)
