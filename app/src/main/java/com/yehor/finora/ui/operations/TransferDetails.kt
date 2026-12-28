@@ -31,9 +31,9 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransferAmountParser
 import com.yehor.finora.domain.operation.TransferDraftError
-import java.text.DecimalFormatSymbols
 
 /**
  * The details of a Transfer as a [DetailsForm]: From, To, "They receive", category, date, note, tags and recent categories.
@@ -52,7 +52,7 @@ internal fun ColumnScope.TransferDetailsBody(
     // Here and not above: the tags are folded again when the details open the next time.
     var choosingTags by rememberSaveable { mutableStateOf(false) }
     val tree = remember(state.categories) { CategoryTree(state.categories) }
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
 
     val source = state.sourceAccount
     val dest = state.destAccount

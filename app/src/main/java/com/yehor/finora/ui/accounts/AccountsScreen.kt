@@ -97,13 +97,13 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
-import java.math.BigDecimal
 
 @StringRes
 fun AccountType.labelRes(): Int = when (this) {
@@ -406,8 +406,7 @@ internal fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit, fig
         // The caret is measured first, the amount shrinks into the rest.
         val amount = Modifier.weight(1f, fill = false)
         if (total != null) {
-            val number = (if (valuation.estimated) "≈ " else "") +
-                BigDecimal.valueOf(total.amountMinor, total.currency.scale).toPlainString()
+            val number = shownAmount(total.amountMinor, total.currency, converted = valuation.estimated, symbol = false)
             MainFigure(number, figure, style, scheme.onSurface, amount.shrinkToFit(), total.currency.symbol, FigureMotion.Value)
         } else {
             Text(stringResource(R.string.valuation_unavailable), style = style, color = scheme.onSurfaceVariant, modifier = amount)
@@ -416,7 +415,7 @@ internal fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit, fig
     }
 }
 
-/** "Not included: Investments 12000 · Debts +115"; a type whose sum is not whole is named without a number. */
+/** "Not included: Investments 12 000 · Debts +115"; a type whose sum is not whole is named without a number. */
 @Composable
 private fun LeftOutLine(types: List<TypeTotal>) {
     val names = types.map { item ->

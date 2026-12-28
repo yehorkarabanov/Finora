@@ -25,7 +25,7 @@ import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import java.text.DecimalFormatSymbols
+import com.yehor.finora.domain.money.amountSymbols
 
 /**
  * Header of the details sheet: "Details" with the ⋯ menu, then the amount (tap to edit) and an
@@ -42,7 +42,7 @@ internal fun DetailsAmountHeader(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val editAmount = stringResource(R.string.editor_edit_amount)
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         SheetHeader(stringResource(R.string.editor_details), trailing = { EditorMoreMenu(onDuplicate = onDuplicate, onDelete = onDelete) })

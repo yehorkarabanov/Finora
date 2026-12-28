@@ -72,6 +72,8 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.money.AmountSigns
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.recurring.GenerationIssue
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleDisplayState
@@ -372,7 +374,7 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
                         it.amountMinor < 0 -> MaterialTheme.finance.listExpense
                         else -> MaterialTheme.colorScheme.onSurface
                     }
-                    AmountText(if (it.amountMinor > 0) "+${it.format()}" else it.format(), style = AmountStyle, color = color, animate = false)
+                    AmountText(shownAmount(it.amountMinor, it.currency, AmountSigns.Both), style = AmountStyle, color = color, animate = false)
                 }
                 Icon(
                     AppIcons.Next,

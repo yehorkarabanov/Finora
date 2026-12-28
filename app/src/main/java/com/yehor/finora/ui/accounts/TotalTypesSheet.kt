@@ -37,9 +37,11 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.DEBT_ICON
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 
@@ -133,11 +135,10 @@ internal fun TotalTypesContent(
     }
 }
 
-/** "3200.00"; a debt keeps its sign, a converted sum its "≈"; null when nothing could be converted. */
+/** "3 200.00"; a debt keeps its sign, a converted sum its "≈"; null when nothing could be converted. */
 private fun typeAmountText(item: TypeTotal): String? = item.total?.let { total ->
-    val approx = if (total.basis.usesConversion) "≈ " else ""
-    val plus = if (item.type == AccountType.DEBT && total.amountMinor > 0) "+" else ""
-    approx + plus + total.toPlainString()
+    val signs = if (item.type == AccountType.DEBT) AmountSigns.Both else AmountSigns.Minus
+    shownAmount(total.amountMinor, total.currency, signs, converted = total.basis.usesConversion, symbol = false)
 }
 
 @Composable

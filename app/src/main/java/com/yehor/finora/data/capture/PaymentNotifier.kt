@@ -17,9 +17,11 @@ import com.yehor.finora.data.settings.LocaleResolution
 import com.yehor.finora.di.ApplicationScope
 import com.yehor.finora.domain.capture.PaymentSuggestion
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionKind
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.text.DecimalFormat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
@@ -94,6 +96,7 @@ class PaymentNotifier @Inject constructor(@ApplicationContext private val base: 
         val number = NumberFormat.getNumberInstance(locale).apply {
             minimumFractionDigits = money.currency.scale
             maximumFractionDigits = money.currency.scale
+            if (this is DecimalFormat) decimalFormatSymbols = amountSymbols(locale)
         }
         return "${number.format(money.toPlainString().toBigDecimal())} ${money.currency.symbol}"
     }

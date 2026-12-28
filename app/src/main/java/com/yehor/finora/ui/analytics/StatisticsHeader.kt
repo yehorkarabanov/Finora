@@ -105,6 +105,7 @@ import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountChecklist
 import java.time.LocalDate
 import java.time.YearMonth
@@ -456,7 +457,7 @@ internal fun StatsHero(
             val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
             val shown = total.estimate?.takeIf { !total.overflowed }
             MainFigure(
-                (if (converted) "≈ " else "") + (shown?.toPlainString() ?: cellText(total)),
+                shown?.let { shownAmount(it.amountMinor, it.currency, converted = converted, symbol = false) } ?: cellText(total),
                 FigureSize.Hero,
                 AmountHeroStyle,
                 scheme.onSurface,

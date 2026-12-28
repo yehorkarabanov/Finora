@@ -27,7 +27,7 @@ class DeleteTextTest {
     @Test
     fun severalAccountsHaveNoShares() {
         show(change("Parents", 300_000), change("My card", 100_000))
-        rule.onNodeWithText("The expense will be deleted from every account. Balances will change:\nParents: +3000.00 zł\nMy card: +1000.00 zł").assertExists()
+        rule.onNodeWithText("The expense will be deleted from every account. Balances will change:\nParents: +3\u00A0000.00 zł\nMy card: +1\u00A0000.00 zł").assertExists()
     }
 
     @Test

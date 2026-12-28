@@ -181,7 +181,7 @@ In Finora: Space Grotesk for amounts, headings and keypad digits (tabular numera
 | `OverlineStyle` | 11 / 14 bold, 1sp spacing | small caps labels; draw them with `Overline`, which uppercases with the app's locale |
 | `WordmarkStyle` | 20 / 28 bold | "FINORA" on Home |
 
-Amounts: whole part at full size, decimals at 60% of it but never below 11sp, both in the amount's own colour (see `AmountText`). `lineHeight(style)` is the height of one line at the current font scale: use it to keep room for text that is not there yet, so nothing below jumps when it appears.
+Amounts: a space between the thousands in every language (`shownAmount(minor, currency, signs, decimals, converted, symbol)` is the one function that writes an amount; `Money.format()` and `toShownString()` call it; what is typed uses `amountSymbols()`; `toPlainString()` is for storing and parsing only), whole part at full size, decimals at 60% of it but never below 11sp, both in the amount's own colour (see `AmountText`). `lineHeight(style)` is the height of one line at the current font scale: use it to keep room for text that is not there yet, so nothing below jumps when it appears.
 
 ### Sizes (`theme/Dimens.kt`)
 The scales are below. A size of one component or screen is in `Dimens`, by the part of the app: `Dimens.Sheet.HandleWidth`.

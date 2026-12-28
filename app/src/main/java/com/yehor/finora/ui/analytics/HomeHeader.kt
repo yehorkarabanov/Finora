@@ -54,12 +54,13 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountsPill
 import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.dateRange
 import com.yehor.finora.ui.navigation.LocalOpenMore
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -234,16 +235,9 @@ internal fun HomeHero(period: HomePeriod, today: LocalDate, chart: HomeChart?, o
     }
 }
 
-/** "+1240.00" / "−310.50", prefixed "≈ " when converted. The currency symbol is drawn separately. */
-internal fun heroNumber(estimate: Estimate, approx: Boolean): String {
-    val value = BigDecimal.valueOf(estimate.amountMinor, estimate.currency.scale).abs().toPlainString()
-    val sign = when {
-        estimate.amountMinor > 0 -> "+"
-        estimate.amountMinor < 0 -> "−"
-        else -> ""
-    }
-    return (if (approx) "≈ " else "") + sign + value
-}
+/** "+1 240.00" / "−310.50", prefixed "≈ " when converted. The currency symbol is drawn separately. */
+internal fun heroNumber(estimate: Estimate, approx: Boolean): String =
+    shownAmount(estimate.amountMinor, estimate.currency, AmountSigns.LongMinus, converted = approx, symbol = false)
 
 private enum class HomeSpan { MONTH, YEAR, RANGE }
 

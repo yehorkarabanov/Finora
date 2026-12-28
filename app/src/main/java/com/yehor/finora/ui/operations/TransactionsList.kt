@@ -41,8 +41,10 @@ import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
 import com.yehor.finora.domain.operation.TransactionItem
@@ -186,11 +188,7 @@ private fun DayHeader(group: DayGroup, net: Money?) {
         Overline(text, Modifier.weight(1f), heading = true, quiet = true)
         if (net != null) {
             val minor = net.amountMinor
-            val amount = when {
-                minor > 0 -> "+" + net.format()
-                minor < 0 -> MINUS + Money(-minor, net.currency).format()
-                else -> net.format()
-            }
+            val amount = shownAmount(minor, net.currency, AmountSigns.LongMinus)
             AmountText(
                 amount,
                 AmountSmallStyle,
@@ -301,12 +299,7 @@ private fun PaidForLine(label: String, amount: String) {
 /** Income, expenses and net side by side under an optional [label]; a missing figure shows a dash. */
 @Composable
 private fun SummaryFigures(label: String?, currency: Currency, income: Long?, expense: Long?, net: Long?) {
-    val netText = when {
-        net == null -> DASH
-        net > 0 -> "+" + Money(net, currency).format()
-        net < 0 -> MINUS + Money(-net, currency).format()
-        else -> Money(0, currency).format()
-    }
+    val netText = net?.let { shownAmount(it, currency, AmountSigns.LongMinus) } ?: DASH
     val netColor = when {
         net == null || net == 0L -> MaterialTheme.colorScheme.onSurface
         net > 0 -> MaterialTheme.finance.income

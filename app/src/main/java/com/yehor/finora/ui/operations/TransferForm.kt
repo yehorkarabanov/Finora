@@ -18,6 +18,7 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransferDraftError
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
@@ -186,7 +187,7 @@ internal fun TransferAmount(
     actions: TransferFormActions,
     onAccountClick: (AccountSide) -> Unit,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val source = state.sourceAccount
     val dest = state.destAccount
     val sentCurrency = state.sentCurrency()

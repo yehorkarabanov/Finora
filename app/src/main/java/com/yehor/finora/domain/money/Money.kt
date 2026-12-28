@@ -23,8 +23,11 @@ data class Money(val amountMinor: Long, val currency: Currency) {
     /** Plain decimal text without symbol, for example `-12.50`, `1000` (scale 0) or `0.005`. */
     fun toPlainString(): String = BigDecimal.valueOf(amountMinor, currency.scale).toPlainString()
 
-    /** Decimal text followed by the currency symbol, for example `12.50 $`. */
-    fun format(): String = "${toPlainString()} ${currency.symbol}"
+    /** [toPlainString] with a space between the thousands, to be shown and never parsed. */
+    fun toShownString(): String = shownAmount(amountMinor, currency, symbol = false)
+
+    /** Decimal text followed by the currency symbol, for example `1 012.50 $`. */
+    fun format(): String = shownAmount(amountMinor, currency)
 
     private fun requireSameCurrency(other: Money) {
         if (currency != other.currency) throw CurrencyMismatchException(currency, other.currency)

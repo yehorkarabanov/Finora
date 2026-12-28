@@ -477,7 +477,7 @@ class TransferEditViewModel @AssistedInject constructor(
     private fun changeLine(old: Money?, newCurrency: Currency, newMinor: Long): String? {
         if (old == null || old.currency.code == newCurrency.code) return null
         val new = Money(newMinor, newCurrency)
-        return "${old.toPlainString()} ${old.currency.code} → ${new.toPlainString()} ${newCurrency.code}"
+        return "${old.toShownString()} ${old.currency.code} → ${new.toShownString()} ${newCurrency.code}"
     }
 
     fun onDismissCurrencyChange() {

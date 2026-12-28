@@ -87,12 +87,12 @@ class PaymentRowTest {
     @Test
     fun allAccountsThenTheDebts() {
         show(rent())
-        listOf("Apartment", "-4000.00 zł", "Rent").forEach { node(it).assertExists() }
+        listOf("Apartment", "-4\u00A0000.00 zł", "Rent").forEach { node(it).assertExists() }
         mark.assertExists()
         val lines = listOf("Parents", "My card", "My share", "Denys")
         val tops = lines.map { node(it).getUnclippedBoundsInRoot().top }
         assertEquals(tops.sorted(), tops)
-        listOf("-3000.00 zł", "-1000.00 zł", "3000.00 zł", "+1000.00 zł").forEach { node(it).assertExists() }
+        listOf("-3\u00A0000.00 zł", "-1\u00A0000.00 zł", "3\u00A0000.00 zł", "+1\u00A0000.00 zł").forEach { node(it).assertExists() }
     }
 
     @Test
@@ -108,37 +108,37 @@ class PaymentRowTest {
     @Test
     fun withoutDebtsThereAreOnlyTheAccounts() {
         show(rent(split = null))
-        listOf("-4000.00 zł", "-3000.00 zł", "-1000.00 zł").forEach { node(it).assertExists() }
+        listOf("-4\u00A0000.00 zł", "-3\u00A0000.00 zł", "-1\u00A0000.00 zł").forEach { node(it).assertExists() }
         node("My share").assertDoesNotExist()
     }
 
     @Test
     fun oneAccountShowsAnOrdinaryRow() {
         show(rent(), accounts = setOf(2))
-        listOf("-1000.00 zł", "Rent · My card").forEach { node(it).assertExists() }
-        listOf("Parents", "My card", "My share", "-4000.00 zł").forEach { node(it).assertDoesNotExist() }
+        listOf("-1\u00A0000.00 zł", "Rent · My card").forEach { node(it).assertExists() }
+        listOf("Parents", "My card", "My share", "-4\u00A0000.00 zł").forEach { node(it).assertDoesNotExist() }
         mark.assertExists()
     }
 
     @Test
     fun theMainAccountShowsItsDebts() {
         show(rent(), accounts = setOf(1))
-        listOf("-3000.00 zł", "Rent · Parents", "2000.00 zł", "+1000.00 zł").forEach { node(it).assertExists() }
-        node("-1000.00 zł").assertDoesNotExist()
+        listOf("-3\u00A0000.00 zł", "Rent · Parents", "2\u00A0000.00 zł", "+1\u00A0000.00 zł").forEach { node(it).assertExists() }
+        node("-1\u00A0000.00 zł").assertDoesNotExist()
     }
 
     @Test
     fun aDebtShowsItsShareOfTheWholeBill() {
         show(rent(), accounts = setOf(3))
-        listOf("+1000.00 zł", "of 4000 zł · Parents, My card").forEach { node(it).assertExists() }
-        node("-3000.00 zł").assertDoesNotExist()
+        listOf("+1\u00A0000.00 zł", "of 4\u00A0000 zł · Parents, My card").forEach { node(it).assertExists() }
+        node("-3\u00A0000.00 zł").assertDoesNotExist()
     }
 
     @Test
     fun withoutTheMainAccountItsDebtIsNoShareOfTheOthers() {
         show(rent(), accounts = setOf(2, 3))
-        listOf("Rent", "My card", "Denys", "+1000.00 zł").forEach { node(it).assertExists() }
-        rule.onAllNodesWithText("-1000.00 zł", useUnmergedTree = true).assertCountEquals(2)
+        listOf("Rent", "My card", "Denys", "+1\u00A0000.00 zł").forEach { node(it).assertExists() }
+        rule.onAllNodesWithText("-1\u00A0000.00 zł", useUnmergedTree = true).assertCountEquals(2)
         node("My share").assertDoesNotExist()
     }
 
@@ -151,21 +151,21 @@ class PaymentRowTest {
     @Test
     fun elsewhereItIsOneLine() {
         show(rent(split = null), lines = false)
-        listOf("-4000.00 zł", "Rent · Parents, My card").forEach { node(it).assertExists() }
-        node("-3000.00 zł").assertDoesNotExist()
+        listOf("-4\u00A0000.00 zł", "Rent · Parents, My card").forEach { node(it).assertExists() }
+        node("-3\u00A0000.00 zł").assertDoesNotExist()
         mark.assertExists()
     }
 
     @Test
     fun elsewhereWithADebtMyShareMatters() {
         show(rent(), lines = false)
-        node("My share 3000 · Denys").assertExists()
+        node("My share 3\u00A0000 · Denys").assertExists()
     }
 
     @Test
     fun aForeignAccountShowsBothAmounts() {
         show(rent(split = null, other = account(4, "Revolut", currency = eur), paid = 23_400))
-        node("1000.00 zł → -234.00 €").assertExists()
+        node("1\u00A0000.00 zł → -234.00 €").assertExists()
     }
 
     @Test
@@ -190,7 +190,7 @@ class PaymentRowTest {
     @Test
     fun noAmountIsCutWithLargeText() {
         show(rent(), fontScale = 2f)
-        listOf("-3000.00 zł", "-1000.00 zł", "3000.00 zł", "+1000.00 zł").forEach { assertFalse(it, layoutOf(it).hasVisualOverflow) }
+        listOf("-3\u00A0000.00 zł", "-1\u00A0000.00 zł", "3\u00A0000.00 zł", "+1\u00A0000.00 zł").forEach { assertFalse(it, layoutOf(it).hasVisualOverflow) }
     }
 
     @Test

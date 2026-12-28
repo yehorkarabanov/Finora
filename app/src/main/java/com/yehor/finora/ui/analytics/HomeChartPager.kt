@@ -245,7 +245,7 @@ private fun bucketDate(unit: BucketUnit?, bucket: Bucket, locale: Locale): Strin
 }
 
 private fun bucketAmount(chart: HomeChart, minor: Long?, currency: Currency?, none: String): String =
-    if (minor == null || currency == null) none else (if (chart.currencyApprox) "≈ " else "") + signedText(Estimate(minor, currency, EstimateBasis.NATIVE))
+    if (minor == null || currency == null) none else signedText(Estimate(minor, currency, EstimateBasis.NATIVE), chart.currencyApprox)
 
 /** "12 Nov · +1240.00 zł" for a day, "Apr · −640.00 zł" for a month; "≈" when converted. */
 private fun bubbleLabel(chart: HomeChart, index: Int, currency: Currency?, locale: Locale, none: String): String {

@@ -106,7 +106,7 @@ internal fun AccountBalanceAmount(
                 money.amountMinor < 0 -> MaterialTheme.finance.negative
                 else -> MaterialTheme.colorScheme.onSurface
             }
-            MainFigure(money.toPlainString(), figure, style, color, modifier, money.currency.symbol)
+            MainFigure(money.toShownString(), figure, style, color, modifier, money.currency.symbol)
         }
     }
 }

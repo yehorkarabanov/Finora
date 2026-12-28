@@ -81,13 +81,14 @@ import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
+import com.yehor.finora.domain.money.AmountDecimals
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.accountsLabel
 import com.yehor.finora.ui.navigation.shellBottomPadding
-import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -368,7 +369,7 @@ private fun SpendingSquare(period: HomePeriod, figures: HomeFigures?, state: Squ
             ) {
                 val average = figures?.average
                 WidgetFigure(
-                    average?.let { approx(figures.approx) + it.wholeUnits() } ?: stringResource(R.string.analytics_none),
+                    average?.let { wholeUnits(it.amountMinor, it.currency, figures.approx, symbol = false) } ?: stringResource(R.string.analytics_none),
                     FigureSize.Hero,
                     symbol = average?.currency?.symbol,
                 )
@@ -383,7 +384,7 @@ private fun peakText(figures: HomeFigures, index: Int, byDay: Boolean, locale: L
     val bucket = figures.buckets.getOrNull(index) ?: return null
     val spent = figures.spent.getOrNull(index) ?: return null
     val date = if (byDay) bucket.fromDate.format(DateTimeFormatter.ofPattern("d MMM", locale)) else monthYearName(bucket.fromDate, locale)
-    return PeakText(date, "${approx(figures.approx)}${wholeUnits(spent, figures.currency.scale)} ${figures.currency.symbol}")
+    return PeakText(date, wholeUnits(spent, figures.currency, figures.approx))
 }
 
 /** What stands in place of the largest spending: that there is none yet, a dash when that is not known, nothing while it loads. */
@@ -422,7 +423,7 @@ private fun ColumnScope.MoneyTile(label: String, cell: Cell?, chart: HomeChart?,
     val amount = cell?.shown()
     WidgetTile(
         label,
-        amount?.let { approx(chart?.currencyApprox == true) + it.toPlainString() } ?: stringResource(R.string.analytics_none),
+        amount?.let { shownAmount(it.amountMinor, it.currency, converted = chart?.currencyApprox == true, symbol = false) } ?: stringResource(R.string.analytics_none),
         dot = dot,
         spoken = "$label, ${cellText(cell)}",
     )
@@ -486,7 +487,7 @@ private fun CategorySquare(figures: HomeFigures?, state: SquareState) {
             WidgetPage(
                 category.name,
                 name = true,
-                note = { Text(approx(figures?.approx == true) + "${category.amount.wholeUnits()} ${category.amount.currency.symbol}", Modifier.widgetFigure(), maxLines = 1) },
+                note = { Text(wholeUnits(category.amount.amountMinor, category.amount.currency, figures?.approx == true), Modifier.widgetFigure(), maxLines = 1) },
             ) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                     CategoryRing(category.percent, MaterialTheme.finance.accent(ColorPalette.resolve(category.color, ColorPalette.defaultFor(category.type))))
@@ -514,8 +515,5 @@ private fun WidgetFigure(text: String, size: FigureSize, symbol: String? = null)
 /** The amount when all of it is known; what is left without a part of it would be taken for the whole. */
 private fun Cell.shown(): Estimate? = estimate?.takeIf { !overflowed }
 
-private fun approx(converted: Boolean): String = if (converted) "≈ " else ""
-
-private fun Estimate.wholeUnits(): String = wholeUnits(amountMinor, currency.scale)
-
-private fun wholeUnits(minor: Long, scale: Int): String = BigDecimal.valueOf(minor, scale).setScale(0, RoundingMode.HALF_UP).toPlainString()
+private fun wholeUnits(minor: Long, currency: Currency, converted: Boolean, symbol: Boolean = true): String =
+    shownAmount(minor, currency, decimals = AmountDecimals.None, converted = converted, symbol = symbol)

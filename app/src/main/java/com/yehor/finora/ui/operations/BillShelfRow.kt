@@ -21,6 +21,7 @@ import com.yehor.finora.designsystem.component.receipt.DetailsGroup
 import com.yehor.finora.designsystem.component.receipt.GroupPart
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.withThousands
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.domain.split.ShareRule
@@ -117,7 +118,7 @@ private fun staleShare(name: String, share: Money, rule: ShareRule?): String {
     if (rule !is ShareRule.Exact || rule.total.currency == share.currency) {
         return stringResource(R.string.split_not_recalculated, name, shortWithSymbol(share))
     }
-    val typed = "${rule.amount.toPlainString()} ${rule.total.currency.symbol}"
+    val typed = "${rule.amount.toPlainString().withThousands()} ${rule.total.currency.symbol}"
     return stringResource(R.string.split_currency_changed, name, typed, shortWithSymbol(share))
 }
 
