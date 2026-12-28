@@ -35,24 +35,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.delay
 
-/** How far the bubble's tail sticks out above it. */
-val BubbleTailHeight: Dp = 10.dp
-
-/** Width of the tail where it leaves the bubble. */
-private val BubbleTailWidth = 22.dp
-
-/** How far the tip leans towards the speaker. */
-private val BubbleTailLean = 6.dp
-
 /**
  * What Nora says: a card with a tail that points up to her, [tailAt] from the start edge. The tail is part of the
- * component's height ([BubbleTailHeight]). Null for no tail, when she is not above it.
+ * component's height ([Dimens.Guide.BubbleTailHeight]). Null for no tail, when she is not above it.
  */
 @Composable
 fun SpeechBubble(
@@ -69,7 +61,7 @@ fun SpeechBubble(
             .clip(shape)
             .background(color, shape)
             .border(hairline(), shape)
-            .padding(top = if (tailAt == null) 0.dp else BubbleTailHeight)
+            .padding(top = if (tailAt == null) 0.dp else Dimens.Guide.BubbleTailHeight)
             .padding(FinoraSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
         content = content,
@@ -79,13 +71,13 @@ fun SpeechBubble(
 /** A card with corners of [radius] and a leaning tail on its top edge, [tailAt] from the start. */
 private class BubbleShape(private val tailAt: Dp, private val radius: Dp) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
-        val top = BubbleTailHeight.toPx()
+        val top = Dimens.Guide.BubbleTailHeight.toPx()
         val corner = CornerRadius(radius.toPx())
         val card = Path().apply { addRoundRect(RoundRect(0f, top, size.width, size.height, corner)) }
         val fromStart = tailAt.toPx()
         val base = if (layoutDirection == LayoutDirection.Ltr) fromStart else size.width - fromStart
-        val half = BubbleTailWidth.toPx() / 2
-        val tip = base - BubbleTailLean.toPx()
+        val half = Dimens.Guide.BubbleTailWidth.toPx() / 2
+        val tip = base - Dimens.Guide.BubbleTailLean.toPx()
         val tail = Path().apply {
             moveTo(base - half, top + 1f)
             quadraticTo(base - half / 2, top - top / 4, tip, 0f)

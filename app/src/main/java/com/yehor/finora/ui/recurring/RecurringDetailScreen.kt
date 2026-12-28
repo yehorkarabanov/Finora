@@ -64,12 +64,12 @@ import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.recurring.GenerationIssue

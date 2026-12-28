@@ -46,12 +46,13 @@ import com.yehor.finora.designsystem.component.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.dots.BalanceStrip
 import com.yehor.finora.designsystem.dots.stripDots
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 
 /** What an operation does to an account. [line] says it in a sheet; a receipt shows [label], [value] and a strip of dots. */
 @Immutable
@@ -190,12 +191,6 @@ fun ShelfIcon(icon: ImageVector) {
 // On a receipt
 // ---------------------------------------------------------------------------
 
-/** An outcome belongs to the row above it and stands closer. */
-private val OutcomeHeight = 34.dp
-
-/** The dot of what a row names. */
-private val TintDot = 9.dp
-
 /** For tests: the arrow is a picture without a name. */
 internal const val ROW_ARROW = "row:arrow"
 
@@ -216,12 +211,12 @@ private fun PrintedRow(
 ) {
     Column(Modifier.fillMaxWidth().then(clickable).padding(bottom = if (supporting != null || below != null) FinoraSpacing.sm else 0.dp)) {
         LabelAndValue(label, Modifier.heightIn(min = FinoraSize.touch)) {
-            if (tint != null) Box(Modifier.layoutId(PrintSlot.Tint).size(TintDot).background(tint, CircleShape))
+            if (tint != null) Box(Modifier.layoutId(PrintSlot.Tint).size(Dimens.Lists.TintDot).background(tint, CircleShape))
             trailing()
             if (arrow) RowArrow(Modifier.layoutId(PrintSlot.Arrow).size(IconSize.Small))
         }
         if (outcome != null) {
-            LabelAndValue(outcome.label, Modifier.heightIn(min = OutcomeHeight)) {
+            LabelAndValue(outcome.label, Modifier.heightIn(min = Dimens.Lists.OutcomeHeight)) {
                 Text(
                     outcome.value,
                     style = AmountSmallStyle,

@@ -1,6 +1,5 @@
 package com.yehor.finora.ui.common
 
-
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.LocalIndication
@@ -62,12 +61,13 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -224,9 +224,6 @@ internal fun IconPickerRow(
     }
 }
 
-/** Column width of the icon grid: a touch target and some air. */
-private val IconCell = 56.dp
-
 /** Search field plus a grouped grid of 48dp circles. Selecting an icon calls [onSelect]. */
 @Composable
 internal fun IconPickerSheetContent(
@@ -267,7 +264,7 @@ internal fun IconPickerSheetContent(
             EmptyCard(stringResource(R.string.picker_no_results), Modifier.padding(vertical = FinoraSpacing.sm), icon = AppIcons.SearchEmpty)
         }
         LazyVerticalGrid(
-            columns = GridCells.Adaptive(IconCell),
+            columns = GridCells.Adaptive(Dimens.Common.IconCell),
             modifier = Modifier.weight(1f, fill = false),
             horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             // Every icon brings the 8dp to the next line, so a title keeps the gaps it has over a card.

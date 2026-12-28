@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.VectorPath
 import java.io.File
+import com.yehor.finora.designsystem.theme.nothing.TablerSet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -60,9 +61,9 @@ class TablerIconsTest {
     }
 
     @Test
-    fun `a symbol without a drawing is named`() {
-        val error = runCatching { TablerSet.vector(MaterialSymbol("no_such_symbol", "M0,0L1,1")) }.exceptionOrNull()
-        assertTrue("$error", error is IllegalStateException && "no_such_symbol" in error.message.orEmpty())
+    fun `a symbol without a drawing keeps its own`() {
+        val symbol = MaterialSymbol("no_such_symbol", "M0,0L1,1")
+        assertSame(symbol.vector, TablerSet.vector(symbol))
     }
 
     @Test

@@ -16,7 +16,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.input.HeadlineField
@@ -26,18 +25,13 @@ import com.yehor.finora.designsystem.dots.DotCloud
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.ColorStrip
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.IconStrip
-
-/** The circle of a category that the form is about. */
-private val FaceSize = 74.dp
-
-/** The icon on it. */
-private val FaceIcon = 32.dp
 
 /**
  * The form as the category itself: its icon in its colour, the name in large letters, what it belongs to, and strips of icons
@@ -57,8 +51,8 @@ internal fun CategoryFace(
     val color = finance.accent(ColorPalette.resolve(state.color, fallback))
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterHorizontally) {
         DotCloud(color) {
-            Box(Modifier.size(FaceSize).background(color, CircleShape), Alignment.Center) {
-                Icon(IconCatalog.get(state.icon), contentDescription = null, Modifier.size(FaceIcon), tint = finance.inkOn(color))
+            Box(Modifier.size(Dimens.Categories.FaceSize).background(color, CircleShape), Alignment.Center) {
+                Icon(IconCatalog.get(state.icon), contentDescription = null, Modifier.size(Dimens.Categories.FaceIcon), tint = finance.inkOn(color))
             }
         }
         HeadlineField(state.name, onName, stringResource(R.string.category_form_name))

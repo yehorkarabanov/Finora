@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.common.ColorPalette
+import java.io.File
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.sqrt
@@ -22,8 +23,10 @@ class ColorTonesTest {
     private fun hex(argb: Long) = "%06X".format(argb and 0xFFFFFF)
 
     @Test
-    fun `every colour of the palette has a quiet tone, and no other`() =
-        assertEquals(ColorPalette.colors.map(::hex).sorted(), QuietTones.keys.map(::hex).sorted())
+    fun `every tone of the palette is offered`() {
+        val written = Regex("""= Tone\(0xFF([0-9A-F]{6})""").findAll(File("src/main/java/com/yehor/finora/designsystem/theme/Palette.kt").readText()).map { it.groupValues[1] }.toList()
+        assertEquals(written, ColorPalette.colors.map(::hex))
+    }
 
     @Test
     fun `any two quiet tones can be told apart`() {

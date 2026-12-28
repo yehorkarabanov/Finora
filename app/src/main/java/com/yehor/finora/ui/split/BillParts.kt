@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
@@ -68,7 +69,6 @@ import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.NoMatches
 import com.yehor.finora.ui.common.shortWithSymbol
-import com.yehor.finora.ui.operations.DefaultKeyHeight
 import com.yehor.finora.ui.operations.rememberAmountCalculator
 import com.yehor.finora.ui.payment.BalanceLeft
 import java.math.MathContext
@@ -136,7 +136,7 @@ internal fun BillPartsContent(
 
     BoxWithConstraints(modifier) {
         val keyHeight = keyHeightFor(maxHeight)
-        val showHeader = edit == null || (maxHeight >= RoomForHeader && !isLargeText())
+        val showHeader = edit == null || (maxHeight >= Dimens.Split.RoomForHeader && !isLargeText())
         Column(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.lg)) {
             if (showHeader) SheetHeader(stringResource(text.title, shortWithSymbol(total)))
             BillLine(split) { id -> shown(if (id == null) null else state.rows.find { it.id == id }) }
@@ -237,14 +237,8 @@ internal fun BillPartsContent(
     }
 }
 
-/** Above this room the title stays while the keypad is open. */
-private val RoomForHeader = 600.dp
-
-/** What the keypad half needs besides its four rows of keys, with one row of the list. */
-private val RoomBesideKeys = 380.dp
-
 /** Keys as tall as the editor's when there is room, never below the touch target. */
-private fun keyHeightFor(available: Dp): Dp = ((available - RoomBesideKeys) / 4).coerceIn(FinoraSize.touch, DefaultKeyHeight)
+private fun keyHeightFor(available: Dp): Dp = ((available - Dimens.Split.RoomBesideKeys) / 4).coerceIn(FinoraSize.touch, Dimens.Editor.DefaultKeyHeight)
 
 /** One part ([account] is null for me): how it was set, the amount to tap, and what to look at. */
 @Composable

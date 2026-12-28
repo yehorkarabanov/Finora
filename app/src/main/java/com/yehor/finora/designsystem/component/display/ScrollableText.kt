@@ -14,17 +14,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hairline
 
-/** Enough lines to see what the text is, not so many that it pushes the page away. */
-private val DefaultMaxHeight = 180.dp
-
 /** A long read-only text in a box of its own: it scrolls inside, up to [maxHeight], and can be selected. */
 @Composable
-fun ScrollableText(text: String, modifier: Modifier = Modifier, maxHeight: Dp = DefaultMaxHeight) {
+fun ScrollableText(text: String, modifier: Modifier = Modifier, maxHeight: Dp = Dimens.Display.ScrollableTextHeight) {
     val shape = FinoraShape.lg
     SelectionContainer(
         modifier

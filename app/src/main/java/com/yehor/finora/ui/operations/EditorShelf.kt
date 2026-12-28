@@ -24,7 +24,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.Page
 import com.yehor.finora.designsystem.component.receipt.DetailsBarScrim
@@ -36,6 +35,7 @@ import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.gesture.SwipeCommit
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
@@ -56,37 +56,10 @@ internal data class EditorLayout(
  * [EditorLayout.amountTopPadding] sits above the calculator's expression line, which `AmountBlock` always reserves.
  */
 internal fun editorLayoutFor(available: Dp): EditorLayout = when {
-    available >= TallScreen -> EditorLayout(DefaultKeyHeight, true, LargeAmountSize, FinoraSpacing.xs, FinoraSpacing.md)
-    available >= MediumScreen -> EditorLayout(MediumKeyHeight, true, MediumAmountSize, 0.dp, FinoraSpacing.sm)
-    else -> EditorLayout(FinoraSize.touch, false, SmallAmountSize, 0.dp, FinoraSpacing.sm)
+    available >= Dimens.Editor.TallScreen -> EditorLayout(Dimens.Editor.DefaultKeyHeight, true, Dimens.Editor.LargeAmountSize, FinoraSpacing.xs, FinoraSpacing.md)
+    available >= Dimens.Editor.MediumScreen -> EditorLayout(Dimens.Editor.MediumKeyHeight, true, Dimens.Editor.MediumAmountSize, 0.dp, FinoraSpacing.sm)
+    else -> EditorLayout(FinoraSize.touch, false, Dimens.Editor.SmallAmountSize, 0.dp, FinoraSpacing.sm)
 }
-
-/** Room from which the full layout fits. */
-private val TallScreen = 660.dp
-
-/** Room from which the quick-amount pills still fit, over smaller keys. */
-private val MediumScreen = 600.dp
-
-/** Key height between the tall layout and the touch minimum. */
-private val MediumKeyHeight = 52.dp
-
-/** The editor's amount on a tall screen; long numbers step down from it, see `EditorAmount`. */
-internal val LargeAmountSize = 56.sp
-
-/** The amount on a medium screen. */
-internal val MediumAmountSize = 48.sp
-
-/** The amount on the shortest screens and in the details header. */
-internal val SmallAmountSize = 44.sp
-
-/** The shelf never gets shorter than this, however little room is left. */
-private val ShelfMinHeight = 240.dp
-
-/** Room kept above the shelf for the shrunken top bar, amount and account pill. */
-private val ShelfTopClearance = 190.dp
-
-/** Top spacer + 48dp top bar: the area the scrim leaves uncovered. */
-internal val TopBarClearance = 56.dp
 
 /**
  * Stage [EditorStage.AMOUNT]: top bar, [amount] block, [keypad] and the Next CTA.
@@ -126,7 +99,7 @@ internal fun EditorScaffold(
     Page(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val shelfMaxHeight = (maxHeight - statusTop - ShelfTopClearance).coerceAtLeast(ShelfMinHeight)
+            val shelfMaxHeight = (maxHeight - statusTop - Dimens.Editor.ShelfTopClearance).coerceAtLeast(Dimens.Editor.ShelfMinHeight)
 
             KeypadScreen(
                 topBar = topBar,
@@ -153,7 +126,7 @@ internal fun EditorScaffold(
                 // so the screen is one even tone while those controls stay bright and usable.
                 topBackdrop = {
                     AnimatedVisibility(open, enter = EnterTransition.None, exit = ExitTransition.None) {
-                        DetailsBarScrim(details, statusTop + TopBarClearance) { onStageChange(EditorStage.AMOUNT) }
+                        DetailsBarScrim(details, statusTop + Dimens.Editor.TopBarClearance) { onStageChange(EditorStage.AMOUNT) }
                     }
                 },
             )
@@ -164,7 +137,7 @@ internal fun EditorScaffold(
                     onClose = { onStageChange(EditorStage.AMOUNT) },
                     closeLabel = stringResource(R.string.editor_details),
                     // They start under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
-                    topClearance = statusTop + TopBarClearance,
+                    topClearance = statusTop + Dimens.Editor.TopBarClearance,
                     sheetMaxHeight = shelfMaxHeight,
                     scroll = shelfScroll,
                     topBar = null,

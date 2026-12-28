@@ -16,12 +16,8 @@ class UiScaleMatchersTest {
     }
 
     @Test
-    fun `a commented top-level constant is allowed`() {
-        assertEquals(emptyList<String>(), rawSizes("/** Fits six rows. */\nprivate val MapHeight = 184.dp"))
-        assertEquals(emptyList<String>(), rawSizes("// Fits six rows.\ninternal val MapHeight: Dp = 184.dp"))
-        assertEquals("no comment", 1, rawSizes("\nprivate val MapHeight = 184.dp").size)
-        assertEquals("not top-level", 1, rawSizes("// Fits six rows.\n    val mapHeight = 184.dp").size)
-    }
+    fun `a constant beside its use is a raw size too`() =
+        assertEquals(1, rawSizes("/** Fits six rows. */\nprivate val MapHeight = 184.dp").size)
 
     @Test
     fun `text overrides`() {

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
@@ -30,6 +31,7 @@ import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MenuCard
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
+import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -44,9 +46,6 @@ import kotlinx.coroutines.flow.first
 /*
  * Ways the app shows more than fits one screen: a screen over a tab, a page that scrolls and a dialog.
  */
-
-/** Room under the last element of a page, so the floating tab bar never covers it. */
-internal val BarRoom = 88.dp
 
 /** Marks the top of the page a [ScenePage] scrolls. */
 private const val PAGE_ANCHOR = "page"
@@ -91,7 +90,7 @@ internal fun GuideScene.ScenePage(
     }
     Column(modifier.reachBelow(below).verticalScroll(scroll)) {
         Column(Modifier.fillMaxWidth().anchor(PAGE_ANCHOR), verticalArrangement = Arrangement.spacedBy(spacing), content = content)
-        Spacer(Modifier.height(BarRoom))
+        Spacer(Modifier.height(MaterialTheme.barRoom.content))
     }
 }
 

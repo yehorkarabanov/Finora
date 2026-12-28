@@ -28,9 +28,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.ChartAlpha
+import com.yehor.finora.designsystem.theme.Dimens
 
 /*
  * Canvas charts. Each takes plain data, draws shapes only, and carries a content description. The
@@ -51,8 +52,8 @@ fun DonutChart(
     slices: List<DonutSlice>,
     description: String,
     modifier: Modifier = Modifier,
-    diameter: Dp = 176.dp,
-    strokeWidth: Dp = 18.dp,
+    diameter: Dp = Dimens.Chart.DonutDiameter,
+    strokeWidth: Dp = Dimens.Chart.DonutStroke,
     selectedIndex: Int? = null,
     onSliceClick: ((Int?) -> Unit)? = null,
     center: (@Composable () -> Unit)? = null,
@@ -123,7 +124,7 @@ fun DonutChart(
                 val clippedEnd = minOf(start + sweep - trim, -90f + reveal)
                 val drawSweep = (clippedEnd - drawStart).coerceAtLeast(0f)
                 if (drawSweep <= 0f && reveal < 360f) return@forEachIndexed
-                val alpha = if (selectedIndex == null || selected) 1f else 0.35f
+                val alpha = if (selectedIndex == null || selected) 1f else ChartAlpha.UNCHOSEN
                 drawArc(
                     color = slice.color.copy(alpha = alpha),
                     startAngle = drawStart,
@@ -175,7 +176,7 @@ fun TrendBars(
         Canvas(
             Modifier
                 .fillMaxWidth()
-                .height(120.dp)
+                .height(Dimens.Chart.BarsHeight)
                 .pointerInput(bars.size, onBarClick) {
                     if (onBarClick != null && bars.isNotEmpty()) {
                         detectTapGestures { offset ->
@@ -192,7 +193,7 @@ fun TrendBars(
             bars.forEachIndexed { i, bar ->
                 val value = bar.value.coerceAtLeast(0L)
                 val height = if (max == 0L) 0f else size.height * value.toFloat() / max.toFloat()
-                val minHeight = if (value > 0L) 2.dp.toPx() else 0f
+                val minHeight = if (value > 0L) Dimens.Chart.BarMinHeight.toPx() else 0f
                 val h = height.coerceAtLeast(minHeight)
                 drawRect(
                     color = color,

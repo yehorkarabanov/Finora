@@ -37,8 +37,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
@@ -48,12 +48,14 @@ import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.roundToInt
 
 /**
@@ -111,12 +113,12 @@ fun FilterPill(
                 .width(IntrinsicSize.Max)
                 .indication(interaction, ripple())
                 // A circle at the end of a pill leaves the same room on all its sides.
-                .padding(start = if (person != null) (FinoraSize.pill - PersonSize) / 2 else FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
+                .padding(start = if (person != null) (FinoraSize.pill - Dimens.Input.PillPerson) / 2 else FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (person != null) {
-                if (leftOut) Avatar(person.copy(color = scheme.onSurfaceVariant), Modifier.alpha(FinoraAlpha.MUTED), PersonSize)
-                else Avatar(person, size = PersonSize)
+                if (leftOut) Avatar(person.copy(color = scheme.onSurfaceVariant), Modifier.alpha(FinoraAlpha.MUTED), Dimens.Input.PillPerson)
+                else Avatar(person, size = Dimens.Input.PillPerson)
                 Spacer(Modifier.width(FinoraSpacing.sm))
             } else if (leadingIcon != null) {
                 Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))
@@ -152,23 +154,14 @@ fun FilterPill(
     }
 }
 
-/** A person in a pill. */
-private val PersonSize = 24.dp
-
-/** A dot of the outline around somebody who is left out. */
-private val OutlineDot = 1.6.dp
-
-/** Between the middles of two of them. */
-private val OutlineStep = 4.6.dp
-
 /** Round dots along the edge of a pill. */
 private fun Modifier.dottedOutline(color: Color): Modifier = drawWithCache {
-    val dot = OutlineDot.toPx()
+    val dot = Dots.Outline.Dot.toPx()
     val radius = CornerRadius(size.height / 2 - dot)
     val edge = Path().apply { addRoundRect(RoundRect(Rect(Offset.Zero, size).deflate(dot), radius)) }
     val length = PathMeasure().apply { setPath(edge, forceClosed = true) }.length
     // As many as fit, evenly: no seam where the outline closes.
-    val step = length / (length / OutlineStep.toPx()).roundToInt().coerceAtLeast(1)
+    val step = length / (length / Dots.Outline.Step.toPx()).roundToInt().coerceAtLeast(1)
     val dots = Stroke(dot, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(0f, step)))
     onDrawBehind { drawPath(edge, color, style = dots) }
 }

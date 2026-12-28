@@ -26,10 +26,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.yehor.finora.designsystem.component.guide.PhoneFrame
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -38,12 +38,6 @@ import com.yehor.finora.designsystem.theme.mark
 
 /** How much closer the camera comes for [GuideStep.closeUp]. */
 private const val CLOSE_UP = 1.35f
-
-/** The marker: about the size of a fingertip on a real phone. */
-private val MarkerRadius = 20.dp
-
-/** How far the ring of a tap spreads. */
-private val RippleRadius = 38.dp
 
 /** How much smaller the marker is while it is down. */
 private const val PRESSED_SCALE = 0.78f
@@ -131,11 +125,11 @@ private fun DrawScope.drawFinger(marker: GuideMarker, at: Offset, color: Color, 
     val spread = marker.ripple.value
     val outline = Stroke(FinoraSize.ring.toPx())
     if (spread < 1f) {
-        val radius = lerp(MarkerRadius.toPx(), RippleRadius.toPx(), spread)
+        val radius = lerp(Dimens.Guide.MarkerRadius.toPx(), Dimens.Guide.RippleRadius.toPx(), spread)
         drawCircle(ring, radius, at, alpha = (1f - spread) * shown, style = outline)
     }
     val pressed = marker.pressed.value
-    val radius = MarkerRadius.toPx() * lerp(1f, PRESSED_SCALE, pressed)
+    val radius = Dimens.Guide.MarkerRadius.toPx() * lerp(1f, PRESSED_SCALE, pressed)
     drawCircle(color, radius, at, alpha = lerp(FinoraAlpha.GRADIENT, FinoraAlpha.SCRIM, pressed) * shown)
     drawCircle(color, radius, at, alpha = FinoraAlpha.MUTED * shown, style = outline)
 }

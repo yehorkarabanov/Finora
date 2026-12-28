@@ -9,18 +9,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.hypot
-
-/** Along the line, between two dots. */
-private val ThreadStep = 4.2.dp
-private val ThreadDot = 1.25.dp
-private val LastDot = 2.dp
-
-/** Keeps the dots inside the bounds. */
-private val ThreadEdge = 3.dp
 
 /** Places [step] apart along the lines of [runs], each with how far along the whole width it is. The end itself is left out. */
 internal fun threadDots(runs: List<List<WavePoint>>, step: Float): List<WavePoint> {
@@ -49,15 +41,15 @@ internal fun DotThread(values: List<Long?>, modifier: Modifier, color: Color?, m
     val drawIn = rememberDrawIn(values, instant = rememberReduceMotion() || LocalInspectionMode.current, movedAt)
     Spacer(
         modifier.drawWithCache {
-            val edge = ThreadEdge.toPx()
+            val edge = Dots.Trend.Edge.toPx()
             val runs = WaveGeometry.layout(values, size.width - 2 * edge, size.height, edge, edge, includeZero = false).runs
                 .map { run -> run.map { WavePoint(it.x + edge, it.y) } }
-            val dots = threadDots(runs, ThreadStep.toPx())
+            val dots = threadDots(runs, Dots.Trend.Step.toPx())
             val last = runs.lastOrNull()?.lastOrNull()
             onDrawBehind {
                 clipRect(right = drawIn.progress.value * size.width) {
-                    dots.forEach { drawCircle(line, ThreadDot.toPx(), Offset(it.x, it.y), 0.4f + 0.5f * (it.x / size.width)) }
-                    if (last != null) drawCircle(line, LastDot.toPx(), Offset(last.x, last.y))
+                    dots.forEach { drawCircle(line, Dots.Trend.Dot.toPx(), Offset(it.x, it.y), 0.4f + 0.5f * (it.x / size.width)) }
+                    if (last != null) drawCircle(line, Dots.Trend.Last.toPx(), Offset(last.x, last.y))
                 }
             }
         },

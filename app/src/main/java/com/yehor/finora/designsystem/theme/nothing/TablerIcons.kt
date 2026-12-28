@@ -1,4 +1,4 @@
-package com.yehor.finora.designsystem.icon
+package com.yehor.finora.designsystem.theme.nothing
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -7,6 +7,9 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.icon.IconSet
+import com.yehor.finora.designsystem.icon.MaterialSymbol
+import com.yehor.finora.designsystem.icon.MaterialSymbols
 
 /** An outline icon of Tabler: lines on a 24 grid. */
 class TablerIcon(val name: String, vararg val paths: String) {
@@ -29,9 +32,9 @@ class TablerIcon(val name: String, vararg val paths: String) {
 
 /**
  * The symbols as thin lines. The selected tab is told by its pill, so its symbol has no filled drawing here. Each is drawn on
- * first use and kept.
+ * first use and kept. One without a drawing (`TablerIconsTest` finds it) looks as in the first style.
  */
-val TablerSet = IconSet { symbol -> TablerVectors[symbol]?.value ?: error("Tabler has no drawing for ${symbol.name}") }
+val TablerSet = IconSet { symbol -> TablerVectors[symbol]?.value ?: symbol.vector }
 
 private val TablerVectors: Map<MaterialSymbol, Lazy<ImageVector>> by lazy {
     TablerIcons.mapValues { (symbol, icon) -> lazy { icon.vector(symbol.autoMirror) } }

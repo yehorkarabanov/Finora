@@ -21,7 +21,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.data.dataio.CsvExportResult
 import com.yehor.finora.data.db.FinoraDatabase
@@ -30,6 +29,7 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -58,7 +58,6 @@ import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.LocalShellBottomPadding
-import com.yehor.finora.ui.navigation.ShellContentBottomPaddingDp
 import com.yehor.finora.ui.navigation.Tab
 import java.time.LocalDate
 import java.time.YearMonth
@@ -242,7 +241,7 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
     }
     Box(Modifier.fillMaxSize().anchor(CSV_SCREEN)) {
         // The tab bar stays under this screen, and the export button above it.
-        CompositionLocalProvider(LocalShellBottomPadding provides ShellContentBottomPaddingDp.dp) {
+        CompositionLocalProvider(LocalShellBottomPadding provides MaterialTheme.barRoom.content) {
             CsvExportContent(
                 CsvExportUiState(
                     filter = TransactionFilter(
@@ -268,7 +267,7 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
             Modifier
                 .align(Alignment.BottomCenter)
                 .padding(horizontal = FinoraSpacing.xl)
-                .padding(bottom = ShellContentBottomPaddingDp.dp + FinoraSpacing.md)
+                .padding(bottom = MaterialTheme.barRoom.content + FinoraSpacing.md)
                 .fillMaxWidth()
                 .height(FinoraSize.button),
         )

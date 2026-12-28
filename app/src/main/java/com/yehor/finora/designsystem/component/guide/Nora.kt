@@ -52,11 +52,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.dots.DotArch
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Corners
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.domain.guide.NoraPersonality
@@ -307,15 +307,12 @@ fun NoraPortrait(
     }
 }
 
-/** Lower corners of the arch. Part of the drawing of her, not a corner of the app. */
-private val ArchFoot = 28.dp
-
 private fun DrawScope.archPath(): Path {
     val unit = size.width / Frame.width
     val left = ARCH_LEFT * unit
     val right = ARCH_RIGHT * unit
     val round = CornerRadius((right - left) / 2)
-    val foot = CornerRadius(ArchFoot.toPx())
+    val foot = CornerRadius(Corners.sheet.toPx())
     return Path().apply { addRoundRect(RoundRect(left, 0f, right, size.height * ARCH_BOTTOM, round, round, foot, foot)) }
 }
 

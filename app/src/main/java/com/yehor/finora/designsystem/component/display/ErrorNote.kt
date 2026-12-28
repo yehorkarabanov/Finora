@@ -15,13 +15,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-
-/** Diameter of the red mark before the text. */
-private val MarkSize = 6.dp
+import com.yehor.finora.designsystem.theme.nothing.Dots
 
 /** Of small words about something wrong right on the page: red, or on a page of folds, where red is hard to read, that of text. */
 @Composable
@@ -42,7 +39,7 @@ fun ErrorNote(text: String, style: TextStyle, modifier: Modifier = Modifier, aut
             Arrangement.spacedBy(FinoraSpacing.sm, if (centred) Alignment.CenterHorizontally else Alignment.Start),
             Alignment.CenterVertically,
         ) {
-            Spacer(Modifier.size(MarkSize).background(MaterialTheme.colorScheme.error, CircleShape))
+            Spacer(Modifier.size(Dots.ErrorMark).background(MaterialTheme.colorScheme.error, CircleShape))
             Text(text, Modifier.weight(1f, fill = false), color, style = style, textAlign = align, autoSize = autoSize)
         }
     }

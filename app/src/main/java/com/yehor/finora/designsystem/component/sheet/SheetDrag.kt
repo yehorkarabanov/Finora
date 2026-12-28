@@ -17,30 +17,15 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Velocity
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.gesture.rubberBandInverse
 import com.yehor.finora.designsystem.gesture.rubberBandSlope
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-
-/** Dragged down this far, the sheet closes when let go. */
-private val DragDismissDistance = 80.dp
-
-/** A downward fling at least this fast (per second) dismisses from anywhere. In dp, so it feels the same on any screen. */
-private val DragDismissVelocity = 440.dp
-
-/** Let go while pushing back up at least this fast (per second) and the sheet stays, even below [DragDismissDistance]. */
-private val DragKeepVelocity = 100.dp
-
-/** How far the sheet can be pulled above its resting place: a rubber-band limit, not a hard stop. */
-private val OverscrollLimit = 32.dp
-
-/** A sheet dismissed by a slow drag still leaves at least this fast (per second), so it never crawls off. */
-private val MinFlyOutVelocity = 720.dp
 
 /**
  * Whether a drag released at [offset] px below rest, moving at [velocity] px/s (down is positive), dismisses the
@@ -86,7 +71,7 @@ fun rememberSheetDragState(): SheetDragState = remember { SheetDragState() }
 internal class SheetDragger(val handle: Modifier, val content: NestedScrollConnection)
 
 /**
- * The drag that puts a sheet away. It follows the finger 1:1 down and with rubber-band resistance up ([OverscrollLimit]).
+ * The drag that puts a sheet away. It follows the finger 1:1 down and with rubber-band resistance up ([Dimens.Sheet.OverscrollLimit]).
  * Let go, it either asks [confirmDismiss], flies off and calls [onDismiss], or springs back.
  */
 @Composable
@@ -94,11 +79,11 @@ internal fun rememberSheetDragger(drag: SheetDragState, confirmDismiss: () -> Bo
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
     val reduceMotionDrag = rememberReduceMotion()
-    val dismissDistance = with(density) { DragDismissDistance.toPx() }
-    val dismissVelocity = with(density) { DragDismissVelocity.toPx() }
-    val keepVelocity = with(density) { DragKeepVelocity.toPx() }
-    val minFlyOutVelocity = with(density) { MinFlyOutVelocity.toPx() }
-    val overscrollLimit = with(density) { OverscrollLimit.toPx() }
+    val dismissDistance = with(density) { Dimens.Sheet.DragDismissDistance.toPx() }
+    val dismissVelocity = with(density) { Dimens.Sheet.DragDismissVelocity.toPx() }
+    val keepVelocity = with(density) { Dimens.Sheet.DragKeepVelocity.toPx() }
+    val minFlyOutVelocity = with(density) { Dimens.Sheet.MinFlyOutVelocity.toPx() }
+    val overscrollLimit = with(density) { Dimens.Sheet.OverscrollLimit.toPx() }
     // The one pending position write of the drag. A write still queued when the finger lifts would otherwise
     // run after the release animation starts and cancel it (Animatable's mutex), freezing the sheet mid-way.
     val snapJob = remember { arrayOfNulls<Job>(1) }

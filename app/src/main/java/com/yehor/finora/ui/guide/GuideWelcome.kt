@@ -42,7 +42,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
@@ -56,19 +55,11 @@ import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.ui.guide.scenes.WelcomeChapter
-
-/** The pages keep a phone's width on a tablet. */
-private val PageMaxWidth = 480.dp
-
-/** Nora's portrait on the first and the last page, at its largest. */
-private val PortraitMaxHeight = 380.dp
-
-/** Below this there is more hair than face: then the words have the page to themselves. */
-private val PortraitMinHeight = 96.dp
 
 /** Where the first-launch welcome is. */
 private enum class WelcomePage { HELLO, WHO, STORY, START }
@@ -204,13 +195,13 @@ private fun PortraitPage(
     buttons: @Composable ColumnScope.() -> Unit,
 ) {
     val voice = remember { NoraVoice() }
-    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = PortraitMaxHeight), voice) }
+    val portrait = @Composable { NoraPortrait(pose, Modifier.heightIn(max = Dimens.Guide.PortraitMaxHeight), voice) }
     BoxWithConstraints(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(), Alignment.Center) {
         val wide = maxWidth > maxHeight
         Row(Modifier.fillMaxHeight().padding(FinoraSpacing.xl), verticalAlignment = Alignment.CenterVertically) {
             if (wide) Box(Modifier.weight(1f).fillMaxHeight(), Alignment.Center) { portrait() }
             Column(
-                if (wide) Modifier.weight(1f) else Modifier.widthIn(max = PageMaxWidth).fillMaxWidth(),
+                if (wide) Modifier.weight(1f) else Modifier.widthIn(max = Dimens.Guide.PageMaxWidth).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xl),
             ) {
                 PortraitAndWords(if (wide) null else portrait, Modifier.weight(1f)) {
@@ -261,7 +252,7 @@ private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modi
             val gap = FinoraSpacing.xl.roundToPx()
             val left = room - saidHeight - gap
             val her = portraits.firstOrNull()
-                ?.takeIf { left >= PortraitMinHeight.roundToPx() }
+                ?.takeIf { left >= Dimens.Guide.PortraitMinHeight.roundToPx() }
                 ?.measure(Constraints(maxWidth = constraints.maxWidth, maxHeight = left))
             val height = saidHeight + if (her != null) her.height + gap else 0
             layout(constraints.maxWidth, maxOf(room, height)) {

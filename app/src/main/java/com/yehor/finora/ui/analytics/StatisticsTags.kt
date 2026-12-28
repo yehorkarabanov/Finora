@@ -32,7 +32,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.display.LabeledFigure
@@ -44,6 +43,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -201,21 +201,12 @@ internal fun TagChips(
                     ),
                     selected = TagMatchMode.entries.indexOf(mode),
                     onSelect = { onMode(TagMatchMode.entries[it]) },
-                    modifier = Modifier.width(MatchModeWidth),
+                    modifier = Modifier.width(Dimens.Analytics.MatchModeWidth),
                 )
             }
         }
     }
 }
-
-/** Width of the Any | All switch beside its label. */
-private val MatchModeWidth = 220.dp
-
-/** Width of the Spent | Earned | Moved switch beside a title. */
-private val ThreeMeasuresWidth = 232.dp
-
-/** Height of the "Over time" wave, smaller than the tab's main chart. */
-private val OverTimeChartHeight = 110.dp
 
 /** In / Out / Net, each opening its transactions, then Transferred, the count and the comparison. */
 @Composable
@@ -337,7 +328,7 @@ internal fun OverTimeCard(
                 selected = Measure.entries.indexOf(measure),
                 onSelect = { onMeasure(Measure.entries[it]) },
                 enabled = measureEnabled,
-                modifier = Modifier.width(ThreeMeasuresWidth),
+                modifier = Modifier.width(Dimens.Analytics.ThreeMeasuresWidth),
             )
         }
         val values = trendValues(points, today)
@@ -348,7 +339,7 @@ internal fun OverTimeCard(
                 Box(Modifier
                     .fillMaxWidth()
                     .padding(horizontal = FinoraSpacing.lg)
-                    .height(OverTimeChartHeight)) {
+                    .height(Dimens.Analytics.OverTimeChartHeight)) {
                     WaveChart(
                         values = values,
                         modifier = Modifier.fillMaxSize(),

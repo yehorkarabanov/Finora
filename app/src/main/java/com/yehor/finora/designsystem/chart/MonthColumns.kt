@@ -17,30 +17,16 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.dots.rememberDotsAppear
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.nothing.Dots
 
 /** Height of the columns, in dots. */
 private const val ROWS = 8
 
 /** Fewer months than this stand at the end of the line, after months without anything. */
 private const val COLUMNS = 12
-
-/** Between two dots of a column. */
-private val RowStep = 9.6.dp
-
-/** The radius of a lit dot. */
-private val Lit = 2.9.dp
-
-/** The same of a place without one. */
-private val Unlit = 1.1.dp
-private const val UNLIT_ALPHA = 0.35f
-
-/** How strong the oldest month is, and the one before the last. */
-private const val OLDEST = 0.35f
-private const val LATEST = 0.95f
 
 /**
  * How many of something there were in each of the latest months, as columns of dots that get stronger towards the last one,
@@ -56,20 +42,20 @@ fun MonthColumns(values: List<Int>, labels: Map<Int, String>, description: Strin
     val appear = rememberDotsAppear(values)
     Column(modifier.fillMaxWidth().clearAndSetSemantics { if (values.isNotEmpty()) contentDescription = description }) {
         Spacer(
-            Modifier.fillMaxWidth().height(RowStep * ROWS).drawBehind {
+            Modifier.fillMaxWidth().height(Dots.Months.Step * ROWS).drawBehind {
                 val dots = dotColumns(appear.shown.map { it.toLong() }, ROWS, markPeak = false).dots
                 repeat(columns) { column ->
                     val month = column - before
                     val x = size.width * (column + 0.5f) / columns
                     val last = month == dots.lastIndex
-                    val strength = OLDEST + (LATEST - OLDEST) * month / dots.size.coerceAtLeast(1)
+                    val strength = Dots.Months.OLDEST + (Dots.Months.LATEST - Dots.Months.OLDEST) * month / dots.size.coerceAtLeast(1)
                     val light = if (month < 0) 0f else appear.light(month.toFloat() / dots.size)
                     val color = if (last) mark else scheme.onSurface.copy(alpha = strength)
                     repeat(ROWS) { row ->
-                        val at = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, size.height - RowStep.toPx() * (row + 0.5f))
+                        val at = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, size.height - Dots.Months.Step.toPx() * (row + 0.5f))
                         val lit = if (row < (dots.getOrNull(month) ?: 0)) light else 0f
-                        val radius = Unlit.toPx() + (Lit - Unlit).toPx() * lit
-                        drawCircle(lerp(scheme.onSurfaceVariant.copy(alpha = UNLIT_ALPHA), color, lit), radius, at)
+                        val radius = Dots.Months.Unlit.toPx() + (Dots.Months.Lit - Dots.Months.Unlit).toPx() * lit
+                        drawCircle(lerp(scheme.onSurfaceVariant.copy(alpha = Dots.Months.UNLIT_ALPHA), color, lit), radius, at)
                     }
                 }
             },

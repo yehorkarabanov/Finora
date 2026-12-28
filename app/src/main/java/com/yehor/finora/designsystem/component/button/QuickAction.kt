@@ -21,10 +21,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -69,7 +69,7 @@ fun QuickAction(
             icon,
             if (primary) MaterialTheme.onAccent else scheme.onSurface,
             if (primary || onCard) Modifier else Modifier.controlSurface(CircleShape),
-            size = if (onCard) FinoraSize.badge else QuickCircle,
+            size = if (onCard) FinoraSize.badge else Dimens.Button.QuickAction,
             container = if (primary) scheme.primaryContainer else Color.Transparent,
         )
         Text(
@@ -82,6 +82,3 @@ fun QuickAction(
         )
     }
 }
-
-/** Circle of a quick action: bigger than a row icon, it is the target itself. */
-private val QuickCircle = 56.dp

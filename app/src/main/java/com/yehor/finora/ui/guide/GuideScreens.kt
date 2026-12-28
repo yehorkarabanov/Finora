@@ -22,7 +22,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
@@ -40,6 +39,7 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.guide.GuideSection
@@ -47,9 +47,6 @@ import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.domain.guide.NoraPersonality
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.navigation.shellBottomPadding
-
-/** Nora above her greeting in the table of contents. */
-private val HostWidth = 280.dp
 
 /** The guide's table of contents. */
 @Composable
@@ -110,9 +107,9 @@ private fun Greeting(finished: Boolean) {
         NoraAtArch(
             if (finished) NoraPose.DONE else NoraPose.HELLO,
             voice = voice,
-            modifier = Modifier.align(Alignment.CenterHorizontally).width(HostWidth).offset(y = FinoraSpacing.sm),
+            modifier = Modifier.align(Alignment.CenterHorizontally).width(Dimens.Guide.HostWidth).offset(y = FinoraSpacing.sm),
         )
-        SpeechBubble(Modifier.fillMaxWidth(), tailAt = HostWidth / 2) {
+        SpeechBubble(Modifier.fillMaxWidth(), tailAt = Dimens.Guide.HostWidth / 2) {
             SpokenText(
                 if (finished) {
                     withRemark(NoraLine.FINISHED.remark(), stringResource(R.string.guide_greeting_finished))

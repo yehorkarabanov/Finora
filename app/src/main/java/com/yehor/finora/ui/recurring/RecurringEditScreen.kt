@@ -28,7 +28,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.DayToCome
@@ -50,8 +49,9 @@ import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
@@ -397,9 +397,6 @@ private fun RepeatsRow(state: RecurringEditUiState, callbacks: RecurringEditCall
 /** Digits of the longest interval, 365. */
 private const val INTERVAL_DIGITS = 3
 
-/** Room for [INTERVAL_DIGITS] digits between the step buttons. */
-private val IntervalFieldWidth = 56.dp
-
 /** "Every  [-]  N  [+]": the number can also be typed; all changes go through [onChange] as text. */
 @Composable
 private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
@@ -424,7 +421,7 @@ private fun IntervalStepper(text: String, onChange: (String) -> Unit) {
             textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
             inputTransformation = digitsOnly(INTERVAL_DIGITS),
-            modifier = Modifier.width(IntervalFieldWidth),
+            modifier = Modifier.width(Dimens.Recurring.IntervalFieldWidth),
         )
         FormStepButton(
             icon = AppIcons.Add,

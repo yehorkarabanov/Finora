@@ -7,14 +7,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.first
-
-/** Depth of the zones at the top and bottom of the host's visible window that scroll it. */
-internal val AutoScrollEdge = 64.dp
-
-/** Scroll speed per second at the zone's outer edge (and beyond). */
-internal val AutoScrollMaxSpeed = 1200.dp
 
 /** Longest frame step the scroll uses, so a dropped frame can't produce one huge jump. */
 private const val MAX_FRAME_NANOS = 50_000_000L

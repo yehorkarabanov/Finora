@@ -9,7 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.TotalRow
@@ -19,6 +18,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.PickableAccount
@@ -139,15 +139,9 @@ private fun GuideScene.AccountChoice(accounts: SampleAccounts) {
             several = SeveralAccountsOption(note = null, onOpen = {}),
         )
         // Beside the title, under the search.
-        StandIn(SEVERAL, Modifier.align(Alignment.TopEnd).padding(top = SeveralTop).size(SeveralWidth, FinoraSize.touch))
+        StandIn(SEVERAL, Modifier.align(Alignment.TopEnd).padding(top = Dimens.Guide.SeveralTop).size(Dimens.Guide.SeveralWidth, FinoraSize.touch))
     }
 }
-
-/** How far "Several" is under the top of the picker: the search and the gap below it. */
-private val SeveralTop = 55.dp
-
-/** Room of the word with its icon. */
-private val SeveralWidth = 112.dp
 
 /** What each account pays. The app's own state of a divided bill does the sums: the first account gets what the others leave. */
 @Composable

@@ -25,10 +25,10 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.payment.PaymentPart

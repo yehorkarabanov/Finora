@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.chart
 
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
@@ -8,25 +9,15 @@ import kotlin.math.roundToInt
 /** A grid of dots, [step] dp apart, its columns [across]: the same but for columns that stand by themselves. */
 internal data class BoardGrid(val step: Float, val columns: Int, val rows: Int, val across: Float = step)
 
-/** Room for half a dot on every side, dp. */
-private const val EDGE = 3f
-
-/** Dots closer than this run into each other; further apart they stop being a grid. */
-private const val MIN_STEP = 7f
-private const val MAX_STEP = 12f
-
-/** The step when there are fewer points than columns. */
-private const val LOOSE_STEP = 9.7f
-
 /** The grid for [points] values in [width] by [height] dp: a column for each where that fits, a full grid otherwise. */
 internal fun boardGrid(width: Float, height: Float, points: Int): BoardGrid {
-    val across = width - 2 * EDGE
-    val up = height - 2 * EDGE
-    if (across <= 0f || up <= 0f) return BoardGrid(LOOSE_STEP, 0, 0)
+    val across = width - 2 * Dots.Board.Edge.value
+    val up = height - 2 * Dots.Board.Edge.value
+    if (across <= 0f || up <= 0f) return BoardGrid(Dots.Board.LooseStep.value, 0, 0)
     val exact = if (points > 1) across / (points - 1) else Float.MAX_VALUE
     val step = when {
-        exact > MAX_STEP -> LOOSE_STEP
-        exact < MIN_STEP -> MIN_STEP
+        exact > Dots.Board.MaxStep.value -> Dots.Board.LooseStep.value
+        exact < Dots.Board.MinStep.value -> Dots.Board.MinStep.value
         else -> exact
     }
     val columns = if (step == exact) points else floor(across / step).toInt() + 1
@@ -36,7 +27,7 @@ internal fun boardGrid(width: Float, height: Float, points: Int): BoardGrid {
 /** [boardGrid] without empty dots: fewer [points] than columns stand evenly from edge to edge. */
 internal fun columnGrid(width: Float, height: Float, points: Int): BoardGrid {
     val grid = boardGrid(width, height, points)
-    return if (points !in 1 until grid.columns) grid else grid.copy(columns = points, across = (width - 2 * EDGE) / (points - 1).coerceAtLeast(1))
+    return if (points !in 1 until grid.columns) grid else grid.copy(columns = points, across = (width - 2 * Dots.Board.Edge.value) / (points - 1).coerceAtLeast(1))
 }
 
 /** One column of lit dots: [lit] of them from the zero row for the value at [point], less than 0 when they go down. */

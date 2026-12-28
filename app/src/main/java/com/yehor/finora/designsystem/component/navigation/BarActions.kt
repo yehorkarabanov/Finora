@@ -40,12 +40,13 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.nothing.CircleBar
 import kotlin.math.floor
 import kotlinx.coroutines.delay
 
@@ -59,34 +60,15 @@ val MaterialTheme.barRaisesActions: Boolean
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.bar is BarLook.Circles
 
-/** Between two actions, and between the lowest and its tab. */
-private val ActionGap = 8.dp
-
 /** One action with half of the gaps around it. */
-private val ActionRow = BarCircle + ActionGap
-
-/** A finger still picks an action from so far left of its circle. */
-private val PickLeft = 40.dp
-
-/** And from so far right of its word. */
-private val PickRight = 60.dp
-
-/** Between a circle and its word. */
-private val WordGap = 10.dp
-
-/** That gap and a word, as wide as most words are. */
-private val WordRoom = 66.dp
-
-/** Where an action begins to rise, and how small it is there. */
-private val ActionRise = 24.dp
-private const val ACTION_FROM_SCALE = 0.8f
+private val ActionRow = CircleBar.Circle + FinoraSpacing.sm
 
 /** Which action is under the [finger]: the lowest is 0. [origin] is the middle of the upper edge of the held tab's circle. */
 internal fun pickedAction(finger: Offset, origin: Offset, count: Int, density: Density): Int? = with(density) {
     val x = finger.x - origin.x
-    val circle = BarCircle.toPx() / 2
-    if (x < -circle - PickLeft.toPx() || x > circle + WordRoom.toPx() + PickRight.toPx()) return null
-    val up = origin.y - finger.y - ActionGap.toPx() / 2
+    val circle = CircleBar.Circle.toPx() / 2
+    if (x < -circle - CircleBar.PickLeft.toPx() || x > circle + CircleBar.WordRoom.toPx() + CircleBar.PickRight.toPx()) return null
+    val up = origin.y - finger.y - FinoraSpacing.sm.toPx() / 2
     floor(up / ActionRow.toPx()).toInt().takeIf { up >= 0f && it < count }
 }
 
@@ -174,9 +156,9 @@ internal fun RisenActions(actions: List<BarAction>, held: Boolean, picked: Int?,
             .clearAndSetSemantics {}
             .layout { measurable, constraints ->
                 val all = measurable.measure(Constraints())
-                layout(0, 0) { all.place(constraints.maxWidth / 2 - BarCircle.roundToPx() / 2, -ActionGap.roundToPx() - all.height) }
+                layout(0, 0) { all.place(constraints.maxWidth / 2 - CircleBar.Circle.roundToPx() / 2, -FinoraSpacing.sm.roundToPx() - all.height) }
             },
-        verticalArrangement = Arrangement.spacedBy(ActionGap),
+        verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
         actions.indices.reversed().forEach { index -> RisenAction(actions[index], index, held, index == picked, look) }
     }
@@ -208,19 +190,19 @@ private fun RisenAction(action: BarAction, index: Int, held: Boolean, picked: Bo
     val icon by animateColorAsState(if (picked) scheme.background else scheme.onBackground, spec, label = "actionIcon")
     Row(
         Modifier.graphicsLayer {
-            translationY = (1f - rise.value) * ActionRise.toPx()
-            val scale = ACTION_FROM_SCALE + (1f - ACTION_FROM_SCALE) * rise.value
+            translationY = (1f - rise.value) * CircleBar.ActionRise.toPx()
+            val scale = CircleBar.ACTION_FROM_SCALE + (1f - CircleBar.ACTION_FROM_SCALE) * rise.value
             scaleX = scale
             scaleY = scale
             alpha = shown.value * if (action.enabled) 1f else FinoraAlpha.DISABLED
             // Out of the middle of its circle.
-            transformOrigin = TransformOrigin(BarCircle.toPx() / 2 / size.width.coerceAtLeast(1f), 0.5f)
+            transformOrigin = TransformOrigin(CircleBar.Circle.toPx() / 2 / size.width.coerceAtLeast(1f), 0.5f)
         },
-        Arrangement.spacedBy(WordGap),
+        Arrangement.spacedBy(FinoraSpacing.md),
         Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(BarCircle).clip(CircleShape).barGlass(look) { fill.value }, contentAlignment = Alignment.Center) {
-            Icon(action.icon, contentDescription = null, Modifier.size(BarIcon), tint = icon)
+        Box(Modifier.size(CircleBar.Circle).clip(CircleShape).barGlass(look) { fill.value }, contentAlignment = Alignment.Center) {
+            Icon(action.icon, contentDescription = null, Modifier.size(CircleBar.Icon), tint = icon)
         }
         Text(action.label, style = MaterialTheme.typography.titleSmall, color = scheme.onBackground, maxLines = 1)
     }

@@ -29,10 +29,10 @@ import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 
 /**
  * A card row with a leading [icon], a muted [label] and an inline text field; [notes] holds the

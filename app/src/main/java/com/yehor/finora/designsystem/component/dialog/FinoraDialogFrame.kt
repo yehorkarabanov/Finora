@@ -16,7 +16,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.hairline
 
 private val DialogShape: Shape @Composable @ReadOnlyComposable get() = FinoraShape.sheet

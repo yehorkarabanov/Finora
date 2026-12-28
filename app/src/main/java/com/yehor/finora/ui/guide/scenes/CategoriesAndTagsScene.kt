@@ -8,13 +8,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
@@ -154,15 +154,12 @@ private fun GuideScene.CategoryTreeScreen() {
                     CategoryRow(sampleCategory(key), inside)
                 }
             }
-            Box(Modifier.align(Alignment.TopEnd).padding(top = MenuTop, end = FinoraSpacing.md)) {
+            Box(Modifier.align(Alignment.TopEnd).padding(top = Dimens.Guide.MenuTop, end = FinoraSpacing.md)) {
                 Appear(reached(STEP_INSIDE, 3)) { FoodMenu() }
             }
         }
     }
 }
-
-/** Where the menu of the first category opens: at its button. */
-private val MenuTop = 60.dp
 
 @Composable
 private fun CategoryRow(category: Category, inside: Int = 0, open: Boolean = false, threads: List<Boolean> = emptyList()) = CategoryListRow(

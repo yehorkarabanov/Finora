@@ -2,7 +2,10 @@ package com.yehor.finora.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
-import com.yehor.finora.designsystem.component.navigation.CLOSED_LABEL
+import com.yehor.finora.designsystem.theme.nothing.FoldLook
+import com.yehor.finora.designsystem.theme.nothing.GLASS_BLUR
+import com.yehor.finora.designsystem.theme.nothing.PAGE_BLUR
+import com.yehor.finora.designsystem.theme.nothing.foldStops
 import com.yehor.finora.domain.model.StyleId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -33,7 +36,7 @@ class FoldsTest {
     @Test
     fun `the bar of circles reaches 4_5 wherever it is`() = assertReadable(PAGE_BLUR) { style, backdrop ->
         val text = style.palette.scheme.onBackground
-        mapOf("open name" to (text to backdrop), "closed name" to (text.copy(alpha = CLOSED_LABEL).compositeOver(backdrop) to backdrop))
+        mapOf("open name" to (text to backdrop), "closed name" to (style.palette.scheme.onSurfaceVariant to backdrop))
     }
 
     @Test

@@ -10,10 +10,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.sp
-
-/** Between the two headline sizes: large, and a name of three words still fits on two lines. */
-private val NameSize = 26.sp
+import com.yehor.finora.designsystem.theme.Dimens
 
 /** A name as large as a title, in the middle of the page, on up to two lines: the field of a form about one thing. */
 @Composable
@@ -24,7 +21,7 @@ fun HeadlineField(value: String, onValueChange: (String) -> Unit, hint: String, 
     modifier = modifier.fillMaxWidth(),
     singleLine = false,
     maxLines = 2,
-    textStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = NameSize, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
+    textStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = Dimens.Input.HeadlineTextSize, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
     inputTransformation = OneParagraph,
 )

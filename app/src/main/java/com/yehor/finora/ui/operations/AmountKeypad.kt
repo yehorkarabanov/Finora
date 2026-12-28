@@ -42,11 +42,12 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.KeypadCard
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.KeypadNumStyle
 import java.math.BigDecimal
 
@@ -249,9 +250,6 @@ internal fun rememberAmountCaret(amountText: String, vararg inputs: Any?): Amoun
     return caret
 }
 
-/** Key height on a tall screen. */
-internal val DefaultKeyHeight = 58.dp
-
 /**
  * The borderless 3×4 amount keypad ([AmountKeypad.PAD_KEYS]): 7 8 9 on top, then 0, the decimal key and backspace.
  * A press shows a circular wash and a slight springy shrink; long-pressing backspace clears the amount.
@@ -266,7 +264,7 @@ internal fun NumberPad(
     onClear: () -> Unit,
     modifier: Modifier = Modifier,
     /** Row height; short screens pass less, never below the 48dp touch target. */
-    keyHeight: Dp = DefaultKeyHeight,
+    keyHeight: Dp = Dimens.Editor.DefaultKeyHeight,
     calculator: Boolean = false,
     equalsEnabled: Boolean = true,
 ) {
@@ -300,16 +298,13 @@ internal fun NumberPad(
  */
 private data class OperatorKey(val glyph: String, @StringRes val description: Int, val lift: Dp = 0.dp)
 
-/** Brings the brackets up to the optical middle of the key. */
-private val BracketLift = 2.dp
-
 private val OperatorKeys = mapOf(
     AmountExpression.PLUS to OperatorKey("+", R.string.calculator_key_plus),
     AmountExpression.MINUS to OperatorKey("−", R.string.calculator_key_minus),
     AmountExpression.TIMES to OperatorKey("×", R.string.calculator_key_times),
     AmountExpression.DIVIDE to OperatorKey("÷", R.string.calculator_key_divide),
     AmountExpression.CLEAR to OperatorKey("AC", R.string.calculator_key_clear),
-    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = BracketLift),
+    AmountExpression.PARENS to OperatorKey("( )", R.string.calculator_key_parens, lift = Dimens.Editor.BracketLift),
     AmountExpression.PERCENT to OperatorKey("%", R.string.calculator_key_percent),
     AmountExpression.EQUALS to OperatorKey("=", R.string.calculator_key_equals),
 )

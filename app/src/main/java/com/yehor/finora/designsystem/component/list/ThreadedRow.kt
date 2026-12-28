@@ -10,24 +10,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.roundToInt
 
 /** How much further in a child stands than its parent. */
 private val Indent = FinoraSpacing.lg
-
-/** The same with a thread: past the middle of the parent's icon, where the thread is. */
-private val ThreadIndent = 28.dp
-
-/** The radius of a dot of a thread. */
-private val ThreadDot = 1.2.dp
-
-/** Between the middles of two of them. */
-private val ThreadStep = 5.dp
-private const val THREAD_ALPHA = 0.4f
 
 /**
  * For the rows of an open tree, given by their [levels] (0 has no parent): which threads each row has, from the outermost to
@@ -58,8 +48,8 @@ fun ThreadedRow(
         Box(modifier.padding(start = Indent * level)) { content() }
         return
     }
-    val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = THREAD_ALPHA)
-    fun middle(of: Int): Dp = ThreadIndent * of + ListRowInset + badge(of) / 2
+    val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = Dots.Tree.ALPHA)
+    fun middle(of: Int): Dp = FinoraSpacing.xxl * of + ListRowInset + badge(of) / 2
     Box(
         modifier
             .drawBehind {
@@ -70,18 +60,18 @@ fun ThreadedRow(
                     val own = parent == level - 1
                     thread(color, Offset(x, 0f), Offset(x, if (goesOn) size.height else if (own) icon else 0f))
                     // The bend, up to the icon.
-                    if (own) thread(color, Offset(x, icon), Offset((ThreadIndent * level + ListRowInset).toPx(), icon))
+                    if (own) thread(color, Offset(x, icon), Offset((FinoraSpacing.xxl * level + ListRowInset).toPx(), icon))
                 }
                 if (open) thread(color, middle(level).toPx().let { Offset(it, icon + badge(level).toPx() / 2) }, Offset(middle(level).toPx(), size.height))
             }
-            .padding(start = ThreadIndent * level),
+            .padding(start = FinoraSpacing.xxl * level),
     ) { content() }
 }
 
-/** Dots from [from] on, before [to]: about [ThreadStep] apart, so that rows of any height join. */
+/** Dots from [from] on, before [to]: about [Dots.Tree.Step] apart, so that rows of any height join. */
 private fun DrawScope.thread(color: Color, from: Offset, to: Offset) {
     val way = to - from
     val length = way.getDistance()
-    val dots = (length / ThreadStep.toPx()).roundToInt()
-    repeat(dots) { drawCircle(color, ThreadDot.toPx(), from + way * (it.toFloat() / dots)) }
+    val dots = (length / Dots.Tree.Step.toPx()).roundToInt()
+    repeat(dots) { drawCircle(color, Dots.Tree.Dot.toPx(), from + way * (it.toFloat() / dots)) }
 }

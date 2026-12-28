@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.SelectableRow
@@ -20,6 +19,7 @@ import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hairline
@@ -213,15 +213,12 @@ private fun GuideScene.CategoryChoice() {
         StandIn(
             RIGHT_CATEGORY,
             Modifier
-                .padding(top = SearchHeight + FinoraSpacing.sm + (FinoraSize.row + FinoraSize.hairline) * 2)
+                .padding(top = Dimens.Guide.SearchHeight + FinoraSpacing.sm + (FinoraSize.row + FinoraSize.hairline) * 2)
                 .fillMaxWidth()
                 .height(FinoraSize.row),
         )
     }
 }
-
-/** Height of a `SearchField`. */
-private val SearchHeight = 56.dp
 
 /** Yesterday's coffee, opened, with the menu behind its three dots. */
 @Composable

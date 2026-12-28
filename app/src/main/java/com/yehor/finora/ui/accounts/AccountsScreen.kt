@@ -77,6 +77,7 @@ import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -429,18 +430,6 @@ private fun LeftOutLine(types: List<TypeTotal>) {
     )
 }
 
-/** Fixed slot of a row's sparkline. */
-private val SparklineWidth = 52.dp
-
-/** Height of a row's sparkline: as tall as the balance beside it. */
-private val SparklineHeight = 22.dp
-
-/** Column of the balance and its change, so the sparklines of all rows line up. */
-private val BalanceMinWidth = 78.dp
-
-/** The same for an archived row, which has the Restore button beside its balance. */
-private val ArchivedBalanceMinWidth = 64.dp
-
 @Composable
 internal fun AccountRow(
     item: AccountWithBalance,
@@ -497,7 +486,7 @@ internal fun AccountRow(
         if (!archived && !largeText && !isDebt) {
             val points = trend?.sparkline.orEmpty()
             // Fixed slot so rows don't jump when the series arrives. The wave's 16dp bleed holds only line caps.
-            Box(Modifier.size(SparklineWidth, SparklineHeight)) {
+            Box(Modifier.size(Dimens.Accounts.SparklineWidth, Dimens.Accounts.SparklineHeight)) {
                 if (points.size >= 2) {
                     WaveChart(
                         values = points,
@@ -512,11 +501,11 @@ internal fun AccountRow(
         if (onRestore != null) {
             // Beside the balance, so an archived row is no taller than an active one.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                AccountBalanceAmount(item.balance, AmountSmallStyle, Modifier.widthIn(min = ArchivedBalanceMinWidth), muted = true)
+                AccountBalanceAmount(item.balance, AmountSmallStyle, Modifier.widthIn(min = Dimens.Accounts.ArchivedBalanceMinWidth), muted = true)
                 SoftButton(stringResource(R.string.accounts_restore), onClick = { onRestore(a.id) })
             }
         } else {
-            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = BalanceMinWidth)) {
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = Dimens.Accounts.BalanceMinWidth)) {
                 AccountBalanceAmount(item.balance, AmountSmallStyle)
                 if (!isDebt) AccountChangeText(trend?.monthChange, a.currency)
             }

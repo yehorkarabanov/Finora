@@ -41,6 +41,7 @@ import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.receipt.DetailsLayer
 import com.yehor.finora.designsystem.component.receipt.DetailsState
 import com.yehor.finora.designsystem.theme.DialogBarIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.rememberCloseGuard
@@ -398,7 +399,7 @@ private fun AnimatedVisibilityScope.OverlayStages(
                 confirmClose = confirmDismiss,
                 closeLabel = stringResource(R.string.editor_details),
                 topClearance = 0.dp,
-                sheetMaxHeight = maxHeight - statusTop - TopBarClearance,
+                sheetMaxHeight = maxHeight - statusTop - Dimens.Editor.TopBarClearance,
                 scroll = scroll,
                 topBar = topBar,
                 header = header,

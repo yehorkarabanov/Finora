@@ -7,14 +7,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.pow
-
-/** How wide the ring of light is. */
-private val WaveWidth = 46.dp
 
 /** The ring gets this far, as a part of the diagonal of the window. */
 private const val WAVE_REACH = 0.85f
@@ -26,7 +23,7 @@ private const val FAINTEST = 0.03f
 internal fun waveLight(distance: Float, reach: Float, progress: Float, density: Density): Float {
     val left = (1f - progress).coerceIn(0f, 1f)
     val ring = (1f - left.pow(2.2f)) * reach
-    val away = (distance - ring) / with(density) { WaveWidth.toPx() }
+    val away = (distance - ring) / with(density) { Dimens.Navigation.HoldWaveWidth.toPx() }
     return exp(-away * away) * left.pow(1.1f)
 }
 

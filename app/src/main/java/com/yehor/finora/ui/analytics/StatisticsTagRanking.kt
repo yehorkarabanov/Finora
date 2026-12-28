@@ -36,7 +36,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.ShareBar
 import com.yehor.finora.designsystem.component.button.PrimaryButton
@@ -50,6 +49,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
@@ -58,9 +58,6 @@ import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.common.TagBadge
 
 // The Tags tab before any tag is picked: the ranking of the period's tags.
-
-/** Width of the Spent | Earned switch beside a title. */
-private val TwoMeasuresWidth = 184.dp
 
 /** The tint of a tag: its own color, else the accent. */
 @Composable
@@ -181,7 +178,7 @@ internal fun TagRankingContent(
                 selected = flows.indexOf(measure),
                 onSelect = { onMeasure(flows[it]) },
                 enabled = measureEnabled,
-                modifier = Modifier.width(TwoMeasuresWidth),
+                modifier = Modifier.width(Dimens.Analytics.TwoMeasuresWidth),
             )
         }
         if (rows.isEmpty()) {
@@ -291,4 +288,3 @@ internal fun TagRankItem(
         }
     }
 }
-

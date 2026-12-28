@@ -25,6 +25,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.AccountLayout
@@ -53,7 +54,6 @@ import com.yehor.finora.ui.analytics.StatsTabs
 import com.yehor.finora.ui.analytics.StatsTrend
 import com.yehor.finora.ui.analytics.TrendAxis
 import com.yehor.finora.ui.analytics.TrendHeader
-import com.yehor.finora.ui.analytics.WaveChartHeight
 import com.yehor.finora.ui.analytics.accountBreakdown
 import com.yehor.finora.ui.analytics.displayWindow
 import com.yehor.finora.ui.analytics.periodShortName
@@ -321,7 +321,7 @@ private fun GuideScene.ChartCard(stats: SampleStats) {
                     .fillMaxWidth()
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm)
-                    .height(WaveChartHeight)
+                    .height(Dimens.Analytics.WaveChartHeight)
                     .anchor(CHART),
             ) {
                 WaveChart(

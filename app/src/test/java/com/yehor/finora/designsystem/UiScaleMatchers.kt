@@ -3,8 +3,6 @@ package com.yehor.finora.designsystem
 // Matchers of DesignSystemBoundaryTest for raw sizes, text, alpha, radii and hand-made pages and cards. Each returns "<line number>: <line>".
 
 private val RawSize = Regex("""(?<![\w.])(\d+(?:\.\d+)?|\.\d+)f?\.(dp|sp)\b""")
-private val NamedConstant =
-    Regex("""^(?:(?:private|internal|public)\s+)?val\s+[A-Z]\w*(?:\s*:\s*\w+)?\s*=\s*[\d.]+\.(?:dp|sp)$""")
 private val TextOverride =
     Regex("""\b(letterSpacing|fontSize|fontFamily|fontFeatureSettings)\s*=(?!=)|\bFontWeight\.(?!SemiBold\b)\w+""")
 private val AlphaUse = Regex("""\balpha\s*(\(|=(?!=))""")
@@ -21,15 +19,9 @@ private fun codeLines(source: String): List<IndexedValue<String>> =
 private fun violations(source: String, bad: (index: Int, code: String) -> Boolean): List<String> =
     codeLines(source).filter { (i, code) -> bad(i, code) }.map { (i, code) -> "${i + 1}: ${code.trim()}" }
 
-/** `N.dp` / `N.sp` except `0.dp`. A top-level `val Name = N.dp` with a comment directly above it is allowed. */
-internal fun rawSizes(source: String): List<String> {
-    val lines = source.lines()
-    return violations(source) { i, code ->
-        val raw = RawSize.findAll(code).any { it.groupValues[1].toFloat() != 0f }
-        val named = NamedConstant.matches(code) && i > 0 && isComment(lines[i - 1])
-        raw && !named
-    }
-}
+/** `N.dp` / `N.sp` except `0.dp`. */
+internal fun rawSizes(source: String): List<String> =
+    violations(source) { _, code -> RawSize.findAll(code).any { it.groupValues[1].toFloat() != 0f } }
 
 /** Font overrides, and any `FontWeight` except `SemiBold`. */
 internal fun textOverrides(source: String): List<String> = violations(source) { _, code -> TextOverride.containsMatchIn(code) }

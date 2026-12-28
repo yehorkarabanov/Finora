@@ -17,13 +17,13 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.list.controlSurface
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.hairline
 
 /**
@@ -57,7 +57,7 @@ fun RoundIconButton(
         Box(
             modifier = Modifier
                 .drawnPart()
-                .size(VisualCircle)
+                .size(Dimens.Button.RoundIconButton)
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .then(
@@ -70,6 +70,3 @@ fun RoundIconButton(
         }
     }
 }
-
-/** Visible circle inside the touch target. */
-private val VisualCircle = 40.dp

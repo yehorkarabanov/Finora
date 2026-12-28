@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-import com.yehor.finora.designsystem.theme.LocalOnSheet
-import com.yehor.finora.designsystem.theme.foldedPage
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.foldedPage
 
 /** A whole page over another one: draws the backdrop and stops touches, so nothing below it can be pressed. */
 @Composable

@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -47,6 +46,7 @@ import com.yehor.finora.designsystem.component.input.WheelGroup
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
@@ -252,7 +252,7 @@ private fun WheelsBody(
             .fillMaxWidth()
             .padding(top = FinoraSpacing.lg)) {
             WheelHeading(stringResource(R.string.range_from), Modifier.weight(1f))
-            Box(Modifier.width(ArrowWidth))
+            Box(Modifier.width(Dimens.Sheet.WheelsArrowWidth))
             WheelHeading(stringResource(R.string.range_to), Modifier.weight(1f))
         }
         WheelGroup(Modifier.padding(top = FinoraSpacing.sm)) {
@@ -272,7 +272,7 @@ private fun WheelsBody(
                 isDisabled = { from.withYear(years[it]).isAfter(current) },
                 modifier = Modifier.weight(1f),
             )
-            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(ArrowWidth))
+            Text("→", color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.width(Dimens.Sheet.WheelsArrowWidth))
             Wheel(
                 items = monthNames,
                 selected = to.monthValue - 1,
@@ -306,9 +306,6 @@ private fun WheelsBody(
         )
     }
 }
-
-/** Column of the arrow between the two month wheels, and of the gap above it. */
-private val ArrowWidth = 24.dp
 
 @Composable
 private fun WheelHeading(text: String, modifier: Modifier = Modifier) {

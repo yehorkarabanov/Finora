@@ -15,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.ChartLook
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
@@ -37,27 +37,15 @@ fun CompareLegend(current: String, previous: String, modifier: Modifier = Modifi
     }
 }
 
-/** Length of the line sample in the legend. */
-private val LegendLineWidth = 14.dp
-
-/** Room for the line sample's stroke. */
-private val LegendLineHeight = 4.dp
-
-/** Dash of the "previous" sample; two and a half dashes fit its length. */
-private val LegendDash = 3.dp
-
-/** Gap between the dashes. */
-private val LegendGap = 2.dp
-
 @Composable
 private fun LegendSwatch(color: Color, dashed: Boolean) {
-    Canvas(Modifier.size(LegendLineWidth, LegendLineHeight)) {
+    Canvas(Modifier.size(Dimens.Chart.LegendLineWidth, FinoraSize.track)) {
         drawLine(
             color,
             Offset(0f, size.height / 2),
             Offset(size.width, size.height / 2),
             strokeWidth = FinoraSize.ring.toPx(),
-            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(LegendDash.toPx(), LegendGap.toPx())) else null,
+            pathEffect = if (dashed) PathEffect.dashPathEffect(floatArrayOf(Dimens.Chart.LegendDash.toPx(), Dimens.Chart.LegendGap.toPx())) else null,
         )
     }
 }

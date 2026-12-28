@@ -1,4 +1,4 @@
-package com.yehor.finora.designsystem.theme
+package com.yehor.finora.designsystem.theme.nothing
 
 import android.graphics.BitmapShader
 import android.graphics.ComposeShader
@@ -37,6 +37,8 @@ import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.IntSize
+import com.yehor.finora.designsystem.theme.GrainBrush
+import com.yehor.finora.designsystem.theme.rememberGrainAlpha
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -67,11 +69,8 @@ sealed class FoldLook {
 
     internal abstract fun build(size: IntSize, density: Float): FoldPaint
 
-    /** A dot under a finger, at its brightest. */
-    protected abstract val lit: Color
-
-    /** A dot in the middle of a wave. */
-    protected abstract val wave: Color
+    /** Read when it is needed and not kept: this object is a part of the style that also holds the light. */
+    internal abstract val dots: DotLight
 
     private var last: FoldPaint? = null
 }
@@ -103,8 +102,7 @@ internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticComp
 
 /** Dark: silver folds of cloth, turned by [TILT] and lit unevenly. */
 internal data object SilkFolds : FoldLook() {
-    override val lit = Color.White.copy(alpha = 0.60f)
-    override val wave = Color.White.copy(alpha = 0.75f)
+    internal override val dots get() = SilkLight.dots
 
     override fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color {
         val along = (x - width / 2) * cos(TILT) + (y - height / 2) * sin(TILT)
@@ -119,17 +117,16 @@ internal data object SilkFolds : FoldLook() {
             val stops = foldStops(blur, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
-        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = dots(size, density, Color.White.copy(alpha = 0.10f)), lit = lit, wave = wave)
+        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
     }
 }
 
 /** Light: daylight from the top right corner and a cool shade from the left. Soft as it is, so a card sees the same. */
 internal data object PearlLight : FoldLook() {
-    override val lit = Color.Black.copy(alpha = 0.42f)
-    override val wave = Color.Black.copy(alpha = 0.50f)
-    private val Page = Color(0xFFDEDEDB)
-    private val Light = Color.White.copy(alpha = 0.55f)
-    private val Shade = Color(110, 113, 120).copy(alpha = 0.20f)
+    internal override val dots get() = PearlDaylight.dots
+    private val Page get() = PearlDaylight.page
+    private val Light get() = PearlDaylight.light
+    private val Shade get() = PearlDaylight.shade
     private const val LIGHT_X = 1.04f
     private const val LIGHT_RADIUS = 340f
     private const val SHADE_X = -0.14f
@@ -160,7 +157,7 @@ internal data object PearlLight : FoldLook() {
             },
         )
         val page = listOf(ShaderBrush(LinearGradientShader(Offset.Zero, Offset(1f, 0f), listOf(Page, Page))), ShaderBrush(light), ShaderBrush(shade))
-        return FoldPaint(size, density, page, glass = page, dots = dots(size, density, Color.Black.copy(alpha = 0.12f)), lit = lit, wave = wave)
+        return FoldPaint(size, density, page, glass = page, dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
     }
 }
 
@@ -170,24 +167,12 @@ private const val TILT = (24 * PI / 180).toFloat()
 /** The folds run over this many widths of the window, so its corners are past the last one. */
 private fun foldLength(width: Float): Float = 1.9f * width
 
-private val FoldPage = Color(0xFF070708)
-
 /** All folds together: at 1 they were too bright behind the figures on a real phone. */
 private const val FOLD_LIGHT = 0.5f
 
-/** The folds before the blur, along their axis. Between two of them the light changes evenly. */
-private val FoldRow: List<Pair<Float, Color>> = listOf(
-    0.18f to Color.Transparent,
-    0.30f to Color(196, 200, 210).copy(alpha = 0.06f),
-    0.36f to Color(214, 218, 228).copy(alpha = 0.19f),
-    0.41f to Color(120, 124, 132).copy(alpha = 0.05f),
-    0.50f to Color(200, 204, 214).copy(alpha = 0.12f),
-    0.57f to Color(228, 232, 240).copy(alpha = 0.27f),
-    0.63f to Color(120, 124, 132).copy(alpha = 0.06f),
-    0.71f to Color(200, 204, 214).copy(alpha = 0.15f),
-    0.86f to Color.Transparent,
-    // Laid on the page first: over one opaque colour, mixing the results is mixing with premultiplied alpha.
-).map { (at, light) -> at to light.copy(alpha = light.alpha * FOLD_LIGHT).compositeOver(FoldPage) }
+/** The folds laid on the page: over one opaque colour, mixing the results is mixing with premultiplied alpha. */
+private val FoldRow: List<Pair<Float, Color>> =
+    SilkLight.folds.map { (at, light) -> at to light.copy(alpha = light.alpha * FOLD_LIGHT).compositeOver(SilkLight.page) }
 
 private const val FOLD_STOPS = 65
 
@@ -252,7 +237,7 @@ private const val DOT_FAR = 0.25f
 private const val DOT_REACH = 315f
 
 /** The grid of dots as one brush: a tile with one dot, repeated, under a round light. */
-private fun dots(size: IntSize, density: Float, color: Color): ShaderBrush {
+private fun grid(size: IntSize, density: Float, color: Color): ShaderBrush {
     val step = DOT_STEP * density
     val side = ceil(step).toInt().coerceAtLeast(1)
     val tile = ImageBitmap(side, side)

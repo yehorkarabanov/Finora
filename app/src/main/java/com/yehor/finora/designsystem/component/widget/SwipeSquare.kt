@@ -56,7 +56,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.cardSurface
@@ -66,22 +65,11 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.Squares
 import kotlin.math.abs
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-
-/** Room between the edge of a square and what is on it. */
-private val SquarePadding = 14.dp
-
-/** A page dot, and the space between two. */
-private val PageDot = 5.dp
-
-/** The dot of the page that is shown is stretched to so much. */
-private val PageDotActive = 12.dp
-
-/** The line of a note at the usual text size; the page dots stand in its middle. */
-private val PageDotsLine = 16.sp
 
 /** The page a [SwipeSquare] is on. It may lie past the last one when the square has lost pages; the last is shown then. */
 @Stable
@@ -141,18 +129,18 @@ fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, p
                     HorizontalPager(pager, verticalAlignment = Alignment.Top, userScrollEnabled = pages > 1) { index ->
                         // A page prepared ahead of a swipe would be read together with the one that is shown.
                         val silent = if (index == shown) Modifier else Modifier.clearAndSetSemantics {}
-                        Box(silent.padding(horizontal = SquarePadding)) { page(index) }
+                        Box(silent.padding(horizontal = FinoraSpacing.lg)) { page(index) }
                     }
                 },
                 { if (pages > 1) PageDots(pager, pages) },
                 {
                     // Never drawn or read: a pager cannot say how high its pages are, these can.
                     repeat(pages) { index ->
-                        Box(Modifier.clearAndSetSemantics {}.padding(horizontal = SquarePadding)) { page(index) }
+                        Box(Modifier.clearAndSetSemantics {}.padding(horizontal = FinoraSpacing.lg)) { page(index) }
                     }
                 },
             ),
-            modifier = surface.then(turning).padding(vertical = SquarePadding),
+            modifier = surface.then(turning).padding(vertical = FinoraSpacing.lg),
             measurePolicy = remember(square) { SquarePolicy(square) },
         )
     }
@@ -168,7 +156,7 @@ private class SquarePolicy(private val square: Boolean) : MultiContentMeasurePol
         val shown = pager.map { it.measure(Constraints.fixed(width, height)) }
         return layout(width, height) {
             shown.forEach { it.place(0, 0) }
-            row.forEach { it.placeRelative(width - SquarePadding.roundToPx() - it.width, height - (PageDotsLine.roundToPx() + it.height) / 2) }
+            row.forEach { it.placeRelative(width - FinoraSpacing.lg.roundToPx() - it.width, height - (Squares.NoteLine.roundToPx() + it.height) / 2) }
         }
     }
 
@@ -177,7 +165,7 @@ private class SquarePolicy(private val square: Boolean) : MultiContentMeasurePol
     private fun IntrinsicMeasureScope.naturalHeight(measurables: List<List<IntrinsicMeasurable>>, width: Int): Int {
         val content = measurables[2].maxOfOrNull { it.maxIntrinsicHeight(width) } ?: 0
         // The padding above and below is outside of this layout, the width is that of the card.
-        return if (square) maxOf(content, width - 2 * SquarePadding.roundToPx()) else content
+        return if (square) maxOf(content, width - 2 * FinoraSpacing.lg.roundToPx()) else content
     }
 
     private fun words(measurables: List<List<IntrinsicMeasurable>>, height: Int): Int =
@@ -231,7 +219,7 @@ private fun KeepInStep(state: SquareState, pager: PagerState, shown: Int, pages:
     }
 }
 
-private fun pageDotsWidth(pages: Int): Dp = PageDot * (2 * pages - 1) + (PageDotActive - PageDot)
+private fun pageDotsWidth(pages: Int): Dp = Squares.PageDot * (2 * pages - 1) + (Squares.OpenPageDot - Squares.PageDot)
 
 /** What the page dots take from the end of a page's note. */
 private val LocalPageDotsRoom = compositionLocalOf { 0.dp }
@@ -242,13 +230,13 @@ private fun PageDots(pager: PagerState, pages: Int, modifier: Modifier = Modifie
     val on = MaterialTheme.colorScheme.onSurface
     val off = on.copy(alpha = FinoraAlpha.TINT)
     Spacer(
-        modifier.size(pageDotsWidth(pages), PageDot).drawBehind {
+        modifier.size(pageDotsWidth(pages), Squares.PageDot).drawBehind {
             val at = pager.currentPage + pager.currentPageOffsetFraction
-            val dot = PageDot.toPx()
+            val dot = Squares.PageDot.toPx()
             var x = 0f
             repeat(pages) { index ->
                 val share = (1f - abs(at - index)).coerceIn(0f, 1f)
-                val width = dot + (PageDotActive.toPx() - dot) * share
+                val width = dot + (Squares.OpenPageDot.toPx() - dot) * share
                 val left = if (layoutDirection == LayoutDirection.Rtl) size.width - x - width else x
                 drawRoundRect(lerp(off, on, share), Offset(left, 0f), Size(width, dot), CornerRadius(dot / 2))
                 x += width + dot

@@ -58,7 +58,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.dots.hasDots
@@ -66,6 +65,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -83,14 +83,6 @@ import java.util.Locale
 
 private val CellHeight = FinoraSize.touch
 
-/** Circle of the selected day and height of the range band, inside a [CellHeight] cell. */
-private val MarkSize = 40.dp
-
-/** The row of weekday letters above the grid. */
-private val WeekdayRowHeight = 32.dp
-
-/** Outline of today: heavier than a hairline, lighter than a selection ring. */
-private val TodayRing = 1.5.dp
 private const val MAX_WEEKS = 6
 
 /** Which part of a cell the range band covers. */
@@ -172,7 +164,7 @@ fun CalendarPicker(
             },
             modifier = Modifier
                 .fillMaxWidth()
-                .height(WeekdayRowHeight + CellHeight * MAX_WEEKS),
+                .height(Dimens.Input.CalendarWeekdays + CellHeight * MAX_WEEKS),
             label = "calendarGrid",
         ) { months ->
             if (months) {
@@ -257,7 +249,7 @@ private fun CalendarHeader(
 @Composable
 private fun WeekdayRow(locale: Locale) {
     val labels = remember(locale) { CalendarLogic.weekdayLabels(locale) }
-    Row(Modifier.fillMaxWidth().height(WeekdayRowHeight), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(Dimens.Input.CalendarWeekdays), verticalAlignment = Alignment.CenterVertically) {
         labels.forEach { label ->
             Text(
                 label,
@@ -378,14 +370,14 @@ private fun DayCell(
         contentAlignment = Alignment.Center,
     ) {
         val circle = Modifier
-            .sizeIn(maxWidth = MarkSize, maxHeight = MarkSize)
+            .sizeIn(maxWidth = Dimens.Input.CalendarDay, maxHeight = Dimens.Input.CalendarDay)
             .pressScale(interaction)
             .aspectRatio(1f)
             .clip(CircleShape)
             .let {
                 when {
                     selected -> it.background(selection.solid, CircleShape)
-                    today -> it.border(TodayRing, MaterialTheme.mark, CircleShape)
+                    today -> it.border(Dimens.Input.CalendarTodayRing, MaterialTheme.mark, CircleShape)
                     else -> it
                 }
             }
@@ -410,7 +402,7 @@ private fun DayCell(
 /** The band is as tall as the mark; endpoints carry the half facing the range, so neighbours join without gaps. */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBand(band: Band, color: Color) {
     if (band == Band.None) return
-    val height = MarkSize.toPx().coerceAtMost(size.height)
+    val height = Dimens.Input.CalendarDay.toPx().coerceAtMost(size.height)
     val top = (size.height - height) / 2
     val half = size.width / 2
     val trailingIsRight = layoutDirection == LayoutDirection.Ltr
@@ -501,7 +493,7 @@ private fun MonthCell(
             Modifier
                 .padding(horizontal = FinoraSpacing.xs)
                 .fillMaxWidth()
-                .height(MarkSize)
+                .height(Dimens.Input.CalendarDay)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .let { if (selected) it.background(MaterialTheme.selection.solid, PillShape) else it }

@@ -10,17 +10,11 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.navigation.BarRoom
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.barRoom
+import com.yehor.finora.designsystem.theme.Dimens
 import kotlinx.coroutines.DisposableHandle
-
-/** Bottom space that content leaves free for the floating pill: the bar, 72dp, and 16dp breathing room. `barRoom.content` in any look. */
-const val ShellContentBottomPaddingDp = 88
-
-/** Gap between the last list row and the top of the shell FAB. */
-private val FabGap = 24.dp
 
 /**
  * Extra bottom content padding for a screen that binds the shell FAB, on top of what every screen leaves free: the FAB
@@ -30,7 +24,7 @@ val ShellFabClearance: Dp
     @Composable get() = fabClearance(MaterialTheme.barRoom)
 
 /** With the pill 84 + 52 + 24 - 88 = 72dp. */
-internal fun fabClearance(room: BarRoom): Dp = room.buttonBottom + room.buttonHeight + FabGap - room.content
+internal fun fabClearance(room: BarRoom): Dp = room.buttonBottom + room.buttonHeight + Dimens.Navigation.AddFabGap - room.content
 
 /** Snackbar bottom offset above the nav inset: just over the nav bar, or over the FAB when a screen binds one. */
 @Composable

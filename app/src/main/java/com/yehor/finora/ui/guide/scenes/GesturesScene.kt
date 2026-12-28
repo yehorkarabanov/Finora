@@ -32,11 +32,11 @@ import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.LiftElevation
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.liftScaleOf
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.lineHeight
@@ -372,7 +372,7 @@ private fun GuideScene.HeldRow(
                 translationY = top
                 scaleX = liftScaleOf(lift)
                 scaleY = liftScaleOf(lift)
-                shadowElevation = LiftElevation.toPx() * lift
+                shadowElevation = Dimens.Lists.LiftElevation.toPx() * lift
                 shape = corners
                 clip = raised
             }

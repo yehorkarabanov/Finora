@@ -35,29 +35,17 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.hairline
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 
 private val SheetShape: Shape @Composable @ReadOnlyComposable get() = FinoraShape.sheetTop
-
-/** Shadow of the sheet over the keypad behind it. */
-private val SheetElevation = 16.dp
-
-/** Tappable strip around the drag handle. */
-private val HandleArea = 28.dp
-
-/** Length of the drag handle. */
-private val HandleWidth = 36.dp
-
-/** Thickness of the drag handle. */
-private val HandleThickness = 4.dp
 
 /**
  * Bottom sheet with a drag handle, a [header] that is also a drag-to-dismiss zone, a scrolling [content] and a
@@ -65,9 +53,9 @@ private val HandleThickness = 4.dp
  * first: true calls [onDismiss]; false keeps the sheet open and a drag springs back to place (reduce motion: snaps).
  * [handleLabel] is the accessibility label of the handle tap.
  *
- * The sheet follows the finger 1:1 down and with rubber-band resistance up ([OverscrollLimit]), and can be
+ * The sheet follows the finger 1:1 down and with rubber-band resistance up ([Dimens.Sheet.OverscrollLimit]), and can be
  * grabbed again mid-animation. On release it keeps the finger's velocity: a dismissing drag flies off screen
- * first (at least [MinFlyOutVelocity]) and then calls [onDismiss], so the caller's exit plays off screen; a
+ * first (at least [Dimens.Sheet.MinFlyOutVelocity]) and then calls [onDismiss], so the caller's exit plays off screen; a
  * kept one springs back. Pass the same [drag] to the [SheetScrim] so the scrim fades as the sheet goes down.
  */
 @Composable
@@ -90,7 +78,7 @@ fun DetailsSheet(
         shape = SheetShape,
         color = fill,
         border = hairline(),
-        shadowElevation = SheetElevation,
+        shadowElevation = Dimens.Sheet.SheetElevation,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(max = maxHeight)
@@ -126,7 +114,7 @@ fun DetailsSheet(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(HandleArea)
+                            .height(Dimens.Sheet.HandleArea)
                             .clickable(
                                 role = Role.Button,
                                 onClickLabel = handleLabel,
@@ -135,7 +123,7 @@ fun DetailsSheet(
                     ) {
                         Box(
                             Modifier
-                                .size(HandleWidth, HandleThickness)
+                                .size(Dimens.Sheet.HandleWidth, Dimens.Sheet.HandleThickness)
                                 .background(
                                     MaterialTheme.colorScheme.outlineVariant,
                                     PillShape

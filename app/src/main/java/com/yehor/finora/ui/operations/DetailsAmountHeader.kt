@@ -21,6 +21,7 @@ import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -70,7 +71,7 @@ internal fun DetailsAmountHeader(
                     currencySymbol = currencySymbol,
                     symbols = symbols,
                     isError = isError,
-                    maxFontSize = SmallAmountSize,
+                    maxFontSize = Dimens.Editor.SmallAmountSize,
                     figure = FigureSize.Details,
                 )
             }

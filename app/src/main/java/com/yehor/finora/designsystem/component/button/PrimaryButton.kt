@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.emphasis
@@ -58,7 +59,7 @@ fun PrimaryButton(
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = FinoraSize.button)
             .emphasis(
-                if (enabled && !inverted) GlowElevation else 0.dp,
+                if (enabled && !inverted) Dimens.Button.Glow else 0.dp,
                 PillShape,
                 color = if (destructive && !inverted) scheme.error else Color.Unspecified,
             ),
@@ -66,6 +67,3 @@ fun PrimaryButton(
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }
-
-/** Depth of the mint glow under the button. */
-private val GlowElevation = 8.dp

@@ -7,14 +7,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val STRIP_DOTS = 28
-private val StripRadius = 3.1.dp
-private val StripHeight = 8.dp
 
 /** Of 28 dots, how many are what stays and how many are what moves. */
 internal data class StripDots(val stays: Int, val moves: Int)
@@ -39,10 +37,10 @@ internal fun stripDots(before: Long, change: Long): StripDots? {
 internal fun BalanceStrip(dots: StripDots, incoming: Boolean, modifier: Modifier = Modifier) {
     val stays = MaterialTheme.colorScheme.onSurface
     val moves = if (incoming) MaterialTheme.finance.income else MaterialTheme.finance.expense
-    Canvas(modifier.fillMaxWidth().height(StripHeight)) {
+    Canvas(modifier.fillMaxWidth().height(Dots.Strip.Height)) {
         val step = size.width / STRIP_DOTS
         repeat(STRIP_DOTS) { index ->
-            drawCircle(if (index < dots.stays) stays else moves, StripRadius.toPx(), Offset((index + 0.5f) * step, size.height / 2))
+            drawCircle(if (index < dots.stays) stays else moves, Dots.Strip.Dot.toPx(), Offset((index + 0.5f) * step, size.height / 2))
         }
     }
 }

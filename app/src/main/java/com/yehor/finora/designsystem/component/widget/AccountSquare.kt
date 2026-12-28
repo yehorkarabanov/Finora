@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
@@ -32,19 +31,8 @@ import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
-
-/** Lower than it is wide: ten accounts are no longer to scroll through than as a list. */
-private val SquareHeight = 98.dp
-
-/** The account's icon beside its name. */
-private val SquareIcon = 28.dp
-
-/** The line of the last weeks. */
-private val ThreadWidth = 42.dp
-
-/** No higher than the line of the balance beside it. */
-private val ThreadHeight = 16.dp
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.Squares
 
 /**
  * An account on a card of its own: [icon] in [tint] and [name] on one line, the [balance] under them, and what has changed
@@ -77,12 +65,12 @@ fun AccountSquare(
             Column(
                 Modifier
                     .clearAndSetSemantics { contentDescription = spoken }
-                    .heightIn(min = SquareHeight)
+                    .heightIn(min = Squares.AccountHeight)
                     .padding(FinoraSpacing.md),
                 Arrangement.SpaceBetween,
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                    RoundIcon(icon, tint, size = SquareIcon, shape = TileIconShape)
+                    RoundIcon(icon, tint, size = Squares.AccountIcon, shape = TileIconShape)
                     Text(
                         name,
                         style = MaterialTheme.typography.labelLarge,
@@ -94,7 +82,7 @@ fun AccountSquare(
                 Box(Modifier.shrinkToFit()) { balance() }
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) { Box(Modifier.shrinkToFit()) { change() } }
-                    thread(Modifier.size(ThreadWidth, ThreadHeight))
+                    thread(Modifier.size(Squares.TrendWidth, Squares.TrendHeight))
                 }
             }
         }

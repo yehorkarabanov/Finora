@@ -24,17 +24,15 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.playUntilTouch
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.nothing.Dots
 
 /** 25 columns of 4, filled column by column. */
 private const val DOTS = 100
 private const val COLUMNS = 25
 private const val ROWS = 4
 
-/** The drawing at its own size, in dp; it is scaled to the width it gets. */
-private const val STEP = 11.5f
-private const val RADIUS = 3.5f
-private const val DRAWN_WIDTH = (COLUMNS - 1) * STEP + 2 * RADIUS
-private const val DRAWN_HEIGHT = (ROWS - 1) * STEP + 2 * RADIUS
+private val DrawnWidth = Dots.Field.Step * (COLUMNS - 1) + Dots.Field.Dot * 2
+private val DrawnHeight = Dots.Field.Step * (ROWS - 1) + Dots.Field.Dot * 2
 
 /**
  * How many of a hundred dots each of [weights] gets: a hundred in all, or none when nothing has a weight. Every part gets
@@ -112,15 +110,17 @@ internal fun LightingDots(parts: List<Pair<Float, Color>>, memory: SplitMemory, 
 
 /** Draws dot [at] of the field, counted down its columns. */
 private class FieldScope(private val scope: DrawScope) {
-    private val scale = scope.size.width / DRAWN_WIDTH
+    private val scale = scope.size.width / DrawnWidth.value
 
     fun dot(at: Int, color: Color, light: Float) {
         if (light <= 0f) return
-        val center = Offset(RADIUS + at / ROWS * STEP, RADIUS + at % ROWS * STEP) * scale
-        scope.drawCircle(color, RADIUS * scale * grown(light), center, light)
+        val radius = Dots.Field.Dot.value
+        val step = Dots.Field.Step.value
+        val center = Offset(radius + at / ROWS * step, radius + at % ROWS * step) * scale
+        scope.drawCircle(color, radius * scale * grown(light), center, light)
     }
 }
 
 @Composable
 private fun DotFieldCanvas(modifier: Modifier, draw: FieldScope.() -> Unit) =
-    Canvas(modifier.fillMaxWidth().aspectRatio(DRAWN_WIDTH / DRAWN_HEIGHT)) { FieldScope(this).draw() }
+    Canvas(modifier.fillMaxWidth().aspectRatio(DrawnWidth / DrawnHeight)) { FieldScope(this).draw() }

@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.input.FilterPill
@@ -27,6 +26,7 @@ import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -78,9 +78,6 @@ internal const val ACCOUNTS_DEBTS_ANCHOR = "accounts:debts"
 
 /** What [StatisticsTab] can show: expenses, income, tags, accounts. */
 internal const val STATS_TABS_ANCHOR = "stats:tabs"
-
-/** The chart on the drawn Stats tab. */
-private val StatsChartHeight = 110.dp
 
 /** History: the search with [query] typed in, the filter pills and [today]'s entries, older ones below. */
 @Composable
@@ -316,7 +313,7 @@ internal fun GuideScene.SampleTrend(modifier: Modifier = Modifier, values: List<
     GroupedCard(modifier.fillMaxWidth()) {
         WaveChart(
             values,
-            Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(StatsChartHeight),
+            Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(Dimens.Guide.StatsChartHeight),
             label = { "" },
             color = color,
             live = !still,

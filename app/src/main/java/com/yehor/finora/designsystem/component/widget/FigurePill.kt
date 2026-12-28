@@ -19,18 +19,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.display.LabelDot
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
 import com.yehor.finora.designsystem.theme.PillShape
-
-/** The least height of a pill with a figure. */
-private val PillHeight = 64.dp
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.Squares
 
 /**
  * [label] above a [figure], on a pill of the card's glass, read as one by screen readers. Both are scaled down when the pill
@@ -55,7 +52,7 @@ fun FigurePill(
     }
     Box(
         modifier.then(pressed).cardSurface(PillShape).then(action)
-            .heightIn(min = PillHeight)
+            .heightIn(min = Squares.FigurePill)
             .padding(horizontal = FinoraSpacing.xxl, vertical = FinoraSpacing.sm),
         contentAlignment = Alignment.CenterStart,
     ) {

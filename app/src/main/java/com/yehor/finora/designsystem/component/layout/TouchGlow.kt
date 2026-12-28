@@ -28,10 +28,10 @@ import com.yehor.finora.designsystem.motion.Touches
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.motion.watchDowns
 import com.yehor.finora.designsystem.theme.Backdrop
-import com.yehor.finora.designsystem.theme.DOT_STEP
+import com.yehor.finora.designsystem.theme.nothing.DOT_STEP
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-import com.yehor.finora.designsystem.theme.LocalTouchGlow
-import com.yehor.finora.designsystem.theme.TouchGlow
+import com.yehor.finora.designsystem.theme.nothing.LocalTouchGlow
+import com.yehor.finora.designsystem.theme.nothing.TouchGlow
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.hypot

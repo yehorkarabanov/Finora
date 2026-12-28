@@ -14,23 +14,12 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.ChartLook
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.roundToInt
-
-/** Thickness of the rounded bar. */
-private val BarHeight = 4.dp
-
-/** Radius of a dot of the row. */
-private val RowDot = 2.2.dp
-
-/** Between the middles of two dots of the row. */
-private val RowStep = 7.dp
-
-/** The rest of the row shows through faintly. */
-private const val REST_ALPHA = 0.12f
 
 /** How many of [dots] show [fraction]: anything above nothing has at least one. */
 internal fun shareDots(fraction: Float, dots: Int): Int =
@@ -43,7 +32,7 @@ fun ShareBar(fraction: () -> Float, color: Color, modifier: Modifier = Modifier)
         ChartLook.Smooth -> Spacer(
             modifier
                 .fillMaxWidth()
-                .height(BarHeight)
+                .height(FinoraSize.track)
                 .clip(PillShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .drawBehind {
@@ -53,13 +42,13 @@ fun ShareBar(fraction: () -> Float, color: Color, modifier: Modifier = Modifier)
         )
         ChartLook.Dots -> {
             val rest = MaterialTheme.colorScheme.onSurface
-            Canvas(modifier.fillMaxWidth().height(RowDot * 2)) {
-                val radius = RowDot.toPx()
-                val gaps = ((size.width - 2 * radius) / RowStep.toPx()).toInt().coerceAtLeast(0)
+            Canvas(modifier.fillMaxWidth().height(Dots.Share.Dot * 2)) {
+                val radius = Dots.Share.Dot.toPx()
+                val gaps = ((size.width - 2 * radius) / Dots.Share.Step.toPx()).toInt().coerceAtLeast(0)
                 // From edge to edge, so the rows of a list end on one line.
                 val step = if (gaps == 0) 0f else (size.width - 2 * radius) / gaps
                 val lit = shareDots(fraction(), gaps + 1)
-                for (dot in 0..gaps) drawCircle(if (dot < lit) color else rest, radius, Offset(radius + dot * step, radius), if (dot < lit) 1f else REST_ALPHA)
+                for (dot in 0..gaps) drawCircle(if (dot < lit) color else rest, radius, Offset(radius + dot * step, radius), if (dot < lit) 1f else Dots.Share.REST)
             }
         }
     }
