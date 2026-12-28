@@ -29,7 +29,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.TouchGlowArea
-import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.withAnimations
 import com.yehor.finora.domain.model.StyleId

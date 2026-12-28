@@ -21,9 +21,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.dots.hasDots
-import com.yehor.finora.designsystem.dots.rememberDotsAppear
+import com.yehor.finora.designsystem.nothing.dots.rememberDotsAppear
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.designsystem.theme.nothing.Dots
 import java.time.LocalDate

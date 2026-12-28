@@ -18,7 +18,6 @@ import androidx.compose.ui.text.withStyle
 import com.yehor.finora.designsystem.chart.ProgressLine
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
-import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 

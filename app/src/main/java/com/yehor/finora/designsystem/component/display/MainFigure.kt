@@ -13,12 +13,22 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
-import com.yehor.finora.designsystem.dots.DotFigure
-import com.yehor.finora.designsystem.dots.FigureMotion
-import com.yehor.finora.designsystem.dots.figureParts
+import com.yehor.finora.designsystem.nothing.dots.DotFigure
+import com.yehor.finora.designsystem.nothing.dots.figureParts
 import com.yehor.finora.designsystem.theme.FigureLook
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+
+/** What the dots of a figure do when it appears and when it changes. Without motion the end state is there at once. */
+enum class FigureMotion {
+    None,
+
+    /** An amount that is told: it lights up dot by dot, later only the digits that changed. */
+    Value,
+
+    /** An amount that is typed: it is there, and only what is typed lights up, or goes out. */
+    Typed,
+}
 
 /** The distance between two dots of a figure, and of its decimals and symbol, in sp. A figure is seven of them tall. */
 enum class FigureSize(val pitch: Float, val smallPitch: Float) {

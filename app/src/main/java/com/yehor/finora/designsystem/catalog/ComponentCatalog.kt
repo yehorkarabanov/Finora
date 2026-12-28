@@ -66,7 +66,6 @@ import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
-import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -77,6 +76,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.grainyBackground
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.onAccent
 import com.yehor.finora.domain.model.StyleId
 import java.time.LocalDate
@@ -110,9 +110,9 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         CardsSection()
         FiguresSection()
         ReceiptSection()
-        DotsSection()
-        WidgetsSection()
+        StatesSection()
         FormsSection()
+        if (hasDots()) OnlyNothingSection()
     }
 }
 
@@ -423,12 +423,6 @@ private fun ListSection(modifier: Modifier = Modifier) {
 
 @Composable
 private fun NavigationSection(modifier: Modifier = Modifier) {
-    val items = listOf(
-        NavBarItem("Home", "Dashboard", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
-        NavBarItem("History", "Transactions", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
-        NavBarItem("Accounts", "Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
-        NavBarItem("Stats", "Statistics", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
-    )
     val dial = listOf(
         SpeedDialItem("Transfer", AppIcons.Transfer, {}),
         SpeedDialItem("Income", AppIcons.Add, {}),
@@ -437,8 +431,7 @@ private fun NavigationSection(modifier: Modifier = Modifier) {
     var selected by remember { mutableStateOf(1) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Navigation", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        FinoraNavBar(items, selected, { selected = it }, Modifier.padding(horizontal = 0.dp))
-        CatalogCircles(items)
+        FinoraNavBar(catalogTabs(), selected, { selected = it }, Modifier.padding(horizontal = 0.dp))
         Box(Modifier
             .fillMaxWidth()
             .height(80.dp)) {

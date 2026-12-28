@@ -17,10 +17,10 @@ import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.hasDots
 
 /** The two places in a sheet or on a page where its total may stand. */
 enum class TotalPlace { Top, Bottom }

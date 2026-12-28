@@ -12,13 +12,13 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.dots.DotFigure
-import com.yehor.finora.designsystem.dots.figureParts
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.nothing.dots.DotFigure
+import com.yehor.finora.designsystem.nothing.dots.figureParts
 import com.yehor.finora.designsystem.theme.FigureLook
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.WordmarkStyle
+import com.yehor.finora.designsystem.theme.hasDots
 
 /** The distance between the dots of the wordmark, in sp. */
 private const val WORDMARK_PITCH = 2.5f

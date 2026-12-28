@@ -18,6 +18,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.Dp
+import com.yehor.finora.designsystem.finora.chart.SmoothWave
+import com.yehor.finora.designsystem.nothing.chart.DotBoard
+import com.yehor.finora.designsystem.nothing.chart.DotColumns
+import com.yehor.finora.designsystem.nothing.chart.DotThread
+import com.yehor.finora.designsystem.nothing.chart.board
 import com.yehor.finora.designsystem.theme.ChartLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import kotlin.math.abs

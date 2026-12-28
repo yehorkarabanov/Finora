@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.mark
 
 /** A small red dot before a text that waits for the user. Silent, the text says it; there is none in a look without dots. */

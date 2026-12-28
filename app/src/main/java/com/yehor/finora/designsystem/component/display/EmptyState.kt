@@ -21,11 +21,11 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.dots.Salute
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.nothing.dots.Salute
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
+import com.yehor.finora.designsystem.theme.hasDots
 
 /** What stands over the words of an [EmptyState]. */
 enum class EmptyArt {

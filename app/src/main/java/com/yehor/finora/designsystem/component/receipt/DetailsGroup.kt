@@ -21,6 +21,7 @@ import com.yehor.finora.designsystem.component.list.ShelfRow
 import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.IconSize
 

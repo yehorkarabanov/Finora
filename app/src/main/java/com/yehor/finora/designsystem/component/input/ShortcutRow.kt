@@ -37,8 +37,8 @@ import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.controlSurface
-import com.yehor.finora.designsystem.component.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize

@@ -60,7 +60,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
@@ -70,9 +69,9 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.designsystem.theme.selection
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -80,6 +79,7 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.ChronoUnit
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 private val CellHeight = FinoraSize.touch
 

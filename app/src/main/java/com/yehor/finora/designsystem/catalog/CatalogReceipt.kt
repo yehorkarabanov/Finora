@@ -27,12 +27,12 @@ import com.yehor.finora.designsystem.component.receipt.DetailsGroup
 import com.yehor.finora.designsystem.component.receipt.DetailsKind
 import com.yehor.finora.designsystem.component.receipt.FieldButton
 import com.yehor.finora.designsystem.component.receipt.GroupPart
-import com.yehor.finora.designsystem.component.receipt.ReceiptPaper
 import com.yehor.finora.designsystem.component.receipt.RoutePair
-import com.yehor.finora.designsystem.dots.BalanceStrip
-import com.yehor.finora.designsystem.dots.DotDisplay
-import com.yehor.finora.designsystem.dots.stripDots
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.nothing.dots.BalanceStrip
+import com.yehor.finora.designsystem.nothing.dots.DotDisplay
+import com.yehor.finora.designsystem.nothing.dots.stripDots
+import com.yehor.finora.designsystem.nothing.receipt.ReceiptPaper
 
 /** What the details of an operation are printed on, in the look that has a receipt. */
 @Composable

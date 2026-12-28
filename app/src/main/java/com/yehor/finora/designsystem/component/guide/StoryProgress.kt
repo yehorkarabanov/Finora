@@ -17,14 +17,14 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import com.yehor.finora.designsystem.dots.DotLine
-import com.yehor.finora.designsystem.dots.LinePart
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.chart.LinePart
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.nothing.dots.DotLine
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.mark
 
 /** Dots of the whole line, shared evenly by the steps. */

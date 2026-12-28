@@ -1,7 +1,7 @@
 package com.yehor.finora.ui.operations
 
+import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.dots.FigureMotion
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

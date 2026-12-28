@@ -15,7 +15,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.chart.MonthColumns
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
@@ -28,6 +27,7 @@ import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.widget.ActionSquare
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.nothing.chart.MonthColumns
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.ui.analytics.bestPattern

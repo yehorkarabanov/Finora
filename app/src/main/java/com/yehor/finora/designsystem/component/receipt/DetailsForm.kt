@@ -35,8 +35,10 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.controlSurface
-import com.yehor.finora.designsystem.dots.DotDisplay
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.nothing.dots.DotDisplay
+import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
+import com.yehor.finora.designsystem.nothing.receipt.ReceiptPaper
 import com.yehor.finora.designsystem.theme.DetailsLook
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize

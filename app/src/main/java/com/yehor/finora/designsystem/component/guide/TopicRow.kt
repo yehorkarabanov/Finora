@@ -16,10 +16,10 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.NewMark
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hasDots
 
 /**
  * A topic of the guide's table of contents, with a check mark once it was [seen]. In a look with dots its icon has the

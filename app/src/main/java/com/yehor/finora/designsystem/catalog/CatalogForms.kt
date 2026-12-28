@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.chart.DayToCome
-import com.yehor.finora.designsystem.chart.MonthColumns
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.display.FigureOrRow
 import com.yehor.finora.designsystem.component.display.LedgerTotal
@@ -32,6 +31,7 @@ import com.yehor.finora.designsystem.component.widget.ActionSquare
 import com.yehor.finora.designsystem.component.widget.SwitchTile
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.nothing.chart.MonthColumns
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.finance
 import java.time.LocalDate

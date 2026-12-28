@@ -5,8 +5,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.yehor.finora.designsystem.chart.LinePart
 import com.yehor.finora.designsystem.chart.PartsLine
-import com.yehor.finora.designsystem.dots.LinePart
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account

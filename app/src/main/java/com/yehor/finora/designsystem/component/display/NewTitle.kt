@@ -11,8 +11,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 
 /**
  * The `titleContent` of a row about something that the app shows for the first time: a [NewMark] before [title], and "new" to a
