@@ -100,6 +100,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.common.ColorPalette
+import com.yehor.finora.ui.common.NoAccountsPage
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.ShellFabClearance
@@ -120,6 +121,7 @@ fun AccountsScreen(
     onOpen: (Long) -> Unit,
     onAdd: () -> Unit,
     onAddTransfer: () -> Unit,
+    onRestoreBackup: () -> Unit,
     /** The navigator's `tabVisit`: "Show now" ends when it changes. */
     tabVisit: Int,
     viewModel: AccountsViewModel = hiltViewModel(),
@@ -133,6 +135,7 @@ fun AccountsScreen(
         onAdd,
         onAddTransfer,
         onRestore = viewModel::restore,
+        onRestoreBackup = onRestoreBackup,
         onStartReorder = viewModel::startReorder,
         onMove = viewModel::moveAccount,
         onMoveGroup = viewModel::moveGroup,
@@ -151,6 +154,7 @@ fun AccountsContent(
     onAdd: () -> Unit,
     onAddTransfer: () -> Unit,
     onRestore: (Long) -> Unit,
+    onRestoreBackup: () -> Unit = {},
     onStartReorder: () -> Unit = {},
     onMove: (AccountGroup, Int, Int) -> Unit = { _, _, _ -> },
     onMoveGroup: (Int, Int) -> Unit = { _, _ -> },
@@ -189,7 +193,7 @@ fun AccountsContent(
             )
             if (state.reordering) {
                 TextAction(stringResource(R.string.selector_done), onFinishReorder)
-            } else {
+            } else if (!isEmpty || !inSquares) {
                 if (state.canReorder) {
                     RoundIconButton(AppIcons.Reorder, stringResource(R.string.accounts_reorder), onStartReorder)
                 }
@@ -203,7 +207,12 @@ fun AccountsContent(
             }
         }
         if (!state.reordering) PageGuide()
-        if (isEmpty) {
+        if (isEmpty && inSquares) {
+            NoAccountsPage(
+                stringResource(R.string.accounts_empty_body), onAdd, onRestoreBackup,
+                Modifier.padding(horizontal = FinoraSpacing.xl),
+            )
+        } else if (isEmpty) {
             Column(
                 Modifier
                     .fillMaxSize()

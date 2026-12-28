@@ -29,7 +29,6 @@ import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.accounts.AccountDetailLightPreview
 import com.yehor.finora.ui.accounts.AccountEditEditLightPreview
 import com.yehor.finora.ui.accounts.AccountEditNewLightPreview
-import com.yehor.finora.ui.accounts.AccountEmptyLightPreview
 import com.yehor.finora.ui.accounts.AccountsArchivedLightPreview
 import com.yehor.finora.ui.accounts.AccountsDebtsLightPreview
 import com.yehor.finora.ui.accounts.AccountsDebtsReorderPreview
@@ -167,7 +166,6 @@ internal fun ScreensAccounts() = Screens(
     Screen("Accounts reorder") { AccountsReorderLightPreview() },
     Screen("Accounts debts reorder") { AccountsDebtsReorderPreview() },
     Screen("Accounts empty") { AccountsEmptyLightPreview() },
-    Screen("Account empty") { AccountEmptyLightPreview() },
     Screen("Total types") { TotalTypesLightPreview() },
 )
 

@@ -15,6 +15,7 @@ import com.yehor.finora.ui.navigation.AccountDetail
 import com.yehor.finora.ui.navigation.AccountEdit
 import com.yehor.finora.ui.navigation.AccountNew
 import com.yehor.finora.ui.navigation.AccountsRoute
+import com.yehor.finora.ui.navigation.Data
 import com.yehor.finora.ui.navigation.FinoraNavigator
 import com.yehor.finora.ui.navigation.FinoraRoute
 import com.yehor.finora.ui.navigation.ResettableTab
@@ -40,6 +41,7 @@ fun EntryProviderScope<FinoraRoute>.accountsEntries(navigator: FinoraNavigator, 
                 onOpen = { navigate(AccountDetail(it)) },
                 onAdd = { navigate(AccountNew) },
                 onAddTransfer = { navigate(TransactionNew(EditorMode.TRANSFER)) },
+                onRestoreBackup = { navigate(Data) },
                 tabVisit = navigator.tabVisit,
                 listState = listState,
             )

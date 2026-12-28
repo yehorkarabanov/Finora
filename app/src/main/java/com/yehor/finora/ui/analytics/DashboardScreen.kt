@@ -49,6 +49,7 @@ import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.common.NoAccountsPage
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.events.EventGroup
 import com.yehor.finora.ui.navigation.shellBottomPadding
@@ -126,7 +127,9 @@ internal fun DashboardContent(
         when {
             state.loading || period == null || today == null -> Unit
             !state.hasAccounts && inWidgets -> NoAccountsPage(
-                actions.onAddAccount, actions.onRestore, guide, Modifier.padding(padding).padding(horizontal = FinoraSpacing.xl),
+                stringResource(R.string.dashboard_first_account_title),
+                actions.onAddAccount, actions.onRestore, Modifier.padding(padding).padding(horizontal = FinoraSpacing.xl),
+                top = { HomeTopBar() }, below = guide,
             )
             !state.hasAccounts -> Column(
                 Modifier

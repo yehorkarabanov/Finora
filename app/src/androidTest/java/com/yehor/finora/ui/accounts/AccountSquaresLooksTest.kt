@@ -45,6 +45,7 @@ class AccountSquaresLooksTest {
     private val opened = mutableListOf<Long>()
     private var starts = 0
     private var restores = 0
+    private val begun = mutableListOf<String>()
     private var current by mutableStateOf(AccountsUiState())
 
     private fun account(id: Long, name: String, minor: Long = 1_000, type: AccountType = AccountType.BANK) =
@@ -65,7 +66,8 @@ class AccountSquaresLooksTest {
                 PreviewTheme(dark = false, StyleId.NOTHING) {
                     Box(Modifier.requiredSize(360.dp, 800.dp)) {
                         AccountsContent(
-                            current, onOpen = { opened += it }, onAdd = {}, onAddTransfer = {}, onRestore = {},
+                            current, onOpen = { opened += it }, onAdd = { begun += "account" }, onAddTransfer = {}, onRestore = {},
+                            onRestoreBackup = { begun += "restore" },
                             onStartReorder = { starts++; current = current.copy(reordering = true) },
                             onFinishReorder = { current = current.copy(reordering = false) },
                             onRestoreTotal = { restores++ },
@@ -101,6 +103,15 @@ class AccountSquaresLooksTest {
         val (short, long) = listOf("Cash", "A very long name of an account that nobody could read").map { square(it).getUnclippedBoundsInRoot() }
         assertEquals(short.width.value, long.width.value, 0.5f)
         assertEquals("as high as its neighbour", short.height.value, long.height.value, 0.5f)
+    }
+
+    @Test
+    fun withoutAccountsThereAreTwoWaysToBegin() {
+        show(AccountsUiState(loading = false))
+        rule.onNodeWithText("No accounts yet").assertIsDisplayed()
+        rule.onNodeWithText("Add account").assertIsDisplayed().performClick()
+        rule.onNodeWithText("Restore from backup").assertIsDisplayed().performClick()
+        rule.runOnIdle { assertEquals(listOf("account", "restore"), begun) }
     }
 
     @Test

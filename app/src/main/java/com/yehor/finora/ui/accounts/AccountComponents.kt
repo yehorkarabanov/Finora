@@ -129,7 +129,7 @@ internal fun AccountChangeText(change: Long?, currency: Currency, modifier: Modi
 
 @Preview(showBackground = true)
 @Composable
-internal fun AccountEmptyLightPreview() = AccountEmptyPreviewContent(dark = false)
+private fun AccountEmptyLightPreview() = AccountEmptyPreviewContent(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

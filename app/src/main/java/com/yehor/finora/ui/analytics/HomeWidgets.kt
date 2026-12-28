@@ -4,18 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -34,9 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
@@ -54,7 +48,6 @@ import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PairedControls
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.widget.ActionPill
 import com.yehor.finora.designsystem.component.widget.FigureTile
 import com.yehor.finora.designsystem.component.widget.SquareState
 import com.yehor.finora.designsystem.component.widget.SwipeSquare
@@ -88,7 +81,6 @@ import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.accountsLabel
-import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -174,57 +166,6 @@ internal fun HomeWidgetsPicture(
         graph()
     }
     ActionsCard(canTransfer = true, actions, marks)
-}
-
-// ---- No accounts yet ----
-
-/**
- * Home before the first account: in the middle that there is nothing yet, and at the bottom, where a thumb is, the two ways to
- * begin. It scrolls when large text needs more than the screen. [guide] is a line under the words.
- */
-@Composable
-internal fun NoAccountsPage(onAddAccount: () -> Unit, onRestore: () -> Unit, guide: @Composable () -> Unit, modifier: Modifier = Modifier) =
-    BoxWithConstraints(modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .heightIn(min = maxHeight)
-                .padding(bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            HomeTopBar()
-            NoAccountsWords(guide)
-            Column(verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
-                ActionPill(AppIcons.Add, stringResource(R.string.dashboard_first_account_action), onAddAccount)
-                ActionPill(AppIcons.Archive, stringResource(R.string.data_restore_title), onRestore, primary = false)
-            }
-        }
-    }
-
-@Composable
-private fun NoAccountsWords(guide: @Composable () -> Unit) = Column(
-    Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.xxl),
-    Arrangement.spacedBy(FinoraSpacing.sm),
-    Alignment.CenterHorizontally,
-) {
-    val scheme = MaterialTheme.colorScheme
-    // As many accounts as there are; the title says it to a screen reader.
-    Box(Modifier.clearAndSetSemantics {}.padding(bottom = FinoraSpacing.sm)) { MainFigure("0", FigureSize.Hero, AmountHeroStyle, scheme.onSurface) }
-    Text(
-        stringResource(R.string.accounts_empty_title),
-        Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-        color = scheme.onSurface,
-        textAlign = TextAlign.Center,
-    )
-    Text(
-        stringResource(R.string.dashboard_first_account_title),
-        style = MaterialTheme.typography.bodyMedium,
-        color = scheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-    )
-    guide()
 }
 
 // ---- Controls ----
