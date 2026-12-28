@@ -3,11 +3,10 @@ package com.yehor.finora.designsystem.chart
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.yehor.finora.designsystem.dots.DotLine
-import com.yehor.finora.designsystem.dots.LINE_DOTS
-import com.yehor.finora.designsystem.dots.LinePart
-import com.yehor.finora.designsystem.dots.doneDots
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.nothing.dots.DotLine
+import com.yehor.finora.designsystem.nothing.dots.LINE_DOTS
+import com.yehor.finora.designsystem.nothing.dots.doneDots
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.nothing.Dots
 
 /** How much of something is done, [done] of [all]: a bar, or a line of dots. Silent: a text beside it says the same. */

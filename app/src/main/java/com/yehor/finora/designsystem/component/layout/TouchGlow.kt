@@ -21,15 +21,15 @@ import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import com.yehor.finora.designsystem.component.navigation.BarWave
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.Touches
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.motion.watchDowns
+import com.yehor.finora.designsystem.nothing.bar.BarWave
 import com.yehor.finora.designsystem.theme.Backdrop
-import com.yehor.finora.designsystem.theme.nothing.DOT_STEP
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.nothing.DOT_STEP
 import com.yehor.finora.designsystem.theme.nothing.LocalTouchGlow
 import com.yehor.finora.designsystem.theme.nothing.TouchGlow
 import kotlin.math.ceil

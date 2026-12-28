@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import com.yehor.finora.designsystem.component.receipt.LocalOnReceipt
+import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle

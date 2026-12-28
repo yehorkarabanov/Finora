@@ -12,9 +12,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import com.yehor.finora.designsystem.dots.DotArrow
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.nothing.dots.DotArrow
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 
 /**
  * Who owes whom: [spoken] ("Vadym → me") as it is, in [maxLines] at most, or both names with an arrow of dots between them,

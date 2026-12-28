@@ -18,7 +18,7 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.unit.toSize
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.theme.hasDots
 
 /** A row that a menu can lift. It lends a picture of itself, so it stays where it is and its list does not move. */
 internal class LiftableRow {

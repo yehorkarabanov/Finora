@@ -34,7 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.QuickAction
-import com.yehor.finora.designsystem.dots.FigureMotion
+import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.LabelDot
 import com.yehor.finora.designsystem.component.display.MainFigure
@@ -47,10 +47,7 @@ import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PairedControls
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.widget.CategoryRing
 import com.yehor.finora.designsystem.component.widget.FigurePill
-import com.yehor.finora.designsystem.component.widget.SpendingDay
-import com.yehor.finora.designsystem.component.widget.SpendingDots
 import com.yehor.finora.designsystem.component.widget.SquareState
 import com.yehor.finora.designsystem.component.widget.SwipeSquare
 import com.yehor.finora.designsystem.component.widget.WidgetPage
@@ -60,6 +57,9 @@ import com.yehor.finora.designsystem.component.widget.widgetFigure
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.nothing.widget.CategoryRing
+import com.yehor.finora.designsystem.nothing.widget.SpendingDay
+import com.yehor.finora.designsystem.nothing.widget.SpendingDots
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraShape
@@ -76,7 +76,6 @@ import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.accountsLabel
-import kotlinx.coroutines.flow.SharedFlow
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -85,6 +84,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.abs
+import kotlinx.coroutines.flow.SharedFlow
 
 /** What the widgets remember while Home scrolls: the pages of both squares, and what they showed in front. */
 @Stable

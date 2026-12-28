@@ -20,10 +20,10 @@ import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 
 /**
  * One step of an instruction: its [number] on a primary disc or in dots, a [title], an optional [text], and under them the

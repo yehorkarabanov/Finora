@@ -32,13 +32,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.nothing.menu.MenuTiles
+import com.yehor.finora.designsystem.nothing.menu.TileMenu
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
-import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.hasDots
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 
 /** One line of a [FinoraMenu]. [destructive] (Delete) draws the icon and the label in `error`. */
 data class MenuAction(

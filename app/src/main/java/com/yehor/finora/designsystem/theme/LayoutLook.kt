@@ -19,3 +19,8 @@ val MaterialTheme.widgets: Boolean
     @Composable
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.layouts == LayoutLook.Widgets
+
+/** Whether this look draws with dots. Shared components ask it to choose a drawing; the drawings are in `nothing/`. */
+@Composable
+@ReadOnlyComposable
+internal fun hasDots(): Boolean = LocalFinoraStyle.current.charts == ChartLook.Dots

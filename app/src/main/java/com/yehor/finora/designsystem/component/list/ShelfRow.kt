@@ -42,12 +42,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.layout.isLargeText
-import com.yehor.finora.designsystem.component.receipt.LocalOnReceipt
-import com.yehor.finora.designsystem.dots.BalanceStrip
-import com.yehor.finora.designsystem.dots.stripDots
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.nothing.dots.BalanceStrip
+import com.yehor.finora.designsystem.nothing.dots.stripDots
+import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize

@@ -12,12 +12,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.LinePart
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FigureSize
@@ -25,9 +25,8 @@ import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.widget.AccountSquare
-import com.yehor.finora.designsystem.dots.DotLine
-import com.yehor.finora.designsystem.dots.LinePart
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.nothing.dots.DotLine
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.account.Account

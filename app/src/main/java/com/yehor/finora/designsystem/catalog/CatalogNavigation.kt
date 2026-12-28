@@ -18,13 +18,22 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
+/** The tabs of the app. */
+@Composable
+internal fun catalogTabs() = listOf(
+    NavBarItem("Home", "Dashboard", AppIcons.NavDashboard, AppIcons.NavDashboardSelected),
+    NavBarItem("History", "Transactions", AppIcons.NavTransactions, AppIcons.NavTransactionsSelected),
+    NavBarItem("Accounts", "Accounts", AppIcons.NavAccounts, AppIcons.NavAccountsSelected),
+    NavBarItem("Stats", "Statistics", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
+)
+
 /** What only a bar of circles does: folded while a list is scrolled, and a held tab with its actions. */
 @Composable
-internal fun CatalogCircles(items: List<NavBarItem>) {
+internal fun CatalogCircles() {
     if (LocalFinoraStyle.current.bar !is BarLook.Circles) return
     val folded = rememberBarState()
     LaunchedEffect(folded) { folded.fold.connection.onPostScroll(Offset(0f, -1_000f), Offset.Zero, NestedScrollSource.UserInput) }
-    FinoraNavBar(items, 1, {}, state = folded)
+    FinoraNavBar(catalogTabs(), 1, {}, state = folded)
 
     val held = rememberBarState()
     val actions = listOf(
@@ -37,6 +46,6 @@ internal fun CatalogCircles(items: List<NavBarItem>) {
         held.hold.picked = 0
     }
     Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.BottomCenter) {
-        FinoraNavBar(items.mapIndexed { index, item -> if (index == 1) item.copy(actions = actions) else item }, 0, {}, state = held)
+        FinoraNavBar(catalogTabs().mapIndexed { index, item -> if (index == 1) item.copy(actions = actions) else item }, 0, {}, state = held)
     }
 }

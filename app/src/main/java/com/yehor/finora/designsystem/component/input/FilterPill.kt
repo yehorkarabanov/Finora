@@ -46,7 +46,6 @@ import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.list.controlSurface
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.Dimens
@@ -55,6 +54,7 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.roundToInt
 

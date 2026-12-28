@@ -52,13 +52,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import com.yehor.finora.designsystem.dots.DotArch
-import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.nothing.dots.DotArch
 import com.yehor.finora.designsystem.theme.Corners
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.guide.NoraPersonality
 import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers

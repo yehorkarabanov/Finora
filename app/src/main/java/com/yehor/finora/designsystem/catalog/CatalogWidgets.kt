@@ -16,16 +16,16 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.widget.AccountSquare
-import com.yehor.finora.designsystem.component.widget.CategoryRing
 import com.yehor.finora.designsystem.component.widget.FigurePill
-import com.yehor.finora.designsystem.component.widget.SpendingDay
-import com.yehor.finora.designsystem.component.widget.SpendingDots
 import com.yehor.finora.designsystem.component.widget.SquareState
 import com.yehor.finora.designsystem.component.widget.SwipeSquare
 import com.yehor.finora.designsystem.component.widget.WidgetPage
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.widgetFigure
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.nothing.widget.CategoryRing
+import com.yehor.finora.designsystem.nothing.widget.SpendingDay
+import com.yehor.finora.designsystem.nothing.widget.SpendingDots
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.finance
 

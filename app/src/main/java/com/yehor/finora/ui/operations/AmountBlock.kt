@@ -40,11 +40,11 @@ import androidx.compose.ui.unit.TextUnit
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.CaretMap
 import com.yehor.finora.designsystem.component.display.ErrorNote
+import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.TextCaretMap
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
-import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing

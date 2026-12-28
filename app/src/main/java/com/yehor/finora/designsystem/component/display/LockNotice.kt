@@ -33,14 +33,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.center
 import androidx.compose.ui.unit.toOffset
 import com.yehor.finora.designsystem.component.button.PrimaryButton
-import com.yehor.finora.designsystem.dots.eased
-import com.yehor.finora.designsystem.dots.fromMiddle
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.Touches
 import com.yehor.finora.designsystem.motion.playUntilTouch
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.motion.watchDowns
+import com.yehor.finora.designsystem.nothing.dots.eased
+import com.yehor.finora.designsystem.nothing.dots.fromMiddle
 import com.yehor.finora.designsystem.theme.FigureLook
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle

@@ -4,10 +4,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import com.yehor.finora.designsystem.dots.DotLine
-import com.yehor.finora.designsystem.dots.LinePart
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.nothing.dots.DotLine
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.nothing.Dots
+
+/** One of the parts of a [DotLine]; [key] says whose it is. */
+data class LinePart(val key: Any, val weight: Double, val color: Color)
 
 /** [parts] with what is missing to the [whole] as one more part, in [color]; less than half of the smallest unit is none. */
 internal fun withRest(parts: List<LinePart>, whole: Double, color: Color): List<LinePart> {

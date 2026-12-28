@@ -11,10 +11,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.dots.ShareRing
-import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.nothing.dots.ShareRing
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.IconSize
+import com.yehor.finora.designsystem.theme.hasDots
 
 /**
  * The [icon] of a row with work in it: a [RoundIcon] in [tint], or the icon in a ring of dots that says how much is done,

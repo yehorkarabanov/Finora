@@ -63,9 +63,9 @@ import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetDragState
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
 import com.yehor.finora.designsystem.component.sheet.rememberSheetDragger
-import com.yehor.finora.designsystem.dots.DisplayLitMs
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.nothing.dots.DisplayLitMs
 import com.yehor.finora.designsystem.theme.DetailsLook
 import com.yehor.finora.designsystem.theme.DialogBarIcons
 import com.yehor.finora.designsystem.theme.Dimens

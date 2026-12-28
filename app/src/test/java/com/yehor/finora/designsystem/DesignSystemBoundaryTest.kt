@@ -212,7 +212,7 @@ class DesignSystemBoundaryTest {
     // The drawn phone of the guide has corners of its own.
     @Test
     fun `radii come from FinoraShape`() =
-        assertNone(scaleViolations(scaledFiles(UI, "$DS/component").filter { it.name != "PhoneFrame.kt" }) { rawRadii(withoutFunctions(it, "sliceShape")) })
+        assertNone(scaleViolations(scaledFiles(UI, "$DS/component", "$DS/finora", "$DS/nothing").filter { it.name != "PhoneFrame.kt" }) { rawRadii(withoutFunctions(it, "sliceShape")) })
 
     /** A style is what its own file says: `finora/Finora.kt`, `nothing/Nothing.kt`. Only `FinoraStyle.of` picks one of them. */
     @Test
@@ -225,6 +225,18 @@ class DesignSystemBoundaryTest {
     }
 
     private val hexColor = Regex("""\bColor\(\s*(0x[0-9A-Fa-f]{8}|\d+\s*,)""")
+
+    /** `nothing/` and `finora/` hold what one style draws. Shared components choose between them; a style can be taken out with its folder. */
+    @Test
+    fun `the drawings of the styles are kept apart`() {
+        val (finora, nothing) = listOf("designsystem.finora.", "designsystem.nothing.").map { "import com.yehor.finora.$it" }
+        assertNone(kt("$DS/finora").filter { nothing in it.readText() }.map { it.name })
+        assertNone(kt("$DS/nothing").filter { finora in it.readText() }.map { it.name })
+        assertNone(uiFiles().filter { finora in it.readText() }.map { it.name })
+        // The screens that have a layout of their own in Nothing.
+        val ownLayout = setOf("AccountSquares.kt", "HomeWidgets.kt", "DataWidgets.kt", "CategoryFace.kt")
+        assertNone(uiFiles().filter { it.name !in ownLayout && nothing in it.readText() }.map { it.name })
+    }
 
     @Test
     fun `the numbers of colours are only in the palette`() =
