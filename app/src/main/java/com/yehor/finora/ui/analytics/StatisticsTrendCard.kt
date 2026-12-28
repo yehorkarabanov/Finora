@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
@@ -53,6 +52,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
@@ -87,9 +87,6 @@ private const val EDGE_GIVE_WIDTHS = 0.1f
 
 /** How quickly a flicked pan's glide slows: above 1 stops sooner than a plain scroll (~0.45 width per width/s). */
 private const val MOMENTUM_FRICTION = 1.5f
-
-/** Columns of dots need less room than a line and its bubble. */
-private val DottedChartHeight = 112.dp
 
 /** A bucket-unit switch fades the chart in from this alpha over [FinoraMotion.fade]. */
 private const val UNIT_FADE_FROM = 0.15f
@@ -272,7 +269,7 @@ internal fun StatsTrendCard(
                     }
                     .padding(horizontal = FinoraSpacing.lg)
                     .padding(top = FinoraSpacing.sm)
-                    .height(chartHeight(WaveChartHeight, DottedChartHeight))
+                    .height(chartHeight(Dimens.Analytics.WaveChartHeight, Dimens.Analytics.DottedChartHeight))
                     .graphicsLayer { alpha = unitAlpha.value },
             ) {
                 val t = data

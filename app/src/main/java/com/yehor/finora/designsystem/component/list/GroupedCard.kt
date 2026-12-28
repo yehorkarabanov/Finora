@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.theme.FinoraRadius
 import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 
 /** Corner shape shared by [GroupedCard] and anything outlining it. */
 val GroupedCardShape: RoundedCornerShape @Composable @ReadOnlyComposable get() = FinoraShape.xl

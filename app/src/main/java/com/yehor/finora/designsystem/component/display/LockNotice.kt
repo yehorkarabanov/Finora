@@ -31,7 +31,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.center
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toOffset
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.dots.eased
@@ -45,6 +44,7 @@ import com.yehor.finora.designsystem.motion.watchDowns
 import com.yehor.finora.designsystem.theme.FigureLook
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.nothing.Dots
 
 /** What stands in place of the app while it is locked: an [EmptyState] with a lock, or a padlock of dots under the wordmark, at [padlock]. */
 @Composable
@@ -90,27 +90,16 @@ private val PadlockRows = listOf(
     "00011111000", "00110001100", "01100000110", "01000000010", "01000000010", "11111111111", "11111111111",
     "11111011111", "11110001111", "11111011111", "11111011111", "11111111111", "11111111111",
 )
-/** Between the middles of two dots of the padlock. */
-private val PadlockStep = 9.dp
-/** A lit dot nearly touches its neighbours. */
-private val LitRadius = 3.7.dp
-/** The rest of the grid shows through faintly. */
-private val UnlitRadius = 1.5.dp
-private const val UNLIT_ALPHA = 0.12f
 
 /** The last row of the shackle. */
 private const val SHACKLE_ROWS = 5
 private const val MIDDLE_COLUMN = 5
 private const val MIDDLE_ROW = 6
 
-/** How far the shackle goes up, and how far a dot flies for every one between it and the middle, dp. */
-private const val SHACKLE_LIFT = 18f
-private const val SCATTER = 9f
-
 @Composable
 private fun Padlock(modifier: Modifier = Modifier) {
     val color = MaterialTheme.colorScheme.onBackground
-    Canvas(modifier.size(PadlockStep * PadlockRows.first().length, PadlockStep * PadlockRows.size)) {
+    Canvas(modifier.size(Dots.Padlock.Step * PadlockRows.first().length, Dots.Padlock.Step * PadlockRows.size)) {
         drawPadlock(color, center, 0f)
     }
 }
@@ -120,20 +109,20 @@ internal data class PadlockDot(val right: Float, val up: Float, val scale: Float
 
 /** The dot at [row] and [column], [ms] after the padlock was opened: the shackle goes up, then the dots fly apart, the middle first. */
 internal fun openingPadlock(row: Int, column: Int, ms: Float): PadlockDot = with(FinoraMotion.Dots) {
-    val lift = if (row < SHACKLE_ROWS) SHACKLE_LIFT * eased(ms, SHACKLE_MS) else 0f
+    val lift = if (row < SHACKLE_ROWS) Dots.Padlock.SHACKLE_LIFT * eased(ms, SHACKLE_MS) else 0f
     val gone = eased(ms - SCATTER_FROM_MS - SCATTER_STEP_MS * fromMiddle(column, row, MIDDLE_COLUMN, MIDDLE_ROW), SCATTER_MS)
-    PadlockDot((column - MIDDLE_COLUMN) * SCATTER * gone, lift - (row - MIDDLE_ROW) * SCATTER * gone, 1f - gone / 2, 1f - gone)
+    PadlockDot((column - MIDDLE_COLUMN) * Dots.Padlock.SCATTER * gone, lift - (row - MIDDLE_ROW) * Dots.Padlock.SCATTER * gone, 1f - gone / 2, 1f - gone)
 }
 
 private fun DrawScope.drawPadlock(color: Color, middle: Offset, ms: Float) {
-    val step = PadlockStep.toPx()
+    val step = Dots.Padlock.Step.toPx()
     val corner = middle - Offset(PadlockRows.first().length * step / 2, PadlockRows.size * step / 2)
     PadlockRows.forEachIndexed { row, dots ->
         dots.forEachIndexed { column, dot ->
             val lit = dot == '1'
             val now = openingPadlock(row, column, ms)
             val at = corner + Offset((column + 0.5f) * step + now.right * density, (row + 0.5f) * step - now.up * density)
-            drawCircle(color, (if (lit) LitRadius else UnlitRadius).toPx() * now.scale, at, (if (lit) 1f else UNLIT_ALPHA) * now.alpha)
+            drawCircle(color, (if (lit) Dots.Padlock.Lit else Dots.Padlock.Unlit).toPx() * now.scale, at, (if (lit) 1f else Dots.Padlock.UNLIT_ALPHA) * now.alpha)
         }
     }
 }

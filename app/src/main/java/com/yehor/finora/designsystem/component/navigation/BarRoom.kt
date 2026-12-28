@@ -11,8 +11,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.BarLook
+import com.yehor.finora.designsystem.theme.Dimens
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.lineHeight
+import com.yehor.finora.designsystem.theme.nothing.CircleBar
 
 /** How much of the bottom the tab bar and what stands on it need, all above the system's own bar. */
 @Immutable
@@ -31,49 +34,19 @@ data class BarRoom(
     fun message(overButton: Boolean): Dp = (if (overButton) buttonBottom + buttonHeight else top) + above
 }
 
-/** The pill, 56dp, and the room under it. */
-private val PillTop = 72.dp
-
-/** Between the pill, or the button over it, and a message. */
-private val AbovePill = 8.dp
-
-/** The pill and 16dp of air over it. */
-private val PillContent = 88.dp
-
-internal val PillRoom = BarRoom(PillTop, buttonBottom = AddFabBottomOffsetDp.dp, buttonHeight = AddFabHeightDp.dp, above = AbovePill, content = PillContent)
-
-/** A circle of the bar, and the button on it. */
-internal val BarCircle = 48.dp
-
-/** Between a circle and its name. */
-internal val BarLabelGap = 4.dp
-
-/** The line of a name at the usual text size; without names its room stays. */
-private val LabelLine = 16.dp
-
-/** A name in a taller line than this does not fit above the system's bar and is left out. */
-private val TallestLabelLine = 22.dp
-
-/** The bar never comes closer to the edge of the screen, also without a system bar there. */
-private val EdgeGap = 20.dp
-
-/** Between the circles and what stands on them. */
-private val AboveCircles = 14.dp
-
-/** Between the circles and the last row, which melts [MeltAbove] over them. */
-private val ContentAbove = 16.dp
+internal val PillRoom = BarRoom(Dimens.Navigation.PillTop, buttonBottom = Dimens.Navigation.AddFabBottom, buttonHeight = Dimens.Navigation.AddFabHeight, above = FinoraSpacing.sm, content = Dimens.Navigation.PillTop + FinoraSpacing.lg)
 
 /** [labelLine] is null when the names are left out; [gap] lies between the bar and the system's own. */
 internal fun circlesRoom(labelLine: Dp?, gap: Dp): BarRoom {
     val top = gap + circlesHeight(labelLine)
-    return BarRoom(top, buttonBottom = top + AboveCircles, buttonHeight = BarCircle, above = AboveCircles, content = top + ContentAbove)
+    return BarRoom(top, buttonBottom = top + FinoraSpacing.lg, buttonHeight = CircleBar.Circle, above = FinoraSpacing.lg, content = top + FinoraSpacing.lg)
 }
 
-internal fun circlesHeight(labelLine: Dp?): Dp = BarCircle + BarLabelGap + (labelLine ?: LabelLine)
+internal fun circlesHeight(labelLine: Dp?): Dp = CircleBar.Circle + FinoraSpacing.xs + (labelLine ?: CircleBar.NameLine)
 
 /** Room between the bar of circles and the system's own bar, which can be thin or missing. */
 @Composable
-internal fun barGap(): Dp = (EdgeGap - systemBar()).coerceAtLeast(0.dp)
+internal fun barGap(): Dp = (FinoraSpacing.xl - systemBar()).coerceAtLeast(0.dp)
 
 /** The height of the system's own bar. */
 @Composable
@@ -84,7 +57,7 @@ internal val LocalOnDrawnPhone = staticCompositionLocalOf { false }
 
 /** The height of a name's line under a circle, or null when the text is too large for one. */
 @Composable
-internal fun barLabelLine(): Dp? = lineHeight(MaterialTheme.typography.labelMedium).coerceAtLeast(LabelLine).takeIf { it <= TallestLabelLine }
+internal fun barLabelLine(): Dp? = lineHeight(MaterialTheme.typography.labelMedium).coerceAtLeast(CircleBar.NameLine).takeIf { it <= CircleBar.TallestNameLine }
 
 @Suppress("UnusedReceiverParameter")
 val MaterialTheme.barRoom: BarRoom

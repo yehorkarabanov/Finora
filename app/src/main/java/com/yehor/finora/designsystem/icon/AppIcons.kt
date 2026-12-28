@@ -3,8 +3,6 @@ package com.yehor.finora.designsystem.icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
 /**
@@ -119,18 +117,3 @@ internal val MaterialSymbol.drawn: ImageVector
     @Composable
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.icons.vector(this)
-
-/** Icon size scale. */
-object IconSize {
-    /** Inside badges. */
-    val Tiny: Dp = 12.dp
-
-    /** Inside pills, chips, small buttons and next to small text. */
-    val Small: Dp = 16.dp
-
-    /** Trailing dropdown carets in selector pills. */
-    val Medium: Dp = 20.dp
-
-    /** IconButtons and list leading icons. */
-    val Default: Dp = 24.dp
-}

@@ -68,8 +68,8 @@ data class FinanceColors(
 
 private const val MinTextContrast = 4.5f
 
-private val SwatchInkLight = Color(0xFFFFFFFF)
-private val SwatchInkDark = Color(0xFF121314)
+private val SwatchInkLight = Color.White
+private val SwatchInkDark = Palette.Gray.s900
 
 /** WCAG contrast ratio. */
 internal fun contrastRatio(foreground: Color, background: Color): Float {
@@ -77,28 +77,6 @@ internal fun contrastRatio(foreground: Color, background: Color): Float {
     val b = background.luminance() + 0.05f
     return maxOf(a, b) / minOf(a, b)
 }
-
-internal val LightFinanceColors = FinanceColors(
-    income = Color(0xFF006C46),
-    incomeContainer = Color(0xFFC6F7DD),
-    expense = Color(0xFFBA1A1A),
-    expenseContainer = Color(0xFFFFDAD6),
-    // Contrast: 5.13:1 on surface (#F8F8F9), 4.87:1 on surfaceContainerLow (#F2F2F3).
-    negative = Color(0xFFC2362B),
-    isDark = false,
-    tones = StoredTones,
-)
-
-internal val DarkFinanceColors = FinanceColors(
-    income = Color(0xFF00E297),
-    incomeContainer = Color(0xFF0B3324),
-    expense = Color(0xFFFFB4AB),
-    expenseContainer = Color(0xFF3F1D1B),
-    // Contrast: 7.31:1 on surface (#121314), 6.70:1 on surfaceContainerLow (#1B1C1D).
-    negative = Color(0xFFFF7A6B),
-    isDark = true,
-    tones = LiftedTones,
-)
 
 /** `MaterialTheme.finance.income` etc. */
 @Suppress("UnusedReceiverParameter")

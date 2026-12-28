@@ -9,13 +9,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.onAccent
-
-/** Height of the badge, and its width for one digit. */
-private val CountBadgeSize = 20.dp
 
 /** From here on the number is only "many". */
 private const val MAX_COUNT = 99
@@ -26,7 +23,7 @@ fun CountBadge(count: Int, modifier: Modifier = Modifier) {
     if (count <= 0) return
     Box(
         modifier
-            .defaultMinSize(minWidth = CountBadgeSize, minHeight = CountBadgeSize)
+            .defaultMinSize(minWidth = Dimens.Display.CountBadgeSize, minHeight = Dimens.Display.CountBadgeSize)
             .background(MaterialTheme.colorScheme.primaryContainer, PillShape)
             .padding(horizontal = FinoraSpacing.xs),
         contentAlignment = Alignment.Center,

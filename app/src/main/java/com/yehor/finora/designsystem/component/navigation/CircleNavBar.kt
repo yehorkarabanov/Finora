@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
@@ -48,34 +47,12 @@ import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.BarLook
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-import com.yehor.finora.designsystem.theme.LocalTouchGlow
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.foldedGlass
-
-/** The icon of a tab or of an action, in its circle. */
-internal val BarIcon = 22.dp
-
-/** The pill of the open tab. */
-private val OpenWidth = 80.dp
-
-/** Folded, it comes closer to a circle. */
-private val FoldedOpenWidth = 62.dp
-
-/** Room at both sides of the bar. */
-private val BarSides = 16.dp
-
-/** Folded, the circles come together. */
-private val FoldedSides = 52.dp
-
-/** The folded bar is so much lower: its names are gone. */
-internal val FoldedDrop = 16.dp
-
-/** So far up the names go on their way out. */
-private val LabelRise = 6.dp
-
-/** How much of the text colour the name of a closed tab has. */
-internal const val CLOSED_LABEL = 0.68f
+import com.yehor.finora.designsystem.theme.nothing.CircleBar
+import com.yehor.finora.designsystem.theme.nothing.LocalTouchGlow
+import com.yehor.finora.designsystem.theme.nothing.foldedGlass
 
 /**
  * The tabs as circles of smoked glass with their names under them; the open one is a pill, which moves over on a soft
@@ -96,7 +73,7 @@ internal fun CircleNavBar(
 ) {
     val labelLine = barLabelLine()
     BoxWithConstraints(modifier.navigationBarsPadding().padding(bottom = barGap()).fillMaxWidth()) {
-        val labels = rememberLabelsFit(items.map { it.label }, MaterialTheme.typography.labelMedium, (maxWidth - BarSides * 2) / items.size.coerceAtLeast(1))
+        val labels = rememberLabelsFit(items.map { it.label }, MaterialTheme.typography.labelMedium, (maxWidth - FinoraSpacing.lg * 2) / items.size.coerceAtLeast(1))
         Layout(
             content = {
                 items.forEachIndexed { index, item ->
@@ -114,11 +91,11 @@ internal fun CircleNavBar(
         ) { measurables, constraints ->
             // Read here, so folding places the tabs anew without composing them.
             val folded = state.fold.part
-            val side = lerp(BarSides, FoldedSides, folded).roundToPx()
+            val side = lerp(FinoraSpacing.lg, FinoraSpacing.huge, folded).roundToPx()
             val width = (constraints.maxWidth - side * 2) / measurables.size.coerceAtLeast(1)
             val tabs = measurables.map { it.measure(Constraints.fixed(width.coerceAtLeast(0), constraints.maxHeight)) }
             layout(constraints.maxWidth, constraints.maxHeight) {
-                tabs.forEachIndexed { index, tab -> tab.place(side + width * index, (FoldedDrop * folded).roundToPx()) }
+                tabs.forEachIndexed { index, tab -> tab.place(side + width * index, (CircleBar.FoldedDrop * folded).roundToPx()) }
             }
         }
     }
@@ -143,6 +120,7 @@ private fun CircleTab(
     val wide = animateFloatAsState(target, if (reduce) snap() else FinoraMotion.barPill(), label = "barPill")
     val lit = animateFloatAsState(target, if (reduce) snap() else FinoraMotion.fade(), label = "barLight")
     val glass = remember(look) { { lerp(look.glass, look.open, lit.value) } }
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val glow = LocalTouchGlow.current
     val middle = remember { TabMiddle() }
     val touch = remember { MutableInteractionSource() }
@@ -179,30 +157,30 @@ private fun CircleTab(
         Box(
             circle
                 .layout { measurable, _ ->
-                    val open = lerp(OpenWidth, FoldedOpenWidth, state.fold.part)
-                    val width = (BarCircle + (open - BarCircle) * wide.value).roundToPx()
-                    middle.radius = BarCircle.toPx() / 2
-                    val pill = measurable.measure(Constraints.fixed(width.coerceAtLeast(0), BarCircle.roundToPx()))
+                    val open = lerp(CircleBar.OpenWidth, CircleBar.FoldedOpenWidth, state.fold.part)
+                    val width = (CircleBar.Circle + (open - CircleBar.Circle) * wide.value).roundToPx()
+                    middle.radius = CircleBar.Circle.toPx() / 2
+                    val pill = measurable.measure(Constraints.fixed(width.coerceAtLeast(0), CircleBar.Circle.roundToPx()))
                     layout(pill.width, pill.height) { pill.place(0, 0) }
                 }
                 .clip(PillShape)
                 .barGlass(look, glass)
                 .indication(touch, ripple()),
         )
-        Box(Modifier.height(BarCircle), contentAlignment = Alignment.Center) {
-            Icon(item.icon, contentDescription = null, Modifier.size(BarIcon).pressScale(touch, PressScale.ICON), tint = color)
+        Box(Modifier.height(CircleBar.Circle), contentAlignment = Alignment.Center) {
+            Icon(item.icon, contentDescription = null, Modifier.size(CircleBar.Icon).pressScale(touch, PressScale.ICON), tint = color)
         }
         if (labelLine != null) {
             BasicText(
                 item.label,
                 style = MaterialTheme.typography.labelMedium,
-                color = { color.copy(alpha = CLOSED_LABEL + (1f - CLOSED_LABEL) * lit.value) },
+                color = { lerp(quiet, color, lit.value) },
                 maxLines = 1,
                 modifier = Modifier
-                    .padding(top = BarCircle + BarLabelGap)
+                    .padding(top = CircleBar.Circle + FinoraSpacing.xs)
                     .graphicsLayer {
                         alpha = 1f - state.fold.part
-                        translationY = -LabelRise.toPx() * state.fold.part
+                        translationY = -CircleBar.NameRise.toPx() * state.fold.part
                     }
                     .clearAndSetSemantics { testTag = NAV_LABEL_TAG },
             )

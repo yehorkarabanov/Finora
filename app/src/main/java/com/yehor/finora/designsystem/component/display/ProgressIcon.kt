@@ -13,8 +13,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.dots.ShareRing
 import com.yehor.finora.designsystem.dots.hasDots
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.IconSize
 
 /**
  * The [icon] of a row with work in it: a [RoundIcon] in [tint], or the icon in a ring of dots that says how much is done,

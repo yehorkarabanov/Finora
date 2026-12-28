@@ -54,6 +54,7 @@ import com.yehor.finora.designsystem.component.guide.phoneFrameWidth
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
@@ -61,20 +62,8 @@ import com.yehor.finora.ui.guide.stage.GuideStage
 import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.rememberGuideScene
 
-/** The player keeps a phone's proportions on a tablet or a folded-out screen. */
-private val PlayerMaxWidth = 480.dp
-
-/** Nora beside the phone: wide enough to read her face, narrow enough to leave the phone its room. */
-private val NoraWidth = 196.dp
-
 /** Her elbow is out of the picture, so that only a hand reaches over the phone's edge. */
 private val NoraOffscreen = (-22).dp
-
-/** On a low screen (landscape, split screen) the phone stands beside the text instead of above it. */
-private val SideBySideBelow = 520.dp
-
-/** Below this the picture would only be a smudge: large text on a small phone leaves room for Nora alone. */
-private val StageMinHeight = 140.dp
 
 /** "Next" beside the button to try it: a short word next to a longer one. */
 private const val NEXT_BESIDE_TRY = 0.7f
@@ -165,7 +154,7 @@ internal fun GuidePlayer(
             }
         }
 
-        if (maxHeight < SideBySideBelow && maxWidth > maxHeight) {
+        if (maxHeight < Dimens.Guide.SideBySideBelow && maxWidth > maxHeight) {
             Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 header()
                 Row(Modifier.fillMaxSize()) {
@@ -181,7 +170,7 @@ internal fun GuidePlayer(
             }
         } else {
             val wordsMax = this.maxHeight * WORDS_MAX
-            Column(Modifier.fillMaxHeight().widthIn(max = PlayerMaxWidth), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            Column(Modifier.fillMaxHeight().widthIn(max = Dimens.Guide.PlayerMaxWidth), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
                 header()
                 stage(Modifier.weight(1f).fillMaxWidth(), true)
                 Column(
@@ -217,7 +206,7 @@ private fun Stage(
                 detectTapGestures { if (it.x < size.width / 3) currentPrevious() else currentNext() }
             },
     ) {
-        val showsPhone = maxHeight >= StageMinHeight
+        val showsPhone = maxHeight >= Dimens.Guide.StageMinHeight
         if (showsPhone) {
             GuideStage(
                 chapter,
@@ -239,7 +228,7 @@ private fun Stage(
                 .align(Alignment.BottomStart)
                 // Her flat lower edge goes behind the bubble, past the gap and the tail.
                 .offset(x = if (showsPhone) NoraOffscreen else FinoraSpacing.xl, y = FinoraSpacing.xl)
-                .then(if (showsPhone) Modifier.width(NoraWidth) else Modifier.height(maxHeight)),
+                .then(if (showsPhone) Modifier.width(Dimens.Guide.NoraWidth) else Modifier.height(maxHeight)),
         )
     }
 }

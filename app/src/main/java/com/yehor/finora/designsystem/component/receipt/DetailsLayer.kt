@@ -68,24 +68,16 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.DetailsLook
 import com.yehor.finora.designsystem.theme.DialogBarIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.nothing.Receipt
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val AMOUNT_SHRINK = 0.85f
-
-/** How far the amount block rises while a sheet covers the keypad. */
-private val AmountLift = 24.dp
-
-/** How far everything of the keypad screen goes down when a receipt comes in its place. */
-private val KeypadDrop = 34.dp
-
-/** How far below its place the paper begins to come out, and how solid it is then. */
-private val PaperRise = 44.dp
-private const val PAPER_FROM_ALPHA = 0.2f
 
 /** Under the top bar of the page, as much as over it. */
 private val BarGap = FinoraSpacing.sm
@@ -110,12 +102,6 @@ internal class ReceiptClock(private val ms: () -> Float) {
 }
 
 internal val LocalReceiptClock: ProvidableCompositionLocal<ReceiptClock> = staticCompositionLocalOf { ReceiptClock.Done }
-
-/** The flight of a torn off paper: how far it sinks and tilts, how far up it goes in heights of its own, and its last tilt. */
-private val TearSink = 7.dp
-private const val TEAR_TILT = 1.6f
-private const val TEAR_RISE = 1.15f
-private const val TEAR_LAST_TILT = -5f
 
 /** The details of an operation over its keypad: where they are, and how a receipt goes once it is saved. */
 @Stable
@@ -183,8 +169,8 @@ internal class TornPaper(private val ms: Float, private val reduced: Boolean) {
     )
 
     /** How far from its place a paper [height] px high is, [top] px under the edge of the screen; up is negative. */
-    fun offset(sink: Float, height: Float, top: Float): Float = if (reduced) 0f else lerp(sink * loose, -TEAR_RISE * height - top, up)
-    val tilt: Float get() = if (reduced) 0f else lerp(TEAR_TILT * loose, TEAR_LAST_TILT, up)
+    fun offset(sink: Float, height: Float, top: Float): Float = if (reduced) 0f else lerp(sink * loose, -Receipt.TEAR_RISE * height - top, up)
+    val tilt: Float get() = if (reduced) 0f else lerp(Receipt.TEAR_TILT * loose, Receipt.TEAR_LAST_TILT, up)
 
     private val faded: Float get() = 1f - (ms / FinoraMotion.RECEIPT_FADE_MS).coerceIn(0f, 1f)
     val paperAlpha: Float get() = if (reduced) faded else 1f
@@ -332,7 +318,7 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
                         // Around the scrolling: what of a long receipt is not on the screen does not fly either.
                         .graphicsLayer {
                             val torn = state.torn
-                            translationY = torn.offset(TearSink.toPx(), size.height, paperTop)
+                            translationY = torn.offset(Receipt.TearSink.toPx(), size.height, paperTop)
                             rotationZ = torn.tilt
                             alpha = torn.paperAlpha
                             transformOrigin = TransformOrigin(0f, 0f)
@@ -342,8 +328,8 @@ private fun AnimatedVisibilityScope.ReceiptLayer(
                         .verticalScroll(scroll)
                         .graphicsLayer {
                             val risen = clock.risen()
-                            translationY = (1f - risen) * PaperRise.toPx()
-                            alpha = lerp(PAPER_FROM_ALPHA, 1f, risen)
+                            translationY = (1f - risen) * Receipt.Rise.toPx()
+                            alpha = lerp(Receipt.FROM_ALPHA, 1f, risen)
                         }
                         .padding(horizontal = FinoraSpacing.xl)
                         .padding(bottom = FinoraSpacing.lg),
@@ -434,7 +420,7 @@ enum class BehindDetails { AMOUNT, KEYS }
 fun Modifier.behindDetails(part: BehindDetails, progress: () -> Float): Modifier = when (LocalFinoraStyle.current.details) {
     DetailsLook.Receipt -> graphicsLayer {
         val come = progress()
-        translationY = KeypadDrop.toPx() * come
+        translationY = Receipt.KeypadDrop.toPx() * come
         alpha = 1f - come
         compositingStrategy = asImage(come > 0f && come < 1f)
     }
@@ -446,7 +432,7 @@ fun Modifier.behindDetails(part: BehindDetails, progress: () -> Float): Modifier
             val scale = 1f - (1f - AMOUNT_SHRINK) * come
             scaleX = scale
             scaleY = scale
-            translationY = -AmountLift.toPx() * come
+            translationY = -Dimens.Sheet.AmountLift.toPx() * come
             transformOrigin = TransformOrigin(0.5f, 0f)
         }
     }

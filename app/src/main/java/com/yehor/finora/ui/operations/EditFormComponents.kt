@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
@@ -56,11 +55,12 @@ import com.yehor.finora.designsystem.component.receipt.DetailsKind
 import com.yehor.finora.designsystem.component.receipt.FieldButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -146,9 +146,6 @@ internal fun EditorMoreMenu(onDuplicate: (() -> Unit)?, onDelete: () -> Unit) {
     )
 }
 
-/** A longer account name is cut, so the balance beside it always fits. */
-private val PillNameMaxWidth = 180.dp
-
 /** The account pill under the amount: icon, name, balance and ⇅; tapping it opens the account picker or the payment sheet. */
 @Composable
 internal fun AccountSelectorPill(
@@ -195,7 +192,7 @@ internal fun AccountSelectorPill(
                     color = if (account == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = PillNameMaxWidth),
+                    modifier = Modifier.widthIn(max = Dimens.Editor.PillNameMaxWidth),
                 )
             },
             balance = {

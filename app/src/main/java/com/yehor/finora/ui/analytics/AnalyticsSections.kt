@@ -67,9 +67,11 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.Palette
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
@@ -90,7 +92,7 @@ fun rowLabel(row: DrillRow): String = when {
     else -> row.category?.name ?: stringResource(R.string.picker_uncategorized)
 }
 
-private const val UNCATEGORIZED_COLOR = 0xFF52525BL
+private val UncategorizedColor = Palette.Tones.charcoal.stored
 
 /** Palette colors for rows that have none of their own, distinct from one row to the next. */
 internal fun fallbackColor(index: Int): Long = ColorPalette.colors[(index * 11) % ColorPalette.colors.size]
@@ -118,7 +120,7 @@ internal fun rowTint(row: DrillRow, index: Int, type: CategoryType, byId: Map<Lo
     val category = row.category
     return when {
         row.isDirect -> MaterialTheme.colorScheme.outline
-        category == null -> MaterialTheme.finance.accent(UNCATEGORIZED_COLOR)
+        category == null -> MaterialTheme.finance.accent(UncategorizedColor)
         else -> MaterialTheme.finance.accent(categoryColor(category, byId, index, type))
     }
 }
@@ -249,7 +251,7 @@ internal fun CategoryCard(
         // Over the levels: the split of the next one starts from the colours of this one.
         val splitMemory = rememberSplitMemory()
         // A short shift with the fade: a level change, not a page turn.
-        val drillShift = with(LocalDensity.current) { FinoraMotion.DrillShift.roundToPx() }
+        val drillShift = with(LocalDensity.current) { Dimens.Motion.DrillShift.roundToPx() }
         AnimatedContent(
             targetState = report,
             contentKey = { level -> level.breadcrumb.map { it.id } },

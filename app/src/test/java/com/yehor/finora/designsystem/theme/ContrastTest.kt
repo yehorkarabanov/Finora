@@ -15,19 +15,18 @@ class ContrastTest {
         val low = themes().flatMap { (theme, style) ->
             val scheme = style.palette.scheme
             val finance = style.finance
-            val upToContainer = mapOf(
+            val all = mapOf(
                 "surface" to scheme.surface,
                 "surfaceContainerLow" to scheme.surfaceContainerLow,
                 "surfaceContainer" to scheme.surfaceContainer,
+                "surfaceContainerHigh" to scheme.surfaceContainerHigh,
             )
-            val all = upToContainer + ("surfaceContainerHigh" to scheme.surfaceContainerHigh)
             tooLow(theme, "onSurface", scheme.onSurface, all) +
                 tooLow(theme, "onSurfaceVariant", scheme.onSurfaceVariant, all) +
                 tooLow(theme, "primary", scheme.primary, all) +
                 tooLow(theme, "error", scheme.error, all) +
                 tooLow(theme, "income", finance.income, all) +
-                // Not on surfaceContainerHigh: 4.37 in light. No screen puts a negative amount there.
-                tooLow(theme, "negative", finance.negative, upToContainer) +
+                tooLow(theme, "negative", finance.negative, all) +
                 tooLow(theme, "onAccent", style.palette.onAccent, mapOf("primaryContainer" to scheme.primaryContainer)) +
                 style.palette.selection.let { tooLow(theme, "onSolid", it.onSolid, mapOf("selection.solid" to it.solid.compositeOver(scheme.surface))) }
         }

@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalLookChange
@@ -65,13 +64,6 @@ import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.designsystem.theme.selection
 import kotlin.math.roundToInt
-
-/** The second line of a segment. The smallest text of the app, and silent: it never says what the choice is. */
-private val CreditTextSize = 9.sp
-
-/** Its line: under the word it fits the track as high as it is without a second line. */
-private val CreditLineHeight = 10.sp
-private const val CREDIT_ALPHA = 0.5f
 
 /** What one of the options of a [SegmentedPill] has besides its word, both silent: a second line and a mark after the word. */
 @Immutable
@@ -118,7 +110,7 @@ fun SegmentedPill(
     )
     val style = MaterialTheme.typography.labelLarge
     val measurer = rememberTextMeasurer()
-    val creditStyle = style.copy(fontSize = CreditTextSize, lineHeight = CreditLineHeight)
+    val creditStyle = MaterialTheme.typography.labelSmall
     var badgeWidth by remember { mutableIntStateOf(0) }
     val widestLabel = remember(measurer, options, style, notes, badgeWidth) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
@@ -239,7 +231,7 @@ fun SegmentedPill(
                                     }
                                 }
                                 note.credit?.let {
-                                    Text(it, Modifier.clearAndSetSemantics {}, textColor.copy(alpha = CREDIT_ALPHA), style = creditStyle, maxLines = 1)
+                                    Text(it, Modifier.clearAndSetSemantics {}, scheme.onSurfaceVariant, style = creditStyle, maxLines = 1)
                                 }
                             }
                         }

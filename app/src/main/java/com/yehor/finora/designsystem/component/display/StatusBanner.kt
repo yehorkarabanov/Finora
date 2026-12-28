@@ -19,8 +19,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import com.yehor.finora.designsystem.component.button.trimTextAction
 import com.yehor.finora.designsystem.component.layout.countTargetAs
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.lineHeight
 
 /** Tone of a [StatusBanner]: [Neutral] for a status note, [Error] for something that needs attention. */

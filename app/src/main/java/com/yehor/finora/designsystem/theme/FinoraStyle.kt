@@ -12,9 +12,12 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.IconSet
-import com.yehor.finora.designsystem.icon.MaterialSymbolSet
+import com.yehor.finora.designsystem.theme.finora.FinoraDark
+import com.yehor.finora.designsystem.theme.finora.FinoraLight
+import com.yehor.finora.designsystem.theme.nothing.FoldLook
+import com.yehor.finora.designsystem.theme.nothing.NothingDark
+import com.yehor.finora.designsystem.theme.nothing.NothingLight
 import com.yehor.finora.domain.model.StyleId
 
 /** Surfaces and the accent. Income green and expense red are apart, in [FinanceColors]: they have a meaning. */
@@ -51,9 +54,9 @@ sealed interface CardLook {
     /**
      * Smoked glass without an outline: [tint] over the [Backdrop.Folds] behind it. On a sheet or inside another card, where
      * there is nothing to see through, the fill is [onSheet]. Lines between rows are [divider]. A bar that rows pass behind
-     * blurs them by [barBlur]; null is for a phone too slow for that, and the bar is nearly opaque.
+     * blurs them by [barBlur].
      */
-    data class Glass(val tint: Color, val onSheet: Color, val divider: Color, val barBlur: Dp? = 30.dp) : CardLook
+    data class Glass(val tint: Color, val onSheet: Color, val divider: Color, val barBlur: Dp) : CardLook
 }
 
 /** What a page is drawn on. */
@@ -141,55 +144,6 @@ data class FinoraStyle(
     val bar: BarLook = BarLook.Pill,
 ) {
     companion object {
-        private val FinoraTraits = StyleTraits(capsTitles = true, joinedRows = false, pairedControls = false, figureOnCard = false)
-        private val FinoraLight = FinoraStyle(
-            id = StyleId.FINORA,
-            isDark = false,
-            palette = FinoraPalette(
-                FinoraLightColorScheme,
-                OnMint,
-                glow = Color(0xFF00A36C).copy(alpha = 0.25f),
-                selection = finoraSelection(FinoraLightColorScheme, segment = FinoraLightColorScheme.surfaceContainerLowest),
-            ),
-            finance = LightFinanceColors,
-            shapes = FinoraShapes,
-            type = FinoraType,
-            card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.Black.copy(alpha = 0.06f))),
-            backdrop = Backdrop.Plain,
-            emphasis = Emphasis.Glow,
-            charts = ChartLook.Smooth,
-            figures = FigureLook.Text,
-            details = DetailsLook.Sheet,
-            icons = MaterialSymbolSet,
-            layouts = LayoutLook.Rows,
-            traits = FinoraTraits,
-        )
-        private val FinoraDark = FinoraStyle(
-            id = StyleId.FINORA,
-            isDark = true,
-            palette = FinoraPalette(
-                FinoraDarkColorScheme,
-                OnMint,
-                glow = Color(0xFF00E599).copy(alpha = 0.35f),
-                selection = finoraSelection(FinoraDarkColorScheme, segment = FinoraDarkColorScheme.surfaceContainerHighest),
-            ),
-            finance = DarkFinanceColors,
-            shapes = FinoraShapes,
-            type = FinoraType,
-            card = CardLook.Outlined(BorderStroke(FinoraSize.hairline, Color.White.copy(alpha = 0.08f))),
-            backdrop = Backdrop.Plain,
-            emphasis = Emphasis.Glow,
-            charts = ChartLook.Smooth,
-            figures = FigureLook.Text,
-            details = DetailsLook.Sheet,
-            icons = MaterialSymbolSet,
-            layouts = LayoutLook.Rows,
-            traits = FinoraTraits,
-        )
-
-        private fun finoraSelection(scheme: ColorScheme, segment: Color) =
-            SelectionColors(solid = scheme.primaryContainer, onSolid = OnMint, soft = scheme.primary.copy(alpha = FinoraAlpha.SOFT), segment = segment)
-
         /** Always the same object: a new one would redraw the whole app. */
         fun of(id: StyleId, dark: Boolean): FinoraStyle = when (id) {
             StyleId.FINORA -> if (dark) FinoraDark else FinoraLight

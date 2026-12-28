@@ -7,15 +7,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import java.time.LocalDate
 import java.time.YearMonth
-
-/** The dot under a day. */
-private val Mark = 3.dp
-
-/** Between it and the lower edge of the day's circle. */
-private val AboveEdge = 4.dp
 
 /** The weakest that can still be seen. */
 internal const val WEAKEST_MARK = 0.3f
@@ -35,6 +30,6 @@ internal fun dayMark(spent: Long, largest: Long): Float =
 
 /** The dot in the circle of a day. */
 internal fun Modifier.dayMark(strength: Float, color: Color): Modifier = if (strength <= 0f) this else drawBehind {
-    val radius = Mark.toPx() / 2
-    drawCircle(color, radius, Offset(size.width / 2, size.height - AboveEdge.toPx() - radius), alpha = strength)
+    val radius = Dimens.Input.CalendarDayMark.toPx() / 2
+    drawCircle(color, radius, Offset(size.width / 2, size.height - FinoraSpacing.xs.toPx() - radius), alpha = strength)
 }

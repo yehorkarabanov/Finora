@@ -32,25 +32,22 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.receipt.LocalOnReceipt
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 
 /** One tap in place of a picker: [glyph] in [tint] and the name of what it chooses. */
 class Shortcut(val label: String, val glyph: ImageVector, val tint: Color, val selected: Boolean, val onClick: () -> Unit)
-
-/** Column of one shortcut: its badge and a one-line name. */
-private val ShortcutWidth = 68.dp
 
 /**
  * [shortcuts] as round icons with names under a [title], the chosen one with a ring. On a receipt they are chips that scroll
@@ -102,7 +99,7 @@ private fun ShortcutTile(shortcut: Shortcut) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
-            .width(ShortcutWidth)
+            .width(Dimens.Input.ShortcutWidth)
             .pressScale(interaction)
             .clip(FinoraShape.lg)
             .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = shortcut.onClick)

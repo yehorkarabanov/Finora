@@ -42,25 +42,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.hairline
 import kotlinx.coroutines.launch
 
-/** One row of a wheel; five of them are visible. */
-val WheelItemHeight: Dp = 44.dp
-
-/** Text of the row in the band; its neighbours are a step smaller, like a drum turning away. */
-private val SelectedTextSize = 20.sp
-
-/** Text of the rows around the band. */
-private val NeighbourTextSize = 17.sp
-
 /** The five visible rows. */
-val WheelHeight: Dp = WheelItemHeight * 5
+val WheelHeight: Dp = Dimens.Input.WheelItemHeight * 5
 
 /**
  * One snapping wheel: 5 rows visible, the row centered in the band is selected; edges fade out.
@@ -146,7 +136,7 @@ fun Wheel(
     LazyColumn(
         state = state,
         flingBehavior = rememberSnapFlingBehavior(state),
-        contentPadding = PaddingValues(vertical = WheelItemHeight * 2),
+        contentPadding = PaddingValues(vertical = Dimens.Input.WheelItemHeight * 2),
         modifier = modifier
             .height(WheelHeight)
             .semantics {
@@ -172,7 +162,7 @@ fun Wheel(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(WheelItemHeight)
+                    .height(Dimens.Input.WheelItemHeight)
                     .alpha(if (isDisabled(index)) FinoraAlpha.DISABLED else 1f)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -186,7 +176,7 @@ fun Wheel(
             ) {
                 Text(
                     text,
-                    fontSize = if (isSelected) SelectedTextSize else NeighbourTextSize,
+                    fontSize = if (isSelected) Dimens.Input.WheelTextSize else Dimens.Input.WheelNeighbourTextSize,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -203,7 +193,7 @@ fun WheelGroup(modifier: Modifier = Modifier, content: @Composable RowScope.() -
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(WheelItemHeight)
+                .height(Dimens.Input.WheelItemHeight)
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest, shape)
                 .border(hairline(), shape),
         )

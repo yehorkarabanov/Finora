@@ -8,12 +8,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.operation.TransactionItem
@@ -32,9 +32,6 @@ internal const val HOME_MORE_ANCHOR = "home:more"
 internal const val HOME_RESULT_ANCHOR = "home:result"
 internal const val QUICK_EXPENSE_ANCHOR = "home:expense"
 internal const val QUICK_TRANSFER_ANCHOR = "home:transfer"
-
-/** The chart on the drawn Home: lower than the real one, so the recent entries fit below. */
-private val HomeChartHeight = 120.dp
 
 /** A month that went well, in cents: salary early on, spending after it. */
 private val SampleMonth: List<Long?> = listOf(0L, -4_200, -9_800, 182_000, 171_500, 168_000, 149_000, 144_500, 139_000, 121_000, 118_400, 109_500)
@@ -66,7 +63,7 @@ internal fun GuideScene.HomeTab(
             GroupedCard(Modifier.fillMaxWidth()) {
                 WaveChart(
                     month.values,
-                    Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(HomeChartHeight),
+                    Modifier.fillMaxWidth().padding(FinoraSpacing.lg).height(Dimens.Guide.HomeChartHeight),
                     zeroLine = true,
                     label = { "" },
                     live = !still,

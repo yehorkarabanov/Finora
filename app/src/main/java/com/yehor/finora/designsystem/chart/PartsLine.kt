@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.yehor.finora.designsystem.dots.DotLine
-import com.yehor.finora.designsystem.dots.LINE_REST
 import com.yehor.finora.designsystem.dots.LinePart
 import com.yehor.finora.designsystem.dots.hasDots
+import com.yehor.finora.designsystem.theme.nothing.Dots
 
 /** [parts] with what is missing to the [whole] as one more part, in [color]; less than half of the smallest unit is none. */
 internal fun withRest(parts: List<LinePart>, whole: Double, color: Color): List<LinePart> {
@@ -22,5 +22,5 @@ internal fun withRest(parts: List<LinePart>, whole: Double, color: Color): List<
  */
 @Composable
 fun PartsLine(parts: List<LinePart>, modifier: Modifier = Modifier, whole: Double = 0.0, play: Boolean = false) {
-    if (hasDots()) DotLine(withRest(parts, whole, MaterialTheme.colorScheme.onSurface.copy(alpha = LINE_REST)), modifier, play = play)
+    if (hasDots()) DotLine(withRest(parts, whole, MaterialTheme.colorScheme.onSurface.copy(alpha = Dots.Line.REST)), modifier, play = play)
 }

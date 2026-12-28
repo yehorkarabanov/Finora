@@ -58,7 +58,6 @@ import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.rememberSquareState
 import com.yehor.finora.designsystem.component.widget.widgetFigure
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
@@ -66,6 +65,7 @@ import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.mark

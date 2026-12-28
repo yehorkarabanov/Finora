@@ -40,12 +40,10 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.Wordmark
-import com.yehor.finora.designsystem.component.guide.PhoneStatusBarHeight
 import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
@@ -56,6 +54,7 @@ import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -82,15 +81,6 @@ import kotlinx.coroutines.delay
  * Parts of the app for the drawn phone, assembled from the real components. A chapter's picture places them and marks
  * what the marker touches; it never copies a component that exists.
  */
-
-/** Keys of the drawn keypad: the smallest the app itself uses, so an amount and its button fit below each other. */
-private val SceneKeyHeight = 52.dp
-
-/** The grab handle of a drawn sheet. */
-private val HandleWidth = 32.dp
-
-/** The grab handle of a drawn sheet. */
-private val HandleHeight = 4.dp
 
 /** A typed letter follows the one before it at this pace. */
 private const val TYPE_MS = 110L
@@ -186,7 +176,7 @@ internal fun GuideScene.StandIn(anchor: String, modifier: Modifier) = Spacer(mod
 
 /** Lets what fills the picture fill the status bar above it too: the dimming under the open add button. */
 internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
-    val bar = PhoneStatusBarHeight.roundToPx()
+    val bar = Dimens.Guide.PhoneStatusBarHeight.roundToPx()
     val placeable = measurable.measure(constraints.copy(maxHeight = constraints.maxHeight + bar))
     layout(placeable.width, constraints.maxHeight) { placeable.place(0, -bar) }
 }
@@ -239,7 +229,7 @@ internal fun GuideScene.SceneSheet(open: Boolean, title: String? = null, content
                 Box(
                     Modifier
                         .padding(top = FinoraSpacing.md)
-                        .size(HandleWidth, HandleHeight)
+                        .size(Dimens.Guide.SheetHandleWidth, Dimens.Guide.SheetHandleHeight)
                         .clip(PillShape)
                         .background(MaterialTheme.colorScheme.outlineVariant)
                         .align(Alignment.CenterHorizontally),
@@ -260,7 +250,7 @@ internal fun SceneScrim() {
     Box(
         Modifier.fillMaxSize().drawBehind {
             // The picture starts below the status bar; the dimming covers that as well, as on a real phone.
-            val bar = PhoneStatusBarHeight.toPx()
+            val bar = Dimens.Guide.PhoneStatusBarHeight.toPx()
             drawRect(scrim, Offset(0f, -bar), Size(size.width, size.height + bar))
         },
     )
@@ -312,7 +302,7 @@ internal fun GuideScene.SceneKeypad(anchor: String = KEYPAD_ANCHOR, calculator: 
         onKey = {},
         onClear = {},
         modifier = Modifier.anchor(anchor),
-        keyHeight = SceneKeyHeight,
+        keyHeight = Dimens.Guide.SceneKeyHeight,
         calculator = calculator,
     )
 }
@@ -385,10 +375,4 @@ internal fun ColumnScope.Push() = Spacer(Modifier.weight(1f))
 /** Marks the first category of a `RecentCategoriesRow`. */
 @Composable
 internal fun GuideScene.FirstRecentAnchor(name: String) =
-    StandIn(name, Modifier.padding(top = RecentTop).size(RecentItem))
-
-/** How far the icons of `RecentCategoriesRow` are below its top: its gap, its label and the gap under it. */
-private val RecentTop = 40.dp
-
-/** The room of one category in `RecentCategoriesRow`. */
-private val RecentItem = 68.dp
+    StandIn(name, Modifier.padding(top = Dimens.Guide.RecentTop).size(Dimens.Guide.RecentItem))

@@ -28,6 +28,7 @@ import com.yehor.finora.designsystem.dots.rememberDotsAppear
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.sqrt
 
 private const val WEEK = 7
@@ -36,25 +37,18 @@ private const val WEEK = 7
 private const val WEEKS = 5
 private const val MONTHS_IN_ROW = 4
 
-/** Height of a week, and of the dot of a month. */
-private val RowHeight = 15.5.dp
-
-/** Diameters in dp: of a day without spending, and how much the one that cost most is larger. */
-private const val QUIET_DOT = 3.5f
-private const val DOT_GROWTH = 10
-
 /** What was [spent] in a day or a month; null where it is not known or still to come. [label] stands under a month. */
 data class SpendingDay(val spent: Long?, val label: String)
 
 /** Diameter of a day's dot in dp: its area grows with [spent]. */
 internal fun dayDot(spent: Long?, largest: Long): Float {
-    if (spent == null || spent <= 0 || largest <= 0) return QUIET_DOT
-    return (QUIET_DOT + DOT_GROWTH * sqrt(spent.toDouble() / largest)).toFloat()
+    if (spent == null || spent <= 0 || largest <= 0) return Dots.Spending.QUIET
+    return (Dots.Spending.QUIET + Dots.Spending.GROWTH * sqrt(spent.toDouble() / largest)).toFloat()
 }
 
 /** What is drawn, by its place in the calendar: a day of another month has the same place, not the same number. */
 private data class SpendingDrawing(val offset: Int, val dots: List<Float>, val red: Int?) {
-    fun size(place: Int): Float = dots.getOrNull(place - offset) ?: QUIET_DOT
+    fun size(place: Int): Float = dots.getOrNull(place - offset) ?: Dots.Spending.QUIET
     fun isRed(place: Int): Boolean = red != null && place == red + offset
 }
 
@@ -82,7 +76,7 @@ private fun Weeks(week: List<String>, appear: DotsAppear<SpendingDrawing>, color
         week.forEach { letter -> DotLabel(letter, Modifier.weight(1f)) }
     }
     Spacer(
-        Modifier.fillMaxWidth().height(RowHeight * WEEKS).drawBehind {
+        Modifier.fillMaxWidth().height(Dots.Spending.Week * WEEKS).drawBehind {
             val column = size.width / WEEK
             val weeks = maxOf(WEEKS, (appear.shown.offset + appear.shown.dots.size + WEEK - 1) / WEEK)
             val row = size.height / weeks
@@ -99,12 +93,12 @@ private fun Weeks(week: List<String>, appear: DotsAppear<SpendingDrawing>, color
 
 @Composable
 private fun Months(months: List<SpendingDay>, appear: DotsAppear<SpendingDrawing>, colors: DotColors) {
-    Column(Modifier.heightIn(min = RowHeight * WEEKS), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+    Column(Modifier.heightIn(min = Dots.Spending.Week * WEEKS), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
         months.indices.chunked(MONTHS_IN_ROW).forEach { row ->
             Row {
                 row.forEach { index ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Spacer(Modifier.fillMaxWidth().height(RowHeight).drawBehind { drawDay(appear, index, colors, center) })
+                        Spacer(Modifier.fillMaxWidth().height(Dots.Spending.Week).drawBehind { drawDay(appear, index, colors, center) })
                         DotLabel(months[index].label)
                     }
                 }
@@ -131,10 +125,10 @@ private fun DrawScope.drawDay(appear: DotsAppear<SpendingDrawing>, index: Int, c
     val place = index + appear.shown.offset
     val light = appear.light(index.toFloat() / appear.shown.dots.size)
     fun color(drawing: SpendingDrawing?) = when {
-        drawing == null || drawing.size(place) <= QUIET_DOT -> colors.quiet
+        drawing == null || drawing.size(place) <= Dots.Spending.QUIET -> colors.quiet
         drawing.isRed(place) -> colors.red
         else -> colors.spent
     }
-    val size = lerp(appear.before?.size(place) ?: QUIET_DOT, appear.shown.size(place), light)
+    val size = lerp(appear.before?.size(place) ?: Dots.Spending.QUIET, appear.shown.size(place), light)
     drawCircle(lerp(color(appear.before), color(appear.shown), light), size.dp.toPx() / 2 * scale, at)
 }

@@ -20,27 +20,15 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.dots.rememberDotsAppear
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
-
-/** The radius of the dot of a day. */
-private val DayDot = 2.dp
-
-/** The same of the day it is about. */
-private val TheDay = 4.6.dp
-
-/** Height of the line. */
-private val LineHeight = 12.dp
-
-/** Of the days that are over. */
-private const val PAST = 0.4f
 
 /** A dot for every day of [day]'s month, [day] red; those before [today] are pale. Read as a whole, by its [description], or not at all when that is empty. */
 @Composable
@@ -52,17 +40,17 @@ fun MonthLine(day: LocalDate, description: String, modifier: Modifier = Modifier
     val appear = rememberDotsAppear(day)
     Column(modifier.fillMaxWidth().clearAndSetSemantics { if (description.isNotEmpty()) contentDescription = description }) {
         Spacer(
-            Modifier.fillMaxWidth().height(LineHeight).drawBehind {
-                val edge = TheDay.toPx()
+            Modifier.fillMaxWidth().height(Dots.Days.Height).drawBehind {
+                val edge = Dots.Days.TheDay.toPx()
                 for (number in 1..days) {
                     val date = month.atDay(number)
                     val x = edge + (size.width - edge * 2) * (number - 1) / (days - 1)
                     val at = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, size.height / 2)
                     val light = appear.light((number - 1f) / days)
                     if (date == day) {
-                        drawCircle(mark, DayDot.toPx() + (TheDay - DayDot).toPx() * light, at, light)
+                        drawCircle(mark, Dots.Days.Dot.toPx() + (Dots.Days.TheDay - Dots.Days.Dot).toPx() * light, at, light)
                     } else {
-                        drawCircle(scheme.onSurfaceVariant, DayDot.toPx(), at, if (date.isBefore(today)) PAST * light else light)
+                        drawCircle(scheme.onSurfaceVariant, Dots.Days.Dot.toPx(), at, if (date.isBefore(today)) Dots.Days.PAST * light else light)
                     }
                 }
             },

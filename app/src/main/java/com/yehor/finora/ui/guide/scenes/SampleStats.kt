@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.DrillRow
 import com.yehor.finora.domain.analytics.Measure
@@ -145,9 +145,6 @@ internal val Cell.minor: Long get() = estimate?.amountMinor ?: 0L
 /** The anchor of line [index] of a [SpentCard]. */
 internal fun spentAnchor(index: Int): String = "spent:$index"
 
-/** Height of a line with its amount and share. */
-private val SpentLineHeight = 72.dp
-
 /**
  * The category report of Stats over [lines], the biggest first, or [open]'s subcategories with the way back above them.
  * With [compare] each line says what has changed.
@@ -181,7 +178,7 @@ internal fun GuideScene.SpentCard(lines: List<Spent>, open: Spent? = null, compa
     Box {
         CategoryCard(report, Measure.EXPENSE, TransactionFilter(), compare, categories, {}, {}, {})
         Column(Modifier.matchParentSize(), verticalArrangement = Arrangement.Bottom) {
-            level.indices.forEach { StandIn(spentAnchor(it), Modifier.fillMaxWidth().height(SpentLineHeight)) }
+            level.indices.forEach { StandIn(spentAnchor(it), Modifier.fillMaxWidth().height(Dimens.Guide.SpentLineHeight)) }
         }
     }
 }

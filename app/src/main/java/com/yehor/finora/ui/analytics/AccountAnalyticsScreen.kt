@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
@@ -56,6 +55,7 @@ import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -340,9 +340,6 @@ private fun AccountCategorySheet(
     }
 }
 
-/** Height of the small balance wave. */
-private val BalanceWaveHeight = 72.dp
-
 /**
  * A small read-only wave of the elapsed balances; each point speaks "21 Nov, 23 480.00 ₴". Without a [color] it is green, and
  * red below zero.
@@ -358,7 +355,7 @@ private fun BalanceWave(series: List<BalancePoint>, unit: BucketUnit, color: Col
         values = series.map { it.balance.amountMinor },
         modifier = Modifier
             .fillMaxWidth()
-            .height(BalanceWaveHeight)
+            .height(Dimens.Analytics.BalanceWaveHeight)
             .semantics { contentDescription = summary },
         label = { i -> "${pointLabel(series[i].bucket.fromDate, unit)}, ${series[i].balance.format()}" },
         color = color,

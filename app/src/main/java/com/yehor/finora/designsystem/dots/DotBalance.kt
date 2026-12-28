@@ -9,24 +9,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
 /** Dots on each side of the middle one. */
 private const val SIDE_DOTS = 12
-private val BalanceHeight = 8.dp
-
-/** Radii in dp where the dots have room, and how much a line needs per dot for that. */
-private const val MIDDLE_DOT = 2.2f
-private const val AMOUNT_DOT = 3.3f
-private const val EMPTY_DOT = 1.3f
-private const val FULL_STEP = 7.5f
-
-private const val MIDDLE_ALPHA = 0.9f
-private const val EMPTY_ALPHA = 0.35f
 
 /** How many dots beside the middle one are lit, below zero to the left: [largest] fills a [side], and any amount has one. */
 internal fun sideDots(amount: Long, largest: Long, side: Int = SIDE_DOTS): Int {
@@ -44,17 +34,17 @@ internal fun sideDots(amount: Long, largest: Long, side: Int = SIDE_DOTS): Int {
 fun DotBalance(amount: Long, largest: Long, color: Color, modifier: Modifier = Modifier) {
     val rest = MaterialTheme.colorScheme.onSurfaceVariant
     val appear = rememberDotsAppear(sideDots(amount, largest))
-    Canvas(modifier.fillMaxWidth().height(BalanceHeight)) {
+    Canvas(modifier.fillMaxWidth().height(Dots.Strip.Height)) {
         val step = size.width / (2 * SIDE_DOTS + 1)
-        val unit = minOf(density, step / FULL_STEP)
+        val unit = minOf(density, step / Dots.Balance.FULL_STEP)
         for (place in -SIDE_DOTS..SIDE_DOTS) {
             val center = Offset((place + SIDE_DOTS + 0.5f) * step, size.height / 2)
             if (place == 0) {
-                drawCircle(rest, MIDDLE_DOT * unit, center, MIDDLE_ALPHA)
+                drawCircle(rest, Dots.Balance.MIDDLE * unit, center, Dots.Balance.MIDDLE_ALPHA)
                 continue
             }
             val light = turning(place.isBeside(appear.before ?: 0), place.isBeside(appear.shown), appear.light(abs(place).toFloat() / SIDE_DOTS))
-            drawCircle(lerp(rest, color, light), lerp(EMPTY_DOT, AMOUNT_DOT, light) * unit, center, lerp(EMPTY_ALPHA, 1f, light))
+            drawCircle(lerp(rest, color, light), lerp(Dots.Balance.EMPTY, Dots.Balance.AMOUNT, light) * unit, center, lerp(Dots.Balance.EMPTY_ALPHA, 1f, light))
         }
     }
 }

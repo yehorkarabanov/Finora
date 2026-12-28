@@ -53,22 +53,21 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
 import com.yehor.finora.designsystem.dots.eased
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.DialogBarIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.finance
 import kotlin.math.roundToInt
 
 /** Tiles in rows of at most three; what deletes stands apart. */
@@ -91,12 +90,6 @@ internal fun menuRows(items: List<MenuAction>, perRow: Int = 3): MenuRows {
 /** How many tiles, at most [most], stand side by side in [width], so that [longestWord] fits in each between its [paddings]. */
 internal fun tilesPerRow(longestWord: Int, width: Int, gap: Int, paddings: Int, most: Int = 3): Int =
     (most downTo 2).firstOrNull { count -> (width - gap * (count - 1)) / count - paddings >= longestWord } ?: 1
-
-/** The least height of a tile. */
-private val TileHeight = 72.dp
-
-/** Between the lifted row and the first tiles. */
-private val UnderRow = 10.dp
 
 /** How much larger a row is once it is lifted. */
 private const val LIFTED = 1.02f
@@ -127,7 +120,7 @@ internal fun MenuTiles(
     fun Modifier.item(item: MenuAction, drawn: Int) = then(itemModifier(items.indexOf(item))).graphicsLayer {
         val light = rise(drawn)
         alpha = light
-        translationY = FinoraMotion.MenuRise.toPx() * (1f - light)
+        translationY = Dimens.Motion.MenuRise.toPx() * (1f - light)
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
@@ -139,7 +132,7 @@ internal fun MenuTiles(
                         .weight(1f)
                         .fillMaxHeight()
                         .item(item, drawn++)
-                        .heightIn(min = if (perRow == 1) FinoraSize.row else TileHeight)
+                        .heightIn(min = if (perRow == 1) FinoraSize.row else Dimens.Menu.TileHeight)
                         .clip(FinoraShape.lg)
                         .background(scheme.surfaceContainerHigh)
                         .clickable(role = Role.Button) { onChoose(item) }
@@ -153,7 +146,7 @@ internal fun MenuTiles(
             }
         }
         rows.apart.forEach { item ->
-            val color = MaterialTheme.finance.expense
+            val color = scheme.error
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -295,7 +288,7 @@ private fun MenuGroup(from: Rect, modifier: Modifier, content: @Composable () ->
             null
         }
         val tiles = measurables.last().measure(Constraints.fixedWidth((width - side * 2).coerceAtLeast(0)))
-        val under = UnderRow.roundToPx()
+        val under = FinoraSpacing.sm.roundToPx()
         val height = (row?.let { it.height + under } ?: 0) + tiles.height
         val first = insets.getTop(this) + FinoraSpacing.sm.roundToPx()
         val last = constraints.minHeight - insets.getBottom(this) - FinoraSpacing.lg.roundToPx()

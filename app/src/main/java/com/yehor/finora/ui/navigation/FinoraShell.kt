@@ -48,6 +48,7 @@ import com.yehor.finora.designsystem.component.navigation.leavesHeldBar
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.component.navigation.underBar
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.dataio.ImportOutcome
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.navigation.AddFab
@@ -242,9 +243,6 @@ private fun finoraEntries(
         eventsEntries(navigator)
     }
 
-/** The scrim starts just above the floating bar. */
-private val FadeHeight = 96.dp
-
 /**
  * A light scrim under the floating bar: content scrolling behind it dims a little, so the bar's edge
  * stays readable over a busy row, while the page stays visible around the pill.
@@ -255,11 +253,10 @@ private fun BottomFade(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxWidth()
-            .height(FadeHeight + inset)
+            .height(Dimens.Navigation.FadeHeight + inset)
             .fadeIntoPage(),
     )
 }
-
 
 /** How long a left tab's FAB stays shown while the new tab's screen may still bind its own. */
 private const val BIND_GRACE_MS = 150L

@@ -11,12 +11,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.dots.DotFigure
 import com.yehor.finora.designsystem.dots.figureParts
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.theme.FigureLook
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.WordmarkStyle
 
@@ -48,16 +48,13 @@ internal fun PrintedWordmark(modifier: Modifier = Modifier) {
     figureParts(name.uppercase(), symbol = null)?.let { DotFigure(it, read = name, PRINTED_PITCH, PRINTED_PITCH, color, WordmarkStyle, modifier) }
 }
 
-/** The red dot after the name stands this far from it. */
-private val AfterName = 7.dp
-
 /** The name with a red dot after it, over the first words the app says. Silent, and only in a look with dots. */
 @Composable
 fun MarkedWordmark(modifier: Modifier = Modifier) {
     if (!hasDots()) return
     Row(
         modifier.clearAndSetSemantics { },
-        horizontalArrangement = Arrangement.spacedBy(AfterName),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Wordmark()

@@ -29,7 +29,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraStyle
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -55,14 +54,6 @@ class BlurBehindTest {
     @Test
     fun aRowBehindABarIsBlurred() {
         show(FinoraStyle.of(StyleId.NOTHING, dark = true))
-        scrollBy(ROW * 1.5f)
-        assertSmoked(bar())
-    }
-
-    @Test
-    fun withoutBlurABarHidesTheRow() {
-        val style = FinoraStyle.of(StyleId.NOTHING, dark = true)
-        show(style.copy(card = (style.card as CardLook.Glass).copy(barBlur = null)))
         scrollBy(ROW * 1.5f)
         assertSmoked(bar())
     }

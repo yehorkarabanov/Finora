@@ -22,7 +22,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
@@ -39,13 +38,13 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NumberedStep
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.navigation.AddFab
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
-import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.account.Account
@@ -285,7 +284,7 @@ internal fun GuideScene.EventPage(event: Event, toEnd: Boolean, addShown: Boolea
         event.name,
         toEnd = toEnd,
         actions = { RoundActions(AppIcons.Edit, AppIcons.More) },
-        bottomRoom = BarRoom,
+        bottomRoom = MaterialTheme.barRoom.content,
     ) {
         EventHero(event, state, EventDetailActions(), {}, splitModifier = Modifier.anchor(EVENT_SPLIT_ANCHOR))
         if (event.purchases.isEmpty()) EmptyCard(stringResource(R.string.event_no_purchases), icon = AppIcons.Receipt)
@@ -320,14 +319,11 @@ private fun GuideScene.AddPurchase(open: Boolean) {
     )
     AddFab(FabMode.EXTENDED, open, {}, stringResource(R.string.event_purchase_new), dial, Modifier.underStatusBar())
     // The button itself and the middle row.
-    Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = AddFabBottomOffsetDp.dp), Alignment.BottomEnd) {
-        StandIn(EVENT_FAB_ANCHOR, Modifier.size(AddFabHeightDp.dp))
-        StandIn(EVENT_THEIRS_ANCHOR, Modifier.padding(bottom = MiddleDialRow).size(FinoraSize.touch))
+    Box(Modifier.fillMaxSize().padding(end = FinoraSpacing.xl, bottom = Dimens.Navigation.AddFabBottom), Alignment.BottomEnd) {
+        StandIn(EVENT_FAB_ANCHOR, Modifier.size(Dimens.Navigation.AddFabHeight))
+        StandIn(EVENT_THEIRS_ANCHOR, Modifier.padding(bottom = Dimens.Guide.MiddleDialRow).size(FinoraSize.touch))
     }
 }
-
-/** How far the middle row of the add button's choices is above the button's foot: the button, one row and two gaps. */
-private val MiddleDialRow = 122.dp
 
 /** Somebody else's purchase while it is added: a draft that Vadym paid for. */
 @Composable
@@ -411,16 +407,13 @@ internal fun GuideScene.AiSteps(accounts: SampleAccounts, copied: Boolean) {
         FinoraTextField(typed(stringResource(R.string.guide_sample_ai_note), started = true), {}, label = note, Modifier.fillMaxWidth())
     }
     NumberedStep(2, stringResource(R.string.event_ai_step_send), text = stringResource(R.string.event_ai_step_send_text)) {
-        ScrollableText(aiPrompt(accounts), maxHeight = PromptHeight)
+        ScrollableText(aiPrompt(accounts), maxHeight = Dimens.Guide.PromptHeight)
         PrimaryButton(stringResource(if (copied) R.string.event_ai_copied else R.string.event_ai_copy), {}, Modifier.anchor(EVENT_COPY_ANCHOR))
     }
     NumberedStep(3, stringResource(R.string.event_ai_step_paste)) {
         SecondaryButton(stringResource(R.string.event_ai_paste), {}, Modifier.fillMaxWidth().anchor(EVENT_PASTE_ANCHOR), icon = AppIcons.Paste)
     }
 }
-
-/** What the drawn phone has room for of the text for the AI. */
-private val PromptHeight = 120.dp
 
 /** The text for the AI as it starts: the occasion and the people. */
 @Composable

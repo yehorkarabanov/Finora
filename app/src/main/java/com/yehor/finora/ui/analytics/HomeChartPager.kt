@@ -33,7 +33,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
@@ -43,6 +42,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
@@ -61,15 +61,6 @@ import kotlin.math.roundToInt
 /** Far enough back for any real history; page 0 is the latest period, higher pages go back in time. */
 private const val HOME_PAGE_COUNT = 1200
 private const val DOT_COUNT = 5
-
-/** Page dot. */
-private val DotSize = 6.dp
-
-/** The current page's dot, stretched to a pill. */
-private val DotActiveWidth = 18.dp
-
-/** The chart under a line with its amount: nine rows of dots. */
-private val ReadoutChartHeight = 88.dp
 
 /**
  * The swipeable net wave. Page 0 is the latest period of [period]'s chain (never after today); swiping
@@ -157,7 +148,7 @@ private fun HomeChartPage(
 
     Column(Modifier.fillMaxWidth().padding(start = FinoraSpacing.lg, end = FinoraSpacing.lg, top = FinoraSpacing.lg)) {
         if (readout) ChartReadout(chart, selected, display, locale, Modifier.padding(bottom = FinoraSpacing.sm))
-        Box(Modifier.fillMaxWidth().height(if (readout) ReadoutChartHeight else WaveChartHeight)) {
+        Box(Modifier.fillMaxWidth().height(if (readout) Dimens.Analytics.ReadoutChartHeight else Dimens.Analytics.WaveChartHeight)) {
             val c = chart
             if (c != null) {
                 val currency = c.currency(display)
@@ -271,7 +262,7 @@ private fun PageDots(page: Int, modifier: Modifier = Modifier) {
         for (i in DOT_COUNT - 1 downTo 0) {
             val on = i == active
             val width = animateDpAsState(
-                if (on) DotActiveWidth else DotSize,
+                if (on) Dimens.Analytics.OpenPageDotWidth else Dimens.Analytics.PageDot,
                 animationSpec = if (reduce) snap() else FinoraMotion.settle(),
                 label = "dot",
             )
@@ -280,7 +271,7 @@ private fun PageDots(page: Int, modifier: Modifier = Modifier) {
                     // Width read in layout only: the spring re-measures the dot, never recomposes it.
                     .layout { measurable, _ ->
                         val px = width.value.roundToPx()
-                        val p = measurable.measure(Constraints.fixed(px, DotSize.roundToPx()))
+                        val p = measurable.measure(Constraints.fixed(px, Dimens.Analytics.PageDot.roundToPx()))
                         layout(p.width, p.height) { p.place(0, 0) }
                     }
                     .background(

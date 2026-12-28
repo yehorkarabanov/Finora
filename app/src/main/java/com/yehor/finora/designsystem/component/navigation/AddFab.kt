@@ -47,26 +47,20 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.emphasis
+import com.yehor.finora.designsystem.theme.nothing.CircleBar
 import com.yehor.finora.designsystem.theme.onAccent
 import kotlinx.coroutines.delay
 
 data class SpeedDialItem(val label: String, val icon: ImageVector, val onClick: () -> Unit)
-
-private const val STAGGER_MS = 50L
-
-/** The FAB sits this far above the system nav inset: the nav bar (16dp margin + 56dp) and a 12dp gap. */
-const val AddFabBottomOffsetDp = 84
-
-/** Minimum height of the FAB pill. */
-const val AddFabHeightDp = 52
 
 /**
  * Floating add button above the nav bar. Fills its parent so the scrim can dim the whole screen;
@@ -128,7 +122,7 @@ fun AddFab(
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
         ) {
             speedDial?.forEachIndexed { index, item ->
-                DialRow(item, visible = open, delayMs = (speedDial.lastIndex - index) * STAGGER_MS, reduce = reduce) {
+                DialRow(item, visible = open, delayMs = (speedDial.lastIndex - index) * FinoraMotion.DIAL_STEP_MS, reduce = reduce) {
                     item.onClick()
                 }
             }
@@ -178,12 +172,12 @@ private fun Fab(
             .pressScale(interaction)
             .graphicsLayer {
                 val coerced = hidden.value.coerceIn(0f, 1f)
-                translationY = coerced * HideDistance.toPx()
+                translationY = coerced * Dimens.Navigation.AddFabHideDistance.toPx()
                 alpha = 1f - coerced
                 scaleX = 1f - 0.1f * coerced
                 scaleY = 1f - 0.1f * coerced
             }
-            .emphasis(if (open) 0.dp else FabElevation, PillShape)
+            .emphasis(if (open) 0.dp else Dimens.Navigation.AddFabElevation, PillShape)
             .heightIn(min = height)
             // The glow stops clipping at 0.dp elevation (open state), so clip explicitly to keep the ripple round.
             .clip(PillShape)
@@ -255,7 +249,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
             .pressScale(interaction)
             .graphicsLayer {
                 val progress = animated.value
-                translationY = (1f - progress) * DialRise.toPx()
+                translationY = (1f - progress) * Dimens.Navigation.DialRise.toPx()
                 alpha = progress.coerceIn(0f, 1f)
                 scaleX = 0.9f + 0.1f * progress
                 scaleY = 0.9f + 0.1f * progress
@@ -281,7 +275,7 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
         )
         Box(
             modifier = Modifier
-                .size(DialCircle)
+                .size(Dimens.Navigation.DialCircle)
                 .background(scheme.surfaceContainerHighest, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
@@ -296,21 +290,6 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
 }
 
 private fun Modifier.followsBar(bar: BarState?): Modifier = if (bar == null) this else graphicsLayer {
-    translationY = FoldedButtonDrop.toPx() * bar.fold.part
+    translationY = CircleBar.FoldedButtonDrop.toPx() * bar.fold.part
     alpha = 1f - bar.hold.part
 }
-
-/** The button comes down with a folded bar, a little further than the circles: their names no longer need room. */
-private val FoldedButtonDrop = 20.dp
-
-/** How far the button slides down while it hides. */
-private val HideDistance = 80.dp
-
-/** Shadow of the closed button. */
-private val FabElevation = 8.dp
-
-/** How far a speed dial row rises into place. */
-private val DialRise = 20.dp
-
-/** Circle of a speed dial row: a little smaller than the button it grows from. */
-private val DialCircle = 46.dp

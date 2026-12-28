@@ -23,10 +23,10 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
+import com.yehor.finora.designsystem.theme.nothing.CircleBar
 
 /** What the tab bar is doing: folding, or held by a finger. The page and what stands on the bar follow it. */
 @Stable
@@ -47,18 +47,6 @@ fun rememberBarState(): BarState {
     return remember(fold, hold) { BarState(fold, hold) }
 }
 
-/** A list begins to melt so far over the circles, and is gone [MeltBelow] under their upper edge. */
-internal val MeltAbove = 12.dp
-
-/** Where nothing of the list is left. */
-private val MeltBelow = 10.dp
-
-/** What is left of a page while a tab is held. */
-private const val HELD_PAGE = 0.13f
-
-/** How blurred that is. */
-private val HeldBlur = 7.dp
-
 /**
  * A page that the bar stands on, on the backdrop of the shell. Under circles its list folds the bar and melts before it
  * reaches them, and it steps back while a tab is held. A pill has everything pass behind it, so nothing happens there.
@@ -71,8 +59,8 @@ fun Modifier.underBar(bar: BarState, shown: Boolean): Modifier {
     return nestedScroll(bar.fold.connection)
         .graphicsLayer {
             val part = bar.hold.part
-            alpha = 1f - (1f - HELD_PAGE) * part
-            val blur = HeldBlur.toPx() * part
+            alpha = 1f - (1f - CircleBar.HELD_PAGE) * part
+            val blur = CircleBar.HeldBlur.toPx() * part
             renderEffect = if (blur > 0.5f) BlurEffect(blur, blur, TileMode.Clamp) else null
         }
         .drawWithCache {
@@ -82,10 +70,10 @@ fun Modifier.underBar(bar: BarState, shown: Boolean): Modifier {
                     drawContent()
                     return@onDrawWithContent
                 }
-                val down = FoldedDrop.toPx() * bar.fold.part
+                val down = CircleBar.FoldedDrop.toPx() * bar.fold.part
                 val circles = size.height - top.toPx() + down
-                val from = circles - MeltAbove.toPx()
-                val gone = circles + MeltBelow.toPx()
+                val from = circles - CircleBar.MeltAbove.toPx()
+                val gone = circles + CircleBar.MeltBelow.toPx()
                 page.record { this@onDrawWithContent.drawContent() }
                 clipRect(bottom = from) { drawLayer(page) }
                 drawIntoCanvas { canvas ->

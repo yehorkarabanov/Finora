@@ -23,9 +23,9 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.dots.Salute
 import com.yehor.finora.designsystem.dots.hasDots
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 
 /** What stands over the words of an [EmptyState]. */
 enum class EmptyArt {

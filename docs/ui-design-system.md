@@ -26,10 +26,10 @@ All reusable visual building blocks live in `app/src/main/java/com/yehor/finora/
 
 | Package                 | Contents                                                                                                                                                                                                                                                                                                                                                                                                                     | Rule of thumb                                                                        |
 |-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------|
-| `theme/`                | `FinoraStyle.kt` (`FinoraStyle`, what the whole look is made of; `MaterialTheme.onAccent`, `.selection`, `.mark`), `NothingStyle.kt`, `ColorTones.kt`, `Folds.kt`, `Emphasis.kt` (`Modifier.emphasis`), `Color.kt` (schemes), `FinanceColors.kt`, `Type.kt` (`StyleType`, the extra styles, `lineHeight`), `Size.kt` (`FinoraSize`), `Shape.kt` (`StyleShapes`, `FinoraRadius`, `FinoraShape`, `PillShape`, `hairline`), `Spacing.kt` (`FinoraSpacing`), `Alpha.kt` (`FinoraAlpha`), `Theme.kt` (`FinoraTheme`), `Grain.kt`, `PreviewTheme.kt`                                                                                                                                                                   | tokens only, no components                                                           |
+| `theme/` | `Palette.kt` (every colour by name, like `globals.css`: `Gray.s50` to `s950`, `Mint`, `Red`, the tones of categories), `finora/Finora.kt` (the first style, all of it: the roles of colours, fonts, corners), `nothing/` (the second: `Nothing.kt` with its palette, tones, fonts, corners and the sizes of what only it draws; `Folds.kt`, `TablerIcons.kt`), `Dimens.kt` (every other size: `FinoraSpacing`, `FinoraSize`, `IconSize`, `Dimens`), `FinoraStyle.kt` (what a look is made of; `MaterialTheme.onAccent`, `.selection`, `.mark`), `ColorTones.kt`, `FinanceColors.kt`, `Emphasis.kt` (`Modifier.emphasis`), `Type.kt` (`StyleType`, the extra styles, `lineHeight`), `Shape.kt` (`StyleShapes`, `FinoraRadius`, `FinoraShape`, `PillShape`, `hairline`), `Alpha.kt` (`FinoraAlpha`), `Theme.kt` (`FinoraTheme`), `Grain.kt`, `PreviewTheme.kt` | tokens only, no components |
 | `motion/`               | `Motion.kt`: `FinoraMotion`, `rememberReduceMotion()`, `Modifier.pressScale()`; `Touches.kt`: `LocalTouches`, `playUntilTouch`; `LookChange.kt`: `LookChangeHost`, `LocalLookChange` (+ pure `holeRadius`)                                                                                                                                                                                                                                                                                                                                               | every animation spec and the reduce-motion switch                                    |
 | `gesture/`              | `HorizontalSwipe.kt`: `Modifier.horizontalSwipe`, `HorizontalSwipeState` + `rememberHorizontalSwipeState`, `SwipeDirection`, pure `swipeDecision` and `swipeFollowLimit`; `Resistance.kt`: pure `rubberBand`, `rubberBandInverse`, `rubberBandSlope`                                                                                                                                                                         | the shared left/right swipe (tab bar, editor kinds); a modifier, so no catalog entry |
-| `icon/`                 | `AppIcons`, `IconSize`, `IconCatalog`, `IconKeys`, `MaterialSymbols`, `TablerIcons`, `IconSet`                                                                                                                                                                                                                                                                                                                                                                                        | UI chrome icons come only from `AppIcons`                                            |
+| `icon/` | `AppIcons`, `IconCatalog`, `IconKeys`, `MaterialSymbols`, `IconSet` | UI chrome icons come only from `AppIcons` |
 | `chart/`                | `WaveGeometry` (pure), `WaveChart` (its touches; the drawing is `SmoothWave`, `DotBoard`, `DotColumns` or `DotThread`; `ChartParts` is what they share), `BoardGeometry` and `HundredDots` (pure), `CompareLegend`, `SplitBar`, `AnimatedSplitBar`, `ShareBar`, `ProgressLine`, `PartsLine`, `DifferenceLine`, `Charts.kt` (`DonutChart`, `TrendBars`)                                                                                                                                                                                                                                                                                                                                      | drawing only; data prep stays in `domain/` or `ui/<feature>/`                        |
 | `dots/` | `DotMatrix` (the 5 by 7 drawings and their layout, pure), `DotFigure`, `FigureDrawing`, `FigureLight` (what of a figure lights up when it changes), `DotLight` (how lit a dot is at a time, pure), `DotDisplay` (+ pure `displayGrid`), `BalanceStrip` (+ pure `stripDots`), `DotsAppear` (a drawing that comes on once and then moves only what changed), `DotLine` (+ pure `lineDots`), `DotRing` (`ShareRing`, + pure `doneDots`), `DotArrow`, `DotBalance` (+ pure `sideDots`), `DotFigures` (`Salute`, `DotCloud`, `DotArch` and where their dots are) | only behind components that know both looks; `Salute`, `DotCloud` and `DotArch` draw nothing in the look without dots |
 | `component/button/`     | `PrimaryButton`, `SecondaryButton`, `SoftButton`, `TextAction` (both a `LabelPill`), `RoundIconButton`, `QuickAction`                                                                                                                                                                                                                                                                                                                             |                                                                                      |
@@ -50,21 +50,25 @@ Boundary rules (enforced by `DesignSystemBoundaryTest`, which must stay green):
 - Files under `ui/` must not import these Material3 components (use the design-system component instead): `AlertDialog`, `Card`, `TextButton`, `OutlinedButton`, `Button`, `HorizontalDivider`, `VerticalDivider`, `Switch`, `TopAppBar`, `IconButton`, `ListItem`, `ModalBottomSheet`, `Checkbox`, `TriStateCheckbox`, `RadioButton`, plus the close variants `OutlinedCard`, `ElevatedCard`, `ElevatedButton`, `FilledTonalButton`, `FilledIconButton`, `FilledTonalIconButton`, `OutlinedIconButton`, `BasicAlertDialog`, `Divider`, `SearchBar`, `DockedSearchBar`, `BottomSheetScaffold`, `Scaffold` (use `PageScaffold`), `DropdownMenu`, `DropdownMenuItem`, `TextField`, `OutlinedTextField`, `CircularProgressIndicator`, `LinearProgressIndicator`, plus the date and time pickers `DatePicker`, `DateRangePicker`, `DatePickerDialog`, `TimePicker`, `rememberDatePickerState`, `rememberDateRangePickerState`, `rememberTimePickerState` (pickers live only in `FinoraSheet`: `DateSheet`, `DateTimeSheet`, `RangeWheelsSheet`). The check also fails on `import androidx.compose.material3.*`, on aliased imports (`... as X`) and on fully qualified calls (`androidx.compose.material3.AlertDialog(...)`); names match exactly (`ButtonDefaults` is not `Button`). `designsystem/` itself may import them.
 - `ui/` also must not use `MaterialSymbols` directly (use `AppIcons` or `IconCatalog`), use `RoundedCornerShape(50)` (use `PillShape`), or declare a retired private recipe (`SmallPill`, `RowDivider`, `AccountPill`, `EmptyState`, `AmountText`, `SheetTitle`, ...; the full list is `RETIRED_RECIPES` in the test).
 - `ui/` does not draw a page or a card by hand: no `background(colorScheme.background)`, no `Surface` in that colour, no `Surface` with a card's shape, no `hairline()` border around one. Use `Page`, `PageScaffold`, `pageBackground`, `GroupedCard`, `cardSurface`, `tintedCardSurface`, `SheetCard` or `AccentCard` (section 4). Pills, circles and inner tiles (`FinoraShape.lg`) may keep a border of their own.
-- `ui/` never asks how the app looks: no `FinoraStyle`, `LocalFinoraStyle` or their parts, and `StyleId` only in the setting that picks it. It reads the names of section 3. Inside `designsystem/` the raw values (`FinoraTypography`, the schemes, the font families) are read only by `theme/`.
+- `ui/` never asks how the app looks: no `FinoraStyle`, `LocalFinoraStyle` or their parts, and `StyleId` only in the setting that picks it. It reads the names of section 3. The raw values of a style (its palette, fonts, corners) are private to its file, and only `FinoraStyle.of` picks a style.
 - Shapes, text styles, `hairline()` and icons are read in composition. Never keep one in a top-level `val`, and give a `remember` that uses one a key: a kept value would not follow the theme.
 - Sizes, text, alpha and radii come from section 3. The test also fails on:
-  - a raw `N.dp` / `N.sp` in `ui/` or `designsystem/component/` (previews are exempt);
+  - a raw `N.dp` / `N.sp` anywhere but `theme/Dimens.kt` and the files of the styles (previews and the catalog are exempt);
   - `letterSpacing`, `fontSize`, `fontFamily` or a `FontWeight` other than `SemiBold` in `ui/` (only `EditorAmount` steps its own font size);
-  - an alpha literal in `ui/`, or `RoundedCornerShape(` in `ui/` or `designsystem/component/`;
+  - an alpha literal in `ui/` or `designsystem/` (the names are in `theme/Alpha.kt`), or `RoundedCornerShape(` in `ui/` or `designsystem/component/`;
+  - a gap that is not from `FinoraSpacing`, a corner of a style that is not from `Corners`, or a text size below 11sp;
+  - the number of a color anywhere but `theme/Palette.kt`, or a step of the palette read outside the styles;
   - `BasicTextField` in `ui/` (use `InlineTextField`).
-- **A one-off size** gets no token. Declare it at the top level of its file, with a comment directly above that says why it is not on the scale. The test accepts exactly this form:
+- **A size of one component or screen** is in `Dimens` (`theme/Dimens.kt`), in the object of its part of the app, with a comment that says what it is for:
 
   ```kotlin
-  /** Fixed slot of a row's sparkline. */
-  private val SparklineWidth = 52.dp
+  object Accounts {
+      /** Fixed slot of a row's sparkline. */
+      val SparklineWidth: Dp = 52.dp
   ```
 
-  Needed in a second place, it becomes a token or moves into the shared component.
+  Look there first: the size may exist. What only one style draws is in the file of the style (`Dots`, `CircleBar`, `Receipt`, `Squares` in `nothing/Nothing.kt`). A share of a drawing (`0.6f` of a column) is not a size and stays with the drawing.
+- **A color** has two layers. `theme/Palette.kt` has every number once, under a name and a step (`Mint.s500`). The style gives it a role (`negative = Red.s600`), and screens and components read only the role. Before a new color, look for the nearest step in the palette.
 - `designsystem` never imports `ui.*`, `data.*` or ViewModels. It may import `domain` value types it renders (e.g. `Money`).
 - Screens under `ui/` never hard-code colors (`Color(0x...)`). They use `MaterialTheme.colorScheme`, `MaterialTheme.finance` or the stored palette via `finance.accent(argb)`.
 - Every public component takes `modifier: Modifier = Modifier`, reads colors only from the theme, and **is added to `catalog/ComponentCatalog.kt` with light + dark previews**. Adding a component without a catalog entry is incomplete.
@@ -78,16 +82,16 @@ Boundary rules (enforced by `DesignSystemBoundaryTest`, which must stay green):
 ## 3. Foundations (tokens)
 
 ### Theme
-`FinoraTheme(style, themeMode)` (`theme/Theme.kt`) draws with one `FinoraStyle` (`theme/FinoraStyle.kt`), light or dark. The colors are the fixed Obsidian schemes from `theme/Color.kt` (no dynamic / Material You color); every M3 role is set explicitly. `PreviewTheme(dark)` wraps previews with the same object. Without a theme around it a component draws the light look.
+`FinoraTheme(style, themeMode)` (`theme/Theme.kt`) draws with one `FinoraStyle` (`theme/FinoraStyle.kt`), light or dark. The colors are the fixed schemes of `theme/finora/Finora.kt` and `theme/nothing/Nothing.kt` (no dynamic / Material You color); every M3 role is set explicitly. `PreviewTheme(dark)` wraps previews with the same object. Without a theme around it a component draws the light look.
 
 | Part of `FinoraStyle` | What it holds, and how Finora has it | Nothing | How to read it |
 |---|---|---|---|
 | `palette` | the color scheme, `onAccent`, `glow`, the colors of a choice, `mark` | black, white and warm greys; a choice is soft grey, `mark` is red | `MaterialTheme.colorScheme`, `.onAccent`, `.selection`, `.mark`; the glow through `Modifier.emphasis` |
-| `finance` | colors that mean money | quieter green and red; expenses in lists are in the text color; every palette color has a tone of its own (`ColorTones.kt`) | `MaterialTheme.finance` |
-| `shapes` | corners and the pill | cards 20dp | `FinoraShape`, `FinoraRadius`, `PillShape` |
+| `finance` | colors that mean money | quieter green and red; expenses in lists are in the text color; every palette color has a tone of its own (`Palette.Tones`) | `MaterialTheme.finance` |
+| `shapes` | corners and the pill, picked from `Corners` | cards 20dp | `FinoraShape`, `FinoraRadius`, `PillShape` |
 | `type` | Material's text styles, the amount styles, the font of numbers | Geist for everything | `MaterialTheme.typography`, `AmountStyle` and the others below |
-| `card` (`CardLook`) | how a card is set off from the page: `Outlined`, a hairline | `Glass`: the page behind it, more blurred and tinted, no outline; on a sheet a plain light fill; bars blur what passes behind them (`barBlur`, null turns that off) | `hairline()`, `GroupedCard`, `Modifier.cardSurface`, `Modifier.controlSurface`, `Modifier.barSurface` |
-| `backdrop` | what a page is drawn on: `Plain`, one color | `Folds`: folds of cloth with faint dots, fixed to the window (`Folds.kt`), and dots that light up under the finger | `Page`, `PageScaffold`, `Modifier.pageBackground`, `TouchGlowArea` |
+| `card` (`CardLook`) | how a card is set off from the page: `Outlined`, a hairline | `Glass`: the page behind it, more blurred and tinted, no outline; on a sheet a plain light fill; bars blur what passes behind them (`barBlur`) | `hairline()`, `GroupedCard`, `Modifier.cardSurface`, `Modifier.controlSurface`, `Modifier.barSurface` |
+| `backdrop` | what a page is drawn on: `Plain`, one color | `Folds`: folds of cloth with faint dots, fixed to the window (`nothing/Folds.kt`), and dots that light up under the finger | `Page`, `PageScaffold`, `Modifier.pageBackground`, `TouchGlowArea` |
 | `emphasis` | how the main and the add button stand out: a glow | nothing, the fill is enough | `Modifier.emphasis(elevation, shape, color)` |
 | `charts` (`ChartLook`) | how charts are drawn: `Smooth`, a glowing line and rounded bars | `Dots`: a quiet board, columns for money per day, 100 dots for a split | `WaveChart`, `SplitBar`, `AnimatedSplitBar`, `ShareBar`, `FinoraProgress`, `chartHeight` |
 | `figures` (`FigureLook`) | how the main number of a screen is drawn: `Text` | `Dots` on a 5 by 7 grid | `MainFigure`, `Wordmark`, `LockNotice` |
@@ -102,10 +106,10 @@ The objects (light and dark of each look) are built once: a new one on every rec
 `MaterialTheme.mark` says "now" or "look here": the text cursor, the ring of today. In Nothing it is the expense red, so it is a dot, a ring or a short line, never a fill, and never the only sign.
 
 **How to add a style.** Screens do not change: everything is in `theme/` and the shared components. Only Home, Accounts, the category form and Data have a second layout, and they ask for it with `MaterialTheme.widgets`, not for the name of the look.
-1. A name in `StyleId` (`domain/model`), and a file with its `FinoraStyle` for light and for dark; `FinoraTheme` picks one by the name.
+1. A name in `StyleId` (`domain/model`), and a package `theme/<name>/` with one file for everything the style is: palette, fonts, corners, its `FinoraStyle` for light and for dark, and the sizes of what only it draws. `FinoraStyle.of` picks one by the name.
 2. A case for each sealed part it needs (`CardLook`, `Backdrop`, `ChartLook`, `FigureLook`, `DetailsLook`, `LayoutLook`, `BarLook`, `Emphasis`). The compiler then names every component that has to draw it.
 3. `StyleTraits`, for differences of layout.
-4. An `IconSet` with a drawing for every icon, and a tone for every color of `ColorPalette`, in light and dark.
+4. An `IconSet` with a drawing for every icon, and a tone for every color of `ColorPalette`, in light and dark (`Palette.Tones`).
 5. Its fonts and icons with their licenses in `assets/licenses/`.
 6. The checks: `FinoraStyleTest`, `ContrastTest`, `ColorTonesTest` (tones stay apart), `TablerIconsTest` (an example for icons), `FontCoverageTest`, `StyleSwitchTest`; a catalog preview for light and dark; `preview-shots.ps1 -Style NAME`, also with `-FontScale 2`; and pictures of the other styles, which must not change.
 
@@ -129,11 +133,11 @@ Mint `#00E599` is the accent for primary CTAs, selected states, positive numbers
 ### Finance colors: `MaterialTheme.finance` (`theme/FinanceColors.kt`)
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `income` | `#006C46` | `#00E297` | positive amounts, income icons, net > 0 |
+| `income` | `#006C46` | `#00E599` | positive amounts, income icons, net > 0 |
 | `incomeContainer` | `#C6F7DD` | `#0B3324` | income tile/icon background |
 | `expense` | `#BA1A1A` | `#FFB4AB` | expense amounts/icons |
 | `expenseContainer` | `#FFDAD6` | `#3F1D1B` | expense tile/icon background |
-| `negative` | `#C2362B` | `#FF7A6B` | below-zero balances and net, soft coral |
+| `negative` | `#BA1A1A` | `#FF7A6B` | below-zero balances and net: the error red in light, a soft coral in dark |
 | `isDark` | false | true | pick grain alpha |
 
 - The glow under the primary CTA, the FAB and the chart line is not a finance color: `palette.glow`, `#00A36C` @ 25% light, `#00E599` @ 35% dark.
@@ -154,7 +158,7 @@ Mint `#00E599` is the accent for primary CTAs, selected states, positive numbers
   10.24 / 7.97 (the mint fill); `onPrimaryContainer` is not used on fills (only 4.6:1 in dark). Text
   must stay >= 4.5:1 in both themes.
 - Hairlines: `hairline()` is 1px white @ 8% (dark) / black @ 6% (light). Cards and pills use it instead of shadows.
-- User colors come from `ColorPalette.colors` (`ui/common/ColorPalette.kt`, 28 entries). Tinted circles are the color at `FinoraAlpha.TINT` (16%) behind an icon in the color.
+- User colors come from `ColorPalette.colors` (`ui/common/ColorPalette.kt`, the 28 of `Palette.Tones`: one line each, with the stored number and its two quiet tones). Tinted circles are the color at `FinoraAlpha.TINT` (16%) behind an icon in the color.
 
 ### Grain (`theme/Grain.kt`)
 Every **visible gradient** (chart fills, card gradients, fades over content) also draws the shared film grain, subtle: `rememberGrainAlpha()` = 5% dark, 3.5% light.
@@ -165,7 +169,7 @@ Every **visible gradient** (chart fills, card gradients, fades over content) als
 ### Type (`theme/Type.kt`)
 In Finora: Space Grotesk for amounts, headings and keypad digits (tabular numerals); Manrope for everything else. Use a style as it is; `fontWeight = FontWeight.SemiBold` is the only override allowed in `ui/`. No text is below 11sp at font scale 1.0 (`labelSmall` and `OverlineStyle` are the smallest).
 
-| Style besides `FinoraTypography` | Size / line | Use for |
+| Style besides `MaterialTheme.typography` | Size / line | Use for |
 |---|---|---|
 | `AmountHeroStyle` | 40 / 48 bold | the one big number of a screen, through `MainFigure`: Statistics, account analytics; Home |
 | `AmountStyle` | 16 / 22 semibold | money in list rows and tiles |
@@ -176,7 +180,9 @@ In Finora: Space Grotesk for amounts, headings and keypad digits (tabular numera
 
 Amounts: whole part at full size, decimals at 60% of it but never below 11sp, both in the amount's own colour (see `AmountText`). `lineHeight(style)` is the height of one line at the current font scale: use it to keep room for text that is not there yet, so nothing below jumps when it appears.
 
-### Sizes (`theme/Size.kt`, `icon/AppIcons.kt`)
+### Sizes (`theme/Dimens.kt`)
+The scales are below. A size of one component or screen is in `Dimens`, by the part of the app: `Dimens.Sheet.HandleWidth`.
+
 | `FinoraSize` | dp | Use for |
 |---|---|---|
 | `badgeSm` | 32 | icon circle of a nested row (third category level), account selector pill |
@@ -188,14 +194,16 @@ Amounts: whole part at full size, decimals at 60% of it but never below 11sp, bo
 | `button` | 52 | primary and secondary buttons |
 | `touch` | 48 | minimum touch target and its placeholders |
 | `row` | 64 | minimum height of a `ListRow`, built into it |
+| `dot` | 7 | the dot beside a label, and the one that marks something new |
+| `track` | 4 | thickness of a bar that shows a share |
 | `hairline` / `ring` | 1 / 2 | lines and borders / selection rings |
 
 Glyphs use `IconSize`: `Tiny` 12 (inside badges), `Small` 16 (pills, chips, small text), `Medium` 20 (selector carets, nav bar), `Default` 24.
 
 Heights of anything with text are minimums (`heightIn(min = …)`), so the element grows with the font scale.
 
-### Shape, spacing and alpha (`theme/Shape.kt`, `theme/Spacing.kt`, `theme/Alpha.kt`)
-**Spacing** sits on a 4dp grid. `FinoraSpacing` holds the only values for padding, `spacedBy` gaps, `Spacer`s and `PaddingValues` in `app/src/main` (previews and the catalog are exempt). The more related two things are, the smaller the gap: 4/8/12 inside a component, 16 between components, 24+ between sections.
+### Shape, spacing and alpha (`theme/Shape.kt`, `theme/Dimens.kt`, `theme/Alpha.kt`)
+**Spacing** sits on a 4dp grid, in every style: there is no gap of 6, 10 or 14. `FinoraSpacing` holds the only values for padding, `spacedBy` gaps, `Spacer`s and `PaddingValues` in `app/src/main` (previews and the catalog are exempt). The more related two things are, the smaller the gap: 4/8/12 inside a component, 16 between components, 24+ between sections.
 
 | Token | dp | Use for |
 |---|---|---|
@@ -230,7 +238,7 @@ Heights of anything with text are minimums (`heightIn(min = …)`), so the eleme
 
 Off-grid values are snapped by relationship, not by nearest number (14 → 12 inside rows, 16 between blocks; 6 → 8, or 4 for a tight pair). Not spacing, so not on the scale: component sizes (48dp touch targets and their `Spacer(Modifier.size(48.dp))` placeholders, 52dp buttons, 56dp quick actions), icon sizes, 1dp dividers, and optical nudges of 1-2dp (written as `Modifier.offset`, never padding). Grouped lists: one card, rows separated by 1px dividers, 12dp row padding. Anything lining up with a row's title after its 36dp icon uses `ListRowIconInset` (60dp); content under a form field row's label uses `ShelfContentInset`. The floating nav bar sits 16dp above the system inset (`ShellContentBottomPaddingDp` = 56 + 16 + 16), 16dp from the screen sides; the FAB 12dp above the bar (`AddFabBottomOffsetDp` 84) and 20dp from the end, 4dp inside the bar's edge.
 
-**Radii.** One scale, `FinoraRadius` (Dp) / `FinoraShape` (shapes); no raw `RoundedCornerShape(N.dp)` outside `theme/` (the catalog is exempt). `PillShape` for every button, chip, segmented control, nav bar and FAB.
+**Radii.** Every number is in `Corners` (`theme/Dimens.kt`): 4, 8, 12, 16, 20, 24, 28, and 38 for the drawn phone. A style picks from them, and the app reads the choice as `FinoraRadius` (Dp) / `FinoraShape` (shapes); no raw `RoundedCornerShape(N.dp)` outside `theme/` (the catalog is exempt). `PillShape` for every button, chip, segmented control, nav bar and FAB.
 
 | Token | dp | Use for |
 |---|---|---|
@@ -240,9 +248,8 @@ Off-grid values are snapped by relationship, not by nearest number (14 → 12 in
 | `lg` | 16 | Inner cards, tiles (`ActionTile`), wheels, inputs, snackbars |
 | `xl` | 24 | Cards and grouped lists (`GroupedCardShape`, `SliceOuterRadius`, account cards) |
 | `sheet` | 28 | Sheets (`FinoraShape.sheetTop`, top corners only) and dialogs |
-| `phone` | 38 | Only the guide's drawn phone: its screen's 28 plus its 10dp rim |
 
-**Alpha.** `FinoraAlpha` holds the alpha of tints, muted and disabled content; no alpha literal in `ui/`. Animation values (0f → 1f) are the only alpha literals allowed in `ui/`; chart gradient stops (`designsystem/chart`), grain and the hairline live in `designsystem/` and are not on the scale.
+**Alpha.** `FinoraAlpha` holds the alpha of tints, muted and disabled content; no alpha literal in `ui/`. Animation values (0f → 1f) are the only alpha literals allowed in `ui/`; the smooth charts have names of their own (`ChartAlpha`); grain, the hairline and the shades of a drawing made of dots are not on the scale.
 
 | Token | Value | Use for |
 |---|---|---|
@@ -374,7 +381,7 @@ Path prefix: `designsystem/component/` unless noted.
 | `PillFlow` | `layout/TouchTargets.kt` | `PillFlow(modifier, content)`: pills or chips that wrap, 8dp apart in a line and 16dp between lines. Its height is what is drawn. |
 | `Modifier.trimTarget`, `Modifier.countTargetAs` | `layout/TouchTargets.kt` | `trimTarget()` leaves the invisible part of the 48dp targets inside out of the layout; `countTargetAs(height)` counts a control at the end of a row as tall as the row's content. A new small control marks its visible part with `drawnPart()`. |
 | `Modifier.bleed` | `layout/Bleed.kt` | `bleed(horizontal)`: wider than the room it gets, for a bar that scrolls with a padded list and whose buttons stand closer to the edge (`TopBarBleed`: Home and Statistics line up with `TopBar`). |
-| `FinoraShapes`                                                                  | `theme/Shape.kt`                                                   | the M3 `Shapes` set passed to `MaterialTheme`, on the `FinoraRadius` scale: extraSmall 8dp, small 12dp, medium 16dp, large 24dp, extraLarge 28dp, for the M3 components that read it (menus, text fields). Our own components take `FinoraShape` tokens directly, never `MaterialTheme.shapes`. Pills use `PillShape`; the card radius is `GroupedCardShape` (`FinoraShape.xl`, 24dp). |
+| `StyleShapes.material` | `theme/Shape.kt` | the M3 `Shapes` set passed to `MaterialTheme`, on the `FinoraRadius` scale: extraSmall 8dp, small 12dp, medium 16dp, large 24dp, extraLarge 28dp, for the M3 components that read it (menus, text fields). Our own components take `FinoraShape` tokens directly, never `MaterialTheme.shapes`. Pills use `PillShape`; the card radius is `GroupedCardShape` (`FinoraShape.xl`, 24dp). |
 | `FinoraBadge`, `TintedBadge`                                                    | `display/Badges.kt`                                                | the one read-only badge, one size: `labelSmall`, padding 8dp x 4dp, `PillShape`, optional 12dp icon + 4dp gap. `FinoraBadge(text, modifier, icon)`: neutral, `onSurfaceVariant` on `surfaceContainerHighest` ("Archived", "+2", currency code, recurrence). `TintedBadge(text, color, modifier, icon)`: fill `color` at `FinoraAlpha.SOFT`, text `finance.textAccent(color, surfaceContainer, tintAlpha = FinoraAlpha.SOFT)`; use it when an accent colours the badge (category kind, percent share, tag color). Never a private pill/badge recipe. A removable tag is `TagChip(tag, onRemove)`, which is a `RemovableChip`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `BetaBadge` | `display/BetaBadge.kt` | `BetaBadge(text, modifier)`: a grey pill with a red dot and a 10sp word, right after the word it is about. A screen reader gets the same from that word's description. |
 | `ShareLabel` | `display/Badges.kt` | `ShareLabel(text, color, modifier)`: the percent under an amount: a `TintedBadge`, or plain grey text where only the icon of a row has color. |

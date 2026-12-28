@@ -35,7 +35,6 @@ import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.traverseAncestors
 import androidx.compose.ui.platform.InspectorInfo
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.toSize
 import com.yehor.finora.designsystem.component.list.glassFill
@@ -43,12 +42,9 @@ import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.foldedGlass
+import com.yehor.finora.designsystem.theme.nothing.foldedGlass
 import com.yehor.finora.designsystem.theme.hairline
 import kotlin.math.ceil
-
-/** Without blur a bar is this opaque: a row behind it is a hint, not text. */
-private const val OPAQUE_BAR = 0.96f
 
 /**
  * What [blurSource] draws in here is seen, blurred, through every [barSurface] in here, except the source that the bar itself
@@ -63,7 +59,7 @@ fun BlurScope(content: @Composable () -> Unit) {
 @Composable
 fun Modifier.blurSource(): Modifier {
     val sources = LocalBlurSources.current
-    return if (sources == null || barBlur() == null) this else this then BlurSourceElement(sources)
+    return if (sources == null || LocalFinoraStyle.current.card !is CardLook.Glass) this else this then BlurSourceElement(sources)
 }
 
 /**
@@ -75,21 +71,16 @@ fun Modifier.barSurface(shape: Shape = PillShape): Modifier = when (val card = L
     is CardLook.Outlined -> background(MaterialTheme.colorScheme.surfaceContainer, shape).border(hairline(), shape)
     is CardLook.Glass -> {
         val sources = LocalBlurSources.current
-        val blur = card.barBlur
         val backdrop = LocalFinoraStyle.current.backdrop
         when {
-            blur == null -> clip(shape).glassFill(card).background(card.tint.copy(alpha = OPAQUE_BAR))
             sources == null || backdrop !is Backdrop.Folds -> clip(shape).glassFill(card)
             else -> clip(shape)
                 .foldedGlass(backdrop.look, Color.Transparent)
-                .then(BlurredElement(sources, with(LocalDensity.current) { blur.toPx() }))
+                .then(BlurredElement(sources, with(LocalDensity.current) { card.barBlur.toPx() }))
                 .background(card.tint)
         }
     }
 }
-
-@Composable
-private fun barBlur(): Dp? = (LocalFinoraStyle.current.card as? CardLook.Glass)?.barBlur
 
 internal val LocalBlurSources: ProvidableCompositionLocal<BlurSources?> = staticCompositionLocalOf { null }
 

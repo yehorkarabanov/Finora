@@ -17,8 +17,8 @@ import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-import com.yehor.finora.designsystem.theme.LocalOnSheet
-import com.yehor.finora.designsystem.theme.foldedGlass
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.foldedGlass
 import com.yehor.finora.designsystem.theme.grainyBackground
 import com.yehor.finora.designsystem.theme.onAccent
 

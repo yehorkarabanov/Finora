@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraStyle
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import kotlinx.coroutines.CancellationException
@@ -43,9 +43,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.hypot
 import kotlin.math.max
-
-/** How far the holes are from each other. */
-private val HoleStep = 15.dp
 
 /** A full hole, in parts of the step: a little over half of a square's diagonal, so that nothing is left between four of them. */
 private const val HOLE_FULL = 0.74f
@@ -161,7 +158,7 @@ class LookChange internal constructor(private val scope: CoroutineScope, private
 
     internal fun draw(scope: ContentDrawScope, look: FinoraStyle) = with(scope) {
         // Before the recording: inside of it this scope asks itself for the density, without end.
-        val step = HoleStep.toPx()
+        val step = Dimens.Motion.HoleStep.toPx()
         if (recording) {
             recorded = look
             layer.record {

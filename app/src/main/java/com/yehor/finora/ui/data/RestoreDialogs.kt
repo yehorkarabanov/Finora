@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
@@ -39,9 +38,10 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
 import java.text.NumberFormat
@@ -50,12 +50,9 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** The comparison table needs more room than a platform dialog; on a tablet it stops here. */
-private val DialogMaxWidth = 420.dp
-
 /**
  * Shared frame for every restore step. An outside tap never dismisses; Back dismisses only when
- * [dismissible]. Keeps the full-width card, capped at [DialogMaxWidth].
+ * [dismissible]. Keeps the full-width card, capped at [Dimens.Data.DialogMaxWidth].
  */
 @Composable
 private fun RestoreDialog(
@@ -67,7 +64,7 @@ private fun RestoreDialog(
         onDismiss = onDismiss,
         modifier = Modifier
             .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xxl)
-            .widthIn(max = DialogMaxWidth)
+            .widthIn(max = Dimens.Data.DialogMaxWidth)
             .fillMaxWidth(),
         properties = DialogProperties(
             dismissOnBackPress = dismissible,

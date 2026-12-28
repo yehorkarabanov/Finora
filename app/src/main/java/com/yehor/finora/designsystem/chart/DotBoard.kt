@@ -27,33 +27,18 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.dots.DotSweep
 import com.yehor.finora.designsystem.dots.grown
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
-
-/** Radii. */
-private val EmptyDot = 1.4.dp
-private val LitDot = 2.6.dp
-private val ValueDot = 3.1.dp
-
-/** Between the picked column and the bubble beside it. */
-private val BubbleGap = 8.dp
-
-/** The board under the values, just visible: white in dark, black in light. */
-private const val EMPTY_DARK = 0.03f
-private const val EMPTY_LIGHT = 0.04f
-private const val ZERO_ROW = 0.30f
-
-/** What is left of the days after the picked one. */
-internal const val DIMMED = 0.22f
 
 /** Places of the dots of [grid] in [size] px, centred in it; rows count from the bottom. */
 internal class BoardPlaces(private val grid: BoardGrid, size: Size, density: Float) {
@@ -134,7 +119,7 @@ internal fun DotChart(
         val picking = if (picked != null) label(selectedIndex) else ""
         // Without a label the screen shows the picked value itself.
         if (picked != null && picking.isNotEmpty()) {
-            val gap = with(LocalDensity.current) { BubbleGap.roundToPx() }
+            val gap = with(LocalDensity.current) { FinoraSpacing.sm.roundToPx() }
             PickedBubble(picking, grid.places.x(picked + shift), grid.size.width, gap, glide = !instant && !scrubbing[0])
         }
     }
@@ -172,19 +157,19 @@ internal fun DotBoard(
         if (zeroRow != null) {
             val until = board.columns.indexOfLast { it != null } + shift
             for (column in 0..minOf(until, grid.columns - 1)) {
-                drawCircle(neutral, EmptyDot.toPx(), places.at(column, zeroRow), ZERO_ROW)
+                drawCircle(neutral, Dots.Board.Empty.toPx(), places.at(column, zeroRow), Dots.Board.ZERO_ROW)
             }
         }
         board.columns.forEachIndexed { index, it ->
             val column = index + shift
             if (it == null || column !in 0 until grid.columns) return@forEachIndexed
-            val strength = dayFade(it.point, last) * if (picked != null && index > picked) DIMMED else 1f
+            val strength = dayFade(it.point, last) * if (picked != null && index > picked) Dots.Board.DIMMED else 1f
             val lit = abs(it.lit)
             for (row in 1..lit) {
                 val light = sweep.light(index, row - 1, ms)
                 if (light > 0f) drawCircle(
                     if (it.lit < 0) below else above,
-                    (if (row == lit) ValueDot else LitDot).toPx() * grown(light),
+                    (if (row == lit) Dots.Board.Value else Dots.Board.Lit).toPx() * grown(light),
                     // Without a zero row the first dot stands on the lowest one.
                     places.at(column, if (zeroRow != null) zeroRow + row * it.lit.sign else row - 1),
                     litAlpha(row, lit) * strength * light,
@@ -201,8 +186,8 @@ internal fun Modifier.emptyDots(points: Int): Modifier {
     return drawWithCache {
         val grid = boardGrid(size.width / density, size.height / density, points)
         val dots = BoardPlaces(grid, size, density).all()
-        val color = if (dark) Color.White.copy(alpha = EMPTY_DARK) else Color.Black.copy(alpha = EMPTY_LIGHT)
-        onDrawBehind { drawPoints(dots, PointMode.Points, color, EmptyDot.toPx() * 2, StrokeCap.Round) }
+        val color = if (dark) Color.White.copy(alpha = Dots.Board.EMPTY_DARK) else Color.Black.copy(alpha = Dots.Board.EMPTY_LIGHT)
+        onDrawBehind { drawPoints(dots, PointMode.Points, color, Dots.Board.Empty.toPx() * 2, StrokeCap.Round) }
     }
 }
 

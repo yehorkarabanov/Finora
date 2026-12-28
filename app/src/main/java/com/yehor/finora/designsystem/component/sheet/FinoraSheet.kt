@@ -20,7 +20,7 @@ import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 
 internal val FinoraSheetShape: Shape @Composable @ReadOnlyComposable get() = FinoraShape.sheetTop
 

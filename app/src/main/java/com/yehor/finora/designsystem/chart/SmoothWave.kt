@@ -37,28 +37,28 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.ChartAlpha
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.GrainBrush
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.drawGrain
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.rememberGrainAlpha
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.roundToInt
-
-/** Extra drawing room around the chart so the glow, halos and round caps are never clipped at its edges. */
-private val Bleed = 16.dp
+import kotlinx.coroutines.launch
 
 /**
  * [WaveChart] as a smooth glowing line.
  *
  * All paths are built once per (values, compare, size, zeroLine) and drawn into a cached offscreen
  * layer; animation frames only move the draw-in clip around that layer, the selection marker and the
- * live-point pulse. The canvas extends [Bleed] beyond the chart's bounds
+ * live-point pulse. The canvas extends [FinoraSpacing.lg] beyond the chart's bounds
  * so glow and halos can spill over the edges instead of being cut off.
  */
 @Composable
@@ -100,10 +100,10 @@ internal fun SmoothWave(
     var size by remember { mutableStateOf(IntSize.Zero) }
 
     val density = LocalDensity.current
-    val padTop = with(density) { (if (sparkline) 4.dp else 30.dp).toPx() }
-    val padBottom = with(density) { 4.dp.toPx() }
-    val bleedPx = with(density) { Bleed.toPx() }
-    val strokePx = with(density) { (if (sparkline) 2.dp else 2.75.dp).toPx() }
+    val padTop = with(density) { (if (sparkline) FinoraSpacing.xs else FinoraSpacing.xxxl).toPx() }
+    val padBottom = with(density) { FinoraSpacing.xs.toPx() }
+    val bleedPx = with(density) { FinoraSpacing.lg.toPx() }
+    val strokePx = with(density) { (if (sparkline) Dimens.Chart.SparklineStroke else Dimens.Chart.WaveStroke).toPx() }
     val w = size.width.toFloat()
     val h = size.height.toFloat()
 
@@ -170,10 +170,10 @@ internal fun SmoothWave(
         val zeroY = geometry.zeroY
         if (zeroLine && zeroY != null && !sparkline && w > 0f && h > 0f) {
             drawLine(
-                onSurface.copy(alpha = 0.22f),
+                onSurface.copy(alpha = ChartAlpha.FAINT),
                 Offset(bleedPx, bleedPx + zeroY),
                 Offset(bleedPx + w, bleedPx + zeroY),
-                strokeWidth = 1.dp.toPx(),
+                strokeWidth = FinoraSize.hairline.toPx(),
                 pathEffect = paints.zeroDash,
             )
         }
@@ -242,9 +242,9 @@ internal fun SmoothWave(
                             val t = pulse.value
                             val c = colorAt(latest.y, splitY, lineColor, below)
                             val center = Offset(latest.x, latest.y)
-                            drawCircle(c.copy(alpha = (0.35f + (0.10f - 0.35f) * t) * appear), 8.dp.toPx() * (1f + 0.6f * t), center)
-                            drawCircle(surface.copy(alpha = appear), 6.dp.toPx(), center)
-                            drawCircle(c.copy(alpha = appear), 4.dp.toPx(), center)
+                            drawCircle(c.copy(alpha = (ChartAlpha.PULSE + (ChartAlpha.PULSE_END - ChartAlpha.PULSE) * t) * appear), Dimens.Chart.LivePulse.toPx() * (1f + 0.6f * t), center)
+                            drawCircle(surface.copy(alpha = appear), Dimens.Chart.LiveRim.toPx(), center)
+                            drawCircle(c.copy(alpha = appear), Dimens.Chart.LiveDot.toPx(), center)
                         }
                     }
                     if (showSelection) {
@@ -255,12 +255,12 @@ internal fun SmoothWave(
                             scheme.onSurfaceVariant.copy(alpha = FinoraAlpha.MUTED),
                             Offset(x, padTop),
                             Offset(x, h),
-                            strokeWidth = 1.dp.toPx(),
+                            strokeWidth = FinoraSize.hairline.toPx(),
                             pathEffect = paints.guideDash,
                         )
-                        drawCircle(c.copy(alpha = 0.22f), 9.dp.toPx(), Offset(x, y))
-                        drawCircle(onSurface, 5.dp.toPx(), Offset(x, y))
-                        drawCircle(c, 5.dp.toPx(), Offset(x, y), style = paints.ring)
+                        drawCircle(c.copy(alpha = ChartAlpha.FAINT), Dimens.Chart.PickedGlow.toPx(), Offset(x, y))
+                        drawCircle(onSurface, Dimens.Chart.PickedDot.toPx(), Offset(x, y))
+                        drawCircle(c, Dimens.Chart.PickedDot.toPx(), Offset(x, y), style = paints.ring)
                     }
                 }
             }
@@ -373,30 +373,30 @@ private class WavePaints(
     strokePx: Float,
     density: Float,
 ) {
-    val strokeAbove: Brush = Brush.horizontalGradient(listOf(line.copy(alpha = 0.7f), line), 0f, g.width.coerceAtLeast(1f))
-    val strokeBelow: Brush = Brush.horizontalGradient(listOf(below.copy(alpha = 0.7f), below), 0f, g.width.coerceAtLeast(1f))
+    val strokeAbove: Brush = Brush.horizontalGradient(listOf(line.copy(alpha = ChartAlpha.LINE_START), line), 0f, g.width.coerceAtLeast(1f))
+    val strokeBelow: Brush = Brush.horizontalGradient(listOf(below.copy(alpha = ChartAlpha.LINE_START), below), 0f, g.width.coerceAtLeast(1f))
     val fillAbove: Brush = easedFade(line, g.peakY, g.baseline)
     val fillBelow: Brush = easedFade(below, g.troughY, g.zeroY ?: g.baseline)
     val stroke = Stroke(strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    val ring = Stroke(2.5f * density)
-    val zeroDash = PathEffect.dashPathEffect(floatArrayOf(4f * density, 5f * density))
-    val guideDash = PathEffect.dashPathEffect(floatArrayOf(3f * density, 3f * density))
-    val glowAbove = blurPaint(glow, strokePx * 2f, 10f * density)
-    val glowBelow = blurPaint(below.copy(alpha = 0.3f), strokePx * 2f, 10f * density)
-    val compareColor = variant.copy(alpha = 0.55f)
+    val ring = Stroke(Dimens.Chart.PickedRing.value * density)
+    val zeroDash = PathEffect.dashPathEffect(floatArrayOf(Dimens.Chart.ZeroDash.value * density, Dimens.Chart.DashGap.value * density))
+    val guideDash = PathEffect.dashPathEffect(floatArrayOf(Dimens.Chart.Dash.value * density, Dimens.Chart.Dash.value * density))
+    val glowAbove = blurPaint(glow, strokePx * 2f, Dimens.Chart.GlowBlur.value * density)
+    val glowBelow = blurPaint(below.copy(alpha = ChartAlpha.GLOW_BELOW), strokePx * 2f, Dimens.Chart.GlowBlur.value * density)
+    val compareColor = variant.copy(alpha = ChartAlpha.COMPARE)
     val compareStroke = Stroke(
-        1.5f * density,
+        Dimens.Chart.CompareStroke.value * density,
         cap = StrokeCap.Round,
-        pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f * density, 5f * density)),
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(Dimens.Chart.Dash.value * density, Dimens.Chart.DashGap.value * density)),
     )
 
     private fun easedFade(color: Color, from: Float, to: Float): Brush {
         // Keep the gradient non-degenerate when the curve touches its own baseline.
         val end = if (abs(to - from) < 1f) from + (if (to >= from) 1f else -1f) else to
         return Brush.verticalGradient(
-            0f to color.copy(alpha = 0.32f),
-            0.45f to color.copy(alpha = 0.14f),
-            0.8f to color.copy(alpha = 0.04f),
+            0f to color.copy(alpha = ChartAlpha.FILL_TOP),
+            0.45f to color.copy(alpha = ChartAlpha.FILL_MIDDLE),
+            0.8f to color.copy(alpha = ChartAlpha.FILL_LOW),
             1f to color.copy(alpha = 0f),
             startY = from,
             endY = end,

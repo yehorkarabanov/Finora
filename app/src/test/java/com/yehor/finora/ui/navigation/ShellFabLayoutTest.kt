@@ -1,17 +1,16 @@
 package com.yehor.finora.ui.navigation
 
 import androidx.compose.ui.unit.dp
-import com.yehor.finora.designsystem.component.navigation.AddFabBottomOffsetDp
-import com.yehor.finora.designsystem.component.navigation.AddFabHeightDp
-import com.yehor.finora.designsystem.component.navigation.MeltAbove
 import com.yehor.finora.designsystem.component.navigation.PillRoom
+import com.yehor.finora.designsystem.theme.Dimens
+import com.yehor.finora.designsystem.theme.nothing.CircleBar
 import com.yehor.finora.designsystem.component.navigation.circlesRoom
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ShellFabLayoutTest {
-    private val fabTop = (AddFabBottomOffsetDp + AddFabHeightDp).dp
+    private val fabTop = Dimens.Navigation.AddFabBottom + Dimens.Navigation.AddFabHeight
     private val circles = circlesRoom(labelLine = 16.dp, gap = 20.dp)
 
     @Test
@@ -19,7 +18,7 @@ class ShellFabLayoutTest {
         val contentEnd = PillRoom.content + fabClearance(PillRoom)
         assertTrue("content must end above the FAB top", contentEnd >= fabTop + 16.dp)
         assertEquals(72.dp, fabClearance(PillRoom))
-        assertEquals(ShellContentBottomPaddingDp.dp, PillRoom.content)
+        assertEquals(88.dp, PillRoom.content)
     }
 
     @Test
@@ -28,14 +27,14 @@ class ShellFabLayoutTest {
         assertEquals(80.dp, PillRoom.message(overButton = false))
     }
 
-    /** A bar of circles without a system bar under it: 88dp, as in the mockup, and 14dp to whatever stands on it. */
+    /** A bar of circles without a system bar under it: 88dp, as in the mockup, and 16dp to whatever stands on it. */
     @Test
     fun nothingTouchesTheCircles() {
         assertEquals(88.dp, circles.top)
-        assertEquals(102.dp, circles.buttonBottom)
-        assertEquals(102.dp, circles.message(overButton = false))
-        assertEquals(164.dp, circles.message(overButton = true))
-        assertTrue("the last row ends before it melts", circles.content >= circles.top + MeltAbove)
+        assertEquals(104.dp, circles.buttonBottom)
+        assertEquals(104.dp, circles.message(overButton = false))
+        assertEquals(168.dp, circles.message(overButton = true))
+        assertTrue("the last row ends before it melts", circles.content >= circles.top + CircleBar.MeltAbove)
         assertEquals("the same gap over the button as with the pill", 24.dp, circles.content + fabClearance(circles) - circles.buttonBottom - circles.buttonHeight)
     }
 }

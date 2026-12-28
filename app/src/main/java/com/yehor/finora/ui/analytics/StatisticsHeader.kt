@@ -78,20 +78,20 @@ import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.dots.FigureMotion
-import com.yehor.finora.designsystem.gesture.SWIPE_MIN_FLING_VELOCITY
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.gesture.rubberBandInverse
 import com.yehor.finora.designsystem.gesture.rubberBandSlope
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -187,9 +187,9 @@ internal fun StatsPeriodBlock(
     val reduceMotion = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    val thresholdPx = with(LocalDensity.current) { PeriodSwipeThreshold.toPx() }
-    val minFlingPx = with(LocalDensity.current) { SWIPE_MIN_FLING_VELOCITY.toPx() }
-    val edgeLimitPx = with(LocalDensity.current) { PeriodSwipeEdgeLimit.toPx() }
+    val thresholdPx = with(LocalDensity.current) { Dimens.Analytics.PeriodSwipeThreshold.toPx() }
+    val minFlingPx = with(LocalDensity.current) { Dimens.Gesture.SwipeFlingVelocity.toPx() }
+    val edgeLimitPx = with(LocalDensity.current) { Dimens.Analytics.PeriodSwipeEdgeLimit.toPx() }
     // The title's horizontal offset. Written synchronously by the drag so no queued write can land after the release
     // and leave the title off-centre; only the settle back to 0 runs in a coroutine, cancelled by the next drag.
     var dragPx by remember { mutableFloatStateOf(0f) }

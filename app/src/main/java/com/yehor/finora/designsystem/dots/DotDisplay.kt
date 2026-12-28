@@ -32,6 +32,7 @@ import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
+import com.yehor.finora.designsystem.theme.nothing.Dots
 import kotlin.math.ceil
 
 internal const val DISPLAY_ROWS = 11
@@ -42,14 +43,6 @@ private const val SIDE_COLUMNS = 2
 
 /** The figure has two empty rows over and under it. */
 private const val FIRST_ROW = (DISPLAY_ROWS - DOT_ROWS) / 2
-
-/** Radius of a lit and of an unlit dot, as a part of the distance between two. */
-private const val LIT_SIZE = 0.43f
-private const val UNLIT_SIZE = 0.30f
-
-/** Strength of an unlit dot, and of the decimals and the symbol. */
-private const val UNLIT_ALPHA = 0.07f
-private const val DIM_ALPHA = 0.55f
 
 /** The grid of the display. [bright] and [dim] are lit cells; [written] is a symbol the dots cannot spell and its columns. */
 internal class DisplayGrid(val columns: Int, val bright: Set<IntOffset>, val dim: Set<IntOffset>, val written: Pair<String, IntRange>?)
@@ -116,16 +109,16 @@ internal fun DotDisplay(sign: String, number: String, symbol: String, color: Col
                 val dim = grid.dim.map(::middle)
                 val written = grid.written?.let { (text, _) -> measurer.measure(text, font.sized(step, this), maxLines = 1, softWrap = false) }
                 onDrawBehind {
-                    drawPoints(unlit, PointMode.Points, ground, UNLIT_SIZE * step * 2, StrokeCap.Round, alpha = UNLIT_ALPHA)
+                    drawPoints(unlit, PointMode.Points, ground, Dots.Display.UNLIT * step * 2, StrokeCap.Round, alpha = Dots.Display.UNLIT_ALPHA)
                     val ms = light()?.takeIf { it < DisplayLitMs }
                     if (ms == null) {
-                        drawPoints(bright, PointMode.Points, color, LIT_SIZE * step * 2, StrokeCap.Round)
-                        drawPoints(dim, PointMode.Points, color, LIT_SIZE * step * 2, StrokeCap.Round, alpha = DIM_ALPHA)
+                        drawPoints(bright, PointMode.Points, color, Dots.Display.LIT * step * 2, StrokeCap.Round)
+                        drawPoints(dim, PointMode.Points, color, Dots.Display.LIT * step * 2, StrokeCap.Round, alpha = Dots.Display.DIM_ALPHA)
                     } else {
-                        for ((cells, strength) in listOf(grid.bright to 1f, grid.dim to DIM_ALPHA)) {
+                        for ((cells, strength) in listOf(grid.bright to 1f, grid.dim to Dots.Display.DIM_ALPHA)) {
                             cells.forEach { cell ->
                                 val lit = displayLight(cell.x, grid.columns, ms)
-                                drawCircle(if (lit > 0f) color else ground, lerp(UNLIT_SIZE, LIT_SIZE, lit) * step, middle(cell), alpha = lerp(UNLIT_ALPHA, strength, lit))
+                                drawCircle(if (lit > 0f) color else ground, lerp(Dots.Display.UNLIT, Dots.Display.LIT, lit) * step, middle(cell), alpha = lerp(Dots.Display.UNLIT_ALPHA, strength, lit))
                             }
                         }
                     }
@@ -133,7 +126,7 @@ internal fun DotDisplay(sign: String, number: String, symbol: String, color: Col
                         val columns = grid.written.second
                         val lit = if (ms == null) 1f else displayLight(columns.first, grid.columns, ms)
                         val left = columns.first * step + (columns.count() * step - written.size.width) / 2
-                        drawText(written, color, Offset(left, (FIRST_ROW + DOT_ROWS) * step - written.firstBaseline), alpha = DIM_ALPHA * lit)
+                        drawText(written, color, Offset(left, (FIRST_ROW + DOT_ROWS) * step - written.firstBaseline), alpha = Dots.Display.DIM_ALPHA * lit)
                     }
                 }
             },

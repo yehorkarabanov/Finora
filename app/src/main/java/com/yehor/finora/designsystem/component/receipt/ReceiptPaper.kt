@@ -25,25 +25,10 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
+import com.yehor.finora.designsystem.theme.nothing.Receipt
 import kotlin.math.floor
-
-/** Radius of a hole. */
-private val HoleRadius = 3.4.dp
-
-/** From the middle of a hole to the middle of the next one. */
-private val HoleStep = 12.dp
-
-/** Room above a part: the holes are cut out of it. */
-private val PartTop = 14.dp
-
-/** The first part begins under the torn end, not under a seam. */
-private val FirstPartTop = 22.dp
-
-/** What of the paper is there from the start while it comes out. */
-private val ShortestPaper = 140.dp
 
 /** True for what lies on a receipt: rows, chips and pills are drawn as print on the paper there. */
 internal val LocalOnReceipt: ProvidableCompositionLocal<Boolean> = compositionLocalOf { false }
@@ -74,7 +59,7 @@ internal fun ReceiptPaper(parts: List<@Composable () -> Unit>, modifier: Modifie
                         Modifier.padding(
                             start = FinoraSpacing.xl,
                             end = FinoraSpacing.xl,
-                            top = if (index == 0) FirstPartTop else PartTop,
+                            top = if (index == 0) FinoraSpacing.xxl else FinoraSpacing.lg,
                             bottom = FinoraSpacing.md,
                         ),
                         propagateMinConstraints = true,
@@ -95,13 +80,13 @@ internal fun ReceiptPaper(parts: List<@Composable () -> Unit>, modifier: Modifie
                                 this@onDrawWithContent.drawContent()
                             }
                         } else {
-                            val height = (size.height * out).coerceAtLeast(minOf(ShortestPaper.toPx(), size.height))
+                            val height = (size.height * out).coerceAtLeast(minOf(Receipt.Shortest.toPx(), size.height))
                             // The same two outlines in every frame, only moved: a new one each time costs the GPU too much.
-                            clipRect(bottom = height - HoleRadius.toPx()) {
+                            clipRect(bottom = height - Receipt.Hole.toPx()) {
                                 drawPath(whole, fill)
                                 this@onDrawWithContent.drawContent()
                             }
-                            translate(top = height - HoleRadius.toPx()) { drawPath(end, fill) }
+                            translate(top = height - Receipt.Hole.toPx()) { drawPath(end, fill) }
                         }
                     }
                 },
@@ -119,8 +104,8 @@ internal fun ReceiptPaper(parts: List<@Composable () -> Unit>, modifier: Modifie
 
 /** One path for the whole paper: parts with half holes of their own would leave a hairline between them. */
 private fun Density.paperPath(size: Size, seams: List<Int>): Path {
-    val radius = HoleRadius.toPx()
-    val centers = holeCenters(size.width, HoleStep.toPx(), radius)
+    val radius = Receipt.Hole.toPx()
+    val centers = holeCenters(size.width, Receipt.HoleStep.toPx(), radius)
     // Two rows closer than this would cut each other's holes shut: a seam near the end of an unfinished paper waits.
     val rows = listOf(0f) + seams.map { it.toFloat() }.filter { it < size.height - radius * 2 } + size.height
     return Path().apply {
@@ -132,8 +117,8 @@ private fun Density.paperPath(size: Size, seams: List<Int>): Path {
 
 /** The torn end of a paper that is still coming out: a strip as high as half a hole. */
 private fun Density.tornEnd(width: Float): Path {
-    val radius = HoleRadius.toPx()
+    val radius = Receipt.Hole.toPx()
     val strip = Path().apply { addRect(Rect(0f, 0f, width, radius)) }
-    val holes = Path().apply { holeCenters(width, HoleStep.toPx(), radius).forEach { x -> addOval(Rect(x - radius, 0f, x + radius, radius * 2)) } }
+    val holes = Path().apply { holeCenters(width, Receipt.HoleStep.toPx(), radius).forEach { x -> addOval(Rect(x - radius, 0f, x + radius, radius * 2)) } }
     return Path.combine(PathOperation.Difference, strip, holes)
 }

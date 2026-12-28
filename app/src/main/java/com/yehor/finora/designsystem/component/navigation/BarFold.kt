@@ -16,15 +16,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
-
-/** So far in one direction before the bar changes: a finger that only rests does not move it. */
-private val FoldSlack = 8.dp
-
-/** A list has to be this far from its top. */
-private val FoldStart = 12.dp
+import com.yehor.finora.designsystem.theme.Dimens
 
 /**
  * Whether the bar is folded. It folds after [slack] px down in one go, once a list is more than [start] px from its top, and
@@ -101,7 +95,7 @@ class BarFold internal constructor(slack: Float, start: Float) {
 @Composable
 internal fun rememberBarFold(): BarFold {
     val density = LocalDensity.current
-    val fold = remember(density) { with(density) { BarFold(FoldSlack.toPx(), FoldStart.toPx()) } }
+    val fold = remember(density) { with(density) { BarFold(Dimens.Navigation.FoldSlack.toPx(), Dimens.Navigation.FoldStart.toPx()) } }
     val reduce = rememberReduceMotion()
     LaunchedEffect(fold, fold.folded, reduce) { fold.follow(fold.folded, reduce) }
     val context = LocalContext.current

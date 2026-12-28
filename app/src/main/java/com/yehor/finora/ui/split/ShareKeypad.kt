@@ -35,7 +35,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.figureAir
@@ -43,11 +42,12 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Currency
@@ -243,9 +243,6 @@ private fun RowScope.AmountBox(
     }
 }
 
-/** Room for the symbol and "%"; the segments scroll at a large font scale. */
-private val UnitWidth = 88.dp
-
 /** Equal, ½, ⅓ and ¼ with one tap, and what typed digits mean. */
 @Composable
 internal fun FractionRow(
@@ -276,7 +273,7 @@ internal fun FractionRow(
             options = listOf(currency.symbol, "%"),
             selected = edit.unit.ordinal,
             onSelect = { state.setUnit(ShareUnit.entries[it]) },
-            modifier = Modifier.width(UnitWidth),
+            modifier = Modifier.width(Dimens.Split.UnitWidth),
         )
     }
 }

@@ -17,18 +17,15 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.dots.DotLine
 import com.yehor.finora.designsystem.dots.LinePart
 import com.yehor.finora.designsystem.dots.hasDots
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.mark
-
-/** Thickness of a segment. */
-private val SegmentHeight = 4.dp
 
 /** Dots of the whole line, shared evenly by the steps. */
 private const val LINE_DOTS = 36
@@ -54,7 +51,7 @@ fun StoryProgress(steps: Int, step: Int, description: String, modifier: Modifier
                 animationSpec = if (reduce) snap() else FinoraMotion.fade(),
                 label = "storySegment",
             )
-            Box(Modifier.weight(1f).height(SegmentHeight).clip(PillShape).background(color))
+            Box(Modifier.weight(1f).height(Dimens.Guide.SegmentHeight).clip(PillShape).background(color))
         }
     }
 }

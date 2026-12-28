@@ -19,10 +19,10 @@ import androidx.compose.ui.semantics.Role
 import com.yehor.finora.designsystem.component.list.RowArrow
 import com.yehor.finora.designsystem.component.list.ShelfRow
 import com.yehor.finora.designsystem.component.list.ShelfValue
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSize
+import com.yehor.finora.designsystem.theme.IconSize
 
 /** One part of a divided bill: who has how much of it, and what else there is to say. */
 class GroupPart(val name: String, val value: String, val note: (@Composable () -> Unit)? = null)

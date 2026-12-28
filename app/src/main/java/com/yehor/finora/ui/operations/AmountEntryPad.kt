@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.IntSize
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import java.text.DecimalFormatSymbols
@@ -51,7 +52,7 @@ internal fun AmountEntryPad(
     calculator: AmountCalculatorState,
     onAmountChange: (String) -> Unit,
     showQuickAmounts: Boolean,
-    keyHeight: Dp = DefaultKeyHeight,
+    keyHeight: Dp = Dimens.Editor.DefaultKeyHeight,
     /** True while the shown amount is only a suggestion: the first digit replaces it instead of going after it. */
     fresh: Boolean = false,
     /** Takes the place of the quick-amount row (the fractions of a share); it brings its own [CalculatorToggle]. */

@@ -16,13 +16,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
-
-/** Three segments of 48dp in their track. */
-private val CompactSwitcherWidth = 152.dp
 
 /** Up to this font scale the short names of a switcher fit their 48dp. */
 private const val MAX_FONT_SCALE = 1.3f
@@ -50,11 +47,11 @@ fun PairedControls(
     val stepper = labelWidth(secondLabel, PairedLabelStyle) + beside
     val largeText = LocalDensity.current.fontScale > MAX_FONT_SCALE
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (largeText || CompactSwitcherWidth + FinoraSpacing.sm + stepper > maxWidth) {
+        if (largeText || Dimens.Layout.CompactSwitcherWidth + FinoraSpacing.sm + stepper > maxWidth) {
             Stacked(first, second)
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.width(CompactSwitcherWidth)) { first(true) }
+                Box(Modifier.width(Dimens.Layout.CompactSwitcherWidth)) { first(true) }
                 Box(Modifier.weight(1f)) { second(true) }
             }
         }

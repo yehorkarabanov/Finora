@@ -18,6 +18,7 @@ import com.yehor.finora.data.cloudbackup.CloudBackupStatus
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.guide.GuideTopic
 import com.yehor.finora.ui.data.CloudBackupContent
@@ -93,24 +94,12 @@ private fun restoredText(records: DataSummary): String = stringResource(
 private fun GuideScene.CloudSection(copied: Boolean, phoneHasLock: Boolean, asTile: Boolean) {
     Box {
         CloudBackupContent(sampleCloudBackup(copied, phoneHasLock), asTile, onEnabledChange = {}, onSetScreenLock = {})
-        Column(Modifier.padding(top = if (asTile) 0.dp else SectionTitleHeight).fillMaxWidth()) {
-            StandIn(COPY, Modifier.fillMaxWidth().height(if (asTile) SwitchTileHeight else SwitchRowHeight))
-            StandIn(NO_LOCK, Modifier.fillMaxWidth().height(WarningRowHeight))
+        Column(Modifier.padding(top = if (asTile) 0.dp else Dimens.Guide.SectionTitleHeight).fillMaxWidth()) {
+            StandIn(COPY, Modifier.fillMaxWidth().height(if (asTile) Dimens.Guide.SwitchTileHeight else Dimens.Guide.SwitchRowHeight))
+            StandIn(NO_LOCK, Modifier.fillMaxWidth().height(Dimens.Guide.WarningRowHeight))
         }
     }
 }
-
-/** What stands above the rows of [CloudSection]. */
-private val SectionTitleHeight = 32.dp
-
-/** Its switch with the line about the last copy. */
-private val SwitchRowHeight = 61.dp
-
-/** The same as a tile: the icon over the two lines. */
-private val SwitchTileHeight = 130.dp
-
-/** The warning that there is no lock: two lines and what a tap does. */
-private val WarningRowHeight = 82.dp
 
 /** The state of the Google backup on a phone that has made its copy last night, or none yet. */
 internal fun sampleCloudBackup(copied: Boolean, phoneHasLock: Boolean = true): CloudBackupUiState {

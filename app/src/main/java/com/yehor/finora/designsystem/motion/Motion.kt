@@ -29,8 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.dots.DotPace
 import com.yehor.finora.designsystem.dots.SweepPace
 
@@ -51,8 +49,6 @@ object FinoraMotion {
     val bouncy: SpringSpec<Float> = spring(0.6f, 400f)
     const val CHART_DRAW_MS = 500
 
-    /** How far a drill-down level slides as it fades: a short shift, not a full-width page turn. */
-    val DrillShift: Dp = 30.dp
     private const val PULSE_MS = 1800
 
     /** Editor slide-in (shelf and overlay). */
@@ -149,8 +145,8 @@ object FinoraMotion {
     const val MENU_TILE_MS = 220
     const val MENU_STEP_MS = 30
 
-    /** From how far below its place a tile rises. */
-    val MenuRise: Dp = 12.dp
+    /** From one row of the speed dial to the next. */
+    const val DIAL_STEP_MS = 50L
 
     /** A receipt coming out of the top of the page: the paper grows for this long. */
     const val RECEIPT_GROW_MS = 720

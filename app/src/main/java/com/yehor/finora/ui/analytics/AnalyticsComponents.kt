@@ -45,11 +45,11 @@ import com.yehor.finora.designsystem.component.sheet.RangeWheelsLogic
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Cell
@@ -133,9 +133,6 @@ fun periodTitle(state: PeriodState, period: ResolvedPeriod): String {
 }
 
 // ---- Charts ----
-
-/** Height of the main wave on Home and Statistics. */
-internal val WaveChartHeight = 150.dp
 
 // ---- Amount ----
 

@@ -54,15 +54,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.layout.barSurface
-import com.yehor.finora.designsystem.icon.IconSize
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.BarLook
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.selection
@@ -78,12 +78,6 @@ data class NavBarItem(
     /** Rise when the tab is held, in a bar of circles; the pill has no place for them and does what a long press did. */
     val actions: List<BarAction> = emptyList(),
 )
-
-/** The whole floating bar. */
-private val BarHeight = 56.dp
-
-/** Pill of the active tab, inside its touch target. */
-private val PillHeight = 42.dp
 
 /** Finds the drawn labels in tests; for screen readers only the tab's description exists. */
 internal const val NAV_LABEL_TAG = "navLabel"
@@ -149,7 +143,7 @@ fun FinoraNavBar(
             weights = weights,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(BarHeight)
+                .height(Dimens.Navigation.BarHeight)
                 .clip(PillShape)
                 .barSurface()
                 .padding(horizontal = BarInnerPadding),
@@ -203,7 +197,7 @@ fun FinoraNavBar(
                     Box(
                         Modifier
                             .fillMaxWidth()
-                            .height(PillHeight)
+                            .height(Dimens.Navigation.ActiveTabHeight)
                             .pressScale(interaction)
                             .clip(PillShape)
                             .drawBehind { drawRect(container.value) }
@@ -212,7 +206,7 @@ fun FinoraNavBar(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(PillHeight)
+                            .height(Dimens.Navigation.ActiveTabHeight)
                             .pressScale(interaction),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
@@ -280,7 +274,7 @@ private fun NavIcon(item: NavBarItem, fill: () -> Float, tint: () -> Color) {
         Modifier.size(ActiveIconSize).drawBehind {
             val progress = fill()
             val filter = ColorFilter.tint(tint())
-            with(outlined) { draw(size, alpha = (2f * (1f - progress)).coerceAtMost(1f), colorFilter = filter) }
+            with(outlined) { draw(size, alpha = (2 * (1f - progress)).coerceAtMost(1f), colorFilter = filter) }
             with(filled) { draw(size, alpha = progress, colorFilter = filter) }
         },
     )

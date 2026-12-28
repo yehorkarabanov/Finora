@@ -37,8 +37,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.CaretMap
 import com.yehor.finora.designsystem.component.display.ErrorNote
@@ -48,6 +46,7 @@ import com.yehor.finora.designsystem.component.display.TextCaretMap
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.dots.FigureMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.mark
@@ -130,7 +129,7 @@ internal fun AmountBlock(
             {
                 Box(contentAlignment = Alignment.Center) {
                     if (error != null) {
-                        ErrorNote(error, errorStyle, autoSize = TextAutoSize.StepBased(MinErrorSize, errorStyle.fontSize))
+                        ErrorNote(error, errorStyle, autoSize = TextAutoSize.StepBased(Dimens.Editor.MinErrorSize, errorStyle.fontSize))
                     }
                 }
             },
@@ -158,9 +157,6 @@ internal fun AmountBlock(
         }
     }
 }
-
-/** Smallest error text, used only when a large font scale meets a short screen: still about 16dp there. */
-private val MinErrorSize = 8.sp
 
 /** The calculator's expression with its caret; tapping it places the caret. */
 @Composable
@@ -196,22 +192,13 @@ internal fun ExpressionLine(calculator: AmountCalculatorState, symbols: DecimalF
     )
 }
 
-/** Step for up to 11 characters ("−12 345.67 $"). */
-private val LongAmountSize = 46.sp
-
-/** Step for up to 14 characters. */
-private val LongerAmountSize = 38.sp
-
-/** The last step, for the longest numbers. */
-private val LongestAmountSize = 30.sp
-
 /** Big-amount size that keeps long numbers on one line, capped at [max]. */
 private fun amountFontSize(length: Int, max: TextUnit): TextUnit {
     val step = when {
-        length <= 8 -> LargeAmountSize
-        length <= 11 -> LongAmountSize
-        length <= 14 -> LongerAmountSize
-        else -> LongestAmountSize
+        length <= 8 -> Dimens.Editor.LargeAmountSize
+        length <= 11 -> Dimens.Editor.LongAmountSize
+        length <= 14 -> Dimens.Editor.LongerAmountSize
+        else -> Dimens.Editor.LongestAmountSize
     }
     return if (step.value > max.value) max else step
 }
@@ -232,7 +219,7 @@ internal fun EditorAmount(
     currencySymbol: String,
     symbols: DecimalFormatSymbols,
     isError: Boolean,
-    maxFontSize: TextUnit = LargeAmountSize,
+    maxFontSize: TextUnit = Dimens.Editor.LargeAmountSize,
     figure: FigureSize? = FigureSize.Keypad,
     caret: AmountCaret? = null,
 ) {
@@ -318,7 +305,7 @@ private fun Modifier.textCaret(
             drawContent()
             val places = map()
             if (!shown || !visible || places == null) return@drawWithContent
-            val width = CaretWidth.toPx()
+            val width = Dimens.Editor.CaretWidth.toPx()
             drawRect(
                 color,
                 topLeft = Offset(places.xOf(displayOffset) - width / 2, 0f),
@@ -328,6 +315,3 @@ private fun Modifier.textCaret(
 }
 
 private const val CaretBlinkMillis = 530L
-
-/** Width of the keypad caret. */
-private val CaretWidth = 2.dp
