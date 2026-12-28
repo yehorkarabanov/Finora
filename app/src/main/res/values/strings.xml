@@ -289,6 +289,7 @@
     <!-- Accounts -->
     <string name="accounts_title">Accounts</string>
     <string name="accounts_total">Total · %1$s</string>
+    <string name="accounts_total_bar">Total | %1$s</string>
     <plurals name="accounts_count">
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
