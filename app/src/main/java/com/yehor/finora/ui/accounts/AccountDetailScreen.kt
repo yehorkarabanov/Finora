@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.chartHeight
+import com.yehor.finora.designsystem.component.button.ActionsCard
 import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -54,12 +55,14 @@ import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
 import com.yehor.finora.domain.account.AccountType
@@ -152,6 +155,7 @@ internal fun AccountDetailContent(
     val detail = state.detail
     val account = detail.account
     val archived = account.status == AccountStatus.ARCHIVED
+    val inWidgets = MaterialTheme.widgets
 
     val toggleArchive = {
         when {
@@ -193,9 +197,14 @@ internal fun AccountDetailContent(
             if (account.type == AccountType.DEBT) PageGuide()
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.lg),
             ) {
-                AccountHeaderCard(detail, archived, state.trend)
+                if (inWidgets) {
+                    AccountBalanceCard(detail, archived, state.trend)
+                    AccountFigures(detail, state.trend.monthChange)
+                } else {
+                    AccountHeaderCard(detail, archived, state.trend)
+                }
 
                 if (archived) {
                     StatusBanner(
@@ -204,36 +213,29 @@ internal fun AccountDetailContent(
                     )
                 }
 
-                // Same actions row as the Dashboard's.
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+                // Same actions as the Dashboard's: a row, or a card.
+                val actions = @Composable { item: Modifier ->
                     QuickAction(
-                        stringResource(R.string.transaction_kind_expense),
-                        AppIcons.Expense,
-                        onClick = { onAddExpense(account.id) },
-                        modifier = Modifier.weight(1f),
-                        primary = true,
-                        enabled = !archived,
+                        stringResource(R.string.transaction_kind_expense), AppIcons.Expense, { onAddExpense(account.id) }, item,
+                        primary = true, enabled = !archived, onCard = inWidgets,
                     )
                     QuickAction(
-                        stringResource(R.string.transaction_kind_income),
-                        AppIcons.Income,
-                        onClick = { onAddIncome(account.id) },
-                        modifier = Modifier.weight(1f),
-                        enabled = !archived,
+                        stringResource(R.string.transaction_kind_income), AppIcons.Income, { onAddIncome(account.id) }, item,
+                        enabled = !archived, onCard = inWidgets,
                     )
                     QuickAction(
-                        stringResource(R.string.account_detail_transfer),
-                        AppIcons.Transfer,
-                        onClick = { onTransfer(account.id) },
-                        modifier = Modifier.weight(1f),
-                        enabled = !archived,
+                        stringResource(R.string.account_detail_transfer), AppIcons.Transfer, { onTransfer(account.id) }, item,
+                        enabled = !archived, onCard = inWidgets,
                     )
                     QuickAction(
-                        stringResource(R.string.action_statistics),
-                        AppIcons.NavStatistics,
-                        onClick = { onOpenStatistics(account.id) },
-                        modifier = Modifier.weight(1f),
+                        stringResource(R.string.action_statistics), AppIcons.NavStatistics, { onOpenStatistics(account.id) }, item,
+                        onCard = inWidgets,
                     )
+                }
+                if (inWidgets) {
+                    ActionsCard { actions(Modifier) }
+                } else {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) { actions(Modifier.weight(1f)) }
                 }
 
                 val hasTransactions = state.recentTransactions.isNotEmpty()

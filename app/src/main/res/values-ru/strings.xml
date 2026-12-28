@@ -350,6 +350,10 @@
 
     <string name="account_detail_title">Счёт</string>
     <string name="account_detail_balance">Текущий баланс</string>
+    <!-- "Bank | USD" -->
+    <string name="account_detail_kind">%1$s | %2$s</string>
+    <string name="account_detail_month">За месяц</string>
+    <string name="account_detail_start">Начальный баланс</string>
     <string name="account_detail_initial_balance">Начальный баланс на %1$s: %2$s</string>
     <string name="account_detail_no_initial_balance">Нет начального баланса</string>
     <string name="account_detail_archived_banner">Счёт в архиве. Существующие операции можно редактировать, новые добавить нельзя.</string>
