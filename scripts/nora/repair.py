@@ -139,22 +139,3 @@ def repair(name, drawing):
 def paint(image, points, colour):
     mask = polygon(points, image.shape)[..., None]
     image[:] = image * (1 - mask) + np.array(colour, np.float32) * mask
-
-
-def without_hands(personality, drawing):
-    """For the avatar: of a hand near her face the circle would only leave a finger tip that nobody recognizes."""
-    if personality not in ("deredere", "playful"):
-        return drawing
-    image = premultiplied(drawing)
-    if personality == "deredere":
-        paint(image, ((524, 610), (532, 569), (541, 561), (549, 551), (570, 544.5), (640, 544.5), (640, 610)), (0, 0, 0, 0))
-        paint(image, ((522, 562), (538.5, 562), (538.5, 610), (522, 610)), (0.85, 0.55, 0.54, 1))
-        draw(image, np.array(((539.5, 556), (539, 570), (538, 590)), float), 3.7, INK)
-    else:  # the finger at her glasses stays, the thumb goes: there the hair runs on
-        top, bottom, columns = 463, 496, slice(652, 677)
-        t = np.linspace(0, 1, bottom - top)[:, None, None]
-        image[top:bottom, columns] = image[top - 1, columns] * (1 - t) + image[bottom, columns] * t
-        paint(image, ((677, 465), (700, 474), (740, 540), (677, 540)), (0, 0, 0, 0))
-        paint(image, ((677, 462), (699, 464), (716, 496), (701, 489), (687, 475)), (0.06, 0.07, 0.09, 1))
-        draw(image, np.array(((675.5, 461), (676.5, 478), (676, 498)), float), 3.7, INK)
-    return straight(image)
