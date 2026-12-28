@@ -61,7 +61,8 @@ fun QuickAction(
                 onClick = onClick,
             )
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
-            .padding(vertical = FinoraSpacing.xs),
+            // With the 4dp of the card it makes 16 above and below, about what the centred labels leave at the sides.
+            .padding(vertical = if (onCard) FinoraSpacing.md else FinoraSpacing.xs),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(if (onCard) FinoraSpacing.xs else FinoraSpacing.sm),
     ) {

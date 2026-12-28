@@ -21,6 +21,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +36,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -71,6 +73,8 @@ data class DashboardActions(
     val onOpenPayments: () -> Unit = {},
     val onOpenEvents: () -> Unit = {},
     val onOpenEvent: (Long) -> Unit = {},
+    /** To the backups, for whoever comes with a copy instead of beginning anew. */
+    val onRestore: () -> Unit = {},
 )
 
 @Composable
@@ -121,6 +125,9 @@ internal fun DashboardContent(
         val today = state.today
         when {
             state.loading || period == null || today == null -> Unit
+            !state.hasAccounts && inWidgets -> NoAccountsPage(
+                actions.onAddAccount, actions.onRestore, guide, Modifier.padding(padding).padding(horizontal = FinoraSpacing.xl),
+            )
             !state.hasAccounts -> Column(
                 Modifier
                     .padding(padding)
@@ -137,7 +144,7 @@ internal fun DashboardContent(
                     .padding(padding),
                 state = listState,
                 contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, bottom = shellBottomPadding + FinoraSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(if (inWidgets) FinoraSpacing.sm else FinoraSpacing.md),
+                verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.md),
             ) {
                 item(key = "top") { HomeTopBar() }
                 notices.warning?.let { item(key = "warning") { Box(listItemMotion(reduceMotion)) { it() } } }
@@ -218,14 +225,14 @@ private fun ChartWithNote(
 
 /** How the amounts of Home's period were converted, when they were. */
 @Composable
-internal fun HomeConversionNote(state: DashboardUiState) {
+internal fun HomeConversionNote(state: DashboardUiState, inset: Dp = FinoraSpacing.xs) {
     val chart = state.chart
     val display = state.display
     if (chart != null && display != null) {
         ConversionNote(
             chart.conversion,
             resolveScope(state.accountFilterIds, state.accounts, display),
-            Modifier.padding(horizontal = FinoraSpacing.xs),
+            Modifier.padding(horizontal = inset),
         )
     }
 }
