@@ -232,7 +232,7 @@ private fun AccountFilterPreviewContent(dark: Boolean) {
 
 @Preview(showBackground = true, heightDp = 1500)
 @Composable
-private fun AccountFilterLightPreview() = AccountFilterPreviewContent(dark = false)
+internal fun AccountFilterLightPreview() = AccountFilterPreviewContent(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 1500)
 @Composable

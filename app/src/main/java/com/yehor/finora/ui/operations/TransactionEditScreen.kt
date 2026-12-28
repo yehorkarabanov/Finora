@@ -393,7 +393,7 @@ private fun balanceLines(changes: List<BalanceChange>): String =
 
 @Preview(name = "New expense · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun NewExpenseLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.AMOUNT)
+internal fun NewExpenseLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.AMOUNT)
 
 @Preview(name = "New expense · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
@@ -401,7 +401,7 @@ private fun NewExpenseDarkPreview() = ExpenseIncomePreviewContent(dark = true, s
 
 @Preview(name = "Shelf open · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun ShelfOpenLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.DETAILS)
+internal fun ShelfOpenLightPreview() = ExpenseIncomePreviewContent(dark = false, stage = EditorStage.DETAILS)
 
 @Preview(name = "Shelf open · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable

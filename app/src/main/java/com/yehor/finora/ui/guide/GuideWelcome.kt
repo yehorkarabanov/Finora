@@ -269,7 +269,7 @@ private fun PortraitAndWords(portrait: (@Composable () -> Unit)?, modifier: Modi
 
 @Preview(name = "Welcome light", showBackground = true, heightDp = 860)
 @Composable
-private fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}, styles = {}) }
+internal fun WelcomeLightPreview() = PreviewTheme(dark = false) { GuideWelcome(WelcomeState.SHOWN, {}, {}, styles = {}) }
 
 @Preview(name = "Welcome dark", showBackground = true, heightDp = 860)
 @Composable

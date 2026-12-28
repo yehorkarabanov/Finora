@@ -261,7 +261,7 @@ private fun SummaryRow(label: String, value: String) {
 
 @Preview(name = "Data light", showBackground = true)
 @Composable
-private fun DataContentLightPreview() = DataPreviewBody(dark = false)
+internal fun DataContentLightPreview() = DataPreviewBody(dark = false)
 
 @Preview(name = "Data dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

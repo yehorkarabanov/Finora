@@ -563,7 +563,7 @@ private fun ArchivedSection(
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun AccountsLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Several)
+internal fun AccountsLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Several)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
 @Composable
@@ -571,7 +571,7 @@ private fun AccountsDarkPreview() = AccountsPreviewContent(dark = true, sample =
 
 @Preview(showBackground = true, heightDp = 500)
 @Composable
-private fun AccountsOneLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.One)
+internal fun AccountsOneLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.One)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 500)
 @Composable
@@ -579,7 +579,7 @@ private fun AccountsOneDarkPreview() = AccountsPreviewContent(dark = true, sampl
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun AccountsArchivedLightPreview() =
+internal fun AccountsArchivedLightPreview() =
     AccountsPreviewContent(dark = false, sample = AccountsSample.Several, archivedOpen = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
@@ -589,7 +589,7 @@ private fun AccountsArchivedDarkPreview() =
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun AccountsReorderLightPreview() =
+internal fun AccountsReorderLightPreview() =
     AccountsPreviewContent(dark = false, sample = AccountsSample.Several, reordering = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
@@ -599,7 +599,7 @@ private fun AccountsReorderDarkPreview() =
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun AccountsDebtsLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Debts)
+internal fun AccountsDebtsLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Debts)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
 @Composable
@@ -607,12 +607,12 @@ private fun AccountsDebtsDarkPreview() = AccountsPreviewContent(dark = true, sam
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800)
 @Composable
-private fun AccountsDebtsReorderPreview() =
+internal fun AccountsDebtsReorderPreview() =
     AccountsPreviewContent(dark = true, sample = AccountsSample.Debts, reordering = true)
 
 @Preview(showBackground = true)
 @Composable
-private fun AccountsEmptyLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Empty)
+internal fun AccountsEmptyLightPreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Empty)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -620,7 +620,7 @@ private fun AccountsEmptyDarkPreview() = AccountsPreviewContent(dark = true, sam
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
-private fun AccountsFivePreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Five)
+internal fun AccountsFivePreview() = AccountsPreviewContent(dark = false, sample = AccountsSample.Five)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 1100)
 @Composable

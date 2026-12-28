@@ -132,7 +132,7 @@ private fun OfferCardPreviews(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Page offer light", showBackground = true, widthDp = 360)
 @Composable
-private fun OfferCardLightPreview() = OfferCardPreviews(dark = false)
+internal fun OfferCardLightPreview() = OfferCardPreviews(dark = false)
 
 @Preview(name = "Page offer dark", showBackground = true, backgroundColor = 0xFF121314, widthDp = 360)
 @Composable

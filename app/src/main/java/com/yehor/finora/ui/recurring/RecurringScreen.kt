@@ -383,7 +383,7 @@ private fun RecurringListPreviewContent(dark: Boolean) {
 
 @Preview(showBackground = true, heightDp = 700)
 @Composable
-private fun RecurringListPreview() = RecurringListPreviewContent(dark = false)
+internal fun RecurringListPreview() = RecurringListPreviewContent(dark = false)
 
 @Preview(showBackground = true, heightDp = 700, backgroundColor = 0xFF0F1412)
 @Composable

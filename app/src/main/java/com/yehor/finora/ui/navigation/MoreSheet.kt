@@ -82,7 +82,7 @@ private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit, openEvents: Int 
 
 @Preview(showBackground = true)
 @Composable
-private fun MoreSheetLightPreview() {
+internal fun MoreSheetLightPreview() {
     PreviewTheme(dark = false) { Column(Modifier.padding(FinoraSpacing.xl)) { MoreSheetContent({}, openEvents = 2) } }
 }
 

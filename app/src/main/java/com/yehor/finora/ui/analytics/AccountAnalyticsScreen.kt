@@ -552,7 +552,7 @@ private fun AccountAnalyticsPreview(dark: Boolean, state: AccountAnalyticsUiStat
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsNormalPreview() = AccountAnalyticsPreview(dark = false, AccountSample.normal)
+internal fun AccountAnalyticsNormalPreview() = AccountAnalyticsPreview(dark = false, AccountSample.normal)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -568,7 +568,7 @@ private fun AccountAnalyticsExpenseSheetDarkPreview() = AccountAnalyticsPreview(
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsArchivedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.archivedNegative)
+internal fun AccountAnalyticsArchivedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.archivedNegative)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -576,7 +576,7 @@ private fun AccountAnalyticsArchivedDarkPreview() = AccountAnalyticsPreview(dark
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsLargeNegativePreview() = AccountAnalyticsPreview(dark = false, AccountSample.largeNegative)
+internal fun AccountAnalyticsLargeNegativePreview() = AccountAnalyticsPreview(dark = false, AccountSample.largeNegative)
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -584,7 +584,7 @@ private fun AccountAnalyticsLargeNegativeDarkPreview() = AccountAnalyticsPreview
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsNothingMovedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.nothingMoved)
+internal fun AccountAnalyticsNothingMovedPreview() = AccountAnalyticsPreview(dark = false, AccountSample.nothingMoved)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
@@ -592,7 +592,7 @@ private fun AccountAnalyticsNothingMovedDarkPreview() = AccountAnalyticsPreview(
 
 @Preview(showBackground = true, heightDp = 1000)
 @Composable
-private fun AccountAnalyticsUnavailablePreview() = AccountAnalyticsPreview(dark = false, AccountSample.unavailable)
+internal fun AccountAnalyticsUnavailablePreview() = AccountAnalyticsPreview(dark = false, AccountSample.unavailable)
 
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable

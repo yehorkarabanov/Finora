@@ -193,7 +193,7 @@ private fun GuidePreviewBody(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Guide light", showBackground = true, heightDp = 1400)
 @Composable
-private fun GuideLightPreview() = GuidePreviewBody(dark = false)
+internal fun GuideLightPreview() = GuidePreviewBody(dark = false)
 
 @Preview(name = "Guide dark", showBackground = true, heightDp = 1400)
 @Composable

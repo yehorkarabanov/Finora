@@ -351,7 +351,7 @@ private fun RestorePreviewSample(dark: Boolean, backedUp: Boolean) {
 
 @Preview(name = "Restore preview light", heightDp = 900)
 @Composable
-private fun RestorePreviewLight() = RestorePreviewSample(dark = false, backedUp = false)
+internal fun RestorePreviewLight() = RestorePreviewSample(dark = false, backedUp = false)
 
 @Preview(name = "Restore preview dark", heightDp = 900)
 @Composable
@@ -377,7 +377,7 @@ private fun RestoreRejectedSample(dark: Boolean) {
 
 @Preview(name = "Restore rejected light")
 @Composable
-private fun RestoreRejectedLight() = RestoreRejectedSample(dark = false)
+internal fun RestoreRejectedLight() = RestoreRejectedSample(dark = false)
 
 @Preview(name = "Restore rejected dark")
 @Composable
@@ -396,7 +396,7 @@ private fun RestoreProgressSample(dark: Boolean) {
 
 @Preview(name = "Restore progress light")
 @Composable
-private fun RestoreProgressLight() = RestoreProgressSample(dark = false)
+internal fun RestoreProgressLight() = RestoreProgressSample(dark = false)
 
 @Preview(name = "Restore progress dark")
 @Composable

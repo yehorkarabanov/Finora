@@ -527,7 +527,7 @@ private fun RecurringHeroPreviewContent(dark: Boolean) {
 
 @Preview(showBackground = true)
 @Composable
-private fun RecurringHeroPreview() = RecurringHeroPreviewContent(dark = false)
+internal fun RecurringHeroPreview() = RecurringHeroPreviewContent(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

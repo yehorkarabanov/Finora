@@ -10,9 +10,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.chart.AnimatedSplitBar
 import com.yehor.finora.designsystem.chart.DifferenceLine
 import com.yehor.finora.designsystem.chart.LinePart
 import com.yehor.finora.designsystem.chart.PartsLine
+import com.yehor.finora.designsystem.chart.ProgressLine
+import com.yehor.finora.designsystem.chart.SplitPart
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.EventFigures
 import com.yehor.finora.designsystem.component.display.LabeledAmounts
@@ -27,6 +30,7 @@ import com.yehor.finora.designsystem.component.display.color
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MenuCard
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -58,12 +62,17 @@ internal fun StatesSection(modifier: Modifier = Modifier) {
                         MenuAction("Delete", AppIcons.Delete, {}, destructive = true),
                     ),
                 )
+                ProgressLine(done = 2, all = 5)
+                AnimatedSplitBar(listOf(SplitPart(1, 5f, finance.expense), SplitPart(2, 3f, scheme.primary), SplitPart(3, 2f, finance.income)))
                 OwesText("Anna", "me", "Anna → me", style = MaterialTheme.typography.bodyLarge)
                 PillFlow {
                     FilterPill("Anna", active = true, {}, person = AvatarPerson("Anna", finance.expense))
                     FilterPill("Denys", active = false, {}, person = AvatarPerson("Denys", finance.income), absent = true)
                 }
             }
+        }
+        TitledSection("Titled section", actionLabel = "See all", onAction = {}) {
+            GroupedCard { TotalRow("My share", "80.00 $", Modifier.padding(16.dp)) }
         }
     }
 }

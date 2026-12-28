@@ -241,7 +241,7 @@ private fun PickerSheetPreview(dark: Boolean) {
 
 @androidx.compose.ui.tooling.preview.Preview(showBackground = true, heightDp = 900, name = "Category picker light")
 @Composable
-private fun PickerSheetPreviewLight() = PickerSheetPreview(dark = false)
+internal fun PickerSheetPreviewLight() = PickerSheetPreview(dark = false)
 
 @androidx.compose.ui.tooling.preview.Preview(
     showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900, name = "Category picker dark",

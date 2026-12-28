@@ -176,7 +176,7 @@ private fun statusLine(status: CloudBackupStatus): String {
 
 @Preview(showBackground = true)
 @Composable
-private fun CloudBackupLightPreview() = CloudBackupPreview(dark = false, phoneHasLock = true)
+internal fun CloudBackupLightPreview() = CloudBackupPreview(dark = false, phoneHasLock = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

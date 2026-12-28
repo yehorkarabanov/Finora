@@ -336,7 +336,7 @@ internal fun TransferDialogs(state: TransferEditUiState, viewModel: TransferEdit
 
 @Preview(name = "Transfer, two currencies · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun TransferCrossCurrencyLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.DETAILS)
+internal fun TransferCrossCurrencyLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.DETAILS)
 
 @Preview(name = "Transfer, two currencies · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
@@ -344,7 +344,7 @@ private fun TransferCrossCurrencyDarkPreview() = TransferPreviewContent(dark = t
 
 @Preview(name = "Transfer keypad · light", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable
-private fun TransferKeypadLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.AMOUNT)
+internal fun TransferKeypadLightPreview() = TransferPreviewContent(dark = false, stage = EditorStage.AMOUNT)
 
 @Preview(name = "Transfer keypad · dark", showBackground = true, widthDp = 380, heightDp = 800)
 @Composable

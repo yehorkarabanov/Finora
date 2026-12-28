@@ -139,7 +139,7 @@ private fun EventsPreview(dark: Boolean, events: List<Event>) = PreviewTheme(dar
 
 @Preview(name = "Events · light", heightDp = 640)
 @Composable
-private fun EventsLightPreview() = EventsPreview(false, listOf(previewEvent(), previewEvent(id = 2, split = true)))
+internal fun EventsLightPreview() = EventsPreview(false, listOf(previewEvent(), previewEvent(id = 2, split = true)))
 
 @Preview(name = "Events · dark", heightDp = 640)
 @Composable
@@ -147,4 +147,4 @@ private fun EventsDarkPreview() = EventsPreview(true, listOf(previewEvent(), pre
 
 @Preview(name = "No events · dark", heightDp = 640)
 @Composable
-private fun NoEventsPreview() = EventsPreview(true, emptyList())
+internal fun NoEventsPreview() = EventsPreview(true, emptyList())

@@ -607,7 +607,7 @@ private fun previewState() = RecurringEditUiState(
 
 @Preview(name = "Recurring form light", showBackground = true, heightDp = 1500)
 @Composable
-private fun RecurringEditLightPreview() {
+internal fun RecurringEditLightPreview() {
     PreviewTheme(dark = false) { RecurringEditContent(previewState(), RecurringEditCallbacks()) }
 }
 

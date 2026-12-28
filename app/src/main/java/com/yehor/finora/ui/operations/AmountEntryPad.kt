@@ -183,7 +183,7 @@ private fun CalculatorPreview(dark: Boolean) {
 
 @Preview(name = "Calculator pad · light", showBackground = true, widthDp = 380)
 @Composable
-private fun CalculatorPadLightPreview() = CalculatorPreview(false)
+internal fun CalculatorPadLightPreview() = CalculatorPreview(false)
 
 @Preview(name = "Calculator pad · dark", showBackground = true, widthDp = 380)
 @Composable

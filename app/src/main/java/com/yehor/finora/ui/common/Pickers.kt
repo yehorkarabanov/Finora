@@ -372,7 +372,7 @@ private fun ColorSwatch(argb: Long, isSelected: Boolean, onSelect: (Long) -> Uni
 
 @Preview(showBackground = true, name = "Icon row light")
 @Composable
-private fun IconRowPreviewLight() = IconRowPreview(dark = false)
+internal fun IconRowPreviewLight() = IconRowPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, name = "Icon row dark")
 @Composable
@@ -395,7 +395,7 @@ private fun IconRowPreview(dark: Boolean) {
 
 @Preview(showBackground = true, heightDp = 640, name = "Icon sheet light")
 @Composable
-private fun IconSheetPreviewLight() = IconSheetPreview(dark = false)
+internal fun IconSheetPreviewLight() = IconSheetPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Icon sheet dark")
 @Composable

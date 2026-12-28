@@ -128,7 +128,7 @@ internal fun LockScreen(padlock: PadlockPlace = remember { PadlockPlace() }, onU
 
 @Preview(showBackground = true, widthDp = 360, heightDp = 640)
 @Composable
-private fun LockScreenLightPreview() {
+internal fun LockScreenLightPreview() {
     PreviewTheme(dark = false) { LockScreen {} }
 }
 

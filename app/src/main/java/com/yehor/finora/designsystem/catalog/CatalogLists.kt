@@ -136,6 +136,13 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             FinoraDivider(end = ListRowInset)
             SwitchRow("Add another after saving", another, { another = it })
         }
+    }
+}
+
+@Composable
+internal fun SelectionSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Selectable rows", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         var food by remember { mutableStateOf(true) }
         var rent by remember { mutableStateOf(false) }
@@ -191,6 +198,13 @@ internal fun ListsSection(modifier: Modifier = Modifier) {
             { archived = !archived },
             outlined = true,
         )
+    }
+}
+
+@Composable
+internal fun ReorderSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Reorder", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         var order by remember { mutableStateOf(listOf("Monobank", "Cash", "Savings")) }
         GroupedCard {

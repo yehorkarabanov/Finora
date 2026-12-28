@@ -525,7 +525,7 @@ private fun previewState(
 )
 
 /** No filter, full filter, 0 matches, busy, success, error. */
-private class CsvExportPreviewStates : PreviewParameterProvider<CsvExportUiState> {
+internal class CsvExportPreviewStates : PreviewParameterProvider<CsvExportUiState> {
     override val values = sequenceOf(
         previewState(),
         previewState(summary = previewLongSummary),
@@ -570,7 +570,7 @@ private fun ExportDetailsPreviewBody(dark: Boolean) {
 
 @Preview(name = "Export details sheet light", showBackground = true, widthDp = 360)
 @Composable
-private fun ExportDetailsLightPreview() = ExportDetailsPreviewBody(dark = false)
+internal fun ExportDetailsLightPreview() = ExportDetailsPreviewBody(dark = false)
 
 @Preview(
     name = "Export details sheet dark",
@@ -583,7 +583,7 @@ private fun ExportDetailsDarkPreview() = ExportDetailsPreviewBody(dark = true)
 
 @Preview(name = "CSV export light", showBackground = true, heightDp = 900)
 @Composable
-private fun CsvExportLightPreview(@PreviewParameter(CsvExportPreviewStates::class) state: CsvExportUiState) =
+internal fun CsvExportLightPreview(@PreviewParameter(CsvExportPreviewStates::class) state: CsvExportUiState) =
     CsvPreviewBody(state, dark = false)
 
 @Preview(name = "CSV export dark", showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900)

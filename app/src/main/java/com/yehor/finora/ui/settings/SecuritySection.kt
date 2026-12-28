@@ -60,7 +60,7 @@ internal fun SecuritySectionContent(enabled: Boolean, canLock: Boolean, onChange
 
 @Preview(showBackground = true)
 @Composable
-private fun SecuritySectionLightPreview() {
+internal fun SecuritySectionLightPreview() {
     PreviewTheme(dark = false) { SecuritySectionContent(enabled = true, canLock = true) {} }
 }
 

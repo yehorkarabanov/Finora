@@ -176,7 +176,7 @@ private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPr
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesLevel1Preview() = CategoriesPreview(dark = false, Sample.level1)
+internal fun CategoriesLevel1Preview() = CategoriesPreview(dark = false, Sample.level1)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -184,7 +184,7 @@ private fun CategoriesLevel1DarkPreview() = CategoriesPreview(dark = true, Sampl
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesLevel3Preview() = CategoriesPreview(dark = false, Sample.level3)
+internal fun CategoriesLevel3Preview() = CategoriesPreview(dark = false, Sample.level3)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -192,7 +192,7 @@ private fun CategoriesLevel3DarkPreview() = CategoriesPreview(dark = true, Sampl
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesSplitPreview() = CategoriesPreview(dark = false, Sample.split)
+internal fun CategoriesSplitPreview() = CategoriesPreview(dark = false, Sample.split)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -200,7 +200,7 @@ private fun CategoriesSplitDarkPreview() = CategoriesPreview(dark = true, Sample
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun CategoriesAllDirectPreview() = CategoriesPreview(dark = false, Sample.allDirect)
+internal fun CategoriesAllDirectPreview() = CategoriesPreview(dark = false, Sample.allDirect)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -221,7 +221,7 @@ private fun TagRankingPreview(dark: Boolean) = ContentPreview(dark) {
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable
-private fun TagRankingLightPreview() = TagRankingPreview(dark = false)
+internal fun TagRankingLightPreview() = TagRankingPreview(dark = false)
 
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
@@ -265,7 +265,7 @@ private fun TagDetailPreview(dark: Boolean) {
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
-private fun TagDetailLightPreview() = TagDetailPreview(dark = false)
+internal fun TagDetailLightPreview() = TagDetailPreview(dark = false)
 
 @Preview(showBackground = true, heightDp = 640, backgroundColor = 0xFF121314)
 @Composable
@@ -279,7 +279,7 @@ private fun AccountsPreview(dark: Boolean) = ContentPreview(dark) {
 
 @Preview(showBackground = true, heightDp = 400)
 @Composable
-private fun AccountsLightPreview() = AccountsPreview(dark = false)
+internal fun AccountsLightPreview() = AccountsPreview(dark = false)
 
 @Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
 @Composable

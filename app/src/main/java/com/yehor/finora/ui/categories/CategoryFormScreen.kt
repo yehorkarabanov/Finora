@@ -254,7 +254,7 @@ private fun FormPreview(dark: Boolean, state: CategoryFormState) {
 
 @Preview(showBackground = true, heightDp = 800, name = "Category form light")
 @Composable
-private fun FormPreviewLight() = FormPreview(dark = false, state = previewFormState("Cafes"))
+internal fun FormPreviewLight() = FormPreview(dark = false, state = previewFormState("Cafes"))
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800, name = "Category form dark")
 @Composable
@@ -262,7 +262,7 @@ private fun FormPreviewDark() = FormPreview(dark = true, state = previewFormStat
 
 @Preview(showBackground = true, heightDp = 800, name = "Category form empty light")
 @Composable
-private fun FormEmptyPreviewLight() = FormPreview(dark = false, state = previewFormState("", parentId = null))
+internal fun FormEmptyPreviewLight() = FormPreview(dark = false, state = previewFormState("", parentId = null))
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800, name = "Category form too long dark")
 @Composable

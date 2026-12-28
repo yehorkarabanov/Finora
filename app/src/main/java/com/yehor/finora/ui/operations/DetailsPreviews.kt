@@ -37,7 +37,7 @@ private enum class Sample { EXPENSE, INCOME, TRANSFER, BILL, EVENT, ERRORS }
 
 @Preview(name = "Details of an expense · light", showBackground = true, widthDp = 380, heightDp = 1000)
 @Composable
-private fun ExpenseDetailsLightPreview() = DetailsPreviewContent(Sample.EXPENSE, dark = false)
+internal fun ExpenseDetailsLightPreview() = DetailsPreviewContent(Sample.EXPENSE, dark = false)
 
 @Preview(name = "Details of an expense · dark", showBackground = true, widthDp = 380, heightDp = 1000)
 @Composable
@@ -45,7 +45,7 @@ private fun ExpenseDetailsDarkPreview() = DetailsPreviewContent(Sample.EXPENSE, 
 
 @Preview(name = "Details of an income · light", showBackground = true, widthDp = 380, heightDp = 1000)
 @Composable
-private fun IncomeDetailsLightPreview() = DetailsPreviewContent(Sample.INCOME, dark = false)
+internal fun IncomeDetailsLightPreview() = DetailsPreviewContent(Sample.INCOME, dark = false)
 
 @Preview(name = "Details of an income · dark", showBackground = true, widthDp = 380, heightDp = 1000)
 @Composable
@@ -53,7 +53,7 @@ private fun IncomeDetailsDarkPreview() = DetailsPreviewContent(Sample.INCOME, da
 
 @Preview(name = "Details of a transfer · light", showBackground = true, widthDp = 380, heightDp = 1300)
 @Composable
-private fun TransferDetailsLightPreview() = DetailsPreviewContent(Sample.TRANSFER, dark = false)
+internal fun TransferDetailsLightPreview() = DetailsPreviewContent(Sample.TRANSFER, dark = false)
 
 @Preview(name = "Details of a transfer · dark", showBackground = true, widthDp = 380, heightDp = 1300)
 @Composable
@@ -61,7 +61,7 @@ private fun TransferDetailsDarkPreview() = DetailsPreviewContent(Sample.TRANSFER
 
 @Preview(name = "Details, two accounts and a split · light", showBackground = true, widthDp = 380, heightDp = 1500)
 @Composable
-private fun BillDetailsLightPreview() = DetailsPreviewContent(Sample.BILL, dark = false)
+internal fun BillDetailsLightPreview() = DetailsPreviewContent(Sample.BILL, dark = false)
 
 @Preview(name = "Details, two accounts and a split · dark", showBackground = true, widthDp = 380, heightDp = 1500)
 @Composable
@@ -69,7 +69,7 @@ private fun BillDetailsDarkPreview() = DetailsPreviewContent(Sample.BILL, dark =
 
 @Preview(name = "Details in an event · light", showBackground = true, widthDp = 380, heightDp = 1000)
 @Composable
-private fun EventDetailsLightPreview() = DetailsPreviewContent(Sample.EVENT, dark = false)
+internal fun EventDetailsLightPreview() = DetailsPreviewContent(Sample.EVENT, dark = false)
 
 @Preview(name = "Details in an event · dark", showBackground = true, widthDp = 380, heightDp = 1000)
 @Composable
@@ -77,7 +77,7 @@ private fun EventDetailsDarkPreview() = DetailsPreviewContent(Sample.EVENT, dark
 
 @Preview(name = "Details with every error · light", showBackground = true, widthDp = 380, heightDp = 1700)
 @Composable
-private fun ErrorDetailsLightPreview() = DetailsPreviewContent(Sample.ERRORS, dark = false)
+internal fun ErrorDetailsLightPreview() = DetailsPreviewContent(Sample.ERRORS, dark = false)
 
 @Preview(name = "Details with every error · dark", showBackground = true, widthDp = 380, heightDp = 1700)
 @Composable

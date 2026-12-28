@@ -440,7 +440,7 @@ private enum class PreviewMode { LIST, EMPTY, FILTERED_EMPTY }
 
 @Preview(showBackground = true, heightDp = 780)
 @Composable
-private fun TransactionsListLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.LIST)
+internal fun TransactionsListLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.LIST)
 
 @Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 780)
 @Composable
@@ -448,7 +448,7 @@ private fun TransactionsListDarkPreview() = TransactionsPreviewContent(dark = tr
 
 @Preview(showBackground = true, heightDp = 560)
 @Composable
-private fun TransactionsEmptyLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.EMPTY)
+internal fun TransactionsEmptyLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.EMPTY)
 
 @Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 560)
 @Composable
@@ -456,7 +456,7 @@ private fun TransactionsEmptyDarkPreview() = TransactionsPreviewContent(dark = t
 
 @Preview(showBackground = true, heightDp = 560)
 @Composable
-private fun TransactionsFilteredEmptyLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.FILTERED_EMPTY)
+internal fun TransactionsFilteredEmptyLightPreview() = TransactionsPreviewContent(dark = false, PreviewMode.FILTERED_EMPTY)
 
 @Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 560)
 @Composable

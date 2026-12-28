@@ -100,7 +100,7 @@ private fun EventBalancesPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Who paid and who had what · light", widthDp = 380)
 @Composable
-private fun EventBalancesLightPreview() = EventBalancesPreview(false)
+internal fun EventBalancesLightPreview() = EventBalancesPreview(false)
 
 @Preview(name = "Who paid and who had what · dark", widthDp = 380)
 @Composable
