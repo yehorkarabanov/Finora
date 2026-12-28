@@ -100,6 +100,13 @@ internal fun SheetsSection(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun SheetWheelsSection(modifier: Modifier = Modifier) {
+    val finance = MaterialTheme.finance
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Range wheels", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         RangeWheelsContent(
             initial = DateRangeResult.Months(YearMonth.of(2025, 11), YearMonth.of(2026, 2)),

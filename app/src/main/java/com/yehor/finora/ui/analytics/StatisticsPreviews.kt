@@ -28,7 +28,7 @@ import java.time.ZoneOffset
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
-private fun StatisticsMonthPreview() = StatisticsPreview(dark = false, PeriodState.preset(PeriodKind.MONTH))
+internal fun StatisticsMonthPreview() = StatisticsPreview(dark = false, PeriodState.preset(PeriodKind.MONTH))
 
 @Preview(showBackground = true, heightDp = 900, backgroundColor = 0xFF121314)
 @Composable
@@ -36,7 +36,7 @@ private fun StatisticsMonthDarkPreview() = StatisticsPreview(dark = true, Period
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
-private fun StatisticsCustomPreview() =
+internal fun StatisticsCustomPreview() =
     StatisticsPreview(dark = false, PeriodState.custom(LocalDate.of(2026, 10, 3), LocalDate.of(2026, 11, 10)))
 
 @Preview(showBackground = true, heightDp = 900, backgroundColor = 0xFF121314)

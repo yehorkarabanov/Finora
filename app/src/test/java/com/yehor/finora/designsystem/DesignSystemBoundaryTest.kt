@@ -265,10 +265,10 @@ class DesignSystemBoundaryTest {
         assertNone(uiFiles().filter { own.containsMatchIn(it.readText()) }.map { it.name })
     }
 
-    /** The setting names the looks, and nothing else does. */
+    /** The setting names the looks, and nothing else in the app does. The catalog of the screens shows them all. */
     @Test
     fun `only the setting names the looks`() {
-        val setting = setOf("SettingsScreen.kt", "SettingsViewModel.kt", "StyleChoice.kt")
+        val setting = setOf("SettingsScreen.kt", "SettingsViewModel.kt", "StyleChoice.kt", "ScreenCatalogPreviews.kt")
         assertNone(uiFiles().filter { it.name !in setting && Regex("""\b([Ss]tyleId)\b""").containsMatchIn(it.readText()) }.map { it.name })
     }
 

@@ -433,7 +433,7 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
 
 @Preview(name = "Settings light", showBackground = true)
 @Composable
-private fun SettingsContentLightPreview() = SettingsPreviewBody(dark = false, mode = ThemeMode.SYSTEM)
+internal fun SettingsContentLightPreview() = SettingsPreviewBody(dark = false, mode = ThemeMode.SYSTEM)
 
 @Preview(name = "Settings dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

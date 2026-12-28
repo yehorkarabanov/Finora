@@ -161,7 +161,7 @@ private fun NotBackedUpNotice(onSetScreenLock: () -> Unit, onDismiss: () -> Unit
 
 @Preview(showBackground = true)
 @Composable
-private fun HomeNoticesLightPreview() = HomeNoticesPreview(dark = false)
+internal fun HomeNoticesLightPreview() = HomeNoticesPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

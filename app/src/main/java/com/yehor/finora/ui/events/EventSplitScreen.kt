@@ -431,4 +431,4 @@ private fun EventSplitDarkPreview() = EventSplitPreview(true)
 
 @Preview(name = "Split an event, answer · light", heightDp = 1300)
 @Composable
-private fun EventSplitLightPreview() = EventSplitPreview(false, listOf(AnswerProblem(previewEvent().purchases.first(), AnswerReason.Repeated)))
+internal fun EventSplitLightPreview() = EventSplitPreview(false, listOf(AnswerProblem(previewEvent().purchases.first(), AnswerReason.Repeated)))

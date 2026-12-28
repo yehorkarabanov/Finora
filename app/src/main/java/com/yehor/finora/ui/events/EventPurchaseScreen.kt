@@ -319,7 +319,7 @@ private fun EventPurchasePreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Someone else's purchase · light", heightDp = 1100)
 @Composable
-private fun EventPurchaseLightPreview() = EventPurchasePreview(false)
+internal fun EventPurchaseLightPreview() = EventPurchasePreview(false)
 
 @Preview(name = "Someone else's purchase · dark", heightDp = 1100)
 @Composable

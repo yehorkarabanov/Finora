@@ -134,7 +134,7 @@ private fun PurchasePartiesPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "For whom · light", widthDp = 380)
 @Composable
-private fun PurchasePartiesLightPreview() = PurchasePartiesPreview(false)
+internal fun PurchasePartiesLightPreview() = PurchasePartiesPreview(false)
 
 @Preview(name = "For whom · dark", widthDp = 380)
 @Composable

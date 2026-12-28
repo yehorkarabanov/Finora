@@ -116,7 +116,7 @@ private fun PaymentPreview(dark: Boolean, editing: Long? = null) = PreviewTheme(
 
 @Preview(name = "Payment · light", widthDp = 380, heightDp = 760)
 @Composable
-private fun PaymentLightPreview() = PaymentPreview(dark = false)
+internal fun PaymentLightPreview() = PaymentPreview(dark = false)
 
 @Preview(name = "Payment, keypad · dark", widthDp = 380, heightDp = 760)
 @Composable

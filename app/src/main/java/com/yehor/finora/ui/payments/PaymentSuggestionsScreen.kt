@@ -252,7 +252,7 @@ internal fun PaymentRow(
 
 @Preview(showBackground = true)
 @Composable
-private fun PaymentSuggestionsLightPreview() = PaymentSuggestionsPreview(dark = false, samplePayments())
+internal fun PaymentSuggestionsLightPreview() = PaymentSuggestionsPreview(dark = false, samplePayments())
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -260,7 +260,7 @@ private fun PaymentSuggestionsDarkPreview() = PaymentSuggestionsPreview(dark = t
 
 @Preview(showBackground = true)
 @Composable
-private fun PaymentSuggestionsEmptyPreview() = PaymentSuggestionsPreview(dark = false, emptyList())
+internal fun PaymentSuggestionsEmptyPreview() = PaymentSuggestionsPreview(dark = false, emptyList())
 
 internal fun samplePayments(): List<PaymentSuggestion> {
     val pln = CurrencyRegistry.get("PLN")

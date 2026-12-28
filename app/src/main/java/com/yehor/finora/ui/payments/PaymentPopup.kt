@@ -161,7 +161,7 @@ internal fun PaymentPopupContent(
 
 @Preview(showBackground = true, widthDp = 360)
 @Composable
-private fun PaymentPopupLightPreview() {
+internal fun PaymentPopupLightPreview() {
     PreviewTheme(dark = false) { FinoraPopup(true, null, {}) { PaymentPopupContent(samplePayments().take(1), {}, {}, {}) } }
 }
 

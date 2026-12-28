@@ -381,7 +381,7 @@ private fun MonthChangeText(account: Account, change: Long?) {
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
-private fun AccountDetailLightPreview() = AccountDetailPreviewContent(dark = false, archived = false)
+internal fun AccountDetailLightPreview() = AccountDetailPreviewContent(dark = false, archived = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900)
 @Composable

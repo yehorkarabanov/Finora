@@ -416,7 +416,7 @@ private const val PREVIEW_DAY = 24L * 60 * 60 * 1000
 
 @Preview(showBackground = true, heightDp = 900, name = "New account light")
 @Composable
-private fun AccountEditNewLightPreview() = AccountEditPreview(dark = false, edit = false)
+internal fun AccountEditNewLightPreview() = AccountEditPreview(dark = false, edit = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 900, name = "New account dark")
 @Composable
@@ -424,7 +424,7 @@ private fun AccountEditNewDarkPreview() = AccountEditPreview(dark = true, edit =
 
 @Preview(showBackground = true, heightDp = 1000, name = "Edit account light")
 @Composable
-private fun AccountEditEditLightPreview() = AccountEditPreview(dark = false, edit = true)
+internal fun AccountEditEditLightPreview() = AccountEditPreview(dark = false, edit = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 1000, name = "Edit account dark")
 @Composable

@@ -175,7 +175,7 @@ private fun GuideHomeCardPreviews(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Guide cards light", showBackground = true)
 @Composable
-private fun GuideHomeCardLightPreview() = GuideHomeCardPreviews(dark = false)
+internal fun GuideHomeCardLightPreview() = GuideHomeCardPreviews(dark = false)
 
 @Preview(name = "Guide cards dark", showBackground = true, backgroundColor = 0xFF121314)
 @Composable

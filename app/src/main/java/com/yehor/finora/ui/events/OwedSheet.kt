@@ -129,7 +129,7 @@ private fun OwedSheetPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Why Vadym owes me · light", widthDp = 380, heightDp = 560)
 @Composable
-private fun OwedSheetLightPreview() = OwedSheetPreview(false)
+internal fun OwedSheetLightPreview() = OwedSheetPreview(false)
 
 @Preview(name = "Why Vadym owes me · dark", widthDp = 380, heightDp = 560)
 @Composable

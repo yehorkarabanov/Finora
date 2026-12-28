@@ -181,7 +181,7 @@ private fun TagPickerPreview(dark: Boolean) {
 
 @Preview(showBackground = true, name = "Tag pickers light")
 @Composable
-private fun TagPickerLightPreview() = TagPickerPreview(dark = false)
+internal fun TagPickerLightPreview() = TagPickerPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, name = "Tag pickers dark")
 @Composable

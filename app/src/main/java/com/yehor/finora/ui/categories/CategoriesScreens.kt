@@ -634,7 +634,7 @@ private fun CategoriesPreview(dark: Boolean, empty: Boolean, reordering: Boolean
 
 @Preview(showBackground = true, heightDp = 640, name = "Categories light")
 @Composable
-private fun CategoriesPreviewLight() = CategoriesPreview(dark = false, empty = false)
+internal fun CategoriesPreviewLight() = CategoriesPreview(dark = false, empty = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories dark")
 @Composable
@@ -642,7 +642,7 @@ private fun CategoriesPreviewDark() = CategoriesPreview(dark = true, empty = fal
 
 @Preview(showBackground = true, heightDp = 480, name = "Categories empty light")
 @Composable
-private fun CategoriesEmptyPreviewLight() = CategoriesPreview(dark = false, empty = true)
+internal fun CategoriesEmptyPreviewLight() = CategoriesPreview(dark = false, empty = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 480, name = "Categories empty dark")
 @Composable
@@ -650,7 +650,7 @@ private fun CategoriesEmptyPreviewDark() = CategoriesPreview(dark = true, empty 
 
 @Preview(showBackground = true, heightDp = 640, name = "Categories reorder light")
 @Composable
-private fun CategoriesReorderLightPreview() = CategoriesPreview(dark = false, empty = false, reordering = true)
+internal fun CategoriesReorderLightPreview() = CategoriesPreview(dark = false, empty = false, reordering = true)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640, name = "Categories reorder dark")
 @Composable
@@ -675,7 +675,7 @@ private fun DeletePreview(dark: Boolean) {
 
 @Preview(showBackground = true, name = "Delete light")
 @Composable
-private fun DeletePreviewLight() = DeletePreview(dark = false)
+internal fun DeletePreviewLight() = DeletePreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, name = "Delete dark")
 @Composable

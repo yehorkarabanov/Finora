@@ -57,7 +57,7 @@ private fun PlannedOwedPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Why Vadym will owe me · light", widthDp = 380)
 @Composable
-private fun PlannedOwedLightPreview() = PlannedOwedPreview(false)
+internal fun PlannedOwedLightPreview() = PlannedOwedPreview(false)
 
 @Preview(name = "Why Vadym will owe me · dark", widthDp = 380)
 @Composable

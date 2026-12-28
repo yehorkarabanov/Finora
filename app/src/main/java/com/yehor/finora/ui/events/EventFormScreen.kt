@@ -186,7 +186,7 @@ private fun EventFormPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(name = "Event form · light", heightDp = 640)
 @Composable
-private fun EventFormLightPreview() = EventFormPreview(false)
+internal fun EventFormLightPreview() = EventFormPreview(false)
 
 @Preview(name = "Event form · dark", heightDp = 640)
 @Composable

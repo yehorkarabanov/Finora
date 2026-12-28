@@ -452,4 +452,4 @@ private fun EventDetailDarkPreview() = EventDetailPreview(dark = true, split = f
 
 @Preview(name = "Event, split · light", heightDp = 1100)
 @Composable
-private fun EventDetailLightPreview() = EventDetailPreview(dark = false, split = true)
+internal fun EventDetailLightPreview() = EventDetailPreview(dark = false, split = true)

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -97,12 +98,16 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         TypeScale()
         ChartsSection()
         ControlsSection()
+        WheelsAndCalendarSection()
         ButtonsSection()
         GrainSection()
         ListSection()
         ListsSection()
+        SelectionSection()
+        ReorderSection()
         NavigationSection()
         SheetsSection()
+        SheetWheelsSection()
         SnackbarSection()
         DisplaySection()
         DialogsSection()
@@ -110,6 +115,7 @@ fun ComponentCatalog(modifier: Modifier = Modifier) {
         CardsSection()
         FiguresSection()
         ReceiptSection()
+        DetailsFormSection()
         StatesSection()
         FormsSection()
         if (hasDots()) OnlyNothingSection()
@@ -267,11 +273,6 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
     var segment by remember { mutableStateOf(0) }
     var filter by remember { mutableStateOf(true) }
     var query by remember { mutableStateOf("") }
-    var wheelHour by remember { mutableStateOf(9) }
-    var wheelMinute by remember { mutableStateOf(5) }
-    var wheelIndex by remember { mutableStateOf(3) }
-    var calendarSingle by remember { mutableStateOf<CalendarMode>(CalendarMode.Single(CatalogToday.minusDays(3))) }
-    var calendarRange by remember { mutableStateOf<CalendarMode>(CalendarMode.Range(CatalogToday.minusDays(10), CatalogToday.minusDays(4))) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Controls", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         SegmentedPill(listOf("Expense", "Income", "Transfer"), segment, { segment = it })
@@ -321,6 +322,18 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         }
         AmountText("1 234,56", MaterialTheme.typography.displayLarge, scheme.onSurface)
         AmountText("-48.20", MaterialTheme.typography.titleLarge, MaterialTheme.finance.negative)
+    }
+}
+
+@Composable
+internal fun WheelsAndCalendarSection(modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    var wheelHour by remember { mutableStateOf(9) }
+    var wheelMinute by remember { mutableStateOf(5) }
+    var wheelIndex by remember { mutableStateOf(3) }
+    var calendarSingle by remember { mutableStateOf<CalendarMode>(CalendarMode.Single(CatalogToday.minusDays(3))) }
+    var calendarRange by remember { mutableStateOf<CalendarMode>(CalendarMode.Range(CatalogToday.minusDays(10), CatalogToday.minusDays(4))) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Time wheel", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         TimeWheel(wheelHour, wheelMinute, { h, m -> wheelHour = h; wheelMinute = m })
         Text("Wheel", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -476,18 +489,187 @@ private fun SnackbarSection(modifier: Modifier = Modifier) {
     }
 }
 
-@Preview(name = "Catalog light", showBackground = true, heightDp = 12000)
+/*
+ * Android Studio makes a preview without a height as tall as what is in it, up to about 2000dp. So the catalog is shown in
+ * parts, each in every look, and a new component never falls off the end. A part that grows past that is divided.
+ */
+
+@Preview(name = "Colours and text")
+@Composable
+internal fun CatalogColorsAndText() = EveryLook {
+    ColorSwatches()
+    TypeScale()
+}
+
+@Preview(name = "Charts")
+@Composable
+internal fun CatalogCharts() = EveryLook {
+    ChartsSection()
+}
+
+@Preview(name = "Controls")
+@Composable
+internal fun CatalogControls() = EveryLook {
+    ControlsSection()
+}
+
+@Preview(name = "Wheels and calendar")
+@Composable
+internal fun CatalogWheels() = EveryLook {
+    WheelsAndCalendarSection()
+}
+
+@Preview(name = "Buttons and grain")
+@Composable
+internal fun CatalogButtons() = EveryLook {
+    ButtonsSection()
+    GrainSection()
+}
+
+@Preview(name = "Rows")
+@Composable
+internal fun CatalogRows() = EveryLook {
+    ListSection()
+}
+
+@Preview(name = "Lists")
+@Composable
+internal fun CatalogLists() = EveryLook {
+    ListsSection()
+}
+
+@Preview(name = "Selection")
+@Composable
+internal fun CatalogSelection() = EveryLook {
+    SelectionSection()
+}
+
+@Preview(name = "Reorder")
+@Composable
+internal fun CatalogReorder() = EveryLook {
+    ReorderSection()
+}
+
+@Preview(name = "Navigation")
+@Composable
+internal fun CatalogNavigation() = EveryLook {
+    NavigationSection()
+}
+
+@Preview(name = "Sheets")
+@Composable
+internal fun CatalogSheets() = EveryLook {
+    SheetsSection()
+}
+
+@Preview(name = "Sheets with wheels")
+@Composable
+internal fun CatalogSheetWheels() = EveryLook {
+    SheetWheelsSection()
+}
+
+@Preview(name = "Snackbar and popup")
+@Composable
+internal fun CatalogSnackbar() = EveryLook {
+    SnackbarSection()
+}
+
+@Preview(name = "Display")
+@Composable
+internal fun CatalogDisplay() = EveryLook {
+    DisplaySection()
+}
+
+@Preview(name = "Dialogs")
+@Composable
+internal fun CatalogDialogs() = EveryLook {
+    DialogsSection()
+}
+
+@Preview(name = "Guide")
+@Composable
+internal fun CatalogGuide() = EveryLook {
+    GuideSection()
+}
+
+@Preview(name = "Cards")
+@Composable
+internal fun CatalogCards() = EveryLook {
+    CardsSection()
+}
+
+@Preview(name = "Figures")
+@Composable
+internal fun CatalogFigures() = EveryLook {
+    FiguresSection()
+}
+
+@Preview(name = "Receipt")
+@Composable
+internal fun CatalogReceipt() = EveryLook {
+    ReceiptSection()
+}
+
+@Preview(name = "Fields of the details")
+@Composable
+internal fun CatalogDetailsForm() = EveryLook {
+    DetailsFormSection()
+}
+
+@Preview(name = "States")
+@Composable
+internal fun CatalogStates() = EveryLook {
+    StatesSection()
+}
+
+@Preview(name = "Forms")
+@Composable
+internal fun CatalogForms() = EveryLook {
+    FormsSection()
+}
+
+@Preview(name = "Only in Nothing: the menu")
+@Composable
+internal fun CatalogNothingMenu() = EveryLook(OnlyNothing) { CatalogCircles() }
+
+@Preview(name = "Only in Nothing: dots")
+@Composable
+internal fun CatalogNothingDots() = EveryLook(OnlyNothing) { DotsSection() }
+
+@Preview(name = "Only in Nothing: widgets")
+@Composable
+internal fun CatalogNothingWidgets() = EveryLook(OnlyNothing) { WidgetsSection() }
+
+private val OnlyNothing = listOf(StyleId.NOTHING)
+
+/** [content] on a page in light and dark of each of the [styles], next to each other. */
+@Composable
+private fun EveryLook(styles: List<StyleId> = listOf(StyleId.FINORA, StyleId.NOTHING), content: @Composable () -> Unit) {
+    Row {
+        styles.forEach { style ->
+            listOf(false, true).forEach { dark ->
+                PreviewTheme(dark, style) {
+                    Column(Modifier.width(411.dp).pageBackground().padding(18.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) { content() }
+                }
+            }
+        }
+    }
+}
+
+// The whole catalog in one look, for `scripts/preview-shots.ps1`: it finds these by name and scrolls through them.
+
+@Suppress("unused")
 @Composable
 private fun ComponentCatalogLightPreview() = PreviewTheme(dark = false) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark", showBackground = true, heightDp = 12000)
+@Suppress("unused")
 @Composable
 private fun ComponentCatalogDarkPreview() = PreviewTheme(dark = true) { ComponentCatalog() }
 
-@Preview(name = "Catalog light, second style", showBackground = true, heightDp = 12000)
+@Suppress("unused")
 @Composable
 private fun ComponentCatalogNothingLightPreview() = PreviewTheme(dark = false, StyleId.NOTHING) { ComponentCatalog() }
 
-@Preview(name = "Catalog dark, second style", showBackground = true, heightDp = 12000)
+@Suppress("unused")
 @Composable
 private fun ComponentCatalogNothingDarkPreview() = PreviewTheme(dark = true, StyleId.NOTHING) { ComponentCatalog() }

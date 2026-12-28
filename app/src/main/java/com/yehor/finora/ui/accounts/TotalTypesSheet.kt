@@ -179,7 +179,7 @@ private fun TotalTypesPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(showBackground = true, heightDp = 640)
 @Composable
-private fun TotalTypesLightPreview() = TotalTypesPreview(dark = false)
+internal fun TotalTypesLightPreview() = TotalTypesPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 640)
 @Composable

@@ -69,6 +69,12 @@ internal fun ReceiptSection(modifier: Modifier = Modifier) {
                 },
             ),
         )
+    }
+}
+
+@Composable
+internal fun DetailsFormSection(modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         val rows: @Composable () -> Unit = { FormRows() }
         GroupedCard(Modifier.fillMaxWidth()) { rows() }
         ReceiptPaper(listOf(rows))

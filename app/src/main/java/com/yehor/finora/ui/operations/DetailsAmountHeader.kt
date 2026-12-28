@@ -100,7 +100,7 @@ private fun HeaderPreview(dark: Boolean, sign: String, amount: String, symbol: S
 
 @Preview(name = "Header expense · light", showBackground = true, widthDp = 380)
 @Composable
-private fun HeaderExpenseLightPreview() = HeaderPreview(false, FORM_MINUS, "1234.50", "$")
+internal fun HeaderExpenseLightPreview() = HeaderPreview(false, FORM_MINUS, "1234.50", "$")
 
 @Preview(name = "Header expense · dark", showBackground = true, widthDp = 380)
 @Composable
@@ -108,7 +108,7 @@ private fun HeaderExpenseDarkPreview() = HeaderPreview(true, FORM_MINUS, "1234.5
 
 @Preview(name = "Header transfer · light", showBackground = true, widthDp = 380)
 @Composable
-private fun HeaderTransferLightPreview() = HeaderPreview(false, FORM_MINUS, "250", "€")
+internal fun HeaderTransferLightPreview() = HeaderPreview(false, FORM_MINUS, "250", "€")
 
 @Preview(name = "Header transfer · dark", showBackground = true, widthDp = 380)
 @Composable

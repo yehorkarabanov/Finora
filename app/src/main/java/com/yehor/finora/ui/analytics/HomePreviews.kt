@@ -27,7 +27,7 @@ internal enum class HomeSample { POSITIVE, NEGATIVE, EMPTY, NO_ACCOUNTS, FULL, Y
 
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
-private fun HomePositivePreview() = HomePreview(dark = false, HomeSample.POSITIVE)
+internal fun HomePositivePreview() = HomePreview(dark = false, HomeSample.POSITIVE)
 
 @Preview(showBackground = true, heightDp = 1200, backgroundColor = 0xFF121314)
 @Composable
@@ -35,7 +35,7 @@ private fun HomePositiveDarkPreview() = HomePreview(dark = true, HomeSample.POSI
 
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
-private fun HomeNegativePreview() = HomePreview(dark = false, HomeSample.NEGATIVE)
+internal fun HomeNegativePreview() = HomePreview(dark = false, HomeSample.NEGATIVE)
 
 @Preview(showBackground = true, heightDp = 1200, backgroundColor = 0xFF121314)
 @Composable
@@ -43,7 +43,7 @@ private fun HomeNegativeDarkPreview() = HomePreview(dark = true, HomeSample.NEGA
 
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
-private fun HomeNoDataPreview() = HomePreview(dark = false, HomeSample.EMPTY)
+internal fun HomeNoDataPreview() = HomePreview(dark = false, HomeSample.EMPTY)
 
 @Preview(showBackground = true, heightDp = 1200, backgroundColor = 0xFF121314)
 @Composable
@@ -51,7 +51,7 @@ private fun HomeNoDataDarkPreview() = HomePreview(dark = true, HomeSample.EMPTY)
 
 @Preview(showBackground = true, heightDp = 800)
 @Composable
-private fun HomeNoAccountsPreview() = HomePreview(dark = false, HomeSample.NO_ACCOUNTS)
+internal fun HomeNoAccountsPreview() = HomePreview(dark = false, HomeSample.NO_ACCOUNTS)
 
 @Preview(showBackground = true, heightDp = 800, backgroundColor = 0xFF121314)
 @Composable
@@ -59,7 +59,7 @@ private fun HomeNoAccountsDarkPreview() = HomePreview(dark = true, HomeSample.NO
 
 @Preview(showBackground = true, heightDp = 1500)
 @Composable
-private fun HomeFullPreview() = HomePreview(dark = false, HomeSample.FULL)
+internal fun HomeFullPreview() = HomePreview(dark = false, HomeSample.FULL)
 
 @Preview(showBackground = true, heightDp = 1500, backgroundColor = 0xFF121314)
 @Composable
@@ -67,7 +67,7 @@ private fun HomeFullDarkPreview() = HomePreview(dark = true, HomeSample.FULL)
 
 @Preview(showBackground = true, heightDp = 1200, widthDp = 360)
 @Composable
-private fun HomeYearPreview() = HomePreview(dark = false, HomeSample.YEAR)
+internal fun HomeYearPreview() = HomePreview(dark = false, HomeSample.YEAR)
 
 @Preview(showBackground = true, heightDp = 1200, widthDp = 360, backgroundColor = 0xFF121314)
 @Composable
@@ -75,7 +75,7 @@ private fun HomeManyDarkPreview() = HomePreview(dark = true, HomeSample.MANY)
 
 @Preview(showBackground = true, heightDp = 1200)
 @Composable
-private fun HomeNoRatePreview() = HomePreview(dark = false, HomeSample.NO_RATE)
+internal fun HomeNoRatePreview() = HomePreview(dark = false, HomeSample.NO_RATE)
 
 @Composable
 private fun HomePreview(dark: Boolean, sample: HomeSample) = PreviewTheme(dark) {

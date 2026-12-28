@@ -185,7 +185,7 @@ private fun Context.openNotificationSettings() =
 
 @Preview(showBackground = true)
 @Composable
-private fun PaymentSetupLightPreview() {
+internal fun PaymentSetupLightPreview() {
     PreviewTheme(dark = false) { PaymentSetupContent(hasAccess = false, canNotify = false, {}, {}, {}, {}) }
 }
 

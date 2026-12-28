@@ -437,7 +437,7 @@ private fun PreviewList(dark: Boolean, state: TagsUiState) {
 
 @Preview(name = "Tags light", showBackground = true)
 @Composable
-private fun TagsListLightPreview() = PreviewList(false, TagsUiState(tags = sampleTags()))
+internal fun TagsListLightPreview() = PreviewList(false, TagsUiState(tags = sampleTags()))
 
 @Preview(name = "Tags dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -445,7 +445,7 @@ private fun TagsListDarkPreview() = PreviewList(true, TagsUiState(tags = sampleT
 
 @Preview(name = "Tags empty light", showBackground = true)
 @Composable
-private fun TagsEmptyLightPreview() = PreviewList(false, TagsUiState())
+internal fun TagsEmptyLightPreview() = PreviewList(false, TagsUiState())
 
 @Preview(name = "Tags empty dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable
@@ -470,7 +470,7 @@ private fun PreviewSheet(dark: Boolean) {
 
 @Preview(name = "Tag sheet light", showBackground = true)
 @Composable
-private fun TagSheetLightPreview() = PreviewSheet(false)
+internal fun TagSheetLightPreview() = PreviewSheet(false)
 
 @Preview(name = "Tag sheet dark", showBackground = true, backgroundColor = 0xFF0F1412)
 @Composable

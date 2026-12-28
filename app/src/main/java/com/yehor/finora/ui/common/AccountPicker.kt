@@ -377,7 +377,7 @@ private fun AccountPickerPreview(dark: Boolean) = PreviewTheme(dark) {
 
 @Preview(showBackground = true, heightDp = 800, name = "Account picker light")
 @Composable
-private fun AccountPickerPreviewLight() = AccountPickerPreview(dark = false)
+internal fun AccountPickerPreviewLight() = AccountPickerPreview(dark = false)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0F1412, heightDp = 800, name = "Account picker dark")
 @Composable
