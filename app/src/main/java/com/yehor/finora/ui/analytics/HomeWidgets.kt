@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.ActionsCard
 import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
@@ -44,7 +45,6 @@ import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.designsystem.component.input.PickerPill
 import com.yehor.finora.designsystem.component.input.PickerPillRoom
 import com.yehor.finora.designsystem.component.input.SegmentedPill
-import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PairedControls
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -137,7 +137,7 @@ internal fun LazyListScope.homeWidgets(
     item(key = "quick") {
         // The note is about every amount above, and under the actions it leaves them clear of the bar.
         Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            ActionsCard(state.canTransfer, actions)
+            HomeActions(state.canTransfer, actions)
             // In line with the text on the cards.
             HomeConversionNote(state, inset = FinoraSpacing.lg)
         }
@@ -165,7 +165,7 @@ internal fun HomeWidgetsPicture(
         WidgetRow(start = { Tiles { IncomeTile(chart) } }, end = { Tiles { ExpenseTile(chart) } })
         graph()
     }
-    ActionsCard(canTransfer = true, actions, marks)
+    HomeActions(canTransfer = true, actions, marks)
 }
 
 // ---- Controls ----
@@ -372,16 +372,14 @@ private fun ColumnScope.MoneyTile(label: String, cell: Cell?, chart: HomeChart?,
 
 // ---- Quick actions ----
 
-/** The four actions on one card. Only Expense has a circle, so they are not taken for a part of the bar below. */
 @Composable
-private fun ActionsCard(canTransfer: Boolean, actions: DashboardActions, marks: ActionMarks = ActionMarks()) = GroupedCard(Modifier.fillMaxWidth()) {
-    EqualColumns(spacing = FinoraSpacing.xs, Modifier.padding(FinoraSpacing.xs)) {
+private fun HomeActions(canTransfer: Boolean, actions: DashboardActions, marks: ActionMarks = ActionMarks()) =
+    ActionsCard {
         QuickAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense, actions.onAddTransaction, marks.expense, primary = true, onCard = true)
         QuickAction(stringResource(R.string.transaction_kind_income), AppIcons.Income, actions.onAddIncome, onCard = true)
         QuickAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, actions.onAddTransfer, marks.transfer, enabled = canTransfer, onCard = true)
         QuickAction(stringResource(R.string.quick_recurring), AppIcons.Recurring, actions.onOpenRecurring, onCard = true)
     }
-}
 
 // ---- Change, days without spending, categories ----
 
