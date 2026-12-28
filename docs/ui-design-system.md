@@ -106,7 +106,7 @@ Boundary rules (enforced by `DesignSystemBoundaryTest`, which must stay green):
 
 The objects (light and dark of each look) are built once: a new one on every recomposition would redraw the whole app.
 
-`MaterialTheme.mark` says "now" or "look here": the text cursor, the ring of today. In Nothing it is the expense red, so it is a dot, a ring or a short line, never a fill, and never the only sign.
+`MaterialTheme.mark` says "now" or "look here": the text cursor, the ring of today. In Nothing it is the expense red, so it is a dot, a ring, a short line or a small count in dots (the events to split in More), never a fill, and never the only sign.
 
 **How to add a style.** Screens do not change: everything is in `theme/` and the shared components. Only Home, Accounts, the category form and Data have a second layout, and they ask for it with `MaterialTheme.widgets`, not for the name of the look.
 1. A name in `StyleId` (`domain/model`), and a package `theme/<name>/` with one file for everything the style is: palette, fonts, corners, its `FinoraStyle` for light and for dark, and the sizes of what only it draws. `FinoraStyle.of` picks one by the name.
