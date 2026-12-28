@@ -33,8 +33,10 @@ import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
+import com.yehor.finora.designsystem.component.widget.ActionSquare
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.Dimens
+import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.guide.NoraPersonality
 
@@ -73,6 +75,19 @@ internal fun PersonalityRow(onChoose: (NoraPersonality) -> Unit) {
         title = stringResource(R.string.nora_row),
         subtitle = stringResource(LocalNoraPersonality.current.nameRes),
         trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+        onClick = { open = true },
+    )
+    if (open) PersonalitySheet(onChoose, onDismiss = { open = false })
+}
+
+/** The same as a widget: her face, and under it who she is. */
+@Composable
+internal fun PersonalitySquare(onChoose: (NoraPersonality) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    ActionSquare(
+        picture = { NoraAvatar(size = FinoraSize.badgeXl) },
+        title = stringResource(LocalNoraPersonality.current.nameRes),
+        note = stringResource(R.string.nora_row),
         onClick = { open = true },
     )
     if (open) PersonalitySheet(onChoose, onDismiss = { open = false })

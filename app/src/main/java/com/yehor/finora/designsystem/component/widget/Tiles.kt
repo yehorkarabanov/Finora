@@ -28,7 +28,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * One thing to do, as a square of a [WidgetRow]: its icon in [tint], and at the bottom a [title] with a [note]. It says by
- * itself what it does, so it needs no title over it.
+ * itself what it does, so it needs no title over it. [mark] stands in the corner across from the icon.
  */
 @Composable
 fun ActionSquare(
@@ -39,6 +39,21 @@ fun ActionSquare(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    onClickLabel: String? = null,
+    mark: @Composable () -> Unit = {},
+) = ActionSquare({ RoundIcon(icon, tint) }, title, note, onClick, modifier, enabled, onClickLabel, mark)
+
+/** The same with any [picture] in place of an icon. */
+@Composable
+fun ActionSquare(
+    picture: @Composable () -> Unit,
+    title: String,
+    note: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    onClickLabel: String? = null,
+    mark: @Composable () -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
     Column(
@@ -46,11 +61,14 @@ fun ActionSquare(
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .pressScale(interaction)
             .cardSurface()
-            .clickable(interaction, ripple(), enabled, role = Role.Button, onClick = onClick)
+            .clickable(interaction, ripple(), enabled, onClickLabel, Role.Button, onClick)
             .padding(FinoraSpacing.lg),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        RoundIcon(icon, tint)
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            picture()
+            mark()
+        }
         TileText(title, note, Modifier.padding(top = FinoraSpacing.xl))
     }
 }

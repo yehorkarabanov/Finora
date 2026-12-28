@@ -187,7 +187,7 @@ skips the text or has turned animations off, all of it is there at once and her 
 1. Generate it with the prompts below and [reference.png](nora/reference.png). A new chat for each personality keeps her
    face stable.
 2. `uv run scripts/nora/cut.py <picture> <personality> <pose>` cuts her out, puts her face where it is in every other
-   drawing and saves the file. For `hello` it also makes the avatar.
+   drawing and saves the file. For `hello` it also makes the avatar, all of her head on a clear background.
 3. `uv run scripts/nora/mouth.py <personality>_<pose>` draws the four shapes of her mouth. Leave it out when something
    covers her mouth.
 4. `uv run scripts/nora/eyes.py <personality>_<pose>` draws her closed eyelids. Leave it out when her eyes are closed.

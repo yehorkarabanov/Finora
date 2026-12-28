@@ -30,7 +30,9 @@ import com.yehor.finora.designsystem.component.guide.SpeechBubble
 import com.yehor.finora.designsystem.component.guide.SpokenText
 import com.yehor.finora.designsystem.component.guide.StoryProgress
 import com.yehor.finora.designsystem.component.guide.TopicRow
+import com.yehor.finora.designsystem.component.guide.TopicSquare
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.domain.guide.NoraPersonality
 
@@ -59,8 +61,12 @@ internal fun GuideSection(modifier: Modifier = Modifier) {
         NoraAtArch(NoraPose.HELLO, Modifier.width(240.dp), personality = NoraPersonality.CLASSIC)
         MarkedWordmark()
         GroupedCard {
-            TopicRow(AppIcons.Info, "Where things are", "Four tabs", 0xFF1E88E5L, seen = true, next = false, {}, "Open")
-            TopicRow(AppIcons.Expense, "Record an expense", "Amount, category, done", 0xFF16A34AL, seen = false, next = true, {}, "Open")
+            TopicRow(AppIcons.Info, "Where things are", "Four tabs", seen = true, {}, "Open")
+            TopicRow(AppIcons.Expense, "Record an expense", "Amount, category, done", seen = false, {}, "Open")
         }
+        WidgetRow(
+            { TopicSquare(AppIcons.Info, "Where things are", "Four tabs", 0xFF1E88E5L, seen = true, next = false, {}, "Open") },
+            { TopicSquare(AppIcons.Expense, "Record an expense", "Amount, category, done", 0xFF16A34AL, seen = false, next = true, {}, "Open") },
+        )
     }
 }

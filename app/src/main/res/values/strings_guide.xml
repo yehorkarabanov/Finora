@@ -10,6 +10,8 @@
     <string name="guide_home_empty">How Finora works</string>
     <string name="guide_greeting">I\'m Nora. Pick something and I\'ll show you: every topic takes less than a minute.</string>
     <string name="guide_greeting_finished">You\'ve seen it all. You know your way around Finora as well as I do.</string>
+    <string name="guide_seen">Topics seen</string>
+    <string name="guide_seen_spoken">%1$d of %2$d topics seen</string>
     <string name="guide_topic_open">Show</string>
     <string name="guide_topic_again">Show again</string>
 

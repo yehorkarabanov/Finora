@@ -11,6 +11,8 @@
     <string name="guide_home_empty">Как пользоваться Finora</string>
     <string name="guide_greeting">Я Нора. Выбирай, что показать: каждая тема занимает меньше минуты.</string>
     <string name="guide_greeting_finished">Это было всё. Теперь ты ориентируешься в Finora не хуже меня.</string>
+    <string name="guide_seen">Показано тем</string>
+    <string name="guide_seen_spoken">Показано тем: %1$d из %2$d</string>
     <string name="guide_topic_open">Показать</string>
     <string name="guide_topic_again">Показать ещё раз</string>
 
