@@ -4,14 +4,18 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +34,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
@@ -47,10 +54,12 @@ import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.PairedControls
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.widget.FigurePill
+import com.yehor.finora.designsystem.component.widget.ActionPill
+import com.yehor.finora.designsystem.component.widget.FigureTile
 import com.yehor.finora.designsystem.component.widget.SquareState
 import com.yehor.finora.designsystem.component.widget.SwipeSquare
 import com.yehor.finora.designsystem.component.widget.WidgetPage
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.rememberSquareState
 import com.yehor.finora.designsystem.component.widget.widgetFigure
@@ -76,6 +85,7 @@ import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.ui.common.AccountsSheet
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.accountsLabel
+import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
@@ -128,20 +138,21 @@ internal fun LazyListScope.homeWidgets(
     item(key = "spending") {
         val chart = widgets.seen.value("total" to period, state.chart)
         val figures = widgets.seen.value("figures" to period, state.figures)
-        WidgetRow(start = { SpendingSquare(period, figures, widgets.spending) }, end = { MoneyPills(chart) })
+        WidgetRow(start = { SpendingSquare(period, figures, widgets.spending) }, end = { MoneyTiles(chart) })
     }
     item(key = "chart") { HomeChartPager(period, today, state.display, chartFor, onShow, readout = true, seen = widgets.seen) }
     item(key = "quick") {
         // The note is about every amount above, and under the actions it leaves them clear of the bar.
         Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
             ActionsCard(state.canTransfer, actions)
-            HomeConversionNote(state)
+            // In line with the text on the cards.
+            HomeConversionNote(state, inset = FinoraSpacing.lg)
         }
     }
     if (payments != null) item(key = "payments") { Box(listItemMotion(reduceMotion)) { payments() } }
     item(key = "figures") {
         val figures = widgets.seen.value("figures" to period, state.figures)
-        WidgetRow(start = { SpendingPills(period, figures) }, end = { CategorySquare(figures, widgets.categories) })
+        WidgetRow(start = { SpendingTiles(period, figures) }, end = { CategorySquare(figures, widgets.categories) })
     }
 }
 
@@ -155,13 +166,64 @@ internal fun HomeWidgetsPicture(
     result: Modifier,
     marks: ActionMarks,
     graph: @Composable () -> Unit,
-) = Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-    Column(result, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+) = Column(verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+    Column(result, verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
         TotalCard(period, today, earliest = null, chart, onRange = { _, _ -> }, onOpenTransactions = {})
-        WidgetRow(start = { Pills { IncomePill(chart) } }, end = { Pills { ExpensePill(chart) } })
+        WidgetRow(start = { Tiles { IncomeTile(chart) } }, end = { Tiles { ExpenseTile(chart) } })
         graph()
     }
     ActionsCard(canTransfer = true, actions, marks)
+}
+
+// ---- No accounts yet ----
+
+/**
+ * Home before the first account: in the middle that there is nothing yet, and at the bottom, where a thumb is, the two ways to
+ * begin. It scrolls when large text needs more than the screen. [guide] is a line under the words.
+ */
+@Composable
+internal fun NoAccountsPage(onAddAccount: () -> Unit, onRestore: () -> Unit, guide: @Composable () -> Unit, modifier: Modifier = Modifier) =
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .heightIn(min = maxHeight)
+                .padding(bottom = shellBottomPadding + FinoraSpacing.lg),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            HomeTopBar()
+            NoAccountsWords(guide)
+            Column(verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+                ActionPill(AppIcons.Add, stringResource(R.string.dashboard_first_account_action), onAddAccount)
+                ActionPill(AppIcons.Archive, stringResource(R.string.data_restore_title), onRestore, primary = false)
+            }
+        }
+    }
+
+@Composable
+private fun NoAccountsWords(guide: @Composable () -> Unit) = Column(
+    Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.xxl),
+    Arrangement.spacedBy(FinoraSpacing.sm),
+    Alignment.CenterHorizontally,
+) {
+    val scheme = MaterialTheme.colorScheme
+    // As many accounts as there are; the title says it to a screen reader.
+    Box(Modifier.clearAndSetSemantics {}.padding(bottom = FinoraSpacing.sm)) { MainFigure("0", FigureSize.Hero, AmountHeroStyle, scheme.onSurface) }
+    Text(
+        stringResource(R.string.accounts_empty_title),
+        Modifier.semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+        color = scheme.onSurface,
+        textAlign = TextAlign.Center,
+    )
+    Text(
+        stringResource(R.string.dashboard_first_account_title),
+        style = MaterialTheme.typography.bodyMedium,
+        color = scheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
+    guide()
 }
 
 // ---- Controls ----
@@ -184,6 +246,7 @@ private fun ModeAndAccounts(state: DashboardUiState, period: HomePeriod, onMode:
         // Not the name that is shown: the controls stay where they are whatever is chosen.
         secondLabel = stringResource(R.string.filter_all_accounts_selected),
         beside = PickerPillRoom,
+        gap = WidgetGap,
         first = { Mode() },
         second = {
             PickerPill(accountsLabel(state.accounts, state.excludedAccountIds), { choosing = true }, active = state.excludedAccountIds.isNotEmpty())
@@ -214,9 +277,10 @@ private fun TotalCard(
             Modifier
                 .fillMaxWidth()
                 .clickable(onClickLabel = stringResource(R.string.home_open_transactions), role = Role.Button, onClick = onOpenTransactions)
-                .padding(top = FinoraSpacing.xs, bottom = FinoraSpacing.md),
+                // Nothing above: in the 48dp of the period the title already stands as far from the edge as in other widgets.
+                .padding(bottom = FinoraSpacing.md),
         ) {
-            Row(Modifier.padding(start = FinoraSpacing.lg, end = FinoraSpacing.sm), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
+            Row(Modifier.padding(start = FinoraSpacing.lg, end = FinoraSpacing.xs), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
                 val finance = MaterialTheme.finance
                 LabelDot(if (net == null) scheme.onSurfaceVariant else if (net.amountMinor < 0) finance.negative else finance.income)
                 Overline(stringResource(R.string.home_total), heading = true)
@@ -339,24 +403,24 @@ private fun weekday(first: Bucket, locale: Locale): Int =
     Math.floorMod(first.fromDate.dayOfWeek.value - CalendarLogic.firstDayOfWeek(locale).value, CalendarLogic.weekdayLetters(locale).size)
 
 @Composable
-private fun MoneyPills(chart: HomeChart?) = Pills {
-    IncomePill(chart)
-    ExpensePill(chart)
+private fun MoneyTiles(chart: HomeChart?) = Tiles {
+    IncomeTile(chart)
+    ExpenseTile(chart)
 }
 
 @Composable
-private fun ColumnScope.IncomePill(chart: HomeChart?) =
-    MoneyPill(stringResource(R.string.transaction_kind_income), chart?.income, chart, MaterialTheme.finance.income)
+private fun ColumnScope.IncomeTile(chart: HomeChart?) =
+    MoneyTile(stringResource(R.string.transaction_kind_income), chart?.income, chart, MaterialTheme.finance.income)
 
 @Composable
-private fun ColumnScope.ExpensePill(chart: HomeChart?) =
-    MoneyPill(stringResource(R.string.transaction_kind_expense), chart?.expense, chart, MaterialTheme.finance.negative)
+private fun ColumnScope.ExpenseTile(chart: HomeChart?) =
+    MoneyTile(stringResource(R.string.transaction_kind_expense), chart?.expense, chart, MaterialTheme.finance.negative)
 
 /** An amount without its currency, which stands beside the total; a screen reader says it. */
 @Composable
-private fun ColumnScope.MoneyPill(label: String, cell: Cell?, chart: HomeChart?, dot: Color) {
+private fun ColumnScope.MoneyTile(label: String, cell: Cell?, chart: HomeChart?, dot: Color) {
     val amount = cell?.shown()
-    WidgetPill(
+    WidgetTile(
         label,
         amount?.let { approx(chart?.currencyApprox == true) + it.toPlainString() } ?: stringResource(R.string.analytics_none),
         dot = dot,
@@ -380,11 +444,11 @@ private fun ActionsCard(canTransfer: Boolean, actions: DashboardActions, marks: 
 // ---- Change, days without spending, categories ----
 
 @Composable
-private fun SpendingPills(period: HomePeriod, figures: HomeFigures?) = Pills {
+private fun SpendingTiles(period: HomePeriod, figures: HomeFigures?) = Tiles {
     val versus = stringResource(if (period.monthCount == 1) R.string.home_vs_month else R.string.home_vs_period)
-    WidgetPill(versus, changeText(figures?.change), spoken = stringResource(R.string.home_change_spoken, versus, spokenChange(figures?.change)))
+    WidgetTile(versus, changeText(figures?.change), spoken = stringResource(R.string.home_change_spoken, versus, spokenChange(figures?.change)))
     val months = figures?.unit == BucketUnit.MONTH
-    WidgetPill(
+    WidgetTile(
         stringResource(if (months) R.string.home_quiet_months else R.string.home_quiet_days),
         figures?.quiet?.toString() ?: stringResource(R.string.analytics_none),
     )
@@ -435,13 +499,13 @@ private fun CategorySquare(figures: HomeFigures?, state: SquareState) {
 
 // ---- Shared ----
 
-/** Two pills one above the other, together as high as the square beside them. */
+/** Two tiles one above the other, together as high as the square beside them. */
 @Composable
-private fun Pills(content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), content = content)
+private fun Tiles(content: @Composable ColumnScope.() -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(WidgetGap), content = content)
 
 @Composable
-private fun ColumnScope.WidgetPill(label: String, figure: String, dot: Color? = null, spoken: String? = null) =
-    FigurePill(label, Modifier.fillMaxWidth().weight(1f), dot, spoken) { WidgetFigure(figure, FigureSize.Pair) }
+private fun ColumnScope.WidgetTile(label: String, figure: String, dot: Color? = null, spoken: String? = null) =
+    FigureTile(label, Modifier.fillMaxWidth().weight(1f), dot, spoken) { WidgetFigure(figure, FigureSize.Pair) }
 
 @Composable
 private fun WidgetFigure(text: String, size: FigureSize, symbol: String? = null) =

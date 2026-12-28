@@ -25,22 +25,23 @@ import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.nothing.Squares
 
 /**
- * [label] above a [figure], on a pill of the card's glass, read as one by screen readers. Both are scaled down when the pill
+ * [label] above a [figure], on half of a square: the same corners and 16dp inside, the label at the top and the figure at the bottom,
+ * so both stand in line with a [SwipeSquare] beside them. Read as one by screen readers. Both are scaled down when the tile
  * is too narrow for them, so an amount never loses its last digits. [dot] is the colour of what is counted; a screen reader
- * says [spoken] in place of a label and a figure that are clear only to the eye.
+ * says [spoken] in place of a label and a figure that are clear only to the eye. [below] the figure is room for a line of dots.
  */
 @Composable
-fun FigurePill(
+fun FigureTile(
     label: String,
     modifier: Modifier = Modifier,
     dot: Color? = null,
     spoken: String? = null,
     onClick: (() -> Unit)? = null,
+    below: @Composable () -> Unit = {},
     figure: @Composable () -> Unit,
 ) {
     val touch = remember { MutableInteractionSource() }
@@ -51,19 +52,20 @@ fun FigurePill(
         Modifier.clickable(touch, ripple(), role = Role.Button, onClick = onClick)
     }
     Box(
-        modifier.then(pressed).cardSurface(PillShape).then(action)
-            .heightIn(min = Squares.FigurePill)
-            .padding(horizontal = FinoraSpacing.xxl, vertical = FinoraSpacing.sm),
-        contentAlignment = Alignment.CenterStart,
+        modifier.then(pressed).cardSurface().then(action)
+            .heightIn(min = Squares.FigureTile)
+            .padding(FinoraSpacing.lg),
+        propagateMinConstraints = true,
     ) {
         CompositionLocalProvider(LocalOnSheet provides true) {
             val words = if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken }
-            Column(words, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+            Column(words, verticalArrangement = Arrangement.SpaceBetween) {
                 Row(Modifier.widgetFigure(), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
                     if (dot != null) LabelDot(dot)
                     Overline(label, quiet = true)
                 }
-                Box(Modifier.widgetFigure()) { figure() }
+                Box(Modifier.padding(top = FinoraSpacing.xs).widgetFigure()) { figure() }
+                below()
             }
         }
     }

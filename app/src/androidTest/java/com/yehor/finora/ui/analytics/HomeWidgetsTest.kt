@@ -47,7 +47,8 @@ class HomeWidgetsTest {
                         state = state,
                         actions = DashboardActions(
                             onAddTransaction = { done += "expense" }, onAddIncome = { done += "income" }, onAddTransfer = { done += "transfer" },
-                            onAddAccount = {}, onOpenTransactions = {}, onOpenTransaction = {}, onOpenSchedule = {}, onOpenRecurring = { done += "recurring" },
+                            onAddAccount = { done += "account" }, onOpenTransactions = {}, onOpenTransaction = {}, onOpenSchedule = {}, onOpenRecurring = { done += "recurring" },
+                            onRestore = { done += "restore" },
                         ),
                         chartFor = { MutableStateFlow(requireNotNull(state.chart)) },
                         onMode = {}, onShow = {}, onRange = { _, _ -> }, onAccountsChange = {},
@@ -82,6 +83,15 @@ class HomeWidgetsTest {
         }
         words("Recurring").performClick()
         rule.runOnIdle { assertEquals(listOf("recurring"), done) }
+    }
+
+    @Test
+    fun withoutAccountsThereAreTwoWaysToBegin() {
+        show(HomeSample.NO_ACCOUNTS)
+        rule.onNode(hasText("Total")).assertDoesNotExist()
+        words("Add account").performClick()
+        words("Restore from backup").performClick()
+        rule.runOnIdle { assertEquals(listOf("account", "restore"), done) }
     }
 
     @Test

@@ -25,6 +25,7 @@ import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.widget.AccountSquare
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.nothing.dots.DotLine
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -72,9 +73,9 @@ internal fun AccountSquares(
     mark: (Account) -> Modifier = { Modifier },
 ) {
     val columns = if (isLargeText()) 1 else 2
-    Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+    Column(verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
         squareRows(items, columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(WidgetGap)) {
                 row.forEach { item ->
                     key(item.account.id) { Square(item, trends[item.account.id], onOpen, onStartReorder, Modifier.weight(1f).then(mark(item.account))) }
                 }

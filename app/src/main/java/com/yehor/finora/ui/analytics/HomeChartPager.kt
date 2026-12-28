@@ -91,7 +91,7 @@ internal fun HomeChartPager(
     val reduceMotion = rememberReduceMotion()
 
     GroupedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.padding(bottom = FinoraSpacing.md)) {
+        Column(Modifier.padding(bottom = if (readout) FinoraSpacing.lg else FinoraSpacing.md)) {
             // Re-created only when the chain changes (mode, length or alignment), not on every settle.
             key(period.mode, anchor) {
                 val pagerState = rememberPagerState(initialPage = page) { HOME_PAGE_COUNT }

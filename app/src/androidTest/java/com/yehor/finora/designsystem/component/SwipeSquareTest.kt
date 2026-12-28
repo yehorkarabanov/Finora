@@ -25,7 +25,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.widget.FigurePill
+import com.yehor.finora.designsystem.component.widget.FigureTile
 import com.yehor.finora.designsystem.component.widget.SwipeSquare
 import com.yehor.finora.designsystem.component.widget.WidgetPage
 import com.yehor.finora.designsystem.component.widget.WidgetRow
@@ -145,24 +145,24 @@ class SwipeSquareTest {
     @Test
     fun aSquareIsAsHighAsWideAndItsNeighbourAsHighAsIt() {
         rule.setContent {
-            Framed { WidgetRow(start = { Square() }, end = { FigurePill("Income", Modifier.testTag("pill")) { Text("1") } }) }
+            Framed { WidgetRow(start = { Square() }, end = { FigureTile("Income", Modifier.testTag("pill")) { Text("1") } }) }
         }
         val square = square().getUnclippedBoundsInRoot()
         val pill = rule.onNodeWithTag("pill").getUnclippedBoundsInRoot()
         assertTrue("$square", square.bottom - square.top >= square.right - square.left - 0.5.dp)
         assertEquals(square.top.value, pill.top.value, 0.5f)
         assertEquals(square.bottom.value, pill.bottom.value, 0.5f)
-        assertEquals("8dp apart", 8f, (pill.left - square.right).value, 0.5f)
+        assertEquals("12dp apart", 12f, (pill.left - square.right).value, 0.5f)
     }
 
     @Test
     fun aWordThatDoesNotFitMakesOneColumn() {
         rule.setContent {
-            Framed { WidgetRow(start = { Square("Donaudampfschifffahrtsgesellschaft") }, end = { FigurePill("Income", Modifier.testTag("pill")) { Text("1") } }) }
+            Framed { WidgetRow(start = { Square("Donaudampfschifffahrtsgesellschaft") }, end = { FigureTile("Income", Modifier.testTag("pill")) { Text("1") } }) }
         }
         val square = square().getUnclippedBoundsInRoot()
         val pill = rule.onNodeWithTag("pill").getUnclippedBoundsInRoot()
-        assertEquals("one under the other", 8f, (pill.top - square.bottom).value, 0.5f)
+        assertEquals("one under the other", 12f, (pill.top - square.bottom).value, 0.5f)
         assertEquals(320f, (square.right - square.left).value, 0.5f)
         assertEquals(320f, (pill.right - pill.left).value, 0.5f)
     }

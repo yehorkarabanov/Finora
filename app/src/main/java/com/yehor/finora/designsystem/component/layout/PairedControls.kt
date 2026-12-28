@@ -30,7 +30,7 @@ val PairedLabelStyle: TextStyle @Composable get() = MaterialTheme.typography.lab
 /**
  * A switcher and a stepper: one above the other, or in a style that pairs them in one row, as long as both have room in
  * their compact form. The stepper needs its [secondLabel] on one line in [PairedLabelStyle], between two arrows, or whatever
- * else takes [beside] of its width.
+ * else takes [beside] of its width. They stand [gap] apart.
  */
 @Composable
 fun PairedControls(
@@ -39,18 +39,19 @@ fun PairedControls(
     second: @Composable (compact: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     beside: Dp = FinoraSize.touch * 2,
+    gap: Dp = FinoraSpacing.sm,
 ) {
     if (!LocalFinoraStyle.current.traits.pairedControls) {
-        Stacked(first, second, modifier)
+        Stacked(first, second, gap, modifier)
         return
     }
     val stepper = labelWidth(secondLabel, PairedLabelStyle) + beside
     val largeText = LocalDensity.current.fontScale > MAX_FONT_SCALE
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        if (largeText || Dimens.Layout.CompactSwitcherWidth + FinoraSpacing.sm + stepper > maxWidth) {
-            Stacked(first, second)
+        if (largeText || Dimens.Layout.CompactSwitcherWidth + gap + stepper > maxWidth) {
+            Stacked(first, second, gap)
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.width(Dimens.Layout.CompactSwitcherWidth)) { first(true) }
                 Box(Modifier.weight(1f)) { second(true) }
             }
@@ -59,8 +60,8 @@ fun PairedControls(
 }
 
 @Composable
-private fun Stacked(first: @Composable (Boolean) -> Unit, second: @Composable (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+private fun Stacked(first: @Composable (Boolean) -> Unit, second: @Composable (Boolean) -> Unit, gap: Dp, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
         first(false)
         second(false)
     }

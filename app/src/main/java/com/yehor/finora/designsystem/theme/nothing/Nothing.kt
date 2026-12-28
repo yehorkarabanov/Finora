@@ -587,6 +587,9 @@ internal object Squares {
     val TrendWidth = 42.dp
     val TrendHeight = 16.dp
 
-    /** The least height of a pill with a figure. */
-    val FigurePill = FinoraSize.row
+    /** The least height of a tile with a figure. */
+    val FigureTile = FinoraSize.row
+
+    /** The least height of the pill with the one thing to do. */
+    val ActionPill = 72.dp
 }

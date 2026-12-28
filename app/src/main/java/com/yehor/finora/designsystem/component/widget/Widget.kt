@@ -10,19 +10,23 @@ import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.MeasureResult
 import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
+/** Between two widgets, beside and under each other. */
+val WidgetGap: Dp = FinoraSpacing.md
+
 /**
- * Two widgets side by side, 8dp apart, equally wide; the taller sets the height of both. One under the other when a word of
+ * Two widgets side by side, [WidgetGap] apart, equally wide; the taller sets the height of both. One under the other when a word of
  * either does not fit and at a large font scale. Both must support intrinsic sizes: no `BoxWithConstraints`.
  */
 @Composable
 fun WidgetRow(start: @Composable () -> Unit, end: @Composable () -> Unit, modifier: Modifier = Modifier) {
     val largeText = isLargeText()
     Layout(listOf(start, end), modifier) { (first, second), constraints ->
-        val gap = FinoraSpacing.sm.roundToPx()
+        val gap = WidgetGap.roundToPx()
         val widgets = first + second
         val column = ((constraints.maxWidth - gap) / 2).coerceAtLeast(0)
         if (!largeText && widgets.all { it.minIntrinsicWidth(Constraints.Infinity) <= column }) {
