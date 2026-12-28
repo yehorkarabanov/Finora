@@ -58,29 +58,23 @@ import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
 import com.yehor.finora.ui.common.compactRangeLabel
 import com.yehor.finora.ui.common.dateRange
 import com.yehor.finora.ui.common.mediumRangeLabel
 import com.yehor.finora.ui.common.unbreakable
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 // ---- Text helpers ----
 
 /** "+12.00 zł", "−5.00 zł". The sign is explicit for any non-zero value. */
-fun signedText(estimate: Estimate): String {
-    val value = BigDecimal.valueOf(estimate.amountMinor, estimate.currency.scale)
-    val sign = when {
-        estimate.amountMinor > 0 -> "+"
-        estimate.amountMinor < 0 -> "−"
-        else -> ""
-    }
-    return "$sign${value.abs().toPlainString()} ${estimate.currency.symbol}"
-}
+fun signedText(estimate: Estimate, converted: Boolean = false): String =
+    shownAmount(estimate.amountMinor, estimate.currency, AmountSigns.LongMinus, converted = converted)
 
 /** The amount of a cell, "Unavailable" when it cannot be shown (R5, R13), "—" when there is nothing. */
 @Composable

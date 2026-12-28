@@ -115,20 +115,20 @@ class LargeFontScreensTest {
         val total = Estimate(18_528_086, uah, EstimateBasis.NATIVE)
         val card = ValuationCardState(total, emptyList(), null, countedAccounts = 3, allAccounts = 8)
         show { AccountsTotalHeader(AccountsUiState(active = List(8) { account }), card, onOpenTypes = {}, onRestore = {}) }
-        assertWholeAmount("185280.86")
+        assertWholeAmount("185\u00A0280.86")
     }
 
     @Test
     fun theOpeningBalanceIsNotBrokenIntoLetters() {
         val opened = OpeningBalance(1, Money(11_145_625, uah), 1_780_000_000_000)
         show { AccountHeaderCard(AccountDetail(account.account, account.balance, opened, null), archived = false, AccountTrend(emptyList(), 324_000)) }
-        val lines = layoutOf("111456.25").lineCount
+        val lines = layoutOf("111\u00A0456.25").lineCount
         assertTrue("$lines lines", lines <= 3)
     }
 
     @Test
     fun threeFiguresInARowAreWhole() {
-        val amounts = listOf("+1234.50 ₴", "−123456.78 ₴", "−122222.28 ₴")
+        val amounts = listOf("+1\u00A0234.50 ₴", "−123\u00A0456.78 ₴", "−122\u00A0222.28 ₴")
         show {
             Row {
                 amounts.forEach { amount ->
@@ -171,9 +171,9 @@ class LargeFontScreensTest {
         fun cell(minor: Long) = Cell(Estimate(minor, uah, EstimateBasis.NATIVE), 3, emptySet(), overflowed = false, oldestFetchedAt = null)
         val chart = HomeChart(BucketUnit.DAY, emptyList(), emptyList(), cell(1_234_567_890), cell(1_333_333_333), cell(98_765_443), currencyApprox = false)
         show { HomeHero(HomePeriod.current(HomeMode.DAYS, today), today, chart) {} }
-        assertWholeAmount("12345678")
-        assertFalse(layoutOf("987654").isLineEllipsized(0))
-        assertWholeAmount("987654")
+        assertWholeAmount("12\u00A0345\u00A0678")
+        assertFalse(layoutOf("987\u00A0654").isLineEllipsized(0))
+        assertWholeAmount("987\u00A0654")
     }
 
     @Test
@@ -200,7 +200,7 @@ class LargeFontScreensTest {
         val investments = TypeTotal(AccountType.INVESTMENT, Estimate(1_200_000, uah, EstimateBasis.NATIVE), emptyList(), hasBalance = true, counted = false)
         show { TotalTypesContent(listOf(investments), onShowNow = {}, onByDefault = {}) }
         assertOneLine("Investments")
-        assertOneLine("12000.00 ₴")
+        assertOneLine("12\u00A0000.00 ₴")
     }
 
     @Test

@@ -83,7 +83,7 @@ class DebtTotalsTest {
         assertEquals("+115.50", short(11_550))
         assertEquals("-40", short(-4_000))
         assertEquals("-40.05", short(-4_005))
-        assertEquals("12000", short(1_200_000, signed = false))
+        assertEquals("12\u00A0000", short(1_200_000, signed = false))
         assertEquals("0", short(0))
         assertEquals("+500", short(500, currency = jpy))
     }

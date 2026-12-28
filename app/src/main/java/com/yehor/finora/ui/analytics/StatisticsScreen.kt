@@ -21,7 +21,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.pageBackground
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.ui.guide.PageGuide
@@ -244,4 +246,4 @@ private fun LazyListScope.flowItems(
     }
 }
 
-fun signedMoney(money: Money): String = if (money.amountMinor > 0) "+${money.format()}" else money.format()
+fun signedMoney(money: Money): String = shownAmount(money.amountMinor, money.currency, AmountSigns.Both)

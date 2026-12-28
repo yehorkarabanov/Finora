@@ -6,11 +6,13 @@ import com.yehor.finora.domain.analytics.BalancePoint
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketPlan
 import com.yehor.finora.domain.analytics.BucketUnit
+import com.yehor.finora.domain.money.AmountDecimals
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.rate.RateConverter
 import com.yehor.finora.domain.rate.RateTable
-import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -65,16 +67,13 @@ fun debtTotals(debts: List<AccountWithBalance>, display: Currency, table: RateTa
     return DebtTotals(positive, negative)
 }
 
-/** "155", "-40.50": the cents only when there are any; [signed] puts a plus before an amount above zero. */
-fun shortAmount(minor: Long, currency: Currency, signed: Boolean): String {
-    val value = BigDecimal.valueOf(minor, currency.scale)
-    val short = if (value.remainder(BigDecimal.ONE).signum() == 0) value.setScale(0) else value
-    return (if (signed && minor > 0) "+" else "") + short.toPlainString()
-}
+/** "1 155", "-40.50": the cents only when there are any; [signed] puts a plus before an amount above zero. */
+fun shortAmount(minor: Long, currency: Currency, signed: Boolean, converted: Boolean = false): String =
+    shownAmount(minor, currency, if (signed) AmountSigns.Both else AmountSigns.Minus, AmountDecimals.IfAny, converted, symbol = false)
 
 /** [shortAmount] with "≈" before a converted one. */
 fun shortEstimate(estimate: Estimate, signed: Boolean): String =
-    (if (estimate.basis.usesConversion) "≈ " else "") + shortAmount(estimate.amountMinor, estimate.currency, signed)
+    shortAmount(estimate.amountMinor, estimate.currency, signed, estimate.basis.usesConversion)
 
 /** Balance trend of one account: [sparkline] in minor units (oldest first) and the change since the month start. */
 data class AccountTrend(val sparkline: List<Long>, val monthChange: Long?)

@@ -19,7 +19,7 @@ class RecurringHeroTest {
     @Test
     fun theAmountIsTheMainFigure() {
         rule.setContent { PreviewTheme(dark = false, style = StyleId.NOTHING) { RecurringHero(previewSchedule()) } }
-        val node = rule.onNodeWithText("−1250.00 $", useUnmergedTree = true).fetchSemanticsNode()
+        val node = rule.onNodeWithText("−1\u00A0250.00 $", useUnmergedTree = true).fetchSemanticsNode()
         assertNull("written, not drawn", node.config.getOrNull(SemanticsActions.GetTextLayoutResult))
     }
 }

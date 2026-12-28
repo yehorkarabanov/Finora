@@ -26,10 +26,10 @@ import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.AmountParseResult
 import com.yehor.finora.domain.money.AmountParser
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.payments.alreadyRecordedText
-import java.text.DecimalFormatSymbols
 
 /** The CTA says what is missing while it is disabled, otherwise "Save expense" / "Save income". */
 @Composable
@@ -71,7 +71,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
     val categoryType = if (isIncome) CategoryType.INCOME else CategoryType.EXPENSE
     val tree = remember(state.categories) { CategoryTree(state.categories) }
     val selectedAccount = state.selectedAccount
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
 
     val parsedMinor = (AmountParser.parse(state.amountText, state.currency) as? AmountParseResult.Value)?.minor
     val balance = selectedAccount?.let { state.balances[it.id] }

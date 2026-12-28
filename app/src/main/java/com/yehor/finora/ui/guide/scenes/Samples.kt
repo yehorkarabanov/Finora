@@ -21,6 +21,7 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.split.ExpenseShare
@@ -194,7 +195,7 @@ private fun todayAt(hour: Int, minute: Int): Long = LocalDate.now().millis(Local
 @Composable
 internal fun sampleSymbols(): DecimalFormatSymbols {
     val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { DecimalFormatSymbols.getInstance(locale) }
+    return remember(locale) { amountSymbols(locale) }
 }
 
 /** How many categories Finora has before anybody adds one. */

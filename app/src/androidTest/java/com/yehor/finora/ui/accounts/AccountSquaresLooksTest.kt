@@ -128,7 +128,7 @@ class AccountSquaresLooksTest {
     @Test
     fun theTotalStillOpensItsTypes() {
         show(state(account(1, "Card"), account(2, "Cash", 2_500), account(3, "Broker", 1_200_000, AccountType.INVESTMENT)))
-        rule.onNodeWithText("Not included: Investments 12000").assertExists()
+        rule.onNodeWithText("Not included: Investments 12\u00A0000").assertExists()
         rule.onNodeWithText("2 of 3 accounts").assertExists()
         rule.onNodeWithText("35.00", substring = true).performClick()
         rule.onNodeWithText("What counts in the total").assertExists()

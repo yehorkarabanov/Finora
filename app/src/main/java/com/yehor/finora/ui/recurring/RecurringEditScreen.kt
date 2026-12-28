@@ -56,6 +56,7 @@ import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.ScheduleDraftError
@@ -78,7 +79,6 @@ import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.RecentCategoriesRow
 import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.rememberAmountCalculator
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 
 /** Everything the stateless form content can ask for; defaults make previews trivial. */
@@ -168,7 +168,7 @@ fun RecurringEditContent(state: RecurringEditUiState, callbacks: RecurringEditCa
 
     val currency = state.currency
     val selectedAccount = state.selectedAccount
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val formattedAmount = AmountKeypad.format(form.amountText, symbols.groupingSeparator, symbols.decimalSeparator)
 
     val amountErrorText = when {

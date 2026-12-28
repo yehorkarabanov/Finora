@@ -29,12 +29,12 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
-import java.text.DecimalFormatSymbols
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.domain.money.amountSymbols
 
 /**
  * The amount keypad every editor shares: the quick-amount row (with the calculator toggle) over the [NumberPad],
@@ -58,7 +58,7 @@ internal fun AmountEntryPad(
     /** Takes the place of the quick-amount row (the fractions of a share); it brings its own [CalculatorToggle]. */
     quickRow: (@Composable () -> Unit)? = null,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val reduceMotion = rememberReduceMotion()
     BackHandler(enabled = calculator.active) { calculator.close()?.let(onAmountChange) }
     // The calculator toggle keeps its place in the row; while the calculator is open the amount pills step aside

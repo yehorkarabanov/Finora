@@ -38,6 +38,7 @@ import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DateTimePickerFlow
@@ -53,7 +54,6 @@ import com.yehor.finora.ui.operations.FormAmountSection
 import com.yehor.finora.ui.operations.NoteShelfRow
 import com.yehor.finora.ui.operations.amountErrorText
 import com.yehor.finora.ui.operations.rememberAmountCalculator
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -180,7 +180,7 @@ private fun PurchasePickers(state: EventPurchaseUiState, picker: PurchasePicker?
 internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPurchaseActions) {
     val input = state.input
     val calculator = rememberAmountCalculator()
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val blocker = when {
         TransactionDraftError.AMOUNT_EMPTY in state.errors -> R.string.transaction_form_error_amount_empty
         state.payer == null -> R.string.event_cta_who_paid

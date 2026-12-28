@@ -77,12 +77,12 @@ class ShowNowUntilTabLeftTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
     private fun countInvestments(button: String) {
-        waitFor("3000.00")
+        waitFor("3\u00A0000.00")
         // The total, above the bank's row with the same amount.
-        rule.onAllNodesWithText("3000.00", substring = true)[0].performClick()
+        rule.onAllNodesWithText("3\u00A0000.00", substring = true)[0].performClick()
         rule.onNodeWithText("Investments").performScrollTo().performClick()
         rule.onNodeWithText(button).performScrollTo().performClick()
-        waitFor("3500.00")
+        waitFor("3\u00A0500.00")
     }
 
     @Test
@@ -91,7 +91,7 @@ class ShowNowUntilTabLeftTest {
         waitFor("Shown temporarily")
         tabVisit = 3
         waitFor("Not included: Investments 500")
-        rule.onNodeWithText("3500.00", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("3\u00A0500.00", substring = true).assertDoesNotExist()
         rule.onNodeWithText("Shown temporarily").assertDoesNotExist()
     }
 
@@ -100,7 +100,7 @@ class ShowNowUntilTabLeftTest {
         countInvestments("By default")
         tabVisit = 3
         rule.waitForIdle()
-        rule.onNodeWithText("3500.00", substring = true).assertExists()
+        rule.onNodeWithText("3\u00A0500.00", substring = true).assertExists()
         rule.onNodeWithText("2 accounts").assertExists()
     }
 }

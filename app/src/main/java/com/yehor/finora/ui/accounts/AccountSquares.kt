@@ -108,7 +108,7 @@ private fun Square(item: AccountWithBalance, trend: AccountTrend?, onOpen: (Long
         when (val balance = item.balance) {
             Balance.Overflow -> Text(stringResource(R.string.accounts_balance_overflow), style = MaterialTheme.typography.bodySmall, color = scheme.error)
             is Balance.Value -> AmountText(
-                balance.money.toPlainString(),
+                balance.money.toShownString(),
                 MaterialTheme.typography.titleLarge,
                 if (balance.money.amountMinor < 0) MaterialTheme.finance.negative else scheme.onSurface,
                 animate = false,

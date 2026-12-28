@@ -51,6 +51,7 @@ import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.ui.operations.AmountCalculatorState
@@ -82,7 +83,7 @@ internal fun ShareKeypad(
     calculator: AmountCalculatorState,
     keyHeight: Dp,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val text = state.editText(rates)
     val caret = rememberAmountCaret(text, edit.accountId, edit.target, edit.unit)
     val currency = state.total.currency

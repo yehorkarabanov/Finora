@@ -59,6 +59,7 @@ import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.dateRange
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -362,7 +363,7 @@ internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
         )
         val average = trend?.average
         if (average != null) {
-            val amount = (if (average.basis.usesConversion) "≈ " else "") + average.format()
+            val amount = shownAmount(average.amountMinor, average.currency, converted = average.basis.usesConversion)
             val line = stringResource(if (monthly) R.string.stats_avg_month else R.string.stats_avg_day, amount)
             val at = line.indexOf(amount)
             Text(

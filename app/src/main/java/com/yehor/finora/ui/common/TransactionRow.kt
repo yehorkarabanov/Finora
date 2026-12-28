@@ -39,6 +39,8 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.money.AmountSigns
+import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.SplitView
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.shownFor
@@ -203,7 +205,7 @@ fun TransactionRow(
                     )
                 } else if (split is SplitView.Shares) {
                     // Paid for someone is a debt, not an income: plain.
-                    AmountText("+" + split.sum.format(), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
+                    AmountText(shownAmount(split.sum.amountMinor, split.sum.currency, AmountSigns.Both), AmountStyle, MaterialTheme.colorScheme.onSurface, animate = false)
                 } else {
                     val amounts = when {
                         shown.payment != null -> listOf(-shown.total)
@@ -212,7 +214,7 @@ fun TransactionRow(
                     }
                     amounts.forEach { money ->
                         val minor = money.amountMinor
-                        val amountText = if (minor > 0) "+${money.format()}" else money.format()
+                        val amountText = shownAmount(minor, money.currency, AmountSigns.Both)
                         val color = when {
                             minor > 0 -> MaterialTheme.finance.income
                             minor < 0 -> MaterialTheme.finance.listExpense

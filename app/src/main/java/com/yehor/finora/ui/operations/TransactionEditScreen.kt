@@ -24,13 +24,13 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.money.amountSymbols
 import com.yehor.finora.domain.operation.ReassignmentDialogInfo
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.payment.PaymentDraft
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.ui.analytics.signedMoney
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.time.LocalTime
 
@@ -282,7 +282,7 @@ internal fun ExpenseIncomeAmount(
     onAmountChange: (String) -> Unit,
     onAccountClick: () -> Unit,
 ) {
-    val symbols = remember { DecimalFormatSymbols.getInstance() }
+    val symbols = remember { amountSymbols() }
     val selectedAccount = state.selectedAccount
     val amountError = calculatorErrorText(calculator) ?: expenseIncomeAmountError(state)
     AmountBlock(
@@ -373,7 +373,7 @@ internal fun deleteText(changes: List<BalanceChange>): String =
 /** The amount in both currencies, what happens to the number, and a line for every balance that changes. */
 @Composable
 internal fun reassignmentText(info: ReassignmentDialogInfo): String {
-    fun withCode(money: Money) = "${money.toPlainString()} ${money.currency.code}"
+    fun withCode(money: Money) = "${money.toShownString()} ${money.currency.code}"
     val body = stringResource(
         if (info.sameNumber) R.string.currency_change_dialog_body else R.string.currency_change_dialog_body_other,
         withCode(info.before),

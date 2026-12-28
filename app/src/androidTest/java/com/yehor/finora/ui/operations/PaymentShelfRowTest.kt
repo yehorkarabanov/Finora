@@ -83,10 +83,10 @@ class PaymentShelfRowTest {
         show("4000", quarter, debt = "1000")
         node("Accounts").assertExists()
         node("2 accounts").assertExists()
-        node("Parents\u00A03000 · My card\u00A01000").assertExists()
-        node("my share 3000.00 zł").assertExists()
+        node("Parents\u00A03\u00A0000 · My card\u00A01\u00A0000").assertExists()
+        node("my share 3\u00A0000.00 zł").assertExists()
         node("Accounts").performClick()
-        node("Pay 4000 zł").assertExists()
+        node("Pay 4\u00A0000 zł").assertExists()
         // By its name: on a narrow screen the middle of a row is its amount.
         node("My card").performClick()
         rule.onNodeWithText("Done").performClick()
@@ -96,22 +96,22 @@ class PaymentShelfRowTest {
     @Test
     fun itSaysWhatIsLeftOnEachAccount() {
         show("4000", quarter, balances = listOf(Money(850_000, pln), Money(80_000, pln)))
-        node("Parents\u00A03000 · 5500.00 zł left").assertExists()
-        node("My card\u00A01000 · below zero: -200.00 zł").assertExists()
-        node("Parents\u00A03000 · My card\u00A01000").assertDoesNotExist()
+        node("Parents\u00A03\u00A0000 · 5\u00A0500.00 zł left").assertExists()
+        node("My card\u00A01\u00A0000 · below zero: -200.00 zł").assertExists()
+        node("Parents\u00A03\u00A0000 · My card\u00A01\u00A0000").assertDoesNotExist()
     }
 
     @Test
     fun anAccountWhoseBalanceIsNotKnownIsStillListed() {
         show("4000", quarter, balances = listOf(Money(850_000, pln)))
-        node("Parents\u00A03000 · 5500.00 zł left").assertExists()
-        node("My card\u00A01000").assertExists()
+        node("Parents\u00A03\u00A0000 · 5\u00A0500.00 zł left").assertExists()
+        node("My card\u00A01\u00A0000").assertExists()
     }
 
     @Test
     fun aSavedPaymentIsInTheBalancesAlready() {
         show("4000", quarter, balances = listOf(Money(550_000, pln), Money(80_000, pln)), isEdit = true)
-        node("Parents\u00A03000 · My card\u00A01000").assertExists()
+        node("Parents\u00A03\u00A0000 · My card\u00A01\u00A0000").assertExists()
     }
 
     @Test
@@ -125,7 +125,7 @@ class PaymentShelfRowTest {
         show("4000")
         node("Account").performClick()
         rule.onNodeWithText("Several").performClick()
-        node("Pay 4000 zł").assertExists()
+        node("Pay 4\u00A0000 zł").assertExists()
     }
 
     @Test
@@ -141,8 +141,8 @@ class PaymentShelfRowTest {
     @Test
     fun aTypedPartThatWasLeftBehind() {
         show("4400", SplitPerson(2, exact("1000")))
-        node("Parents\u00A03400 · My card\u00A01000").assertExists()
-        node("My card: 1000 zł not recalculated").assertExists()
+        node("Parents\u00A03\u00A0400 · My card\u00A01\u00A0000").assertExists()
+        node("My card: 1\u00A0000 zł not recalculated").assertExists()
     }
 
     @Test
@@ -160,7 +160,7 @@ class PaymentShelfRowTest {
     @Test
     fun anAccountInAnotherCurrencySaysWhatItPays() {
         show("4000", SplitPerson(3, ShareRule.Fraction(4), Recorded.Typed(Money(23_400, eur), Money(100_000, pln))), debt = "3500")
-        node("Parents\u00A03000 · Revolut\u00A01000\u00A0zł\u00A0→ 234\u00A0€").assertExists()
+        node("Parents\u00A03\u00A0000 · Revolut\u00A01\u00A0000\u00A0zł\u00A0→ 234\u00A0€").assertExists()
         node("The amounts are too small to divide between the accounts").assertDoesNotExist()
     }
 
@@ -179,7 +179,7 @@ class PaymentShelfRowTest {
     @Test
     fun nothingIsCutWithLargeText() {
         show("4000", quarter, fontScale = 2f)
-        listOf("Accounts", "2 accounts\nParents\u00A03000 · My card\u00A01000").forEach { text ->
+        listOf("Accounts", "2 accounts\nParents\u00A03\u00A0000 · My card\u00A01\u00A0000").forEach { text ->
             node(text).performScrollTo()
             val layout = mutableListOf<TextLayoutResult>().also {
                 node(text).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(it)

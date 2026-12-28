@@ -279,8 +279,8 @@ object RecurringFormLogic {
         val original = state.original ?: return null
         if (original.currency.code == newCurrency.code) return null
         return CurrencyChangeInfo(
-            newFormatted = "${Money(amountMinor, newCurrency).toPlainString()} ${newCurrency.code}",
-            oldFormatted = "${original.money.toPlainString()} ${original.money.currency.code}",
+            newFormatted = "${Money(amountMinor, newCurrency).toShownString()} ${newCurrency.code}",
+            oldFormatted = "${original.money.toShownString()} ${original.money.currency.code}",
         )
     }
 

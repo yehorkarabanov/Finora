@@ -125,8 +125,8 @@ class SplitRowTest {
     @Test
     fun noAmountIsCutWithLargeText() {
         show(bill("Denys", "Anna Maria Kowalska", "Max", "Igor", "Vadym", share = 123_456_78, mine = 98_765_43), fontScale = 2f)
-        listOf("98765.43 zł").forEach { assertFalse(it, layoutOf(it).hasVisualOverflow) }
-        val lines = rule.onAllNodes(androidx.compose.ui.test.hasText("+123456.78 zł"), useUnmergedTree = true).fetchSemanticsNodes()
+        listOf("98\u00A0765.43 zł").forEach { assertFalse(it, layoutOf(it).hasVisualOverflow) }
+        val lines = rule.onAllNodes(androidx.compose.ui.test.hasText("+123\u00A0456.78 zł"), useUnmergedTree = true).fetchSemanticsNodes()
         assertEquals(5, lines.size)
         lines.forEach { line ->
             val layout = mutableListOf<TextLayoutResult>().also { line.config[SemanticsActions.GetTextLayoutResult].action!!(it) }.single()
