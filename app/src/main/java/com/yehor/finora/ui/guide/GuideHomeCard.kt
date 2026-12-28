@@ -34,6 +34,7 @@ import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.guide.NoraAvatar
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.widget.ActionPill
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -85,6 +86,11 @@ internal fun GuideMoreRow(onClick: () -> Unit) {
         role = Role.Button,
     )
 }
+
+/** The same row as a pill, for the look with widgets. */
+@Composable
+internal fun GuideMorePill(onClick: () -> Unit) =
+    ActionPill({ NoraAvatar() }, stringResource(R.string.guide_title), onClick, LocalGuideRowMark.current, primary = false)
 
 /** Nora's card on Home: one thing at a time, with one button and a way to be rid of it for good. */
 @Composable

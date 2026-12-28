@@ -1,26 +1,43 @@
 package com.yehor.finora.ui.navigation
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.widget.ActionSquare
+import com.yehor.finora.designsystem.component.widget.HalfPill
+import com.yehor.finora.designsystem.component.widget.WidgetGap
+import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.widgets
+import com.yehor.finora.ui.guide.GuideMorePill
 import com.yehor.finora.ui.guide.GuideMoreRow
 
 private data class MoreEntry(val icon: @Composable () -> ImageVector, val title: Int, val subtitle: Int, val route: FinoraRoute)
@@ -42,16 +59,47 @@ private val AppEntries = listOf(
 )
 
 /**
- * Slide-up "More" panel: ORGANIZE tiles and APP rows. [onNavigate] receives the chosen key. [openEvents] counts the
+ * Slide-up "More" panel: ORGANIZE tiles and APP rows, or in a look with widgets squares and pills. [onNavigate] receives the chosen key. [openEvents] counts the
  * events that still have something to split.
  */
 @Composable
 fun MoreSheet(onDismiss: () -> Unit, onNavigate: (FinoraRoute) -> Unit, openEvents: Int = 0) {
-    FinoraSheet(onDismiss = onDismiss) { MoreSheetContent(onNavigate, openEvents) }
+    // With large text the squares stand one under another, higher than the screen.
+    FinoraSheet(onDismiss = onDismiss) { Column(Modifier.verticalScroll(rememberScrollState())) { MoreSheetContent(onNavigate, openEvents) } }
 }
 
 @Composable
-private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit, openEvents: Int = 0) {
+private fun MoreSheetContent(onNavigate: (FinoraRoute) -> Unit, openEvents: Int = 0) =
+    if (MaterialTheme.widgets) MoreWidgets(onNavigate, openEvents) else MoreList(onNavigate, openEvents)
+
+/** What has a line to say about itself is a square, one word is a pill; they need no titles over them. */
+@Composable
+private fun MoreWidgets(onNavigate: (FinoraRoute) -> Unit, openEvents: Int) {
+    val square = @Composable { entry: MoreEntry ->
+        ActionSquare(
+            entry.icon(), stringResource(entry.title), stringResource(entry.subtitle), MaterialTheme.colorScheme.onSurface, { onNavigate(entry.route) },
+            mark = { if (entry.route == Events && openEvents > 0) OpenEvents(openEvents) },
+        )
+    }
+    val pill = @Composable { entry: MoreEntry -> HalfPill(entry.icon(), stringResource(entry.title), { onNavigate(entry.route) }) }
+    Column(Modifier.padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+        OrganizeEntries.chunked(2).forEach { (first, second) -> WidgetRow(start = { square(first) }, end = { square(second) }) }
+        AppEntries.let { (first, second) -> WidgetRow(start = { pill(first) }, end = { pill(second) }) }
+        GuideMorePill(onClick = { onNavigate(Guide) })
+    }
+}
+
+/** How many events still have something to split, in dots of the red that asks for attention. */
+@Composable
+private fun OpenEvents(count: Int) {
+    val spoken = pluralStringResource(R.plurals.events_open_count, count, count)
+    Box(Modifier.clearAndSetSemantics { contentDescription = spoken }) {
+        MainFigure(count.toString(), FigureSize.Step, AmountStyle, MaterialTheme.mark)
+    }
+}
+
+@Composable
+private fun MoreList(onNavigate: (FinoraRoute) -> Unit, openEvents: Int) {
     SectionHeader(stringResource(R.string.more_section_organize))
     EqualColumns(FinoraSpacing.sm) {
         OrganizeEntries.forEach { entry ->

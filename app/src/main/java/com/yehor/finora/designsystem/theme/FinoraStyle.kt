@@ -170,7 +170,7 @@ val MaterialTheme.selection: SelectionColors
     @ReadOnlyComposable
     get() = LocalFinoraStyle.current.palette.selection
 
-/** "Now" or "look here": the text cursor, the ring of today. A dot, a ring or a short line, never a fill, and never alone. */
+/** "Now" or "look here": the text cursor, the ring of today. A dot, a ring, a short line or a small count in dots, never a fill, and never alone. */
 @Suppress("UnusedReceiverParameter")
 val MaterialTheme.mark: Color
     @Composable
