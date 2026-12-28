@@ -286,6 +286,7 @@
     <!-- Accounts -->
     <string name="accounts_title">Счета</string>
     <string name="accounts_total">Всего · %1$s</string>
+    <string name="accounts_total_bar">Всего | %1$s</string>
     <plurals name="accounts_count">
         <item quantity="one">%1$d счёт</item>
         <item quantity="few">%1$d счёта</item>

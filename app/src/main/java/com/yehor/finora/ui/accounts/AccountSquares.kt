@@ -51,7 +51,7 @@ internal fun AccountsTotalCard(
     GroupedCard(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm)) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
-                Overline(stringResource(R.string.accounts_total, state.totalCurrency(valuation)), Modifier.weight(1f))
+                Overline(stringResource(R.string.accounts_total_bar, state.totalCurrency(valuation)), Modifier.weight(1f))
                 AccountsCount(valuation)
             }
             Spacer(Modifier.height(FinoraSpacing.sm))
