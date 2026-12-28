@@ -60,7 +60,7 @@ class ShowNowUntilTabLeftTest {
         )
         rule.setContent {
             PreviewTheme(dark = false) {
-                AccountsScreen(onOpen = {}, onAdd = {}, onAddTransfer = {}, tabVisit = tabVisit, viewModel = viewModel)
+                AccountsScreen(onOpen = {}, onAdd = {}, onAddTransfer = {}, onRestoreBackup = {}, tabVisit = tabVisit, viewModel = viewModel)
             }
         }
     }
