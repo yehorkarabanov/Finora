@@ -21,7 +21,7 @@ Igor's takes a separate transfer `Vadym → Igor`, which nobody thinks of.
 
 **Non-goals:** a button on a debt's page; moving single debts of a person instead of the whole person; the rule of an event on
 the server. Claude can enter a debt transfer already (`paid_by`, `split` and `debt_transfer`, written as here); who settles
-through whom is listed in `server/docs/mcp.md` as left out.
+through whom is left out there on purpose (#150).
 
 **Anti-goals:** a sheet that divides a total, as "Split" does; income or spending that isn't there.
 
@@ -217,11 +217,6 @@ Every personality of Nora gets her remarks for it. The chapter about debts alrea
 - A purchase added and split later follows the rule. A database of version 12 opens with its events unchanged.
 - Every step of the chapter plays, and its words pass the guide's checks.
 - The form, the sheet and the rows work at font scale 2.0 and on a 320x640 screen.
-
-## Before building
-
-Built on `feat/debt-transfer`, taken from `feat/server`, and merged back there: the owner wants it on that branch. `master` has
-the Ukrainian translation (#151), which `feat/server` lacks, so it is merged in first.
 
 ## Left to the builder
 

@@ -12,7 +12,6 @@
 
 ## Global Constraints
 
-- Worktree `D:\projects\Finora-debts`, branch `feat/debt-transfer`; merged back into `feat/server`. No push, no pull request without the owner.
 - Database version 13, an auto-migration that only adds `event_route`. Never `fallbackToDestructiveMigration`.
 - An expense from an account, and a debt that nobody was added to, are entered, stored and shown exactly as before.
 - My part never depends on what others get, and theirs never on mine.
@@ -138,6 +137,5 @@ The way of one line a → b: up from a to the first person both have in common, 
 
 ### Task 10: Documents, checks, pictures
 
-- [x] `docs/requirements.md` §5.2, §27 and events, the rule in the split spec, `server/docs/mcp.md` (left out: who settles through whom).
+- [x] `docs/requirements.md` §5.2, §27 and events, the rule in the split spec; in #150 the list of what Claude can't do (who settles through whom).
 - [x] All unit tests, lint, the device tests of the classes above, screenshots of the form, the sheet, the list, the event and the chapter.
-- [x] Merge into `feat/server` once its thread has committed what it is changing.
