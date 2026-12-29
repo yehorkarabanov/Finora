@@ -15,9 +15,6 @@ enum class TransactionDraftError {
     DESCRIPTION_TOO_LONG,
     DATE_IN_FUTURE,
 
-    /** A debt can't pay for a shared expense. */
-    SPLIT_FROM_DEBT,
-
     /** The shares are more than the amount. */
     SPLIT_TOO_MUCH,
 
@@ -53,16 +50,18 @@ object TransactionDraftValidator {
         now: Long = System.currentTimeMillis(),
         isEdit: Boolean = false,
         hadCategoryBefore: Boolean = true,
+        /** Nothing, or 0, is an amount as well: it is only a part of what is written down. */
+        mayBeZero: Boolean = false,
     ): Set<TransactionDraftError> {
         val errors = mutableSetOf<TransactionDraftError>()
 
         when (val parse = AmountParser.parse(amountText, currency)) {
-            is AmountParseResult.Empty -> errors += TransactionDraftError.AMOUNT_EMPTY
+            is AmountParseResult.Empty -> if (!mayBeZero) errors += TransactionDraftError.AMOUNT_EMPTY
             is AmountParseResult.InvalidFormat -> errors += TransactionDraftError.AMOUNT_INVALID
             is AmountParseResult.TooPrecise -> errors += TransactionDraftError.AMOUNT_TOO_PRECISE
             is AmountParseResult.OutOfRange -> errors += TransactionDraftError.AMOUNT_OUT_OF_RANGE
             is AmountParseResult.Value -> {
-                if (parse.minor <= 0) {
+                if (parse.minor < 0 || (parse.minor == 0L && !mayBeZero)) {
                     errors += TransactionDraftError.AMOUNT_NOT_POSITIVE
                 }
             }

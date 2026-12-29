@@ -91,7 +91,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             if (occurredAt > now) throw FutureDateException(occurredAt, now)
         }
         validate(type, entries, categoryId, openingAccountId)
-        if (split != null) validateSplit(type, entries.single(), split, kept.payers, kept.debts)
+        if (split != null) validateSplit(type, entries.single(), split, kept.debts)
 
         val written = entries + split.entries()
 
@@ -208,10 +208,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
 
         val signedAmount = if (op.type == OperationType.INCOME) amountMinor else -amountMinor
         val payer = EntryDraft(accountId, signedAmount)
-        if (split != null) {
-            val oldPayers = if (oldShares.isEmpty()) kept.payers else kept.payers + oldEntry.accountId
-            validateSplit(op.type, payer, split, oldPayers, kept.debts + oldShares.map { it.accountId })
-        }
+        if (split != null) validateSplit(op.type, payer, split, kept.debts + oldShares.map { it.accountId })
         val newEntries = split.entries() + payer
         newEntries.forEach { enforceOpeningOrder(it.accountId, occurredAt, moveOpeningBalanceBack, now) }
         requireBalancesFit(oldEntries.map { EntryDraft(it.accountId, it.amountMinor) }, newEntries)
@@ -258,8 +255,7 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
         splits.forEach { (part, written) ->
             if (written == null) return@forEach
             val payer = payers.getValue(part)
-            val oldPayer = payer.accountId.takeIf { oldShares.getValue(part).isNotEmpty() }
-            validateSplit(op.type, EntryDraft(payer.accountId, payer.amountMinor), written, setOfNotNull(oldPayer), oldDebts)
+            validateSplit(op.type, EntryDraft(payer.accountId, payer.amountMinor), written, oldDebts)
         }
         val newEntries = splits.values.flatMap { it.entries() }
         newEntries.forEach { enforceOpeningOrder(it.accountId, op.occurredAt, moveOpeningBalanceBack, now) }
@@ -729,14 +725,13 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
     }
 
     /**
-     * The shares of an expense paid by [payer]. [oldPayerIds] and [oldShareIds] are the accounts the split already had:
-     * those may since have been archived or changed their type.
+     * The shares of an expense paid by [payer], which may be a debt: then somebody paid for me and for those who share it.
+     * [oldShareIds] are the accounts the split already had: those may since have been archived or changed their type.
      */
     private suspend fun validateSplit(
         type: OperationType,
         payer: EntryDraft,
         split: SplitWrite,
-        oldPayerIds: Set<Long> = emptySet(),
         oldShareIds: Set<Long> = emptySet(),
     ) {
         fun fail(message: String): Nothing = throw InvariantViolationException(message)
@@ -748,7 +743,6 @@ class OperationRepository @Inject constructor(private val db: FinoraDatabase) {
             fail("The shares must add up to the expense")
         }
         val payerAccount = db.accountDao().getById(payer.accountId) ?: fail("Unknown account ${payer.accountId}")
-        if (payerAccount.type == AccountType.DEBT.name && payer.accountId !in oldPayerIds) fail("An expense paid from a debt can't be shared")
         split.shares.forEach { share ->
             val account = db.accountDao().getById(share.accountId) ?: fail("Unknown account ${share.accountId}")
             if (account.id == payer.accountId) fail("The paying account can't have a share")
