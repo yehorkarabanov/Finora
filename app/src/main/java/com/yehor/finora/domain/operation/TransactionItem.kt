@@ -34,6 +34,8 @@ data class TransactionItem(
     val payment: Payment? = null,
     /** Set when the expense is a purchase of an event. */
     val event: EventMark? = null,
+    /** The event for which the app moved a debt from one person to another; the transfer is that move. */
+    val movedIn: String? = null,
 ) {
     /**
      * The account an expense was paid from, or an income came to; a shared expense has the debts' entries besides. Of a

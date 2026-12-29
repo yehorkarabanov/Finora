@@ -36,6 +36,9 @@ data class OperationWithDetails(
     /** The event this expense is a purchase of; of a payment only its first part has one. */
     @Relation(entity = EventPurchaseEntity::class, parentColumn = "id", entityColumn = "operation_id")
     val purchase: PurchaseWithEvent? = null,
+    /** The event this transfer belongs to. */
+    @Relation(entity = EventTransferEntity::class, parentColumn = "id", entityColumn = "operation_id")
+    val transfer: TransferWithEvent? = null,
 )
 
 /** A part with all the parts of its payment, itself included, in no particular order. */
@@ -58,6 +61,12 @@ data class PartWithDetails(
     val occurrences: List<RecurringOccurrenceEntity>,
     @Relation(entity = EventPurchaseEntity::class, parentColumn = "operation_id", entityColumn = "operation_id")
     val purchase: PurchaseWithEvent?,
+)
+
+data class TransferWithEvent(
+    @Embedded val transfer: EventTransferEntity,
+    @Relation(parentColumn = "event_id", entityColumn = "id")
+    val event: EventEntity,
 )
 
 data class PurchaseWithEvent(

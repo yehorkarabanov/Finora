@@ -49,7 +49,8 @@ import java.time.format.FormatStyle
 
 /**
  * One transaction: category-colored round icon, title, "Category · Account" with tag chips, amount and time.
- * Transfers read "A → B" with the sent / received pair. Place it inside a `GroupedCard`; it has no background.
+ * Transfers read "A → B" with the sent / received pair; a debt that an event moved says by how much each of the two debts
+ * changed instead, since an arrow would read as "owes". Place it inside a `GroupedCard`; it has no background.
  *
  * A shared expense shows the full amount, with who shared it: every share as a line when [showShares], else in one line
  * instead of the category and account. When only debts of it are among the chosen [accountIds], the row shows their shares.
@@ -102,6 +103,7 @@ fun TransactionRow(
     // Nothing of it is my spending here, so its category would say the wrong thing.
     val isOnlyTransfer = item.isDebtTransfer && (split is SplitView.Shares || item.split?.mine?.amountMinor == 0L)
     val title = when {
+        item.movedIn != null && transferSides != null -> debtTransfer
         transferSides != null -> "${transferSides.first.account.name} → ${transferSides.second.account.name}"
         isOnlyTransfer -> description ?: debtTransfer
         else -> description ?: item.category?.name ?: if (isTransfer) transferLabel else uncategorized
@@ -114,6 +116,10 @@ fun TransactionRow(
         else -> shown.payer.account.name
     }
     val subtitle = when {
+        item.movedIn != null && transferSides != null -> {
+            val (less, more) = transferSides
+            "${more.account.name} +${shortNumber(more.money)}, ${less.account.name} −${shortNumber(-less.money)} · ${item.movedIn}"
+        }
         transferSides != null -> listOfNotNull(
             description ?: transferLabel,
             if (pairDiffers) "${transferSides.first.money.format().removePrefix("-")} → ${transferSides.second.money.format()}" else null,

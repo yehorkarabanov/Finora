@@ -372,11 +372,11 @@ interface OperationDao {
     suspend fun deleteAllTouchingAccount(accountId: Long)
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventTransferEntity::class, EventEntity::class])
     fun page(query: SupportSQLiteQuery): PagingSource<Int, OperationWithDetails>
 
     @Transaction
-    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventEntity::class])
+    @RawQuery(observedEntities = [OperationEntity::class, LedgerEntryEntity::class, OperationTagEntity::class, TagEntity::class, RecurringOccurrenceEntity::class, ExpenseSplitEntity::class, ExpenseShareEntity::class, PaymentPartEntity::class, EventPurchaseEntity::class, EventTransferEntity::class, EventEntity::class])
     fun listWithDetails(query: SupportSQLiteQuery): Flow<List<OperationWithDetails>>
 
     @RawQuery

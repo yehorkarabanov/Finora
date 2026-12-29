@@ -133,6 +133,19 @@ class SplitRowTest {
     }
 
     @Test
+    fun aDebtMovedByAnEventSaysWhoseDebtChanged() {
+        val (vadym, igor) = listOf(account(9, "Vadym"), account(2, "Igor"))
+        show(
+            TransactionItem(
+                1, OperationType.TRANSFER, 0, "New Year", null, emptyList(), emptyList(),
+                listOf(TransactionEntryView(vadym, Money(-4_000, pln)), TransactionEntryView(igor, Money(4_000, pln))), 0, 0, movedIn = "New Year",
+            ),
+        )
+        listOf("Debt transfer", "Igor +40, Vadym −40 · New Year", "40.00 zł").forEach { node(it).assertExists() }
+        node("Vadym → Igor").assertDoesNotExist()
+    }
+
+    @Test
     fun aTransferWithNothingOfMineIsNoSpending() {
         show(transfer(mine = 0))
         listOf("Debt transfer", "Vadym", "Igor · debt transfer").forEach { node(it).assertExists() }

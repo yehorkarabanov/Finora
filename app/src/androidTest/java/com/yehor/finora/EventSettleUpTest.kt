@@ -18,6 +18,7 @@ import com.yehor.finora.domain.event.openLines
 import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.event.parties
 import com.yehor.finora.domain.event.toggled
+import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransferDraft
 import com.yehor.finora.domain.split.ShareRule
@@ -350,6 +351,9 @@ class EventSettleUpTest {
         assertEquals(mapOf("Vadym me" to 15_600L, "Max me" to 6_000L, "Denys Vadym" to 16_800L, "Anna Denys" to 8_400L, "Max Vadym" to 2_400L), lines())
         assertEquals(spent, transactions.summarize(TransactionFilter()).map { it.expense to it.income })
         assertTrue(event().transfers.all { it.isMove })
+        // The history says why these transfers are there.
+        val moved = transactions.observeRecent(TransactionFilter(types = setOf(OperationType.TRANSFER)), 10).first()
+        assertEquals(event().transfers.map { it.operationId }.toSet(), moved.filter { it.movedIn == "New Year" }.map { it.id }.toSet())
 
         events.setRoutes(newYear, SettleRoutes())
         assertEquals(split, changed())
