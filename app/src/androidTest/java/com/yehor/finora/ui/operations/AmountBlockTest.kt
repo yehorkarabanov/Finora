@@ -248,7 +248,7 @@ class AmountBlockTest {
     @Test
     fun smallestScreenKeepsPillErrorAndNext() {
         data class Case(val language: String, val fontScale: Float, val calculator: Boolean)
-        val cases = listOf("en", "ru").flatMap { l -> listOf(1f, 2f).flatMap { s -> listOf(false, true).map { Case(l, s, it) } } }
+        val cases = listOf("en", "ru", "uk").flatMap { l -> listOf(1f, 2f).flatMap { s -> listOf(false, true).map { Case(l, s, it) } } }
         var case by mutableStateOf(cases.first())
         // Without the calculator the longest error of the form, with it the calculator's own.
         val state = transaction("1.234", setOf(TransactionDraftError.AMOUNT_TOO_PRECISE))

@@ -63,7 +63,7 @@ Boundary rules (enforced by `DesignSystemBoundaryTest`, which must stay green):
 - Every public component takes `modifier: Modifier = Modifier`, reads colors only from the theme, and **is added to `catalog/ComponentCatalog.kt` with light + dark previews**. Adding a component without a catalog entry is incomplete.
 - Naming: plain nouns (`PrimaryButton`, `GroupedCard`); a `Finora` prefix only where Material already has the name (`FinoraNavBar`, `FinoraSheet`).
 - Feature-specific pure logic stays with its feature (`domain/analytics/NetSeries.kt`, `ui/analytics/HomePeriod.kt`, `ChartWindow.kt`, `TagRanking.kt`).
-- User-visible strings go in `res/values/strings.xml` **and** `res/values-ru/strings.xml`.
+- User-visible strings go in `res/values/strings.xml` **and** in `strings.xml` of every translation: `res/values-ru/`, `res/values-uk/`.
 
 ---
 

@@ -9,6 +9,7 @@ body:
       label: Language
       options:
         - Русский
+        - Українська
         - English
     validations:
       required: true

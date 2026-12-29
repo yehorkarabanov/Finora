@@ -72,7 +72,7 @@ private fun shapeOf(letters: String): NoraMouth = letters.reversed().firstNotNul
 private fun vowelShape(letter: Char): NoraMouth? = when (letter.lowercaseChar()) {
     'а', 'я', 'э', 'a' -> NoraMouth.WIDE
     'о', 'ё', 'у', 'ю', 'o', 'u' -> NoraMouth.ROUND
-    'е', 'и', 'ы', 'e', 'i', 'y' -> NoraMouth.SMALL
+    'е', 'и', 'ы', 'є', 'і', 'ї', 'e', 'i', 'y' -> NoraMouth.SMALL
     else -> null
 }
 
