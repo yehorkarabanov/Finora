@@ -51,20 +51,5 @@ try {
 
 if ($Out -eq 'before' -or $Style -ne 'FINORA' -or $FontScale -ne 1 -or $Only -or -not (Test-Path "$shots\before")) { exit 0 }
 
-function Get-Pictures([string] $folder) {
-    $pictures = @{}
-    Get-ChildItem $folder -Filter *.png | ForEach-Object { $pictures[$_.BaseName] = (Get-FileHash $_.FullName).Hash }
-    $pictures
-}
-
-$before = Get-Pictures "$shots\before"
-$after = Get-Pictures "$shots\$Out"
-$unstable = (Test-Path "$shots\unstable.txt") ? @(Get-Content "$shots\unstable.txt") : @()
-$changes = @($before.Keys) + @($after.Keys) | Sort-Object -Unique | Where-Object { $_ -notin $unstable } | ForEach-Object {
-    if (-not $after.ContainsKey($_)) { "missing  $_" }
-    elseif (-not $before.ContainsKey($_)) { "new      $_" }
-    elseif ($before[$_] -ne $after[$_]) { "differs  $_" }
-}
-$changes
-Write-Host "$($after.Count) pictures, $(@($changes).Count) not as before"
-exit ($changes ? 1 : 0)
+& "$PSScriptRoot\compare-shots.ps1" $shots $Out
+exit $LASTEXITCODE

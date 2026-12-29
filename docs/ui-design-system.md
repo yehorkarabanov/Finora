@@ -76,7 +76,7 @@ Boundary rules (enforced by `DesignSystemBoundaryTest`, which must stay green):
 - Screens under `ui/` never hard-code colors (`Color(0x...)`). They use `MaterialTheme.colorScheme`, `MaterialTheme.finance` or the stored palette via `finance.accent(argb)`.
 - Every public component takes `modifier: Modifier = Modifier`, reads colors only from the theme, and **is added to `catalog/ComponentCatalog.kt` with light + dark previews**. Adding a component without a catalog entry is incomplete.
 - Naming: plain nouns (`PrimaryButton`, `GroupedCard`); a `Finora` prefix only where Material already has the name (`FinoraNavBar`, `FinoraSheet`).
-- **A change that should not be seen** is checked with pictures of every preview: `pwsh scripts/preview-shots.ps1 -Out before`, then the change, then `-Out after`; the script names every picture that differs.
+- **A change that should not be seen** is checked with pictures of every preview: `pwsh scripts/preview-shots-jvm.ps1 -Out before`, then the change, then `-Out after`; the script names every picture that differs. It draws on this computer (Robolectric), with no emulator. `preview-shots.ps1` takes the same pictures on the test emulator, to see them as a device draws them.
 - Feature-specific pure logic stays with its feature (`domain/analytics/NetSeries.kt`, `ui/analytics/HomePeriod.kt`, `ChartWindow.kt`, `TagRanking.kt`).
 - User-visible strings go in `res/values/strings.xml` **and** `res/values-ru/strings.xml`.
 
@@ -114,7 +114,7 @@ The objects (light and dark of each look) are built once: a new one on every rec
 3. `StyleTraits`, for differences of layout.
 4. An `IconSet` with a drawing for every icon, and a tone for every color of `ColorPalette`, in light and dark (`Palette.Tones`).
 5. Its fonts and icons with their licenses in `assets/licenses/`.
-6. The checks: `FinoraStyleTest`, `ContrastTest`, `ColorTonesTest` (tones stay apart), `TablerIconsTest` (an example for icons), `FontCoverageTest`, `StyleSwitchTest`; a catalog preview for light and dark; `preview-shots.ps1 -Style NAME`, also with `-FontScale 2`; and pictures of the other styles, which must not change.
+6. The checks: `FinoraStyleTest`, `ContrastTest`, `ColorTonesTest` (tones stay apart), `TablerIconsTest` (an example for icons), `FontCoverageTest`, `StyleSwitchTest`; a catalog preview for light and dark; `preview-shots-jvm.ps1 -Style NAME`, also with `-FontScale 2`; and pictures of the other styles, which must not change.
 
 **Where it is chosen.** Settings, "Style", the first row of "Appearance", and the welcome of a new app, on the page where Nora is chosen; both show `StyleSwitcher` (`ui/settings/StyleChoice.kt`). It is stored as `app_style` (`StyleId.fromStorage`: a missing or unknown value means Finora), so a backup carries it. `MainActivity` draws nothing before the stored look is known, two seconds at most. `SettingsScreen`, `SettingsViewModel` and `StyleChoice` alone name `StyleId` in `ui/`, and `MaterialTheme.styleId` (the look drawn now) is for them. The badge "beta" goes with one constant, `SECOND_STYLE_IS_BETA`.
 
