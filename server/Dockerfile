@@ -19,8 +19,6 @@ RUN pip uninstall --yes --root-user-action=ignore pip \
  && install -d -o finora -g finora -m 700 /data
 COPY --from=build /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 MALLOC_ARENA_MAX=2 FINORA_HOST=0.0.0.0
-# The PostgreSQL client brings an OpenSSL of its own, which doesn't find the system's certificates by itself.
-ENV SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt
 USER 10001
 VOLUME /data
 EXPOSE 8080 8081

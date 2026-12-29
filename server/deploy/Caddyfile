@@ -2,7 +2,7 @@
 	servers {
 		timeouts {
 			read_header 10s
-			read_body 5m
+			read_body 1m
 			idle 2m
 		}
 	}
@@ -10,7 +10,7 @@
 
 {$FINORA_PUBLIC_URL} {
 	request_body {
-		max_size 32MB
+		max_size 4MB
 	}
 	reverse_proxy server:8080
 }

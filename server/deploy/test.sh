@@ -56,20 +56,22 @@ expect "no admin page on the public address" 404 "$(answers 18480 /admin/)"
 docker compose exec -T server finora-server check
 expect "the user inside" 10001 "$(docker compose exec -T server id -u | tr -d '\r')"
 expect "nothing can be written" refused "$(docker compose exec -T server sh -c 'touch /app/x 2>/dev/null && echo written || echo refused' | tr -d '\r')"
-expect "certificates to check others by" found "$(docker compose exec -T server sh -c 'test -s "$SSL_CERT_FILE" && echo found' | tr -d '\r')"
+expect "certificates to check others by" found "$(docker compose exec -T server python -c 'import httpx; httpx.create_ssl_context(); print("found")' | tr -d '\r')"
 docker stats --no-stream --format 'memory: {{.MemUsage}}' "$(docker compose ps -q server)"
 
-step "Somebody registers"
-(cd "$here/.." && PYTHONPATH=demo uv run python - <<'PY'
+step "Somebody connects"
+anna=$(cd "$here/.." && PYTHONPATH=demo uv run python - <<'PY'
 import asyncio, httpx2
 from phone import Phone
 async def main():
     async with httpx2.AsyncClient(base_url="http://127.0.0.1:18480") as http:
-        await Phone(http).register("anna", "a long password", "Anna")
+        phone = Phone(http)
+        await phone.connect("Anna")
+        print(phone.code, end="")
 asyncio.run(main())
 PY
 )
-docker compose exec -T server finora-server approve anna
+docker compose exec -T server finora-server approve "$anna"
 
 step "An update that doesn't start"
 printf 'FROM %s\nCMD ["no-such-command"]\n' "$image" | docker build -q -t "$name-bad" - >/dev/null
@@ -92,12 +94,25 @@ sh ./update.sh
 expect "the update script" ok "$(result)"
 expect "the server" 200 "$(answers 18480 /health)"
 expect "the new one runs" next "$(docker inspect --format '{{index .Config.Labels "test"}}' "$(docker compose ps -q server)")"
-expect "the account is still there" "active   anna" "$(docker compose exec -T server finora-server users | cut -c1-13 | tr -d '\r')"
+people() { docker compose exec -T server finora-server users | tr -d '\r'; }
+expect "Anna is still there" "active   $anna  Anna" "$(people)"
 expect "the image given to the test" "$first" "$(docker image inspect --format '{{.Id}}' "$image")"
 kept=$(cksum <.env)
 install >/dev/null
 expect "installing again leaves .env alone" "$kept" "$(cksum <.env)"
 expect "the image that didn't work" gone "$(docker image inspect "$bad" >/dev/null 2>&1 && echo kept || echo gone)"
+
+step "Moving to another machine, as docs/operations.md says"
+docker compose stop server 2>/dev/null
+docker compose cp server:/data/finora.db finora-copy.db 2>/dev/null
+docker compose down --volumes 2>/dev/null
+sh ./update.sh >/dev/null 2>&1
+expect "nobody is there yet" "" "$(people)"
+docker compose stop server 2>/dev/null
+docker compose run --rm --no-deps -T --entrypoint sh server \
+    -c 'rm -f /data/finora.db* && cat >/data/finora.db' <finora-copy.db 2>/dev/null
+sh ./update.sh >/dev/null 2>&1
+expect "Anna is there again" "active   $anna  Anna" "$(people)"
 
 step "On a machine with a public address"
 # "localhost" gets its certificate from Caddy itself. The ports 80 and 443 may be taken here.

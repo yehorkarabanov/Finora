@@ -126,25 +126,12 @@ FINORA_PUBLIC_URL=$url
 COMPOSE_PROFILES=$profile
 TUNNEL_TOKEN=$token
 
-# Encrypts the server's own records. Keep a copy in your password manager: without it nobody can open the records in the storage,
-# and everybody would have to register again.
+# Encrypts names among the server's records, and wakes the phones. If you move the server, take it along: without it everybody has to
+# connect again.
 FINORA_SERVER_KEY=$(secret 32)
 
 # For the admin page, http://localhost:8081 on this machine.
 FINORA_ADMIN_PASSWORD=$(secret 18)
-
-# Where the encrypted copies are kept. "folder" is a Docker volume on this machine: fine for trying it out, but it dies with the
-# machine. Any S3-compatible service works, such as Backblaze B2, Cloudflare R2 or MinIO.
-FINORA_STORAGE=folder
-#FINORA_STORAGE=s3
-#FINORA_S3_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
-#FINORA_S3_REGION=eu-central-003
-#FINORA_S3_BUCKET=
-#FINORA_S3_ACCESS_KEY=
-#FINORA_S3_SECRET_KEY=
-
-# The server keeps its own records in a file on this machine. A PostgreSQL that somebody provides works too. Keep the quotes.
-#FINORA_DATABASE_URL='postgresql://user:password@host/database'
 
 # A Telegram bot for friends without Finora: make one with @BotFather and put its token here.
 #FINORA_TELEGRAM_TOKEN=
@@ -187,9 +174,7 @@ esac
 
 [ -z "${new:-}" ] || cat <<END
 
-What is left:
-  1. Save FINORA_SERVER_KEY from $dir/.env in your password manager. Without it nobody can open the server's records.
-  2. Choose in the same file where the copies are kept. Now it is a folder on this machine.
-  3. Let people in at the admin page. Its password is in the same file.
+What is left: connect in the app, and approve your phone on the admin page. Its password is in $dir/.env, which has everything
+this server needs to know, so keep it to yourself.
 How: https://github.com/yehorkarabanov/Finora/blob/master/server/README.md#install
 END
