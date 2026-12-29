@@ -5,7 +5,7 @@ changed the look:
 
     pwsh scripts/preview-shots-jvm.ps1 -Out before      # before the change
     pwsh scripts/preview-shots-jvm.ps1 -Out after       # after it: names every picture that is not the same as before
-    pwsh scripts/preview-shots-jvm.ps1 -Out large -FontScale 2 # to look at; compared with nothing
+    pwsh scripts/preview-shots-jvm.ps1 -Out other -Style NOTHING -FontScale 2    # to look at; compared with nothing
     pwsh scripts/preview-shots-jvm.ps1 -Out some -Only '^Events|Owed'            # only names with a match; the same
 
 A picture is called File.function.png and shows the whole height of the preview. Previews that show today's date differ
@@ -17,6 +17,8 @@ Exits with 1 if a picture differs, is missing or is new.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)] [string] $Out,
+    # The style of every preview that names none (StyleId).
+    [string] $Style = 'FINORA',
     [double] $FontScale = 1,
     # A regular expression for the names of the previews (File.function).
     [string] $Only = ''
@@ -35,6 +37,7 @@ New-Item -ItemType Directory -Force $folder | Out-Null
 
 $variables = @{
     PREVIEW_DIR = $folder
+    PREVIEW_STYLE = $Style
     PREVIEW_FONT_SCALE = $FontScale.ToString([cultureinfo]::InvariantCulture)
     PREVIEW_ONLY = $Only ? $Only : $null
 }
@@ -51,6 +54,6 @@ $count = @(Get-ChildItem $folder -Filter *.png).Count
 if (-not $count) { throw "No picture was saved to $folder" }
 Write-Host "$count pictures in $folder"
 
-if ($Out -eq 'before' -or $FontScale -ne 1 -or $Only -or -not (Test-Path "$shots\before")) { exit 0 }
-& "$PSScriptRoot\compare-shots.ps1" $shots $Out
+if ($Out -eq 'before' -or $Style -ne 'FINORA' -or $FontScale -ne 1 -or $Only -or -not (Test-Path "$shots\before")) { exit 0 }
+& "$PSScriptRoot\compare-shots.ps1" $shots $Out -ByClock "$PSScriptRoot\shots-by-the-clock.txt"
 exit $LASTEXITCODE

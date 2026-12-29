@@ -8,6 +8,7 @@ pwsh scripts/preview-shots-jvm.ps1 -Out before                    # before the c
 pwsh scripts/preview-shots-jvm.ps1 -Out after                     # after it: names what differs
 pwsh scripts/preview-shots-jvm.ps1 -Out look -Only '^Home'        # only some, to look at
 pwsh scripts/preview-shots-jvm.ps1 -Out large -FontScale 2        # larger text, to look at
+pwsh scripts/preview-shots-jvm.ps1 -Out other -Style NOTHING      # the other style, to look at
 ```
 
 - The pictures are in `.superpowers/shots-jvm/<Out>`, one `File.function.png` each. Read the ones of the screens you
