@@ -1,8 +1,9 @@
 # Debt transfer: taking somebody's debt over
 
 Changes one rule of [split expense](2026-12-23-split-expense-design.md) (#113): an expense paid from a debt could not be
-shared. Size: small, plus a chapter of the guide. The model and the look were agreed with the owner on 2026-12-29 on
-screenshots of a draft and a mock-up. Points marked *(my call)* were not discussed; check those first.
+shared; and gives [events](2026-12-26-events-to-the-end-design.md) a rule of who settles through whom. Size: medium: the form,
+the page of an event with one new table, and a chapter of the guide. The model and the look were agreed with the owner on
+2026-12-29 on screenshots of a draft and a mock-up. Points marked *(my call)* were not discussed; check those first.
 
 ## Intent
 
@@ -15,10 +16,12 @@ Igor's takes a separate transfer `Vadym → Igor`, which nobody thinks of.
 - Write it down as one record, in the expense form, while Vadym's debt is the account.
 - **My debt first, then somebody else's on top.** Nothing is divided.
 - See the whole amount, my part and Igor's part in the list.
+- In an event, choose for everybody **through whom they settle**: Anna through Denys, Denys through Vadym, Igor through me.
 - Nora explains it in the guide.
 
-**Non-goals:** taking a debt over from the page of an event (a later task of its own); a button on a debt's page; the
-opposite case, Igor paying Vadym directly; suggestions of the server.
+**Non-goals:** a button on a debt's page; moving single debts of a person instead of the whole person; the rule of an event on
+the server. Claude can enter a debt transfer already (`paid_by`, `split` and `debt_transfer`, written as here); who settles
+through whom is listed in `server/docs/mcp.md` as left out.
 
 **Anti-goals:** a sheet that divides a total, as "Split" does; income or spending that isn't there.
 
@@ -46,7 +49,8 @@ Vadym paid 100 for me and 100 for Igor, category Food:
 | `Igor` | +100 |
 | Spending, Food | 100 |
 
-The total is my part plus the others'. It is stored as any shared expense, so the database keeps its version.
+The total is my part plus the others'. It is stored as any shared expense, so this part needs nothing new in the
+database.
 
 ## Entering
 
@@ -130,9 +134,56 @@ My share 100 · Igor                       12:57
 - An expense from a debt still can't be a purchase of an event. One that an event's split wrote has no "Debt transfer" row:
   the event would no longer agree with it. *(my call)*
 
+## In an event
+
+Somebody settles **through** somebody else: all they owe and all they are owed goes through that person, so they have one line
+left, with them. A whole person is moved, never a single debt; that is what keeps the result readable however the choices are
+combined.
+
+The New Year: I paid 300, Vadym 200, Anna 100, everything for the five of us.
+
+| | Lines | Me |
+|---|---|---|
+| Everybody directly | 9 | Igor 60, Denys 60, Anna 40, Vadym 20 owe me |
+| Igor through me | 7 | Igor owes me 120, I owe Vadym 20 |
+| and Anna through Denys, Denys through Vadym | 4 | Igor owes me 120, Vadym owes me 60 |
+
+```
+Who owes whom
+  …
+  Fewest transfers                          [ ]
+  Debt transfer                               >
+  Igor through me
+
+Debt transfer
+Who settles through whom
+  Me                          ( Directly )
+  Igor                              ( Me )
+  Anna                           ( Denys )
+     (Directly) (Me) (Vadym) (Igor) (Denys)      <- after a tap on Anna
+  …
+4 payments instead of 9
+  Igor -> me 120.00 …
+[ Done ]
+```
+
+- The row is there once something is owed and there are at least two others. A line between two others has a button that opens
+  the same sheet.
+- A choice that would close a circle isn't offered. The result under the list follows every choice; only "Done" saves.
+- The event **remembers** it: later splits follow, and "Directly" brings everything back.
+- Only lines of mine are in my accounts. The app writes the difference as transfers between two debts, as "Fewest transfers"
+  does, and deletes and writes them anew after every change. Lines between others are worked out for display.
+- "Fewest transfers" leaves everybody alone who settles through somebody, and folds what is left between the others.
+- What can't be moved stays where it is: a debt that is archived, no longer a debt, or in another currency than the line.
+- What came back outside the event is no longer owed and isn't moved, as with "Fewest transfers".
+- Somebody who is removed from the event takes their rule along; whoever settled through them settles directly again.
+- Such a transfer reads "Debt transfer" in the lists, with "Igor +40, Vadym −40 · New Year" under it. *(my call: an arrow, as
+  shown in the talk, would be the wrong way round whenever what somebody owes me moves on)*
+- It is kept in a new table, `event_route`; the database becomes version 13. *(my call)*
+
 ## Nora
 
-A chapter of its own, "Debt transfer", in the section about people, after "Split" *(my call for the place)*. Four steps, drawn
+A chapter of its own, "Debt transfer", in the section about people, after "Split" *(my call for the place)*. Five steps, drawn
 with the app's own components:
 
 | Step | Shows |
@@ -141,6 +192,7 @@ with the app's own components:
 | Somebody else's on top | the bottom row, a tick at Anna, the same 40 appears |
 | What came out | Vadym is owed 80, Anna owes me 40, only my 40 are spent |
 | Only somebody else's | my amount stays 0, only Anna's debt moves |
+| In an event | "Who owes whom", Anna is settled through Denys, fewer lines are left |
 
 Every personality of Nora gets her remarks for it. The chapter about debts already ends with "Somebody paid for you"; it stays.
 
@@ -149,7 +201,7 @@ Every personality of Nora gets her remarks for it. The chapter about debts alrea
 - The sheet shares its rows, search, keypad and state with the sheets that divide a bill; what they have in common is not
   copied. The amounts are worked out in the domain, not in the sheet.
 - Strings in English, Russian and Ukrainian, the last two written by meaning, with local humour for Nora.
-- To update: `docs/requirements.md` §5.2 and §27, `docs/ui-design-system.md`, `docs/guide.md`, the rule in the split spec.
+- To update: `docs/requirements.md` §5.2, §27 and events, `docs/ui-design-system.md`, `docs/guide.md`, the rule in the split spec.
 
 ## Done when
 
@@ -161,6 +213,9 @@ Every personality of Nora gets her remarks for it. The chapter about debts alrea
 - The rows for all accounts, only Igor and only Vadym read as above, in three languages.
 - Igor in another currency gets the amount the sheet showed.
 - A new person typed in the sheet is created with the record or not at all.
+- The New Year above gives exactly the lines and the debts of its table, and "Directly" for everybody brings the first row back.
+- Whatever is chosen, everybody's sum of what they owe and are owed stays, mine included, and nobody can choose a circle.
+- A purchase added and split later follows the rule. A database of version 12 opens with its events unchanged.
 - Every step of the chapter plays, and its words pass the guide's checks.
 - The form, the sheet and the rows work at font scale 2.0 and on a 320x640 screen.
 
@@ -171,4 +226,4 @@ the Ukrainian translation (#151), which `feat/server` lacks, so it is merged in 
 
 ## Left to the builder
 
-How a debt that was added is told to the form's state, exact spacing and icons, the wording of all strings, Nora's pose.
+exact spacing and icons, the wording of all strings, Nora's pose.
