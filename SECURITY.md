@@ -31,7 +31,7 @@ phone's screen lock; it can be switched off in More > Data. In scope:
 - the app's local database, backup creation and restore (a backup is an SQLite file that
   restore must validate), and CSV export;
 - the exchange-rate download (the app's only network traffic);
-- the optional self-hosted server in `server/`: what it, its storage or its admin can learn about a user
+- the optional self-hosted server in `server/`: what it or its admin can learn about a user
   ([what they should](server/docs/encryption.md)), and what one user can do to another;
 - the release pipeline in `.github/workflows/` and the signed APKs on GitHub Releases.
 

@@ -177,7 +177,7 @@ ___
 | push to `master` (build files), weekly | full Gradle dependency graph sent to GitHub                | Dependabot security alerts    |
 | weekly (Dependabot)                    | grouped update PRs for Gradle libraries and GitHub Actions | PRs that go through CI        |
 | Dependabot PR, patch bump              | auto-merge (squash) once the required checks pass          | merged without manual action  |
-| PR or push that touches `server/`      | server tests on SQLite ‖ on PostgreSQL ‖ image on x86 and ARM: install, update, roll back | `server-tests` check |
+| PR or push that touches `server/`      | server tests ‖ image on x86 and ARM: install, update, roll back | `server-tests` check |
 | every night                            | the server's image from the newest base, the same tests    | image on GHCR, if switched on |
 
 `master` needs a PR (squash merge) with `unit-tests` and `instrumented-tests` green; only an
@@ -198,8 +198,8 @@ ___
 ## Optional server
 
 Finora works without any server, and that stays so. [`server/`](server/) has one that you can run yourself, for what a single phone
-can't do: encrypted copies away from the phone, changes suggested by Claude, debts that both friends agree on, and events that everybody
-fills in. It runs on a rented server with a public address as well as on a Raspberry Pi at home. It is complete and tested, but **the app can't connect to it yet**. Try it on a computer: `cd server && uv run demo/run.py`.
+can't do: debts that both friends agree on, events that everybody fills in, and changes suggested by Claude. Everybody's records stay on their own
+phone. It runs on a rented server with a public address as well as on a Raspberry Pi at home. It is complete and tested, but **the app can't connect to it yet**. Try it on a computer: `cd server && uv run demo/run.py`.
 
 ___
 

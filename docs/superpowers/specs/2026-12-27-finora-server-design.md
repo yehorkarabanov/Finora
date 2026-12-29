@@ -23,7 +23,8 @@ Finora stays offline first. The server is off by default, no existing feature de
 - **Nothing is written into anybody's records without their yes.** The one exception is a purchase in a shared event, which changes no balance.
 - What is said between phones is encrypted on the phone. The admin can't read it.
 - Light on both ends: one SQLite file and one process on the server; on the phone no connection that has to be kept open.
-- Runs anywhere Docker runs, within 256 MB of memory. Security updates install themselves.
+- Runs anywhere Docker runs. Measured: 170 MB of memory, 290 while several people ask Claude about 25,000 transactions each; the container gets 320 at most.
+  Security updates install themselves.
 
 **Non-goals:** backups; the same records on two phones (#147); statistics in the browser (#146), which would need a copy here; PostgreSQL, S3, Redis or a
 message broker; several servers at once; accounting on the server; ChatGPT, which needs another kind of sign-in.
@@ -49,7 +50,7 @@ Two honest limits, which the app has to state where the user switches these thin
   what a guest reads and writes. Only that event, never accounts or balances.
 
 **If the machine dies**, what is lost is messages that weren't delivered yet, friends' links and what Telegram guests see. Every phone keeps its records, and
-people connect again. That is why there is no copy of the server's file *(my call)*; whoever wants one copies the folder.
+people connect again. That is why there is no copy of the server's file *(my call)*; whoever wants one copies the file.
 
 ## Approaches
 
@@ -72,7 +73,7 @@ people connect again. That is why there is no copy of the server's file *(my cal
 3. Looking every 15 minutes. Slow and still wakes the phone 96 times a day for nothing. Stays as the fallback, a few times a day and when the app is opened.
 
 **How a phone proves who it is**
-1. **A random token it gets when it connects** (chosen, *my call*). There is nothing to restore from the server, so there is nothing a password would protect.
+1. **A random token it makes itself when it connects** (chosen, *my call*). There is nothing to restore from the server, so there is nothing a password would protect.
    It travels to a new phone inside the Google backup.
 2. Login, password and recovery code. They guarded the copies.
 
@@ -82,7 +83,7 @@ people connect again. That is why there is no copy of the server's file *(my cal
 2. The app asks for the name friends will see, makes its keys and connects. It shows a short code.
 3. The admin sees the name and the same code, and approves. At most 20 wait at once, for 14 days.
 
-- One phone per person. After a restore from the Google backup the app takes the connection over: it gets a new token and the old phone's stops working.
+- One phone per person. After a restore from the Google backup the app takes the connection over: it makes a new token, and the old phone's stops working.
 - A phone lost without a backup: connect again as a new person, and the admin deletes the old one.
 - Disconnecting deletes everything about the person from the server at once.
 

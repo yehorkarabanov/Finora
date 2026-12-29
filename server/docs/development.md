@@ -3,7 +3,7 @@
 ```bash
 cd server
 uv run demo/run.py     # a server full of made-up people, see the README; with --guest it opens the page inside Telegram
-uv run pytest          # everything, on SQLite
+uv run pytest          # everything
 ```
 
 ## Where is what
@@ -13,13 +13,14 @@ The code is split by what it is about (domain-driven design). To change what the
 ```
 src/finora_server/
   domains/            what the server does. Knows nothing of HTTP, Telegram or MCP
-    accounts/           registration, sign-in, devices, the key ring
-    copies/             backups and the current copy
-    inbox/              what waits for the user's yes
+    accounts/           people: connecting a phone, the admin's yes, a new phone in place of the old one
+    inbox/              what waits for a phone, and what became of it
     friends/            invitations, messages about debts
     events/             shared events: who paid, who had what, who gives whom how much
     guests/             people from Telegram in an event
-    assistants/         Claude's keys, reading records (records/) and suggesting changes (suggestions/)
+    assistants/         Claude's key, reading the extract (records/) and suggesting changes (suggestions/)
+    push/               wakes the phones for which something is new
+    journal/            numbers per day and errors, for the admin
     common/             money, text, errors, what they all use
     maintenance.py      the nightly cleaning, replacing the server key
   interfaces/         how it is reached
@@ -30,10 +31,10 @@ src/finora_server/
     admin/              the admin's page
     web/                what all addresses share: errors, headers, limits, and the colours and fonts of both pages
     app.py  cli.py      the public address put together; the commands
-  infrastructure/     what it stands on: settings, encryption, database, storage and the copy in it, limits, translations, log
+  infrastructure/     what it stands on: settings, encryption, database, Web Push, limits, translations, log
   contract/           formats shared with the phone
   locales/            Russian and Ukrainian
-  context.py          what everybody works with: settings, database, storage, limits
+  context.py          what everybody works with: settings, database, limits, and who hears what is new
   run.py              starts all of it
 ```
 
@@ -57,8 +58,8 @@ Before writing something yourself, look whether one of these already does it.
 | Who has opened the page inside Telegram | [init-data-py](https://github.com/nimaxin/init-data-py) checks Telegram's signature |
 | Translations, dates, sizes | [Babel](https://babel.pocoo.org) and gettext |
 | Tables and their changes | [SQLAlchemy](https://www.sqlalchemy.org), [Alembic](https://alembic.sqlalchemy.org) |
-| Storage, and a cache of it on the disk | [obstore](https://developmentseed.org/obstore), [diskcache](https://grantjenks.com/docs/diskcache/) |
 | Encryption | [cryptography](https://cryptography.io) |
+| Waking phones (Web Push) | [http-ece](https://github.com/web-push-libs/encrypted-content-encoding) and [py-vapid](https://github.com/web-push-libs/vapid), the two that [pywebpush](https://github.com/web-push-libs/pywebpush) is made of. It would bring two more HTTP clients. [httpx](https://www.python-httpx.org) is here anyway |
 | Settings | [pydantic-settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/) |
 | Limits | [limits](https://limits.readthedocs.io) |
 | What happens by itself | [APScheduler](https://apscheduler.readthedocs.io) |
@@ -67,10 +68,8 @@ Before writing something yourself, look whether one of these already does it.
 
 Written here, because nothing fits:
 
-- **The copy of the server's own records** (`infrastructure/mirror.py`). [Litestream](https://litestream.io) is the usual tool, but it
-  [no longer encrypts](https://litestream.io/docs/migration/), and it would be a second program to run.
 - **How a bill is split and settled** (`domains/events`). The app has the same rules, and both are tested with the same examples.
-- **Which backups are kept, and accounts whose password the server never sees.** Libraries for accounts want the password.
+- **Who a phone is.** A random token that the phone makes itself. Libraries for accounts are about passwords, and here is none.
 - **The log of requests.** uvicorn's has addresses and paths in it.
 
 ## Checks
@@ -85,13 +84,6 @@ docker build -t finora-server:dev . && deploy/test.sh finora-server:dev   # inst
 ```
 
 Some tests open the page inside Telegram in a real browser. They take the Chrome or Edge that is installed, and are skipped where there is none.
-
-The same tests on PostgreSQL, where they make databases of their own:
-
-```bash
-docker run --rm -d -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=test postgres:18-alpine
-FINORA_TEST_DATABASE=postgresql://postgres:test@127.0.0.1:55432/postgres uv run pytest
-```
 
 ## The page inside Telegram
 
@@ -108,7 +100,7 @@ Write it in English inside `_("…")`, in Python as well as in templates, with p
 
 ```bash
 uv run pybabel -q extract -F pyproject.toml --sort-by-file --add-location=file --project=finora-server --version=1 -w 130 -o messages.pot .
-uv run pybabel update --ignore-pot-creation-date -N -w 130 -i messages.pot -d src/finora_server/locales
+uv run pybabel update --ignore-obsolete --ignore-pot-creation-date -N -w 130 -i messages.pot -d src/finora_server/locales
 ```
 
 This adds it to `locales/ru/LC_MESSAGES/messages.po` and the Ukrainian one, where it waits for a translation. Any editor for `.po` files works, such as [Poedit](https://poedit.net).

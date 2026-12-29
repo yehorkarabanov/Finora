@@ -12,7 +12,7 @@ server a postman. Where an earlier task says something else, the later one count
 **Architecture:** one asyncio process. FastAPI serves the app's API and mounts FastMCP; the admin page listens on a second port. All records are in one SQLite file. What
 people write to each other is encrypted on their phones.
 
-**Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `pywebpush`, SQLAlchemy and Alembic over SQLite, python-telegram-bot, Babel, `limits`, APScheduler, Typer,
+**Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `http-ece` and `py-vapid`, SQLAlchemy and Alembic over SQLite, python-telegram-bot, Babel, `limits`, APScheduler, Typer,
 Jinja2. Tests: pytest, a fake Telegram, a push service that lives in the test. Checks: ruff and ty with every rule on, import-linter for the structure.
 
 **Not in this branch:** the Android app. A reference phone in Python (`server/demo/phone.py`) stands in for it in the tests and is the example to port.
@@ -20,7 +20,7 @@ Jinja2. Tests: pytest, a fake Telegram, a push service that lives in the test. C
 ## Global constraints
 
 - Nothing outside this machine is contacted, in tests or in the demo.
-- Memory of the container: 256 MB. No Redis, no broker, no second service.
+- Memory of the container: at most 320 MB, usually 170. No Redis, no broker, no second service.
 - Amounts are whole minor units everywhere, as in the app. Never a float.
 - Readable user data is never written to disk or a log. Names of people are sealed with the server's key.
 - No program prints a secret.
@@ -94,15 +94,17 @@ After the owner's third review:
 
 After the redesign of 2026-12-29:
 
-- [ ] **21. No copies, no storage.** `domains/copies`, `infrastructure/{storage,mirror}.py`, PostgreSQL, their settings, tests and packages go. `Database.open(path)`; the tables are described
+- [x] **21. No copies, no storage.** `domains/copies`, `infrastructure/{storage,mirror}.py`, PostgreSQL, their settings, tests and packages go. `Database.open(path)`; the tables are described
   anew in migration `0001`, because nobody has run the old ones. Test: nothing readable in the file; a newer file is refused.
-- [ ] **22. Connecting without a password.** `connect(ctx, NewPerson(name, identity_key), address) -> Connection(token, id, code)`, `take_over(ctx, who) -> token`, `leave(ctx, who)`. One phone per
-  person, `code` is what the admin compares. Tests: waiting, approved, blocked; the old token stops after `take_over`; every address without a token.
-- [ ] **23. One key for Claude, and the extract.** `PUT /v1/ai-key` replaces the key and deletes the extract; `PUT /v1/extract` takes at most 2 MB, encrypted with
+- [x] **22. Connecting without a password.** The phone makes its token, so asking again after a lost answer makes no second person: `connect(ctx, NewPerson(name, identity_key, token), address)
+  -> Connection(id, code)`, `take_over(ctx, who, token)`, `delete_user(ctx, user_id)`. One phone per person, `code` is what the admin compares. Tests: waiting, approved, blocked; the old token stops
+  after `take_over`; every address without a token.
+- [x] **23. One key for Claude, and the extract.** `PUT /v1/ai-key` replaces the key and deletes the extract; `PUT /v1/extract` takes at most 2 MB, encrypted with
   `derive(secret, "ai/data")`. Tests: the restaurant example; the old key stops at once; an extract of the old key is refused; `context` says since when there are records.
-- [ ] **24. Delivered is forgotten.** `close(seq, "delivered" | "accepted" | "declined")` empties the message and leaves id, kind and times for 30 days. Events go 180 days after their last change.
-  Messages say what kind of record they are (`expense` or `transfer`). Tests: sent again after delivery, an event that is used stays.
-- [ ] **25. Push.** `PUT /v1/me/push {endpoint, p256dh, auth}`, `GET /v1/server` has `push_key`. `domains/push` hears about new messages and entries and says "look" through
-  `pywebpush`. Tests, with a push service in the test: it can be decrypted with the phone's key and says nothing private; 410 forgets the address; an address off the list is refused; 503 is tried again.
-- [ ] **26. A dry admin page, guide, PR.** Counts per day, what waits, the latest messages by kind and state, errors by place. Tests: no name of a friend and no amount on the page; an error in a
+- [x] **24. Delivered is forgotten.** `close(ctx, user_id, [Closed(seq, "delivered" | "accepted" | "declined")])` takes several at once, empties the messages and leaves id, kind and times for 30 days.
+  Events go 180 days after their last entry. Messages say what kind of record they are (`expense` or `transfer`). Tests: sent again after delivery, an event that is used stays.
+- [x] **25. Push.** `PUT /v1/me/push {endpoint, p256dh, auth}`, `GET /v1/server` has `push_key`. `domains/push` hears about new messages and entries and says "look" through `http-ece`, `py-vapid` and
+  `httpx`: `pywebpush` is made of the first two and would bring two more HTTP clients. Tests, with a push service in the test: it can be decrypted with the phone's key and says nothing private; 410
+  forgets the address; an address off the list is refused; 503 is tried again.
+- [x] **26. A dry admin page, guide, PR.** Counts per day, what waits, the latest messages by kind and state, errors by place. Tests: no name of a friend and no amount on the page; an error in a
   tool shows up. README, docs, `install.sh`, the container test and the pictures of the PR follow.

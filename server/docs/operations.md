@@ -22,17 +22,17 @@ sign-in. If you prefer to read every change first, switch the timer off and run 
 
 ## Watching
 
-- The admin page: storage, updates, users, space.
+- The admin page: who uses it, how much, what waits, errors, updates.
 - `sudo docker compose logs server`: one line per request with the kind of address, the result and the time. Never an address of a person, an id, or anything
   somebody sent.
-- `sudo docker compose exec server finora-server check`: tries the storage, the database and Telegram.
+- `sudo docker compose exec server finora-server check`: tries the settings, the folder with the records and Telegram.
 
 ## Behind a web server of your own
 
 Leave `COMPOSE_PROFILES` empty and pass requests on to `127.0.0.1:8080`. For nginx, in the `server` block that has the certificate:
 
 ```nginx
-client_max_body_size 32m;
+client_max_body_size 4m;
 location / {
     proxy_pass http://127.0.0.1:8080;
     proxy_set_header Host $host;
@@ -47,59 +47,47 @@ To change the way in later, change `COMPOSE_PROFILES` (and `TUNNEL_TOKEN`) in `.
 If Docker says that it can't make an IPv6 network, it is older than version 27. Update it, or put `FINORA_IPV6=false` into `.env`. With that, all callers from IPv6
 look like one and share its limits.
 
-## A database that somebody provides
+## What it keeps, and copies of it
 
-The server keeps records of its own: accounts, wrapped keys, what waits for whom. By default they are an SQLite file on the machine, copied encrypted to the
-storage a few seconds after every change. For a server among friends nothing more is needed.
+Everything is one SQLite file, `finora.db` in the Docker volume `finora_data`: who is connected, who is friends with whom, what waits for a phone, shared events, and what
+Claude may read, all but dates and ids encrypted. Everybody's money is on their own phone, and Android backs it up.
 
-If you already have a PostgreSQL, or want the records to be somebody else's job, such as [Neon](https://neon.com), [Supabase](https://supabase.com) or Amazon RDS, put
-its address into `.env`. Version 15 or newer.
+**If the machine dies**, these are lost: messages that nobody has picked up yet, friends' links, and events for Telegram guests. People connect once more, and no phone loses
+anything. So the server makes no copies. If you want one, for the time it takes the file stands still:
 
 ```bash
-FINORA_DATABASE_URL='postgresql://user:password@db.example.com/finora'
+sudo docker compose stop server
+sudo docker compose cp server:/data/finora.db finora-copy.db
+sudo docker compose start server
 ```
 
-- **Moving there and back is automatic.** On the next `sudo docker compose up -d` the records go into the empty database. Remove the line, and they come back into
-  a file. The backups and copies of data stay in the storage either way.
-- **The connection is encrypted.** The server insists on it for every host outside the machine. Add `?sslmode=verify-full` to have the database's certificate checked too. Take it
-  whenever the provider has an ordinary certificate; with one of their own, only `require` works, which is the default.
-- **What the provider sees:** ids, dates, sizes, hashes, and which ids are connected. Names, logins and devices are encrypted with `FINORA_SERVER_KEY`, and
-  everything about money with keys that the server doesn't have.
-- The server makes a schema `finora` for itself and touches nothing else, so the database can be shared. Its user has to be allowed to create it.
-- An address of a pooler works as well as a direct one. Characters such as `@` or `/` in the password are written as `%40` and `%2F`.
-- The storage gets a copy of the records four times a day, so losing the provider loses a few hours at most.
-
-`sudo docker compose exec server finora-server check` says whether it works. It was tested with PostgreSQL 15 and 18, directly and through PgBouncer, in containers. None of these providers was tried yet.
+Keep it together with `FINORA_SERVER_KEY`, which the names in it are encrypted with.
 
 ## Moving to another machine
 
-With S3 storage the machine keeps nothing that isn't in the storage too.
-
-1. On the old one: `sudo docker compose down`. It saves the last changes.
-2. On the new one: put the **old `.env`** into `/opt/finora`, and run `install.sh` from the [guide](../README.md#install). It takes the settings from there. If the way in
+1. On the old one stop it and take a copy, as above. Don't start it again, or phones go on talking to it.
+2. On the new one put the **old `.env`** into `/opt/finora`, and run `install.sh` from the [guide](../README.md#install). It takes the settings from there. If the way in
    is another one now, such as from a Raspberry Pi with a tunnel to a rented server, change `COMPOSE_PROFILES` in it first.
-3. Point the domain to it.
+3. Put the copy in place of the new, empty file:
 
-If the old one is still running by mistake, it notices within a minute that another took over, and stops changing anything.
+   ```bash
+   cd /opt/finora
+   sudo docker compose stop server
+   sudo docker compose run --rm --no-deps -T --entrypoint sh server \
+     -c 'rm -f /data/finora.db* && cat >/data/finora.db' <finora-copy.db
+   sudo docker compose up -d
+   ```
 
-With folder storage, copy the volume `finora_data`, or switch to S3 first: copy the content of `storage/` in it into the bucket, under the prefix `finora/`.
-
-## Going back a day
-
-The server's records of the last seven days are in the bucket under `state/daily/`. To go back: `sudo docker compose down --volumes`, copy the chosen day over
-`state/current` in the bucket, `sudo docker compose up -d`. Only with S3 storage, because `--volumes` deletes the folder storage. With a PostgreSQL also delete the
-schema `finora` in it, or go back with the provider's own means instead. Backups and copies made since
-then stay in the bucket, but the server forgets those it no longer has a record of, and deletes them the next day.
+4. Point the domain to it. Phones notice nothing.
 
 ## Replacing the server key
 
 1. In `.env` rename `FINORA_SERVER_KEY` to `FINORA_SERVER_KEY_PREVIOUS`.
 2. Add a new one, as a whole line: `echo "FINORA_SERVER_KEY=$(openssl rand -base64 32 | tr '+/' '-_' | tr -d =)" | sudo tee -a .env >/dev/null`
-3. `sudo docker compose up -d`. The server opens its records with the old key and encrypts them with the new one.
-4. When the admin page says that the records are saved, remove `FINORA_SERVER_KEY_PREVIOUS` and run `sudo docker compose up -d` again.
-5. Save the new key in your password manager.
+3. `sudo docker compose up -d`. The server opens the names with the old key and encrypts them with the new one.
+4. Remove `FINORA_SERVER_KEY_PREVIOUS` and run `sudo docker compose up -d` again.
 
-Nobody has to do anything on their phone.
+Pushes are signed with this key too. Until a phone is opened the next time and tells its push service about the new key, nobody wakes it; it still looks by itself a few times a day.
 
 ## If a secret leaked
 
@@ -108,14 +96,13 @@ the old one off.
 
 | What leaked | What a thief can do | What to do |
 |---|---|---|
-| `FINORA_S3_SECRET_KEY` | download encrypted copies, delete them | Make a new key for the bucket, then delete the old one. If something was deleted, bring back the earlier versions of the files. |
-| `FINORA_SERVER_KEY` | nothing alone; with the storage or the database: logins, names, who knows whom | Replace it as above, and the storage key and the database's password too. Then delete `state/daily/` in the bucket, which the old key still opens. |
-| `FINORA_DATABASE_URL` | see ids and dates, change or delete the server's records | Change the user's password at the provider. If something was changed, go back a day. |
-| `FINORA_ADMIN_PASSWORD` | block and delete users | A new one. The restart signs everybody out of the admin page. |
+| `FINORA_SERVER_KEY` | nothing alone; with the file: names, and who knows whom | Replace it as above. |
+| `FINORA_ADMIN_PASSWORD` | block and delete people | A new one. The restart signs everybody out of the admin page. |
 | `FINORA_TELEGRAM_TOKEN` | write as the bot, and read what guests send it | `/revoke` at @BotFather gives a new one. |
 | `TUNNEL_TOKEN` | receive requests in place of your machine | Refresh the tunnel's token in Cloudflare. |
-| **The whole machine** | everything above, and what Claude asks from then on | A new machine with new secrets. Tell those who use Claude to make new keys. |
-| **Somebody's password or phone** | read that person's data | They change the password in the app, which signs out all other phones, and remove Claude's keys. |
+| **The whole machine** | everything above, and what Claude asks from then on | A new machine with new secrets. Tell those who use Claude to make a new key. |
+| **Claude's key** | read what Claude can read, and suggest changes that still need a yes | A new key in the app. The old one stops at once. |
+| **Somebody's phone** | what is on it, and write to friends in their name | Block them on the admin page. On a new phone the person takes over from a backup, or connects again. |
 
 ## Secrets from a manager instead of `.env`
 
@@ -142,7 +129,7 @@ because the running server has to know them.
 ```bash
 sudo systemctl disable --now finora-update.timer
 sudo rm /etc/systemd/system/finora-update.*
-cd /opt/finora && sudo docker compose down --volumes   # with folder storage this deletes everybody's copies
+cd /opt/finora && sudo docker compose down --volumes
 ```
 
-What is on the phones stays there. The bucket, the database and `/opt/finora` are yours to delete.
+What is on the phones stays there. `/opt/finora` is yours to delete.
