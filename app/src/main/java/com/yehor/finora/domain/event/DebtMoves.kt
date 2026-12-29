@@ -69,6 +69,15 @@ fun Event.fewerTransfers(debtOf: DebtOf): Pair<Int, Int>? {
     return (payments(debtOf) to folded.payments(debts)).takeIf { (now, then) -> then < now }
 }
 
+/** Having the fewest payments moves something now, besides what goes through somebody anyway. */
+fun Event.isFolded(debtOf: DebtOf): Boolean {
+    fun Event.moved() = transfers.filter { it.isMove }.map { Triple(it.from?.id, it.to?.id, it.sent) }.toSet()
+    return fewestTransfers && copy(fewestTransfers = false).resettled(debtOf).first.moved() != moved()
+}
+
+/** How many payments there are while everybody settles up through [routes]. */
+fun Event.paymentsAlong(routes: SettleRoutes, debtOf: DebtOf): Int = copy(routes = routes).resettled(debtOf).let { (event, debts) -> event.payments(debts) }
+
 /** The event without what the app has moved; its rules stay, so that it can be moved anew. */
 fun Event.undone(): Event = copy(transfers = transfers.filterNot { it.canUndo })
 

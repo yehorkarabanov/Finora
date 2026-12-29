@@ -20,6 +20,7 @@ import com.yehor.finora.domain.split.ExpenseSplit
 import com.yehor.finora.domain.split.ShareRule
 import kotlin.random.Random
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -62,6 +63,29 @@ class SettleRoutesTest {
         owed().filter { it.isMine }.associate { it.person!!.id to if (it.to == null) it.amount.amountMinor else -it.amount.amountMinor }
 
     private fun EventTransfer.paidBack() = copy(isMove = false)
+
+    @Test
+    fun `whoever only passes debts on can leave the event`() {
+        val kate = EventPerson(6, "Kate", null, account(16, "Kate"))
+        val event = newYear().copy(people = everybody + kate).via(anna to kate, kate to null).settled()
+        assertTrue(event.transfers.any { it.to == kate || it.from == kate })
+        assertEquals(everybody.map { it.id }.toSet(), event.busyPeople)
+        // Money that really came back keeps them in it.
+        assertTrue(kate.id in event.copy(transfers = event.transfers.map { it.paidBack() }).busyPeople)
+    }
+
+    @Test
+    fun `what goes through somebody is not what the fewest payments fold`() {
+        val none: DebtOf = { null }
+        val routed = newYear().via(anna to vadym, igor to vadym, denys to vadym).settled()
+        assertTrue(routed.transfers.any { it.isMove })
+        assertFalse(routed.isFolded(none))
+        // Everything goes through Vadym already, so there is nothing left to fold.
+        assertFalse(routed.withFewestTransfers().first.isFolded(none))
+        assertTrue(newYear().withFewestTransfers().first.isFolded(none))
+        assertEquals(9, routed.paymentsAlong(SettleRoutes(), none))
+        assertEquals(4, routed.paymentsAlong(routed.routes, none))
+    }
 
     @Test
     fun `everybody directly`() = assertEquals(

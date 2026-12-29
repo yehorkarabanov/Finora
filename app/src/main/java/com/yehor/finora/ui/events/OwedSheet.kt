@@ -41,6 +41,8 @@ internal class OwedActions(
     /** Opens a transfer that takes the money in, or gives it back. */
     val onSettle: () -> Unit = {},
     val onOpenDebt: () -> Unit = {},
+    /** Opens who settles up through whom. */
+    val onTransferDebt: () -> Unit = {},
     val onDismiss: () -> Unit = {},
 )
 
@@ -95,6 +97,8 @@ internal fun OwedSheetContent(
             if (line.from != null && left.amountMinor > 0) {
                 SecondaryButton(remind, { AiApps.shareText(context, text, remind) }, Modifier.fillMaxWidth(), icon = AppIcons.Share)
             }
+            // Theirs is in nobody's accounts here, but one of them can settle it through me.
+            if (!line.isMine) SecondaryButton(stringResource(R.string.event_transfer_this), actions.onTransferDebt, Modifier.fillMaxWidth(), icon = AppIcons.People)
             if (account != null) TextAction(stringResource(R.string.event_open_debt), actions.onOpenDebt)
         }
     }

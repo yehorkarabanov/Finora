@@ -22,6 +22,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -42,7 +44,8 @@ import com.yehor.finora.designsystem.theme.hairline
 /**
  * A quiet grey row that opens a section in place: [icon], [title], [subtitle] and a chevron that turns. The section
  * itself is the caller's (`FinoraMotion.expandIn` / `collapseOut`). [outlined] gives a row that stands alone, not in a
- * card, its own hairline outline.
+ * card, its own hairline outline. A row that is no aside, but one of the things to set, isn't [quiet]: it reads like any
+ * other row, with a [subtitleColor] once it was set.
  */
 @Composable
 fun ExpandRow(
@@ -53,6 +56,9 @@ fun ExpandRow(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
     outlined: Boolean = false,
+    quiet: Boolean = true,
+    /** Unspecified is `onSurfaceVariant`. */
+    subtitleColor: Color = Color.Unspecified,
 ) {
     val rotation by animateFloatAsState(
         targetValue = if (expanded) 180f else 0f,
@@ -88,8 +94,9 @@ fun ExpandRow(
     ) {
         icon()
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = grey)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = grey)
+            if (quiet) Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = grey)
+            else Text(title, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = subtitleColor.takeOrElse { grey })
         }
         Icon(
             AppIcons.Expand,

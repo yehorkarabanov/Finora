@@ -8,6 +8,7 @@ import com.yehor.finora.domain.event.EventPersonDraft
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.EventSplitPlanner
 import com.yehor.finora.domain.event.PurchasePlan
+import com.yehor.finora.domain.event.SettleRoutes
 import com.yehor.finora.domain.event.SharedBy
 import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.event.TheirPurchaseDraft
@@ -327,6 +328,72 @@ class EventSettleUpTest {
             fail("Expected InvariantViolationException")
         } catch (_: InvariantViolationException) {
         }
+    }
+
+    private suspend fun id(name: String) = event().people.first { it.name == name }.id
+
+    private suspend fun route(vararg pairs: Pair<String, String>): SettleRoutes {
+        suspend fun idOf(name: String) = if (name == "me") SettleRoutes.ME else id(name)
+        return SettleRoutes(pairs.associate { (who, through) -> idOf(who) to idOf(through) })
+    }
+
+    @Test
+    fun aLadderMovesTheDebtsAndBack() = test {
+        splitAll()
+        val split = changed()
+        val spent = transactions.summarize(TransactionFilter()).map { it.expense to it.income }
+        // Anna settles with Denys, Denys with Vadym, Vadym with me.
+        events.setRoutes(newYear, route("Anna" to "Denys", "Denys" to "Vadym"))
+        assertEquals(route("Anna" to "Denys", "Denys" to "Vadym"), event().routes)
+        // Whatever I am owed by Anna and Denys comes through Vadym now.
+        assertEquals(mapOf("Vadym" to 15_600L, "Max" to 6_000L), changed())
+        assertEquals(mapOf("Vadym me" to 15_600L, "Max me" to 6_000L, "Denys Vadym" to 16_800L, "Anna Denys" to 8_400L, "Max Vadym" to 2_400L), lines())
+        assertEquals(spent, transactions.summarize(TransactionFilter()).map { it.expense to it.income })
+        assertTrue(event().transfers.all { it.isMove })
+
+        events.setRoutes(newYear, SettleRoutes())
+        assertEquals(split, changed())
+        assertEquals(emptyList<Any>(), event().transfers)
+    }
+
+    @Test
+    fun theLadderStaysForLaterSplits() = test {
+        events.setRoutes(newYear, route("Anna" to "me", "Vadym" to "me", "Denys" to "me"))
+        // Nothing is owed yet, so nothing is moved.
+        assertEquals(before, debts())
+        splitAll()
+        assertEquals(mapOf("Vadym" to -3_600L, "Anna" to 8_400L, "Denys" to 8_400L, "Max" to 8_400L), changed())
+        events.takeBack(purchase("Pizza").id)
+        assertEquals(mapOf("Vadym" to 6_000L, "Anna" to 6_000L, "Denys" to 6_000L, "Max" to 6_000L), changed())
+    }
+
+    @Test
+    fun whoeverLeavesTheEventIsNoWayAnyMore() = test {
+        val kate = events.addPeople(newYear, listOf(person("Kate"))).single()
+        listOf("Pizza", "Auchan").forEach { note ->
+            val people = event().people
+            purchase(note).let { events.savePlan(it.id, it.toggled(people.last(), people)) }
+        }
+        splitAll()
+        val split = changed()
+        events.setRoutes(newYear, route("Anna" to "Kate", "Kate" to "me"))
+        assertEquals(split["Anna"]!! + 2_400, changed()["Kate"])
+        events.update(newYear, "New Year", event().people.filter { it.id != kate }.map { EventPersonDraft(it.id, it.name, 0, it.account?.id) })
+        assertTrue(event().routes.isEmpty)
+        assertEquals(split, changed())
+    }
+
+    @Test
+    fun theLadderAndTheFewestPaymentsGoTogether() = test {
+        splitAll()
+        events.setRoutes(newYear, route("Anna" to "me"))
+        events.setFewestTransfers(newYear, true)
+        assertEquals(changed(), mine())
+        assertEquals(8_400L, lines()["Anna me"])
+        assertFalse(lines().keys.any { it.startsWith("Anna ") && it != "Anna me" })
+        events.setFewestTransfers(newYear, false)
+        events.setRoutes(newYear, SettleRoutes())
+        assertEquals(mapOf("Vadym" to 3_600L, "Anna" to 6_000L, "Denys" to 6_000L, "Max" to 6_000L), changed())
     }
 
     @Test

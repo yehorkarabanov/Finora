@@ -12,6 +12,7 @@ import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventPerson
 import com.yehor.finora.domain.event.EventPurchase
 import com.yehor.finora.domain.event.Owed
+import com.yehor.finora.domain.event.SettleRoutes
 import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.event.fewerTransfers
 import com.yehor.finora.domain.event.owed
@@ -55,6 +56,9 @@ sealed interface EventDialog {
 
     /** Who paid and who had what, over everything that is split. */
     data object Balances : EventDialog
+
+    /** Who settles up through whom. */
+    data object Routes : EventDialog
     data class TakeBack(val id: Long) : EventDialog
     data object Delete : EventDialog
 
@@ -82,7 +86,6 @@ data class EventDetailUiState(
 
     /** Where the money of [line] goes, or comes from: the account used last, but rather one in the same currency. */
     fun accountFor(line: Owed): Account? = moneyAccounts.firstOrNull { it.currency == line.amount.currency } ?: moneyAccounts.firstOrNull()
-
 
     /** The purchase the open dialog is about; it may have been changed or deleted meanwhile. */
     val dialogPurchase: EventPurchase?
@@ -167,6 +170,11 @@ class EventDetailViewModel @AssistedInject constructor(
                 events.savePlan(current.id, current.toggled(person, event.people))
             }
         }
+    }
+
+    fun onRoutes(routes: SettleRoutes) {
+        onDismiss()
+        viewModelScope.launch { events.setRoutes(key.id, routes) }
     }
 
     fun onFewestTransfers(on: Boolean) {

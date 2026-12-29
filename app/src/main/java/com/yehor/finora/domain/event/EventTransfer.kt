@@ -15,7 +15,7 @@ data class EventTransfer(
     /** What it put on [to]'s. */
     val received: Money,
     val occurredAt: Long,
-    /** Written by the app to have fewer payments, and deleted by it when that is switched off. */
+    /** Written by the app because somebody settles through another, or to have fewer payments; it deletes it again itself. */
     val isMove: Boolean = false,
 ) {
     /** The app may take it back: it wrote it, and both debts can still be written to. One with an archived debt stays. */

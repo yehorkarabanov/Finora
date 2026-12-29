@@ -45,6 +45,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
@@ -65,6 +66,7 @@ import com.yehor.finora.domain.event.EventTransfer
 import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.balances
+import com.yehor.finora.domain.event.isFolded
 import com.yehor.finora.domain.event.isSettled
 import com.yehor.finora.domain.event.openLines
 import com.yehor.finora.domain.event.owed
@@ -317,9 +319,14 @@ internal fun PurchaseIcon(purchase: EventPurchase) {
 }
 
 /** What the guide's marker can be told apart by in [OwedSection]. */
-internal class OwedModifiers(val line: (Owed) -> Modifier = { Modifier }, val fewest: Modifier = Modifier, val share: Modifier = Modifier)
+internal class OwedModifiers(
+    val line: (Owed) -> Modifier = { Modifier },
+    val routes: Modifier = Modifier,
+    val fewest: Modifier = Modifier,
+    val share: Modifier = Modifier,
+)
 
-/** Who owes whom so far, the switch that folds the debts, and the text for the group chat. */
+/** Who owes whom so far, who settles through whom, the switch that folds the debts, and the text for the group chat. */
 @Composable
 internal fun OwedSection(
     event: Event,
@@ -334,14 +341,25 @@ internal fun OwedSection(
     val share = stringResource(R.string.event_share_result)
     TitledSection(stringResource(R.string.event_owed_title)) {
         OwedLists(owed, debtNow = { person -> person.account?.id?.let(state.balances::get) }, onOpen = { onOpen(EventDialog.Line(it)) }, rowModifier = modifiers.line)
+        // Between two people there is nobody else to settle through.
+        if (event.people.size > 1 || !event.routes.isEmpty) {
+            GroupedCard(modifiers.routes.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+                NavigationRow(
+                    AppIcons.People,
+                    stringResource(R.string.debt_transfer),
+                    { onOpen(EventDialog.Routes) },
+                    subtitle = routesText(event) ?: stringResource(R.string.event_routes_offer),
+                )
+            }
+        }
         if (event.fewestTransfers || state.fewest != null) {
-            GroupedCard(modifiers.fewest.fillMaxWidth().padding(top = FinoraSpacing.sm)) {
+            GroupedCard(modifiers.fewest.fillMaxWidth()) {
                 SwitchRow(
                     title = stringResource(R.string.event_fewest),
                     checked = event.fewestTransfers,
                     onCheckedChange = onFewestTransfers,
                     subtitle = state.fewest?.takeIf { !event.fewestTransfers }?.let { (now, folded) -> stringResource(R.string.event_fewest_offer, folded, now) }
-                        ?: stringResource(if (event.transfers.any { it.isMove }) R.string.event_fewest_on else R.string.event_fewest_none),
+                        ?: stringResource(if (event.isFolded(state.balances::get)) R.string.event_fewest_on else R.string.event_fewest_none),
                 )
             }
             Text(
@@ -424,11 +442,13 @@ private fun EventDialogs(state: EventDetailUiState, actions: EventDetailActions,
                 OwedActions(
                     onSettle = { viewModel.onDismiss(); actions.onSettle(line, line.open(debt), state.accountFor(line)) },
                     onOpenDebt = { viewModel.onDismiss(); account?.let { actions.onOpenDebt(it.id) } },
+                    onTransferDebt = { viewModel.open(EventDialog.Routes) },
                     onDismiss = viewModel::onDismiss,
                 ),
             )
         }
         EventDialog.Balances -> EventBalancesSheet(remember(event) { event.balances() }, viewModel::onDismiss)
+        EventDialog.Routes -> SettleRoutesSheet(event, state.balances::get, viewModel::onRoutes, viewModel::onDismiss)
         is EventDialog.TakeBack -> state.dialogPurchase?.let { purchase ->
             FinoraAlert(
                 title = stringResource(R.string.event_take_back_title),

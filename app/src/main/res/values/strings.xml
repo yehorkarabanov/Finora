@@ -1461,6 +1461,15 @@
     <string name="event_people_same">Same as in “%1$s”</string>
     <string name="event_ai_planned">for now shared by %1$s</string>
     <string name="event_fewest_none">Nothing to combine now</string>
+    <string name="event_routes_offer">Settle up through somebody else</string>
+    <string name="event_routes_note">Through whom does each person settle up? Everything they owe and get goes to that person.</string>
+    <string name="event_routes_currency">A debt in another currency stays where it is.</string>
+    <string name="event_routes_payments">Payments: %1$d instead of %2$d</string>
+    <string name="event_route_direct">Directly</string>
+    <string name="event_route_through">Through %1$s</string>
+    <string name="event_route_through_me">Through me</string>
+    <string name="event_transfer_this">Transfer the debt</string>
+    <string name="event_split_routes">After the split, debts are transferred as you set in the event: %1$s</string>
     <string name="event_my_share_so_far">My share so far</string>
     <string name="event_line_rest">%1$s left</string>
     <string name="event_who_paid_what">Who paid what</string>

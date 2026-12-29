@@ -84,6 +84,8 @@ data class EventWithDetails(
     val purchases: List<EventPurchaseWithDetails>,
     @Relation(entity = EventTransferEntity::class, parentColumn = "id", entityColumn = "event_id")
     val transfers: List<EventTransferWithDetails>,
+    @Relation(parentColumn = "id", entityColumn = "event_id")
+    val routes: List<EventRouteEntity>,
 )
 
 data class EventTransferWithDetails(

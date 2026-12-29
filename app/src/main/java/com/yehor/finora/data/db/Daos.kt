@@ -603,9 +603,6 @@ interface EventDao {
     @Query("UPDATE event SET fewest_transfers = :on WHERE id = :id")
     suspend fun setFewestTransfers(id: Long, on: Boolean)
 
-    @Query("SELECT fewest_transfers FROM event WHERE id = :id")
-    suspend fun hasFewestTransfers(id: Long): Boolean?
-
     /** People, purchases and shares cascade; expenses stay. */
     @Query("DELETE FROM event WHERE id = :id")
     suspend fun deleteById(id: Long)
@@ -659,6 +656,14 @@ interface EventDao {
 
     @Upsert
     suspend fun putTransfer(transfer: EventTransferEntity)
+
+    // ---- Who settles up through whom ----
+
+    @Insert
+    suspend fun insertRoutes(routes: List<EventRouteEntity>)
+
+    @Query("DELETE FROM event_route WHERE event_id = :eventId")
+    suspend fun deleteRoutes(eventId: Long)
 
     // ---- Shares ----
 

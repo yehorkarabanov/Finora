@@ -402,6 +402,45 @@ data class EventPurchaseEntity(
     val plan: String? = null,
 )
 
+/**
+ * In an event, [personId] settles up through [throughId]; null is me in both. Whoever has no row settles with everybody
+ * directly. The moves that follow from it are [EventTransferEntity] rows.
+ */
+@Entity(
+    tableName = "event_route",
+    foreignKeys = [
+        ForeignKey(
+            entity = EventEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["event_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EventPersonEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["person_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = EventPersonEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["through_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["event_id"]),
+        Index(value = ["person_id"], unique = true),
+        Index(value = ["through_id"]),
+    ],
+)
+data class EventRouteEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "event_id") val eventId: Long,
+    @ColumnInfo(name = "person_id") val personId: Long?,
+    @ColumnInfo(name = "through_id") val throughId: Long?,
+)
+
 /** A share of someone else's purchase, the payer's own included; mine is in [EventPurchaseEntity]. */
 @Entity(
     tableName = "event_share",

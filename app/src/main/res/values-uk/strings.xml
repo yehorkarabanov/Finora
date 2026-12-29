@@ -1543,6 +1543,15 @@
     <string name="event_people_same">Як у «%1$s»</string>
     <string name="event_ai_planned">поки ділять: %1$s</string>
     <string name="event_fewest_none">Зараз немає чого об’єднувати</string>
+    <string name="event_routes_offer">Розрахуватися через іншу людину</string>
+    <string name="event_routes_note">Хто через кого розраховується? Усе, що людина винна і що винні їй, перейде на того, кого ви оберете.</string>
+    <string name="event_routes_currency">Борг в іншій валюті не переноситься.</string>
+    <string name="event_routes_payments">Переказів: %1$d замість %2$d</string>
+    <string name="event_route_direct">Напряму</string>
+    <string name="event_route_through">Через: %1$s</string>
+    <string name="event_route_through_me">Через мене</string>
+    <string name="event_transfer_this">Перенести борг</string>
+    <string name="event_split_routes">Після розподілу борги перейдуть так, як вибрано в події: %1$s</string>
     <string name="event_my_share_so_far">Моя частка поки що</string>
     <string name="event_line_rest">залишилося %1$s</string>
     <string name="event_who_paid_what">Хто скільки заплатив</string>

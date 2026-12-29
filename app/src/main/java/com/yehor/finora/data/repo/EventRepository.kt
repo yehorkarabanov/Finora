@@ -5,6 +5,7 @@ import com.yehor.finora.data.db.EventEntity
 import com.yehor.finora.data.db.EventPersonEntity
 import com.yehor.finora.data.db.EventPurchaseEntity
 import com.yehor.finora.data.db.EventPurchaseWithDetails
+import com.yehor.finora.data.db.EventRouteEntity
 import com.yehor.finora.data.db.EventShareEntity
 import com.yehor.finora.data.db.EventTransferEntity
 import com.yehor.finora.data.db.EventTransferWithDetails
@@ -28,6 +29,7 @@ import com.yehor.finora.domain.event.PersonShare
 import com.yehor.finora.domain.event.PurchasePlan
 import com.yehor.finora.domain.event.PurchaseSplit
 import com.yehor.finora.domain.event.PurchaseWrite
+import com.yehor.finora.domain.event.SettleRoutes
 import com.yehor.finora.domain.event.SharedBy
 import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.event.TheirPurchaseDraft
@@ -36,7 +38,7 @@ import com.yehor.finora.domain.event.asPlan
 import com.yehor.finora.domain.event.debtMoves
 import com.yehor.finora.domain.event.equalAmong
 import com.yehor.finora.domain.event.savedDraft
-import com.yehor.finora.domain.event.withoutMoves
+import com.yehor.finora.domain.event.undone
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
@@ -111,14 +113,16 @@ class EventRepository @Inject constructor(
     }
 
     /** Renames the event and makes [people] its people, in that order. Someone a purchase needs can't be left out. */
-    suspend fun update(id: Long, name: String, people: List<EventPersonDraft>) = db.withTransaction {
+    suspend fun update(id: Long, name: String, people: List<EventPersonDraft>, now: Long = System.currentTimeMillis()) = db.withTransaction {
         dao.rename(id, name.trim())
         val kept = people.mapNotNull { it.id }.toSet()
         // A split whose expense was deleted no longer counts, so it must not hold on to anybody either.
         dao.purchasesOf(id).filter { it.myShareMinor != null && !it.isSplit }.forEach { backToPlan(it) }
         // A foreign key refuses to delete someone who paid for a purchase or has a share in one.
-        dao.peopleOf(id).filter { it.id !in kept }.forEach { dao.deletePerson(it.id) }
+        val removed = dao.peopleOf(id).filter { it.id !in kept }.onEach { dao.deletePerson(it.id) }
         savePeople(id, people)
+        // Whoever settled up through them does it directly from now on.
+        if (removed.isNotEmpty()) moveDebts(id, now)
     }
 
     /** Adds [people] who are not in the event yet and returns everybody's id in it, in the order of [people]. */
@@ -297,12 +301,20 @@ class EventRepository @Inject constructor(
         moveDebts(eventId, now)
     }
 
+    /** Says who of an event settles up through whom, and moves the debts so; without any routes it undoes that. */
+    suspend fun setRoutes(eventId: Long, routes: SettleRoutes, now: Long = System.currentTimeMillis()) = db.withTransaction {
+        dao.deleteRoutes(eventId)
+        fun idOf(who: Long) = who.takeIf { it != SettleRoutes.ME }
+        dao.insertRoutes(routes.through.map { (who, through) -> EventRouteEntity(eventId = eventId, personId = idOf(who), throughId = idOf(through)) })
+        moveDebts(eventId, now)
+    }
+
     /** Works the moves between debts out anew after what they follow from has changed: those of before go first. */
     private suspend fun moveDebts(eventId: Long, now: Long) {
         val before = load(eventId, categories = emptyList()) ?: return
         before.transfers.filter { it.canUndo }.forEach { operations.deleteOperation(it.operationId) }
-        if (!before.fewestTransfers) return
-        val event = before.withoutMoves()
+        if (!before.fewestTransfers && before.routes.isEmpty) return
+        val event = before.undone()
         val balances = event.people.mapNotNull { it.account }.associate { it.id to Money(operations.balanceMinor(it.id), it.currency) }
         val debts = Debts(eventId, now)
         event.debtMoves(balances::get).forEach { (from, to, amount) ->
@@ -456,7 +468,15 @@ class EventRepository @Inject constructor(
             purchases = purchases.mapNotNull { it.toDomain(byId, items) }.sortedWith(compareByDescending<EventPurchase> { it.occurredAt }.thenByDescending { it.id }),
             transfers = transfers.mapNotNull { it.toDomain(people, accounts) }.sortedWith(compareBy({ it.occurredAt }, { it.operationId })),
             fewestTransfers = event.fewestTransfers,
+            routes = routes.toDomain(people.map { it.id }),
         )
+    }
+
+    /** A row that would close a circle is left out: a file from elsewhere must not make the event unreadable. */
+    private fun List<EventRouteEntity>.toDomain(people: List<Long>): SettleRoutes = sortedBy { it.id }.fold(SettleRoutes()) { routes, row ->
+        val who = row.personId ?: SettleRoutes.ME
+        val through = row.throughId ?: SettleRoutes.ME
+        if (through in routes.choices(who, people + SettleRoutes.ME)) routes.with(who, through) else routes
     }
 
     private fun EventTransferWithDetails.toDomain(people: List<EventPerson>, accounts: Map<Long, Account>): EventTransfer? {
