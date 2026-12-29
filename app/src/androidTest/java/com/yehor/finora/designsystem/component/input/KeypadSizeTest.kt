@@ -3,8 +3,6 @@ package com.yehor.finora.designsystem.component.input
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.requiredWidth
-import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +29,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The keys stand on a card, and lose nothing of their size to it. */
-class KeypadCardTest {
+/** However small the screen is, a key stays large enough for a finger. */
+class KeypadSizeTest {
 
     @get:Rule
     val rule = createComposeRule()
@@ -70,22 +68,6 @@ class KeypadCardTest {
             val next = rule.onNodeWithText("Next").assertIsDisplayed().getUnclippedBoundsInRoot()
             assertTrue("$next", next.bottom <= rule.onNodeWithTag(SCREEN).getUnclippedBoundsInRoot().bottom)
         }
-    }
-
-    @Test
-    fun theFirstLookHasNoCard() {
-        rule.setContent {
-            PreviewTheme(dark = false, style = StyleId.FINORA) {
-                KeypadCard(Modifier.requiredWidth(300.dp).testTag(PAD)) {
-                    repeat(4) { Box(Modifier.width(50.dp).height(48.dp).testTag("row$it")) }
-                }
-            }
-        }
-        val card = rule.onNodeWithTag(PAD).getUnclippedBoundsInRoot()
-        // Four rows and the 4dp between them.
-        assertEquals(4 * 48f + 3 * 4f, (card.bottom - card.top).value, 0.5f)
-        assertEquals(card.top.value, rule.onNodeWithTag("row0").getUnclippedBoundsInRoot().top.value, 0.5f)
-        assertEquals(card.left.value, rule.onNodeWithTag("row0").getUnclippedBoundsInRoot().left.value, 0.5f)
     }
 
     private companion object {

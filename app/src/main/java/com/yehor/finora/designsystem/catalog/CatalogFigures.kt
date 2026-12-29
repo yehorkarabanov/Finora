@@ -28,7 +28,6 @@ import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.ShareLabel
 import com.yehor.finora.designsystem.component.display.Wordmark
 import com.yehor.finora.designsystem.component.display.figureAir
-import com.yehor.finora.designsystem.component.input.KeypadCard
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.PairedControls
@@ -84,13 +83,6 @@ internal fun FiguresSection(modifier: Modifier = Modifier) {
         ShareBar({ 0.35f }, MaterialTheme.finance.expense)
         ErrorNote("Enter an amount", MaterialTheme.typography.bodySmall, Modifier.fillMaxWidth())
         StickyBar { Text("Today · Dec 26", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant) }
-        KeypadCard {
-            listOf("7 8 9", "4 5 6").forEach { keys ->
-                Row(Modifier.fillMaxWidth().height(48.dp), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                    keys.split(" ").forEach { Text(it, style = KeypadNumStyle, color = scheme.onSurface) }
-                }
-            }
-        }
         Box(Modifier.height(480.dp)) { LockNotice("Finora is locked", "Use your fingerprint to open it.", "Unlock", onAction = {}) }
     }
 }
