@@ -127,7 +127,7 @@ internal fun GuideScene.ExpenseDetailsCard(
         if (split != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             Box(Modifier.anchor(EXPENSE_SPLIT_ANCHOR)) {
-                SplitShelfRow(split, people.map { PickableAccount(it, isArchivedOriginal = false) }, onOpen = {}, onRemove = {})
+                SplitShelfRow(split, people.map { PickableAccount(it, isArchivedOriginal = false) }, onOpen = {})
             }
         }
     }

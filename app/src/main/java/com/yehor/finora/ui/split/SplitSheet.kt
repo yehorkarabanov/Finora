@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -26,7 +27,6 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.CurrencyPair
 import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.rate.RateTable
-import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
@@ -74,7 +74,7 @@ internal fun rememberSplitSheetState(
     people: List<PickableAccount>,
     data: AccountPickerData,
     findable: List<PickableAccount> = emptyList(),
-    firstHandsOver: Boolean = false,
+    mode: BillMode = BillMode.SHARED,
 ): SplitSheetState {
     // People by use, settled ones included; the data loads a moment after the sheet may open.
     val accounts = remember(people, data) {
@@ -82,7 +82,7 @@ internal fun rememberSplitSheetState(
         val ordered = AccountPickerModel.matches(debts, data, "").map { it.account }
         ordered + people.map { it.account }.filter { it !in ordered }
     }
-    val state = rememberSaveable(total, saver = SplitSheetState.saver(total, accounts, firstHandsOver)) { SplitSheetState(total, initial, accounts, firstHandsOver) }
+    val state = rememberSaveable(total, saver = SplitSheetState.saver(total, accounts, mode)) { SplitSheetState(total, initial, accounts, mode) }
     SideEffect {
         state.accounts = accounts
         state.findable = findable.map { it.account }
@@ -100,7 +100,6 @@ internal val SplitText = BillPartsText(
     willBeAtRate = R.string.split_will_record_at_rate,
     missing = R.string.split_enter_recorded_any,
     tooMuch = R.string.split_too_much,
-    footer = R.string.split_my_share,
 )
 
 /** The sheet's content without its window, for tests and previews. */
@@ -116,19 +115,25 @@ internal fun SplitSheetContent(
 ) = BillPartsContent(
     state = state,
     text = SplitText,
-    footerAmount = { split -> if (payer == null) split.mine else split.people.find { it.accountId == payer.myId }?.share ?: Money.zero(split.total.currency) },
+    footer = { split ->
+        val mine = if (payer == null) split.mine else split.people.find { it.accountId == payer.myId }?.share ?: Money.zero(split.total.currency)
+        BillFooter(stringResource(R.string.split_my_share), mine)
+    },
     data = data,
     rates = rates,
-    onDone = {
-        val result = state.result(rates)
-        onDone(result, state.newDebts.filter { new -> result?.people.orEmpty().any { it.accountId == new.id } })
-    },
+    onDone = { state.report(rates, onDone) },
     modifier = modifier,
     first = payer?.account,
     myId = payer?.myId,
     onlyNames = onlyNames,
     onAdd = { name, currency -> state.add(newPerson(name, currency, state.rows)) },
 )
+
+/** Gives back the split with the people created in the sheet who are in it. */
+internal fun SplitSheetState.report(rates: RateTable, onDone: (SplitDraft?, List<NewDebt>) -> Unit) {
+    val result = result(rates)
+    onDone(result, newDebts.filter { new -> result?.people.orEmpty().any { it.accountId == new.id } })
+}
 
 // ---- Previews ----
 

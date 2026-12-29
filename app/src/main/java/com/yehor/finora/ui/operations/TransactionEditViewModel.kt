@@ -46,9 +46,12 @@ import com.yehor.finora.domain.payment.PaymentPlan
 import com.yehor.finora.domain.payment.PaymentPlanner
 import com.yehor.finora.domain.payment.withDebtsOn
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.DebtTransfer
 import com.yehor.finora.domain.split.ResolvedSplit
 import com.yehor.finora.domain.split.SplitCalculator
 import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.domain.split.SplitPerson
+import com.yehor.finora.domain.split.toParts
 import com.yehor.finora.domain.split.toWrite
 import com.yehor.finora.domain.split.withDebtsOn
 import com.yehor.finora.domain.tag.Tag
@@ -172,25 +175,71 @@ data class TransactionEditUiState(
     val paidInstead: Money?
         get() = suggested?.takeIf { it.currency != null && it.currency != currency && amountText.isNotEmpty() && it.amountText == amountText }?.paid
 
-    /** The amount as typed, when it is a valid one. */
-    val total: Money? get() = amountIn(currency)
+    /** Somebody paid for me: the amount is my own part, and whoever is added comes on top of it (see [DebtTransfer]). */
+    val addsUp: Boolean get() = kind == TransactionKind.EXPENSE && isPaidByDebt
+
+    private val isPaidByDebt: Boolean
+        get() = payment == null && (accounts.any { it.account.id == selectedAccountId && it.account.type == AccountType.DEBT } || newDebts.any { it.id == selectedAccountId })
+
+    /** The amount as my part while the form [addsUp]: nothing typed is 0. Null when it is no valid amount. */
+    val myPart: Money?
+        get() = when (val parsed = AmountParser.parse(amountText, currency)) {
+            is AmountParseResult.Empty -> Money.zero(currency)
+            is AmountParseResult.Value -> Money(parsed.minor, currency).takeIf { it.amountMinor >= 0 }
+            else -> null
+        }
+
+    /** The whole amount, when it is a valid one: what is typed, with everybody's part on top while the form [addsUp]. */
+    val total: Money?
+        get() = if (addsUp && sharing.isNotEmpty()) resolvedSplit?.total?.takeIf { it.amountMinor > 0 } else amountIn(currency)
 
     /** [total] for the payment sheet, in the currency of the account it starts with: a selected debt may have another one. */
-    val paymentTotal: Money? get() = paymentMain?.let { amountIn(it.currency) }
+    val paymentTotal: Money? get() = paymentMain?.let { amountIn(it.currency, whole()?.total?.toPlainString() ?: amountText) }
 
-    private fun amountIn(currency: Currency): Money? =
-        (AmountParser.parse(amountText, currency) as? AmountParseResult.Value)?.minor?.takeIf { it > 0 }?.let { Money(it, currency) }
+    private fun amountIn(currency: Currency, text: String = amountText): Money? =
+        (AmountParser.parse(text, currency) as? AmountParseResult.Value)?.minor?.takeIf { it > 0 }?.let { Money(it, currency) }
 
-    /** The shares of the current amount. The paying account can't be in its own split; it is back once another one pays. */
+    /** The people of the split who can have a share now. The paying account can't; it is back once another one pays. */
+    private val sharing: List<SplitPerson>
+        get() = splitPeople.currencies().let { known -> split?.people.orEmpty().filter { it.accountId in known } }
+
+    /** The shares of the current amount. */
     val resolvedSplit: ResolvedSplit?
         get() {
-            val total = total ?: return null
-            if (kind != TransactionKind.EXPENSE || split == null) return null
+            val people = sharing
+            if (kind != TransactionKind.EXPENSE || split == null || people.isEmpty()) return null
             val currencies = splitPeople.currencies()
-            val people = split.people.filter { it.accountId in currencies }
-            if (people.isEmpty()) return null
+            if (addsUp) return myPart?.let { DebtTransfer.resolve(it, people, currencies::getValue, rates) }
+            val total = amountIn(currency) ?: return null
             return SplitCalculator.resolve(split.copy(people = people), total, currencies::getValue, rates)
         }
+
+    /** What a debt paid with everybody added, whoever pays now; null when an account pays. */
+    private fun whole(): ResolvedSplit? =
+        if (addsUp && split != null) myPart?.let { DebtTransfer.resolve(it, split.people, { currency }, RateTable.EMPTY) } else null
+
+    /**
+     * The form with [accountId] paying alone. The record stays the same whoever pays, so the amount is another one: what a
+     * debt pays is my part with the others' on top of it, what an account pays is the whole and is divided.
+     */
+    internal fun paidBy(accountId: Long?): TransactionEditUiState {
+        val next = copy(selectedAccountId = accountId, payment = null, isOverflow = false)
+        if (split == null || next.isPaidByDebt == isPaidByDebt) return next
+        val (amount, shared) = if (next.isPaidByDebt) {
+            resolvedSplit?.let { it.mine to it.toParts(split) }
+        } else {
+            whole()?.let { it.total to SplitDraft(it.myRule, split.people.zip(it.people) { person, share -> person.copy(rule = share.rule) }) }
+        } ?: return next.copy(split = null)
+        return next.copy(amountText = amount.asTyped(), split = shared)
+    }
+
+    /** A saved split, or a copy of it, as the form has it: when a debt paid alone, the amount is my part. */
+    internal fun withSplitOf(item: TransactionItem, draft: SplitDraft?): TransactionEditUiState {
+        val saved = item.split
+        val payer = item.payer.account
+        if (saved == null || payment != null || payer.type != AccountType.DEBT || payer.id != selectedAccountId) return copy(split = draft)
+        return copy(amountText = saved.mine.asTyped(), split = draft?.let(saved::toParts))
+    }
 
     /** [payment] while it counts: an income has one account, and the others are back when it is an expense again. */
     val severalPay: SplitDraft? get() = payment.takeIf { kind == TransactionKind.EXPENSE }
@@ -217,14 +266,12 @@ data class TransactionEditUiState(
             return PaymentPlanner.plan(main.id, paid, debts, currencies::getValue)
         }
 
-    /** An expense from a debt can't be shared, unless it was saved so before the account became a debt. */
-    private val paidFromDebt: Boolean
-        get() = selectedAccount?.type == AccountType.DEBT && !(selectedAccountId == originalAccountId && savedSplitIds.isNotEmpty())
-
     val splitRow: SplitRowState
         get() = when {
             kind != TransactionKind.EXPENSE -> SplitRowState.Hidden
-            paidFromDebt -> if (split == null) SplitRowState.Hidden else SplitRowState.FromDebt
+            // My share of what somebody paid in an event: with others in it the event would no longer agree.
+            addsUp && writtenByEventId != null && split == null -> SplitRowState.Hidden
+            addsUp -> SplitRowState.Transfer(resolvedSplit?.takeIf { it.sharing.isNotEmpty() })
             total == null -> SplitRowState.NoAmount
             else -> resolvedSplit?.let { SplitRowState.Shared(it) } ?: SplitRowState.Empty
         }
@@ -247,7 +294,7 @@ data class TransactionEditUiState(
         }
 
     /** True when the "Split" row has a warning or an error, so the row should be seen before saving. */
-    val splitNeedsLook: Boolean get() = (splitRow as? SplitRowState.Shared)?.split.needsLook()
+    val splitNeedsLook: Boolean get() = splitRow.split.needsLook()
 
     /** [splitNeedsLook], or the same for the accounts of a payment or for its amount. */
     val billNeedsLook: Boolean
@@ -256,14 +303,12 @@ data class TransactionEditUiState(
     private fun ResolvedSplit?.needsLook(): Boolean =
         this != null && (excess != null || missingAmount != null || mineStale || people.any { it.shareStale || it.recordedStale })
 
-    internal fun splitErrors(): Set<TransactionDraftError> = when (val row = splitRow) {
-        SplitRowState.FromDebt -> setOf(TransactionDraftError.SPLIT_FROM_DEBT)
-        is SplitRowState.Shared -> setOfNotNull(
-            TransactionDraftError.SPLIT_TOO_MUCH.takeIf { row.split.excess != null },
-            TransactionDraftError.SPLIT_AMOUNT_MISSING.takeIf { row.split.missingAmount != null },
-        )
-        else -> emptySet()
-    }
+    internal fun splitErrors(): Set<TransactionDraftError> = setOfNotNull(
+        TransactionDraftError.SPLIT_TOO_MUCH.takeIf { splitRow.split?.excess != null },
+        TransactionDraftError.SPLIT_AMOUNT_MISSING.takeIf { splitRow.split?.missingAmount != null },
+        // Together they are more than can be counted.
+        TransactionDraftError.AMOUNT_OUT_OF_RANGE.takeIf { addsUp && sharing.isNotEmpty() && myPart != null && resolvedSplit == null },
+    )
 
     internal fun paymentErrors(): Set<TransactionDraftError> = setOfNotNull(
         TransactionDraftError.PAYMENT_TOO_MUCH.takeIf { resolvedPayment?.excess != null },
@@ -286,19 +331,26 @@ sealed interface EventRowState {
     data object FromDebt : EventRowState
 }
 
+/** An amount as the keypad would have it: 0 is nothing typed yet. */
+private fun Money.asTyped(): String = if (amountMinor == 0L) "" else toPlainString()
+
 private fun List<PickableAccount>.currencies(): Map<Long, Currency> = associate { it.account.id to it.account.currency }
 
 /** What a delete gives back to the balances: the accounts that paid come first, then the debts; one change each. */
 private fun TransactionItem.balancesGivenBack(): List<BalanceChange> =
     entries.sortedBy { it.money.amountMinor > 0 }.groupBy { it.account }.map { (account, list) -> BalanceChange(account, -list.map { it.money }.reduce(Money::plus)) }
 
-/** What the form's "Split" row shows. */
+/** What the last row of the form shows: "Split" for an account, "Debt transfer" when a debt paid. */
 sealed interface SplitRowState {
+    val split: ResolvedSplit? get() = null
+
     data object Hidden : SplitRowState
     data object NoAmount : SplitRowState
     data object Empty : SplitRowState
-    data object FromDebt : SplitRowState
-    data class Shared(val split: ResolvedSplit) : SplitRowState
+    data class Shared(override val split: ResolvedSplit) : SplitRowState
+
+    /** [split] has those who were added to my debt; null while there is nobody. */
+    data class Transfer(override val split: ResolvedSplit?) : SplitRowState
 }
 
 /**
@@ -315,9 +367,8 @@ internal fun TransactionEditUiState.prefilledFrom(item: TransactionItem): Transa
         selectedCategoryId = item.category?.id,
         description = item.description.orEmpty(),
         selectedTagIds = item.tags.map { it.id }.toSet(),
-        split = item.split?.toNewDraft(),
         payment = payment?.others,
-    )
+    ).withSplitOf(item, item.split?.toNewDraft())
 }
 
 /** The form for a payment from a notification. An account it could not tell stays the form's own default. */
@@ -429,6 +480,8 @@ class TransactionEditViewModel @AssistedInject constructor(
                 currency = withAccounts.currency,
                 isEdit = current.isEdit,
                 hadCategoryBefore = current.hadCategoryBefore,
+                // My part may be nothing when there is somebody else's.
+                mayBeZero = withAccounts.addsUp && withAccounts.total != null,
             ) + withAccounts.splitErrors() + withAccounts.paymentErrors() +
                 setOfNotNull(TransactionDraftError.EVENT_FROM_DEBT.takeIf { withAccounts.eventRow == EventRowState.FromDebt }),
         )
@@ -504,12 +557,11 @@ class TransactionEditViewModel @AssistedInject constructor(
                 date = split.date,
                 time = split.time,
                 deleteBalanceChanges = item.balancesGivenBack(),
-                split = item.split?.toDraft(),
                 payment = payment?.others,
                 savedPaymentIds = item.payment?.accounts.orEmpty().map { it.id }.toSet(),
                 savedSplitIds = item.split?.shares.orEmpty().map { it.account.id }.toSet(),
                 eventId = item.event?.eventId,
-            )
+            ).withSplitOf(item, item.split?.toDraft())
         } else {
             // Duplicate: date and time default to now, and an archived account is not carried over.
             prefilled
@@ -532,35 +584,32 @@ class TransactionEditViewModel @AssistedInject constructor(
         _state.value = _state.value.copy(amountText = text, isOverflow = false)
     }
 
+    /** What the form holds, with the lists it is worked out from: only [state] has those. */
+    private fun current(): TransactionEditUiState = state.value.let { shown ->
+        _state.value.copy(accounts = shown.accounts, splitPeople = shown.splitPeople, rates = shown.rates, displayCurrency = shown.displayCurrency)
+    }
+
     fun onAccountChange(accountId: Long) {
-        _state.value = _state.value.copy(
-            selectedAccountId = accountId,
-            payment = null,
-            newDebts = _state.value.newDebtsWith(accountId),
-            isOverflow = false,
-        )
+        val next = current().paidBy(accountId)
+        _state.value = next.copy(newDebts = next.newDebtsWith(accountId))
     }
 
     /** The payment sheet's result: one account pays everything, or several pay their parts. */
     fun onPaymentChange(draft: PaymentDraft) {
-        _state.value = _state.value.copy(
-            amountText = draft.amount?.toPlainString() ?: _state.value.amountText,
-            selectedAccountId = draft.mainId,
+        val next = current().paidBy(draft.mainId)
+        _state.value = next.copy(
+            amountText = draft.amount?.toPlainString() ?: next.amountText,
             payment = draft.others,
-            newDebts = _state.value.newDebtsWith(draft.mainId),
-            isOverflow = false,
+            newDebts = next.newDebtsWith(draft.mainId),
         )
     }
 
     /** Selects a person who does not exist yet; they are created by the save. */
     fun onNewDebt(name: String, currency: Currency) {
-        val person = newPerson(name, currency, state.value.accounts.map { it.account })
-        _state.value = _state.value.copy(
-            selectedAccountId = person.id,
-            payment = null,
-            newDebts = _state.value.newDebtsWith(null) + person,
-            isOverflow = false,
-        )
+        val current = current()
+        val person = newPerson(name, currency, current.accounts.map { it.account })
+        val next = current.copy(newDebts = current.newDebts + person).paidBy(person.id)
+        _state.value = next.copy(newDebts = next.newDebtsWith(person.id))
     }
 
     /** The split sheet's result: null when the expense is not shared; [newDebts] are the people created there. */
@@ -568,8 +617,6 @@ class TransactionEditViewModel @AssistedInject constructor(
         val next = _state.value.copy(split = split, isOverflow = false)
         _state.value = next.copy(newDebts = next.newDebtsWith(next.selectedAccountId, among = next.newDebts.with(newDebts)))
     }
-
-    fun onRemoveSplit() = onSplitChange(null)
 
     /** Puts the expense into an event, or out of it when [eventId] is null. */
     fun onEventChange(eventId: Long?) {
@@ -598,7 +645,7 @@ class TransactionEditViewModel @AssistedInject constructor(
         rebase: Boolean,
         newDebts: List<NewDebt> = emptyList(),
     ) {
-        _state.value = _state.value.prefilled(amountText, accountId, date, time, description, rebase, newDebts)
+        _state.value = current().prefilled(amountText, accountId, date, time, description, rebase, newDebts)
     }
 
     fun onDescriptionChange(description: String) {
@@ -648,7 +695,7 @@ class TransactionEditViewModel @AssistedInject constructor(
         val current = state.value
         if (!current.canSave) return
         val account = current.selectedAccount ?: return
-        val parsed = AmountParser.parse(current.amountText, account.currency) as? AmountParseResult.Value ?: return
+        val total = current.total ?: return
 
         val parts = (current.paymentPlan as? PaymentPlan.Ready)?.parts.orEmpty()
         // Whatever is divided to a single account is an ordinary expense from it.
@@ -656,7 +703,7 @@ class TransactionEditViewModel @AssistedInject constructor(
         val draft = TransactionDraft(
             kind = current.kind,
             accountId = parts.firstOrNull()?.accountId ?: account.id,
-            amountMinor = parsed.minor,
+            amountMinor = total.amountMinor,
             categoryId = current.selectedCategoryId,
             occurredAt = instantOf(current.date, current.time),
             description = current.description,
@@ -712,7 +759,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 _state.value = _state.value.copy(
                     reassignmentInfo = ReassignmentDialogInfo(
                         before = oldMoney,
-                        after = Money(parsed.minor, account.currency),
+                        after = total,
                         balanceChanges = CurrencyReassignment.balanceChanges(current.deleteBalanceChanges, draft) { id ->
                             (current.accounts + current.splitPeople).find { it.account.id == id }?.account
                         },

@@ -22,6 +22,7 @@ import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.common.SeveralAccountsOption
 import com.yehor.finora.ui.events.EventPickerSheet
 import com.yehor.finora.ui.payment.PaymentSheet
+import com.yehor.finora.ui.split.DebtTransferSheet
 import com.yehor.finora.ui.split.SplitSheet
 import java.time.LocalDate
 
@@ -130,7 +131,8 @@ internal fun ExpenseIncomePickers(
     // A new form is empty after the process was killed; its sheets must not come back with the first digit.
     LaunchedEffect(state.baseline != null) {
         if (state.baseline != null && state.total == null) {
-            pickers.split = false
+            // Added to my own debt, somebody else's needs no amount of mine first.
+            if (!state.addsUp) pickers.split = false
             pickers.payment = false
         }
     }
@@ -152,7 +154,23 @@ internal fun ExpenseIncomePickers(
             onDismiss = { pickers.payment = false },
         )
     }
-    if (pickers.split && total != null) {
+    val myPart = state.myPart
+    val payer = state.selectedAccount
+    if (pickers.split && state.addsUp && myPart != null && payer != null) {
+        DebtTransferSheet(
+            mine = myPart,
+            payer = payer,
+            initial = state.split,
+            people = state.splitPeople,
+            data = state.pickerData,
+            rates = state.rates,
+            onDone = { split, newDebts ->
+                actions.onSplitChange(split, newDebts)
+                pickers.split = false
+            },
+            onDismiss = { pickers.split = false },
+        )
+    } else if (pickers.split && total != null) {
         SplitSheet(
             total = total,
             initial = state.split,

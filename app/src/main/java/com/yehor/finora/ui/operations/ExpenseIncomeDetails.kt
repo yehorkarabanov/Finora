@@ -21,9 +21,6 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
-import com.yehor.finora.domain.money.AmountParseResult
-import com.yehor.finora.domain.money.AmountParser
-import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionDraftError
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.ui.payments.alreadyRecordedText
@@ -40,7 +37,6 @@ internal fun expenseIncomeCtaLabel(state: TransactionEditUiState): String {
         TransactionDraftError.PAYMENT_TOO_MUCH in state.errors -> R.string.payment_too_much_short
         TransactionDraftError.PAYMENT_AMOUNT_MISSING in state.errors -> R.string.payment_missing
         TransactionDraftError.CATEGORY_MISSING in state.errors -> R.string.transaction_form_error_category_missing
-        TransactionDraftError.SPLIT_FROM_DEBT in state.errors -> R.string.split_from_debt
         TransactionDraftError.SPLIT_TOO_MUCH in state.errors -> R.string.split_too_much_short
         TransactionDraftError.SPLIT_AMOUNT_MISSING in state.errors -> R.string.split_enter_recorded_any
         TransactionDraftError.EVENT_FROM_DEBT in state.errors -> R.string.event_from_debt
@@ -65,13 +61,10 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
     val selectedAccount = state.selectedAccount
     val symbols = remember { DecimalFormatSymbols.getInstance() }
 
-    val parsedMinor = (AmountParser.parse(state.amountText, state.currency) as? AmountParseResult.Value)?.minor
+    val total = state.total
     val balance = selectedAccount?.let { state.balances[it.id] }
-    val balanceAfter = if (!state.isEdit && balance != null && parsedMinor != null && parsedMinor > 0) {
-        runCatching {
-            val delta = Money(parsedMinor, balance.currency)
-            if (isIncome) balance + delta else balance - delta
-        }.getOrNull()
+    val balanceAfter = if (!state.isEdit && balance != null && total != null) {
+        runCatching { if (isIncome) balance + total else balance - total }.getOrNull()
     } else {
         null
     }
@@ -167,7 +160,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
         )
         if (state.splitRow != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            SplitShelfRow(state.splitRow, state.splitPeople, onOpen = { pickers.split = true }, onRemove = actions.onRemoveSplit)
+            SplitShelfRow(state.splitRow, state.splitPeople, onOpen = { pickers.split = true })
         }
         if (state.eventRow != EventRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)

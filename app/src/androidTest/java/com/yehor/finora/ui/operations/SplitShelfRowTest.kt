@@ -22,6 +22,7 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.split.DebtTransfer
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
@@ -38,7 +39,6 @@ class SplitShelfRowTest {
 
     private val pln = CurrencyRegistry.get("PLN")
     private val bill = Money(18_000, pln)
-    private var removed = 0
     private var results = mutableListOf<SplitDraft?>()
 
     private fun account(id: Long, name: String, type: AccountType) =
@@ -55,7 +55,7 @@ class SplitShelfRowTest {
                     amountText = amount, selectedAccountId = accountId, accounts = listOf(card, denys, anna),
                     split = split, splitPeople = listOf(denys, anna).filter { it.account.id != accountId },
                 )
-                val actions = ExpenseIncomeActions(onSplitChange = { draft, _ -> results += draft }, onRemoveSplit = { removed++ })
+                val actions = ExpenseIncomeActions(onSplitChange = { draft, _ -> results += draft })
                 val pickers = rememberExpenseIncomePickerState()
                 Column(Modifier.requiredWidth(280.dp).verticalScroll(rememberScrollState())) {
                     ExpenseIncomeDetailsBody(state, actions, pickers, null, null)
@@ -86,17 +86,31 @@ class SplitShelfRowTest {
     }
 
     @Test
-    fun aDebtHasNoSuchRow() {
-        show("180", null, accountId = 2)
+    fun fromADebtItIsTheDebtTransfer() {
+        show("100", null, accountId = 2)
         node("Split").assertDoesNotExist()
+        assertTrue(node("Debt transfer").fetchSemanticsNode().positionInRoot.y > node("Tags").fetchSemanticsNode().positionInRoot.y)
+        rule.onNodeWithText("Debt transfer").performScrollTo().performClick()
+        node("My debt").assertExists()
+        node("Denys in total").assertExists()
+        rule.onNodeWithText("Anna").performClick()
+        node("200.00 zł").assertExists()
+        rule.onNodeWithText("Done").performClick()
+        rule.runOnIdle { assertEquals(listOf(split(SplitPerson(3, DebtTransfer.part(Money(10_000, pln))))), results.toList()) }
     }
 
     @Test
-    fun aSplitFromADebtCanBeRemoved() {
-        show("180", split(SplitPerson(3)), accountId = 2)
-        node("An expense from a debt can't be split").assertExists()
-        rule.onNodeWithText("Remove shares").performScrollTo().performClick()
-        rule.runOnIdle { assertEquals(1, removed) }
+    fun theDebtTransferIsSummedUp() {
+        show("100", split(SplitPerson(3, DebtTransfer.part(Money(4_000, pln)))), accountId = 2)
+        node("+40.00 zł").assertExists()
+        node("Anna\u00A040").assertExists()
+    }
+
+    @Test
+    fun withoutADebtOfMineTheTransferCanStillBeOpened() {
+        show("", null, accountId = 2)
+        rule.onNodeWithText("Debt transfer").performScrollTo().performClick()
+        rule.onNodeWithText("Done").assertExists()
     }
 
     @Test

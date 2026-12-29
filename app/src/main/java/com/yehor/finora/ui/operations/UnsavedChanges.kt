@@ -85,12 +85,12 @@ internal fun TransactionEditUiState.prefilled(
     newDebts: List<NewDebt> = emptyList(),
 ): TransactionEditUiState {
     val account = accountId ?: selectedAccountId
-    val next = copy(
-        amountText = if (this.amountText.isEmpty()) amountText else this.amountText,
-        selectedAccountId = account,
-        // An account chosen on the other tab pays alone.
-        payment = payment.takeIf { account == selectedAccountId },
-        newDebts = newDebtsWith(account, among = this.newDebts.with(newDebts)),
+    val known = this.newDebts.with(newDebts)
+    // An account chosen on the other tab pays alone.
+    val paid = if (account == selectedAccountId) this else copy(newDebts = known).paidBy(account)
+    val next = paid.copy(
+        amountText = paid.amountText.ifEmpty { amountText },
+        newDebts = paid.newDebtsWith(account, among = known),
         date = date ?: this.date,
         time = time ?: this.time,
         description = if (this.description.isEmpty()) description else this.description,

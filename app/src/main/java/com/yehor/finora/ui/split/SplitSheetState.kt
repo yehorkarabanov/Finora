@@ -8,9 +8,11 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.NewDebt
+import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.DebtTransfer
 import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ResolvedShare
 import com.yehor.finora.domain.split.ResolvedSplit
@@ -53,26 +55,42 @@ internal data class SplitSheetData(
 /** A share as it was when a calculation started from [text]. */
 internal data class ShareUndo(val accountId: Long?, val text: String, val rule: ShareRule, val recorded: Recorded?)
 
+/** What the rows of a sheet are to its bill. */
+enum class BillMode {
+    /** People who share it. The first row is me, and a part nobody took is mine, so I am ticked again by myself. */
+    SHARED,
+
+    /** Accounts that pay it, the first row too: unticking that one gives its part to another, and somebody always pays. */
+    PAID,
+
+    /** People whose debts I take over, on top of my own part ([DebtTransfer]). Nothing is divided, and I have no row. */
+    ADDED,
+}
+
 /**
- * State of the split sheet: who shares a bill of [total] and how each share was set. It only edits rules; every amount
- * comes from [SplitCalculator]. [accounts] are the debts that may be ticked, in the order to show them.
- *
- * With [firstHandsOver] the first row is an account that pays the bill, not me: unticking it gives its part to another
- * one, and somebody always pays. A part nobody took is mine otherwise, so I would be ticked again.
+ * State of a sheet that divides a bill of [base]: who has a part in it and how each part was set. It only edits rules;
+ * every amount comes from [SplitCalculator], or from [DebtTransfer] when the parts are [BillMode.ADDED] to [base].
+ * [accounts] are those that may be ticked, in the order to show them.
  */
 @Stable
-class SplitSheetState internal constructor(val total: Money, accounts: List<Account>, data: SplitSheetData, private val firstHandsOver: Boolean = false) {
+class SplitSheetState internal constructor(private val base: Money, accounts: List<Account>, data: SplitSheetData, private val mode: BillMode = BillMode.SHARED) {
 
-    constructor(total: Money, initial: SplitDraft?, accounts: List<Account>, firstHandsOver: Boolean = false) : this(
-        total,
+    constructor(base: Money, initial: SplitDraft?, accounts: List<Account>, mode: BillMode = BillMode.SHARED) : this(
+        base,
         accounts,
         SplitSheetData(
             me = if (initial == null) ShareRule.Equal else initial.me,
             people = initial?.people.orEmpty(),
             order = (initial?.people.orEmpty().map { it.accountId } + accounts.map { it.id }).distinct(),
         ),
-        firstHandsOver,
+        mode,
     )
+
+    /** The parts are added up instead of dividing the bill. */
+    val addsUp: Boolean get() = mode == BillMode.ADDED
+
+    /** The whole bill. */
+    val total: Money get() = if (addsUp) resolve(RateTable.EMPTY).total else base
 
     /** Follows the accounts while the sheet is open. */
     var accounts: List<Account> by mutableStateOf(accounts)
@@ -104,12 +122,16 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
 
     fun resolve(rates: RateTable): ResolvedSplit {
         val known = known
-        return SplitCalculator.resolve(SplitDraft(data.me, visiblePeople()), total, { known.getValue(it).currency }, rates)
+        val people = visiblePeople()
+        val added = if (addsUp) DebtTransfer.resolve(base, people, { known.getValue(it).currency }, rates) else null
+        // More than can be counted is more than there is of the bill.
+        return added ?: SplitCalculator.resolve(SplitDraft(data.me, people), base, { known.getValue(it).currency }, rates)
     }
 
-    /** What the sheet gives back: null when nobody else is ticked. */
+    /** What the sheet gives back: null when nobody else is ticked. Somebody added with nothing is not added. */
     fun result(rates: RateTable): SplitDraft? =
         when {
+            addsUp -> orderedPeople().filter { it.rule != nothing }.takeIf { it.isNotEmpty() }?.let { SplitDraft(ShareRule.Equal, it) }
             data.people.isEmpty() -> null
             visiblePeople().isEmpty() -> SplitDraft(data.me, orderedPeople())
             else -> SplitDraft(resolve(rates).myRule, orderedPeople())
@@ -130,18 +152,23 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         val ticked = isTicked(id)
         val edit = data.edit.takeUnless { ticked && it != null && it.accountId == id }
         data = when {
-            id == null && ticked && firstHandsOver -> handedOver()?.copy(edit = edit) ?: return
+            id == null && ticked && mode == BillMode.PAID -> handedOver()?.copy(edit = edit) ?: return
             id == null -> data.copy(me = if (ticked) null else ShareRule.Equal, edit = edit)
             ticked -> data.copy(people = data.people.filter { it.accountId != id }, edit = edit)
-            else -> data.copy(people = data.people + SplitPerson(id), order = (data.order + id).distinct())
+            else -> data.copy(people = data.people + SplitPerson(id, if (addsUp) DebtTransfer.part(base) else ShareRule.Equal), order = (data.order + id).distinct())
         }
-        if (firstHandsOver && data.me == null && !canDoWithoutFirst()) data = data.copy(me = ShareRule.Equal)
+        if (mode == BillMode.PAID && data.me == null && !canDoWithoutFirst()) data = data.copy(me = ShareRule.Equal)
+        // Without a part of mine to go by, the amount has to be typed.
+        if (addsUp && !ticked && base.amountMinor == 0L) open(id)
     }
+
+    /** An added part of 0. */
+    private val nothing: ShareRule get() = DebtTransfer.part(Money.zero(base.currency))
 
     /** One of the ticked accounts has the bill's currency, or a single one pays everything in its own. */
     private fun canDoWithoutFirst(): Boolean {
         val people = visiblePeople()
-        return people.size == 1 || people.any { known[it.accountId]?.currency == total.currency }
+        return people.size == 1 || people.any { known[it.accountId]?.currency == base.currency }
     }
 
     /**
@@ -151,7 +178,7 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
     private fun handedOver(): SplitSheetData? {
         if (!canDoWithoutFirst()) return null
         val people = visiblePeople()
-        val next = people.firstOrNull { known[it.accountId]?.currency == total.currency } ?: people.single()
+        val next = people.firstOrNull { known[it.accountId]?.currency == base.currency } ?: people.single()
         if (people.any { it.rule == ShareRule.Equal }) return data.copy(me = null)
         return data.copy(me = null, people = data.people.map { if (it.accountId == next.accountId) it.copy(rule = ShareRule.Equal) else it })
     }
@@ -242,7 +269,10 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         if (edit.target != target) data = data.copy(edit = edit.copy(target = target, typed = null))
     }
 
-    /** The keypad's text after a key. An emptied share is an equal one again; an emptied debt amount has to be typed. */
+    /**
+     * The keypad's text after a key. An emptied share is an equal one again, an added one is nothing; an emptied debt amount
+     * has to be typed.
+     */
     fun onText(text: String, rates: RateTable) {
         val edit = data.edit ?: return
         val value = text.removeSuffix(".").toBigDecimalOrNull()?.toPlainString()
@@ -250,18 +280,21 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         if (edit.target == ShareTarget.RECORDED) {
             val id = edit.accountId ?: return
             val share = resolve(rates).people.first { it.accountId == id }
-            val currency = known.getValue(id).currency
-            val money = Money(BigDecimal(value ?: "0").movePointRight(currency.scale).setScale(0, RoundingMode.DOWN).toLong(), currency)
+            val money = moneyOf(value, known.getValue(id).currency)
             writeRecorded(share, typed) { Recorded.Typed(money, share.share, it) }
             return
         }
         val rule = when {
+            addsUp -> DebtTransfer.part(moneyOf(value, base.currency))
             value == null -> ShareRule.Equal
             edit.unit == ShareUnit.PERCENT -> ShareRule.percent(value)
-            else -> ShareRule.exact(value, total)
+            else -> ShareRule.exact(value, base)
         }
         write(edit.accountId, rule, typed)
     }
+
+    private fun moneyOf(value: String?, currency: Currency) =
+        Money(BigDecimal(value ?: "0").movePointRight(currency.scale).setScale(0, RoundingMode.DOWN).toLong(), currency)
 
     /** Back to the amount at the rate: the one saved with the share, or the latest. */
     fun useRate(rates: RateTable) {
@@ -299,9 +332,9 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
     }
 
     private fun percentOf(money: Money): String =
-        if (total.amountMinor == 0L) "" else {
+        if (base.amountMinor == 0L) "" else {
             (money.amountMinor.toBigDecimal() * BigDecimal(100))
-                .divide(total.amountMinor.toBigDecimal(), PERCENT_SCALE, RoundingMode.HALF_UP)
+                .divide(base.amountMinor.toBigDecimal(), PERCENT_SCALE, RoundingMode.HALF_UP)
                 .stripTrailingZeros().toPlainString()
         }
 
@@ -310,9 +343,9 @@ class SplitSheetState internal constructor(val total: Money, accounts: List<Acco
         const val PERCENT_SCALE = 2
 
         /** Keeps what was set and typed over a rotation and a restart of the app. */
-        fun saver(total: Money, accounts: List<Account>, firstHandsOver: Boolean = false): Saver<SplitSheetState, Any> = listSaver(
+        fun saver(base: Money, accounts: List<Account>, mode: BillMode = BillMode.SHARED): Saver<SplitSheetState, Any> = listSaver(
             save = { it.data.toList() },
-            restore = { SplitSheetState(total, accounts, dataOf(it), firstHandsOver) },
+            restore = { SplitSheetState(base, accounts, dataOf(it), mode) },
         )
     }
 }

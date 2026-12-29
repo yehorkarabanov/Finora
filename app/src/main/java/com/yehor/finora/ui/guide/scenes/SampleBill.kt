@@ -56,6 +56,7 @@ internal fun BillRow(state: SplitSheetState, text: BillPartsText, part: Account?
         rule = if (part == null) split.myRule else state.ruleOf(part.id),
         share = share,
         amount = amount,
+        added = state.addsUp,
         stale = false,
         left = if (ticked && balance != null) balance - amount else null,
         edited = state.edit != null && state.edit?.accountId == part?.id,

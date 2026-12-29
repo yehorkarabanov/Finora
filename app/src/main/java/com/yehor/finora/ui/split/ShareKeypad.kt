@@ -124,6 +124,9 @@ internal fun ShareKeypad(
             quickRow = {
                 if (edit.target == ShareTarget.RECORDED && edit.accountId != null) {
                     RatePill(state, edit.accountId, rates, toggle)
+                } else if (state.addsUp) {
+                    // Nothing is divided, so there is no half of it.
+                    Box(Modifier.fillMaxWidth(), Alignment.CenterEnd) { if (foreign != null) toggle() }
                 } else {
                     FractionRow(state, edit, currency, onRule = { calculator.close(); state.endCalculation(); state.setRule(it) }, extra = if (foreign == null) null else toggle)
                 }

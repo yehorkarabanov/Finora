@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -27,7 +28,8 @@ import java.text.DecimalFormatSymbols
 
 /**
  * Header of the details sheet: "Details" with the ⋯ menu, then the amount (tap to edit) and an
- * "Edit amount" pill. A transfer passes its sent side. Static: no number animation.
+ * "Edit amount" pill. A transfer passes its sent side. The [caption] says what the amount is when that isn't plain.
+ * Static: no number animation.
  */
 @Composable
 internal fun DetailsAmountHeader(
@@ -39,6 +41,7 @@ internal fun DetailsAmountHeader(
     onDuplicate: (() -> Unit)?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    caption: String? = null,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val editAmount = stringResource(R.string.editor_edit_amount)
@@ -62,7 +65,11 @@ internal fun DetailsAmountHeader(
                         onClick = onEditAmount,
                     )
                     .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                if (caption != null) {
+                    Text(caption, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 EditorAmount(
                     sign = sign,
                     amountText = amountText,
