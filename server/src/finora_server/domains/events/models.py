@@ -1,4 +1,4 @@
-"""Shared events, who is in them, and their encrypted entries."""
+"""Shared events, who is in them, and their encrypted entries. The key of an event is only on the phones."""
 
 from sqlalchemy import ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
@@ -19,7 +19,6 @@ class EventMember(Base):
 
     event_id: Mapped[str] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), primary_key=True)
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True, index=True)
-    sealed_key: Mapped[bytes]
     joined: Mapped[bool]
 
 

@@ -4,7 +4,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from finora_server.contract.copy import Event, Purchase
+from finora_server.contract.extract import Event, Purchase
 from finora_server.contract.suggestion import EventData, EventPortion, PurchaseData
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import ME, Book, Id, UnclearError, is_me
@@ -37,7 +37,7 @@ class Given:
 
 def event(book: Book, given: Given) -> Draft:
     """What others paid, and who had what of anything in it."""
-    if given.create and any(key_of(e.name) == key_of(given.name) for e in book.copy.events):
+    if given.create and any(key_of(e.name) == key_of(given.name) for e in book.records.events):
         raise UnclearError("There is an event with this name already. Leave out `create`, or choose another name")
     found = None if given.create else book.event(given.name)
     people = _People(found, given.people)
@@ -111,7 +111,7 @@ def _purchase(book: Book, given: NewPurchase, known: Mapping[int, Purchase], peo
     if before is None:
         _check_new(given)
     fields: dict[str, object] = {"id": before.id, "rev": before.rev} if before else {}
-    currency = named_currency(book, given.amount) or book.currency(before.currency if before else book.copy.currency)
+    currency = named_currency(book, given.amount) or book.currency(before.currency if before else book.records.currency)
     minor = before.minor if before else 0
     if given.amount.strip():
         minor = read_amount(book, given.amount, currency, "The event")

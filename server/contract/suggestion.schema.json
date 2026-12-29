@@ -449,7 +449,7 @@
    "type": "string"
   },
   "Ref": {
-   "description": "A record of the copy by its [id], or a new one by its name. Two new ones with one name are the same record.",
+   "description": "A record of the extract by its [id], or a new one by its name. Two new ones with one name are the same record.",
    "properties": {
     "id": {
      "anyOf": [
@@ -970,7 +970,7 @@
    "type": "object"
   }
  },
- "description": "Encrypted with the sync key; the context is `suggestion/<user id>/<id>`.",
+ "description": "Encrypted with the same key as the extract; the context is `suggestion/<user id>/<id>`.",
  "properties": {
   "format": {
    "const": 1,
@@ -990,13 +990,10 @@
    "title": "By",
    "type": "string"
   },
-  "copy_id": {
-   "title": "Copy Id",
+  "records_id": {
+   "description": "Of the extract it was made from",
+   "title": "Records Id",
    "type": "string"
-  },
-  "copy_version": {
-   "title": "Copy Version",
-   "type": "integer"
   },
   "action": {
    "enum": [
@@ -1044,7 +1041,7 @@
   },
   "similar": {
    "default": [],
-   "description": "Transactions of the copy that may be the same purchase; not for \"Confirm all\"",
+   "description": "Transactions of the extract that may be the same purchase; not for \"Confirm all\"",
    "items": {
     "type": "integer"
    },
@@ -1056,8 +1053,7 @@
   "id",
   "made_at",
   "by",
-  "copy_id",
-  "copy_version",
+  "records_id",
   "action",
   "title",
   "preview"

@@ -1,14 +1,17 @@
+import logging
 import re
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 import httpx2
 import pytest
 
-from finora_server.domains.accounts.models import User
+from finora_server.domains.assistants.records import reports
+from finora_server.domains.maintenance import housekeeping
 from finora_server.infrastructure.config import Settings
+from finora_server.infrastructure.database.engine import Database, DatabaseAwayError
 from finora_server.interfaces.admin.app import create_admin
 from finora_server.interfaces.app import create_app
-from helpers import ADMIN_PASSWORD, DAY, HOUR, MINUTE
+from helpers import ADMIN_PASSWORD, DAY, HOUR, MINUTE, refused
 from sample import records
 
 
@@ -53,7 +56,7 @@ def admin(world):
 
 
 async def test_nothing_is_shown_without_the_password(world, admin):
-    anna = await world.user("anna")
+    anna = await world.user("Anna")
     page = admin()
     for path in ("/", f"/users/{anna.id}"):
         await page.get(path)
@@ -63,7 +66,7 @@ async def test_nothing_is_shown_without_the_password(world, admin):
     assert page.status == 401
     assert "The password is wrong." in page.text
     assert (await page.http.post(f"/users/{anna.id}/block", data={}, follow_redirects=False)).headers["location"] == "/sign-in"
-    assert (await anna.me())["login"] == "anna"
+    assert (await anna.me())["state"] == "active"
     await page.sign_in()
     assert page.status == 200
     assert "Anna" in page.text
@@ -108,65 +111,48 @@ async def test_the_admin_lets_people_in_blocks_and_deletes(world, admin):
     page = await admin().sign_in()
     assert "Nobody uses the server yet" in page.text
     anna = world.phone()
-    await anna.register("anna", "a long password", "Anna")
+    await anna.connect("Anna")
     await page.get("/")
     assert "Waiting for approval" in page.text
     assert "1 waiting" in page.text
+    # The admin compares it with what is on Anna's phone.
+    assert anna.code in page.text
 
     await page.press(f"/users/{anna.id}/approve")
     assert "Waiting for approval" not in page.text
-    await anna.back_up(b"x" * 3_000_000)
     assert (await anna.me())["state"] == "active"
+    await anna.new_ai_key()
+    await anna.publish(records(date(2026, 12, 27)))
 
     await page.get(f"/users/{anna.id}")
-    assert "Pixel 9" in page.text
+    assert "Records for Claude, encrypted" in page.text
+    assert "not used yet" in page.text
     await page.press(f"/users/{anna.id}/block")
-    with pytest.raises(Exception, match="blocked"):
-        await anna.call("GET", "/v1/inbox")
+    await refused(anna.inbox(), "blocked")
     await page.press(f"/users/{anna.id}/unblock")
-    await anna.call("GET", "/v1/inbox")
+    await anna.inbox()
 
-    await page.press(f"/users/{anna.id}/delete", login="denys")
+    await page.press(f"/users/{anna.id}/delete", code="000-000")
     assert "nothing was deleted" in page.text
-    await page.press(f"/users/{anna.id}/delete", login=" Anna ")
+    await page.press(f"/users/{anna.id}/delete", code=f" {anna.code.lower()} ")
     assert "Nobody uses the server yet" in page.text
-    assert not await world.ctx.storage.objects("users/")
-
-
-async def test_a_lost_phone_is_disconnected_and_only_that_one(world, admin):
-    lost, denys = await world.user("anna"), await world.user("denys")
-    new = world.phone(name="Pixel 10")
-    await new.sign_in("anna", "password of anna")
-    page = await admin().sign_in()
-    await page.get(f"/users/{lost.id}")
-    device = next(d["id"] for d in await lost.call("GET", "/v1/devices") if d["this_one"])
-    # Somebody else's page can't do it.
-    key = page.form_key
-    await page.http.post(f"/users/{denys.id}/devices/{device}/disconnect", data={"form_key": key})
-    assert (await lost.me())["login"] == "anna"
-
-    await page.press(f"/users/{lost.id}/devices/{device}/disconnect")
-    assert "Pixel 10" in page.text
-    assert "Pixel 9" not in page.text
-    with pytest.raises(Exception, match="signed_out"):
-        await lost.me()
-    assert (await new.me())["login"] == "anna"
+    await refused(anna.me(), "signed_out")
 
 
 async def test_declining_removes_only_somebody_who_waits(world, admin):
     page = await admin().sign_in()
-    vadym, anna = world.phone(), await world.user("anna")
-    await vadym.register("vadym", "a long password", "Vadym")
+    vadym, anna = world.phone(), await world.user("Anna")
+    await vadym.connect("Vadym")
     await page.get("/")
     await page.press(f"/users/{vadym.id}/decline")
     assert "Vadym" not in page.text
     key = page.form_key
     await page.http.post(f"/users/{anna.id}/decline", data={"form_key": key})
-    assert (await anna.me())["login"] == "anna"
+    assert (await anna.me())["state"] == "active"
 
 
 async def test_another_sites_form_does_nothing(world, admin):
-    page, anna = await admin().sign_in(), await world.user("anna")
+    page, anna = await admin().sign_in(), await world.user("Anna")
     for fields in ({}, {"form_key": "0" * 32}, {"form_key": ""}):
         response = await page.http.post(f"/users/{anna.id}/block", data=fields)
         assert response.status_code == 403
@@ -181,8 +167,7 @@ async def test_another_sites_form_does_nothing(world, admin):
 
 
 async def test_a_name_is_shown_as_text(world, admin):
-    phone = world.phone(name='<img src=x onerror="alert(1)">')
-    await phone.register("eve", "a long password", "<script>alert(1)</script>")
+    phone = await world.user("<script>alert(1)</script><img src=x>")
     page = await admin().sign_in()
     for path in ("/", f"/users/{phone.id}"):
         await page.get(path)
@@ -195,38 +180,82 @@ async def test_a_name_is_shown_as_text(world, admin):
     assert page.response.headers["cache-control"] == "no-store"
 
 
-async def test_the_page_shows_figures_and_no_money(world, admin, claude):
-    anna = await world.user("anna")
+async def test_the_page_has_numbers_and_nothing_private(world, admin, claude, friends):
+    anna, denys = friends
+    await anna.write(denys.id, {"type": "withdrawn", "debt": "taxi-1"})
+    await anna.write(denys.id, {"type": "withdrawn", "debt": "taxi-2"})
+    await denys.close((await denys.inbox())[0]["seq"], "delivered")
+    event = await anna.create_event({"type": "event", "name": "New Year", "currency": "PLN"})
+    await anna.invite_to_event(event, denys.id, "New Year")
+    key = await anna.new_ai_key("Claude")
     await anna.publish(records(datetime.fromtimestamp(world.time, UTC).date()))
-    async with claude(await anna.new_ai_key("Claude")) as ask:
-        text = await ask("context")
-        await ask("context")
-    assert "PLN" in text
+    async with claude(key) as ask:
+        await ask("save_transfer", amount="10", source="Cash", to="Vadym")
     page = await admin().sign_in()
-    # The last bar and its line in the table: connecting takes a few requests of its own.
-    today = int(re.findall(r"<td>\d{4}-\d\d-\d\d</td><td>(\d+)</td>", page.text)[0])
-    assert today >= 2
-    assert f"· {today}</text>" in page.text
+    # The day's line in the table: connecting takes Claude a few requests of its own.
+    ((messages, entries, requests, suggestions, pushes),) = re.findall(r"<tr><td>[^<]+</td>" + r"<td>(\d+)</td>" * 5, page.text)
+    assert (messages, entries, suggestions, pushes) == ("2", "1", "1", "0")
+    assert int(requests) >= 1
+    assert f"· {requests}</text>" in page.text
+    kinds = re.findall(r"<td>([^<]+)</td><td>([^<]+)</td></tr>", page.text.partition("Latest messages")[2].partition("Errors")[0])
+    assert kinds == [
+        ("Claude's suggestion", "waits"),
+        ("Invitation to an event", "waits"),
+        ("To a friend", "waits"),
+        ("To a friend", "delivered"),
+        ("New friend", "delivered"),
+    ]
+    # Who writes to whom isn't there, and nothing of what they write.
+    about_messages = page.text.partition("Latest messages")[2]
+    for name in ("Anna", "Denys"):
+        assert name not in about_messages
     for path in ("/", f"/users/{anna.id}"):
         await page.get(path)
-        assert "kB of 100.0 MB" in page.text
-        for private in ("PLN", "Cash", "Biedronka"):
+        for private in ("PLN", "Cash", "Biedronka", "New Year", "taxi"):
             assert private not in page.text
+    assert "Denys" not in page.text
+
+
+async def test_what_went_wrong_is_there_without_details(world, admin, claude, monkeypatch):
+    anna, page = await world.user("Anna"), await admin().sign_in()
+    assert "None in the last 30 days." in page.text
+    key = await anna.new_ai_key()
+    await anna.publish(records(date(2026, 12, 27)))
+
+    def broken(_):
+        raise ValueError("Biedronka 125.95")
+
+    monkeypatch.setattr(reports, "context", broken)
+    logging.getLogger().addHandler(world.ctx.problems)
+    try:
+        async with claude(key) as ask:
+            for _ in range(2):
+                assert "Something went wrong on the server" in await ask("context")
+    finally:
+        logging.getLogger().removeHandler(world.ctx.problems)
+    await page.get("/")
+    assert re.search(r"A tool failed: ValueError<span[^>]*>\w+\.py:\d+</span></td><td>2</td>", page.text)
+    assert "Biedronka" not in page.text
+    assert b"Biedronka" not in world.dump()
+    # The same one the next day is another line, and a month later there is none.
+    world.time += 31 * DAY
+    await housekeeping(world.ctx)
+    assert "None in the last 30 days." in (await page.sign_in()).text
 
 
 async def test_russian(world, admin):
-    await world.user("anna")
+    await world.user("Anna")
     page = await admin(language="ru-RU,ru;q=0.9,en;q=0.8").sign_in("wrong")
     assert "Неверный пароль." in page.text
     await page.sign_in()
-    assert "Пользователи" in page.text
+    assert "Люди" in page.text
     assert "1 минуту назад" in page.text
     await page.get("/?lang=en")
     await page.get("/")
-    assert "Users" in page.text
+    assert "People" in page.text
 
 
-async def test_the_state_of_the_storage_and_of_the_updates(world, admin, tmp_path):
+async def test_the_state_of_the_updates(world, admin, tmp_path):
     page = await admin().sign_in()
     assert "Not set up" in page.text
     status = tmp_path / "status"
@@ -246,21 +275,17 @@ async def test_the_state_of_the_storage_and_of_the_updates(world, admin, tmp_pat
     write("half a fi")
     assert "Not set up" in (await page.get("/")).text
 
-    world.ctx.mirror.error = "Can't write state/current: https://bucket.example.com said no"
+
+async def test_without_its_records_the_page_says_so(admin, monkeypatch):
+    page = await admin().sign_in()
+
+    def away(_):
+        raise DatabaseAwayError("SELECT", {}, Exception("disk I/O error"))
+
+    monkeypatch.setattr(Database, "read", away)
     await page.get("/")
-    assert "will save its records as soon as it can" in page.text
-    assert "bucket.example.com" not in page.text
-
-
-async def test_a_replaced_server_changes_nothing_more(world, admin):
-    page, anna = await admin().sign_in(), await world.user("anna")
-    await page.get(f"/users/{anna.id}")
-    world.ctx.mirror.superseded = True
-    await page.press(f"/users/{anna.id}/block")
     assert page.status == 503
-    assert "another one was started with the same records" in page.text
-    async with world.ctx.db.read() as db:
-        assert (await db.get(User, anna.id)).state == "active"
+    assert "Is the disk full?" in page.text
 
 
 async def test_on_the_public_address_only_when_asked(world):

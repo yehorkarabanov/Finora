@@ -94,31 +94,6 @@
    "title": "Category",
    "type": "object"
   },
-  "CopyCurrency": {
-   "properties": {
-    "code": {
-     "title": "Code",
-     "type": "string"
-    },
-    "scale": {
-     "maximum": 4,
-     "minimum": 0,
-     "title": "Scale",
-     "type": "integer"
-    },
-    "symbol": {
-     "title": "Symbol",
-     "type": "string"
-    }
-   },
-   "required": [
-    "code",
-    "scale",
-    "symbol"
-   ],
-   "title": "CopyCurrency",
-   "type": "object"
-  },
   "Event": {
    "properties": {
     "id": {
@@ -203,6 +178,31 @@
     "exact"
    ],
    "title": "Exact",
+   "type": "object"
+  },
+  "ExtractCurrency": {
+   "properties": {
+    "code": {
+     "title": "Code",
+     "type": "string"
+    },
+    "scale": {
+     "maximum": 4,
+     "minimum": 0,
+     "title": "Scale",
+     "type": "integer"
+    },
+    "symbol": {
+     "title": "Symbol",
+     "type": "string"
+    }
+   },
+   "required": [
+    "code",
+    "scale",
+    "symbol"
+   ],
+   "title": "ExtractCurrency",
    "type": "object"
   },
   "Minor": {
@@ -708,7 +708,7 @@
    "type": "object"
   }
  },
- "description": "Gzipped and encrypted with the sync key; the context is `sync/<user id>`.",
+ "description": "Gzipped, then encrypted with a key derived from Claude's own; the context is `extract/<user id>`.",
  "properties": {
   "format": {
    "const": 1,
@@ -716,17 +716,27 @@
    "title": "Format",
    "type": "integer"
   },
-  "copy_id": {
+  "records_id": {
    "description": "Changes when the phone's records are replaced: numbers may mean something else then",
-   "title": "Copy Id",
+   "title": "Records Id",
    "type": "string"
-  },
-  "version": {
-   "title": "Version",
-   "type": "integer"
   },
   "made_at": {
    "$ref": "#/$defs/Moment"
+  },
+  "since": {
+   "anyOf": [
+    {
+     "format": "date",
+     "type": "string"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "default": null,
+   "description": "Transactions from this day on; null when all of them are here",
+   "title": "Since"
   },
   "zone": {
    "description": "Such as Europe/Warsaw",
@@ -745,7 +755,7 @@
   },
   "currencies": {
    "items": {
-    "$ref": "#/$defs/CopyCurrency"
+    "$ref": "#/$defs/ExtractCurrency"
    },
    "title": "Currencies",
    "type": "array"
@@ -798,8 +808,7 @@
   }
  },
  "required": [
-  "copy_id",
-  "version",
+  "records_id",
   "made_at",
   "zone",
   "currency",
@@ -807,6 +816,6 @@
   "accounts",
   "categories"
  ],
- "title": "SyncCopy",
+ "title": "Extract",
  "type": "object"
 }

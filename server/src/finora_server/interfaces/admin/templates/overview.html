@@ -1,26 +1,16 @@
 {% extends "base.html" %}
 {% import "parts.html" as parts %}
 {% block main %}
-{% if mirror.superseded %}
-<p class="banner bad" role="alert">{{ _("This server has stopped: another one was started with the same records. Switch this one off.") }}</p>
-{% elif mirror.error %}
-<p class="banner" role="alert">{{ _("The storage can't be reached. The server goes on and will save its records as soon as it can.") }}</p>
-{% endif %}
-
 <h1 class="hidden">{{ _("Overview") }}</h1>
 <section class="tiles">
-  <div class="tile"><h2>{{ _("Users") }}</h2><strong>{{ people|selectattr("state", "equalto", "active")|list|length }}</strong>
+  <div class="tile"><h2>{{ _("People") }}</h2><strong>{{ people|length }}</strong>
     <span>{{ _("%(count)s waiting", count=waiting|length) }}</span></div>
-  <div class="tile"><h2>{{ _("Claude today") }}</h2><strong>{{ days[-1].requests }}</strong>
-    <span>{{ ngettext("%(num)s suggestion", "%(num)s suggestions", days[-1].suggestions) }}</span></div>
-  <div class="tile"><h2>{{ _("Space") }}</h2><strong>{{ used|size }}</strong>
-    <span>{{ _("copies of all users") }}</span></div>
-  <div class="tile"><h2>{{ _("Storage") }}</h2>
-    {% if mirror.superseded %}<strong class="state bad">{{ _("Another server has taken over") }}</strong>
-    {% elif mirror.error %}<strong class="state warn">{{ _("Can't be reached") }}</strong>
-    {% else %}<strong class="state good">{{ "S3" if settings.storage == "s3" else _("Folder") }}</strong>{% endif %}
-    <span>{% set saved = (now - mirror.saved_at)|ago if mirror.saved_at else none %}
-    {% if saved is none %}{{ _("Not saved yet") }}{% elif in_postgres %}{{ _("Copy of the records saved %(ago)s", ago=saved) }}{% else %}{{ _("Records saved %(ago)s", ago=saved) }}{% endif %}</span></div>
+  <div class="tile"><h2>{{ _("Today") }}</h2><strong>{{ days[-1]["message"] + days[-1]["entry"] + days[-1]["suggestion"] }}</strong>
+    <span>{{ _("messages, entries, suggestions") }}</span></div>
+  <div class="tile"><h2>{{ _("Not delivered") }}</h2><strong>{{ queue.waiting }}</strong>
+    <span>{{ _("the oldest from %(ago)s", ago=(now - queue.oldest_at)|ago) if queue.oldest_at else _("nothing waits") }}</span></div>
+  <div class="tile"><h2>{{ _("Errors, 24 hours") }}</h2><strong class="state {{ "warn" if errors_today else "good" }}">{{ errors_today or _("None") }}</strong>
+    <span>{{ _("see below") if problems else _("none in 30 days") }}</span></div>
 </section>
 
 {% if waiting %}
@@ -29,7 +19,8 @@
   <ul class="card rows">
     {% for p in waiting %}
     <li>
-      <span class="who"><b>{{ p.name }}</b><span>{{ p.login }} · {{ _("signed up %(ago)s", ago=(now - p.created_at)|ago) }}</span></span>
+      <span class="who"><b>{{ p.name }}</b><span>{{ _("asked %(ago)s", ago=(now - p.created_at)|ago) }}</span></span>
+      <b class="code">{{ p.code }}</b>
       <span class="actions">
         {{ parts.action(prefix, form_key, "/users/" ~ p.id ~ "/decline", _("Decline"), "text") }}
         {{ parts.action(prefix, form_key, "/users/" ~ p.id ~ "/approve", _("Approve"), "primary small") }}
@@ -37,36 +28,60 @@
     </li>
     {% endfor %}
   </ul>
+  <p class="quiet note">{{ _("The same code is on their phone. Compare them: anybody can choose any name.") }}</p>
 </section>
 {% endif %}
 
 <section>
-  <h2 class="section">{{ _("Users") }}</h2>
+  <h2 class="section">{{ _("People") }}</h2>
   {% if people %}
   <ul class="card rows">
     {% for p in people %}
     <li>
       <a class="who" href="{{ prefix }}/users/{{ p.id }}"><b>{{ p.name }} {{ parts.badge(p.state) }}</b>
-        <span>{{ p.login }} · {{ _("seen %(ago)s", ago=(now - p.seen_at)|ago) if p.seen_at else _("never seen") }}</span></a>
-      <span class="figure"><b>{{ p.requests }}</b><span>{{ _("Claude, 30 days") }}</span></span>
-      {{ parts.meter(p.used, limit) }}
+        <span>{{ _("seen %(ago)s", ago=(now - p.seen_at)|ago) }}</span></a>
+      <span class="code quiet">{{ p.code }}</span>
     </li>
     {% endfor %}
   </ul>
   {% else %}
-  <p class="card quiet">{{ _("Nobody uses the server yet. Register in the app, then approve the account here.") }}</p>
+  <p class="card quiet">{{ _("Nobody uses the server yet. Connect in the app, then approve the phone here.") }}</p>
   {% endif %}
   <p class="quiet note">{{ _("You can't see anybody's money here. It is encrypted on their phones with keys this server doesn't have.") }}</p>
 </section>
 
-<section class="card">{{ parts.requests_chart(chart, days) }}</section>
+{{ parts.by_day(charts, days) }}
+
+<section>
+  <h2 class="section">{{ _("Latest messages") }}</h2>
+  {% if queue.latest %}
+  <div class="card"><table>
+    <thead><tr><th>{{ _("When") }}</th><th>{{ _("What") }}</th><th>{{ _("State") }}</th></tr></thead>
+    <tbody>{% for m in queue.latest %}<tr><td>{{ (now - m.created_at)|ago }}</td><td>{{ _(kinds[m.kind]) }}</td><td>{{ _(outcomes[m.state]) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="card quiet">{{ _("Nothing in this time.") }}</p>
+  {% endif %}
+</section>
+
+<section>
+  <h2 class="section">{{ _("Errors") }}</h2>
+  {% if problems %}
+  <div class="card"><table class="errors">
+    <thead><tr><th>{{ _("Last") }}</th><th>{{ _("What") }}</th><th>{{ _("Times") }}</th></tr></thead>
+    <tbody>{% for e in problems %}<tr><td>{{ (now - e.last_at)|ago }}</td><td>{{ e.what }}<span class="quiet">{{ e.place }}</span></td><td>{{ e.times }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}
+  <p class="card quiet">{{ _("None in the last 30 days.") }}</p>
+  {% endif %}
+</section>
 
 <section>
   <h2 class="section">{{ _("Server") }}</h2>
   <dl class="card facts">
     <div><dt>{{ _("Version") }}</dt><dd>{{ version }}</dd></div>
     <div><dt>{{ _("Running") }}</dt><dd>{{ _("since %(time)s", time=started_at|date_and_time) }}</dd></div>
-    <div><dt>{{ _("The server's records") }}</dt><dd>{{ "PostgreSQL" if in_postgres else _("On this machine and in the storage") }}</dd></div>
+    <div><dt>{{ _("The server's records") }}</dt><dd>{{ records_size|size }}</dd></div>
     <div><dt>{{ _("Updates") }}</dt><dd>
       {% if update is none %}{{ _("Not set up") }}
       {% elif update.result == "rolled_back" %}<span class="state bad">{{ _("The last update didn't start and was taken back") }}</span>
@@ -77,7 +92,7 @@
     </dd></div>
     <div><dt>{{ _("AI assistants") }}</dt><dd>{{ _("On") if settings.mcp else _("Off") }}</dd></div>
     <div><dt>{{ _("Telegram bot") }}</dt><dd>{% if settings.telegram_token is none %}{{ _("Off") }}{% elif telegram_name %}@{{ telegram_name }}{% else %}<span class="state warn">{{ _("Telegram doesn't answer yet") }}</span>{% endif %}</dd></div>
-    <div><dt>{{ _("New accounts") }}</dt><dd>{{ _("Open, you approve each one") if settings.registration else _("Closed") }}</dd></div>
+    <div><dt>{{ _("New people") }}</dt><dd>{{ _("Open, you approve each one") if settings.registration else _("Closed") }}</dd></div>
   </dl>
 </section>
 {% endblock %}

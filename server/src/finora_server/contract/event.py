@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 
-from finora_server.contract.copy import Minor, Moment
+from finora_server.contract.extract import Minor, Moment
 
 type Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{4,32}$")]
 """Short enough for a button of the Telegram bot."""

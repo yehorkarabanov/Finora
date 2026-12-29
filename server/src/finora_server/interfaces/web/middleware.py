@@ -19,7 +19,7 @@ from finora_server.context import Context
 from finora_server.infrastructure.config import Settings
 from finora_server.infrastructure.i18n import language_of, speaking
 from finora_server.infrastructure.limits import TooManyError, rule
-from finora_server.interfaces.web.errors import stopped, too_many
+from finora_server.interfaces.web.errors import too_many
 
 log = logging.getLogger("finora_server.requests")
 
@@ -28,10 +28,10 @@ REQUESTS = rule("address", 600, 60)
 """Of everything one address may ask for. The domains have stricter rules of their own."""
 
 
-def add_middleware(app: FastAPI, ctx: Context, *, closes: bool = True) -> None:
-    """[closes] when another server has taken over the records. The last one added is the first one a request meets."""
+def add_middleware(app: FastAPI, ctx: Context) -> None:
+    """The last one added is the first one a request meets."""
     app.add_middleware(PreferredLanguage)
-    app.add_middleware(Doorkeeper, ctx=ctx, closes=closes)
+    app.add_middleware(Doorkeeper, ctx=ctx)
     app.add_middleware(ProtectiveHeaders, settings=ctx.settings)
     app.add_middleware(RequestLog)
     app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=[str(network) for network in ctx.settings.trusted_proxies])
@@ -104,16 +104,13 @@ class ProtectiveHeaders:
 
 
 class Doorkeeper:
-    """Lets nobody in who asks too often, and nobody at all after another server has taken over."""
+    """Lets nobody in who asks too often."""
 
-    def __init__(self, app: ASGIApp, ctx: Context, *, closes: bool) -> None:
-        self._app, self._ctx, self._closes = app, ctx, closes
+    def __init__(self, app: ASGIApp, ctx: Context) -> None:
+        self._app, self._ctx = app, ctx
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if scope["type"] == "http" and scope["path"] != HEALTH:
-            if self._closes and self._ctx.mirror.superseded:
-                await stopped()(scope, receive, send)
-                return
             try:
                 await self._ctx.limits.hit(REQUESTS, address_of(scope))
             except TooManyError as error:

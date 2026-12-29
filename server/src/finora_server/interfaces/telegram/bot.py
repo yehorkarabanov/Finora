@@ -28,7 +28,7 @@ from telegram.ext import (
 from telegram.request import BaseRequest
 from tenacity import AsyncRetrying, RetryCallState, retry_if_exception, wait_exponential
 
-from finora_server.context import Context, News
+from finora_server.context import Context, NewEntry, News
 from finora_server.contract.event import Paid, Purchase
 from finora_server.domains.events.entries import read_entries, shared_event
 from finora_server.domains.guests import service as guests
@@ -111,9 +111,14 @@ class TelegramBot:
                 allowed_updates=[Update.MESSAGE, Update.CALLBACK_QUERY],
                 error_callback=_away,
             )
-        self._ctx.listeners.append(self.application.update_queue.put_nowait)
+        self._ctx.listeners.append(self._hear)
         self._ctx.telegram_name = self.application.bot.username
         log.info("The Telegram bot answers as @%s", self._ctx.telegram_name)
+
+    def _hear(self, news: News) -> None:
+        """Without the event's key there is nothing to say to the guests."""
+        if isinstance(news, NewEntry) and news.event_key is not None:
+            self.application.update_queue.put_nowait(news)
 
     async def stop(self) -> None:
         application = self.application
@@ -143,7 +148,7 @@ class TelegramBot:
         private = filters.UpdateType.MESSAGE & filters.ChatType.PRIVATE
         self.application.add_handler(CommandHandler("start", self._answering(_start), filters=private))
         self.application.add_handler(MessageHandler(private, self._answering(_wrote)))
-        self.application.add_handler(TypeHandler(News, self._tell))
+        self.application.add_handler(TypeHandler(NewEntry, self._tell))
         self.application.add_error_handler(self._failed)
 
     def _answering(self, answer: Answer) -> Callable[[Update, AnyContext], Coroutine[Any, Any, None]]:
@@ -151,7 +156,7 @@ class TelegramBot:
 
         async def callback(update: Update, context: AnyContext) -> None:
             chat, user, query = update.effective_chat, update.effective_user, update.callback_query
-            if chat is None or user is None or user.is_bot or chat.type != ChatType.PRIVATE or self._ctx.mirror.superseded:
+            if chat is None or user is None or user.is_bot or chat.type != ChatType.PRIVATE:
                 return
             if query is not None:
                 await query.answer()
@@ -188,10 +193,10 @@ class TelegramBot:
             except TelegramError as another:
                 _away(another)
 
-    async def _tell(self, news: News, _context: AnyContext) -> None:
+    async def _tell(self, news: NewEntry, _context: AnyContext) -> None:
         """Every guest but the author hears about a new purchase or payment."""
         listeners = await guests.listeners(self._ctx, news.event_id)
-        if not listeners:
+        if not listeners or news.event_key is None:
             return
         entries = await read_entries(self._ctx, news.event_id, news.event_key)
         new = next((e for e in entries if e.seq == news.seq), None)

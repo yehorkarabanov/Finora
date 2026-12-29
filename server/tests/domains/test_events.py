@@ -2,7 +2,8 @@ import pytest
 
 from finora_server.contract.event import ENTRY
 from finora_server.domains.events.shared_event import SharedEvent
-from helpers import purchase, refused
+from finora_server.domains.maintenance import housekeeping
+from helpers import DAY, purchase, refused
 
 NEW_YEAR = [
     {"type": "event", "name": "New Year", "currency": "PLN"},
@@ -26,12 +27,22 @@ async def test_friends_fill_an_event_together(world, friends):
     seen = await anna.open_event(event)
     assert seen.balances() == {"PLN": {"anna": 18000, "denys": -6000, "vadym": -12000}}
     assert seen == await denys.open_event(event)
-    # Denys buys a new phone.
-    new = world.phone()
-    await new.sign_in("denys", "password of denys")
-    await new.load_events()
-    assert await new.open_event(event) == seen
-    assert b"Pizza" not in await world.dump()
+    assert await anna.look_at_events() == await denys.look_at_events() == {event: 6}
+    assert b"Pizza" not in world.dump()
+
+
+async def test_an_event_goes_when_nobody_has_added_anything_for_half_a_year(world, friends):
+    anna, denys = friends
+    old, used, empty = await anna.create_event(*NEW_YEAR), await denys.create_event(*NEW_YEAR), await anna.create_event()
+    world.time += 179 * DAY
+    await denys.add_entry(used, purchase("denys", 100))
+    await housekeeping(world.ctx)
+    assert set(await anna.look_at_events()) == {old, empty}
+    world.time += 2 * DAY
+    await housekeeping(world.ctx)
+    assert await anna.look_at_events() == {}
+    assert await denys.look_at_events() == {used: 5}
+    assert old.encode() not in world.dump(settled=True)
 
 
 async def test_an_entry_sent_twice_is_there_once(friends):
@@ -48,24 +59,16 @@ async def test_only_the_owner_decides_who_is_in(world, friends):
     event = await anna.create_event(*NEW_YEAR)
     await anna.invite_to_event(event, denys.id, "New Year")
     await denys.join_event(denys.read((await denys.inbox())[0]))
-    vadym = await world.user("vadym")
-    await refused(vadym.call("POST", f"/v1/events/{event}/join", json={"sealed_key": anna._own_event_key(event)}), "not_found")
-    await refused(
-        vadym.call("POST", f"/v1/events/{event}/entries", json={"id": "entry-one", "body": anna._own_event_key(event)}),
-        "not_found",
-    )
+    vadym = await world.user("Vadym")
+    vadym.events = anna.events
+    await refused(vadym.call("POST", f"/v1/events/{event}/join"), "not_found")
+    await refused(vadym.add_entry(event, purchase("vadym", 1)), "not_found")
     await refused(denys.call("DELETE", f"/v1/events/{event}"), "not_yours")
     await refused(denys.call("DELETE", f"/v1/events/{event}/members/{anna.id}"), "not_yours")
     await refused(anna.call("DELETE", f"/v1/events/{event}/members/{anna.id}"), "owner_stays")
-    vadym.friends[denys.id] = b"\x09" + bytes(31)
-    await refused(
-        anna.call(
-            "POST",
-            f"/v1/events/{event}/invite",
-            json={"friend_id": vadym.id, "id": "message-1", "body": anna._own_event_key(event)},
-        ),
-        "not_found",
-    )
+    # Only friends are invited.
+    anna.friends[vadym.id] = b"\x09" + bytes(31)
+    await refused(anna.invite_to_event(event, vadym.id, "New Year"), "not_found")
     await anna.call("DELETE", f"/v1/events/{event}/members/{denys.id}")
     await refused(denys.open_event(event), "not_found")
     await anna.call("DELETE", f"/v1/events/{event}")

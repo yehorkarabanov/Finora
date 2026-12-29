@@ -1,4 +1,4 @@
-"""The key ring's building blocks, all from the library `cryptography`. The format is shared with the phone, see docs/encryption.md.
+"""What everything here is encrypted with, all from the library `cryptography`. The format is shared with the phone, see docs/encryption.md.
 
 Everything is encrypted with AES-256-GCM the way NIST describes it: a random nonce of 12 bytes, then the cipher's output. The context
 says what the data is and whose. It is the cipher's "associated data", needed to open it, so one object can't be passed off as another.
@@ -8,13 +8,11 @@ import base64
 import binascii
 import hashlib
 import secrets
-from dataclasses import dataclass
 from typing import Final
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import constant_time, hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 KEY_SIZE: Final = 32
@@ -23,9 +21,6 @@ MAGIC: Final = b"FNR1"
 _NONCE_SIZE: Final = 12
 _TAG_SIZE: Final = 16
 OVERHEAD: Final = len(MAGIC) + _NONCE_SIZE + _TAG_SIZE
-LEAST_MEMORY_KIB: Final = 19 * 1024
-LEAST_PASSES: Final = 2
-"""A password turned into keys with less work than this would be cheap to guess. The phone refuses it, and so does the server."""
 
 
 class UnsealableError(Exception):
@@ -68,43 +63,8 @@ def _cipher(key: bytes) -> AESGCM:
     return AESGCM(key)
 
 
-@dataclass(frozen=True, slots=True)
-class Kdf:
-    """How a password is turned into keys. Stored with the account, so it can get stronger later."""
-
-    salt: bytes
-    memory_kib: int = 64 * 1024
-    passes: int = 3
-    lanes: int = 1
-
-    @classmethod
-    def new(cls) -> Kdf:
-        return cls(secrets.token_bytes(16))
-
-
-@dataclass(frozen=True, slots=True)
-class PasswordKeys:
-    login: bytes
-    """Proves the password to the server."""
-    wrap: bytes
-    """Opens the account key. Never leaves the phone."""
-
-
-def password_keys(password: str, kdf: Kdf) -> PasswordKeys:
-    """Slow on purpose. Runs on the phone; here only for the reference phone and the vectors."""
-    root = Argon2id(salt=kdf.salt, length=KEY_SIZE, iterations=kdf.passes, lanes=kdf.lanes, memory_cost=kdf.memory_kib).derive(
-        password.encode()
-    )
-    return PasswordKeys(login=derive(root, "password/login"), wrap=derive(root, "password/wrap"))
-
-
-def recovery_keys(code: bytes) -> PasswordKeys:
-    """The recovery code is random, so it needs no slow derivation."""
-    return PasswordKeys(login=derive(code, "recovery/login"), wrap=derive(code, "recovery/wrap"))
-
-
 def fingerprint(secret: bytes) -> bytes:
-    """What the server keeps instead of a secret. Enough only for secrets that can't be guessed: random or derived slowly."""
+    """What the server keeps instead of a secret. Enough only for random secrets, which can't be guessed."""
     return hashlib.sha256(secret).digest()
 
 

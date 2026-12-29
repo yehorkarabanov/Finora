@@ -3,7 +3,7 @@
 import asyncio
 import contextlib
 import logging
-from collections.abc import Callable, Generator, Sequence
+from collections.abc import Callable, Generator
 from typing import Annotated, Any, Literal, override
 
 from fastmcp import FastMCP
@@ -11,8 +11,7 @@ from fastmcp.exceptions import ToolError
 from fastmcp.server.http import StarletteWithLifespan
 from fastmcp.server.middleware import CallNext, Middleware, MiddlewareContext
 from fastmcp.server.middleware.rate_limiting import SlidingWindowRateLimitingMiddleware
-from fastmcp.tools import Tool
-from mcp.types import ListToolsRequest, ToolAnnotations
+from mcp.types import ToolAnnotations
 from pydantic import Field
 
 from finora_server import __version__
@@ -25,8 +24,7 @@ from finora_server.domains.assistants.suggestions import events, setup, transact
 from finora_server.domains.assistants.suggestions.drafting import Draft, NewPurchase, PaidPart, SplitPart, Text
 from finora_server.domains.common.errors import RefusedError
 from finora_server.infrastructure.config import MB
-from finora_server.infrastructure.database.engine import DATABASE_AWAY, SupersededError
-from finora_server.infrastructure.storage import StorageError
+from finora_server.infrastructure.database.engine import DatabaseAwayError
 from finora_server.interfaces.mcp.auth import KeyVerifier, current_caller
 
 log = logging.getLogger(__name__)
@@ -50,29 +48,16 @@ Amount = Annotated[Text, Field(description='"125.95", in the account\'s currency
 
 
 class _CountedUse(Middleware):
-    """For the admin's chart and the list of keys in the app."""
+    """For the admin's page, and for the app, which shows when the key was last used."""
 
     def __init__(self, ctx: Context) -> None:
         self._ctx = ctx
 
     @override
     async def on_request(self, context: MiddlewareContext[Any], call_next: CallNext[Any, Any]) -> Any:
-        with contextlib.suppress(SupersededError, *DATABASE_AWAY):
+        with contextlib.suppress(DatabaseAwayError):
             await note_use(self._ctx, current_caller())
         return await call_next(context)
-
-
-class _OnlyReading(Middleware):
-    """A key that can only read doesn't get the tools that write."""
-
-    @override
-    async def on_list_tools(
-        self, context: MiddlewareContext[ListToolsRequest], call_next: CallNext[ListToolsRequest, Sequence[Tool]]
-    ) -> Sequence[Tool]:
-        tools = await call_next(context)
-        if current_caller().read_only:
-            return [t for t in tools if t.annotations is not None and t.annotations.read_only_hint is True]
-        return tools
 
 
 @contextlib.contextmanager
@@ -84,8 +69,8 @@ def _in_words() -> Generator[None]:
         raise ToolError(str(error)) from None
     except RefusedError as error:
         raise ToolError(error.message) from None
-    except (StorageError, *DATABASE_AWAY) as error:
-        log.warning("%s", type(error).__name__)
+    except DatabaseAwayError:
+        log.warning("The records can't be read or written")
         raise ToolError("The server can't reach its records now. Try again in a minute") from None
     except Exception:
         log.exception("A tool failed")
@@ -105,13 +90,12 @@ class _Work:
 
     async def suggest(self, work: Callable[[Book], Draft]) -> str:
         with _in_words():
-            await desk.check_may_write(self._ctx, current_caller())
+            await desk.check_not_too_many(self._ctx, current_caller())
             book, draft = await self._on_book(work)
             return await desk.submit(self._ctx, current_caller(), book, draft)
 
     async def withdraw(self, suggestion: Id) -> str:
         with _in_words():
-            await desk.check_may_write(self._ctx, current_caller())
             book, _ = await self._on_book(lambda _: None)
             return await desk.withdraw(self._ctx, current_caller(), book, suggestion)
 
@@ -132,7 +116,6 @@ def create_mcp(ctx: Context) -> StarletteWithLifespan:
         middleware=[
             SlidingWindowRateLimitingMiddleware(per_minute, get_client_id=lambda _: current_caller().key_id),
             _CountedUse(ctx),
-            _OnlyReading(),
         ],
     )
     _add_tools(mcp, _Work(ctx))

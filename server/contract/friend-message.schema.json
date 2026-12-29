@@ -1,7 +1,7 @@
 {
  "$defs": {
   "Answer": {
-   "description": "To a version of a debt. Yes links the two records; no leaves the sender's own one as it is, marked as declined.",
+   "description": "To a version of a debt. Whatever it is, the sender's own record stays as it is, and says \"accepted\" or \"declined\" from now on.",
    "properties": {
     "type": {
      "const": "answer",
@@ -35,7 +35,7 @@
    "type": "object"
   },
   "Debt": {
-   "description": "Asks: \"You owe me 50 for the taxi. Is that right?\" A correction is the same debt with the next version.",
+   "description": "Asks: \"Restaurant, your part 44.95. Is that right?\" A correction, or a later change, is the same debt with the next version.\n\nAn `expense` is what one of them had and the other paid for: after a yes, whoever owes has an expense from their debt to the other. A\n`transfer` is money that went from hand to hand, lent or paid back: after a yes, the receiver has a transfer.",
    "properties": {
     "type": {
      "const": "debt",
@@ -48,11 +48,21 @@
      "description": "The same on both phones and in every version"
     },
     "version": {
+     "description": "When both send the next one at the same moment, the one of the person with the smaller id counts",
      "minimum": 1,
      "title": "Version",
      "type": "integer"
     },
+    "kind": {
+     "enum": [
+      "expense",
+      "transfer"
+     ],
+     "title": "Kind",
+     "type": "string"
+    },
     "owed_by": {
+     "description": "For an expense, whoever has to pay for it in the end. For a transfer, whoever got the money",
      "enum": [
       "sender",
       "receiver"
@@ -75,11 +85,38 @@
      "maxLength": 500,
      "title": "Note",
      "type": "string"
+    },
+    "category": {
+     "anyOf": [
+      {
+       "maxLength": 200,
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "By its name on the sender's phone, to suggest one like it",
+     "title": "Category"
+    },
+    "bill": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Minor"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "All of a bill of which this is a part"
     }
    },
    "required": [
     "debt",
     "version",
+    "kind",
     "owed_by",
     "minor",
     "currency",

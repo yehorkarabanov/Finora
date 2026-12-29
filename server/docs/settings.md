@@ -10,11 +10,9 @@ value is never shown. An empty one, `FINORA_X=`, is the same as none.
 
 | Setting | What it is |
 |---|---|
-| `FINORA_SERVER_KEY` | Required. Encrypts the server's own records. 32 random bytes as base64url text; [install.sh](../deploy/install.sh) makes it. |
+| `FINORA_SERVER_KEY` | Required. Encrypts names among the server's records, and the key for pushes comes from it. 32 random bytes as base64url text; [install.sh](../deploy/install.sh) makes it. |
 | `FINORA_SERVER_KEY_PREVIOUS` | The key being replaced: see [operations](operations.md#replacing-the-server-key). |
 | `FINORA_ADMIN_PASSWORD` | At least 12 characters. Without it there is no admin page. |
-| `FINORA_DATABASE_URL` | A PostgreSQL database for the server's own records: see [operations](operations.md#a-database-that-somebody-provides). Without it they are in a file on this machine. |
-| `FINORA_S3_ACCESS_KEY`, `FINORA_S3_SECRET_KEY` | The storage's key, limited to one bucket. |
 | `FINORA_TELEGRAM_TOKEN` | From @BotFather. Without it there is no bot, and nobody without the app can join an event. |
 
 ## Where it is reached
@@ -31,12 +29,7 @@ value is never shown. An empty one, `FINORA_X=`, is the same as none.
 
 | Setting | Default | What it is |
 |---|---|---|
-| `FINORA_STORAGE` | `folder` | `folder` or `s3` |
-| `FINORA_S3_ENDPOINT` | Amazon's | Such as `https://s3.eu-central-003.backblazeb2.com` |
-| `FINORA_S3_REGION` | `auto` | Such as `eu-central-003` |
-| `FINORA_S3_BUCKET` | | |
-| `FINORA_S3_PREFIX` | `finora` | A folder in the bucket. Two servers must not share one. |
-| `FINORA_DATA_DIR` | `/data` | The server's records without a `FINORA_DATABASE_URL`, and the folder storage. |
+| `FINORA_DATA_DIR` | `/data` | The folder with the server's records, the file `finora.db`. |
 | `FINORA_STATUS_DIR` | `/status` | Where `update.sh` says how the last update went. |
 
 ## What is switched on
@@ -46,19 +39,17 @@ value is never shown. An empty one, `FINORA_X=`, is the same as none.
 | `FINORA_REGISTRATION` | `true` | Whether new people can ask to join. You approve each one either way. |
 | `FINORA_MCP` | `true` | AI assistants. |
 | `FINORA_TELEGRAM_API` | `https://api.telegram.org` | For a Bot API server of your own. |
+| `FINORA_PUSH_HOSTS` | Google, Mozilla and ntfy.sh | The push services the server may ask to wake a phone, separated by commas. The address comes from the phone, so without a list anybody could make the server call whatever they like. For a push service of your own write the whole list anew: `fcm.googleapis.com, push.example.com`. |
 | `FINORA_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR`. No level writes down what anybody sent. |
 
 ## Limits
 
 | Setting | Default | What it is |
 |---|---|---|
-| `FINORA_MAX_USER_MB` | `100` | All copies of one person together. |
-| `FINORA_MAX_COPY_MB` | `25` | One copy. |
 | `FINORA_MAX_WAITING` | `20` | People waiting for approval at once. |
 | `FINORA_WAITING_DAYS` | `14` | Then somebody who wasn't approved is forgotten. |
-| `FINORA_SESSION_DAYS` | `90` | Then a phone that didn't call signs in again. |
-| `FINORA_SIGN_IN_PER_HOUR` | `20` | Tries from one address. |
-| `FINORA_REGISTRATIONS_PER_DAY` | `3` | From one address. |
+| `FINORA_REGISTRATIONS_PER_DAY` | `3` | New people from one address. |
+| `FINORA_EVENT_DAYS` | `180` | How long the server keeps a shared event after the last thing that was added. Phones keep theirs. |
 | `FINORA_APP_PER_MINUTE` | `120` | Requests of one phone. |
 | `FINORA_AI_PER_MINUTE` | `60` | Requests with one key. |
 | `FINORA_AI_SUGGESTIONS_PER_DAY` | `200` | Claude's suggestions to one person. |

@@ -8,15 +8,16 @@ from pydantic import ValidationError
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from finora_server.context import Context, News
+from finora_server.context import Context, NewEntry
 from finora_server.contract.event import ENTRY, Content
 from finora_server.domains.common.errors import ConflictError, TooLargeError
 from finora_server.domains.common.schemas import moment
 from finora_server.domains.common.text import new_id
-from finora_server.domains.events.models import EventEntry
-from finora_server.domains.events.schemas import EntryInfo, NewEntry
+from finora_server.domains.events.models import Event, EventEntry
+from finora_server.domains.events.schemas import EntryInfo, EntryToAdd
 from finora_server.domains.events.service import check_member
 from finora_server.domains.events.shared_event import SharedEvent
+from finora_server.domains.journal import service as journal
 from finora_server.infrastructure import crypto
 from finora_server.infrastructure.limits import DAY, rule
 
@@ -48,14 +49,14 @@ async def entries(ctx: Context, user_id: str, event_id: str, after: int, limit: 
         ]
 
 
-async def add(ctx: Context, user_id: str, event_id: str, new: NewEntry) -> int:
-    """Its number. With the event's key the guests hear about it."""
+async def add(ctx: Context, user_id: str, event_id: str, new: EntryToAdd) -> int:
+    """Its number. The others in the event hear about it, and with the event's key the guests as well."""
     async with ctx.db.tx() as db:
         await check_member(db, event_id, user_id)
         await ctx.limits.hit(NEW_ENTRIES, user_id)
         added = await append(db, ctx, event_id, SealedEntry(new.id, user_id, new.body))
-    if added.is_new and new.event_key is not None:
-        ctx.tell(News(event_id, added.seq, new.event_key))
+    if added.is_new:
+        ctx.tell(NewEntry(event_id, added.seq, user_id, new.event_key))
     return added.seq
 
 
@@ -72,6 +73,9 @@ async def append(db: AsyncSession, ctx: Context, event_id: str, entry: SealedEnt
     if seq > MOST_ENTRIES:
         raise ConflictError("event_full", "The event has too many entries")
     db.add(EventEntry(event_id=event_id, seq=seq, id=entry.id, author=entry.author, body=entry.body, created_at=ctx.now()))
+    owner = await db.scalar(select(Event.owner_id).where(Event.id == event_id))
+    if owner is not None:
+        await journal.count(db, ctx, owner, "entry")
     return Added(seq, is_new=True)
 
 

@@ -8,14 +8,14 @@ server can't put itself in between.
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from finora_server.context import Context
+from finora_server.context import Context, NewItem
 from finora_server.domains.accounts.models import User
-from finora_server.domains.accounts.service import name_of
 from finora_server.domains.common.errors import ConflictError, NotFoundError
 from finora_server.domains.common.schemas import moment
 from finora_server.domains.friends.models import FriendInvite, Friendship
 from finora_server.domains.friends.schemas import Acceptance, Friend, FriendInviteLink, NewMessage
 from finora_server.domains.inbox import service as inbox
+from finora_server.domains.journal import service as journal
 from finora_server.infrastructure import crypto
 from finora_server.infrastructure.limits import DAY, rule
 
@@ -58,16 +58,13 @@ async def accept(ctx: Context, user_id: str, given: Acceptance) -> Friend:
         for a, b in ((user_id, friend_id), (friend_id, user_id)):
             if await db.get(Friendship, (a, b)) is None:
                 db.add(Friendship(user_id=a, friend_id=b, since=ctx.now()))
-        note = inbox.NewItem(
-            user_id=friend_id,
-            kind="friend",
-            id=crypto.to_text(code)[:32],
-            body=given.proof,
-            from_name=await name_of(db, ctx, user_id),
-            from_user=user_id,
+        note = inbox.ToDeliver(
+            user_id=friend_id, kind="friend", id=crypto.to_text(code)[:32], body=given.proof, from_user=user_id
         )
         await inbox.add(db, ctx, note)
-        return next(f for f in await _friends(db, ctx, user_id) if f.id == friend_id)
+        friend = next(f for f in await _friends(db, ctx, user_id) if f.id == friend_id)
+    ctx.tell(NewItem(friend_id))
+    return friend
 
 
 async def friends(ctx: Context, user_id: str) -> list[Friend]:
@@ -103,15 +100,11 @@ async def send(ctx: Context, user_id: str, friend_id: str, message: NewMessage) 
     async with ctx.db.tx() as db:
         await check_friend(db, user_id, friend_id)
         await ctx.limits.hit(MESSAGES, user_id)
-        item = inbox.NewItem(
-            user_id=friend_id,
-            kind="message",
-            id=message.id,
-            body=message.body,
-            from_name=await name_of(db, ctx, user_id),
-            from_user=user_id,
-        )
-        await inbox.add(db, ctx, item)
+        item = inbox.ToDeliver(user_id=friend_id, kind="message", id=message.id, body=message.body, from_user=user_id)
+        if await inbox.add(db, ctx, item) is None:
+            return
+        await journal.count(db, ctx, user_id, "message")
+    ctx.tell(NewItem(friend_id))
 
 
 async def check_friend(db: AsyncSession, user_id: str, friend_id: str) -> None:

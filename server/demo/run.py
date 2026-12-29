@@ -17,6 +17,8 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 import httpx2
+from fastmcp import Client
+from fastmcp.client.transports import StreamableHttpTransport
 from pydantic import SecretStr
 
 from fake_telegram import FakeRequest, FakeTelegram, signed
@@ -24,10 +26,11 @@ from finora_server import run
 from finora_server.context import Context
 from finora_server.contract.event import Shared
 from finora_server.domains.accounts import service as accounts
-from finora_server.domains.assistants.models import AiDay
 from finora_server.domains.guests import service as guests
 from finora_server.domains.guests import taking_part
 from finora_server.domains.guests.taking_part import NewPurchase
+from finora_server.domains.journal.models import DayCount
+from finora_server.domains.journal.service import What
 from finora_server.infrastructure import crypto
 from finora_server.infrastructure.config import Settings
 from finora_server.infrastructure.logging import set_up_log
@@ -49,36 +52,55 @@ async def fill(ctx: Context, url: str) -> dict[str, str]:
     today = datetime.now(UTC).date()
     async with httpx2.AsyncClient(base_url=url, timeout=60) as http:
 
-        async def person(login: str, name: str, phone_name: str) -> Phone:
-            phone = Phone(http, phone_name)
-            await phone.register(login, PASSWORD, name)
+        async def person(name: str) -> Phone:
+            phone = Phone(http)
+            await phone.connect(name)
             await accounts.approve(ctx, phone.id)
             return phone
 
-        anna = await person("anna", "Anna", "Pixel 9")
-        denys = await person("denys", "Denys", "Galaxy S25")
-        vadym = await person("vadym", "Vadym", "Redmi Note 14")
-        await denys.accept_friend(await anna.invite_friend())
-        (met,) = await anna.inbox()
-        anna.meet(met)
-        await anna.close(met["seq"], "accepted")
-        await anna.publish(records(today))
-        await denys.publish(records(today))
-        for size in (3_100_000, 3_300_000, 3_600_000):
-            await anna.back_up(random.randbytes(size), by_hand=True)
-        await denys.back_up(random.randbytes(14_000_000))
-        await anna.new_ai_key("Claude", secret=CLAUDE_SECRET)
-        await denys.new_ai_key("Claude", read_only=True)
+        anna, denys, vadym = await person("Anna"), await person("Denys"), await person("Vadym")
         await accounts.set_blocked(ctx, vadym.id, blocked=True)
-        for login, name in (("olena", "Olena"), ("marek", "Marek")):
-            await Phone(http, "Pixel 8a").register(login, PASSWORD, name)
+        for name in ("Olena", "Marek"):
+            await Phone(http).connect(name)
 
+        await denys.accept_friend(await anna.invite_friend())
+        await anna.receive()
+        await _talk(anna, denys, today)
         trip = await anna.create_event(*event(datetime.now(UTC), {"anna": anna.id, "denys": denys.id}))
+        await anna.invite_to_event(trip, denys.id, "Tatra weekend")
+        await _ask_claude(url, anna, today)
         while ctx.telegram_name is None:  # noqa: ASYNC110 - the bot asks for its name at the start
             await asyncio.sleep(0.05)
         invitation = await anna.invite_guest(trip)
-    await _use_history(ctx, today, (anna.id, 14), (denys.id, 5))
+    await _history(ctx, today, (anna.id, 5), (denys.id, 2))
     return {"event": trip, "invitation": invitation}
+
+
+async def _talk(anna: Phone, denys: Phone, today: date) -> None:
+    """Two debts: Denys has said yes to one, and hasn't seen the other yet."""
+    at = int(datetime(today.year, today.month, today.day, tzinfo=UTC).timestamp() * 1000)
+    debt = {"type": "debt", "version": 1, "kind": "expense", "owed_by": "receiver", "currency": "PLN", "at": at}
+    await anna.write(
+        denys.id, debt | {"debt": "sushi", "minor": 6_000, "bill": 18_000, "note": "Sushi", "category": "Restaurants"}
+    )
+    (sushi,) = await denys.receive()
+    await denys.write(anna.id, {"type": "answer", "debt": sushi["debt"], "version": 1, "result": "accepted"})
+    await anna.receive()
+    await anna.write(denys.id, debt | {"debt": "taxi", "minor": 1_750, "bill": 3_500, "note": "Taxi home"})
+
+
+async def _ask_claude(url: str, anna: Phone, today: date) -> None:
+    """The restaurant bill that somebody has told Claude about. It waits for Anna's yes."""
+    key = await anna.new_ai_key(secret=CLAUDE_SECRET)
+    await anna.publish(records(today))
+    split = [
+        {"what": "chicken, potatoes, cola", "amount": "52.00", "for": {"Me": 1}},
+        {"what": "chips, wine", "amount": "44.95", "for": {"Denys": 1}},
+        {"what": "burger", "amount": "rest", "for": {"Vadym": 1}},
+    ]
+    bill = {"amount": "125.95", "account": "Main card", "category": "Restaurants", "note": "Dinner", "split": split}
+    async with Client(StreamableHttpTransport(f"{url}/mcp", auth=key)) as claude:
+        await claude.call_tool("save_transaction", bill)
 
 
 async def join(ctx: Context, invitation: str, person: str = "vadym") -> str:
@@ -96,17 +118,19 @@ def page_of(ctx: Context, ticket: bytes, language: str = "en") -> str:
     return f"{ctx.settings.public_url}{MINI_APP}/#t={crypto.to_text(ticket)}&" + urlencode({"tgWebAppData": signed(TOKEN, known)})
 
 
-async def _use_history(ctx: Context, today: date, *people: tuple[str, int]) -> None:
-    """A month of requests: a new server would have none to show."""
+async def _history(ctx: Context, today: date, *people: tuple[str, int]) -> None:
+    """A month of use: a new server would have none to show."""
     dice = random.Random(7)
+    busy: dict[What, float] = {"message": 0.4, "entry": 0.8, "request": 3, "suggestion": 0.7, "push": 1.5}
     async with ctx.db.tx() as db:
         for user_id, usual in people:
-            for back in range(1, 26):
+            for back in range(1, 30):
                 if dice.random() < IDLE_DAYS:
                     continue
-                requests = max(1, round(dice.gauss(usual, usual / 2)))
                 day = (today - timedelta(days=back)).isoformat()
-                db.add(AiDay(user_id=user_id, day=day, requests=requests, suggestions=requests // 4))
+                for what, share in busy.items():
+                    if times := max(0, round(dice.gauss(usual * share, usual * share / 2))):
+                        db.add(DayCount(user_id=user_id, day=day, what=what, times=times))
 
 
 async def _main(arguments: argparse.Namespace) -> None:

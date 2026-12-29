@@ -5,7 +5,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Literal
 
-from finora_server.contract.copy import Account
+from finora_server.contract.extract import Account
 from finora_server.contract.suggestion import AccountData, CategoryData, Record, ScheduleData, TagData
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import Book, Id, UnclearError
@@ -79,11 +79,11 @@ def _number(given: Given) -> int | None:
 
 
 def _new_account(book: Book, given: Given) -> Draft:
-    currency = book.currency(given.currency or book.copy.currency)
+    currency = book.currency(given.currency or book.records.currency)
     kind = "debt" if given.what == "debt" else (given.account_type.strip().lower() or "bank")
     if kind not in TYPES:
         raise UnclearError("`account_type` is bank, cash, savings, investment or other")
-    if any(key_of(a.name) == key_of(given.name) and a.currency == currency.code for a in book.copy.accounts):
+    if any(key_of(a.name) == key_of(given.name) and a.currency == currency.code for a in book.records.accounts):
         raise UnclearError(f'There is "{one_line(given.name, 40)}" in {currency.code} already')
     fields: dict[str, object] = {"name": clean_name(given.name), "type": kind, "currency": currency.code}
     text = f"{kind} {render.quoted(given.name)} {currency.code}"
@@ -109,7 +109,7 @@ def _new_category(book: Book, given: Given) -> Draft:
     kind = given.kind or "expense"
     parent = given.parent or ""
     above = book.category(parent, kind) if parent.strip() else None
-    siblings = [c for c in book.copy.categories if c.kind == kind and c.parent == (above.id if above else None)]
+    siblings = [c for c in book.records.categories if c.kind == kind and c.parent == (above.id if above else None)]
     if any(key_of(c.name) == key_of(given.name) for c in siblings):
         raise UnclearError(f'There is a category "{one_line(given.name, 40)}" there already')
     fields: dict[str, object] = {"name": clean_name(given.name), "kind": kind}
@@ -138,7 +138,7 @@ def _changed_category(book: Book, given: Given, number: int) -> Draft:
 
 def _tag(book: Book, name: str, number: int | None) -> Draft:
     clean = clean_name(name.lstrip("#"))
-    if any(key_of(t.name) == key_of(clean) for t in book.copy.tags):
+    if any(key_of(t.name) == key_of(clean) for t in book.records.tags):
         raise UnclearError(f'There is a tag "{clean}" already')
     if number is None:
         return Draft("add", f"Tag {clean}", TagData(name=clean), preview=[f"new tag #{clean}"])
@@ -252,7 +252,7 @@ def _delete_event(book: Book, number: int) -> Draft | None:
 
 
 def _delete_purchase(book: Book, number: int) -> Draft | None:
-    found = next(((e, p) for e in book.copy.events for p in e.purchases if p.id == number), None)
+    found = next(((e, p) for e in book.records.events for p in e.purchases if p.id == number), None)
     if found is None:
         return None
     e, p = found
@@ -266,7 +266,7 @@ def _delete_account(book: Book, number: int) -> Draft | None:
     a = book.accounts.get(number)
     if a is None:
         return None
-    uses = sum(t.kind != "opening" and number in (t.account, t.to) for t in book.copy.transactions)
+    uses = sum(t.kind != "opening" and number in (t.account, t.to) for t in book.records.transactions)
     line = f"{render.quoted(a.name)} and its {uses} records. To only hide it: save_setup(what=account, archived=true)"
     return _deletion("account", a, one_line(a.name, 60), line)
 
@@ -275,7 +275,7 @@ def _delete_category(book: Book, number: int) -> Draft | None:
     c = book.categories.get(number)
     if c is None:
         return None
-    uses = sum(t.category in book.children[number] for t in book.copy.transactions)
+    uses = sum(t.category in book.children[number] for t in book.records.transactions)
     return _deletion("category", c, one_line(c.name, 60), f"the category {book.category_path(number)}, used by {uses} records")
 
 
@@ -283,7 +283,7 @@ def _delete_tag(book: Book, number: int) -> Draft | None:
     g = book.tags.get(number)
     if g is None:
         return None
-    uses = sum(number in t.tags for t in book.copy.transactions)
+    uses = sum(number in t.tags for t in book.records.transactions)
     name = f"#{one_line(g.name, 40)}"
     return _deletion("tag", g, name, f"the tag {name}, used by {uses} records")
 

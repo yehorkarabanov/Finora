@@ -5,19 +5,19 @@
   "version": "1"
  },
  "paths": {
-  "/v1/accounts": {
+  "/v1/people": {
    "post": {
     "tags": [
-     "accounts"
+     "me"
     ],
-    "summary": "Register",
-    "description": "The account waits for the admin. The session works at once, but only to ask whether it is approved.",
-    "operationId": "register_v1_accounts_post",
+    "summary": "Connect",
+    "description": "The person waits for the admin, who compares the code. Until then the token is only good for asking whether they are approved.",
+    "operationId": "connect_v1_people_post",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Registration"
+        "$ref": "#/components/schemas/NewPerson"
        }
       }
      },
@@ -29,90 +29,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Session"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/sign-in/start": {
-   "post": {
-    "tags": [
-     "accounts"
-    ],
-    "summary": "Start Sign In",
-    "description": "How to turn the password into a secret. An unknown login gets an answer that looks the same, and always the same one.",
-    "operationId": "start_sign_in_v1_sign_in_start_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SignInStart"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/KdfBody"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/sign-in": {
-   "post": {
-    "tags": [
-     "accounts"
-    ],
-    "summary": "Sign In",
-    "operationId": "sign_in_v1_sign_in_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/SignIn"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Session"
+         "$ref": "#/components/schemas/Connection"
         }
        }
       }
@@ -133,7 +50,7 @@
   "/v1/me": {
    "get": {
     "tags": [
-     "accounts"
+     "me"
     ],
     "summary": "Me",
     "operationId": "me_v1_me_get",
@@ -151,13 +68,31 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Leave",
+    "description": "Everything of this person on the server, at once.",
+    "operationId": "leave_v1_me_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "phone": []
      }
     ]
    },
    "patch": {
     "tags": [
-     "accounts"
+     "me"
     ],
     "summary": "Rename",
     "operationId": "rename_v1_me_patch",
@@ -188,24 +123,24 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    }
   },
-  "/v1/me/password": {
+  "/v1/me/token": {
    "put": {
     "tags": [
-     "accounts"
+     "me"
     ],
-    "summary": "Change Password",
-    "description": "Every other device is signed out. The backups open with the new password from now on.",
-    "operationId": "change_password_v1_me_password_put",
+    "summary": "Take Over",
+    "description": "A phone that was restored from a backup changes the token it found there: the old phone's stops working. When the answer was lost,\none of the two tokens works.",
+    "operationId": "take_over_v1_me_token_put",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/NewPassword"
+        "$ref": "#/components/schemas/NewToken"
        }
       }
      },
@@ -228,24 +163,24 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    }
   },
-  "/v1/me/keyring": {
+  "/v1/me/push": {
    "put": {
     "tags": [
-     "accounts"
+     "me"
     ],
-    "summary": "Replace Keyring",
-    "description": "After a Claude key was removed. The sync copy has to be sent again, encrypted with the new key.",
-    "operationId": "replace_keyring_v1_me_keyring_put",
+    "summary": "Wake At",
+    "description": "Where the phone can be woken when something is new, also that the admin has approved it. The push says only \"look\", never what.",
+    "operationId": "wake_at_v1_me_push_put",
     "requestBody": {
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/NewKeyring"
+        "$ref": "#/components/schemas/PushAddress"
        }
       }
      },
@@ -268,418 +203,26 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
-   }
-  },
-  "/v1/me/delete": {
-   "post": {
-    "tags": [
-     "accounts"
-    ],
-    "summary": "Delete Me",
-    "description": "The account and everything of it on the server. Asks for the password again: a found phone is not enough.",
-    "operationId": "delete_me_v1_me_delete_post",
-    "requestBody": {
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/Confirmation"
-       }
-      }
-     },
-     "required": true
-    },
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "session": []
-     }
-    ]
-   }
-  },
-  "/v1/devices": {
-   "get": {
-    "tags": [
-     "accounts"
-    ],
-    "summary": "Devices",
-    "operationId": "devices_v1_devices_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "items": {
-          "$ref": "#/components/schemas/DeviceInfo"
-         },
-         "type": "array",
-         "title": "Response Devices V1 Devices Get"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "session": []
-     }
-    ]
-   }
-  },
-  "/v1/devices/{device_id}": {
-   "delete": {
-    "tags": [
-     "accounts"
-    ],
-    "summary": "Sign Out",
-    "operationId": "sign_out_v1_devices__device_id__delete",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "device_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Device Id"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/space": {
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Space",
-    "operationId": "space_v1_space_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/Space"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "session": []
-     }
-    ]
-   }
-  },
-  "/v1/sync/info": {
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Sync Info",
-    "operationId": "sync_info_v1_sync_info_get",
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/SyncInfo"
-        }
-       }
-      }
-     }
-    },
-    "security": [
-     {
-      "session": []
-     }
-    ]
-   }
-  },
-  "/v1/sync": {
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Get Sync",
-    "operationId": "get_sync_v1_sync_get",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response"
-     }
-    }
-   },
-   "put": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Save Sync",
-    "description": "One phone sends it. When another one takes over, the first one learns it at its next try.",
-    "operationId": "save_sync_v1_sync_put",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "copy_id",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-      }
-     },
-     {
-      "name": "version",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "minimum": 1,
-       "title": "Version"
-      }
-     },
-     {
-      "name": "key_id",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-      }
-     },
-     {
-      "name": "take_over",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "boolean",
-       "default": false,
-       "title": "Take Over"
-      }
-     }
-    ],
-    "responses": {
-     "204": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/backups": {
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Backups",
-    "operationId": "backups_v1_backups_get",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "type": "array",
-         "items": {
-          "$ref": "#/components/schemas/BackupInfo"
-         },
-         "title": "Response Backups V1 Backups Get"
-        }
-       }
-      }
-     }
-    }
-   },
-   "post": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Add Backup",
-    "operationId": "add_backup_v1_backups_post",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "id",
-      "in": "query",
-      "required": true,
-      "schema": {
-       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-      }
-     },
-     {
-      "name": "by_hand",
-      "in": "query",
-      "required": false,
-      "schema": {
-       "type": "boolean",
-       "default": false,
-       "title": "By Hand"
-      }
-     }
-    ],
-    "responses": {
-     "201": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/BackupInfo"
-        }
-       }
-      }
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
-   }
-  },
-  "/v1/backups/{backup_id}": {
-   "get": {
-    "tags": [
-     "copies"
-    ],
-    "summary": "Get Backup",
-    "operationId": "get_backup_v1_backups__backup_id__get",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "backup_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Backup Id"
-      }
-     }
-    ],
-    "responses": {
-     "200": {
-      "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
-     }
-    }
    },
    "delete": {
     "tags": [
-     "copies"
+     "me"
     ],
-    "summary": "Delete Backup",
-    "operationId": "delete_backup_v1_backups__backup_id__delete",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "backup_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Backup Id"
-      }
-     }
-    ],
+    "summary": "Let Sleep",
+    "operationId": "let_sleep_v1_me_push_delete",
     "responses": {
      "204": {
       "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
      }
-    }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
    }
   },
   "/v1/inbox": {
@@ -688,11 +231,11 @@
      "inbox"
     ],
     "summary": "Waiting",
-    "description": "Everything that still waits, the oldest first. What is no longer here was withdrawn or answered on another device.",
+    "description": "Everything that still waits, the oldest first. What is no longer here was withdrawn.",
     "operationId": "waiting_v1_inbox_get",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -748,39 +291,23 @@
     }
    }
   },
-  "/v1/inbox/{seq}/close": {
+  "/v1/inbox/close": {
    "post": {
     "tags": [
      "inbox"
     ],
     "summary": "Close",
-    "description": "The user has decided, and the phone has written it down. Saying it twice is fine.",
-    "operationId": "close_v1_inbox__seq__close_post",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "seq",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "integer",
-       "title": "Seq"
-      }
-     }
-    ],
+    "description": "The phone has kept it, or the user has decided. Several at once, so that the phone sends one request. Saying it twice is fine.",
+    "operationId": "close_v1_inbox_close_post",
     "requestBody": {
-     "required": true,
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/Decision"
+        "$ref": "#/components/schemas/Closing"
        }
       }
-     }
+     },
+     "required": true
     },
     "responses": {
      "204": {
@@ -796,27 +323,36 @@
        }
       }
      }
-    }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
    }
   },
-  "/v1/ai-keys": {
+  "/v1/ai-key": {
    "get": {
     "tags": [
      "claude"
     ],
-    "summary": "Ai Keys",
-    "operationId": "ai_keys_v1_ai_keys_get",
+    "summary": "Ai Key",
+    "operationId": "ai_key_v1_ai_key_get",
     "responses": {
      "200": {
       "description": "Successful Response",
       "content": {
        "application/json": {
         "schema": {
-         "items": {
-          "$ref": "#/components/schemas/AiKeyInfo"
-         },
-         "type": "array",
-         "title": "Response Ai Keys V1 Ai Keys Get"
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/AiKeyInfo"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Ai Key V1 Ai Key Get"
         }
        }
       }
@@ -824,16 +360,17 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    },
-   "post": {
+   "put": {
     "tags": [
      "claude"
     ],
-    "summary": "Add Key",
-    "operationId": "add_key_v1_ai_keys_post",
+    "summary": "Set Key",
+    "description": "The one before stops working at once, and the extract it opened is deleted. The phone sends a new one.",
+    "operationId": "set_key_v1_ai_key_put",
     "requestBody": {
      "content": {
       "application/json": {
@@ -845,13 +382,8 @@
      "required": true
     },
     "responses": {
-     "201": {
-      "description": "Successful Response",
-      "content": {
-       "application/json": {
-        "schema": {}
-       }
-      }
+     "204": {
+      "description": "Successful Response"
      },
      "422": {
       "description": "Validation Error",
@@ -866,50 +398,26 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
-   }
-  },
-  "/v1/ai-keys/{key_id}": {
+   },
    "delete": {
     "tags": [
      "claude"
     ],
     "summary": "Remove Key",
-    "description": "Stops working at once. The phone then makes a new sync key, because the removed one may still know the old.",
-    "operationId": "remove_key_v1_ai_keys__key_id__delete",
-    "security": [
-     {
-      "session": []
-     }
-    ],
-    "parameters": [
-     {
-      "name": "key_id",
-      "in": "path",
-      "required": true,
-      "schema": {
-       "type": "string",
-       "title": "Key Id"
-      }
-     }
-    ],
+    "operationId": "remove_key_v1_ai_key_delete",
     "responses": {
      "204": {
       "description": "Successful Response"
-     },
-     "422": {
-      "description": "Validation Error",
-      "content": {
-       "application/json": {
-        "schema": {
-         "$ref": "#/components/schemas/HTTPValidationError"
-        }
-       }
-      }
      }
-    }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
    }
   },
   "/v1/friends/invites": {
@@ -953,7 +461,7 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    }
@@ -1000,7 +508,7 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    }
@@ -1030,7 +538,7 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    }
@@ -1045,7 +553,7 @@
     "operationId": "remove_v1_friends__friend_id__delete",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1086,7 +594,7 @@
     "operationId": "send_v1_friends__friend_id__messages_post",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1157,7 +665,7 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    },
@@ -1199,7 +707,7 @@
     },
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ]
    }
@@ -1214,7 +722,7 @@
     "operationId": "invite_v1_events__event_id__invite_post",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1266,11 +774,11 @@
      "events"
     ],
     "summary": "Join",
-    "description": "The key is encrypted again with the member's own account key, so that their next phone can open it.",
+    "description": "The invited friend has said yes.",
     "operationId": "join_v1_events__event_id__join_post",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1284,16 +792,6 @@
       }
      }
     ],
-    "requestBody": {
-     "required": true,
-     "content": {
-      "application/json": {
-       "schema": {
-        "$ref": "#/components/schemas/Join"
-       }
-      }
-     }
-    },
     "responses": {
      "204": {
       "description": "Successful Response"
@@ -1321,7 +819,7 @@
     "operationId": "remove_member_v1_events__event_id__members__user_id__delete",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1370,7 +868,7 @@
     "operationId": "delete_v1_events__event_id__delete",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1410,7 +908,7 @@
     "operationId": "entries_v1_events__event_id__entries_get",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1483,7 +981,7 @@
     "operationId": "add_entry_v1_events__event_id__entries_post",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1502,7 +1000,7 @@
      "content": {
       "application/json": {
        "schema": {
-        "$ref": "#/components/schemas/NewEntry"
+        "$ref": "#/components/schemas/EntryToAdd"
        }
       }
      }
@@ -1541,7 +1039,7 @@
     "operationId": "guests_v1_events__event_id__guests_get",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1591,7 +1089,7 @@
     "operationId": "stop_v1_events__event_id__guests_delete",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1631,7 +1129,7 @@
     "operationId": "invite_v1_events__event_id__guests_invites_post",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1689,7 +1187,7 @@
     "operationId": "remove_v1_events__event_id__guests__person_id__delete",
     "security": [
      {
-      "session": []
+      "phone": []
      }
     ],
     "parameters": [
@@ -1732,7 +1230,7 @@
   "/health": {
    "get": {
     "summary": "Health",
-    "description": "For Docker and the update script: whether this server should be running at all.",
+    "description": "For Docker and the update script: whether the server answers and can read its records.",
     "operationId": "health_health_get",
     "responses": {
      "200": {
@@ -1757,6 +1255,60 @@
        "application/json": {
         "schema": {
          "$ref": "#/components/schemas/About"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/extract": {
+   "put": {
+    "tags": [
+     "claude"
+    ],
+    "summary": "Save Extract",
+    "description": "The body is the encrypted extract, as it is. In place of the one before.",
+    "operationId": "save_extract_v1_extract_put",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "maxLength": 32,
+       "title": "Key Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "type": "string",
+        "contentMediaType": "application/octet-stream",
+        "title": "Extract"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
         }
        }
       }
@@ -1789,9 +1341,9 @@
       "type": "boolean",
       "title": "Telegram"
      },
-     "max_copy_mb": {
-      "type": "integer",
-      "title": "Max Copy Mb"
+     "push_key": {
+      "type": "string",
+      "title": "Push Key"
      }
     },
     "type": "object",
@@ -1801,10 +1353,10 @@
      "registration",
      "mcp",
      "telegram",
-     "max_copy_mb"
+     "push_key"
     ],
     "title": "About",
-    "description": "What the app has to know before it signs in."
+    "description": "What the app has to know before it connects."
    },
    "Acceptance": {
     "properties": {
@@ -1833,10 +1385,6 @@
       "type": "string",
       "title": "Name"
      },
-     "read_only": {
-      "type": "boolean",
-      "title": "Read Only"
-     },
      "created_at": {
       "type": "string",
       "format": "date-time",
@@ -1853,65 +1401,40 @@
        }
       ],
       "title": "Used At"
+     },
+     "extract_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extract At"
      }
     },
     "type": "object",
     "required": [
      "id",
      "name",
-     "read_only",
      "created_at",
-     "used_at"
+     "used_at",
+     "extract_at"
     ],
     "title": "AiKeyInfo"
    },
-   "BackupInfo": {
+   "Closed": {
     "properties": {
-     "id": {
-      "type": "string",
-      "title": "Id"
-     },
-     "by_hand": {
-      "type": "boolean",
-      "title": "By Hand"
-     },
-     "size": {
+     "seq": {
       "type": "integer",
-      "title": "Size"
+      "title": "Seq"
      },
-     "made_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Made At"
-     }
-    },
-    "type": "object",
-    "required": [
-     "id",
-     "by_hand",
-     "size",
-     "made_at"
-    ],
-    "title": "BackupInfo"
-   },
-   "Confirmation": {
-    "properties": {
-     "login_secret": {
-      "$ref": "#/components/schemas/Key32"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "login_secret"
-    ],
-    "title": "Confirmation"
-   },
-   "Decision": {
-    "properties": {
      "result": {
       "type": "string",
       "enum": [
+       "delivered",
        "accepted",
        "declined"
       ],
@@ -1921,44 +1444,46 @@
     "additionalProperties": false,
     "type": "object",
     "required": [
+     "seq",
      "result"
     ],
-    "title": "Decision"
+    "title": "Closed"
    },
-   "DeviceInfo": {
+   "Closing": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Closed"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Items"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Closing"
+   },
+   "Connection": {
     "properties": {
      "id": {
       "type": "string",
       "title": "Id"
      },
-     "name": {
+     "code": {
       "type": "string",
-      "title": "Name"
-     },
-     "signed_in_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Signed In At"
-     },
-     "seen_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Seen At"
-     },
-     "this_one": {
-      "type": "boolean",
-      "title": "This One"
+      "title": "Code"
      }
     },
     "type": "object",
     "required": [
      "id",
-     "name",
-     "signed_in_at",
-     "seen_at",
-     "this_one"
+     "code"
     ],
-    "title": "DeviceInfo"
+    "title": "Connection"
    },
    "EntryInfo": {
     "properties": {
@@ -1993,6 +1518,33 @@
     ],
     "title": "EntryInfo"
    },
+   "EntryToAdd": {
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
+     },
+     "body": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "event_key": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Key32"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "body"
+    ],
+    "title": "EntryToAdd"
+   },
    "EventInfo": {
     "properties": {
      "id": {
@@ -2006,9 +1558,6 @@
      "joined": {
       "type": "boolean",
       "title": "Joined"
-     },
-     "sealed_key": {
-      "$ref": "#/components/schemas/SealedText"
      },
      "members": {
       "items": {
@@ -2031,7 +1580,6 @@
      "id",
      "mine",
      "joined",
-     "sealed_key",
      "members",
      "latest",
      "guests"
@@ -2183,7 +1731,14 @@
       "title": "From User"
      },
      "from_name": {
-      "type": "string",
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
       "title": "From Name"
      },
      "key_id": {
@@ -2219,80 +1774,9 @@
     ],
     "title": "Item"
    },
-   "Join": {
-    "properties": {
-     "sealed_key": {
-      "$ref": "#/components/schemas/SealedText"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "sealed_key"
-    ],
-    "title": "Join"
-   },
-   "KdfBody": {
-    "properties": {
-     "salt": {
-      "$ref": "#/components/schemas/ShortBytes",
-      "minLength": 16
-     },
-     "memory_kib": {
-      "type": "integer",
-      "maximum": 1048576.0,
-      "minimum": 19456.0,
-      "title": "Memory Kib"
-     },
-     "passes": {
-      "type": "integer",
-      "maximum": 20.0,
-      "minimum": 2.0,
-      "title": "Passes"
-     },
-     "lanes": {
-      "type": "integer",
-      "maximum": 8.0,
-      "minimum": 1.0,
-      "title": "Lanes"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "salt",
-     "memory_kib",
-     "passes",
-     "lanes"
-    ],
-    "title": "KdfBody",
-    "description": "Lower values than these would make a stolen password list cheap to try out."
-   },
    "Key32": {
     "type": "string",
     "format": "base64url"
-   },
-   "Keyring": {
-    "properties": {
-     "password": {
-      "$ref": "#/components/schemas/SealedText"
-     },
-     "recovery": {
-      "$ref": "#/components/schemas/SealedText"
-     },
-     "keys": {
-      "$ref": "#/components/schemas/SealedText"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "password",
-     "recovery",
-     "keys"
-    ],
-    "title": "Keyring",
-    "description": "The account key, wrapped once with the password and once with the recovery code, and the other keys, wrapped with it."
    },
    "Kind": {
     "type": "string",
@@ -2303,18 +1787,15 @@
      "event"
     ]
    },
-   "Login": {
-    "type": "string"
-   },
    "Me": {
     "properties": {
      "id": {
       "type": "string",
       "title": "Id"
      },
-     "login": {
+     "code": {
       "type": "string",
-      "title": "Login"
+      "title": "Code"
      },
      "name": {
       "type": "string",
@@ -2324,35 +1805,22 @@
       "type": "string",
       "title": "State"
      },
-     "kdf": {
-      "$ref": "#/components/schemas/KdfBody"
-     },
      "identity_key": {
       "$ref": "#/components/schemas/Key32"
      },
-     "keyring": {
-      "$ref": "#/components/schemas/Keyring"
-     },
-     "keyring_version": {
-      "type": "integer",
-      "title": "Keyring Version"
-     },
-     "sync_key_id": {
-      "type": "string",
-      "title": "Sync Key Id"
+     "push": {
+      "type": "boolean",
+      "title": "Push"
      }
     },
     "type": "object",
     "required": [
      "id",
-     "login",
+     "code",
      "name",
      "state",
-     "kdf",
      "identity_key",
-     "keyring",
-     "keyring_version",
-     "sync_key_id"
+     "push"
     ],
     "title": "Me"
    },
@@ -2395,17 +1863,6 @@
      },
      "login_secret": {
       "$ref": "#/components/schemas/Key32"
-     },
-     "wrapped_sync_key": {
-      "$ref": "#/components/schemas/SealedText"
-     },
-     "sync_key_id": {
-      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-     },
-     "read_only": {
-      "type": "boolean",
-      "title": "Read Only",
-      "default": false
      }
     },
     "additionalProperties": false,
@@ -2413,53 +1870,20 @@
     "required": [
      "id",
      "name",
-     "login_secret",
-     "wrapped_sync_key",
-     "sync_key_id"
+     "login_secret"
     ],
     "title": "NewAiKey"
-   },
-   "NewEntry": {
-    "properties": {
-     "id": {
-      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-     },
-     "body": {
-      "$ref": "#/components/schemas/SealedText"
-     },
-     "event_key": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Key32"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "id",
-     "body"
-    ],
-    "title": "NewEntry"
    },
    "NewEvent": {
     "properties": {
      "id": {
       "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-     },
-     "sealed_key": {
-      "$ref": "#/components/schemas/SealedText"
      }
     },
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "id",
-     "sealed_key"
+     "id"
     ],
     "title": "NewEvent"
    },
@@ -2504,37 +1928,6 @@
     "title": "NewGuestInvite",
     "description": "The phone makes a random code of 16 bytes for the link, `https://t.me/<bot>?start=<code>`, and keeps it from the server."
    },
-   "NewKeyring": {
-    "properties": {
-     "keyring": {
-      "$ref": "#/components/schemas/Keyring"
-     },
-     "keyring_version": {
-      "type": "integer",
-      "title": "Keyring Version"
-     },
-     "sync_key_id": {
-      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-     },
-     "ai_keys": {
-      "items": {
-       "$ref": "#/components/schemas/WrappedKey"
-      },
-      "type": "array",
-      "maxItems": 20,
-      "title": "Ai Keys"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "keyring",
-     "keyring_version",
-     "sync_key_id"
-    ],
-    "title": "NewKeyring",
-    "description": "The sync key was replaced: Claude's other keys get it as well, and a removed one doesn't."
-   },
    "NewMessage": {
     "properties": {
      "id": {
@@ -2552,86 +1945,66 @@
     ],
     "title": "NewMessage"
    },
-   "NewPassword": {
+   "NewPerson": {
     "properties": {
-     "kdf": {
-      "$ref": "#/components/schemas/KdfBody"
-     },
-     "login_secret": {
-      "$ref": "#/components/schemas/Key32"
-     },
-     "recovery_secret": {
-      "anyOf": [
-       {
-        "$ref": "#/components/schemas/Key32"
-       },
-       {
-        "type": "null"
-       }
-      ]
-     },
-     "keyring": {
-      "$ref": "#/components/schemas/Keyring"
-     },
-     "keyring_version": {
-      "type": "integer",
-      "title": "Keyring Version"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "kdf",
-     "login_secret",
-     "keyring",
-     "keyring_version"
-    ],
-    "title": "NewPassword"
-   },
-   "Registration": {
-    "properties": {
-     "login": {
-      "$ref": "#/components/schemas/Login"
-     },
      "name": {
       "$ref": "#/components/schemas/Name"
-     },
-     "kdf": {
-      "$ref": "#/components/schemas/KdfBody"
-     },
-     "login_secret": {
-      "$ref": "#/components/schemas/Key32"
-     },
-     "recovery_secret": {
-      "$ref": "#/components/schemas/Key32"
      },
      "identity_key": {
       "$ref": "#/components/schemas/Key32"
      },
-     "keyring": {
-      "$ref": "#/components/schemas/Keyring"
-     },
-     "sync_key_id": {
-      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-     },
-     "device_name": {
-      "$ref": "#/components/schemas/Name"
+     "token": {
+      "$ref": "#/components/schemas/Key32"
      }
     },
     "additionalProperties": false,
     "type": "object",
     "required": [
-     "login",
      "name",
-     "kdf",
-     "login_secret",
-     "recovery_secret",
      "identity_key",
-     "keyring",
-     "sync_key_id",
-     "device_name"
+     "token"
     ],
-    "title": "Registration"
+    "title": "NewPerson"
+   },
+   "NewToken": {
+    "properties": {
+     "token": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "NewToken"
+   },
+   "PushAddress": {
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Endpoint"
+     },
+     "p256dh": {
+      "type": "string",
+      "format": "base64url",
+      "title": "P256Dh"
+     },
+     "auth": {
+      "type": "string",
+      "format": "base64url",
+      "title": "Auth"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "endpoint",
+     "p256dh",
+     "auth"
+    ],
+    "title": "PushAddress"
    },
    "Rename": {
     "properties": {
@@ -2649,128 +2022,6 @@
    "SealedText": {
     "type": "string",
     "format": "base64url"
-   },
-   "Session": {
-    "properties": {
-     "token": {
-      "type": "string",
-      "title": "Token"
-     },
-     "device_id": {
-      "type": "string",
-      "title": "Device Id"
-     }
-    },
-    "type": "object",
-    "required": [
-     "token",
-     "device_id"
-    ],
-    "title": "Session"
-   },
-   "ShortBytes": {
-    "type": "string",
-    "format": "base64url"
-   },
-   "SignIn": {
-    "properties": {
-     "login": {
-      "$ref": "#/components/schemas/Login"
-     },
-     "secret": {
-      "$ref": "#/components/schemas/Key32"
-     },
-     "by": {
-      "type": "string",
-      "enum": [
-       "password",
-       "recovery_code"
-      ],
-      "title": "By",
-      "default": "password"
-     },
-     "device_name": {
-      "$ref": "#/components/schemas/Name"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "login",
-     "secret",
-     "device_name"
-    ],
-    "title": "SignIn"
-   },
-   "SignInStart": {
-    "properties": {
-     "login": {
-      "$ref": "#/components/schemas/Login"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "login"
-    ],
-    "title": "SignInStart"
-   },
-   "Space": {
-    "properties": {
-     "used": {
-      "type": "integer",
-      "title": "Used"
-     },
-     "limit": {
-      "type": "integer",
-      "title": "Limit"
-     }
-    },
-    "type": "object",
-    "required": [
-     "used",
-     "limit"
-    ],
-    "title": "Space"
-   },
-   "SyncInfo": {
-    "properties": {
-     "copy_id": {
-      "type": "string",
-      "title": "Copy Id"
-     },
-     "version": {
-      "type": "integer",
-      "title": "Version"
-     },
-     "key_id": {
-      "type": "string",
-      "title": "Key Id"
-     },
-     "size": {
-      "type": "integer",
-      "title": "Size"
-     },
-     "saved_at": {
-      "type": "string",
-      "format": "date-time",
-      "title": "Saved At"
-     },
-     "from_this_device": {
-      "type": "boolean",
-      "title": "From This Device"
-     }
-    },
-    "type": "object",
-    "required": [
-     "copy_id",
-     "version",
-     "key_id",
-     "size",
-     "saved_at",
-     "from_this_device"
-    ],
-    "title": "SyncInfo"
    },
    "ValidationError": {
     "properties": {
@@ -2812,23 +2063,6 @@
     ],
     "title": "ValidationError"
    },
-   "WrappedKey": {
-    "properties": {
-     "id": {
-      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
-     },
-     "wrapped_sync_key": {
-      "$ref": "#/components/schemas/SealedText"
-     }
-    },
-    "additionalProperties": false,
-    "type": "object",
-    "required": [
-     "id",
-     "wrapped_sync_key"
-    ],
-    "title": "WrappedKey"
-   },
    "finora_server__contract__event__Id": {
     "type": "string",
     "pattern": "^[A-Za-z0-9_-]{4,32}$"
@@ -2839,9 +2073,9 @@
    }
   },
   "securitySchemes": {
-   "session": {
+   "phone": {
     "type": "http",
-    "description": "The token from signing in, `fnrs_…`",
+    "description": "The phone's token, `fnrs_…`",
     "scheme": "bearer"
    }
   }

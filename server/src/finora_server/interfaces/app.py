@@ -5,9 +5,10 @@ from starlette.routing import Route
 
 from finora_server import __version__
 from finora_server.context import Context
+from finora_server.domains.assistants.service import EXTRACT_BYTES
 from finora_server.infrastructure.config import MB
 from finora_server.interfaces.admin.app import create_admin
-from finora_server.interfaces.api import about, accounts, assistants, copies, events, friends, guests, inbox
+from finora_server.interfaces.api import about, accounts, assistants, events, friends, guests, inbox
 from finora_server.interfaces.mcp.server import ADDRESS, create_mcp
 from finora_server.interfaces.miniapp.app import create_mini_app
 from finora_server.interfaces.web.addresses import MINI_APP
@@ -29,9 +30,9 @@ def create_app(ctx: Context) -> FastAPI:
     )
     app.state.context = ctx
     add_error_handlers(app)
-    for domain in (accounts, copies, inbox, assistants, friends, events, guests, about):
+    for domain in (accounts, inbox, assistants, friends, events, guests, about):
         app.include_router(domain.router)
-    app.include_router(copies.uploads, max_body_size=settings.max_copy_mb * MB)
+    app.include_router(assistants.uploads, max_body_size=EXTRACT_BYTES)
     if mcp is not None:
         app.router.routes.append(Route(ADDRESS, mcp))
     app.mount(MINI_APP, create_mini_app(ctx))

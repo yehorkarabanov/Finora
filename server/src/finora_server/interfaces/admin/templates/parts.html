@@ -6,44 +6,49 @@
 {% if state != "active" %}<span class="badge {{ state }}">{{ _(state) }}</span>{% endif %}
 {% endmacro %}
 
-{% macro meter(used, limit) %}
-<span class="meter">
-  <svg viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="6"/><rect class="fill" width="{{ [100, 100 * used / limit]|min|round(1) }}" height="6"/></svg>
-  <span>{{ _("%(used)s of %(limit)s", used=used|size, limit=limit|size) }}</span>
-</span>
-{% endmacro %}
-
-{% macro requests_chart(chart, days) %}
-<figure class="chart">
-  <figcaption>{{ _("Claude's requests, last 30 days") }}</figcaption>
-  {% if chart.any %}
-  <svg viewBox="-34 -40 {{ chart.width + 38 }} {{ chart.height + 64 }}" role="img" aria-label="{{ _("Claude's requests by day") }}">
-    {% for part in (0, 0.5, 1) %}
+{% macro small_chart(chart, title) %}
+<figure class="card chart">
+  <figcaption><b>{{ title }}</b><span>{{ chart.total }}</span></figcaption>
+  {% if chart.total %}
+  <svg viewBox="-24 -34 {{ chart.width + 26 }} {{ chart.height + 54 }}" role="img" aria-label="{{ title }}">
+    {% for part in (0, 1) %}
     <line class="grid" x1="0" x2="{{ chart.width }}" y1="{{ chart.height * (1 - part) }}" y2="{{ chart.height * (1 - part) }}"/>
-    {% if chart.top * part == (chart.top * part)|int %}<text class="axis" x="-8" y="{{ chart.height * (1 - part) + 4 }}" text-anchor="end">{{ (chart.top * part)|int }}</text>{% endif %}
+    <text class="axis" x="-6" y="{{ chart.height * (1 - part) + 4 }}" text-anchor="end">{{ chart.top * part }}</text>
     {% endfor %}
     {% for bar in chart.bars %}
-    <g class="day" tabindex="{{ 0 if bar.requests else -1 }}">
-      <rect class="target" x="{{ bar.x }}" y="-14" width="{{ chart.step }}" height="{{ chart.height + 14 }}"/>
-      {% if bar.requests %}
-      {% set r = [4, bar.height]|min %}
-      <path class="bar" d="M{{ bar.x + 4 }},{{ chart.height }} v-{{ bar.height - r }} q0,-{{ r }} {{ r }},-{{ r }} h{{ chart.step - 8 - 2 * r }} q{{ r }},0 {{ r }},{{ r }} v{{ bar.height - r }} z"/>
+    <g class="day" tabindex="{{ 0 if bar.number else -1 }}">
+      <rect class="target" x="{{ bar.x }}" y="-8" width="{{ chart.step }}" height="{{ chart.height + 8 }}"/>
+      {% if bar.number %}
+      {% set r = [3, bar.height]|min %}
+      <path class="bar" d="M{{ bar.x + 2 }},{{ chart.height }} v-{{ bar.height - r }} q0,-{{ r }} {{ r }},-{{ r }} h{{ chart.step - 4 - 2 * r }} q{{ r }},0 {{ r }},{{ r }} v{{ bar.height - r }} z"/>
       {% endif %}
-      {% if bar.label %}<text class="axis" x="{{ bar.x + chart.step / 2 }}" y="{{ chart.height + 18 }}" text-anchor="middle">{{ bar.day|date }}</text>{% endif %}
-      {% set tip_x = [[bar.x + chart.step / 2, 62]|max, chart.width - 62]|min %}
-      <g class="tip"><rect x="{{ tip_x - 62 }}" y="-38" width="124" height="26" rx="8"/><text x="{{ tip_x }}" y="-20" text-anchor="middle">{{ bar.day|date }} · {{ bar.requests }}</text></g>
+      {% if bar.label %}<text class="axis" x="{{ bar.x + chart.step / 2 }}" y="{{ chart.height + 16 }}" text-anchor="{{ "end" if loop.last else "middle" }}">{{ bar.day|date }}</text>{% endif %}
+      {% set tip_x = [[bar.x + chart.step / 2, 56]|max, chart.width - 56]|min %}
+      <g class="tip"><rect x="{{ tip_x - 56 }}" y="-34" width="112" height="24" rx="8"/><text x="{{ tip_x }}" y="-18" text-anchor="middle">{{ bar.day|date }} · {{ bar.number }}</text></g>
     </g>
     {% endfor %}
   </svg>
-  <details>
-    <summary>{{ _("As a table") }}</summary>
-    <table>
-      <thead><tr><th>{{ _("Day") }}</th><th>{{ _("Requests") }}</th><th>{{ _("Suggestions") }}</th></tr></thead>
-      <tbody>{% for d in days|reverse if d.requests or d.suggestions %}<tr><td>{{ d.day }}</td><td>{{ d.requests }}</td><td>{{ d.suggestions }}</td></tr>{% endfor %}</tbody>
-    </table>
-  </details>
   {% else %}
-  <p class="quiet">{{ _("No requests in this time.") }}</p>
+  <p class="quiet">{{ _("Nothing in this time.") }}</p>
   {% endif %}
 </figure>
+{% endmacro %}
+
+{% macro by_day(charts, days) %}
+<section>
+  <h2 class="section">{{ _("The last 30 days") }}</h2>
+  <div class="charts">
+    {{ small_chart(charts.message, _("Messages to friends")) }}
+    {{ small_chart(charts.entry, _("Added to events")) }}
+    {{ small_chart(charts.request, _("Claude's requests")) }}
+    {{ small_chart(charts.push, _("Pushes to phones")) }}
+  </div>
+  <details class="card">
+    <summary>{{ _("As a table") }}</summary>
+    <table>
+      <thead><tr><th>{{ _("Day") }}</th><th>{{ _("Friends") }}</th><th>{{ _("Events") }}</th><th>{{ _("Claude") }}</th><th>{{ _("Suggestions") }}</th><th>{{ _("Pushes") }}</th></tr></thead>
+      <tbody>{% for d in days|reverse if d.counts %}<tr><td>{{ d.day|date }}</td><td>{{ d["message"] }}</td><td>{{ d["entry"] }}</td><td>{{ d["request"] }}</td><td>{{ d["suggestion"] }}</td><td>{{ d["push"] }}</td></tr>{% endfor %}</tbody>
+    </table>
+  </details>
+</section>
 {% endmacro %}

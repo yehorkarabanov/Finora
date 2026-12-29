@@ -12,7 +12,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from finora_server.context import Context
 from finora_server.infrastructure import crypto
 from finora_server.infrastructure.config import MB
-from finora_server.infrastructure.database.engine import DATABASE_AWAY
+from finora_server.infrastructure.database.engine import DatabaseAwayError
 from finora_server.infrastructure.i18n import gettext as _
 from finora_server.infrastructure.i18n import gettext_noop as N_
 from finora_server.interfaces.admin.pages import router
@@ -44,17 +44,15 @@ def create_admin(ctx: Context, prefix: str = "") -> FastAPI:
     own_names = ["localhost", "127.0.0.1", "[::1]", urlsplit(settings.public_url).hostname or "localhost"]
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=own_names)
     if not prefix:
-        # On the public address its middleware is in front already. A replaced server still shows its page, which says so.
-        add_middleware(app, ctx, closes=False)
+        # On the public address its middleware is in front already.
+        add_middleware(app, ctx)
     return app
 
 
 def _add_problems(app: FastAPI, site: Site) -> None:
-    async def database_away(request: Request, _error: Exception) -> Response:
-        return site.page(request, "problem.html", 503, problem=_("The database can't be reached. Try again in a minute."))
-
-    for kind in DATABASE_AWAY:
-        app.add_exception_handler(kind, database_away)
+    @app.exception_handler(DatabaseAwayError)
+    async def _database_away(request: Request, _error: DatabaseAwayError) -> Response:
+        return site.page(request, "problem.html", 503, problem=_("The server can't reach its records. Is the disk full?"))
 
     @app.exception_handler(NotSignedInError)
     async def _not_signed_in(_request: Request, _error: NotSignedInError) -> Response:

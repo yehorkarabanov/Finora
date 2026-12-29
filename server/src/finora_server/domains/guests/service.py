@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from finora_server.context import Context, News
+from finora_server.context import Context, NewEntry
 from finora_server.contract.event import Content, Person
 from finora_server.domains.common.errors import ConflictError, NotFoundError, UnavailableError
 from finora_server.domains.common.schemas import moment
@@ -169,10 +169,14 @@ async def take_seat(ctx: Context, code: bytes, chat: int, who: str | Person, lan
                 joined_at=ctx.now(),
             )
         )
+        added = None
         if isinstance(who, Person):
-            await append(db, ctx, invite.event_id, seal_entry(invite.event_id, invite.event_key, author_of(who.id), who))
+            entry = seal_entry(invite.event_id, invite.event_key, author_of(who.id), who)
+            added = await append(db, ctx, invite.event_id, entry)
         if invite.only == person_id:
             await db.execute(delete(GuestInvite).where(GuestInvite.code == crypto.fingerprint(login_of(code))))
+    if added is not None:
+        ctx.tell(NewEntry(invite.event_id, added.seq, author_of(person_id), invite.event_key))
     return Seat(invite.event_id, invite.event_key, person_id, ticket)
 
 
@@ -201,7 +205,7 @@ async def write(ctx: Context, seat: Seat, content: Content) -> None:
             raise NotFoundError("not_found", "No such guest")
         entry = seal_entry(seat.event_id, seat.event_key, author_of(seat.person_id), content)
         added = await append(db, ctx, seat.event_id, entry)
-    ctx.tell(News(seat.event_id, added.seq, seat.event_key))
+    ctx.tell(NewEntry(seat.event_id, added.seq, author_of(seat.person_id), seat.event_key))
 
 
 async def leave(ctx: Context, seat: Seat) -> None:

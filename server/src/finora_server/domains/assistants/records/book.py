@@ -1,4 +1,4 @@
-"""One user's records as Claude sees them: the opened sync copy and what already waits for a yes. Lives as long as a request."""
+"""One user's records as Claude sees them: the opened extract and what already waits for a yes. Lives as long as a request."""
 
 import calendar
 import re
@@ -9,7 +9,7 @@ from datetime import UTC, date, datetime, time, timedelta
 from functools import cached_property
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from finora_server.contract.copy import Account, Category, Event, Person, Schedule, SyncCopy, Tag, Transaction
+from finora_server.contract.extract import Account, Category, Event, Extract, Person, Schedule, Tag, Transaction
 from finora_server.contract.suggestion import Suggestion
 from finora_server.domains.common.money import Currency, with_code
 from finora_server.domains.common.text import key_of, one_line
@@ -17,7 +17,7 @@ from finora_server.domains.common.text import key_of, one_line
 ME = "me"
 _ME_NAMES = {"me", "i", "myself", "я"}
 DEEPEST = 5
-"""Categories inside categories: the app has fewer, but a wrong copy must not go round in circles."""
+"""Categories inside categories: the app has fewer, but a wrong extract must not go round in circles."""
 
 
 class UnclearError(Exception):
@@ -45,7 +45,7 @@ class Id:
 
 @dataclass
 class Book:
-    copy: SyncCopy
+    records: Extract
     waiting: list[Waiting] = field(default_factory=list)
     now: datetime = field(default_factory=lambda: datetime.now(UTC))
 
@@ -54,7 +54,7 @@ class Book:
     @cached_property
     def zone(self) -> ZoneInfo:
         try:
-            return ZoneInfo(self.copy.zone)
+            return ZoneInfo(self.records.zone)
         except ZoneInfoNotFoundError, ValueError:
             return ZoneInfo("UTC")
 
@@ -64,44 +64,44 @@ class Book:
 
     @cached_property
     def currencies(self) -> dict[str, Currency]:
-        return {c.code: Currency(c.code, c.scale, c.symbol) for c in self.copy.currencies}
+        return {c.code: Currency(c.code, c.scale, c.symbol) for c in self.records.currencies}
 
     @cached_property
     def accounts(self) -> dict[int, Account]:
-        return {a.id: a for a in self.copy.accounts}
+        return {a.id: a for a in self.records.accounts}
 
     @cached_property
     def categories(self) -> dict[int, Category]:
-        return {c.id: c for c in self.copy.categories}
+        return {c.id: c for c in self.records.categories}
 
     @cached_property
     def tags(self) -> dict[int, Tag]:
-        return {t.id: t for t in self.copy.tags}
+        return {t.id: t for t in self.records.tags}
 
     @cached_property
     def transactions(self) -> dict[int, Transaction]:
-        return {t.id: t for t in self.copy.transactions}
+        return {t.id: t for t in self.records.transactions}
 
     @cached_property
     def events(self) -> dict[int, Event]:
-        return {e.id: e for e in self.copy.events}
+        return {e.id: e for e in self.records.events}
 
     @cached_property
     def schedules(self) -> dict[int, Schedule]:
-        return {s.id: s for s in self.copy.schedules}
+        return {s.id: s for s in self.records.schedules}
 
     @property
     def own_accounts(self) -> list[Account]:
-        return [a for a in self.copy.accounts if a.type != "debt"]
+        return [a for a in self.records.accounts if a.type != "debt"]
 
     @property
     def debts(self) -> list[Account]:
-        return [a for a in self.copy.accounts if a.type == "debt"]
+        return [a for a in self.records.accounts if a.type == "debt"]
 
     def currency(self, code: str) -> Currency:
         found = self.currencies.get(code.strip().upper())
         if found is None:
-            raise UnclearError(f'Unknown currency "{one_line(code, 10)}". Use a code such as {self.copy.currency}')
+            raise UnclearError(f'Unknown currency "{one_line(code, 10)}". Use a code such as {self.records.currency}')
         return found
 
     def currency_of(self, account: Account) -> Currency:
@@ -109,7 +109,7 @@ class Book:
 
     def code_of(self, account_id: int) -> str:
         found = self.accounts.get(account_id)
-        return found.currency if found else self.copy.currency
+        return found.currency if found else self.records.currency
 
     def money(self, minor: int, code: str) -> str:
         return with_code(minor, self.currency(code))
@@ -134,7 +134,7 @@ class Book:
     # Names. An unknown or ambiguous one is a question, never a guess.
 
     def account(self, text: str, *, debts: bool = True, currency: str | None = None) -> Account:
-        choices = self.copy.accounts if debts else self.own_accounts
+        choices = self.records.accounts if debts else self.own_accounts
         found = _matches(text, choices, "a")
         if len(found) > 1:
             found = [a for a in found if not a.archived] or found
@@ -162,7 +162,7 @@ class Book:
 
     def category(self, text: str, kind: str) -> Category:
         *parents, name = [part for part in re.split(r"\s*[/>→]\s*", text.strip()) if part] or [""]
-        choices = [c for c in self.copy.categories if c.kind == kind]
+        choices = [c for c in self.records.categories if c.kind == kind]
         found = _matches(name, choices, "c")
         if parents:
             found = [c for c in found if key_of(parents[-1]) in key_of(self.category_path(c.parent))]
@@ -174,14 +174,14 @@ class Book:
         raise UnclearError(f'There is no {kind} category "{one_line(text, 40)}". There are: {shown[:1200]}')
 
     def event(self, text: str) -> Event:
-        found = _matches(text, self.copy.events, "e")
+        found = _matches(text, self.records.events, "e")
         if len(found) > 1:
             found = [e for e in found if not e.settled] or found
         if len(found) == 1:
             return found[0]
         if found:
             raise UnclearError(f'"{one_line(text, 40)}" may be {self._choice(found, "e")}. Use the id')
-        shown = ", ".join(one_line(e.name, 40) for e in self.copy.events[-20:])
+        shown = ", ".join(one_line(e.name, 40) for e in self.records.events[-20:])
         raise UnclearError(f'There is no event "{one_line(text, 40)}". There are: {shown or "none"}')
 
     def person_of(self, event: Event, text: str) -> Person | None:
@@ -265,7 +265,7 @@ class Book:
 
         recorded = [
             t
-            for t in self.copy.transactions
+            for t in self.records.transactions
             if t.kind == kind and t.minor == minor and near(t.at) and self.code_of(t.account) == currency
         ]
         queued = [
@@ -283,7 +283,7 @@ class Book:
     def children(self) -> dict[int, set[int]]:
         """Every category with the ones below it, itself included."""
         below: dict[int, set[int]] = defaultdict(set)
-        for category in self.copy.categories:
+        for category in self.records.categories:
             current: int | None = category.id
             for _ in range(DEEPEST):
                 if current is None:

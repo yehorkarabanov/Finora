@@ -3,7 +3,7 @@
 from collections.abc import Iterable
 from datetime import date
 
-from finora_server.contract.copy import Event, Purchase, Schedule, Transaction
+from finora_server.contract.extract import Event, Purchase, Schedule, Transaction
 from finora_server.domains.assistants.records.book import Book, Waiting
 from finora_server.domains.common.money import plain
 from finora_server.domains.common.text import one_line

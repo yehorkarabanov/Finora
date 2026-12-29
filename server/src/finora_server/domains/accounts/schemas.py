@@ -1,101 +1,38 @@
-"""What the phone sends about an account, and what it gets."""
+"""What the phone sends about a person, and what it gets."""
 
-import re
-from datetime import datetime
-from typing import Annotated, Literal
+from pydantic import BaseModel
 
-from pydantic import AfterValidator, BaseModel, Field
-
-from finora_server.domains.common.schemas import Body, Id, Key32, Name, SealedText, ShortBytes
-from finora_server.infrastructure import crypto
+from finora_server.domains.common.schemas import Body, Key32, Name
 
 
-def _login(value: str) -> str:
-    login = value.strip().lower()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9._-]{2,31}", login):
-        raise ValueError("3 to 32 latin letters, digits, dots, dashes or underscores")
-    return login
-
-
-type Login = Annotated[str, AfterValidator(_login)]
-
-
-class KdfBody(Body):
-    """Lower values than these would make a stolen password list cheap to try out."""
-
-    salt: ShortBytes = Field(min_length=16)
-    memory_kib: int = Field(ge=crypto.LEAST_MEMORY_KIB, le=1024 * 1024)
-    passes: int = Field(ge=crypto.LEAST_PASSES, le=20)
-    lanes: int = Field(ge=1, le=8)
-
-
-class Keyring(Body):
-    """The account key, wrapped once with the password and once with the recovery code, and the other keys, wrapped with it."""
-
-    password: SealedText
-    recovery: SealedText
-    keys: SealedText
-
-
-class Registration(Body):
-    login: Login
+class NewPerson(Body):
     name: Name
-    kdf: KdfBody
-    login_secret: Key32
-    recovery_secret: Key32
+    """As friends will see it."""
     identity_key: Key32
-    keyring: Keyring
-    sync_key_id: Id
-    device_name: Name
+    """The public one. Friends' phones work out the key of their messages with it."""
+    token: Key32
+    """The phone makes it: with the same one again nothing happens twice, when an answer was lost on the way."""
 
 
-class SignInStart(Body):
-    login: Login
+class NewToken(Body):
+    token: Key32
 
 
-class SignIn(Body):
-    login: Login
-    secret: Key32
-    by: Literal["password", "recovery_code"] = "password"
-    device_name: Name
-
-
-class NewPassword(Body):
-    kdf: KdfBody
-    login_secret: Key32
-    recovery_secret: Key32 | None = None
-    keyring: Keyring
-    keyring_version: int
+class Connection(BaseModel):
+    id: str
+    code: str
+    """The app shows it, and so does the admin's page: this is how the admin knows who is asking."""
 
 
 class Rename(Body):
     name: Name
 
 
-class Confirmation(Body):
-    login_secret: Key32
-
-
-class Session(BaseModel):
-    token: str
-    device_id: str
-
-
 class Me(BaseModel):
     id: str
-    login: str
+    code: str
     name: str
     state: str
-    kdf: KdfBody
     identity_key: Key32
-    keyring: Keyring
-    keyring_version: int
-    sync_key_id: str
-
-
-class DeviceInfo(BaseModel):
-    id: str
-    name: str
-    signed_in_at: datetime
-    seen_at: datetime
-    this_one: bool
+    push: bool
+    """Whether the server knows how to wake this phone. If not, the phone tells it again."""

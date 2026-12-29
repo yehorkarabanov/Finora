@@ -9,8 +9,6 @@ from finora_server.domains.common.schemas import Body, Id, Key32, SealedText
 
 class NewEvent(Body):
     id: Id
-    sealed_key: SealedText
-    """The event's key, encrypted with the creator's account key."""
 
 
 class Member(BaseModel):
@@ -23,7 +21,6 @@ class EventInfo(BaseModel):
     id: str
     mine: bool
     joined: bool
-    sealed_key: SealedText
     members: list[Member]
     latest: int
     """The number of the last entry, to see whether there is something new."""
@@ -35,14 +32,10 @@ class Invitation(Body):
     friend_id: str
     id: Id
     body: SealedText
-    """An `EventInvitation` for the friend."""
+    """An `EventInvitation` for the friend, with the event's key."""
 
 
-class Join(Body):
-    sealed_key: SealedText
-
-
-class NewEntry(Body):
+class EntryToAdd(Body):
     id: Id
     body: SealedText
     event_key: Key32 | None = None

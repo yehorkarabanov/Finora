@@ -1,4 +1,4 @@
-"""Made-up records in the format of the sync copy, for the tests and the demo. Nobody in it is real."""
+"""Made-up records in the format of the extract, for the tests and the demo. Nobody in it is real."""
 
 from datetime import date, datetime, timedelta
 from typing import Any

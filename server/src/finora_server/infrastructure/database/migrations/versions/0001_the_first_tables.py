@@ -6,8 +6,6 @@ from alembic import op
 revision = "0001"
 down_revision = None
 
-NUMBER = sa.BigInteger().with_variant(sa.Integer(), "sqlite")
-
 
 def upgrade() -> None:
     op.create_table(
@@ -16,82 +14,65 @@ def upgrade() -> None:
         sa.Column("value", sa.Text(), nullable=False),
         sa.PrimaryKeyConstraint("key", name=op.f("meta_id")),
     )
-    op.execute("INSERT INTO meta (key, value) VALUES ('seq', '0'), ('epoch', '0'), ('oldest_reader', '0001')")
+    op.execute("INSERT INTO meta (key, value) VALUES ('oldest_reader', '0001')")
     op.create_table(
         "users",
         sa.Column("id", sa.Text(), nullable=False),
-        sa.Column("login_mark", sa.LargeBinary(), nullable=False),
-        sa.Column("login", sa.LargeBinary(), nullable=False),
         sa.Column("name", sa.LargeBinary(), nullable=False),
         sa.Column("state", sa.Text(), nullable=False),
-        sa.Column("kdf", sa.Text(), nullable=False),
-        sa.Column("login_secret", sa.LargeBinary(), nullable=False),
-        sa.Column("recovery_secret", sa.LargeBinary(), nullable=False),
+        sa.Column("secret", sa.LargeBinary(), nullable=False),
         sa.Column("identity_key", sa.LargeBinary(), nullable=False),
-        sa.Column("keyring", sa.Text(), nullable=False),
-        sa.Column("keyring_version", NUMBER, nullable=False),
-        sa.Column("sync_key_id", sa.Text(), nullable=False),
-        sa.Column("created_at", NUMBER, nullable=False),
-        sa.Column("approved_at", NUMBER, nullable=True),
+        sa.Column("push", sa.LargeBinary(), nullable=True),
+        sa.Column("created_at", sa.Integer(), nullable=False),
+        sa.Column("approved_at", sa.Integer(), nullable=True),
+        sa.Column("seen_at", sa.Integer(), nullable=False),
         sa.CheckConstraint("state IN ('waiting', 'active', 'blocked')", name=op.f("users_state")),
         sa.PrimaryKeyConstraint("id", name=op.f("users_id")),
-        sa.UniqueConstraint("login_mark", name=op.f("users_login_mark_once")),
+        sa.UniqueConstraint("secret", name=op.f("users_secret_once")),
     )
     op.create_table(
-        "ai_days",
+        "day_counts",
         sa.Column("user_id", sa.Text(), nullable=False),
         sa.Column("day", sa.Text(), nullable=False),
-        sa.Column("requests", NUMBER, nullable=False),
-        sa.Column("suggestions", NUMBER, nullable=False),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("ai_days_user_id_of"), ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("user_id", "day", name=op.f("ai_days_id")),
+        sa.Column("what", sa.Text(), nullable=False),
+        sa.Column("times", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("day_counts_user_id_of"), ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("user_id", "day", "what", name=op.f("day_counts_id")),
+    )
+    op.create_table(
+        "day_problems",
+        sa.Column("day", sa.Text(), nullable=False),
+        sa.Column("place", sa.Text(), nullable=False),
+        sa.Column("what", sa.Text(), nullable=False),
+        sa.Column("times", sa.Integer(), nullable=False),
+        sa.Column("last_at", sa.Integer(), nullable=False),
+        sa.PrimaryKeyConstraint("day", "place", "what", name=op.f("day_problems_id")),
     )
     op.create_table(
         "ai_keys",
-        sa.Column("id", sa.Text(), nullable=False),
         sa.Column("user_id", sa.Text(), nullable=False),
+        sa.Column("id", sa.Text(), nullable=False),
         sa.Column("name", sa.LargeBinary(), nullable=False),
         sa.Column("secret", sa.LargeBinary(), nullable=False),
-        sa.Column("wrapped_sync_key", sa.LargeBinary(), nullable=False),
-        sa.Column("sync_key_id", sa.Text(), nullable=False),
-        sa.Column("read_only", sa.Boolean(), nullable=False),
-        sa.Column("created_at", NUMBER, nullable=False),
-        sa.Column("used_at", NUMBER, nullable=True),
+        sa.Column("created_at", sa.Integer(), nullable=False),
+        sa.Column("used_at", sa.Integer(), nullable=True),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("ai_keys_user_id_of"), ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("id", name=op.f("ai_keys_id")),
-    )
-    op.create_index("ai_keys_user_id", "ai_keys", ["user_id"])
-
-    op.create_table(
-        "backups",
-        sa.Column("user_id", sa.Text(), nullable=False),
-        sa.Column("id", sa.Text(), nullable=False),
-        sa.Column("by_hand", sa.Boolean(), nullable=False),
-        sa.Column("object", sa.Text(), nullable=False),
-        sa.Column("size", NUMBER, nullable=False),
-        sa.Column("made_at", NUMBER, nullable=False),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("backups_user_id_of"), ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("user_id", "id", name=op.f("backups_id")),
+        sa.PrimaryKeyConstraint("user_id", name=op.f("ai_keys_id")),
+        sa.UniqueConstraint("id", name=op.f("ai_keys_id_once")),
     )
     op.create_table(
-        "devices",
-        sa.Column("id", sa.Text(), nullable=False),
-        sa.Column("user_id", sa.Text(), nullable=False),
-        sa.Column("name", sa.LargeBinary(), nullable=False),
-        sa.Column("secret", sa.LargeBinary(), nullable=False),
-        sa.Column("created_at", NUMBER, nullable=False),
-        sa.Column("seen_at", NUMBER, nullable=False),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("devices_user_id_of"), ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("id", name=op.f("devices_id")),
-        sa.UniqueConstraint("secret", name=op.f("devices_secret_once")),
+        "extracts",
+        sa.Column("key_id", sa.Text(), nullable=False),
+        sa.Column("data", sa.LargeBinary(), nullable=False),
+        sa.Column("saved_at", sa.Integer(), nullable=False),
+        sa.ForeignKeyConstraint(["key_id"], ["ai_keys.id"], name=op.f("extracts_key_id_of"), ondelete="CASCADE"),
+        sa.PrimaryKeyConstraint("key_id", name=op.f("extracts_id")),
     )
-    op.create_index("devices_user_id", "devices", ["user_id"])
-
     op.create_table(
         "events",
         sa.Column("id", sa.Text(), nullable=False),
         sa.Column("owner_id", sa.Text(), nullable=False),
-        sa.Column("created_at", NUMBER, nullable=False),
+        sa.Column("created_at", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(["owner_id"], ["users.id"], name=op.f("events_owner_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("id", name=op.f("events_id")),
     )
@@ -101,7 +82,7 @@ def upgrade() -> None:
         "friend_invites",
         sa.Column("code", sa.LargeBinary(), nullable=False),
         sa.Column("user_id", sa.Text(), nullable=False),
-        sa.Column("expires_at", NUMBER, nullable=False),
+        sa.Column("expires_at", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("friend_invites_user_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("code", name=op.f("friend_invites_id")),
     )
@@ -111,25 +92,24 @@ def upgrade() -> None:
         "friendships",
         sa.Column("user_id", sa.Text(), nullable=False),
         sa.Column("friend_id", sa.Text(), nullable=False),
-        sa.Column("since", NUMBER, nullable=False),
+        sa.Column("since", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(["friend_id"], ["users.id"], name=op.f("friendships_friend_id_of"), ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("friendships_user_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("user_id", "friend_id", name=op.f("friendships_id")),
     )
     op.create_table(
         "inbox",
-        sa.Column("seq", NUMBER, autoincrement=True, nullable=False),
+        sa.Column("seq", sa.Integer(), autoincrement=True, nullable=False),
         sa.Column("id", sa.Text(), nullable=False),
         sa.Column("user_id", sa.Text(), nullable=False),
         sa.Column("kind", sa.Text(), nullable=False),
         sa.Column("from_user", sa.Text(), nullable=True),
-        sa.Column("from_name", sa.LargeBinary(), nullable=False),
         sa.Column("key_id", sa.Text(), nullable=True),
         sa.Column("body", sa.LargeBinary(), nullable=False),
         sa.Column("state", sa.Text(), nullable=False),
-        sa.Column("created_at", NUMBER, nullable=False),
-        sa.Column("closed_at", NUMBER, nullable=True),
-        sa.CheckConstraint("state IN ('waiting', 'accepted', 'declined', 'withdrawn')", name=op.f("inbox_state")),
+        sa.Column("created_at", sa.Integer(), nullable=False),
+        sa.Column("closed_at", sa.Integer(), nullable=True),
+        sa.CheckConstraint("state IN ('waiting', 'delivered', 'accepted', 'declined', 'withdrawn')", name=op.f("inbox_state")),
         sa.ForeignKeyConstraint(["from_user"], ["users.id"], name=op.f("inbox_from_user_of"), ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("inbox_user_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("seq", name=op.f("inbox_id")),
@@ -141,11 +121,11 @@ def upgrade() -> None:
     op.create_table(
         "event_entries",
         sa.Column("event_id", sa.Text(), nullable=False),
-        sa.Column("seq", NUMBER, autoincrement=False, nullable=False),
+        sa.Column("seq", sa.Integer(), autoincrement=False, nullable=False),
         sa.Column("id", sa.Text(), nullable=False),
         sa.Column("author", sa.Text(), nullable=False),
         sa.Column("body", sa.LargeBinary(), nullable=False),
-        sa.Column("created_at", NUMBER, nullable=False),
+        sa.Column("created_at", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(["event_id"], ["events.id"], name=op.f("event_entries_event_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("event_id", "seq", name=op.f("event_entries_id")),
         sa.UniqueConstraint("event_id", "id", name=op.f("event_entries_event_id_id_once")),
@@ -154,7 +134,6 @@ def upgrade() -> None:
         "event_members",
         sa.Column("event_id", sa.Text(), nullable=False),
         sa.Column("user_id", sa.Text(), nullable=False),
-        sa.Column("sealed_key", sa.LargeBinary(), nullable=False),
         sa.Column("joined", sa.Boolean(), nullable=False),
         sa.ForeignKeyConstraint(["event_id"], ["events.id"], name=op.f("event_members_event_id_of"), ondelete="CASCADE"),
         sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("event_members_user_id_of"), ondelete="CASCADE"),
@@ -168,7 +147,7 @@ def upgrade() -> None:
         sa.Column("event_id", sa.Text(), nullable=False),
         sa.Column("sealed_key", sa.LargeBinary(), nullable=False),
         sa.Column("person_id", sa.Text(), nullable=True),
-        sa.Column("expires_at", NUMBER, nullable=False),
+        sa.Column("expires_at", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(["event_id"], ["events.id"], name=op.f("guest_invites_event_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("code", name=op.f("guest_invites_id")),
     )
@@ -182,24 +161,9 @@ def upgrade() -> None:
         sa.Column("person_id", sa.Text(), nullable=False),
         sa.Column("sealed_key", sa.LargeBinary(), nullable=False),
         sa.Column("language", sa.Text(), nullable=False),
-        sa.Column("joined_at", NUMBER, nullable=False),
+        sa.Column("joined_at", sa.Integer(), nullable=False),
         sa.ForeignKeyConstraint(["event_id"], ["events.id"], name=op.f("guests_event_id_of"), ondelete="CASCADE"),
         sa.PrimaryKeyConstraint("event_id", "chat_mark", name=op.f("guests_id")),
         sa.UniqueConstraint("event_id", "person_id", name=op.f("guests_event_id_person_id_once")),
     )
     op.create_index("guests_chat_mark", "guests", ["chat_mark"])
-
-    op.create_table(
-        "sync_copies",
-        sa.Column("user_id", sa.Text(), nullable=False),
-        sa.Column("copy_id", sa.Text(), nullable=False),
-        sa.Column("version", NUMBER, nullable=False),
-        sa.Column("key_id", sa.Text(), nullable=False),
-        sa.Column("device_id", sa.Text(), nullable=True),
-        sa.Column("object", sa.Text(), nullable=False),
-        sa.Column("size", NUMBER, nullable=False),
-        sa.Column("saved_at", NUMBER, nullable=False),
-        sa.ForeignKeyConstraint(["device_id"], ["devices.id"], name=op.f("sync_copies_device_id_of"), ondelete="SET NULL"),
-        sa.ForeignKeyConstraint(["user_id"], ["users.id"], name=op.f("sync_copies_user_id_of"), ondelete="CASCADE"),
-        sa.PrimaryKeyConstraint("user_id", name=op.f("sync_copies_id")),
-    )

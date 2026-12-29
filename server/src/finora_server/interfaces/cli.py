@@ -6,24 +6,20 @@ needs, like the web and Telegram, is imported there and not above.
 
 import asyncio
 import contextlib
-import secrets
 import sys
+import tempfile
 from collections.abc import AsyncGenerator, Coroutine
 from io import TextIOWrapper
 from typing import Annotated, Any
 
 import typer
 from pydantic import ValidationError
-from sqlalchemy import URL, text
-from sqlalchemy.exc import SQLAlchemyError
 
 from finora_server.context import Context
 from finora_server.domains.accounts import service as accounts
-from finora_server.infrastructure.config import MB, Settings
-from finora_server.infrastructure.database.engine import Database, NewerDatabaseError, new_loop, reason
+from finora_server.infrastructure.config import Settings
+from finora_server.infrastructure.database.engine import Database, NewerDatabaseError
 from finora_server.infrastructure.logging import set_up_log
-from finora_server.infrastructure.mirror import StartRefusedError
-from finora_server.infrastructure.storage import StorageError, memory_storage, open_storage
 from finora_server.interfaces.admin.figures import people
 
 app = typer.Typer(
@@ -44,29 +40,29 @@ def serve() -> None:
     set_up_log(settings.log_level)
     try:
         _run(run.serve(settings))
-    except (StartRefusedError, NewerDatabaseError) as error:
+    except (run.StartRefusedError, NewerDatabaseError) as error:
         _stop(str(error))
 
 
 @app.command()
 def check() -> None:
-    """Try the settings, the storage, the database and the Telegram bot, and change nothing."""
+    """Try the settings, the folder for the records and the Telegram bot, and change nothing."""
     if not _run(_check(_settings())):
         raise typer.Exit(1)
 
 
 @app.command()
 def users() -> None:
-    """List the accounts."""
+    """List the people."""
     _run(_users(_settings()))
 
 
 @app.command()
-def approve(login: Annotated[str, typer.Argument(help="As `users` shows it.")]) -> None:
-    """Let a new account in."""
-    if not _run(_approve(_settings(), login.strip().lower())):
-        _stop(f"Nobody called {login} is waiting.")
-    typer.echo(f"{login} can sign in now.")
+def approve(code: Annotated[str, typer.Argument(help="As the phone and `users` show it.")]) -> None:
+    """Let somebody in. Compare the code with the one on their phone."""
+    if not _run(_approve(_settings(), code.strip().upper())):
+        _stop(f"Nobody with the code {code} is waiting.")
+    typer.echo(f"{code} is connected now.")
 
 
 def _stop(why: str, code: int = 1) -> None:
@@ -75,7 +71,7 @@ def _stop(why: str, code: int = 1) -> None:
 
 
 def _run[T](work: Coroutine[Any, Any, T]) -> T:
-    return asyncio.run(work, loop_factory=new_loop)
+    return asyncio.run(work)
 
 
 def _settings() -> Settings:
@@ -99,9 +95,7 @@ async def _check(settings: Settings) -> bool:
         typer.echo(f"{'ok ' if problem is None else 'BAD'}  {name}: {problem or fine}")
 
     tell("Settings", None, settings.public_url)
-    tell("Storage", *await _try_storage(settings))
-    if settings.database is not None:
-        tell("Database", await _try_database(settings.database), "PostgreSQL")
+    tell("Records", *_try_folder(settings))
     if settings.telegram_token is None:
         typer.echo("off  Telegram")
     else:
@@ -111,34 +105,15 @@ async def _check(settings: Settings) -> bool:
     return good
 
 
-async def _try_storage(settings: Settings) -> tuple[str | None, str]:
-    """What is wrong with it, if anything, and else how much is in it."""
-    probe, storage = f"check/{secrets.token_hex(8)}", open_storage(settings)
+def _try_folder(settings: Settings) -> tuple[str | None, str]:
+    """What is wrong with it, if anything, and else how large the records are."""
     try:
-        await storage.put(probe, b"finora")
-        same = await storage.get(probe) == b"finora"
-        listed = [o.key for o in await storage.objects("check/")]
-        await storage.delete(probe)
-        gone = await storage.get(probe) is None
-        used = sum(o.size for o in await storage.objects(""))
-    except StorageError as error:
-        return str(error), ""
-    if not same or probe not in listed or not gone:
-        return "answers, but doesn't give back what was put there", ""
-    return None, f"{settings.storage}, {used / MB:.1f} MB in use"
-
-
-async def _try_database(address: URL) -> str | None:
-    """Creates nothing."""
-    database = Database(address)
-    try:
-        async with database.read() as db:
-            may = await db.scalar(text("SELECT has_database_privilege(current_database(), 'CREATE')"))
-    except SQLAlchemyError as error:
-        return reason(error)
-    finally:
-        await database.close()
-    return None if may else "this user may not create the schema finora in it"
+        with tempfile.TemporaryFile(dir=settings.data_dir):
+            pass
+        size = settings.records_size()
+    except OSError as error:
+        return f"{settings.data_dir} can't be written to: {error.strerror}", ""
+    return None, f"{settings.database_path}, {size / 1024:.0f} KB" if size else f"{settings.data_dir}, empty"
 
 
 async def _try_telegram(token: str, api: str) -> tuple[str | None, str]:
@@ -155,12 +130,12 @@ async def _try_telegram(token: str, api: str) -> tuple[str | None, str]:
 
 @contextlib.asynccontextmanager
 async def _records(settings: Settings) -> AsyncGenerator[Context]:
-    """Beside the running server: it notices the change and saves it to the storage."""
-    if settings.database is None and not settings.database_path.exists():
+    """Beside the running server."""
+    if not settings.database_path.exists():
         _stop("There are no records on this machine yet. Start the server first.")
-    database = await Database.open(settings.where)
+    database = await Database.open(settings.database_path)
     try:
-        yield Context(settings, database, memory_storage())
+        yield Context(settings, database)
     finally:
         await database.close()
 
@@ -168,12 +143,12 @@ async def _records(settings: Settings) -> AsyncGenerator[Context]:
 async def _users(settings: Settings) -> None:
     async with _records(settings) as ctx:
         for person in reversed(await people(ctx)):
-            typer.echo(f"{person.state:<8} {person.login:<32} {person.name}")
+            typer.echo(f"{person.state:<8} {person.code:<8} {person.name}")
 
 
-async def _approve(settings: Settings, login: str) -> bool:
+async def _approve(settings: Settings, code: str) -> bool:
     async with _records(settings) as ctx:
-        found = next((p for p in await people(ctx) if p.login == login), None)
+        found = next((p for p in await people(ctx) if p.code == code and p.state == "waiting"), None)
         return found is not None and await accounts.approve(ctx, found.id)
 
 

@@ -34,16 +34,15 @@ def _name(value: str) -> str:
     return name
 
 
-_AS_TEXT = (
+AS_TEXT = (
     BeforeValidator(_bytes_from),
     PlainSerializer(crypto.to_text, return_type=str, when_used="json"),
     WithJsonSchema({"type": "string", "format": "base64url"}),
 )
-type Key32 = Annotated[bytes, Field(min_length=crypto.KEY_SIZE, max_length=crypto.KEY_SIZE), *_AS_TEXT]
+type Key32 = Annotated[bytes, Field(min_length=crypto.KEY_SIZE, max_length=crypto.KEY_SIZE), *AS_TEXT]
 """32 bytes as base64url text."""
-type SealedText = Annotated[bytes, Field(max_length=LONGEST_SEALED), AfterValidator(_sealed), *_AS_TEXT]
+type SealedText = Annotated[bytes, Field(max_length=LONGEST_SEALED), AfterValidator(_sealed), *AS_TEXT]
 """Something encrypted, as base64url text."""
-type ShortBytes = Annotated[bytes, Field(max_length=64), *_AS_TEXT]
 
 type Name = Annotated[str, Field(max_length=200), AfterValidator(_name)]
 type Id = Annotated[str, Field(pattern=r"^[A-Za-z0-9_-]{8,64}$")]

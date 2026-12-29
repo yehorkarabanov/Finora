@@ -1,7 +1,7 @@
-"""Names among the server's records: logins, people, devices.
+"""Names among the server's records: people, their phones' push addresses, chats in Telegram.
 
-Whoever keeps the database or a copy of it, such as a provider of PostgreSQL, sees numbers and dates but no names. The server's key
-opens them, so its admin can still see who is waiting for approval.
+Whoever gets hold of the file, or of a copy of it, sees numbers and dates but no names. The server's key opens them, so its admin can
+still see who is waiting for approval.
 """
 
 import hashlib
@@ -10,7 +10,7 @@ from typing import Literal, override
 
 from finora_server.infrastructure import crypto
 
-type What = Literal["login", "name", "device", "ai-key", "sender", "chat"]
+type What = Literal["name", "push", "ai-key", "chat"]
 
 
 class Vault:

@@ -67,7 +67,7 @@
      "$ref": "#/$defs/Id"
     },
     "minor": {
-     "$ref": "#/$defs/finora_server__contract__copy__Minor__1"
+     "$ref": "#/$defs/finora_server__contract__extract__Minor__1"
     },
     "currency": {
      "title": "Currency",
@@ -151,7 +151,7 @@
      "$ref": "#/$defs/Id"
     },
     "minor": {
-     "$ref": "#/$defs/finora_server__contract__copy__Minor__1"
+     "$ref": "#/$defs/finora_server__contract__extract__Minor__1"
     },
     "currency": {
      "title": "Currency",
@@ -196,7 +196,7 @@
     "minor": {
      "anyOf": [
       {
-       "$ref": "#/$defs/finora_server__contract__copy__Minor__2"
+       "$ref": "#/$defs/finora_server__contract__extract__Minor__2"
       },
       {
        "type": "null"
@@ -229,12 +229,12 @@
    "title": "Shared",
    "type": "object"
   },
-  "finora_server__contract__copy__Minor__1": {
+  "finora_server__contract__extract__Minor__1": {
    "description": "Whole minor units, 12595 for 125.95",
    "exclusiveMinimum": 0,
    "type": "integer"
   },
-  "finora_server__contract__copy__Minor__2": {
+  "finora_server__contract__extract__Minor__2": {
    "description": "Whole minor units, 12595 for 125.95",
    "type": "integer"
   }

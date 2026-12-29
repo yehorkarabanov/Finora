@@ -53,7 +53,7 @@ def text_of(html):
 async def party(world):
     world.ctx.settings.telegram_token = SecretStr(TOKEN)
     world.ctx.telegram_name = "finora_demo_bot"
-    anna = await world.user("anna")
+    anna = await world.user("Anna")
     anna.event = await anna.create_event(
         {"type": "event", "name": "New Year", "currency": "PLN", "currencies": {"PLN": 2, "EUR": 2}},
         {"type": "person", "id": "anna", "name": "Anna", "user": anna.id},
@@ -376,8 +376,3 @@ async def test_there_is_a_limit_to_what_one_guest_adds(world, party, vadym):
     for _ in range(100):
         await world.ctx.limits.hit(ENTRIES, person)
     assert "Wait a minute" in await vadym.refused("/purchases", method="POST", form=bought())
-
-
-async def test_a_server_that_was_replaced_does_not_answer_here_either(world, vadym):
-    world.ctx.mirror.superseded = True
-    assert (await vadym.ask()).status_code == 503

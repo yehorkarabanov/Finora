@@ -8,7 +8,7 @@ from typing import Annotated, Literal, NoReturn, Protocol
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
-from finora_server.contract.copy import Exact, Rule, Transaction
+from finora_server.contract.extract import Exact, Rule, Transaction
 from finora_server.contract.suggestion import Data, Record, Ref, Target
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import Book, Id, UnclearError
@@ -209,7 +209,7 @@ def clean_name(text: str) -> str:
 
 
 def tag_refs(book: Book, names: list[str]) -> list[Ref]:
-    known = {key_of(t.name): t for t in book.copy.tags}
+    known = {key_of(t.name): t for t in book.records.tags}
     refs: dict[str, Ref] = {}
     for name in names:
         clean = clean_name(name.lstrip("# "))

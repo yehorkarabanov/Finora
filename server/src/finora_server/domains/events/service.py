@@ -3,17 +3,18 @@
 from collections import defaultdict
 from collections.abc import Collection
 
+from sqlalchemy import delete as delete_from
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from finora_server.context import Context
+from finora_server.context import Context, NewItem
 from finora_server.domains.accounts.models import User
-from finora_server.domains.accounts.service import name_of
 from finora_server.domains.common.errors import ConflictError, NotAllowedError, NotFoundError
 from finora_server.domains.events.models import Event, EventEntry, EventMember
 from finora_server.domains.events.schemas import EventInfo, Invitation, Member, NewEvent
 from finora_server.domains.friends.service import check_friend
 from finora_server.domains.inbox import service as inbox
+from finora_server.infrastructure.limits import DAY
 
 MOST_EVENTS = 200
 MOST_PEOPLE = 100
@@ -30,7 +31,7 @@ async def create(ctx: Context, user_id: str, new: NewEvent) -> None:
             raise ConflictError("too_many_events", "Too many events")
         db.add(Event(id=new.id, owner_id=user_id, created_at=ctx.now()))
         await db.flush()
-        db.add(EventMember(event_id=new.id, user_id=user_id, sealed_key=new.sealed_key, joined=True))
+        db.add(EventMember(event_id=new.id, user_id=user_id, joined=True))
 
 
 async def events(ctx: Context, user_id: str, with_guests: Collection[str]) -> list[EventInfo]:
@@ -57,7 +58,6 @@ async def events(ctx: Context, user_id: str, with_guests: Collection[str]) -> li
             id=event.id,
             mine=event.owner_id == user_id,
             joined=member.joined,
-            sealed_key=member.sealed_key,
             members=sorted(members[event.id], key=lambda m: (m.name.casefold(), m.id)),
             latest=latest.get(event.id, 0),
             guests=event.id in with_guests,
@@ -89,22 +89,15 @@ async def invite(ctx: Context, user_id: str, event_id: str, invitation: Invitati
         if (await db.scalar(select(func.count()).where(EventMember.event_id == event_id)) or 0) >= MOST_PEOPLE:
             raise ConflictError("too_many_people", "Too many people")
         if await db.get(EventMember, (event_id, friend_id)) is None:
-            db.add(EventMember(event_id=event_id, user_id=friend_id, sealed_key=invitation.body, joined=False))
-        note = inbox.NewItem(
-            user_id=friend_id,
-            kind="event",
-            id=invitation.id,
-            body=invitation.body,
-            from_name=await name_of(db, ctx, user_id),
-            from_user=user_id,
-        )
+            db.add(EventMember(event_id=event_id, user_id=friend_id, joined=False))
+        note = inbox.ToDeliver(user_id=friend_id, kind="event", id=invitation.id, body=invitation.body, from_user=user_id)
         await inbox.add(db, ctx, note)
+    ctx.tell(NewItem(friend_id))
 
 
-async def join(ctx: Context, user_id: str, event_id: str, sealed_key: bytes) -> None:
+async def join(ctx: Context, user_id: str, event_id: str) -> None:
     async with ctx.db.tx() as db:
-        member = await check_member(db, event_id, user_id, joined=False)
-        member.joined, member.sealed_key = True, sealed_key
+        (await check_member(db, event_id, user_id, joined=False)).joined = True
 
 
 async def remove_member(ctx: Context, user_id: str, event_id: str, member_id: str) -> None:
@@ -121,3 +114,22 @@ async def remove_member(ctx: Context, user_id: str, event_id: str, member_id: st
 async def delete(ctx: Context, user_id: str, event_id: str) -> None:
     async with ctx.db.tx() as db:
         await db.delete(await check_owner(db, event_id, user_id))
+
+
+async def members_but(ctx: Context, event_id: str, author: str) -> list[str]:
+    """Everybody whose phone wants to hear about something new of [author]."""
+    others = select(EventMember.user_id).where(
+        EventMember.event_id == event_id, EventMember.user_id != author, EventMember.joined.is_(True)
+    )
+    async with ctx.db.read() as db:
+        return list(await db.scalars(others))
+
+
+# What the server does by itself.
+
+
+async def forget_old(db: AsyncSession, ctx: Context) -> None:
+    """Events to which nobody has added anything for a long time. They stay on the phones."""
+    before = ctx.now() - ctx.settings.event_days * DAY
+    alive = select(EventEntry.event_id).where(EventEntry.created_at >= before)
+    await db.execute(delete_from(Event).where(Event.created_at < before, Event.id.not_in(alive)))

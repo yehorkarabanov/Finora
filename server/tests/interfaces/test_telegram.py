@@ -62,7 +62,7 @@ async def bot(world):
 
 @pytest.fixture
 async def party(world, bot):  # noqa: ARG001 - guests can only be invited while there is a bot
-    anna = await world.user("anna")
+    anna = await world.user("Anna")
     anna.event = await anna.create_event(
         {"type": "event", "name": "New Year", "currency": "PLN", "currencies": {"PLN": 2, "EUR": 2}},
         {"type": "person", "id": "anna", "name": "Anna", "user": anna.id},
@@ -232,7 +232,7 @@ async def test_the_records_alone_open_no_event(world, party, bot):
             for opener in (tried, guests.wrap_of(tried)):
                 with pytest.raises(crypto.UnsealableError):
                     crypto.unseal(opener, sealed, guests.key_context(party.event))
-    dump = await world.dump()
+    dump = world.dump()
     code = crypto.from_text(link.partition("?start=")[2])
     for secret in (key, ticket, code, crypto.to_text(ticket).encode(), b"Barolo", str(VADYM).encode()):
         assert secret not in dump
@@ -322,7 +322,7 @@ async def test_what_is_kept_is_encrypted(world, party, bot):
     await bot.write(VADYM, code_of(await party.invite_guest(party.event)))
     await bot.press(VADYM, "Vadym")
     await bot.write(VADYM, "80 Barolo")
-    dump = await world.dump()
+    dump = world.dump()
     for secret in (b"Barolo", b"Auchan", b"New Year", b"Vadym"):
         assert secret not in dump
 

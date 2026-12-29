@@ -10,6 +10,5 @@ def test_the_schemas_say_what_the_server_does():
 
 def test_the_phone_uses_only_addresses_that_exist():
     paths = json.loads(files()["openapi.json"])["paths"]
-    assert {"/v1/accounts", "/v1/sign-in", "/v1/sync", "/v1/backups", "/v1/inbox", "/v1/friends/accept", "/v1/events"} <= set(
-        paths
-    )
+    used = {"/v1/people", "/v1/me/token", "/v1/me/push", "/v1/inbox/close", "/v1/ai-key", "/v1/extract", "/v1/friends/accept"}
+    assert used <= set(paths)

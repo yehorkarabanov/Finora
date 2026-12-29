@@ -33,14 +33,6 @@ class TooLargeError(RefusedError):
     pass
 
 
-class TooSlowError(RefusedError):
-    pass
-
-
-class NoSpaceError(RefusedError):
-    pass
-
-
 class FullError(RefusedError):
     """Too much is waiting already. The one who asks can do something about it."""
 

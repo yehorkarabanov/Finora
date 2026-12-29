@@ -8,7 +8,7 @@ from typing import Annotated, Literal, override
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from finora_server.contract.copy import Minor, Moment, Revision, Rule
+from finora_server.contract.extract import Minor, Moment, Revision, Rule
 
 FORMAT = 1
 
@@ -23,7 +23,7 @@ class Part(BaseModel):
 
 
 class Ref(Part):
-    """A record of the copy by its [id], or a new one by its name. Two new ones with one name are the same record."""
+    """A record of the extract by its [id], or a new one by its name. Two new ones with one name are the same record."""
 
     id: int | None = None
     new: str | None = None
@@ -156,21 +156,20 @@ class Target(Part):
 
 
 class Suggestion(Part):
-    """Encrypted with the sync key; the context is `suggestion/<user id>/<id>`."""
+    """Encrypted with the same key as the extract; the context is `suggestion/<user id>/<id>`."""
 
     format: Literal[1] = FORMAT
     id: str
     made_at: Moment
     by: str = Field(description="The name of Claude's key")
-    copy_id: str
-    copy_version: int
+    records_id: str = Field(description="Of the extract it was made from")
     action: Literal["add", "change", "delete"]
     target: Target | None = None
     data: Data | None = None
     title: str = Field(description="One line for a notification or a list")
     preview: list[str] = Field(description="What Claude was told will happen")
     similar: list[int] = Field(
-        default=[], description='Transactions of the copy that may be the same purchase; not for "Confirm all"'
+        default=[], description='Transactions of the extract that may be the same purchase; not for "Confirm all"'
     )
 
     def to_json(self) -> bytes:

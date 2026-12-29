@@ -2,7 +2,6 @@
 
 import asyncio
 import os
-import sys
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -11,16 +10,12 @@ import uvicorn
 from playwright.async_api import Error, async_playwright, expect
 from pydantic import SecretStr
 
-from conftest import POSTGRES
 from fake_telegram import signed
 from finora_server.domains.guests import service as guests
 from finora_server.infrastructure import crypto
 from helpers import purchase
 
-pytestmark = [
-    pytest.mark.browser,
-    pytest.mark.skipif(sys.platform == "win32" and POSTGRES is not None, reason="see the loops in conftest.py"),
-]
+pytestmark = pytest.mark.browser
 
 TOKEN, VADYM = "123:secret", 501
 ASKED_FOR = ("Failed to load resource", "Response Status Error Code 4", "htmx:sendError", "htmx:afterRequest")
@@ -60,7 +55,7 @@ async def address(world):
 async def party(world):
     world.ctx.settings.telegram_token = SecretStr(TOKEN)
     world.ctx.telegram_name = "finora_demo_bot"
-    anna = await world.user("anna")
+    anna = await world.user("Anna")
     anna.event = await anna.create_event(
         {"type": "event", "name": "New Year", "currency": "PLN", "currencies": {"PLN": 2}},
         {"type": "person", "id": "anna", "name": "Anna", "user": anna.id},

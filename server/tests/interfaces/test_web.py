@@ -4,14 +4,15 @@ import pytest
 from fastapi import FastAPI, Request
 
 from finora_server.domains.common.text import key_of, one_line
+from finora_server.infrastructure import crypto
+from finora_server.infrastructure.database.engine import Database, DatabaseAwayError
 from finora_server.interfaces.web.middleware import add_middleware, address_of
+from helpers import refused
 
 OPEN = {
     ("GET", "/health"),
     ("GET", "/v1/server"),
-    ("POST", "/v1/accounts"),
-    ("POST", "/v1/sign-in"),
-    ("POST", "/v1/sign-in/start"),
+    ("POST", "/v1/people"),
 }
 
 
@@ -21,7 +22,7 @@ def routes(app):
             yield method.upper(), path
 
 
-async def test_nothing_works_without_signing_in(world):
+async def test_nothing_works_without_a_token(world):
     client = world.client()
     checked = 0
     for method, path in routes(world.app):
@@ -52,22 +53,29 @@ async def test_one_address_cannot_flood_the_server(world):
     assert (await client.get("/health")).status_code == 200
 
 
-async def test_a_server_that_was_replaced_stops_answering(world):
-    phone = await world.user("anna")
-    world.ctx.mirror.superseded = True
-    answer = await phone.http.get("/v1/me", headers={"Authorization": f"Bearer {phone.token}"})
+async def test_a_server_without_its_records_says_so(world, monkeypatch):
+    phone = await world.user("Anna")
+    assert (await world.client().get("/health")).json()["status"] == "ok"
+
+    def away(_):
+        raise DatabaseAwayError("SELECT", {}, Exception("disk I/O error"))
+
+    monkeypatch.setattr(Database, "read", away)
+    answer = await world.client().get("/health")
     assert answer.status_code == 503
-    assert (await world.client().get("/health")).status_code == 503
+    assert answer.json()["error"]["code"] == "database_away"
+    assert "disk" not in answer.text
+    await refused(phone.me(), "database_away")
 
 
 async def test_the_log_has_no_ids_secrets_or_addresses(world, caplog):
     caplog.set_level("DEBUG")
-    phone = await world.user("anna")
-    made = await phone.back_up(b"x")
-    await phone.restore(made["id"])
+    phone = await world.user("Anna")
+    event = await phone.create_event()
+    await phone.open_event(event)
     text = "\n".join(r.getMessage() for r in caplog.records if r.name.startswith("finora"))
-    assert "/v1/backups/{backup_id}" in text
-    for private in (made["id"], phone.token, "10.0.0.1", "anna"):
+    assert "/v1/events/{event_id}/entries" in text
+    for private in (event, phone.id, phone.code, crypto.to_text(phone.token), "10.0.0.1", "Anna"):
         assert private not in text
 
 

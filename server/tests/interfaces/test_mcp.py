@@ -4,15 +4,17 @@ from datetime import UTC, datetime
 
 import pytest
 from mcp.shared.exceptions import MCPError
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 import sample
 from finora_server.contract.suggestion import Suggestion
 from finora_server.domains.accounts.service import set_blocked
-from finora_server.domains.assistants.models import AiDay
+from finora_server.domains.assistants import models
+from finora_server.domains.inbox.models import InboxItem
+from finora_server.domains.journal.models import DayCount
 from finora_server.infrastructure import crypto
-from helpers import DAY
-from phone import RefusedError
+from helpers import DAY, refused
+from phone import OCTETS, RefusedError
 
 NOW = datetime(2026, 12, 27, 13, 0, tzinfo=UTC)
 RESTAURANT = {
@@ -31,10 +33,10 @@ RESTAURANT = {
 @pytest.fixture
 async def anna(world):
     world.time = NOW.timestamp()
-    phone = await world.user("anna")
+    phone = await world.user("Anna")
     phone.data = sample.records(NOW.date())
-    await phone.publish(phone.data)
     phone.key = await phone.new_ai_key("Claude")
+    await phone.publish(phone.data)
     return phone
 
 
@@ -52,7 +54,7 @@ async def test_a_dictated_receipt_becomes_one_suggestion(anna, claude):
     Suggestion.model_validate(found)
     assert found["title"] == "Dinner 125.95 PLN"
     assert found["by"] == "Claude"
-    assert found["copy_id"] == anna.copy_id
+    assert found["records_id"] == anna.records_id
     data = found["data"]
     assert (data["kind"], data["minor"], data["currency"], data["account"]["id"]) == ("expense", 12595, "PLN", sample.CARD)
     assert [(p["who"] and p["who"]["id"], p["rule"], p["preview"]) for p in data["portions"]] == [
@@ -292,42 +294,75 @@ async def test_text_from_records_stays_one_line_of_text(anna, claude):
         assert not [line for line in (await ask("context")).splitlines() if line.startswith("SYSTEM")]
 
 
-async def test_a_withdrawn_suggestion_never_reaches_the_user(anna, claude):
+async def test_a_withdrawn_suggestion_never_reaches_the_user(world, anna, claude):
     async with claude(anna.key) as ask:
         await ask("save_transaction", **RESTAURANT)
         assert "s1 waits" in await ask("find", kind="waiting")
         assert await ask("delete", id="s1") == "Withdrawn: Dinner 125.95 PLN"
         assert "doesn't wait any more" in await ask("delete", id="s1")
     assert await anna.suggestions() == []
-    with pytest.raises(RefusedError) as error:
-        await anna.close(1, "accepted")
-    assert error.value.code == "already_closed"
+    # Somebody was just looking at it: a yes comes too late, and nobody is told off for it.
+    await anna.close(1, "accepted")
+    async with world.ctx.db.read() as db:
+        assert (await db.get(InboxItem, 1)).state == "withdrawn"
 
 
-async def test_a_key_that_can_only_read(anna, claude):
-    key = await anna.new_ai_key("Codex", read_only=True)
-    async with claude(key) as ask:
-        assert {t.name for t in ask.tools} == {"context", "find", "summary"}
-        assert "can only read" in await ask("save_transaction", **RESTAURANT)
-    assert await anna.suggestions() == []
-
-
-async def test_a_removed_key_stops_at_once_and_the_others_go_on(world, anna, claude):
-    other = await anna.new_ai_key("Codex")
-    async with claude(other) as ask:
+async def test_a_new_key_takes_the_place_of_the_old_one_at_once(world, anna, claude):
+    old, old_id = anna.key, anna.ai_key_id
+    async with claude(old) as ask:
         await ask("save_transaction", **RESTAURANT)
-    keys = await anna.call("GET", "/v1/ai-keys")
-    assert {k["name"] for k in keys} == {"Claude", "Codex"}
-    await anna.remove_ai_key(next(k["id"] for k in keys if k["name"] == "Claude"))
-    answer = await world.client().post("/mcp", headers={"Authorization": f"Bearer {anna.key}"}, json={})
-    assert answer.status_code == 401
-    async with claude(other) as ask:
+    new = await anna.new_ai_key("Codex")
+    for key in (old, old.replace(old_id, anna.ai_key_id)):
+        answer = await world.client().post("/mcp", headers={"Authorization": f"Bearer {key}"}, json={})
+        assert answer.status_code == 401
+    # What only the old key opened is gone, and an extract that was on its way for it isn't taken any more.
+    async with world.ctx.db.read() as db:
+        assert await db.get(models.Extract, old_id) is None
+    sealed = crypto.to_text(b"x").encode()
+    await refused(anna.call("PUT", "/v1/extract", params={"key_id": old_id}, content=sealed, headers=OCTETS), "not_encrypted")
+    sealed = crypto.seal(anna.ai[old_id], b"x", "extract")
+    await refused(anna.call("PUT", "/v1/extract", params={"key_id": old_id}, content=sealed, headers=OCTETS), "key_changed")
+    async with claude(new) as ask:
         assert "Ask the user to open Finora, then try again" in await ask("context")
         await anna.publish(anna.data)
-    # A connection from before keeps working, with the new key inside.
-    async with claude(other) as ask:
         assert "Main card" in await ask("context")
-    assert [s["title"] for _, s in await anna.suggestions()] == ["Dinner 125.95 PLN"], "made with the old key, still readable"
+        assert "s1" not in await ask("find", kind="waiting"), "made with the old key"
+    # The phone still has what opens the old one's suggestion.
+    assert [s["title"] for _, s in await anna.suggestions()] == ["Dinner 125.95 PLN"]
+    await anna.remove_ai_key()
+    assert await anna.call("GET", "/v1/ai-key") is None
+    answer = await world.client().post("/mcp", headers={"Authorization": f"Bearer {new}"}, json={})
+    assert answer.status_code == 401
+
+
+async def test_the_app_sees_when_the_key_was_used(world, anna, claude):
+    about = await anna.call("GET", "/v1/ai-key")
+    assert (about["name"], about["used_at"]) == ("Claude", None)
+    assert about["extract_at"] is not None
+    # Sent again after a lost answer, it is the same key: nothing is deleted.
+    await anna.new_ai_key("Claude on the phone", secret=crypto.from_text(anna.key.split("_", 2)[2]))
+    async with claude(anna.key) as ask:
+        assert "Main card" in await ask("context")
+    about = await anna.call("GET", "/v1/ai-key")
+    assert about["name"] == "Claude on the phone"
+    assert about["used_at"] is not None
+    # Somebody else can neither take the id nor learn anything about it.
+    denys = await world.user("Denys")
+    body = {"id": anna.ai_key_id, "name": "x", "login_secret": "A" * 43}
+    await refused(denys.call("PUT", "/v1/ai-key", json=body), "id_taken")
+
+
+async def test_claude_knows_how_far_back_it_can_see(anna, claude):
+    data = sample.records(NOW.date())
+    data["transactions"] = [t for t in data["transactions"] if t["at"] >= datetime(2026, 12, 1, tzinfo=UTC).timestamp() * 1000]
+    await anna.publish(data | {"since": "2026-12-01"})
+    async with claude(anna.key) as ask:
+        assert "Transactions since 2026-12-01. Older ones are only on the phone." in await ask("context")
+        assert "only on the phone" in await ask("find", since="2026-10", until="2026-11")
+        assert "only on the phone" in await ask("summary", by="category", since="2026-01", until="2026-06")
+        assert "Entertainment 32.00 (1)" in await ask("summary", by="category", since="2026-10")
+        # What is on the accounts isn't counted from the transactions, so it is right all the same.
+        assert "Vadym -13.50" in await ask("summary", by="balance")
 
 
 async def test_no_key_no_answer(world, anna):
@@ -345,9 +380,6 @@ async def test_no_key_no_answer(world, anna):
         answer = await client.post("/mcp", headers={"Authorization": header.encode()}, json={})
         assert answer.status_code == 401, header
         assert answer.headers["www-authenticate"].startswith("Bearer")
-    stolen = await world.user("denys")
-    with pytest.raises(RefusedError):
-        await stolen.call("DELETE", f"/v1/ai-keys/{good.split('_')[1]}")
 
 
 async def test_a_blocked_user_and_a_switched_off_feature(world, anna):
@@ -374,14 +406,10 @@ async def test_nothing_readable_is_left_behind(world, anna, claude, caplog):
         r.getMessage() + str(r.exc_info or "") for r in caplog.records if r.name.startswith(("finora", "fastmcp", "mcp.server"))
     ]
     assert any("/mcp" in line for line in server_side)
-    dump = await world.dump()
+    dump = world.dump()
     for text in private:
         assert not [line for line in server_side if text in line]
         assert text.encode() not in dump
-        for stored in await world.ctx.storage.objects(""):
-            assert text.encode() not in await world.ctx.storage.get(stored.key)
-        for file in world.ctx.settings.data_dir.rglob("*"):
-            assert file.is_dir() or text.encode() not in file.read_bytes()
 
 
 async def test_limits(world, anna, claude):
@@ -400,10 +428,9 @@ async def test_limits(world, anna, claude):
         with pytest.raises(MCPError, match="Rate limit exceeded"):
             await ask_often()
     async with world.ctx.db.read() as db:
-        days = (await db.scalars(select(AiDay).order_by(AiDay.day))).all()
-    assert [d.suggestions for d in days] == [2, 1]
-    assert sum(d.requests for d in days) >= 60
-    assert (await anna.call("GET", "/v1/ai-keys"))[0]["used_at"]
+        days = (await db.scalars(select(DayCount).order_by(DayCount.day))).all()
+    assert [d.times for d in days if d.what == "suggestion"] == [2, 1]
+    assert sum(d.times for d in days if d.what == "request") >= 60
 
 
 async def test_records_the_server_does_not_understand(anna, claude, caplog):
@@ -416,7 +443,7 @@ async def test_records_the_server_does_not_understand(anna, claude, caplog):
 
 
 async def test_before_the_phone_has_sent_anything(world, claude):
-    phone = await world.user("denys")
+    phone = await world.user("Denys")
     async with claude(await phone.new_ai_key("Claude")) as ask:
         assert "hasn't sent any records yet" in await ask("context")
 
@@ -425,11 +452,23 @@ async def test_a_small_file_that_unpacks_into_a_huge_one_is_refused(anna, claude
     bomb = gzip.compress(b" " * 50_000_000)
     # What the archive says about its size is up to its maker.
     for packed in (bomb, bomb[:-4] + (100).to_bytes(4, "little"), b"not an archive"):
-        anna.version += 1
-        query = {"copy_id": anna.copy_id, "version": anna.version, "key_id": anna.keys.sync_id}
-        sealed = crypto.seal(anna.keys.sync, packed, f"sync/{anna.id}")
-        await anna.call("PUT", "/v1/sync", params=query, content=sealed)
+        sealed = crypto.seal(anna.ai[anna.ai_key_id], packed, f"extract/{anna.id}")
+        await anna.call("PUT", "/v1/extract", params={"key_id": anna.ai_key_id}, content=sealed, headers=OCTETS)
         async with claude(anna.key) as ask:
             answer = await ask("context")
         assert answer.startswith("REFUSED: ")
         assert ("more records than" in answer) == (packed != b"not an archive")
+
+
+async def test_an_extract_has_a_limit(world, anna):
+    query = {"key_id": anna.ai_key_id}
+    huge = crypto.seal(crypto.new_key(), bytes(2 * 1024 * 1024), "extract")
+    await refused(anna.call("PUT", "/v1/extract", params=query, content=huge, headers=OCTETS), "too_large")
+    fits = crypto.seal(crypto.new_key(), bytes(1_900_000), "extract")
+    await anna.call("PUT", "/v1/extract", params=query, content=fits, headers=OCTETS)
+    for _ in range(58):
+        await anna.publish({})
+    await refused(anna.publish({}), "too_many")
+    # A new one doesn't make the file larger.
+    async with world.ctx.db.read() as db:
+        assert await db.scalar(select(func.count()).select_from(models.Extract)) == 1

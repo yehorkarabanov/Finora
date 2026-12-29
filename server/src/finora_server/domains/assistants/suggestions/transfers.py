@@ -105,7 +105,7 @@ def _sides(book: Book, given: Given) -> tuple[_Side, _Side]:
     if key(source) == key(to):
         raise UnclearError("`source` and `to` are the same")
     # Somebody new has a debt in the currency of the other side.
-    sent_in = sent_in or got_in or named or book.currency(book.copy.currency)
+    sent_in = sent_in or got_in or named or book.currency(book.records.currency)
     got_in = got_in or sent_in
     for side, currency in ((source, sent_in), (to, got_in)):
         if side.new is not None:

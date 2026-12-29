@@ -7,6 +7,6 @@
   <input id="password" name="password" type="password" autocomplete="current-password" required autofocus {% if problem %}aria-invalid="true" aria-describedby="problem"{% endif %}>
   {% if problem %}<p id="problem" class="problem" role="alert">{{ problem }}</p>{% endif %}
   <button class="primary">{{ _("Sign in") }}</button>
-  <p class="quiet">{{ _("Set FINORA_ADMIN_PASSWORD in the server's settings. It is unrelated to any Finora account.") }}</p>
+  <p class="quiet">{{ _("Set FINORA_ADMIN_PASSWORD in the server's settings. It has nothing to do with the app.") }}</p>
 </form>
 {% endblock %}

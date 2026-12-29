@@ -1,7 +1,7 @@
 [project]
 name = "finora-server"
 version = "0.1.0"
-description = "Optional self-hosted server for Finora: encrypted copies, Claude, friends and events."
+description = "Optional self-hosted server for Finora: friends, shared events and Claude."
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.14"
@@ -12,15 +12,15 @@ dependencies = [
     "babel>=2.19.0",
     "cachetools>=8.0.5",
     "cryptography>=51.0.1",
-    "diskcache>=5.6.4",
     "fastapi>=0.168.5",
     "fastmcp>=4.2.11",
+    "http-ece>=1.2.3",
+    "httpx>=0.28.1",
     "init-data-py>=1.0.1",
     "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "limits>=5.8.0",
-    "obstore>=0.12.1",
-    "psycopg[binary]>=3.3.11",
+    "py-vapid>=1.9.6",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
     "python-multipart>=0.0.37",
@@ -37,11 +37,9 @@ finora-server = "finora_server.interfaces.cli:main"
 
 [dependency-groups]
 dev = [
-    "boto3>=1.45.8",
     "coverage>=7",
     "httpx2>=2.18.2",
     "import-linter>=2.18",
-    "moto[server]>=5",
     "playwright>=1.50",
     "pytest>=9",
     "pytest-asyncio>=1",
@@ -92,7 +90,7 @@ allowed-confusables = ["а", "А", "В", "е", "Е", "З", "і", "І", "К", "г
     "S101",             # pytest is made of asserts.
     "ANN",              # Arguments are pytest's fixtures.
     "PLR2004",          # A number in an assert is the expected one.
-    "S105", "S106",     # Passwords of made-up people.
+    "S105", "S106",     # Made-up passwords and tokens.
     "SLF001",
     "INP001",
 ]
@@ -162,7 +160,7 @@ layers = [
 name = "A domain knows only those below it"
 type = "layers"
 containers = ["finora_server.domains"]
-layers = ["maintenance", "assistants", "guests", "events", "friends", "copies | inbox", "accounts", "common"]
+layers = ["maintenance", "assistants | push", "guests", "events", "friends", "inbox", "journal", "accounts", "common"]
 
 [[tool.importlinter.contracts]]
 name = "The domains don't know how they are reached"

@@ -10,7 +10,7 @@ from starlette.exceptions import HTTPException
 
 from finora_server.context import Context
 from finora_server.domains.common.errors import RefusedError
-from finora_server.infrastructure.database.engine import DATABASE_AWAY
+from finora_server.infrastructure.database.engine import DatabaseAwayError
 from finora_server.infrastructure.i18n import gettext as _
 from finora_server.infrastructure.limits import TooManyError
 from finora_server.interfaces.miniapp.door import ShutError
@@ -60,5 +60,5 @@ def _add_problems(app: FastAPI) -> None:
         log.warning("The page in Telegram couldn't answer: %s", type(error).__name__)
         return problem(request, HTTPStatus.SERVICE_UNAVAILABLE, _("Something went wrong. Try again a little later."))
 
-    for kind in (RequestValidationError, *DATABASE_AWAY):
+    for kind in (RequestValidationError, DatabaseAwayError):
         app.add_exception_handler(kind, trouble)

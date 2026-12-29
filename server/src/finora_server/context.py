@@ -1,4 +1,4 @@
-"""What everybody works with: the settings, the database, the storage, the limits. There is one of these for the whole program."""
+"""What everybody works with: the settings, the database, the limits, and who hears what is new. There is one of these for the whole program."""
 
 import asyncio
 import time
@@ -8,35 +8,43 @@ from dataclasses import dataclass, field
 from finora_server.infrastructure.config import Settings
 from finora_server.infrastructure.database.engine import Database
 from finora_server.infrastructure.limits import Limits
-from finora_server.infrastructure.mirror import MirrorStatus
-from finora_server.infrastructure.storage import Storage
+from finora_server.infrastructure.logging import Problems
 from finora_server.infrastructure.vault import Vault
 
 
 @dataclass(frozen=True, slots=True)
-class News:
-    """An entry that an event's guests have to hear about, and the key that opens it."""
+class NewEntry:
+    """In an event. With the event's key when guests have to hear about it, too."""
 
     event_id: str
     seq: int
-    event_key: bytes = field(repr=False)
+    author: str
+    event_key: bytes | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class NewItem:
+    """Something waits for a person."""
+
+    user_id: str
+
+
+type News = NewEntry | NewItem
 
 
 @dataclass(slots=True)
 class Context:
     settings: Settings
     db: Database
-    storage: Storage
-    mirror: MirrorStatus = field(default_factory=MirrorStatus)
     limits: Limits = field(default_factory=Limits)
     telegram_name: str | None = None
     """The bot's name, once Telegram has told it."""
     listeners: list[Callable[[News], None]] = field(default_factory=list)
-    """Told about every new entry of an event that came with the event's key."""
-    uploads: asyncio.Semaphore = field(default_factory=lambda: asyncio.Semaphore(8))
-    """Held while a copy is received: each takes up to 25 MB of the disk for that time."""
+    """Told about everything new once it is written down: the bot, and whoever wakes the phones."""
+    problems: Problems = field(default_factory=Problems)
+    """What went wrong lately, for the admin."""
     opening: asyncio.Lock = field(default_factory=asyncio.Lock)
-    """Held while a copy is open for Claude. One by one, because each needs up to 100 MB of memory, and Python wouldn't do two of them
+    """Held while records are open for Claude. One by one, because each needs up to 60 MB of memory, and Python wouldn't do two of them
     faster than one after the other."""
 
     vault: Vault = field(init=False)
@@ -48,5 +56,6 @@ class Context:
         return int(time.time())
 
     def tell(self, news: News) -> None:
+        """Only after the transaction: whoever hears it looks into the records at once."""
         for listener in self.listeners:
             listener(news)

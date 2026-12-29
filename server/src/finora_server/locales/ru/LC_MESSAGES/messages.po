@@ -20,8 +20,8 @@ msgid "Not Found"
 msgstr "Такой страницы нет"
 
 #: src/finora_server/interfaces/admin/app.py
-msgid "The database can't be reached. Try again in a minute."
-msgstr "База данных недоступна. Попробуйте через минуту."
+msgid "The server can't reach its records. Is the disk full?"
+msgstr "Сервер не может открыть свои записи. Не закончилось ли место на диске?"
 
 #: src/finora_server/interfaces/admin/figures.py
 msgid "waiting"
@@ -35,6 +35,42 @@ msgstr "активен"
 msgid "blocked"
 msgstr "заблокирован"
 
+#: src/finora_server/interfaces/admin/figures.py
+msgid "To a friend"
+msgstr "Другу"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "New friend"
+msgstr "Новый друг"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "Invitation to an event"
+msgstr "Приглашение в событие"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "Claude's suggestion"
+msgstr "Предложение Claude"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "waits"
+msgstr "ждёт"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "delivered"
+msgstr "доставлено"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "accepted"
+msgstr "принято"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "declined"
+msgstr "отклонено"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "withdrawn"
+msgstr "отозвано"
+
 #: src/finora_server/interfaces/admin/pages.py
 msgid "The password is wrong."
 msgstr "Неверный пароль."
@@ -43,10 +79,6 @@ msgstr "Неверный пароль."
 #, python-format
 msgid "Too many tries. Wait %(wait)s."
 msgstr "Слишком много попыток. Осталось ждать: %(wait)s."
-
-#: src/finora_server/interfaces/admin/site.py src/finora_server/interfaces/admin/templates/overview.html
-msgid "This server has stopped: another one was started with the same records. Switch this one off."
-msgstr "Этот сервер остановился: с теми же записями запущен другой. Этот можно выключить."
 
 #: src/finora_server/interfaces/admin/site.py
 msgid "The page is too old. Try again."
@@ -70,12 +102,8 @@ msgid "Sign out"
 msgstr "Выйти"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "The storage can't be reached. The server goes on and will save its records as soon as it can."
-msgstr "Хранилище недоступно. Сервер работает дальше и сохранит записи, как только сможет."
-
-#: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Users"
-msgstr "Пользователи"
+msgid "People"
+msgstr "Люди"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 #, python-format
@@ -83,54 +111,41 @@ msgid "%(count)s waiting"
 msgstr "ждут: %(count)s"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Claude today"
-msgstr "Claude сегодня"
+msgid "Today"
+msgstr "Сегодня"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "messages, entries, suggestions"
+msgstr "сообщений, записей и предложений"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Not delivered"
+msgstr "Не доставлено"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 #, python-format
-msgid "%(num)s suggestion"
-msgid_plural "%(num)s suggestions"
-msgstr[0] "%(num)s предложение"
-msgstr[1] "%(num)s предложения"
-msgstr[2] "%(num)s предложений"
-
-#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
-msgid "Space"
-msgstr "Место"
+msgid "the oldest from %(ago)s"
+msgstr "самое старое: %(ago)s"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "copies of all users"
-msgstr "копии всех пользователей"
+msgid "nothing waits"
+msgstr "ничего не ждёт"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Storage"
-msgstr "Хранилище"
+msgid "Errors, 24 hours"
+msgstr "Ошибки за сутки"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Another server has taken over"
-msgstr "Записи занял другой сервер"
+msgid "None"
+msgstr "Нет"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Can't be reached"
-msgstr "Недоступно"
+msgid "see below"
+msgstr "подробности ниже"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Folder"
-msgstr "Папка"
-
-#: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Not saved yet"
-msgstr "Ещё не сохранено"
-
-#: src/finora_server/interfaces/admin/templates/overview.html
-#, python-format
-msgid "Copy of the records saved %(ago)s"
-msgstr "Копия записей сохранена %(ago)s"
-
-#: src/finora_server/interfaces/admin/templates/overview.html
-#, python-format
-msgid "Records saved %(ago)s"
-msgstr "Записи сохранены %(ago)s"
+msgid "none in 30 days"
+msgstr "за 30 дней ни одной"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Waiting for approval"
@@ -138,8 +153,8 @@ msgstr "Ждут одобрения"
 
 #: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
 #, python-format
-msgid "signed up %(ago)s"
-msgstr "регистрация %(ago)s"
+msgid "asked %(ago)s"
+msgstr "запрос %(ago)s"
 
 #: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
 msgid "Decline"
@@ -150,8 +165,8 @@ msgid "Approve"
 msgstr "Одобрить"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "never seen"
-msgstr "ещё не заходил"
+msgid "The same code is on their phone. Compare them: anybody can choose any name."
+msgstr "Такой же код показывает телефон этого человека. Сверьте их: имя можно вписать любое."
 
 #: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
 #, python-format
@@ -159,16 +174,48 @@ msgid "seen %(ago)s"
 msgstr "на связи %(ago)s"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Claude, 30 days"
-msgstr "Claude, 30 дней"
-
-#: src/finora_server/interfaces/admin/templates/overview.html
-msgid "Nobody uses the server yet. Register in the app, then approve the account here."
-msgstr "Сервером пока никто не пользуется. Зарегистрируйтесь в приложении и одобрите аккаунт здесь."
+msgid "Nobody uses the server yet. Connect in the app, then approve the phone here."
+msgstr "Сервером пока никто не пользуется. Подключитесь в приложении и одобрите телефон здесь."
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "You can't see anybody's money here. It is encrypted on their phones with keys this server doesn't have."
 msgstr "Чужих денег здесь не видно: они зашифрованы на телефонах ключами, которых у сервера нет."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Latest messages"
+msgstr "Последние сообщения"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "When"
+msgstr "Когда"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "State"
+msgstr "Состояние"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "What"
+msgstr "Что"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/parts.html
+msgid "Nothing in this time."
+msgstr "За это время ничего."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Errors"
+msgstr "Ошибки"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Last"
+msgstr "Последняя"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Times"
+msgstr "Раз"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "None in the last 30 days."
+msgstr "За последние 30 дней ни одной."
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Version"
@@ -186,10 +233,6 @@ msgstr "с %(time)s"
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "The server's records"
 msgstr "Записи сервера"
-
-#: src/finora_server/interfaces/admin/templates/overview.html
-msgid "On this machine and in the storage"
-msgstr "На этой машине и в хранилище"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Updates"
@@ -231,12 +274,12 @@ msgid "AI assistants"
 msgstr "ИИ-ассистенты"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "On"
-msgstr "Включены"
-
-#: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Off"
 msgstr "Выключен"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "On"
+msgstr "Включены"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Telegram bot"
@@ -247,8 +290,8 @@ msgid "Telegram doesn't answer yet"
 msgstr "Telegram пока не отвечает"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
-msgid "New accounts"
-msgstr "Новые аккаунты"
+msgid "New people"
+msgstr "Новые люди"
 
 #: src/finora_server/interfaces/admin/templates/overview.html
 msgid "Open, you approve each one"
@@ -259,17 +302,24 @@ msgid "Closed"
 msgstr "Закрыты"
 
 #: src/finora_server/interfaces/admin/templates/parts.html
-#, python-format
-msgid "%(used)s of %(limit)s"
-msgstr "%(used)s из %(limit)s"
+msgid "The last 30 days"
+msgstr "Последние 30 дней"
 
 #: src/finora_server/interfaces/admin/templates/parts.html
-msgid "Claude's requests, last 30 days"
-msgstr "Запросы Claude за 30 дней"
+msgid "Messages to friends"
+msgstr "Сообщения друзьям"
 
 #: src/finora_server/interfaces/admin/templates/parts.html
-msgid "Claude's requests by day"
-msgstr "Запросы Claude по дням"
+msgid "Added to events"
+msgstr "Добавлено в события"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Claude's requests"
+msgstr "Запросы Claude"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Pushes to phones"
+msgstr "Уведомления телефонам"
 
 #: src/finora_server/interfaces/admin/templates/parts.html
 msgid "As a table"
@@ -280,16 +330,24 @@ msgid "Day"
 msgstr "День"
 
 #: src/finora_server/interfaces/admin/templates/parts.html
-msgid "Requests"
-msgstr "Запросы"
+msgid "Events"
+msgstr "События"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Claude"
+msgstr "Claude"
 
 #: src/finora_server/interfaces/admin/templates/parts.html
 msgid "Suggestions"
 msgstr "Предложения"
 
-#: src/finora_server/interfaces/admin/templates/parts.html
-msgid "No requests in this time."
-msgstr "За это время запросов не было."
+#: src/finora_server/interfaces/admin/templates/parts.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Friends"
+msgstr "Друзья"
+
+#: src/finora_server/interfaces/admin/templates/parts.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Pushes"
+msgstr "Уведомления"
 
 #: src/finora_server/interfaces/admin/templates/sign_in.html
 msgid "Sign in"
@@ -304,58 +362,45 @@ msgid "Password"
 msgstr "Пароль"
 
 #: src/finora_server/interfaces/admin/templates/sign_in.html
-msgid "Set FINORA_ADMIN_PASSWORD in the server's settings. It is unrelated to any Finora account."
-msgstr "Он задан в настройках сервера как FINORA_ADMIN_PASSWORD и не связан ни с одним аккаунтом Finora."
-
-#: src/finora_server/interfaces/admin/templates/user.html
-msgid "Devices"
-msgstr "Устройства"
-
-#: src/finora_server/interfaces/admin/templates/user.html
-#, python-format
-msgid "signed in %(ago)s"
-msgstr "вход %(ago)s"
-
-#: src/finora_server/interfaces/admin/templates/user.html
-msgid "Disconnect"
-msgstr "Отключить"
-
-#: src/finora_server/interfaces/admin/templates/user.html
-msgid "No device is signed in."
-msgstr "Ни на одном устройстве нет входа."
+msgid "Set FINORA_ADMIN_PASSWORD in the server's settings. It has nothing to do with the app."
+msgstr "Он задан в настройках сервера как FINORA_ADMIN_PASSWORD и к приложению отношения не имеет."
 
 #: src/finora_server/interfaces/admin/templates/user.html
 msgid "On the server"
 msgstr "На сервере"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "Backups"
-msgstr "Резервные копии"
+msgid "Waits for the phone"
+msgstr "Ждёт телефон"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-#, python-format
-msgid "the last one %(ago)s"
-msgstr "последняя %(ago)s"
+msgid "Off: the phone looks by itself now and then"
+msgstr "Выключены: телефон сам проверяет время от времени"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "Copy for AI assistants"
-msgstr "Копия для ИИ"
+msgid "Key for Claude"
+msgstr "Ключ для Claude"
 
 #: src/finora_server/interfaces/admin/templates/user.html
 msgid "none"
 msgstr "нет"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "Keys for AI assistants"
-msgstr "Ключи для ИИ"
+#, python-format
+msgid "used %(ago)s"
+msgstr "использован %(ago)s"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "Friends"
-msgstr "Друзья"
+msgid "not used yet"
+msgstr "ещё не использован"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "A blocked user can't sign in, and Claude can't use their keys. Nothing is deleted."
-msgstr "Заблокированный не может войти, а его ключи для Claude не работают. Ничего не удаляется."
+msgid "Records for Claude, encrypted"
+msgstr "Записи для Claude, зашифрованы"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "A blocked phone gets nothing from the server, and neither does Claude with its key. Nothing is deleted."
+msgstr "Заблокированный телефон ничего не получает от сервера, и Claude с его ключом тоже. Ничего не удаляется."
 
 #: src/finora_server/interfaces/admin/templates/user.html
 msgid "Unblock"
@@ -366,17 +411,19 @@ msgid "Block"
 msgstr "Заблокировать"
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "Delete the account"
-msgstr "Удалить аккаунт"
+msgid "Delete this person"
+msgstr "Удалить этого человека"
 
 #: src/finora_server/interfaces/admin/templates/user.html
 #, python-format
-msgid "All copies on the server are deleted for good. What is on the phone stays. Write %(login)s to confirm."
-msgstr "Все копии на сервере удаляются навсегда. Данные на телефоне остаются. Для подтверждения напишите %(login)s."
+msgid "The server forgets them, their friends and the events they made. What is on phones stays. Write %(code)s to confirm."
+msgstr ""
+"Сервер забудет этого человека, список друзей и созданные события. Всё, что есть на телефонах, останется. Для подтверждения "
+"напишите %(code)s."
 
 #: src/finora_server/interfaces/admin/templates/user.html
-msgid "The login doesn't match, nothing was deleted."
-msgstr "Логин не совпал, ничего не удалено."
+msgid "The code doesn't match, nothing was deleted."
+msgstr "Код не совпадает, ничего не удалено."
 
 #: src/finora_server/interfaces/admin/templates/user.html
 msgid "Delete for good"

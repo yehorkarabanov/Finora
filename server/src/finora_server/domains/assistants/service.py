@@ -1,30 +1,31 @@
-"""Claude's keys, managed by the phone, and how much they are used.
+"""Claude's key and the records it opens. Everybody has one key for all their assistants, and it may do everything: read and suggest.
 
-A key looks like `fnra_<id>_<secret>`. The phone makes it, shows it once and sends only a value derived from the secret, and the
-sync key wrapped with another one. So the server recognizes the key, and can open the sync copy only while Claude sends it.
+A key looks like `fnra_<id>_<secret>`. The phone makes it, shows it once, and sends the server only a value derived from the secret. With
+another value derived from it the phone encrypts the extract. So the server recognizes the key, and can open the records only while Claude
+sends it.
 """
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from finora_server.context import Context
 from finora_server.domains.accounts.models import User
-from finora_server.domains.accounts.service import check_version, get_user, put_keyring_copy
-from finora_server.domains.assistants.models import AiDay, AiKey
-from finora_server.domains.assistants.schemas import AiKeyInfo, NewAiKey, NewKeyring
-from finora_server.domains.common.errors import ConflictError, NotAllowedError, NotFoundError
+from finora_server.domains.accounts.service import get_user
+from finora_server.domains.assistants.models import AiKey, Extract
+from finora_server.domains.assistants.schemas import AiKeyInfo, NewAiKey
+from finora_server.domains.common.errors import ConflictError, InvalidError, NotAllowedError
 from finora_server.domains.common.schemas import moment
+from finora_server.domains.journal import service as journal
 from finora_server.infrastructure import crypto
-from finora_server.infrastructure.limits import DAY
+from finora_server.infrastructure.config import MB
+from finora_server.infrastructure.limits import HOUR, rule
 from finora_server.infrastructure.vault import Vault
 
 PREFIX = "fnra_"
-MOST_KEYS = 20
-USE_DAYS = 90
-"""How long the numbers for the admin's chart are kept."""
+EXTRACT_BYTES = 2 * MB
+EXTRACTS = rule("extract", 60, HOUR)
 
 
 # The phone's side.
@@ -38,78 +39,66 @@ def login_of(secret: bytes) -> bytes:
     return crypto.derive(secret, "ai/login")
 
 
-def wrap_of(secret: bytes) -> bytes:
-    return crypto.derive(secret, "ai/wrap")
+def data_key_of(secret: bytes) -> bytes:
+    """Encrypts the extract, and what Claude suggests."""
+    return crypto.derive(secret, "ai/data")
 
 
-def wrap_context(key_id: str) -> str:
-    return f"ai/sync-key/{key_id}"
+def extract_context(user_id: str) -> str:
+    return f"extract/{user_id}"
 
 
-async def ai_keys(ctx: Context, user_id: str) -> list[AiKeyInfo]:
-    own = select(AiKey).where(AiKey.user_id == user_id)
+async def ai_key(ctx: Context, user_id: str) -> AiKeyInfo | None:
     async with ctx.db.read() as db:
-        return [
-            AiKeyInfo(
-                id=k.id,
-                name=ctx.vault.show("ai-key", k.id, k.name),
-                read_only=k.read_only,
-                created_at=moment(k.created_at),
-                used_at=None if k.used_at is None else moment(k.used_at),
-            )
-            for k in await db.scalars(own.order_by(AiKey.created_at, AiKey.id))
-        ]
+        key = await db.get(AiKey, user_id)
+        if key is None:
+            return None
+        saved_at = await db.scalar(select(Extract.saved_at).where(Extract.key_id == key.id))
+    return AiKeyInfo(
+        id=key.id,
+        name=ctx.vault.show("ai-key", key.id, key.name),
+        created_at=moment(key.created_at),
+        used_at=None if key.used_at is None else moment(key.used_at),
+        extract_at=None if saved_at is None else moment(saved_at),
+    )
 
 
-async def add_key(ctx: Context, user_id: str, new: NewAiKey) -> None:
+async def set_key(ctx: Context, user_id: str, new: NewAiKey) -> None:
+    """In place of the one before, which stops working at once. What only the old one opened goes with it."""
     if not ctx.settings.mcp:
         raise NotAllowedError("mcp_off", "The admin has switched AI assistants off")
+    secret, name = crypto.fingerprint(new.login_secret), ctx.vault.hide("ai-key", new.id, new.name)
     async with ctx.db.tx() as db:
-        if (await get_user(db, user_id)).sync_key_id != new.sync_key_id:
-            raise ConflictError("keyring_changed", "Another device changed the keys, get them again")
-        if (await db.scalar(select(func.count()).where(AiKey.user_id == user_id)) or 0) >= MOST_KEYS:
-            raise ConflictError("too_many_keys", f"At most {MOST_KEYS} keys, remove one first")
-        if await db.get(AiKey, new.id) is not None:
-            raise ConflictError("id_taken", "Choose another id")
-        db.add(
-            AiKey(
-                id=new.id,
-                user_id=user_id,
-                name=ctx.vault.hide("ai-key", new.id, new.name),
-                secret=crypto.fingerprint(new.login_secret),
-                wrapped_sync_key=new.wrapped_sync_key,
-                sync_key_id=new.sync_key_id,
-                read_only=new.read_only,
-                created_at=ctx.now(),
-            )
-        )
+        await get_user(db, user_id)
+        same = await db.scalar(select(AiKey).where(AiKey.id == new.id))
+        if same is not None:
+            if same.user_id != user_id or not crypto.same(same.secret, secret):
+                raise ConflictError("id_taken", "Choose another id")
+            same.name = name
+            return
+        await _forget_key(db, user_id)
+        db.add(AiKey(user_id=user_id, id=new.id, name=name, secret=secret, created_at=ctx.now()))
 
 
-async def remove_key(ctx: Context, user_id: str, key_id: str) -> None:
+async def remove_key(ctx: Context, user_id: str) -> None:
     async with ctx.db.tx() as db:
-        found = await db.get(AiKey, key_id)
-        if found is None or found.user_id != user_id:
-            raise NotFoundError("not_found", "No such key")
-        await db.delete(found)
+        await _forget_key(db, user_id)
 
 
-async def replace_keyring(ctx: Context, user_id: str, new: NewKeyring) -> None:
-    keyring = new.keyring.model_dump_json()
-    async with ctx.db.read() as db:
-        user = await get_user(db, user_id)
-        check_version(user, new.keyring_version)
-    await put_keyring_copy(ctx, user_id, user.kdf, keyring)
+async def _forget_key(db: AsyncSession, user_id: str) -> None:
+    await db.execute(delete(AiKey).where(AiKey.user_id == user_id))
+
+
+async def save_extract(ctx: Context, user_id: str, key_id: str, data: bytes) -> None:
+    """In place of the one before."""
+    if not crypto.is_sealed(data):
+        raise InvalidError("not_encrypted", "It has to be encrypted")
+    await ctx.limits.hit(EXTRACTS, user_id)
     async with ctx.db.tx() as db:
-        user = await get_user(db, user_id)
-        check_version(user, new.keyring_version)
-        user.keyring, user.sync_key_id = keyring, new.sync_key_id
-        user.keyring_version += 1
-        for key in new.ai_keys:
-            await db.execute(
-                update(AiKey)
-                .where(AiKey.user_id == user_id, AiKey.id == key.id)
-                .values(wrapped_sync_key=key.wrapped_sync_key, sync_key_id=new.sync_key_id)
-            )
+        key = await db.get(AiKey, user_id)
+        if key is None or key.id != key_id:
+            raise ConflictError("key_changed", "This is not the key any more")
+        await db.merge(Extract(key_id=key_id, data=data, saved_at=ctx.now()))
 
 
 # Claude's side.
@@ -120,14 +109,8 @@ class AiCaller:
     user_id: str
     key_id: str
     key_name: str
-    read_only: bool
-    sync_key_id: str
-    wrapped_sync_key: bytes = field(repr=False)
-    wrap: bytes = field(repr=False)
-    """Opens [wrapped_sync_key]. Lives as long as the request."""
-
-    def sync_key(self) -> bytes:
-        return crypto.unseal(self.wrap, self.wrapped_sync_key, wrap_context(self.key_id))
+    data_key: bytes = field(repr=False)
+    """Opens the extract. Lives as long as the request."""
 
 
 async def find_caller(ctx: Context, key: str) -> AiCaller | None:
@@ -144,45 +127,19 @@ async def find_caller(ctx: Context, key: str) -> AiCaller | None:
     if found is None or not crypto.same(crypto.fingerprint(login_of(secret)), found[0].secret) or found[1] != "active":
         return None
     known = found[0]
-    return AiCaller(
-        user_id=known.user_id,
-        key_id=known.id,
-        key_name=ctx.vault.show("ai-key", known.id, known.name),
-        read_only=known.read_only,
-        sync_key_id=known.sync_key_id,
-        wrapped_sync_key=known.wrapped_sync_key,
-        wrap=wrap_of(secret),
-    )
+    return AiCaller(known.user_id, known.id, ctx.vault.show("ai-key", known.id, known.name), data_key_of(secret))
 
 
 async def note_use(ctx: Context, caller: AiCaller) -> None:
-    """For the admin's chart and for the list of keys in the app."""
-    async with ctx.db.tx(quiet=True) as db:
+    """For the admin's page and for the app, which shows when the key was last used."""
+    async with ctx.db.tx() as db:
         if await db.get(User, caller.user_id) is None:
             return
-        (await ai_day(db, caller.user_id, ctx.now())).requests += 1
+        await journal.count(db, ctx, caller.user_id, "request")
         await db.execute(update(AiKey).where(AiKey.id == caller.key_id).values(used_at=ctx.now()))
 
 
-def day_of(now: float) -> str:
-    return datetime.fromtimestamp(now, UTC).date().isoformat()
-
-
-async def ai_day(db: AsyncSession, user_id: str, now: float) -> AiDay:
-    """The user's row for today, to count in."""
-    day = day_of(now)
-    row = await db.get(AiDay, (user_id, day))
-    if row is None:
-        row = AiDay(user_id=user_id, day=day, requests=0, suggestions=0)
-        db.add(row)
-    return row
-
-
 # What the server does by itself.
-
-
-async def forget_days(db: AsyncSession, ctx: Context) -> None:
-    await db.execute(delete(AiDay).where(AiDay.day < day_of(ctx.now() - USE_DAYS * DAY)))
 
 
 async def rekey(db: AsyncSession, vault: Vault) -> None:

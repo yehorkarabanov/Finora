@@ -1,12 +1,14 @@
-"""What can be asked without signing in: whether the server is well, what it can do, and the page behind an invitation."""
+"""What can be asked without a token: whether the server is well, what it can do, and the page behind an invitation."""
 
 import secrets
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel
+from sqlalchemy import text
 
 from finora_server import __version__
+from finora_server.infrastructure.webpush import WebPush
 from finora_server.interfaces.web.dependencies import Ctx
 from finora_server.interfaces.web.middleware import HEALTH
 from finora_server.interfaces.web.templating import open_templates
@@ -18,21 +20,23 @@ templates = open_templates("finora_server.interfaces.api")
 
 
 class About(BaseModel):
-    """What the app has to know before it signs in."""
+    """What the app has to know before it connects."""
 
     server: str
     api: int
     registration: bool
     mcp: bool
     telegram: bool
-    max_copy_mb: int
+    push_key: str
+    """For the phone's push service: it lets only the server with this key wake the phone. It changes with the server's own key."""
 
 
 @router.get(HEALTH)
 async def health(ctx: Ctx) -> JSONResponse:
-    """For Docker and the update script: whether this server should be running at all."""
-    good = not ctx.mirror.superseded
-    return JSONResponse({"status": "ok" if good else "stopped", "version": __version__}, 200 if good else 503)
+    """For Docker and the update script: whether the server answers and can read its records."""
+    async with ctx.db.read() as db:
+        await db.execute(text("SELECT 1 FROM users LIMIT 1"))
+    return JSONResponse({"status": "ok", "version": __version__})
 
 
 @router.get("/v1/server")
@@ -44,7 +48,7 @@ async def about(ctx: Ctx) -> About:
         registration=settings.registration,
         mcp=settings.mcp,
         telegram=settings.telegram_token is not None,
-        max_copy_mb=settings.max_copy_mb,
+        push_key=WebPush(settings.key, settings.public_url).public_key,
     )
 
 

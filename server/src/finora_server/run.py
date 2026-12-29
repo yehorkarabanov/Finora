@@ -1,4 +1,4 @@
-"""Runs the server: its addresses, the bot, and what happens by itself, all in one process and one loop."""
+"""Runs the server: its addresses, the bot, the pushes, and what happens by itself, all in one process and one loop."""
 
 import asyncio
 import contextlib
@@ -8,6 +8,7 @@ import socket
 from collections.abc import Awaitable, Callable, Generator
 from typing import Literal, override
 
+import httpx
 import uvicorn
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from starlette.types import ASGIApp
@@ -15,11 +16,11 @@ from starlette.types import ASGIApp
 from finora_server import __version__
 from finora_server.context import Context
 from finora_server.domains import maintenance
-from finora_server.domains.copies.service import forget_uploads
+from finora_server.domains.journal.service import write_problems_down
+from finora_server.domains.push.service import Waker
 from finora_server.infrastructure.config import Settings
-from finora_server.infrastructure.database.engine import DATABASE_AWAY, SupersededError
-from finora_server.infrastructure.mirror import Mirror, StartRefusedError
-from finora_server.infrastructure.storage import open_storage
+from finora_server.infrastructure.database.engine import Database, DatabaseAwayError
+from finora_server.infrastructure.webpush import WebPush
 from finora_server.interfaces.admin.app import create_admin
 from finora_server.interfaces.app import create_app
 from finora_server.interfaces.telegram.bot import TelegramBot
@@ -27,6 +28,12 @@ from finora_server.interfaces.telegram.bot import TelegramBot
 log = logging.getLogger(__name__)
 
 type MakeBot = Callable[[Context], TelegramBot | None]
+
+PUSH_TIMEOUT = 20
+
+
+class StartRefusedError(Exception):
+    """Something on this machine is in the way."""
 
 
 def usual_bot(ctx: Context) -> TelegramBot | None:
@@ -39,25 +46,17 @@ async def serve(
 ) -> None:
     """Until the process is asked to stop. [ready] is called once everything answers; [make_bot] is for the demo, which has its own."""
     has_admin = settings.admin_password is not None
-    # Before the storage is taken over: a server that can't answer must not push out one that can.
     sockets = [_listen(settings.host, port) for port in (settings.port, *([settings.admin_port] if has_admin else []))]
-    mirror = Mirror(
-        settings.database_path,
-        open_storage(settings),
-        settings.key,
-        previous_key=settings.previous_key,
-        database_url=settings.database,
-    )
-    ctx = Context(settings, await mirror.start(), mirror.storage, mirror.status)
-    forget_uploads(ctx)
+    ctx = Context(settings, await Database.open(settings.database_path))
+    logging.getLogger().addHandler(ctx.problems)
     if settings.previous_key is not None:
         await maintenance.rekey(ctx)
     addresses = [_Address(create_app(ctx), lifespan="on")]
     if has_admin:
         addresses.append(_Address(create_admin(ctx), lifespan="off"))
-    scheduler, bot = _scheduler(ctx, mirror), make_bot(ctx)
+    scheduler, bot = _scheduler(ctx), make_bot(ctx)
     scheduler.start()
-    tasks = [asyncio.create_task(_tell_ready(ctx, addresses, ready))]
+    tasks = [asyncio.create_task(_wake_phones(ctx)), asyncio.create_task(_tell_ready(ctx, addresses, ready))]
     if bot is not None:
         # Not waited for: Telegram may be away for hours.
         tasks.append(asyncio.create_task(bot.start()))
@@ -71,24 +70,25 @@ async def serve(
         if bot is not None:
             await bot.stop()
         scheduler.shutdown(wait=False)
-        with contextlib.suppress(SupersededError, *DATABASE_AWAY):
-            await mirror.save()
+        logging.getLogger().removeHandler(ctx.problems)
+        with contextlib.suppress(DatabaseAwayError):
+            await write_problems_down(ctx)
         await ctx.db.close()
         log.info("Stopped")
 
 
-def _scheduler(ctx: Context, mirror: Mirror) -> AsyncIOScheduler:
+async def _wake_phones(ctx: Context) -> None:
+    limits = httpx.Limits(max_connections=20, max_keepalive_connections=2)
+    async with httpx.AsyncClient(timeout=PUSH_TIMEOUT, limits=limits) as http:
+        await Waker(ctx, WebPush(ctx.settings.key, ctx.settings.public_url), http).run()
+
+
+def _scheduler(ctx: Context) -> AsyncIOScheduler:
     """What happens by itself. One that fails is written down and comes again at its next time."""
-
-    async def clean() -> None:
-        if not ctx.mirror.superseded:
-            await maintenance.housekeeping(ctx)
-
     scheduler = AsyncIOScheduler(job_defaults={"max_instances": 1, "coalesce": True, "misfire_grace_time": None}, timezone="UTC")
-    scheduler.add_job(mirror.save_changes, "interval", seconds=mirror.save_seconds)
-    scheduler.add_job(mirror.check_owner, "interval", seconds=mirror.OWNER_CHECK_SECONDS)
+    scheduler.add_job(write_problems_down, "interval", [ctx], minutes=1)
     # At a time of its own, and not a day after the start: a server that is updated every night would never get to it.
-    scheduler.add_job(clean, "cron", hour=4, minute=30)
+    scheduler.add_job(maintenance.housekeeping, "cron", [ctx], hour=4, minute=30)
     return scheduler
 
 

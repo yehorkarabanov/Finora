@@ -7,7 +7,7 @@ from datetime import date
 from itertools import groupby
 from typing import Literal
 
-from finora_server.contract.copy import Account, Transaction
+from finora_server.contract.extract import Account, Transaction
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import Book, Id, UnclearError
 from finora_server.domains.assistants.suggestions.drafting import gone
@@ -24,12 +24,14 @@ type By = Literal["category", "month", "account", "person", "tag", "event", "bal
 
 def context(book: Book) -> str:
     """All the names, so that a purchase takes two calls: this one and the one that saves it."""
-    copy = book.copy
-    made = book.moment(copy.made_at)
-    lines = [f"Today is {book.today:%Y-%m-%d, %A}. Main currency {copy.currency}. Records as of {made:%Y-%m-%d %H:%M}."]
+    records = book.records
+    made = book.moment(records.made_at)
+    lines = [f"Today is {book.today:%Y-%m-%d, %A}. Main currency {records.currency}. Records as of {made:%Y-%m-%d %H:%M}."]
+    if records.since is not None:
+        lines.append(f"Transactions since {records.since}. Older ones are only on the phone.")
     if (book.today - made.date()).days >= SILENT_DAYS:
         lines.append("The phone hasn't sent changes for days: tell the user to open Finora if something is missing.")
-    used = Counter(t.account for t in copy.transactions[-500:])
+    used = Counter(t.account for t in records.transactions[-500:])
     own = sorted((a for a in book.own_accounts if not a.archived), key=lambda a: -used[a.id])
     lines.append("Accounts: " + render.listed((f"{one_line(a.name, 40)} {a.currency}" for a in own), 40))
     twice = Counter(key_of(a.name) for a in book.debts if not a.archived)
@@ -41,9 +43,9 @@ def context(book: Book) -> str:
     lines.append("People: " + (render.listed(people, 60) or "none yet"))
     trees = ((kind, _category_tree(book, kind)) for kind in ("expense", "income", "transfer"))
     lines += [f"{kind.title()} categories: {tree}" for kind, tree in trees if tree]
-    if copy.tags:
-        lines.append("Tags: " + render.listed((one_line(t.name, 30) for t in copy.tags), 40))
-    unsettled = [e for e in copy.events if not e.settled]
+    if records.tags:
+        lines.append("Tags: " + render.listed((one_line(t.name, 30) for t in records.tags), 40))
+    unsettled = [e for e in records.events if not e.settled]
     if unsettled:
         lines.append(
             "Open events: "
@@ -57,7 +59,7 @@ def context(book: Book) -> str:
 
 
 def _category_tree(book: Book, kind: str) -> str:
-    chosen = [c for c in book.copy.categories if c.kind == kind]
+    chosen = [c for c in book.records.categories if c.kind == kind]
     children = defaultdict(list)
     for c in chosen:
         children[c.parent].append(c)
@@ -85,6 +87,11 @@ class Filter:
     def of(self, book: Book) -> tuple[list[Transaction], date, date]:
         """The newest first."""
         start, end = book.period(self.since, self.until)
+        if (first := book.records.since) is not None:
+            if end < first:
+                raise UnclearError(f"Transactions before {first} are only on the phone")
+            # So that a total names the days it really has.
+            start = max(start, first)
         tests: list[Callable[[Transaction], bool]] = [lambda t: start <= book.day(t.at) <= end]
         tests.append((lambda t: t.kind == self.kind) if self.kind else (lambda t: t.kind != "opening"))
         for name in (self.account, self.person):
@@ -95,14 +102,14 @@ class Filter:
             within = _category_ids(book, self.category, self.kind)
             tests.append(lambda t: t.category in within)
         if self.tag.strip():
-            tags = {g.id for g in book.copy.tags if key_of(g.name) == key_of(self.tag.lstrip("#"))}
+            tags = {g.id for g in book.records.tags if key_of(g.name) == key_of(self.tag.lstrip("#"))}
             tests.append(lambda t: bool(tags.intersection(t.tags)))
         if self.event.strip():
             event_id = book.event(self.event).id
             tests.append(lambda t: t.event == event_id)
         if self.text.strip():
             tests.append(_text_test(book, self.text))
-        found = [t for t in book.copy.transactions if all(test(t) for test in tests)]
+        found = [t for t in book.records.transactions if all(test(t) for test in tests)]
         return sorted(found, key=lambda t: (-t.at, -t.id)), start, end
 
 
@@ -138,7 +145,7 @@ def find(book: Book, chosen: Filter, record_id: str = "", page: int = 1) -> str:
     if chosen.kind == "waiting":
         return "\n".join(map(render.waiting_line, book.waiting)) or "Nothing waits."
     if chosen.kind == "repeating":
-        return "\n".join(render.schedule_line(book, s) for s in book.copy.schedules) or "Nothing repeats."
+        return "\n".join(render.schedule_line(book, s) for s in book.records.schedules) or "Nothing repeats."
     found, *_ = chosen.of(book)
     if not found:
         return "Nothing found."
@@ -245,7 +252,7 @@ def _groups(book: Book, by: By, t: Transaction, category: str) -> list[tuple[str
         case "tag":
             names = [f"#{one_line(book.tags[tag].name, 30)}" for tag in t.tags if tag in book.tags]
         case "event":
-            names = [one_line(e.name, 40) for e in book.copy.events if e.id == t.event]
+            names = [one_line(e.name, 40) for e in book.records.events if e.id == t.event]
         case "balance":
             pass
     return [(name, book.my_part(t)) for name in names]

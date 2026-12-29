@@ -26,43 +26,28 @@ def test_secrets_come_from_files(tmp_path, monkeypatch):
         ({"server_key": "short"}, "32 random bytes"),
         ({"public_url": "http://finora.example.com"}, "https://"),
         ({"public_url": "https://finora.example.com/path"}, "without a path"),
-        ({"storage": "s3"}, "FINORA_S3_BUCKET"),
         ({"admin_password": "short"}, "12 characters"),
-        ({"database_url": "mysql://anna:hidden-word@db.example.com/finora"}, "postgresql://user"),
-        ({"database_url": "postgresql://anna:hidden-word@db.example.com/"}, "postgresql://user"),
-        ({"database_url": "postgresql://anna:hidden-word@db.example.com/f?sslmode=prefer"}, "sslmode=require"),
-        ({"database_url": "postgresql://anna:hidden-word@10.0.0.7/finora?sslmode=disable"}, "sslmode=require"),
     ],
 )
 def test_a_mistake_says_what_to_do(values, says):
     with pytest.raises(ValidationError, match=says) as error:
         Settings(**({"server_key": KEY_TEXT} | values))
-    assert "hidden-word" not in str(error.value)
+    assert "short" not in str(error.value)
 
 
-@pytest.mark.parametrize(
-    ("given", "opened"),
-    [
-        ("postgresql://a:b@db.example.com/finora", "postgresql+psycopg://a:b@db.example.com/finora?sslmode=require"),
-        ("postgres://a:b@db.example.com:6543/finora", "postgresql+psycopg://a:b@db.example.com:6543/finora?sslmode=require"),
-        (
-            "postgresql://a:b@db.example.com/f?sslmode=verify-full",
-            "postgresql+psycopg://a:b@db.example.com/f?sslmode=verify-full&sslrootcert=system",
-        ),
-        ("postgresql://a:b@postgres/finora", "postgresql+psycopg://a:b@postgres/finora"),
-        ("postgresql://a:b@localhost:5432/finora", "postgresql+psycopg://a:b@localhost:5432/finora"),
-    ],
-)
-def test_a_provided_database_is_reached_only_encrypted(given, opened):
-    settings = Settings(server_key=KEY_TEXT, database_url=given)
-    assert settings.database is not None
-    assert settings.database.render_as_string(hide_password=False) == opened
-    assert "a:b@" not in repr(settings)
+def test_only_known_push_services_are_asked(tmp_path):
+    settings = Settings(server_key=KEY_TEXT, push_hosts="fcm.googleapis.com, push.example.com")
+    assert settings.push_hosts == ["fcm.googleapis.com", "push.example.com"]
+    assert "fcm.googleapis.com" in Settings(server_key=KEY_TEXT, push_hosts=" ").push_hosts
+    assert Settings(server_key=KEY_TEXT, data_dir=tmp_path).database_path == tmp_path / "finora.db"
 
 
-def test_without_a_provided_database_there_is_a_file(tmp_path):
-    for nothing in (None, "", " "):
-        assert Settings(server_key=KEY_TEXT, data_dir=tmp_path, database_url=nothing).where == tmp_path / "state.db"
+def test_the_size_has_what_is_not_in_the_main_file_yet(tmp_path):
+    settings = Settings(server_key=KEY_TEXT, data_dir=tmp_path)
+    assert settings.records_size() == 0
+    (tmp_path / "finora.db").write_bytes(b"x" * 4096)
+    (tmp_path / "finora.db-wal").write_bytes(b"x" * 1000)
+    assert settings.records_size() == 5096
 
 
 def test_every_setting_is_explained():

@@ -4,7 +4,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
-from finora_server.contract.copy import Account, Exact, Transaction
+from finora_server.contract.extract import Account, Exact, Transaction
 from finora_server.contract.suggestion import PaidFrom, Portion, Ref, TransactionData
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import ME, Book, UnclearError, is_me
@@ -206,7 +206,7 @@ def _lender(book: Book, name: str, amount: str) -> tuple[Ref, Currency]:
     """Whoever paid instead of the user. Somebody new gets a debt in the amount's currency."""
     if is_me(name):
         raise UnclearError("When the user paid, give the `account`")
-    currency = named_currency(book, amount) or book.currency(book.copy.currency)
+    currency = named_currency(book, amount) or book.currency(book.records.currency)
     person = book.person(name, currency.code)
     if person:
         return ref(person), book.currency_of(person)

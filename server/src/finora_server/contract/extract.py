@@ -1,5 +1,6 @@
-"""The sync copy: the phone's current records in a documented format of its own, so that a change of the app's database doesn't
-break the server. Amounts are whole minor units of their currency, moments are milliseconds since 1970, both as in the app.
+"""The extract: what Claude may read of the phone's records, balances and the last year. It has a documented format of its own, so that a
+change of the app's database doesn't break the server. Amounts are whole minor units of their currency, moments are milliseconds since
+1970, both as in the app.
 
 Unknown fields are ignored: an app newer than the server may send more.
 """
@@ -20,7 +21,7 @@ class Part(BaseModel):
     model_config = ConfigDict(extra="ignore")
 
 
-class CopyCurrency(Part):
+class ExtractCurrency(Part):
     code: str
     scale: int = Field(ge=0, le=4)
     symbol: str
@@ -152,17 +153,17 @@ class Schedule(Part):
     rev: Revision = 0
 
 
-class SyncCopy(Part):
-    """Gzipped and encrypted with the sync key; the context is `sync/<user id>`."""
+class Extract(Part):
+    """Gzipped, then encrypted with a key derived from Claude's own; the context is `extract/<user id>`."""
 
     format: Literal[1] = FORMAT
-    copy_id: str = Field(description="Changes when the phone's records are replaced: numbers may mean something else then")
-    version: int
+    records_id: str = Field(description="Changes when the phone's records are replaced: numbers may mean something else then")
     made_at: Moment
+    since: date | None = Field(default=None, description="Transactions from this day on; null when all of them are here")
     zone: str = Field(description="Such as Europe/Warsaw")
     language: str = "en"
     currency: str = Field(description="The main one")
-    currencies: list[CopyCurrency]
+    currencies: list[ExtractCurrency]
     accounts: list[Account]
     categories: list[Category]
     tags: list[Tag] = []

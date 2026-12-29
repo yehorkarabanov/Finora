@@ -6,7 +6,7 @@ from fastapi import APIRouter, Query
 
 from finora_server.domains.events import entries as event_entries
 from finora_server.domains.events import service
-from finora_server.domains.events.schemas import EntryInfo, EventInfo, Invitation, Join, NewEntry, NewEvent
+from finora_server.domains.events.schemas import EntryInfo, EntryToAdd, EventInfo, Invitation, NewEvent
 from finora_server.domains.guests.service import events_with_guests
 from finora_server.interfaces.api.dependencies import User
 from finora_server.interfaces.web.dependencies import Ctx
@@ -31,9 +31,9 @@ async def invite(event_id: str, body: Invitation, who: User, ctx: Ctx) -> None:
 
 
 @router.post("/{event_id}/join", status_code=204)
-async def join(event_id: str, body: Join, who: User, ctx: Ctx) -> None:
-    """The key is encrypted again with the member's own account key, so that their next phone can open it."""
-    await service.join(ctx, who.user_id, event_id, body.sealed_key)
+async def join(event_id: str, who: User, ctx: Ctx) -> None:
+    """The invited friend has said yes."""
+    await service.join(ctx, who.user_id, event_id)
 
 
 @router.delete("/{event_id}/members/{user_id}", status_code=204)
@@ -59,6 +59,6 @@ async def entries(
 
 
 @router.post("/{event_id}/entries", status_code=201)
-async def add_entry(event_id: str, body: NewEntry, who: User, ctx: Ctx) -> int:
+async def add_entry(event_id: str, body: EntryToAdd, who: User, ctx: Ctx) -> int:
     """Returns the entry's number. The phone chooses the id, so sending it again adds nothing."""
     return await event_entries.add(ctx, who.user_id, event_id, body)

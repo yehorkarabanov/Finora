@@ -1,43 +1,36 @@
-"""The queue in front of every user's records: what Claude suggests and what friends send waits here until the phone has asked its user.
+"""What people wait for: friends' messages, invitations, Claude's suggestions. Once the phone has it, the server forgets what was in it.
 
-Bodies are encrypted: a suggestion with the user's sync key, a friend's message for the user's identity key.
+Bodies are encrypted: a suggestion with a key that Claude's own key opens, everything else for the friend it is for.
 """
 
 from dataclasses import dataclass
-from typing import Literal
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from finora_server.context import Context
-from finora_server.domains.common.errors import ConflictError, FullError, NotFoundError
+from finora_server.domains.accounts.models import User
+from finora_server.domains.common.errors import FullError
 from finora_server.domains.common.schemas import moment
-from finora_server.domains.inbox.models import InboxItem
-from finora_server.domains.inbox.schemas import Item, Kind
+from finora_server.domains.inbox.models import InboxItem, State
+from finora_server.domains.inbox.schemas import Closed, Item, Kind
 from finora_server.infrastructure.limits import DAY
-from finora_server.infrastructure.vault import Vault
 
 KEEP_DAYS = 30
 MOST_WAITING = 500
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
-class NewItem:
+class ToDeliver:
     user_id: str
     kind: Kind
     id: str
     body: bytes
-    from_name: str
     from_user: str | None = None
     key_id: str | None = None
 
 
-def _sender_of(user_id: str, item_id: str) -> str:
-    """What the sender's name in the records is bound to."""
-    return f"{user_id}/{item_id}"
-
-
-async def add(db: AsyncSession, ctx: Context, new: NewItem) -> int | None:
+async def add(db: AsyncSession, ctx: Context, new: ToDeliver) -> int | None:
     """The item's number. None when it is already there: whoever sent it didn't get our answer the first time."""
     same = select(InboxItem.seq).where(
         InboxItem.user_id == new.user_id, InboxItem.from_user.is_not_distinct_from(new.from_user), InboxItem.id == new.id
@@ -52,7 +45,6 @@ async def add(db: AsyncSession, ctx: Context, new: NewItem) -> int | None:
         user_id=new.user_id,
         kind=new.kind,
         from_user=new.from_user,
-        from_name=ctx.vault.hide("sender", _sender_of(new.user_id, new.id), new.from_name),
         key_id=new.key_id,
         body=new.body,
         created_at=ctx.now(),
@@ -63,7 +55,11 @@ async def add(db: AsyncSession, ctx: Context, new: NewItem) -> int | None:
 
 
 async def waiting(ctx: Context, user_id: str, after: int, limit: int) -> list[Item]:
-    of_mine = select(InboxItem).where(InboxItem.user_id == user_id, InboxItem.state == "waiting", InboxItem.seq > after)
+    of_mine = (
+        select(InboxItem, User.name)
+        .outerjoin(User, User.id == InboxItem.from_user)
+        .where(InboxItem.user_id == user_id, InboxItem.state == "waiting", InboxItem.seq > after)
+    )
     async with ctx.db.read() as db:
         return [
             Item(
@@ -71,28 +67,25 @@ async def waiting(ctx: Context, user_id: str, after: int, limit: int) -> list[It
                 id=i.id,
                 kind=i.kind,
                 from_user=i.from_user,
-                from_name=ctx.vault.show("sender", _sender_of(i.user_id, i.id), i.from_name),
+                from_name=None if i.from_user is None else ctx.vault.show("name", i.from_user, name),
                 key_id=i.key_id,
                 body=i.body,
                 created_at=moment(i.created_at),
             )
-            for i in await db.scalars(of_mine.order_by(InboxItem.seq).limit(limit))
+            for i, name in await db.execute(of_mine.order_by(InboxItem.seq).limit(limit))
         ]
 
 
-async def close(ctx: Context, user_id: str, seq: int, result: Literal["accepted", "declined"]) -> None:
-    """Saying it twice is fine."""
+async def close(ctx: Context, user_id: str, items: list[Closed]) -> None:
+    """What isn't there or doesn't wait any more is left as it is: the phone may say it twice, or not have heard the latest."""
+    results = {item.seq: item.result for item in items}
+    mine = select(InboxItem).where(InboxItem.user_id == user_id, InboxItem.state == "waiting", InboxItem.seq.in_(results))
     async with ctx.db.tx() as db:
-        item = await db.get(InboxItem, seq)
-        if item is None or item.user_id != user_id:
-            raise NotFoundError("not_found", "No such item")
-        if item.state == "waiting":
-            shut(item, result, ctx)
-        elif item.state != result:
-            raise ConflictError("already_closed", f"It was already {item.state}")
+        for item in await db.scalars(mine):
+            shut(item, results[item.seq], ctx)
 
 
-def shut(item: InboxItem, state: Literal["accepted", "declined", "withdrawn"], ctx: Context) -> None:
+def shut(item: InboxItem, state: State, ctx: Context) -> None:
     """Nobody needs the content any more."""
     item.state, item.closed_at, item.body = state, ctx.now(), b""
 
@@ -109,12 +102,3 @@ async def forget_from(db: AsyncSession, user_id: str, sender_id: str) -> None:
 
 async def expire(db: AsyncSession, ctx: Context) -> None:
     await db.execute(delete(InboxItem).where(InboxItem.created_at < ctx.now() - KEEP_DAYS * DAY))
-
-
-async def rekey(db: AsyncSession, vault: Vault) -> None:
-    # Without the bodies, which can be large.
-    items = await db.execute(select(InboxItem.seq, InboxItem.user_id, InboxItem.id, InboxItem.from_name))
-    for seq, user_id, item_id, hidden in items.all():
-        whose = _sender_of(user_id, item_id)
-        name = vault.hide("sender", whose, vault.show("sender", whose, hidden))
-        await db.execute(update(InboxItem).where(InboxItem.seq == seq).values(from_name=name))

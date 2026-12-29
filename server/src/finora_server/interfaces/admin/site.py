@@ -114,11 +114,8 @@ def own_form(request: Request, site: OwnSite, form_key: Annotated[str, Form()] =
     expected = site.form_key(request)
     if expected is None:
         raise NotSignedInError
-    if site.ctx.mirror.superseded:
-        raise HTTPException(503, STOPPED)
     if not crypto.same(form_key.encode(), expected.encode()):
         raise HTTPException(403, TOO_OLD)
 
 
-STOPPED: Final = N_("This server has stopped: another one was started with the same records. Switch this one off.")
 TOO_OLD: Final = N_("The page is too old. Try again.")

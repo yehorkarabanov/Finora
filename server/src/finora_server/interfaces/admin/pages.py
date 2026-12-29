@@ -12,17 +12,17 @@ from starlette.exceptions import HTTPException
 from finora_server.context import Context
 from finora_server.domains.accounts import service as accounts
 from finora_server.domains.accounts.models import User
-from finora_server.domains.common.errors import NotFoundError
-from finora_server.infrastructure.config import MB
+from finora_server.domains.journal import service as journal
 from finora_server.infrastructure.i18n import gettext as _
 from finora_server.infrastructure.i18n import lasting
-from finora_server.infrastructure.limits import HOUR, TooManyError
+from finora_server.infrastructure.limits import DAY, HOUR, TooManyError
 from finora_server.interfaces.admin import figures
-from finora_server.interfaces.admin.chart import chart_of
+from finora_server.interfaces.admin.chart import Chart, chart_of
 from finora_server.interfaces.admin.site import OwnSite, WrongPasswordError, own_form, signed_in
 from finora_server.interfaces.web.middleware import address_of
 
 LATE_SECONDS = 6 * HOUR
+MOST_PROBLEMS = 30
 
 router = APIRouter()
 looking = APIRouter(dependencies=[Depends(signed_in)])
@@ -75,18 +75,22 @@ async def sign_out(request: Request, site: OwnSite) -> Response:
 @looking.get("/")
 async def overview(request: Request, site: OwnSite) -> Response:
     ctx = site.ctx
-    people, days = await figures.people(ctx), await figures.days(ctx)
+    # So that what has just gone wrong is among them.
+    await journal.write_problems_down(ctx)
+    people, days, problems = await figures.people(ctx), await figures.days(ctx), await journal.problems(ctx, MOST_PROBLEMS)
     return site.page(
         request,
         "overview.html",
         waiting=[p for p in people if p.state == "waiting"],
         people=[p for p in people if p.state != "waiting"],
-        used=sum(p.used for p in people),
-        limit=ctx.settings.max_user_mb * MB,
         days=days,
-        chart=chart_of(days),
-        mirror=ctx.mirror,
-        in_postgres=not ctx.db.is_sqlite,
+        charts=_charts(days),
+        queue=await figures.queue(ctx),
+        kinds=figures.KINDS,
+        outcomes=figures.OUTCOMES,
+        problems=problems,
+        errors_today=sum(p.times for p in problems if ctx.now() - p.last_at < DAY),
+        records_size=await asyncio.to_thread(ctx.settings.records_size),
         settings=ctx.settings,
         telegram_name=ctx.telegram_name,
         update=await asyncio.to_thread(_last_update, ctx),
@@ -105,12 +109,15 @@ async def user(user_id: str, request: Request, site: OwnSite, problem: str = "")
         request,
         "user.html",
         person=person,
-        limit=ctx.settings.max_user_mb * MB,
         details=await figures.details(ctx, user_id),
         days=days,
-        chart=chart_of(days),
-        mismatch=problem == "login",
+        charts=_charts(days),
+        mismatch=problem == "code",
     )
+
+
+def _charts(days: list[figures.Day]) -> dict[str, Chart]:
+    return {what: chart_of(days, what) for what in ("message", "entry", "request", "push")}
 
 
 class LastUpdate(BaseModel):
@@ -157,19 +164,10 @@ async def unblock(user_id: UserId, site: OwnSite) -> Response:
     return site.back(f"/users/{user_id}")
 
 
-@changing.post("/users/{user_id}/devices/{device_id}/disconnect")
-async def disconnect(user_id: UserId, device_id: str, site: OwnSite) -> Response:
-    try:
-        await accounts.disconnect(site.ctx, user_id, device_id)
-    except NotFoundError:
-        raise HTTPException(404) from None
-    return site.back(f"/users/{user_id}")
-
-
 @changing.post("/users/{user_id}/delete")
-async def delete(user_id: UserId, site: OwnSite, login: Annotated[str, Form()] = "") -> Response:
-    if login.strip().lower() != await accounts.login_of(site.ctx, user_id):
-        return site.back(f"/users/{user_id}?problem=login")
+async def delete(user_id: UserId, site: OwnSite, code: Annotated[str, Form()] = "") -> Response:
+    if code.strip().upper() != accounts.code_of(user_id):
+        return site.back(f"/users/{user_id}?problem=code")
     await accounts.delete_user(site.ctx, user_id)
     return site.back("/")
 

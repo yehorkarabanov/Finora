@@ -9,8 +9,6 @@ from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
-from sqlalchemy import URL, make_url
-from sqlalchemy.exc import ArgumentError
 
 from finora_server.infrastructure import crypto
 
@@ -18,39 +16,12 @@ type Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 
 SHORTEST_PASSWORD = 12
 MB = 1024 * 1024
+PUSH_HOSTS = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "ntfy.sh")
 
 
 def _secrets_folder() -> Path | None:
     folder = Path(os.environ.get("FINORA_SECRETS_DIR", "/run/secrets"))
     return folder if folder.is_dir() else None
-
-
-def _database_url(text: str) -> URL:
-    """Never says in an error what was given: there is a password in it."""
-    try:
-        url = make_url(text)
-    except ArgumentError, ValueError:
-        url = None
-    if url is None or url.drivername not in {"postgres", "postgresql"} or "" in {url.host or "", url.database or ""}:
-        raise ValueError("has to look like postgresql://user:password@host/database")
-    url = url.set(drivername="postgresql+psycopg")
-    if not _is_near(url.host or ""):
-        if "sslmode" not in url.query:
-            return url.update_query_dict({"sslmode": "require"})
-        if url.query["sslmode"] not in {"require", "verify-ca", "verify-full"}:
-            raise ValueError("needs sslmode=require or verify-full, or the password would travel in the open")
-    if url.query.get("sslmode") == "verify-full" and "sslrootcert" not in url.query:
-        # The client would look for a file in the home folder, and there is none.
-        return url.update_query_dict({"sslrootcert": "system"})
-    return url
-
-
-def _is_near(host: str) -> bool:
-    """This machine, or another container on it: only those have names without a dot."""
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return "." not in host
 
 
 class Settings(BaseSettings):
@@ -75,36 +46,29 @@ class Settings(BaseSettings):
     """Networks of the proxy in front. Only from there the caller's address is taken from the header X-Forwarded-For."""
 
     # Where things are kept.
-    database_url: SecretStr | None = None
-    """A PostgreSQL database for the server's own records. Without it they are in a file in [data_dir]."""
     data_dir: Path = Path("/data")
+    """The folder with the server's one file."""
     status_dir: Path = Path("/status")
     """Where the machine's update script says how the last update went."""
-    storage: Literal["folder", "s3"] = "folder"
-    s3_endpoint: str | None = None
-    s3_region: str = "auto"
-    s3_bucket: str = ""
-    s3_prefix: str = "finora"
-    s3_access_key: SecretStr | None = None
-    s3_secret_key: SecretStr | None = None
 
     # What is switched on.
     registration: bool = True
     mcp: bool = True
     telegram_token: SecretStr | None = None
     telegram_api: str = "https://api.telegram.org"
+    push_hosts: Annotated[list[str], NoDecode] = Field(default_factory=lambda: list(PUSH_HOSTS))
+    """Whom the server may ask to wake a phone. The address comes from the phone, so without a list anybody could make the server call
+    whatever they like. For a push service of one's own: this list and its name."""
 
     # Limits.
     max_waiting: int = 20
     waiting_days: int = 14
-    session_days: int = 90
-    sign_in_per_hour: int = 20
     registrations_per_day: int = 3
     app_per_minute: int = 120
     ai_per_minute: int = 60
     ai_suggestions_per_day: int = 200
-    max_copy_mb: int = 25
-    max_user_mb: int = 100
+    event_days: int = 180
+    """How long an event stays after the last thing that was added to it."""
 
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
 
@@ -119,9 +83,9 @@ class Settings(BaseSettings):
         tidy = {name: value.strip() if isinstance(value, str) else value for name, value in values.items()}
         return {name: value for name, value in tidy.items() if value != ""}
 
-    @field_validator("trusted_proxies", mode="before")
+    @field_validator("trusted_proxies", "push_hosts", mode="before")
     @classmethod
-    def _split_networks(cls, value: object) -> object:
+    def _split_list(cls, value: object) -> object:
         return [part.strip() for part in value.split(",") if part.strip()] if isinstance(value, str) else value
 
     @field_validator("server_key", "server_key_previous")
@@ -137,13 +101,6 @@ class Settings(BaseSettings):
             raise ValueError("is not a key: it has to be 32 random bytes as base64url text, as server/deploy/install.sh makes it")
         return value
 
-    @field_validator("database_url")
-    @classmethod
-    def _check_database(cls, value: SecretStr | None) -> SecretStr | None:
-        if value is not None:
-            _database_url(value.get_secret_value())
-        return value
-
     @field_validator("public_url")
     @classmethod
     def _check_url(cls, value: str) -> str:
@@ -156,8 +113,6 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_rest(self) -> Settings:
-        if self.storage == "s3" and (not self.s3_bucket or None in {self.s3_access_key, self.s3_secret_key}):
-            raise ValueError("FINORA_STORAGE=s3 needs FINORA_S3_BUCKET, FINORA_S3_ACCESS_KEY and FINORA_S3_SECRET_KEY")
         if self.admin_password is not None and len(self.admin_password) < SHORTEST_PASSWORD:
             raise ValueError(f"FINORA_ADMIN_PASSWORD needs at least {SHORTEST_PASSWORD} characters")
         return self
@@ -170,22 +125,14 @@ class Settings(BaseSettings):
     def previous_key(self) -> bytes | None:
         return None if self.server_key_previous is None else crypto.from_text(self.server_key_previous.get_secret_value())
 
-    @cached_property
-    def database(self) -> URL | None:
-        return None if self.database_url is None else _database_url(self.database_url.get_secret_value())
-
     @property
     def database_path(self) -> Path:
-        return self.data_dir / "state.db"
+        return self.data_dir / "finora.db"
 
-    @property
-    def where(self) -> URL | Path:
-        """What to open the server's records by."""
-        return self.database or self.database_path
-
-    @property
-    def cache_dir(self) -> Path:
-        return self.data_dir / "cache"
+    def records_size(self) -> int:
+        """On the disk, with what SQLite has not put into its main file yet. 0 when there are none."""
+        journal = self.database_path.with_name(f"{self.database_path.name}-wal")
+        return sum(path.stat().st_size for path in (self.database_path, journal) if path.exists())
 
     @property
     def is_https(self) -> bool:
