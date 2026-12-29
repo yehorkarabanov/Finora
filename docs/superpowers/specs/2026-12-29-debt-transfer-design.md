@@ -82,9 +82,8 @@ Whose debt to Vadym you take over
 Igor                    ( +100.00 zł ) [✓]
 Anna                                   [ ]
 
-My debt                        100.00 zł
-Igor                          +100.00 zł
 ----------------------------------------
+My debt                        100.00 zł
 Vadym in total                 200.00 zł
 [ Done ]
 ```
@@ -183,7 +182,7 @@ Who settles through whom
 
 ## Nora
 
-A chapter of its own, "Debt transfer", in the section about people, after "Split" *(my call for the place)*. Five steps, drawn
+A chapter of its own, "Debt transfer", in the section about people, after the one about events, since its last step needs them *(my call for the place)*. Five steps, drawn
 with the app's own components:
 
 | Step | Shows |
