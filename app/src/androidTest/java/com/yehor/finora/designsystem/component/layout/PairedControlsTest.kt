@@ -11,19 +11,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.yehor.finora.R
@@ -83,31 +81,29 @@ class PairedControlsTest {
         assertEquals(paired, compactSecond)
     }
 
-    /** The real thing: a short name is written and the full one is read out, and every part stays large enough for a finger. */
+    /** Statistics needs no pair there: its period is one pill, and every part of it stays large enough for a finger. */
     @Test
-    fun aScreenReaderHearsTheWholeWord() {
+    fun thePeriodOfStatisticsIsOnePill() {
         val october = LocalDate.of(2026, 10, 1)
+        var opened = 0
         rule.setContent {
             Framed(StyleId.NOTHING, 1f) {
                 StatsPeriodBlock(
                     PeriodState(), ResolvedPeriod(PeriodState().toPeriod(october), october, october.plusDays(30), 0, 1), october.plusDays(20),
-                    canShiftForward = false, onSelect = {}, onShift = {}, onOpenPicker = {},
+                    canShiftForward = false, onSelect = {}, onShift = {}, onOpenPicker = { opened++ },
                 )
             }
         }
-        val month = rule.onNode(hasContentDescription(context.getString(R.string.period_month)))
-        month.assertIsDisplayed()
-        val written = month.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)
-        assertTrue("$written", written.orEmpty().none { it.text == context.getString(R.string.period_month_short) })
+        rule.onAllNodesWithText(context.getString(R.string.period_week)).assertCountEquals(0)
+        val name = rule.onNode(hasText("October", substring = true)).assertIsDisplayed()
+        name.performClick()
+        rule.runOnIdle { assertEquals(1, opened) }
         for (arrow in listOf(R.string.analytics_period_previous, R.string.analytics_period_next)) {
             val bounds = rule.onNodeWithContentDescription(context.getString(arrow)).getUnclippedBoundsInRoot()
             assertTrue("$bounds", bounds.right - bounds.left >= 47.5.dp)
-            assertTrue("$bounds beside ${month.bounds()}", bounds.left >= month.bounds().right)
+            assertTrue("$bounds beside ${name.getUnclippedBoundsInRoot()}", bounds.left >= name.getUnclippedBoundsInRoot().right)
         }
-        rule.onNode(hasText("October", substring = true)).assertIsDisplayed()
     }
-
-    private fun SemanticsNodeInteraction.bounds(): DpRect = getUnclippedBoundsInRoot()
 
     private var compactFirst: Boolean? = null
     private var compactSecond: Boolean? = null

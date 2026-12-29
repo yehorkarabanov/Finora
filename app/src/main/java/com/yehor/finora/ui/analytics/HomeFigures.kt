@@ -65,7 +65,7 @@ internal fun homeFigures(
         currency = currency,
         buckets = buckets,
         spent = shown,
-        peak = shown.indices.filter { (shown[it] ?: 0L) > 0L }.maxByOrNull { shown[it] ?: 0L },
+        peak = largest(shown),
         average = total?.let { average(it, amounts.size) },
         quiet = if (complete) amounts.count { it == 0L } else null,
         change = total?.let { change(it.amountMinor, before.exactMinor()) },
@@ -73,6 +73,9 @@ internal fun homeFigures(
         approx = conversionInfo(begun).converted,
     )
 }
+
+/** Where the largest of [amounts] is, the earlier one on a tie; null when there is none above zero. */
+internal fun largest(amounts: List<Long?>): Int? = amounts.indices.filter { (amounts[it] ?: 0L) > 0L }.maxByOrNull { amounts[it] ?: 0L }
 
 /** Zero where nothing happened; null when a part of it has no rate or it does not fit. */
 internal fun Cell.exactMinor(): Long? = when {

@@ -27,7 +27,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.widget.FigureTile
+import com.yehor.finora.designsystem.component.widget.DatedFigureTile
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.widgetFigure
 import com.yehor.finora.designsystem.icon.IconCatalog
@@ -83,7 +83,7 @@ internal fun AccountFigures(detail: AccountDetail, monthChange: Long?) {
     val opening = detail.openingBalance
     WidgetRow(
         start = {
-            DatedFigure(
+            DatedFigureTile(
                 stringResource(R.string.account_detail_month),
                 monthChange?.let { shownAmount(it, currency, AmountSigns.Both, symbol = false) } ?: none,
                 DateTimeFormatter.ofPattern("LLLL", locale).format(LocalDate.now()).replaceFirstChar { it.titlecase(locale) },
@@ -97,7 +97,7 @@ internal fun AccountFigures(detail: AccountDetail, monthChange: Long?) {
             )
         },
         end = {
-            DatedFigure(
+            DatedFigureTile(
                 stringResource(R.string.account_detail_start),
                 opening?.money?.toShownString() ?: none,
                 opening?.let { formatDate(it.occurredAt) }.orEmpty(),
@@ -109,23 +109,4 @@ internal fun AccountFigures(detail: AccountDetail, monthChange: Long?) {
             )
         },
     )
-}
-
-/** A figure with the [date] it is of. The date has its line even when it is empty, so two figures side by side stand level. */
-@Composable
-private fun DatedFigure(label: String, figure: String, date: String, spoken: String, dot: Color? = null) = FigureTile(
-    label,
-    dot = dot,
-    spoken = spoken,
-    below = {
-        Text(
-            date,
-            Modifier.padding(top = FinoraSpacing.sm).widgetFigure(),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
-    },
-) {
-    MainFigure(figure, FigureSize.Pair, AmountStyle, MaterialTheme.colorScheme.onSurface)
 }

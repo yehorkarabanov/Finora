@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -7,7 +8,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
@@ -25,6 +31,7 @@ import com.yehor.finora.domain.operation.TransactionFilter
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.Locale
 
 @Preview(showBackground = true, heightDp = 900)
 @Composable
@@ -43,6 +50,17 @@ internal fun StatisticsCustomPreview() =
 @Composable
 private fun StatisticsCustomDarkPreview() =
     StatisticsPreview(dark = true, PeriodState.custom(LocalDate.of(2026, 10, 3), LocalDate.of(2026, 11, 10)))
+
+@Preview(showBackground = true, heightDp = 900, backgroundColor = 0xFF121314)
+@Composable
+private fun StatisticsMonthRussianDarkPreview() {
+    val context = LocalContext.current
+    val russian = remember(context) { Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ru")) } }
+    val inRussian = remember(russian) { context.createConfigurationContext(russian) }
+    CompositionLocalProvider(LocalContext provides inRussian, LocalResources provides inRussian.resources, LocalConfiguration provides russian) {
+        StatisticsPreview(dark = true, PeriodState.preset(PeriodKind.MONTH))
+    }
+}
 
 /** The restyled top of Expenses: top bar, tabs, period block, hero and trend card. */
 @Composable
@@ -106,7 +124,10 @@ private fun StatisticsPreview(dark: Boolean, state: PeriodState) {
                 onPreview = {},
                 onCommit = {},
                 onOpenBucket = { _, _ -> },
+                showAverage = !statsInWidgets,
             )
+            if (statsInWidgets) StatsTiles(trend, today)
+            SampleCategories()
         }
     }
 }

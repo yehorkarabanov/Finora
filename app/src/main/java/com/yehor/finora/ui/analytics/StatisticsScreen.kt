@@ -83,6 +83,7 @@ private fun StatisticsBody(
         if ((state.loading || env == null) || scope == null) return@Box
         // Accounts already lists accounts, so it has no account filter; the top bar keeps the button's room.
         val hasOptions = controls.tab != StatsTab.ACCOUNTS
+        val inWidgets = statsInWidgets
         LazyColumn(
             Modifier.fillMaxSize(),
             state = listState,
@@ -109,7 +110,7 @@ private fun StatisticsBody(
                 item(key = "note") { ConversionNote(state.conversion, scope) }
             }
             when (val content = state.content) {
-                is StatsContent.Flows -> flowItems(content.tab, trend, state, vm, actions)
+                is StatsContent.Flows -> flowItems(content.tab, trend, state, vm, actions, inWidgets)
                 is StatsContent.Tags -> tagDetailItems(content.tab, state, vm, actions)
                 is StatsContent.TagRanking -> tagRankingItems(content, state, vm)
                 is StatsContent.Accounts -> accountItems(content.rows, env.layout, actions.onOpenAccountAnalytics)
@@ -182,6 +183,7 @@ private fun LazyListScope.flowItems(
     state: StatisticsUiState,
     vm: StatisticsViewModel,
     actions: StatisticsActions,
+    inWidgets: Boolean,
 ) {
     val report = tab.report
     val env = state.env ?: return
@@ -207,8 +209,10 @@ private fun LazyListScope.flowItems(
             onPreview = vm::previewWindow,
             onCommit = vm::commitWindow,
             onOpenBucket = { t, bucket -> actions.onOpenTransactions(AnalyticsFilters.bucket(t.base, t.measure, bucket)) },
+            showAverage = !inWidgets,
         )
     }
+    if (inWidgets) item(key = "tiles") { StatsTiles(trend, env.today) }
     item(key = "categories") {
         CategoryCard(
             report = report.category,
@@ -219,6 +223,7 @@ private fun LazyListScope.flowItems(
             onEnter = vm::enter,
             onBack = { vm.back(it) },
             onOpen = actions.onOpenTransactions,
+            brief = inWidgets,
         )
     }
     val type = setOf(report.measure.operationType())

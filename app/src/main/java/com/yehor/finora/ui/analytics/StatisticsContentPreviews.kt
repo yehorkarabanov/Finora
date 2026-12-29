@@ -161,7 +161,10 @@ private fun ContentPreview(dark: Boolean, content: @Composable () -> Unit) = Pre
 }
 
 @Composable
-private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPreview(dark) {
+private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPreview(dark) { SampleCategories(report) }
+
+@Composable
+internal fun SampleCategories(report: CategoryReport = Sample.level1) {
     CategoryCard(
         report = report,
         measure = Measure.EXPENSE,
@@ -171,6 +174,7 @@ private fun CategoriesPreview(dark: Boolean, report: CategoryReport) = ContentPr
         onEnter = {},
         onBack = {},
         onOpen = {},
+        brief = statsInWidgets,
     )
 }
 

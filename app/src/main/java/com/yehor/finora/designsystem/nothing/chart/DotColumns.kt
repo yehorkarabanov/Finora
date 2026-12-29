@@ -30,23 +30,19 @@ internal fun dotColumns(values: List<Long?>, rows: Int, markPeak: Boolean): DotC
     return DotColumnHeights(dots, if (markPeak) values.indexOf(largest) else null)
 }
 
-/** [values] put in [columns]: those that share one are added up. Null where there is no value. */
-internal fun columnSums(values: List<Long?>, columns: Int): List<Long?> {
-    val sums = arrayOfNulls<Long>(columns)
+/**
+ * [values] put in [columns]; of those that share one the largest stands. Added up, two ordinary days that happen to share a
+ * column would look like the dearest one. Null where there is no value.
+ */
+internal fun columnTops(values: List<Long?>, columns: Int): List<Long?> {
+    val tops = arrayOfNulls<Long>(columns)
     if (columns == 0) return emptyList()
     values.forEachIndexed { point, value ->
         val column = columnOf(point, values.size, columns)
-        if (value != null) sums[column] = saturatedSum(sums[column] ?: 0L, value)
+        if (value != null) tops[column] = maxOf(tops[column] ?: value, value)
     }
-    return sums.toList()
+    return tops.toList()
 }
-
-private fun saturatedSum(a: Long, b: Long): Long =
-    try {
-        Math.addExact(a, b)
-    } catch (_: ArithmeticException) {
-        if (a > 0) Long.MAX_VALUE else Long.MIN_VALUE
-    }
 
 /** [WaveChart] of money per day as solid columns of dots, without a grid; the largest is marked when it is spending. */
 @Composable
@@ -64,15 +60,15 @@ internal fun DotColumns(
     val neutral = MaterialTheme.colorScheme.onSurface
     val marked = MaterialTheme.mark
     val grid = rememberChartGrid(values.size, ::columnGrid)
-    val sums = remember(values, grid.columns) { columnSums(values, grid.columns) }
-    val heights = remember(sums, grid.rows, markPeak) { dotColumns(sums, grid.rows, markPeak) }
+    val tops = remember(values, grid.columns) { columnTops(values, grid.columns) }
+    val heights = remember(tops, grid.rows, markPeak) { dotColumns(tops, grid.rows, markPeak) }
     val stack = remember(heights) { DotSweep(heights.dots.size, heights.dots.maxOrNull() ?: 0, FinoraMotion.Dots.Stack) }
     val redden = remember(heights) { DotSweep(1, heights.dots.maxOrNull() ?: 0, FinoraMotion.Dots.Peak) }
     DotChart(values, modifier, grid, selectedIndex, onSelect, label, gestures, slide, movedAt, StackedMs) { places, shift, picked, ms ->
         val radius = Dots.Columns.Lit.toPx()
-        sums.forEachIndexed { index, sum ->
+        tops.forEachIndexed { index, top ->
             val column = index + shift
-            if (sum == null || column !in 0 until grid.columns) return@forEachIndexed
+            if (top == null || column !in 0 until grid.columns) return@forEachIndexed
             val strength = if (picked != null && index != picked) Dots.Board.DIMMED else 1f
             fun center(row: Int) = Offset(places.x(column), size.height - radius - row * places.step)
             val dots = heights.dots[index]

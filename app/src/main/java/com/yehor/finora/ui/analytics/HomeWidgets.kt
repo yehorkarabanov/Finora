@@ -51,8 +51,8 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.widget.FigureTile
 import com.yehor.finora.designsystem.component.widget.SquareState
 import com.yehor.finora.designsystem.component.widget.SwipeSquare
-import com.yehor.finora.designsystem.component.widget.WidgetPage
 import com.yehor.finora.designsystem.component.widget.WidgetGap
+import com.yehor.finora.designsystem.component.widget.WidgetPage
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.component.widget.rememberSquareState
 import com.yehor.finora.designsystem.component.widget.widgetFigure
@@ -454,5 +454,5 @@ private fun WidgetFigure(text: String, size: FigureSize, symbol: String? = null)
 /** The amount when all of it is known; what is left without a part of it would be taken for the whole. */
 private fun Cell.shown(): Estimate? = estimate?.takeIf { !overflowed }
 
-private fun wholeUnits(minor: Long, currency: Currency, converted: Boolean, symbol: Boolean = true): String =
+internal fun wholeUnits(minor: Long, currency: Currency, converted: Boolean, symbol: Boolean = true): String =
     shownAmount(minor, currency, decimals = AmountDecimals.None, converted = converted, symbol = symbol)

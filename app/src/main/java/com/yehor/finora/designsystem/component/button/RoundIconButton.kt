@@ -38,6 +38,8 @@ fun RoundIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     contained: Boolean = true,
+    /** For a button on a pill or a card, whose own fill would hide the usual one. */
+    raised: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     // 48dp hit area around the 40dp visual circle; press scale and ripple are drawn on the circle.
@@ -61,7 +63,7 @@ fun RoundIconButton(
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .then(
-                    if (contained) Modifier.controlSurface(CircleShape) else Modifier,
+                    if (contained) Modifier.controlSurface(CircleShape, chosen = raised) else Modifier,
                 )
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,

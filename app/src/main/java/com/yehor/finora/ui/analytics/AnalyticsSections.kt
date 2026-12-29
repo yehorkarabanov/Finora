@@ -48,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.AnimatedSplitBar
+import com.yehor.finora.designsystem.chart.LinePart
+import com.yehor.finora.designsystem.chart.PartsLine
 import com.yehor.finora.designsystem.chart.SplitPart
 import com.yehor.finora.designsystem.chart.rememberSplitMemory
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -224,6 +226,8 @@ internal fun CategoryCard(
     onOpen: (TransactionFilter) -> Unit,
     modifier: Modifier = Modifier,
     showTitle: Boolean = true,
+    /** One widget of a page of them: the title on the card, one line of shares and the [BRIEF_LINES] largest, until all are asked for. */
+    brief: Boolean = false,
 ) {
     val byId = remember(categories) { categories.associateBy { it.id } }
     val childCount = remember(categories) { categories.groupingBy { it.parentId }.eachCount() }
@@ -240,8 +244,9 @@ internal fun CategoryCard(
             },
         )
     }
+    var allShown by rememberSaveable(measure) { mutableStateOf(false) }
     Column(modifier.fillMaxWidth()) {
-        if (showTitle) {
+        if (showTitle && !brief) {
             StatsSectionTitle(
                 stringResource(R.string.stats_categories),
                 link = stringResource(R.string.stats_show_transactions),
@@ -293,8 +298,31 @@ internal fun CategoryCard(
                         onClick = openLevel,
                     )
                 }
-                val split: (@Composable () -> Unit)? = if (level.showsAllDirect()) null else {
-                    { CategorySplit(level, measure, categories, memory = splitMemory) }
+                val folded = brief && owner == null && !allShown && level.lines.size > BRIEF_LINES
+                val split: (@Composable () -> Unit)? = when {
+                    level.showsAllDirect() -> null
+                    brief -> {
+                        {
+                            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+                                if (owner == null) {
+                                    BriefTitle(
+                                        stringResource(if (income) R.string.stats_came_from else R.string.stats_went_to),
+                                        stringResource(if (folded) R.string.stats_back_all else R.string.stats_show_transactions),
+                                        onLink = { if (folded) allShown = true else openLevel() },
+                                    )
+                                }
+                                PartsLine(
+                                    level.lines.mapIndexedNotNull { index, line ->
+                                        line.row.takeIf { !it.cell.isEmpty }?.let { LinePart(it.key(), splitWeight(it.cell).toDouble(), rowTint(it, index, type, byId)) }
+                                    },
+                                    play = true,
+                                )
+                            }
+                        }
+                    }
+                    else -> {
+                        { CategorySplit(level, measure, categories, memory = splitMemory) }
+                    }
                 }
                 val belowHeader = if (owner != null) Modifier.padding(top = FinoraSpacing.md) else Modifier
                 when {
@@ -312,7 +340,7 @@ internal fun CategoryCard(
                                 onOpen(AnalyticsFilters.drill(base, measure, row))
                             }
                         }
-                        level.lines.forEachIndexed { index, line ->
+                        val lineRow = @Composable { index: Int, line: CategoryLine ->
                             val previousOnly = compare && line.previous != null && line.row.cell.isEmpty
                             CategoryRow(
                                 line = line,
@@ -322,7 +350,16 @@ internal fun CategoryCard(
                                 onOpen = if (previousOnly) null else ({ openRow(line.row) }),
                             )
                         }
-                        if (level.levelKnown() && level.emptyChildren.isNotEmpty()) {
+                        val first = if (brief && owner == null) BRIEF_LINES else level.lines.size
+                        level.lines.take(first).forEachIndexed { index, line -> lineRow(index, line) }
+                        AnimatedVisibility(
+                            visible = !folded,
+                            enter = FinoraMotion.expandIn(reduceMotion),
+                            exit = FinoraMotion.collapseOut(reduceMotion),
+                        ) {
+                            Column { level.lines.drop(first).forEachIndexed { index, line -> lineRow(first + index, line) } }
+                        }
+                        if (!folded && level.levelKnown() && level.emptyChildren.isNotEmpty()) {
                             EmptyChildrenFold(
                                 rows = level.emptyChildren,
                                 trail = level.breadcrumb.map { it.id },
@@ -342,6 +379,17 @@ internal fun CategoryCard(
         if (!showTitle) TextAction(stringResource(R.string.stats_show_transactions), onClick = openLevel)
     }
 }
+
+/** How many categories a brief card names before all of them are asked for. */
+internal const val BRIEF_LINES = 3
+
+/** "Where it went" and the link beside it, on the card itself. */
+@Composable
+private fun BriefTitle(title: String, link: String, onLink: () -> Unit) = TitleRow(
+    title = {
+        Text(title, it.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+    },
+) { HeaderAction(link, onLink) }
 
 /**
  * False when the level total reads "Unavailable" (overflowed, or nothing converted while some currencies

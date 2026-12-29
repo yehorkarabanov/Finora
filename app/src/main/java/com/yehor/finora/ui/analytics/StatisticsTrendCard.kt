@@ -2,8 +2,8 @@ package com.yehor.finora.ui.analytics
 
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDecay
 import androidx.compose.animation.core.FloatExponentialDecaySpec
+import androidx.compose.animation.core.animateDecay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,8 +49,8 @@ import com.yehor.finora.designsystem.chart.WaveGestures
 import com.yehor.finora.designsystem.chart.chartHeight
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.gesture.rubberBand
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -61,13 +61,13 @@ import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.dateRange
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancel
-import kotlin.math.abs
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
+import kotlin.math.abs
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** After the last pan/pinch ends, the visible window becomes the selected period this much later. */
 private const val COMMIT_DELAY_MS = 300L
@@ -114,6 +114,8 @@ internal fun StatsTrendCard(
     onCommit: (ChartWindow) -> Unit,
     onOpenBucket: (StatsTrend, Bucket) -> Unit,
     modifier: Modifier = Modifier,
+    /** Off where a tile beside the card says it. */
+    showAverage: Boolean = true,
 ) {
     var window by remember { mutableStateOf(committed) }
     var active by remember { mutableStateOf(false) }
@@ -232,7 +234,7 @@ internal fun StatsTrendCard(
     val data = shown
     GroupedCard(modifier.fillMaxWidth()) {
         Column(Modifier.padding(top = FinoraSpacing.md, bottom = FinoraSpacing.md)) {
-            TrendHeader(data, Modifier.padding(horizontal = FinoraSpacing.lg))
+            TrendHeader(data, Modifier.padding(horizontal = FinoraSpacing.lg), showAverage)
             val reduceMotion = rememberReduceMotion()
             // A bucket-unit switch fades the one chart back in (no second instance, no lost gesture).
             val unitAlpha = remember { Animatable(1f) }
@@ -335,7 +337,7 @@ internal fun rememberScreenLive(): Boolean {
 /** "Daily spending" and "Avg 47.00 zł / day". */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
+internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier, showAverage: Boolean = true) {
     val scheme = MaterialTheme.colorScheme
     val monthly = trend?.unit == BucketUnit.MONTH
     val income = trend?.measure == Measure.INCOME
@@ -361,7 +363,7 @@ internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(end = FinoraSpacing.sm),
         )
-        val average = trend?.average
+        val average = trend?.average?.takeIf { showAverage }
         if (average != null) {
             val amount = shownAmount(average.amountMinor, average.currency, converted = average.basis.usesConversion)
             val line = stringResource(if (monthly) R.string.stats_avg_month else R.string.stats_avg_day, amount)
@@ -404,7 +406,7 @@ internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier =
 }
 
 /** "Nov 18" for a day, "November 2026" for a month (clipped months show their date range). */
-private fun bucketName(bucket: Bucket, unit: BucketUnit, today: LocalDate, locale: Locale): String = when (unit) {
+internal fun bucketName(bucket: Bucket, unit: BucketUnit, today: LocalDate, locale: Locale): String = when (unit) {
     BucketUnit.DAY -> shortDate(bucket.fromDate, today, locale)
     else -> {
         val wholeMonth = bucket.fromDate.dayOfMonth == 1 && bucket.toDateInclusive == bucket.fromDate.withDayOfMonth(bucket.fromDate.lengthOfMonth())

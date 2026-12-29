@@ -962,6 +962,12 @@
     <string name="stats_all_direct_income">This period, all income is recorded directly in %1$s, without subcategories</string>
     <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Categories</string>
+    <string name="stats_peak_day">Most expensive day</string>
+    <string name="stats_peak_month">Most expensive month</string>
+    <string name="stats_peak_day_income">Best day</string>
+    <string name="stats_peak_month_income">Best month</string>
+    <string name="stats_went_to">Where it went</string>
+    <string name="stats_came_from">Where it came from</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d subcategory</item>
         <item quantity="other">%1$d subcategories</item>

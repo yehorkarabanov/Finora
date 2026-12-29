@@ -34,13 +34,14 @@ class DotColumnsTest {
     @Test
     fun `the longest amounts do not overflow`() = assertEquals(listOf(10, 5), columns(Long.MAX_VALUE, Long.MAX_VALUE / 2).dots)
 
+    /** Two ordinary days together are not the dearest one. */
     @Test
-    fun `days that share a column are added up`() {
-        assertEquals(listOf(30L, 40L, 130L), columnSums(listOf(10, 20, 40, null, 50, 80), columns = 3))
-        assertEquals(listOf(30L, 0L, null), columnSums(listOf(10, 20, 0, null, null, null), columns = 3))
-        assertEquals(listOf(Long.MAX_VALUE), columnSums(listOf(Long.MAX_VALUE, 5), columns = 1))
+    fun `of days that share a column the largest stands`() {
+        assertEquals(listOf(20L, 40L, 80L), columnTops(listOf(10, 20, 40, null, 50, 80), columns = 3))
+        assertEquals(listOf(20L, 0L, null), columnTops(listOf(10, 20, 0, null, null, null), columns = 3))
+        assertEquals(1, dotColumns(columnTops(listOf(60, 60, 0, 100), columns = 2), rows = 10, markPeak = true).peak)
     }
 
     @Test
-    fun `few days stand apart`() = assertEquals(listOf(1L, null, 2L, null, 3L), columnSums(listOf(1, 2, 3), columns = 5))
+    fun `few days stand apart`() = assertEquals(listOf(1L, null, 2L, null, 3L), columnTops(listOf(1, 2, 3), columns = 5))
 }

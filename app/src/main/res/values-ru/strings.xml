@@ -977,6 +977,12 @@
     <string name="stats_all_direct_income">В этом периоде все доходы записаны прямо в %1$s, без подкатегорий</string>
     <string name="stats_all_direct_children">" (%1$s)."</string>
     <string name="stats_categories">Категории</string>
+    <string name="stats_peak_day">Самый дорогой день</string>
+    <string name="stats_peak_month">Самый дорогой месяц</string>
+    <string name="stats_peak_day_income">Самый доходный день</string>
+    <string name="stats_peak_month_income">Самый доходный месяц</string>
+    <string name="stats_went_to">На что ушло</string>
+    <string name="stats_came_from">Откуда пришло</string>
     <plurals name="stats_subcategories">
         <item quantity="one">%1$d подкатегория</item>
         <item quantity="few">%1$d подкатегории</item>

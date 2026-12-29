@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,11 +21,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.LabelDot
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.nothing.Squares
@@ -69,4 +74,26 @@ fun FigureTile(
             }
         }
     }
+}
+
+/**
+ * A [FigureTile] with a [figure] in dots and what it is of under it: a [date], or how many days. That has its line even when it
+ * is empty, so two figures side by side stand level. [symbol] is the currency, when the figure does not have it.
+ */
+@Composable
+fun DatedFigureTile(label: String, figure: String, date: String, spoken: String, dot: Color? = null, symbol: String? = null) = FigureTile(
+    label,
+    dot = dot,
+    spoken = spoken,
+    below = {
+        Text(
+            date,
+            Modifier.padding(top = FinoraSpacing.sm).widgetFigure(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
+    },
+) {
+    MainFigure(figure, FigureSize.Pair, AmountStyle, MaterialTheme.colorScheme.onSurface, symbol = symbol)
 }
