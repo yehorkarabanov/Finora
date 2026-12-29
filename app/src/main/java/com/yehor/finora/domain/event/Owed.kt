@@ -23,7 +23,7 @@ data class Owed(val from: EventPerson?, val to: EventPerson?, val amount: Money)
 }
 
 /** Tells a line from the others of its list, whatever its amount is at the moment. */
-val Owed.key: String get() = "${from?.id ?: 0} ${to?.id ?: 0} ${amount.currency.code}"
+val Owed.key: String get() = "$fromId $toId ${amount.currency.code}"
 
 /** One thing that makes up what two people owe each other; [origin] says how a share of a purchase was worked out. */
 data class OwedReason(val owed: Owed, val source: Source, val origin: ShareOrigin? = null) {
@@ -90,7 +90,7 @@ private fun Event.owedFor(purchase: EventPurchase): List<OwedReason> {
  * Money going one way is a debt going the other way. When a debt moves from Vadym to Anna, Vadym owes me less, Anna owes me
  * more, and what she owes him is less by the same.
  */
-private fun EventTransfer.owed(): List<Owed> = listOfNotNull(
+internal fun EventTransfer.owed(): List<Owed> = listOfNotNull(
     from?.let { Owed(null, it, sent) },
     to?.let { Owed(it, null, received) },
     if (from != null && to != null) Owed(from, to, sent) else null,
@@ -101,8 +101,11 @@ private fun EventTransfer.owed(): List<Owed> = listOfNotNull(
  * not a part of it, see [Owed.open].
  */
 fun Event.owed(): List<Owed> {
-    val lines = owedReasons().map { it.owed }.netted()
-    return if (fewestTransfers) lines.withFewestBetweenOthers() else lines
+    val lines = owedReasons().map { it.owed }.netted().ledBetweenOthers(routes, people.associateBy { it.id })
+    if (!fewestTransfers) return lines
+    // Whoever settles through somebody has the one line that was asked for.
+    val (direct, led) = lines.partition { routes.isDirect(it.fromId) && routes.isDirect(it.toId) }
+    return (direct.withFewestBetweenOthers() + led).sortedBy { if (it.isMine) 0 else 1 }
 }
 
 /**
@@ -125,8 +128,8 @@ fun List<Owed>.netted(): List<Owed> {
     val first = LinkedHashMap<Couple, Owed>()
     val sums = HashMap<Couple, Money>()
     forEach { owed ->
-        val from = owed.from?.id ?: 0
-        val to = owed.to?.id ?: 0
+        val from = owed.fromId
+        val to = owed.toId
         if (from == to) return@forEach
         val key = Couple(minOf(from, to), maxOf(from, to), owed.amount.currency)
         first.getOrPut(key) { owed }
@@ -136,7 +139,7 @@ fun List<Owed>.netted(): List<Owed> {
     return first.mapNotNull { (key, owed) ->
         val sum = sums.getValue(key)
         // The two people as the positive sum reads: a owes b.
-        val (a, b) = if ((owed.from?.id ?: 0) == key.a) owed.from to owed.to else owed.to to owed.from
+        val (a, b) = if (owed.fromId == key.a) owed.from to owed.to else owed.to to owed.from
         when {
             sum.amountMinor > 0 -> Owed(a, b, sum)
             sum.amountMinor < 0 -> Owed(b, a, -sum)

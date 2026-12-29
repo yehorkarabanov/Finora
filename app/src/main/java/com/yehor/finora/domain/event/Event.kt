@@ -135,6 +135,8 @@ data class Event(
     val transfers: List<EventTransfer> = emptyList(),
     /** Debts are folded together, so that everybody is even with as few payments as possible. */
     val fewestTransfers: Boolean = false,
+    /** Who settles up through whom. */
+    val routes: SettleRoutes = SettleRoutes(),
 ) {
     val unsplit: List<EventPurchase> get() = purchases.filter { !it.isSplit }
 

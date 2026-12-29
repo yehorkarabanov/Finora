@@ -32,6 +32,8 @@ class EventSettleTest {
 
     private fun Event.with(vararg more: EventTransfer) = copy(transfers = transfers + more)
 
+    private fun Event.folding() = copy(fewestTransfers = true)
+
     /** What my accounts would say: everybody's lines with me, by name. */
     private fun Event.debts() = owed().filter { it.isMine }.associate { it.person!!.name to if (it.to == null) it.amount.amountMinor else -it.amount.amountMinor }
 
@@ -61,7 +63,7 @@ class EventSettleTest {
     @Test
     fun `the moves turn the debts there are into the folded ones`() {
         val after = event.debts().toMutableMap()
-        event.debtMoves().forEach { (from, to, amount) ->
+        event.folding().debtMoves().forEach { (from, to, amount) ->
             after.merge(from.name, -amount.amountMinor, Long::plus)
             after.merge(to.name, amount.amountMinor, Long::plus)
         }
@@ -71,7 +73,7 @@ class EventSettleTest {
     @Test
     fun `nothing is moved when it saves nothing`() {
         val alone = event.copy(purchases = event.purchases.filterIsInstance<MyPurchase>())
-        assertEquals(emptyList<DebtMove>(), alone.debtMoves())
+        assertEquals(emptyList<DebtMove>(), alone.folding().debtMoves())
         assertEquals(alone.owed(), alone.withFewestTransfers().first.owed())
     }
 
@@ -81,7 +83,7 @@ class EventSettleTest {
         val archived = vadym.copy(account = vadym.account!!.copy(status = AccountStatus.ARCHIVED))
         val people = listOf(archived, anna, denys, maxInDebt)
         val before = splitNewYear(people)
-        assertEquals(emptyList<DebtMove>(), before.debtMoves())
+        assertEquals(emptyList<DebtMove>(), before.folding().debtMoves())
         assertEquals(before.owed(), before.withFewestTransfers().first.owed())
         // The same for a debt in euros: euros and złoty are never added together.
         val abroad = anna.copy(account = account(12, "Anna", currency = EUR))
@@ -117,7 +119,7 @@ class EventSettleTest {
             listOf(owes(1, vadym, pln(2_400)), owesMe(2, vadym, pln(4_800)), owes(3, igor, eur(1_000)), owesMe(4, igor, eur(2_000))),
             listOf(vadym, igor, max),
         )
-        val moves = event.debtMoves()
+        val moves = event.folding().debtMoves()
         assertEquals(setOf("PLN"), moves.filter { it.to == max || it.from == max }.map { it.amount.currency.code }.toSet())
     }
 
