@@ -1588,4 +1588,47 @@
         <item quantity="many">Буде видалено %1$d чернеток чужих покупок.</item>
         <item quantity="other">Буде видалено %1$d чернетки чужих покупок.</item>
     </plurals>
+    <string name="settings_style">Стиль</string>
+    <string name="picker_icon_all">Усі</string>
+    <string name="accounts_total_bar">Усього | %1$s</string>
+    <string name="account_detail_kind">%1$s | %2$s</string>
+    <string name="account_detail_month">За місяць</string>
+    <string name="account_detail_start">Початковий баланс</string>
+    <string name="category_form_in_parent">у «%1$s»</string>
+    <string name="period_week_short">Тиж</string>
+    <string name="period_month_short">Міс</string>
+    <string name="period_year_short">Рік</string>
+    <string name="home_total">Підсумок</string>
+    <string name="home_on_day">На %1$s</string>
+    <string name="home_spending_by_day">Витрати за днями</string>
+    <string name="home_spending_by_month">Витрати за місяцями</string>
+    <string name="home_most_spent">Найбільше витрачено: %1$s, %2$s</string>
+    <string name="home_average_day">У середньому за день</string>
+    <string name="home_average_month">У середньому за місяць</string>
+    <string name="home_no_spending">Витрат поки немає</string>
+    <string name="home_vs_month">до минулого місяця</string>
+    <string name="home_vs_period">до минулого періоду</string>
+    <string name="home_quiet_days">Днів без витрат</string>
+    <string name="home_quiet_months">Місяців без витрат</string>
+    <string name="home_change_spoken">Витрати %1$s, %2$s</string>
+    <string name="home_change_more">на %1$d%% більше</string>
+    <string name="home_change_less">на %1$d%% менше</string>
+    <string name="home_change_same">без змін</string>
+    <string name="home_change_unknown">нема з чим порівняти</string>
+    <string name="data_backup_plain">Файл без шифрування</string>
+    <string name="data_export_csv_hint">Для Excel та інших програм</string>
+    <string name="details_left">Залишиться</string>
+    <string name="details_becomes">Стане</string>
+    <string name="details_paid_from">Оплата</string>
+    <string name="details_shared">Поділено</string>
+    <string name="calendar_day_spending">%1$s, були витрати</string>
+    <string name="mark_new">Нове: %1$s</string>
+    <string name="widget_next_page">Наступна сторінка</string>
+    <string name="widget_previous_page">Попередня сторінка</string>
+    <plurals name="data_months_a11y">
+        <item quantity="one">від %1$d до %2$d операції на місяць, цього місяця %3$d</item>
+        <item quantity="few">від %1$d до %2$d операцій на місяць, цього місяця %3$d</item>
+        <item quantity="many">від %1$d до %2$d операцій на місяць, цього місяця %3$d</item>
+        <item quantity="other">від %1$d до %2$d операції на місяць, цього місяця %3$d</item>
+    </plurals>
 </resources>

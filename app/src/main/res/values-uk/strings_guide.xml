@@ -323,4 +323,8 @@
     <string name="guide_sample_ai_ready">Готово. Вставте це у Finora:</string>
     <string name="guide_sample_chat_question">То хто кому скільки винен?</string>
     <string name="guide_sample_wallet">Google Гаманець</string>
+    <string name="guide_topic_next">Наступна тема</string>
+    <string name="guide_seen">Показано тем</string>
+    <string name="guide_seen_spoken">Показано тем: %1$d із %2$d</string>
+    <string name="guide_gestures_1_text_actions">«Огляд» відкриє нову витрату, «Операції» витрату, дохід або переказ, «Рахунки» новий рахунок, «Звіти» вибір періоду.</string>
 </resources>
