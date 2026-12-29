@@ -66,7 +66,8 @@ private const val AMOUNT_LINE_HEIGHT = 1.1f
 
 /**
  * The amount of an editor's keypad screen: one line for the calculator's expression (or the [caption] while it is
- * closed, e.g. "They receive"), the big amount, one place for the [error] and the account [pill]. Every slot keeps
+ * closed, e.g. "They receive"), the big amount, one place for the [error] and the account [pill]. Without an error its
+ * place has the [note], such as whose the amount is: with the details open the caption is behind the top bar. Every slot keeps
  * its height whatever it shows, so typing, an error or the calculator never moves the pill (#96). The error's place
  * also is the gap above the pill, at least [spacing]. On a screen too short for all of it (a large font scale) the
  * error's text gets smaller first, then the amount; the pill always keeps its full height.
@@ -83,6 +84,7 @@ internal fun AmountBlock(
     calculator: AmountCalculatorState,
     modifier: Modifier = Modifier,
     caption: String? = null,
+    note: String? = null,
     spacing: Dp = FinoraSpacing.md,
     pill: @Composable () -> Unit,
 ) {
@@ -124,11 +126,12 @@ internal fun AmountBlock(
             },
             {
                 Box(contentAlignment = Alignment.Center) {
-                    if (error != null) {
+                    val text = error ?: note
+                    if (text != null) {
                         Text(
-                            error,
+                            text,
                             style = errorStyle,
-                            color = MaterialTheme.colorScheme.error,
+                            color = if (error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                             autoSize = TextAutoSize.StepBased(MinErrorSize, errorStyle.fontSize),
                         )
                     }

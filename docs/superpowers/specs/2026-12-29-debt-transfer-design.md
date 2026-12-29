@@ -150,9 +150,9 @@ The New Year: I paid 300, Vadym 200, Anna 100, everything for the five of us.
 ```
 Who owes whom
   …
-  Fewest transfers                          [ ]
   Debt transfer                               >
-  Igor through me
+  Igor -> me
+  Fewest transfers                          [ ]
 
 Debt transfer
 Who settles through whom

@@ -46,6 +46,7 @@ import com.yehor.finora.domain.event.SettleRoutes.Companion.ME
 import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.event.paymentsAlong
 import com.yehor.finora.domain.event.resettled
+import com.yehor.finora.ui.split.BillNote
 
 /** Survives a rotation: who and through whom, in turns. */
 private val RoutesSaver: Saver<SettleRoutes, Any> = listSaver(
@@ -90,17 +91,19 @@ internal fun SettleRoutesContent(
     val everybody = listOf(ME) + event.people.map { it.id }
     Column(modifier) {
         SheetHeader(stringResource(R.string.debt_transfer))
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-            OwedNote(stringResource(R.string.event_routes_note))
-            GroupedCard(Modifier.fillMaxWidth()) {
-                everybody.forEachIndexed { i, who ->
-                    if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    RouteRow(event, who, routes, everybody, opened == who, { onOpen(who.takeIf { opened != who }) }, onChange, modifiers)
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            BillNote(R.string.event_routes_note)
+            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    everybody.forEachIndexed { i, who ->
+                        if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                        RouteRow(event, who, routes, everybody, opened == who, { onOpen(who.takeIf { opened != who }) }, onChange, modifiers)
+                    }
                 }
+                // A debt can only be moved to one in the same currency.
+                if (event.people.mapNotNull { it.account?.currency }.distinct().size > 1) OwedNote(stringResource(R.string.event_routes_currency))
+                RoutesResult(event, routes, debtOf)
             }
-            // A debt can only be moved to one in the same currency.
-            if (event.people.mapNotNull { it.account?.currency }.distinct().size > 1) OwedNote(stringResource(R.string.event_routes_currency))
-            RoutesResult(event, routes, debtOf)
         }
         PrimaryButton(stringResource(R.string.transaction_form_tags_done), onDone, modifiers.done.padding(vertical = FinoraSpacing.lg))
     }

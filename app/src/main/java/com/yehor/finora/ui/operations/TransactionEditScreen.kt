@@ -254,7 +254,7 @@ internal fun expenseIncomeAmountError(state: TransactionEditUiState): String? = 
 
 /** Whose the amount is, once somebody else's debt is on top of it; null while it is simply the amount. */
 @Composable
-internal fun expenseIncomeAmountCaption(state: TransactionEditUiState): String? =
+internal fun expenseIncomeAmountNote(state: TransactionEditUiState): String? =
     if ((state.splitRow as? SplitRowState.Transfer)?.split != null) stringResource(R.string.debt_transfer_mine) else null
 
 /** What is wrong with a typed amount, for every form that checks it with `TransactionDraftValidator`. */
@@ -289,7 +289,7 @@ internal fun ExpenseIncomeAmount(
         maxFontSize = layout.amountMaxFontSize,
         caret = caret,
         calculator = calculator,
-        caption = expenseIncomeAmountCaption(state),
+        note = expenseIncomeAmountNote(state),
         spacing = layout.amountSpacing,
     ) {
         AccountPillRow(!layout.showQuickAmounts, calculator, state.amountText, onAmountChange) { modifier ->

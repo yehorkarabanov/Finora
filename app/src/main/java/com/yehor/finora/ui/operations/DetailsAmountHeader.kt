@@ -28,7 +28,7 @@ import java.text.DecimalFormatSymbols
 
 /**
  * Header of the details sheet: "Details" with the ⋯ menu, then the amount (tap to edit) and an
- * "Edit amount" pill. A transfer passes its sent side. The [caption] says what the amount is when that isn't plain.
+ * "Edit amount" pill. A transfer passes its sent side. The [note] says what the amount is when that isn't plain.
  * Static: no number animation.
  */
 @Composable
@@ -41,7 +41,7 @@ internal fun DetailsAmountHeader(
     onDuplicate: (() -> Unit)?,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
-    caption: String? = null,
+    note: String? = null,
 ) {
     val symbols = remember { DecimalFormatSymbols.getInstance() }
     val editAmount = stringResource(R.string.editor_edit_amount)
@@ -67,9 +67,6 @@ internal fun DetailsAmountHeader(
                     .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (caption != null) {
-                    Text(caption, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
                 EditorAmount(
                     sign = sign,
                     amountText = amountText,
@@ -78,6 +75,9 @@ internal fun DetailsAmountHeader(
                     isError = isError,
                     maxFontSize = SmallAmountSize,
                 )
+                if (note != null) {
+                    Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             SmallPill(label = editAmount, onClick = onEditAmount)
         }
