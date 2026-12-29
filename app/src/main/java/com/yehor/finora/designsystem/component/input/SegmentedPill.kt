@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -39,6 +38,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -48,9 +48,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
+import androidx.compose.ui.util.lerp
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.LocalLookChange
@@ -70,9 +70,10 @@ import kotlin.math.roundToInt
 class SegmentNote(val credit: String? = null, val badge: (@Composable () -> Unit)? = null)
 
 /**
- * Equal-width segmented selector in a pill track; the selected segment is a raised pill that slides between
+ * Segmented selector in a pill track. The segments are equally wide while every word has air in its own; when one would come close
+ * to its ends, each is as wide as its word needs, and all words have the same air ([segmentWidths]). The selected segment is a raised pill that slides between
  * segments (one indicator, so two segments never show a fill at once). `selected = -1` shows no selection.
- * When a label is wider than its share (a large font scale) all segments grow to the widest one and the track
+ * On a narrow track the words are a size smaller. When there is too little room even so (a large font scale) all segments grow to the widest one and the track
  * scrolls sideways, bringing the selected segment into view, so no label is ever shortened.
  * [descriptions] are what a screen reader says in place of shortened labels.
  * [notes] stand beside the words of some options; with a second line the track grows when large text needs it.
@@ -112,15 +113,15 @@ fun SegmentedPill(
     val measurer = rememberTextMeasurer()
     val creditStyle = MaterialTheme.typography.labelSmall
     var badgeWidth by remember { mutableIntStateOf(0) }
-    val widestLabel = remember(measurer, options, style, notes, badgeWidth) {
+    val smallStyle = MaterialTheme.typography.labelMedium
+    val (labelWidths, smallWidths) = remember(measurer, options, style, smallStyle, notes, badgeWidth) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
-        options.withIndex().maxOfOrNull { (index, word) ->
+        fun widths(style: TextStyle) = options.mapIndexed { index, word ->
             val note = notes?.getOrNull(index)
             maxOf(width(word, style) + if (note?.badge == null) 0 else badgeWidth, note?.credit?.let { width(it, creditStyle) } ?: 0)
-        } ?: 0
+        }
+        widths(style) to widths(smallStyle)
     }
-    // A word with a mark fills its segment, and must not touch the round ends of the pill.
-    val ends = if (notes.orEmpty().any { it?.badge != null }) FinoraSpacing.sm * 2 else 0.dp
     val height = if (notes.orEmpty().none { it?.credit != null }) {
         FinoraSize.touch
     } else {
@@ -137,16 +138,23 @@ fun SegmentedPill(
             .controlSurface(color = scheme.surfaceContainerLow)
             .padding(horizontal = FinoraSpacing.xs),
     ) {
-        val share = maxWidth / options.size.coerceAtLeast(1)
-        val widest = with(LocalDensity.current) { widestLabel.toDp() }
-        val scrolls = widest + ends > share
-        val segment = if (scrolls) widest + FinoraSpacing.md * 2 else share
+        val density = LocalDensity.current
+        val track = maxWidth.value
+        fun dp(widths: List<Int>) = with(density) { widths.map { it.toDp().value } }
+        fun fitted(widths: List<Int>) =
+            segmentWidths(dp(widths), track, roomy = FinoraSpacing.md.value, tight = FinoraSpacing.sm.value, least = FinoraSize.touch.value)
+        val inFull = fitted(labelWidths)
+        val fitting = inFull ?: fitted(smallWidths)
+        val wordStyle = if (inFull == null && fitting != null) smallStyle else style
+        val words = dp(labelWidths)
+        val scrolls = fitting == null
+        val widths = fitting ?: words.map { words.max() + FinoraSpacing.md.value * 2 }
+        val starts = widths.runningFold(0f, Float::plus)
         if (scrolls) {
-            val density = LocalDensity.current
-            val overflow = with(density) { (segment * options.size - maxWidth).toPx() }
-            LaunchedEffect(selected, segment, overflow) {
+            val overflow = with(density) { (starts.last().dp - maxWidth).toPx() }
+            LaunchedEffect(selected, widths, overflow) {
                 // The selected segment in the middle of the track.
-                val target = with(density) { (segment * selected - (maxWidth - segment) / 2).toPx() }.coerceIn(0f, overflow).roundToInt()
+                val target = with(density) { (starts[rest[0]].dp - (maxWidth - widths[rest[0]].dp) / 2).toPx() }.coerceIn(0f, overflow).roundToInt()
                 if (hasSelection) if (reduce) scroll.scrollTo(target) else scroll.animateScrollTo(target, FinoraMotion.settle())
             }
         }
@@ -154,8 +162,11 @@ fun SegmentedPill(
             if (options.isNotEmpty()) {
                 Box(
                     Modifier
-                        .offset { IntOffset((segment.toPx() * position).roundToInt(), 0) }
-                        .width(segment)
+                        .layout { fill, constraints ->
+                            val width = between(widths, position).dp.roundToPx()
+                            val placed = fill.measure(constraints.copy(minWidth = width, maxWidth = width))
+                            layout(width, placed.height) { placed.placeRelative(between(starts, position).dp.roundToPx(), 0) }
+                        }
                         .height(height)
                         .padding(vertical = FinoraSpacing.xs)
                         .graphicsLayer { alpha = indicatorAlpha }
@@ -163,7 +174,7 @@ fun SegmentedPill(
                         .then(if (isDark) Modifier else Modifier.border(hairline(), PillShape)),
                 )
             }
-            Row(Modifier.width(segment * options.size)) {
+            Row(Modifier.width(starts.last().dp)) {
                 options.forEachIndexed { index, label ->
                     val isSelected = index == selected
                     val textColor by animateColorAsState(
@@ -181,7 +192,7 @@ fun SegmentedPill(
                     // 48dp hit area without indication; feedback is drawn on the inner pill so it stays pill-shaped.
                     Box(
                         modifier = Modifier
-                            .width(segment)
+                            .width(widths[index].dp)
                             .height(height)
                             .then(if (lookChange == null) Modifier else Modifier.onGloballyPositioned { place.bounds = it.boundsInRoot() })
                             .selectable(
@@ -208,7 +219,7 @@ fun SegmentedPill(
                             val word = @Composable {
                                 Text(
                                     label,
-                                    style = style,
+                                    style = wordStyle,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     color = textColor,
@@ -240,6 +251,30 @@ fun SegmentedPill(
             }
         }
     }
+}
+
+/**
+ * How wide the segments with [words] are on a [track]: equal while each word has [roomy] on both sides, else as wide as their words
+ * with the same air around each, and never less than [least]. Null when that leaves a word less than [tight].
+ */
+internal fun segmentWidths(words: List<Float>, track: Float, roomy: Float, tight: Float, least: Float): List<Float>? {
+    val share = track / words.size.coerceAtLeast(1)
+    if (words.all { it + roomy * 2 <= share }) return words.map { share }
+    var short = emptySet<Int>()
+    while (short.size < words.size) {
+        val air = (track - least * short.size - words.filterIndexed { index, _ -> index !in short }.sum()) / (words.size - short.size)
+        if (air < tight * 2) return null
+        val more = words.indices.filter { it !in short && words[it] + air < least }
+        if (more.isEmpty()) return words.mapIndexed { index, word -> if (index in short) least else word + air }
+        short = short + more
+    }
+    return words.map { share }
+}
+
+/** The value of [places] at [position], which is between two of them while the choice moves. */
+private fun between(places: List<Float>, position: Float): Float {
+    val from = position.toInt().coerceIn(places.indices)
+    return lerp(places[from], places[(from + 1).coerceAtMost(places.lastIndex)], (position - from).coerceIn(0f, 1f))
 }
 
 /** Where a segment is, and where a finger last came down on it. */
