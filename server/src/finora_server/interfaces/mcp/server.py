@@ -188,6 +188,9 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
                 'One amount may be "rest". Equally: one part with everybody. A new name becomes a new person'
             ),
         ] = None,
+        debt_transfer: Annotated[
+            bool, Field(description="With paid_by and split: the user pays all of it back, the others owe the user")
+        ] = False,
         event: Annotated[str | None, Field(description="The event it belongs to")] = None,
     ) -> str:
         """Suggest an expense or income, or a change of one: then give id and only what changes. A shared bill is one expense with split."""
@@ -203,6 +206,7 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
             note=note,
             tags=tags,
             split=split,
+            debt_transfer=debt_transfer,
             event=event,
         )
         return await work.suggest(lambda book: transactions.transaction(book, given))
@@ -218,10 +222,20 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
         date: Date = "",
         note: str | None = None,
         tags: list[str] | None = None,
+        event: Annotated[str, Field(description="Whose debts it settles")] = "",
     ) -> str:
         """Suggest a transfer between accounts, or money lent or paid back: a person is an account too, "new Max" for a new one."""
         given = transfers.Given(
-            id=id, amount=amount, source=source, to=to, received=received, category=category, date=date, note=note, tags=tags
+            id=id,
+            amount=amount,
+            source=source,
+            to=to,
+            received=received,
+            category=category,
+            date=date,
+            note=note,
+            tags=tags,
+            event=event,
         )
         return await work.suggest(lambda book: transfers.transfer(book, given))
 
@@ -231,13 +245,27 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
         create: bool = False,
         rename: str = "",
         people: Annotated[list[str] | None, Field(description="To add")] = None,
+        remove: Annotated[list[str] | None, Field(description="People")] = None,
         purchases: Annotated[
             list[NewPurchase] | None,
             Field(description="What others paid, or by id who had what of any purchase; split as in save_transaction"),
         ] = None,
+        to_debts: Annotated[
+            bool | None, Field(description="true: split all purchases into debts now, false: take them back")
+        ] = None,
+        fewest_transfers: bool | None = None,
     ) -> str:
         """Suggest a new event or additions to one. The user's own purchases go to save_transaction with event."""
-        given = events.Given(name=event, create=create, rename=rename, people=people or [], purchases=purchases or [])
+        given = events.Given(
+            name=event,
+            create=create,
+            rename=rename,
+            people=people or [],
+            remove=remove or [],
+            purchases=purchases or [],
+            to_debts=to_debts,
+            fewest_transfers=fewest_transfers,
+        )
         return await work.suggest(lambda book: events.event(book, given))
 
     @mcp.tool(annotations=SUGGESTS, output_schema=None)
@@ -247,7 +275,7 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
         name: str = "",
         currency: str = "",
         account_type: Annotated[str, Field(description="bank, cash, savings, investment, other")] = "",
-        balance: Annotated[Text, Field(description="What a new account starts with")] = "",
+        balance: Annotated[Text, Field(description="What the account started with")] = "",
         archived: bool | None = None,
         kind: Literal["expense", "income", "transfer"] | None = None,
         parent: Annotated[str | None, Field(description="Of a category; empty: top level")] = None,
@@ -258,6 +286,8 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
         start: str = "",
         end: str = "",
         active: bool | None = None,
+        skip_next: bool = False,
+        tags: list[str] | None = None,
     ) -> str:
         """Suggest a new or changed account, debt (a person), category, tag, or recurring expense or income."""
         given = setup.Given(
@@ -277,6 +307,8 @@ def _add_tools(mcp: FastMCP, work: _Work) -> None:
             start=start,
             end=end,
             active=active,
+            skip_next=skip_next,
+            tags=tags,
         )
         return await work.suggest(lambda book: setup.setup(book, given))
 

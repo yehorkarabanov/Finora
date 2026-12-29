@@ -3,6 +3,7 @@
 import re
 from dataclasses import dataclass
 
+from finora_server.contract.extract import Event
 from finora_server.contract.suggestion import Ref, TransferData
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import Book, UnclearError, is_me
@@ -31,6 +32,7 @@ class Given(Common):
     source: str
     to: str
     received: str
+    event: str
 
 
 def transfer(book: Book, given: Given) -> Draft:
@@ -54,6 +56,10 @@ def _changed(book: Book, given: Given) -> Draft:
         minor = read_amount(book, given.received, book.currency_of(got), got.name)
         change.set("received", minor, f"received {book.money(minor, got.currency)}")
     change_common(book, change, before, given)
+    if given.event.strip():
+        event = _settled(book, given.event, sent.id, got.id)
+        if event.id != before.event:
+            change.set("event", ref(event), f"event {one_line(event.name, 40)}")
     return changed(change, "transfer", before, name=what_it_is(book, before), line=render.transaction_line(book, before))
 
 
@@ -77,9 +83,16 @@ def _new(book: Book, given: Given) -> Draft:
         arrives = f" → {book.money(to.minor, to.currency.code)}"
     if given.category.strip():
         fields["category"] = ref(book.category(given.category, "transfer"))
+    event = _settled(book, given.event, source.who.id, to.who.id) if given.event.strip() else None
+    if event:
+        fields["event"] = ref(event)
     route = f"{shown(source.who)} → {shown(to.who)}"
     head = render.joined(
-        f"transfer {money}{arrives}", route, f"{book.moment(at):%Y-%m-%d %H:%M}", render.quoted(given.note or "")
+        f"transfer {money}{arrives}",
+        route,
+        f"{book.moment(at):%Y-%m-%d %H:%M}",
+        render.quoted(given.note or ""),
+        f"event {one_line(event.name, 40)}" if event else "",
     )
     after = (_debt_after(book, source, -source.minor), _debt_after(book, to, to.minor))
     draft = Draft(
@@ -92,6 +105,17 @@ def _new(book: Book, given: Given) -> Draft:
     draft.similar = [t.id for t in recorded]
     draft.similar_lines = [render.transaction_line(book, t) for t in recorded[:3]]
     return draft
+
+
+def _settled(book: Book, name: str, *sides: int | None) -> Event:
+    """The event that money between me and somebody in it pays back for."""
+    event = book.event(name)
+    people = {person.account for person in event.people if person.account is not None}
+    own = {account.id for account in book.own_accounts}
+    if len(people.intersection(sides)) != 1 or not own.intersection(sides):
+        names = ", ".join(one_line(p.name, 40) for p in event.people if p.account in people) or "nobody yet"
+        raise UnclearError(f"In an event money goes between an account of the user and somebody with a debt in it: {names}")
+    return event
 
 
 def _sides(book: Book, given: Given) -> tuple[_Side, _Side]:

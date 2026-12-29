@@ -223,6 +223,7 @@ ___
 | [`performance/benchmark.md`](docs/performance/benchmark.md) | Benchmark method, scripts, baseline numbers                  |
 | [`performance/overview.md`](docs/performance/overview.md)   | Open performance work in priority order                      |
 | [`server/README.md`](server/README.md)                     | The optional server: what it can see, how to install it      |
+| [`server/docs/mcp.md`](server/docs/mcp.md)                 | What Claude can do, and how a new feature gets there         |
 | [`scripts/move-db/README.md`](scripts/move-db/README.md)    | MoneyManager backup → Finora DB converter                    |
 
 ___

@@ -188,6 +188,86 @@ async def test_the_same_purchase_twice_is_mentioned(anna, claude):
     assert (await anna.suggestions())[0][1]["similar"] == [anna.data["transactions"][-1]["id"]]
 
 
+async def test_a_debt_transfer(anna, claude):
+    """Vadym paid for two, and the user is in the middle: owes him for both, and the other one owes the user."""
+    bill = {"paid_by": "Vadym", "category": "Restaurants", "note": "Party", "debt_transfer": True}
+    two = [{"amount": "100", "for": {"Me": 1}}, {"amount": "rest", "for": {"Denys": 1}}]
+    async with claude(anna.key) as ask:
+        answer = await ask("save_transaction", amount="200", split=two, **bill)
+        assert "expense 200.00 PLN · Food/Restaurants · Vadym paid" in answer
+        assert "Me 100.00, Denys 100.00" in answer
+        assert "the user owes Vadym 200.00 PLN, the others owe their parts to the user" in answer
+        # What the payer had himself is nobody's debt.
+        assert "expense 80.00 PLN" in await ask(
+            "save_transaction", amount="120", split=[{"for": {"Me": 1, "Vadym": 1, "Denys": 1}}], **bill
+        )
+        # An old debt is taken over without a purchase of the user's own.
+        assert "Olena (new person) 50.00" in await ask("save_transaction", amount="50", split=[{"for": {"Olena": 1}}], **bill)
+        for wrong in (
+            {"split": [{"for": {"Me": 1, "Vadym": 1}}]},
+            {"split": None},
+            {"split": two, "paid_by": "", "account": "Cash"},
+        ):
+            assert "`debt_transfer` needs `paid_by`" in await ask("save_transaction", **{"amount": "200"} | bill | wrong)
+        assert "goes to save_event" in await ask("save_transaction", amount="200", split=two, event="New Year", **bill)
+        assert "`debt_transfer` instead" in await ask(
+            "save_transaction", amount="200", split=two, **bill | {"debt_transfer": False}
+        )
+    first, second, third, _ = (s["data"] for _, s in await anna.suggestions())
+    assert (first["account"]["id"], first["minor"]) == (sample.VADYM, 20_000)
+    # Nothing is divided, so nothing follows from the total later.
+    assert [(p["who"] and p["who"]["id"], p["rule"]) for p in first["portions"]] == [
+        (None, {"exact": 10_000}),
+        (sample.DENYS, {"exact": 10_000}),
+    ]
+    assert (second["minor"], [p["preview"] for p in second["portions"]]) == (8_000, [4_000, 4_000])
+    assert third["portions"] == [
+        {"who": {"new": "Olena", "currency": "PLN"}, "rule": {"exact": 5000}, "what": [], "preview": 5000}
+    ]
+
+
+async def test_a_change_of_who_paid(anna, claude):
+    ids = {t["note"]: f"t{t['id']}" for t in anna.data["transactions"]}
+    cinema, pizza, auchan = ids["Cinema"], ids["Pizza, Vadym paid"], ids["Auchan: food, drinks"]
+    both = [{"amount": "45.50", "for": {"Me": 1}}, {"amount": "10", "for": {"Denys": 1}}]
+    async with claude(anna.key) as ask:
+        assert "account Main card → Cash" in await ask("save_transaction", id=cinema, account="Cash")
+        assert "Main card 50.00 + Cash 46.00" in await ask(
+            "save_transaction", id=cinema, paid_from=[{"account": "Main card", "amount": "50"}, {"account": "Cash"}]
+        )
+        answer = await ask("save_transaction", id=cinema, paid_by="Denys")
+        assert "account Main card → Denys" in answer
+        assert "the others still owe their parts to the user" in answer
+        assert "Vadym is among those who share it" in await ask("save_transaction", id=cinema, paid_by="Vadym")
+        assert "Give the amount in EUR" in await ask("save_transaction", id=cinema, account="Euro card")
+        assert "only one of" in await ask("save_transaction", id=cinema, account="Cash", paid_by="Denys")
+        assert "goes to save_event" in await ask("save_transaction", id=auchan, paid_by="Vadym")
+        # Somebody else's debt on top of a purchase that is there already.
+        assert "`debt_transfer` too" in await ask("save_transaction", id=pizza, amount="55.50", split=both)
+        assert "Leave out what the payer had" in await ask(
+            "save_transaction", id=pizza, split=[{"for": {"Me": 1, "Vadym": 1, "Denys": 1}}], debt_transfer=True
+        )
+        answer = await ask("save_transaction", id=pizza, amount="55.50", split=both, debt_transfer=True)
+        assert "amount 45.50 PLN → 55.50 PLN" in answer
+        assert "Me 45.50, Denys 10.00" in answer
+    data = [s["data"] for _, s in await anna.suggestions()]
+    assert data[1]["paid_from"][1] == {"account": {"id": sample.CASH, "name": "Cash"}, "minor": 4_600}
+    assert data[2] == {"record": "transaction", "account": {"id": sample.DENYS, "name": "Denys"}}
+    assert data[3].keys() == {"record", "minor", "currency", "portions"}
+
+
+async def test_a_debt_transfer_is_read_as_one(anna, claude):
+    pizza = next(t for t in anna.data["transactions"] if t["note"] == "Pizza, Vadym paid")
+    pizza |= {
+        "minor": 5_550,
+        "split": {"mine": 4_550, "shares": [{"account": sample.DENYS, "minor": 1_000, "rule": {"exact": 1000}}]},
+    }
+    await anna.publish(anna.data)
+    async with claude(anna.key) as ask:
+        assert "debt transfer: Me 45.50, Denys 10.00" in await ask("find", text="pizza")
+        assert "Food/Restaurants 45.50" in await ask("summary", by="category", category="Food", since="2026-12-20")
+
+
 async def test_transfers_and_debts(anna, claude):
     async with claude(anna.key) as ask:
         assert "After it Denys and the user are even" in await ask("save_transfer", amount="10", source="Denys", to="Cash")
@@ -241,6 +321,68 @@ async def test_an_event_with_others_purchases(anna, claude):
     assert (new["action"], new["data"]["name"], new["data"]["add_people"]) == ("add", "Skiing", ["Anna", "Denys"])
 
 
+async def test_money_paid_back_in_an_event(anna, claude):
+    async with claude(anna.key) as ask:
+        answer = await ask("save_transfer", amount="60", source="a13", to="Cash", event="New Year")
+        assert "event New Year" in answer
+        for wrong in (
+            {"source": "a13", "to": "Denys"},
+            {"source": "Main card", "to": "Cash"},
+            {"source": "new Olena", "to": "Cash"},
+        ):
+            assert "an account of the user and somebody with a debt in it: Vadym, Anna, Denys" in await ask(
+                "save_transfer", amount="60", event="New Year", **wrong
+            )
+        old = (await ask("find", kind="transfer", person="Denys")).split()[0]
+        assert "event New Year" in await ask("save_transfer", id=old, event="New Year")
+        assert "Anna → Me 60.00" in await ask("find", id="e1")
+    assert (await anna.suggestions())[0][1]["data"]["event"] == {"id": 1, "name": "New Year"}
+    at = anna.data["made_at"]
+    back = {"kind": "transfer", "at": at, "rev": at, "event": 1}
+    anna.data["transactions"] += [
+        back | {"id": 900, "account": sample.ANNA, "minor": 6_000, "to": sample.CASH, "received": 6_000},
+        # The app has moved this one between two debts to have fewer payments. Nobody gave anybody money.
+        back | {"id": 901, "account": sample.DENYS, "minor": 1_000, "to": sample.VADYM, "received": 1_000},
+    ]
+    await anna.publish(anna.data)
+    async with claude(anna.key) as ask:
+        text = await ask("find", id="e1")
+    assert "Paid back: Anna → Me 60.00" in text
+    assert text.count("Paid back") == 1
+    assert "To be even: Vadym → Me 60.00, Denys → Me 60.00, Max → Me 60.00" in text
+
+
+async def test_an_event_goes_into_the_debts(anna, claude):
+    pizza = {"id": "p2", "category": "Restaurants"}
+    async with claude(anna.key) as ask:
+        assert "give a `category` in `purchases` to p2" in await ask("save_event", event="New Year", to_debts=True)
+        answer = await ask("save_event", event="New Year", to_debts=True, fewest_transfers=True, purchases=[pizza])
+        assert "2 purchases are split into debts; equally among everybody: p2" in answer
+        assert "as few payments as possible" in answer
+        # Without a part of the user's own there is no expense.
+        others = [{"id": "p2", "split": [{"for": {"Vadym": 1, "Max": 1}}]}]
+        assert (
+            "2 purchases are split into debts\n"
+            in await ask("save_event", event="New Year", to_debts=True, purchases=others) + "\n"
+        )
+        assert "None of its purchases is in the debts" in await ask("save_event", event="New Year", to_debts=False)
+        assert "had a part of it" in await ask("save_event", event="New Year", remove=["Max"])
+        assert "can't leave" in await ask("save_event", event="New Year", remove=["me"])
+        assert "remove Anna" in await ask("save_event", event="Tatra weekend", remove=["Anna"])
+        for purchase in anna.data["events"][0]["purchases"]:
+            purchase["split"] = True
+        await anna.publish(anna.data)
+        assert "in the debts already" in await ask("save_event", event="New Year", to_debts=True)
+        assert "2 purchases are taken back" in await ask("save_event", event="New Year", to_debts=False)
+    first, *_, last = (s for _, s in await anna.suggestions())
+    assert (first["data"]["in_debts"], first["data"]["fewest_transfers"], first["title"]) == (
+        True,
+        True,
+        "New Year: Pizza, split into debts, fewest payments",
+    )
+    assert last["data"] == {"record": "event", "in_debts": False}
+
+
 async def test_accounts_categories_tags_and_what_repeats(anna, claude):
     async with claude(anna.key) as ask:
         assert 'new expense category "Bakery" in Food' in await ask("save_setup", what="category", name="Bakery", parent="Food")
@@ -254,6 +396,12 @@ async def test_accounts_categories_tags_and_what_repeats(anna, claude):
             "save_setup", what="recurring", name="Cleaning", amount="100", account="Cash", category="Home", every="2 weeks"
         )
         assert "paused" in await ask("save_setup", what="recurring", id="r1", active=False)
+        assert "without the one of 2027-01-01" in await ask("save_setup", what="recurring", id="r1", skip_next=True)
+        assert "tags #friends #home" in await ask("save_setup", what="recurring", id="r1", tags=["friends", "home"])
+        assert "started with -5.00" in await ask("save_setup", what="account", id="a2", balance="-5")
+        assert "type cash → savings" in await ask("save_setup", what="account", id="a2", account_type="savings")
+        assert "a debt stays a debt" in await ask("save_setup", what="debt", id="a11", account_type="cash")
+        assert "keeps its currency" in await ask("save_setup", what="account", id="a2", currency="EUR")
         assert "new tag #sport" in await ask("save_setup", what="tag", name="#sport")
         assert "is not the id of a tag" in await ask("save_setup", what="tag", id="c4", name="x")
         assert "used by" in await ask("delete", id="c1")

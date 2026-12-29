@@ -62,7 +62,7 @@
       }
      ],
      "default": null,
-     "description": "The balance it starts with"
+     "description": "The balance it starts with, or started with"
     },
     "archived": {
      "anyOf": [
@@ -197,6 +197,14 @@
      "title": "Add People",
      "type": "array"
     },
+    "remove_people": {
+     "default": [],
+     "items": {
+      "type": "string"
+     },
+     "title": "Remove People",
+     "type": "array"
+    },
     "purchases": {
      "default": [],
      "items": {
@@ -204,6 +212,31 @@
      },
      "title": "Purchases",
      "type": "array"
+    },
+    "in_debts": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "After the rest of the change. true: every purchase that isn't in the debts yet is split into them, equally among all when nobody said who had it; false: all of them are taken back",
+     "title": "In Debts"
+    },
+    "fewest_transfers": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fewest Transfers"
     }
    },
    "title": "EventData",
@@ -658,6 +691,34 @@
      ],
      "default": null,
      "title": "Active"
+    },
+    "skip_next": {
+     "anyOf": [
+      {
+       "type": "boolean"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "Leaves out the next one",
+     "title": "Skip Next"
+    },
+    "tags": {
+     "anyOf": [
+      {
+       "items": {
+        "$ref": "#/$defs/Ref"
+       },
+       "type": "array"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Tags"
     }
    },
    "title": "ScheduleData",
@@ -754,7 +815,7 @@
       }
      ],
      "default": null,
-     "description": "A debt's account when that person paid"
+     "description": "A debt when that person paid; with `portions` it is a debt transfer"
     },
     "minor": {
      "anyOf": [
@@ -964,6 +1025,18 @@
      ],
      "default": null,
      "title": "Tags"
+    },
+    "event": {
+     "anyOf": [
+      {
+       "$ref": "#/$defs/Ref"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "description": "The event whose debts it settles"
     }
    },
    "title": "TransferData",

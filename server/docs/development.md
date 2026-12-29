@@ -108,6 +108,10 @@ They are compiled when the server starts. A test fails while something isn't tra
 
 A new language: `uv run pybabel init -i messages.pot -d src/finora_server/locales -l pl`, and its code in `LANGUAGES` in `infrastructure/i18n.py`.
 
+## Something new for Claude
+
+Whatever the app can do with records, Claude can suggest. [The list, and how to add to it](mcp.md) without making every conversation longer.
+
 ## A change of the tables
 
 A change in a `models.py` needs a migration, and a test fails when the two differ. This writes one to read and correct:

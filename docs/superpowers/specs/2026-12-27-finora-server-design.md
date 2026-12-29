@@ -137,10 +137,15 @@ save_transaction(kind="expense", amount="125.95", account="Main card", category=
 | `context` | names of accounts, people, categories, tags and open events, currencies, today's date, since when there are records |
 | `find` | transactions and suggestions by text, dates, account, person, category, event, state; details by id |
 | `summary` | totals by category, month, account, person or tag; balances |
-| `save_transaction`, `save_transfer`, `save_event`, `save_setup` | suggest a new record or a change |
+| `save_transaction` | suggests an expense or income, new or changed: split, paid from several accounts, paid by somebody else, a debt transfer, in an event |
+| `save_transfer` | between accounts; lent and paid back, also within an event |
+| `save_event` | people, what others paid, who had what, splitting into debts and taking that back |
+| `save_setup` | accounts, people, categories, tags, recurring expenses and incomes |
 | `delete` | suggests deleting a record, or withdraws a suggestion that still waits |
 
 - **Few tokens:** eight tools, together under 8,000 characters, which a test checks. Answers are short lines, not JSON.
+- **Whole app:** what the app can do with records works here too, or is [listed as left out](../../../server/docs/mcp.md) *(owner, 2026-12-29)*. A new feature
+  brings its part along, as a parameter of an existing tool where possible.
 - **Right amounts:** Claude says who had what, Finora calculates. Parts have to add up, or the call fails with the difference. The server's amounts are a preview; the
   phone's calculation is what gets written. One file of examples tests both.
 - **The extract** is a documented JSON format, gzipped and encrypted with a value that is derived from Claude's key. The phone sends it after changes, together with other

@@ -516,7 +516,7 @@
    "type": "object"
   },
   "Split": {
-   "description": "Several people share an expense: one record, with the shares inside.",
+   "description": "Several people share an expense: one record, with the shares inside. When its account is somebody's debt, it is a debt\ntransfer: that person paid for everybody in it, I owe them all of it, and the others owe their shares to me.",
    "properties": {
     "mine": {
      "$ref": "#/$defs/Minor"
@@ -681,6 +681,7 @@
       }
      ],
      "default": null,
+     "description": "For a transfer, the event whose debts it settles",
      "title": "Event"
     },
     "schedule": {

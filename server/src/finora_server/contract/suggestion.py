@@ -53,7 +53,7 @@ class TransactionData(Part):
     record: Literal["transaction"] = "transaction"
     kind: Literal["expense", "income"] | None = None
     at: Moment | None = None
-    account: Ref | None = Field(default=None, description="A debt's account when that person paid")
+    account: Ref | None = Field(default=None, description="A debt when that person paid; with `portions` it is a debt transfer")
     minor: Minor | None = None
     currency: str | None = None
     category: Ref | None = None
@@ -77,6 +77,7 @@ class TransferData(Part):
     category: Ref | None = None
     note: str | None = None
     tags: list[Ref] | None = None
+    event: Ref | None = Field(default=None, description="The event whose debts it settles")
 
 
 class PurchaseData(Part):
@@ -104,7 +105,14 @@ class EventData(Part):
     record: Literal["event"] = "event"
     name: str | None = None
     add_people: list[str] = []
+    remove_people: list[str] = []
     purchases: list[PurchaseData] = []
+    in_debts: bool | None = Field(
+        default=None,
+        description="After the rest of the change. true: every purchase that isn't in the debts yet is split into them, equally among "
+        "all when nobody said who had it; false: all of them are taken back",
+    )
+    fewest_transfers: bool | None = None
 
 
 class AccountData(Part):
@@ -112,7 +120,7 @@ class AccountData(Part):
     name: str | None = None
     type: Literal["bank", "cash", "savings", "investment", "debt", "other"] | None = None
     currency: str | None = None
-    opening: Minor | None = Field(default=None, description="The balance it starts with")
+    opening: Minor | None = Field(default=None, description="The balance it starts with, or started with")
     archived: bool | None = None
 
 
@@ -140,6 +148,8 @@ class ScheduleData(Part):
     start: date | None = None
     end: date | None = None
     active: bool | None = None
+    skip_next: bool | None = Field(default=None, description="Leaves out the next one")
+    tags: list[Ref] | None = None
 
 
 type Data = Annotated[

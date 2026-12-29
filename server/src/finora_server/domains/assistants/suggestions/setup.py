@@ -18,9 +18,11 @@ from finora_server.domains.assistants.suggestions.drafting import (
     gone,
     read_amount,
     ref,
+    tag_refs,
     target_of,
     what_it_is,
 )
+from finora_server.domains.common.money import Currency, plain
 from finora_server.domains.common.text import key_of, one_line
 
 type Kind = Literal["expense", "income"]
@@ -50,6 +52,8 @@ class Given:
     start: str
     end: str
     active: bool | None
+    skip_next: bool
+    tags: list[str] | None
 
 
 def setup(book: Book, given: Given) -> Draft:
@@ -87,19 +91,31 @@ def _new_account(book: Book, given: Given) -> Draft:
         raise UnclearError(f'There is "{one_line(given.name, 40)}" in {currency.code} already')
     fields: dict[str, object] = {"name": clean_name(given.name), "type": kind, "currency": currency.code}
     text = f"{kind} {render.quoted(given.name)} {currency.code}"
-    if balance := given.balance.strip():
-        opening = read_amount(book, balance.removeprefix("-"), currency, given.name)
-        fields["opening"] = -opening if balance.startswith("-") else opening
-        text += f", starts with {'-' if balance.startswith('-') else ''}{book.money(opening, currency.code)}"
+    if given.balance.strip():
+        fields["opening"] = opening = _opening(book, given.balance, currency, given.name)
+        text += f", starts with {book.money(opening, currency.code)}"
     return Draft("add", text.capitalize(), AccountData.model_validate(fields), preview=[f"new {text}"])
+
+
+def _opening(book: Book, text: str, currency: Currency, name: str) -> int:
+    minor = read_amount(book, text.strip().removeprefix("-"), currency, name)
+    return -minor if text.strip().startswith("-") else minor
 
 
 def _changed_account(book: Book, given: Given, number: int) -> Draft:
     before = book.accounts.get(number) or gone(f"a{number}")
-    if given.currency or given.account_type or given.balance:
-        raise UnclearError("Only the name and `archived` of an account can be changed here")
+    if given.currency:
+        raise UnclearError("An account keeps its currency. Ask the user to change it in the app")
     change = Changes(AccountData)
     _rename(change, before.name, given.name)
+    if kind := given.account_type.strip().lower():
+        if before.type == "debt" or kind == "debt" or kind not in TYPES:
+            raise UnclearError("`account_type` is bank, cash, savings, investment or other, and a debt stays a debt")
+        if kind != before.type:
+            change.set("type", kind, f"type {before.type} → {kind}")
+    if given.balance.strip():
+        opening = _opening(book, given.balance, book.currency_of(before), before.name)
+        change.set("opening", opening, f"started with {plain(opening, book.currency_of(before))}. The balance moves with it")
     if given.archived is not None and given.archived != before.archived:
         change.set("archived", given.archived, "archived" if given.archived else "used again")
     return _changed(change, "account", before, before.name, f"a{number} {render.quoted(before.name)}")
@@ -175,6 +191,10 @@ def _schedule(book: Book, given: Given, number: int | None) -> Draft:
         _schedule_fields(book, change, given, before.kind, payer)
         if given.active is not None and given.active != before.active:
             change.set("active", given.active, "goes on" if given.active else "paused")
+        if given.skip_next:
+            if before.next is None:
+                raise UnclearError("It has ended, there is no next one")
+            change.set("skip_next", True, f"without the one of {before.next}")  # noqa: FBT003 - a value like the others
         return _changed(change, "schedule", before, before.name, render.schedule_line(book, before))
     if not all(text.strip() for text in (given.amount, given.account, given.category, given.every)):
         raise UnclearError("Give `amount`, `account`, `category` and `every`, such as 1 month")
@@ -210,6 +230,9 @@ def _schedule_fields(book: Book, change: Changes[ScheduleData], given: Given, ki
     if given.end.strip():
         end = book.read_day(given.end)
         change.set("end", end, f"until {end}")
+    if given.tags is not None:
+        tags = tag_refs(book, given.tags)
+        change.set("tags", tags, "tags " + (" ".join(f"#{t.name or t.new}" for t in tags) or "none"))
 
 
 def _read_every(text: str) -> tuple[int, str]:

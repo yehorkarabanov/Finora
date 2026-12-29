@@ -133,11 +133,15 @@ The app makes the key: Server > Claude > New key. It is shown once. There is one
   bearer_token_env_var = "FINORA_KEY"
   ```
 
+Then ask "What did I spend this month?", or give it a receipt and say who had what. What it suggests waits in the app for your yes.
+[What it can do, and what it can't](docs/mcp.md).
+
 A new key stops the old one at once. ChatGPT needs another kind of sign-in (OAuth), which isn't built.
 
 ## The rest
 
 - [Settings](docs/settings.md)
+- [What Claude can do](docs/mcp.md): the tools, what is left out, how to add a feature
 - [Running it: updates, moving, replacing secrets, what to do if one leaked](docs/operations.md)
 - [How the encryption works](docs/encryption.md)
 - [How the phone talks to it](docs/api.md), for whoever builds the app's side

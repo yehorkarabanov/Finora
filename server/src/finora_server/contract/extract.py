@@ -69,7 +69,9 @@ class Share(Part):
 
 
 class Split(Part):
-    """Several people share an expense: one record, with the shares inside."""
+    """Several people share an expense: one record, with the shares inside. When its account is somebody's debt, it is a debt
+    transfer: that person paid for everybody in it, I owe them all of it, and the others owe their shares to me.
+    """
 
     mine: Minor
     rule: Rule | None = Field(default="equal", description="null when I have no share")
@@ -95,7 +97,7 @@ class Transaction(Part):
     paid_from: list[Payment] = Field(default=[], description="When several accounts paid, the main one first")
     to: int | None = Field(default=None, description="For a transfer")
     received: Minor | None = Field(default=None, description="For a transfer, in the currency of `to`")
-    event: int | None = None
+    event: int | None = Field(default=None, description="For a transfer, the event whose debts it settles")
     schedule: int | None = None
 
 

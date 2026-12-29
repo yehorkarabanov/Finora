@@ -51,7 +51,9 @@ def shares(book: Book, t: Transaction, code: str) -> str:
         return ""
     currency = book.currency(code)
     everybody = [("Me", t.split.mine), *((book.account_name(s.account), s.minor) for s in t.split.shares)]
-    return ", ".join(f"{name} {plain(minor, currency)}" for name, minor in everybody if minor)
+    text = ", ".join(f"{name} {plain(minor, currency)}" for name, minor in everybody if minor)
+    payer = book.accounts.get(t.account)
+    return f"debt transfer: {text}" if payer and payer.type == "debt" else text
 
 
 def waiting_line(waiting: Waiting) -> str:
@@ -81,11 +83,15 @@ def event_lines(book: Book, event: Event) -> list[str]:
         f"e{event.id} {quoted(event.name)}{', settled' if event.settled else ''}. People: {', '.join(names.values())}",
         *(purchase_line(book, p, names) for p in event.purchases),
     ]
+    paid_back = _paid_back(book, event)
     for code, balances in event_balances(event).items():
         currency = book.currency(code)
         lines.append(
             f"Paid minus had, {code}: " + ", ".join(f"{names.get(p, '?')} {plain(m, currency)}" for p, m in balances.items())
         )
+        for a, b, minor in paid_back.get(code, []):
+            lines.append(f"Paid back: {names.get(a, '?')} → {names.get(b, '?')} {plain(minor, currency)}")
+            balances[a], balances[b] = balances.get(a, 0) + minor, balances.get(b, 0) - minor
         if payments := fewest_transfers(balances):
             lines.append(
                 "To be even: "
@@ -116,6 +122,18 @@ def event_balances(event: Event) -> dict[str, dict[int | None, int]]:
         balances[p.payer] = balances.get(p.payer, 0) + sum(s.minor for s in p.shares)
         for share in p.shares:
             balances[share.person] = balances.get(share.person, 0) - share.minor
+    return result
+
+
+def _paid_back(book: Book, event: Event) -> dict[str, list[tuple[int | None, int | None, int]]]:
+    """Who gave whom how much, by currency. Between two debts it isn't money: the app moves them to have fewer payments."""
+    people = {p.account: p.id for p in event.people if p.account is not None}
+    result: dict[str, list[tuple[int | None, int | None, int]]] = {}
+    for t in book.records.transactions:
+        if t.kind == "transfer" and t.event == event.id and (t.account in people) != (t.to in people):
+            code = book.code_of(t.account if t.account in people else t.to or 0)
+            minor = t.received if t.to in people and t.received is not None else t.minor
+            result.setdefault(code, []).append((people.get(t.account), people.get(t.to), minor))
     return result
 
 

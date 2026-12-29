@@ -32,7 +32,10 @@ class Given:
     create: bool
     rename: str
     people: list[str]
+    remove: list[str]
     purchases: list[NewPurchase]
+    to_debts: bool | None
+    fewest_transfers: bool | None
 
 
 def event(book: Book, given: Given) -> Draft:
@@ -51,30 +54,100 @@ def event(book: Book, given: Given) -> Draft:
     if people.added:
         fields["add_people"] = people.added
         lines.append(f"add {', '.join(people.added)}")
-    if given.purchases:
-        known = {p.id: p for p in found.purchases} if found else {}
-        drafts = [_purchase(book, purchase, known, people) for purchase in given.purchases]
+    if given.remove:
+        fields["remove_people"] = leaving = [_leaving(found, people.find(name)) for name in given.remove]
+        lines.append(f"remove {', '.join(leaving)}")
+    known = {p.id: p for p in found.purchases} if found else {}
+    drafts = [_purchase(book, purchase, known, people) for purchase in given.purchases]
+    if drafts:
         fields["purchases"] = [data for data, _ in drafts]
         lines += [line for _, line in drafts]
+    _settle(given, found, [data for data, _ in drafts], fields, lines)
     if not fields:
         raise UnclearError("Nothing would change")
-    title = f"{one_line(found.name, 60) if found else clean_name(given.name)}: {_what_is_new(given, people)}"
+    title = f"{one_line(found.name, 60) if found else clean_name(given.name)}: {_what_is_new(given, people, known)}"
     data = EventData.model_validate(fields)
     if found is None:
         return Draft("add", title, data, preview=lines)
     return Draft("change", title, data, target_of("event", found), lines)
 
 
-def _what_is_new(given: Given, people: _People) -> str:
+def _what_is_new(given: Given, people: _People, known: Mapping[int, Purchase]) -> str:
     news = ["new event"] if given.create else ["new name"] if given.rename.strip() else []
     if people.added:
         news.append(f"{len(people.added)} people")
     if len(given.purchases) == 1:
         only = given.purchases[0]
-        news.append(one_line(only.note or only.id or "purchase", 60))
+        number = Id.read(only.id)
+        before = known.get(number.number) if number else None
+        news.append(one_line(only.note or (before.note if before else ""), 60) or "purchase")
     elif given.purchases:
         news.append(f"{len(given.purchases)} purchases")
+    if given.remove:
+        news.append(f"without {', '.join(one_line(name, 40) for name in given.remove)}")
+    if given.to_debts is not None:
+        news.append("split into debts" if given.to_debts else "out of the debts")
+    if given.fewest_transfers is not None:
+        news.append("fewest payments" if given.fewest_transfers else "payments one by one")
     return ", ".join(news)
+
+
+def _leaving(event: Event | None, name: str) -> str:
+    """Only who has nothing to do with any purchase can go: the app keeps the others."""
+    if name == ME:
+        raise UnclearError("The user can't leave their own event")
+    ids = {p.id for p in event.people if p.name == name} if event else set()
+    if event and any(p.payer in ids or any(s.person in ids for s in p.shares) for p in event.purchases):
+        raise UnclearError(
+            f"{one_line(name, 40)} paid for something in the event or had a part of it. Change these purchases first"
+        )
+    return name
+
+
+def _settle(given: Given, event: Event | None, changes: list[PurchaseData], fields: dict[str, object], lines: list[str]) -> None:
+    if given.to_debts is not None:
+        fields["in_debts"] = given.to_debts
+        lines.append(_into_debts(event, changes) if given.to_debts else _out_of_debts(event))
+    if given.fewest_transfers is not None and given.fewest_transfers != (event is not None and event.fewest_transfers):
+        fields["fewest_transfers"] = given.fewest_transfers
+        lines.append("as few payments as possible" if given.fewest_transfers else "everybody pays back whom they owe")
+
+
+def _into_debts(event: Event | None, changes: list[PurchaseData]) -> str:
+    """What the app does with "Split": also what nobody said anything about, equally among everybody."""
+    changed = {c.id: c for c in changes}
+    equally: list[str] = []
+    bare: list[str] = []
+
+    def look(name: str, *, category: bool, sharing: set[int | str | None], mine: bool) -> None:
+        if not sharing:
+            equally.append(name)
+        # My part of somebody else's purchase becomes an expense, and those have a category.
+        if not (mine or category) and (not sharing or None in sharing):
+            bare.append(name)
+
+    waiting = [p for p in event.purchases if not p.split] if event else []
+    for p in waiting:
+        new = changed.get(p.id) or PurchaseData()
+        said = {s.person for s in new.portions or []} or {s.person for s in p.shares}
+        look(f"p{p.id}", category=(p.category or new.category) is not None, sharing={*said}, mine=p.payer is None)
+    added = [c for c in changes if c.id is None]
+    for c in added:
+        name = render.quoted(c.note or "") or "the new one"
+        look(name, category=c.category is not None, sharing={s.person for s in c.portions or []}, mine=False)
+    if not waiting and not added:
+        raise UnclearError("Every purchase is in the debts already")
+    if bare:
+        raise UnclearError(f"The user's part becomes an expense, so give a `category` in `purchases` to {', '.join(bare)}")
+    text = f"{len(waiting) + len(added)} purchases are split into debts"
+    return text + (f"; equally among everybody: {', '.join(equally)}" if equally else "")
+
+
+def _out_of_debts(event: Event | None) -> str:
+    split = [p for p in event.purchases if p.split] if event else []
+    if not split:
+        raise UnclearError("None of its purchases is in the debts")
+    return f"{len(split)} purchases are taken back out of the debts; who had what stays"
 
 
 class _People:
