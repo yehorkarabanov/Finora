@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,6 +46,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
@@ -74,6 +75,7 @@ import com.yehor.finora.designsystem.theme.hairline
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.model.CategoryType
+import kotlin.math.roundToInt
 
 /** The stored color of an account or category as its icon is drawn. */
 @Composable
@@ -330,8 +332,16 @@ fun ColorPicker(
     onSelect: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(0.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        ColorPalette.colors.forEach { ColorSwatch(it, it == selected, onSelect) }
+    // As many in a row as fit, spread from one edge to the other; the last row keeps to the same columns.
+    Layout({ ColorPalette.colors.forEach { ColorSwatch(it, it == selected, onSelect) } }, modifier) { swatches, constraints ->
+        val placed = swatches.map { it.measure(Constraints()) }
+        val size = placed.maxOf { it.width }
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else size * placed.size
+        val columns = (width / size).coerceIn(1, placed.size)
+        val step = if (columns == 1) 0f else (width - size) / (columns - 1f)
+        layout(width, placed.chunked(columns).size * size) {
+            placed.forEachIndexed { index, swatch -> swatch.placeRelative((index % columns * step).roundToInt(), index / columns * size) }
+        }
     }
 }
 

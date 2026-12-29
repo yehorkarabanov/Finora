@@ -249,7 +249,6 @@ internal fun RecurringListRow(
     )
     val faded = row.state != ScheduleDisplayState.ACTIVE
     val signed = RecurringListLogic.signedAmount(schedule.kind, schedule.money)
-    Row(verticalAlignment = Alignment.CenterVertically) {
     ListRow(
         icon = { Box(if (faded) Modifier.alpha(FinoraAlpha.MUTED) else Modifier) { RecurringScheduleBadge(schedule) } },
         title = schedule.name,
@@ -288,20 +287,16 @@ internal fun RecurringListRow(
                 }
             }
         },
-        modifier = Modifier
-            .weight(1f)
-            .semantics(mergeDescendants = true) {},
+        modifier = Modifier.semantics(mergeDescendants = true) {},
         onClick = { onOpen(schedule.id) },
+        // Under the name: beside it there would be no room for the name. Resuming can need a choice about the occurrences
+        // that came due, which the detail screen offers.
+        below = if (paused) {
+            { SoftButton(stringResource(R.string.recurring_action_resume), onClick = { onOpen(schedule.id) }, modifier = Modifier.padding(top = FinoraSpacing.sm)) }
+        } else {
+            null
+        },
     )
-    if (paused) {
-        // Resuming can need a choice about the occurrences that came due, which the detail screen offers.
-        SoftButton(
-            stringResource(R.string.recurring_action_resume),
-            onClick = { onOpen(schedule.id) },
-            modifier = Modifier.padding(end = FinoraSpacing.md),
-        )
-    }
-    }
 }
 
 /** "in 3 days" / "today"; a date already behind [today] (overdue, not yet generated) reads as today. */

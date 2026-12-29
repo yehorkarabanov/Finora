@@ -265,6 +265,9 @@ object Dimens {
         /** Three segments of 48dp in their track. */
         val CompactSwitcherWidth: Dp = 152.dp
 
+        /** Below this width a name and an amount do not stand on one line. */
+        val NarrowScreen: Dp = 350.dp
+
         /** The pill of a header in a look of glass cards. */
         val StickyPillHeight: Dp = 34.dp
     }
@@ -415,8 +418,6 @@ object Dimens {
         /** Column of the balance and its change, so the sparklines of all rows line up. */
         val BalanceMinWidth: Dp = 78.dp
 
-        /** The same for an archived row, which has the Restore button beside its balance. */
-        val ArchivedBalanceMinWidth: Dp = 64.dp
     }
 
     /** Home and Statistics. */

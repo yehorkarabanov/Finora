@@ -42,6 +42,7 @@ import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.display.newTitle
 import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.isTight
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
@@ -226,6 +227,15 @@ internal fun PaymentRow(
     new: Boolean = false,
     action: @Composable () -> Unit,
 ) {
+    val tight = isTight()
+    val amount = @Composable {
+        AmountText(
+            RecurringListLogic.signedAmount(payment.kind, payment.amount),
+            AmountStyle,
+            recurringSignedAmountColor(payment.kind),
+            animate = false,
+        )
+    }
     ListRow(
         icon = { RoundIcon(AppIcons.Merchant, MaterialTheme.colorScheme.primary) },
         title = payment.shop,
@@ -233,12 +243,7 @@ internal fun PaymentRow(
         subtitleColor = subtitleColor,
         trailing = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                AmountText(
-                    RecurringListLogic.signedAmount(payment.kind, payment.amount),
-                    AmountStyle,
-                    recurringSignedAmountColor(payment.kind),
-                    animate = false,
-                )
+                if (!tight) amount()
                 action()
             }
         },
@@ -246,7 +251,14 @@ internal fun PaymentRow(
         onClickLabel = stringResource(R.string.payments_add),
         titleWeight = FontWeight.SemiBold,
         titleContent = newTitle(payment.shop, new),
-        below = recorded?.let { { WarningLine(alreadyRecordedText(it), Modifier.padding(top = FinoraSpacing.xs)) } },
+        below = if (tight || recorded != null) {
+            {
+                if (tight) amount()
+                if (recorded != null) WarningLine(alreadyRecordedText(recorded), Modifier.padding(top = FinoraSpacing.xs))
+            }
+        } else {
+            null
+        },
     )
 }
 

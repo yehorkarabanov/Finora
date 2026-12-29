@@ -483,13 +483,18 @@ internal fun AccountRow(
                 maxLines = if (largeText) 2 else 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text(
-                "${stringResource(a.type.labelRes())} · ${a.currency.code}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = if (largeText) 2 else 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (archived) {
+                // Under the name, or the button would leave no room for the name.
+                AccountBalanceAmount(item.balance, AmountSmallStyle, muted = true)
+            } else {
+                Text(
+                    "${stringResource(a.type.labelRes())} · ${a.currency.code}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = if (largeText) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         if (!archived && !largeText && !isDebt) {
             val points = trend?.sparkline.orEmpty()
@@ -507,11 +512,7 @@ internal fun AccountRow(
             }
         }
         if (onRestore != null) {
-            // Beside the balance, so an archived row is no taller than an active one.
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                AccountBalanceAmount(item.balance, AmountSmallStyle, Modifier.widthIn(min = Dimens.Accounts.ArchivedBalanceMinWidth), muted = true)
-                SoftButton(stringResource(R.string.accounts_restore), onClick = { onRestore(a.id) })
-            }
+            SoftButton(stringResource(R.string.accounts_restore), onClick = { onRestore(a.id) })
         } else {
             Column(horizontalAlignment = Alignment.End, modifier = Modifier.widthIn(min = Dimens.Accounts.BalanceMinWidth)) {
                 AccountBalanceAmount(item.balance, AmountSmallStyle)

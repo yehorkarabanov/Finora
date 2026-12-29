@@ -26,7 +26,7 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.layout.EqualColumns
-import com.yehor.finora.designsystem.component.layout.isLargeText
+import com.yehor.finora.designsystem.component.layout.isTight
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
@@ -90,7 +90,7 @@ internal fun TotalTypesContent(
     onByDefault: (Set<AccountType>) -> Unit,
 ) {
     var chosenNames by rememberSaveable { mutableStateOf(types.filter { it.counted }.map { it.type.name }) }
-    val largeText = isLargeText()
+    val tight = isTight()
     val listed = types.map { it.type }
     val chosen = listed.filterTo(LinkedHashSet()) { it.name in chosenNames }
     val all = when (chosen.size) {
@@ -107,7 +107,7 @@ internal fun TotalTypesContent(
                 onClick = { chosenNames = if (all == ToggleableState.On) emptyList() else listed.map { it.name } },
                 control = RowControl.TriState(all),
                 icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
-                value = if (hasDots() && !largeText) ({ ChosenCount(chosen.size, listed.size) }) else null,
+                value = if (hasDots() && !tight) ({ ChosenCount(chosen.size, listed.size) }) else null,
             )
             FinoraDivider(start = ListRowInset, end = ListRowInset)
             types.forEach { item ->
@@ -119,14 +119,14 @@ internal fun TotalTypesContent(
                     icon = { IconBadge(item.type.iconKey, ColorPalette.forType(item.type), ColorPalette.ACCOUNT_DEFAULT) },
                     subtitle = listOfNotNull(
                         // Beside the name there is no room for it.
-                        if (largeText) typeAmountText(item)?.let { "$it ${item.total?.currency?.symbol}" } ?: "—" else null,
+                        if (tight) typeAmountText(item)?.let { "$it ${item.total?.currency?.symbol}" } ?: "—" else null,
                         if (item.excluded.isEmpty()) {
                             null
                         } else {
                             stringResource(R.string.valuation_not_included, item.excluded.joinToString(", ") { it.code })
                         },
                     ).joinToString(" · ").ifEmpty { null },
-                    value = if (largeText) null else ({ TypeAmount(item, counted = item.type in chosen) }),
+                    value = if (tight) null else ({ TypeAmount(item, counted = item.type in chosen) }),
                 )
             }
         }

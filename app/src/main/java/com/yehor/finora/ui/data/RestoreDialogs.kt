@@ -44,7 +44,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
-import java.text.NumberFormat
+import com.yehor.finora.domain.money.withThousands
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -238,8 +238,7 @@ private fun DialogTextButton(text: String, onClick: () -> Unit) {
 
 @Composable
 private fun ComparisonTable(current: DataSummary?, incoming: DataSummary, upgradedFrom: Int?) {
-    val numbers = NumberFormat.getIntegerInstance()
-    fun count(value: Int?) = value?.let(numbers::format) ?: "—"
+    fun count(value: Int?) = value?.toString()?.withThousands() ?: "—"
     val version = if (upgradedFrom != null) "$upgradedFrom → ${incoming.schemaVersion}" else incoming.schemaVersion.toString()
 
     val rows = listOf(
@@ -287,6 +286,8 @@ private fun ColumnLabel(text: String, modifier: Modifier) {
 
 @Composable
 private fun ComparisonRow(label: String, current: String, incoming: String) {
+    // A full date is wider than any number of the table, and would break in the middle.
+    val style = if ('\n' in incoming) MaterialTheme.typography.bodySmall else AmountSmallStyle
     Row(
         Modifier
             .fillMaxWidth()
@@ -302,14 +303,14 @@ private fun ComparisonRow(label: String, current: String, incoming: String) {
         Text(
             current,
             Modifier.weight(ValueWeight),
-            style = AmountSmallStyle,
+            style = style,
             textAlign = TextAlign.End,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Text(
             incoming,
             Modifier.weight(ValueWeight),
-            style = AmountSmallStyle,
+            style = style,
             textAlign = TextAlign.End,
             // What changes stands out; identical values stay quiet.
             color = if (incoming != current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -317,14 +318,14 @@ private fun ComparisonRow(label: String, current: String, incoming: String) {
     }
 }
 
-/** First and last operation dates on two lines, so the range never wraps mid-date. */
+/** First and last operation dates, one under the other. */
 private fun period(summary: DataSummary?): String {
     val first = summary?.firstOperationAt ?: return "—"
     val last = summary.lastOperationAt ?: return "—"
     val fmt = DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
     val zone = ZoneId.systemDefault()
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate().format(fmt)
-    return "${date(first)} –\n${date(last)}"
+    return "${date(first)}\n${date(last)}"
 }
 
 // --- Previews ---
