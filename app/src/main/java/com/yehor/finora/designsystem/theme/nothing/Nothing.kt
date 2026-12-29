@@ -148,7 +148,8 @@ private fun Greys.scheme(): ColorScheme = darkColorScheme(
 private val BarBlur = 30.dp
 
 private val SilkGlass = CardLook.Glass(
-    tint = Silk.menu.copy(alpha = 0.74f),
+    tint = Silk.card.copy(alpha = 0.60f),
+    lift = 2.25f,
     onSheet = Silk.chosen,
     divider = Color.White.copy(alpha = 0.06f),
     barBlur = BarBlur,
@@ -156,6 +157,7 @@ private val SilkGlass = CardLook.Glass(
 
 private val PearlGlass = CardLook.Glass(
     tint = Stone.s50.copy(alpha = 0.56f),
+    lift = 1f,
     onSheet = Color.White.copy(alpha = 0.70f),
     divider = Color.Black.copy(alpha = 0.07f),
     barBlur = BarBlur,

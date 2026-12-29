@@ -51,11 +51,16 @@ import kotlin.math.sin
  * own copy of the light at its place in the window, more blurred, so nothing has to be blurred while the screen is drawn.
  */
 
-/** How soft the folds are on the page, in dp. */
-internal const val PAGE_BLUR = 18f
+/**
+ * Where the light is seen: how soft it is there, in dp, and how much of the folds is left (at 1 they were too bright behind
+ * the figures on a real phone). The page is kept almost black, so the light is seen mostly through the glass.
+ */
+internal enum class Seen(val blur: Float, val folds: Float) {
+    PAGE(blur = 18f, folds = 0.25f),
 
-/** How soft they are through a card: the page's blur and 30dp of the card's own, `√(18² + 30²)`. */
-internal const val GLASS_BLUR = 35f
+    /** The page's blur and 30dp of the card's own, `√(18² + 30²)`. */
+    THROUGH_GLASS(blur = 35f, folds = 0.5f),
+}
 
 /** What light falls on the page. Both looks know where they are lit in dp, for a window of any size. */
 sealed class FoldLook {
@@ -65,12 +70,15 @@ sealed class FoldLook {
         last?.takeIf { it.size == size && it.density == density } ?: build(size, density).also { last = it }
 
     /** What is seen at ([x], [y]) of a window [width] by [height], in dp, without the dots and the grain. */
-    internal abstract fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color
+    internal abstract fun colorAt(x: Float, y: Float, width: Float, height: Float, seen: Seen): Color
 
     internal abstract fun build(size: IntSize, density: Float): FoldPaint
 
     /** Read when it is needed and not kept: this object is a part of the style that also holds the light. */
     internal abstract val dots: DotLight
+
+    /** How much of the usual film grain lies on the page. */
+    internal abstract val grain: Float
 
     private var last: FoldPaint? = null
 }
@@ -104,26 +112,30 @@ internal val LocalTouchGlow: ProvidableCompositionLocal<TouchGlow?> = staticComp
 internal data object SilkFolds : FoldLook() {
     internal override val dots get() = SilkLight.dots
 
-    override fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color {
+    /** More of it turns the black of the page grey. */
+    internal override val grain = 0.5f
+
+    override fun colorAt(x: Float, y: Float, width: Float, height: Float, seen: Seen): Color {
         val along = (x - width / 2) * cos(TILT) + (y - height / 2) * sin(TILT)
-        return foldStops(blur, width).colorAt(0.5f + along / foldLength(width))
+        return foldStops(seen, width).colorAt(0.5f + along / foldLength(width))
     }
 
     override fun build(size: IntSize, density: Float): FoldPaint {
         val width = size.width / density
-        fun brush(blur: Float): List<ShaderBrush> {
+        fun brush(seen: Seen): List<ShaderBrush> {
             val center = Offset(size.width / 2f, size.height / 2f)
             val half = Offset(cos(TILT), sin(TILT)) * (foldLength(size.width.toFloat()) / 2)
-            val stops = foldStops(blur, width)
+            val stops = foldStops(seen, width)
             return listOf(ShaderBrush(LinearGradientShader(center - half, center + half, stops.map { it.second }, stops.map { it.first })))
         }
-        return FoldPaint(size, density, page = brush(PAGE_BLUR), glass = brush(GLASS_BLUR), dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
+        return FoldPaint(size, density, page = brush(Seen.PAGE), glass = brush(Seen.THROUGH_GLASS), dots = grid(size, density, dots.rest), lit = dots.lit, wave = dots.wave)
     }
 }
 
 /** Light: daylight from the top right corner and a cool shade from the left. Soft as it is, so a card sees the same. */
 internal data object PearlLight : FoldLook() {
     internal override val dots get() = PearlDaylight.dots
+    internal override val grain = 1f
     private val Page get() = PearlDaylight.page
     private val Light get() = PearlDaylight.light
     private val Shade get() = PearlDaylight.shade
@@ -134,7 +146,7 @@ internal data object PearlLight : FoldLook() {
     private const val SHADE_RADIUS_X = 325f
     private const val SHADE_RADIUS_Y = 355f
 
-    override fun colorAt(x: Float, y: Float, width: Float, height: Float, blur: Float): Color {
+    override fun colorAt(x: Float, y: Float, width: Float, height: Float, seen: Seen): Color {
         val light = hypot(x - width * LIGHT_X, y) / LIGHT_RADIUS
         val shade = hypot((x - width * SHADE_X) / SHADE_RADIUS_X, (y - height * SHADE_Y) / SHADE_RADIUS_Y)
         return Shade.fading(shade).compositeOver(Light.fading(light).compositeOver(Page))
@@ -167,12 +179,10 @@ private const val TILT = (24 * PI / 180).toFloat()
 /** The folds run over this many widths of the window, so its corners are past the last one. */
 private fun foldLength(width: Float): Float = 1.9f * width
 
-/** All folds together: at 1 they were too bright behind the figures on a real phone. */
-private const val FOLD_LIGHT = 0.5f
-
 /** The folds laid on the page: over one opaque colour, mixing the results is mixing with premultiplied alpha. */
-private val FoldRow: List<Pair<Float, Color>> =
-    SilkLight.folds.map { (at, light) -> at to light.copy(alpha = light.alpha * FOLD_LIGHT).compositeOver(SilkLight.page) }
+private val FoldRows: Map<Seen, List<Pair<Float, Color>>> = Seen.entries.associateWith { seen ->
+    SilkLight.folds.map { (at, light) -> at to light.copy(alpha = light.alpha * seen.folds).compositeOver(SilkLight.page) }
+}
 
 private const val FOLD_STOPS = 65
 
@@ -180,11 +190,12 @@ private const val FOLD_STOPS = 65
 private const val BLUR_STEPS = 48
 
 /**
- * The folds of a window [width] dp wide, blurred by [blur] dp: opaque colours along the axis, 0..1. The blur is worked out
+ * The folds of a window [width] dp wide, as they are [seen]: opaque colours along the axis, 0..1. The blur is worked out
  * once, on the row of folds: along straight folds it changes nothing.
  */
-internal fun foldStops(blur: Float, width: Float): List<Pair<Float, Color>> {
-    val sigma = blur / foldLength(width)
+internal fun foldStops(seen: Seen, width: Float): List<Pair<Float, Color>> {
+    val row = FoldRows.getValue(seen)
+    val sigma = seen.blur / foldLength(width)
     val bell = (-BLUR_STEPS..BLUR_STEPS).map { step ->
         val away = 3f * step / BLUR_STEPS
         away * sigma to exp(-away * away / 2)
@@ -196,7 +207,7 @@ internal fun foldStops(blur: Float, width: Float): List<Pair<Float, Color>> {
         var green = 0f
         var blue = 0f
         for ((away, weight) in bell) {
-            val color = FoldRow.colorAt(at + away)
+            val color = row.colorAt(at + away)
             red += color.red * weight
             green += color.green * weight
             blue += color.blue * weight
@@ -270,19 +281,19 @@ private fun FoldLook.rememberPaint(): FoldPaint {
 @Composable
 internal fun Modifier.foldedPage(look: FoldLook): Modifier {
     val paint = look.rememberPaint()
-    val grain = rememberGrainAlpha()
+    val grain = rememberGrainAlpha() * look.grain
     return this then WindowPaintElement(PagePainter(paint, grain, LocalTouchGlow.current))
 }
 
-/** Smoked glass over the page: the light behind it, more blurred, under [tint]. Not cut to any shape. */
+/** Smoked glass over the page: the light behind it, more blurred, and [lift] times brighter, under [tint]. Not cut to any shape. */
 @Composable
-internal fun Modifier.foldedGlass(look: FoldLook, tint: Color): Modifier = this then WindowPaintElement(GlassPainter(look.rememberPaint(), tint))
+internal fun Modifier.foldedGlass(look: FoldLook, tint: Color, lift: Float): Modifier = foldedGlass(look, lift, remember(tint) { { tint } })
 
-/** The same with the light [lift] times brighter; [tint] is read only while drawing, so it can change on every frame. */
+/** The same; [tint] is read only while drawing, so it can change on every frame. */
 @Composable
 internal fun Modifier.foldedGlass(look: FoldLook, lift: Float, tint: () -> Color): Modifier {
     val paint = look.rememberPaint()
-    return this then WindowPaintElement(remember(paint, lift, tint) { LiftedGlassPainter(paint, lift, tint) })
+    return this then WindowPaintElement(remember(paint, lift, tint) { GlassPainter(paint, lift, tint) })
 }
 
 /** Paints in the coordinates of the window, [at] being where the painted piece begins. */
@@ -312,14 +323,7 @@ private data class PagePainter(val paint: FoldPaint, val grain: Float, val glow:
     }
 }
 
-private data class GlassPainter(val paint: FoldPaint, val tint: Color) : WindowPainter {
-    override fun DrawScope.paint(at: Offset) {
-        paint.glass.forEach { drawRect(it, at, size) }
-        drawRect(tint, at, size)
-    }
-}
-
-private class LiftedGlassPainter(private val paint: FoldPaint, lift: Float, private val tint: () -> Color) : WindowPainter {
+private class GlassPainter(private val paint: FoldPaint, lift: Float, private val tint: () -> Color) : WindowPainter {
     private val brighter = if (lift == 1f) null else ColorFilter.colorMatrix(ColorMatrix().apply { setToScale(lift, lift, lift, 1f) })
 
     override fun DrawScope.paint(at: Offset) {

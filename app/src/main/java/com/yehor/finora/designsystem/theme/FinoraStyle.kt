@@ -52,11 +52,12 @@ sealed interface CardLook {
     data class Outlined(val outline: BorderStroke) : CardLook
 
     /**
-     * Smoked glass without an outline: [tint] over the [Backdrop.Folds] behind it. On a sheet or inside another card, where
+     * Smoked glass without an outline: [tint] over the [Backdrop.Folds] behind it, whose light is [lift] times brighter
+     * through the glass: the page may stay almost black and the glass is still seen. On a sheet or inside another card, where
      * there is nothing to see through, the fill is [onSheet]. Lines between rows are [divider]. A bar that rows pass behind
      * blurs them by [barBlur].
      */
-    data class Glass(val tint: Color, val onSheet: Color, val divider: Color, val barBlur: Dp) : CardLook
+    data class Glass(val tint: Color, val lift: Float, val onSheet: Color, val divider: Color, val barBlur: Dp) : CardLook
 }
 
 /** What a page is drawn on. */

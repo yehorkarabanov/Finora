@@ -75,7 +75,7 @@ fun Modifier.barSurface(shape: Shape = PillShape): Modifier = when (val card = L
         when {
             sources == null || backdrop !is Backdrop.Folds -> clip(shape).glassFill(card)
             else -> clip(shape)
-                .foldedGlass(backdrop.look, Color.Transparent)
+                .foldedGlass(backdrop.look, Color.Transparent, card.lift)
                 .then(BlurredElement(sources, with(LocalDensity.current) { card.barBlur.toPx() }))
                 .background(card.tint)
         }

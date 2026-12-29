@@ -47,7 +47,7 @@ fun Modifier.cardSurface(
 @Composable
 internal fun Modifier.glassFill(card: CardLook.Glass): Modifier {
     val backdrop = LocalFinoraStyle.current.backdrop
-    return if (LocalOnSheet.current || backdrop !is Backdrop.Folds) background(card.onSheet) else foldedGlass(backdrop.look, card.tint)
+    return if (LocalOnSheet.current || backdrop !is Backdrop.Folds) background(card.onSheet) else foldedGlass(backdrop.look, card.tint, card.lift)
 }
 
 /** The account header: [tint] fades into the card under film grain. Glass has no wash: there the icon alone has the colour. */
