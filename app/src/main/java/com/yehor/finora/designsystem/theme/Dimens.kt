@@ -437,8 +437,8 @@ object Dimens {
         /** The current page's dot, stretched to a pill. */
         val OpenPageDotWidth: Dp = 18.dp
 
-        /** The chart under a line with its amount: nine rows of dots. */
-        val ReadoutChartHeight: Dp = 88.dp
+        /** The chart under a line with its amount: seven rows of dots, so that the actions under it are clear of the bar on 360x800. */
+        val ReadoutChartHeight: Dp = 64.dp
 
         /** Horizontal travel that steps the Statistics period by one. */
         val PeriodSwipeThreshold: Dp = 48.dp

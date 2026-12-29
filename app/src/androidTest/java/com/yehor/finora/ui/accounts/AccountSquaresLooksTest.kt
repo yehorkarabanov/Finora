@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import androidx.compose.ui.unit.width
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
@@ -87,7 +88,7 @@ class AccountSquaresLooksTest {
         show(state(*five))
         val first = square("Card").getUnclippedBoundsInRoot()
         val last = square("Mono").getUnclippedBoundsInRoot()
-        assertEquals(first.width.value * 2 + 8, last.width.value, 1f)
+        assertEquals((first.width * 2 + WidgetGap).value, last.width.value, 1f)
     }
 
     @Test
