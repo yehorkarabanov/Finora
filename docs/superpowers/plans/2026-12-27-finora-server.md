@@ -3,38 +3,37 @@
 > **For agentic workers:** use superpowers:executing-plans to work through the tasks. The owner gave full freedom on 2026-12-27 and asked
 > for one PR at the end, so the plan is carried out without a stop for review.
 
-**Goal:** the whole server side of the [spec](../specs/2026-12-27-finora-server-design.md): accounts, encrypted copies, MCP, friends, shared events,
-the Telegram bot, the admin page, and unattended updates.
+**Goal:** the whole server side of the [spec](../specs/2026-12-27-finora-server-design.md): connecting, messages between friends, shared events, the Telegram bot,
+Claude's tools, pushes, the admin page, and unattended updates.
 
-**Architecture:** one asyncio process. FastAPI serves the app's API and mounts FastMCP; the admin page listens on a second port. The
-server's own records are a SQLite file mirrored, encrypted, to the storage, or a PostgreSQL. Everything of a user is a blob that only their keys open.
+**The second design (2026-12-29).** Tasks 1 to 20 built the first one, with encrypted copies in S3 and accounts with passwords. Tasks 21 to 26 take the copies out and make the
+server a postman. Where an earlier task says something else, the later one counts.
 
-**Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `obstore` (S3, folder and memory behind one interface), SQLAlchemy and Alembic over SQLite or
-PostgreSQL, python-telegram-bot, Babel, `limits`, APScheduler, Typer, Jinja2. Tests: pytest, moto as a local S3, a fake Telegram. Checks: ruff and ty with every
-rule on, import-linter for the structure.
+**Architecture:** one asyncio process. FastAPI serves the app's API and mounts FastMCP; the admin page listens on a second port. All records are in one SQLite file. What
+people write to each other is encrypted on their phones.
 
-**Not in this branch:** the Android app (#141 and the phone's half of #145, #142). A reference phone in Python (`server/demo/phone.py`) stands in for it in
-the tests and is the example to port.
+**Tech stack:** Python 3.14, uv, FastAPI, FastMCP 4, `cryptography`, `pywebpush`, SQLAlchemy and Alembic over SQLite, python-telegram-bot, Babel, `limits`, APScheduler, Typer,
+Jinja2. Tests: pytest, a fake Telegram, a push service that lives in the test. Checks: ruff and ty with every rule on, import-linter for the structure.
+
+**Not in this branch:** the Android app. A reference phone in Python (`server/demo/phone.py`) stands in for it in the tests and is the example to port.
 
 ## Global constraints
 
 - Nothing outside this machine is contacted, in tests or in the demo.
-- Memory of the container: 384 MB (256 at first, 320 with the database layer; the libraries of task 18 need the rest). No Redis, no broker, no second service.
+- Memory of the container: 256 MB. No Redis, no broker, no second service.
 - Amounts are whole minor units everywhere, as in the app. Never a float.
-- Readable user data is never written to disk, storage or a log. Names of people and devices are sealed with the server's key.
+- Readable user data is never written to disk or a log. Names of people are sealed with the server's key.
 - No program prints a secret.
 - Every limit and switch is a setting with a safe default.
-- Nothing is written to a user's records by the server: it only queues suggestions.
+- Nothing is written to a user's records by the server: it only passes things on.
 
 ## Review focus
 
-1. A phone repeats a request after a lost answer: one record, not two.
-2. The machine is moved while the old one still runs: the old one must stop writing, not overwrite.
-3. The wrong server key or somebody else's bucket: refuse to start, change nothing.
+1. A phone repeats a request after a lost answer: one record, not two. Also when the message was delivered and forgotten in between.
+2. Two phones with the same connection after a restore: the new one takes over, the old one is told.
+3. A push address that points into the server's own network: refused, never called.
 4. Claude names a person who exists twice, or an amount that doesn't add up: a question or the difference, never a guess.
 5. Text from receipts and friends ends up in Claude's context, Telegram and the admin page: it must stay text (escaping, one line, limits).
-
-Each has a test in the task that owns it: 1 → 5, 7, 8; 2 and 3 → 3; 4 → 7; 5 → 7, 9, 10.
 
 ## Files
 
@@ -42,7 +41,7 @@ Each has a test in the task that owns it: 1 → 5, 7, 8; 2 and 3 → 3; 4 → 7;
 server/
   src/finora_server/   domains/  interfaces/  infrastructure/  contract/  locales/     see server/docs/development.md
   contract/            *.schema.json  openapi.json  *-examples.json  crypto-vectors.json   for the app and its tests
-  demo/                run.py  phone.py  open_backup.py  sample.py  fake_telegram.py
+  demo/                run.py  phone.py  sample.py  fake_telegram.py
   scripts/             make_schemas.py  make_vectors.py  make_migration.py
   deploy/              install.sh  compose.yaml  Caddyfile  update.sh  finora-update.service  finora-update.timer  test.sh
   tests/  docs/  Dockerfile  README.md
@@ -92,3 +91,18 @@ After the owner's third review:
 - [x] **20. The event as a page inside Telegram.** What a guest may do moves from the bot into `domains/guests/taking_part.py`, and the bot and the page both use it. The page is HTML from the
   server with htmx; colours and fonts are shared with the admin page. Tests: forged, old and foreign signatures and tickets, every address without them, exact shares to the cent, a form sent twice,
   others' entries, a settled event, nothing private in the log, and the page in a real browser with its script.
+
+After the redesign of 2026-12-29:
+
+- [ ] **21. No copies, no storage.** `domains/copies`, `infrastructure/{storage,mirror}.py`, PostgreSQL, their settings, tests and packages go. `Database.open(path)`; the tables are described
+  anew in migration `0001`, because nobody has run the old ones. Test: nothing readable in the file; a newer file is refused.
+- [ ] **22. Connecting without a password.** `connect(ctx, NewPerson(name, identity_key), address) -> Connection(token, id, code)`, `take_over(ctx, who) -> token`, `leave(ctx, who)`. One phone per
+  person, `code` is what the admin compares. Tests: waiting, approved, blocked; the old token stops after `take_over`; every address without a token.
+- [ ] **23. One key for Claude, and the extract.** `PUT /v1/ai-key` replaces the key and deletes the extract; `PUT /v1/extract` takes at most 2 MB, encrypted with
+  `derive(secret, "ai/data")`. Tests: the restaurant example; the old key stops at once; an extract of the old key is refused; `context` says since when there are records.
+- [ ] **24. Delivered is forgotten.** `close(seq, "delivered" | "accepted" | "declined")` empties the message and leaves id, kind and times for 30 days. Events go 180 days after their last change.
+  Messages say what kind of record they are (`expense` or `transfer`). Tests: sent again after delivery, an event that is used stays.
+- [ ] **25. Push.** `PUT /v1/me/push {endpoint, p256dh, auth}`, `GET /v1/server` has `push_key`. `domains/push` hears about new messages and entries and says "look" through
+  `pywebpush`. Tests, with a push service in the test: it can be decrypted with the phone's key and says nothing private; 410 forgets the address; an address off the list is refused; 503 is tried again.
+- [ ] **26. A dry admin page, guide, PR.** Counts per day, what waits, the latest messages by kind and state, errors by place. Tests: no name of a friend and no amount on the page; an error in a
+  tool shows up. README, docs, `install.sh`, the container test and the pictures of the PR follow.

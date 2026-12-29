@@ -1,184 +1,124 @@
 # Finora server
 
-Epic: #136. Size: several projects, built one after another (see [Order of work](#order-of-work)). This document fixes what
-they share, and describes parts 1 to 3 in full. Friends' debts, shared events and the Telegram bot are outlined here and get
-their own specs. Discussed with the owner on 2026-12-27. Points marked *(my call)* were not discussed; check those first.
+Epic: #136. Discussed with the owner on 2026-12-27 and **redesigned with the owner on 2026-12-29**: the server passes things on and keeps nothing it
+doesn't need. This document describes the second design; the first one, with encrypted copies of everything, S3 and PostgreSQL, is in the history of this
+file. Points marked *(my call)* were not discussed; check those first.
 
-**State on 2026-12-27:** the whole server side is built, also parts 4 and 5, whose formats are in `server/contract`. The app's side of every part is still
-to do. What turned out differently is corrected below and marked *(changed while building)*. What the owner asked for after seeing it is marked *(owner's review)*: a server with
-a public address is as good a place as a Raspberry Pi, the records can be in a database that somebody provides, and events with Telegram guests are encrypted too. How to install and run it: [`server/README.md`](../../../server/README.md).
+The server's side is in `server/`, the formats both sides share are in `server/contract`, and how to install it is in
+[`server/README.md`](../../../server/README.md). The app's side is [still to do](#in-the-app).
 
 ## Intent
 
-Three things can't be done on one phone: dictating a purchase to an AI assistant, keeping a debt the same for two people,
-and filling an event together. A small optional server makes them possible.
+Three things can't be done on one phone: dictating a purchase to an AI assistant, telling a friend about a debt, and filling an event together. A small
+optional server makes them possible.
 
-Finora stays offline first. The server is off by default, no existing feature depends on it, and losing it loses nothing
-that is on the phone.
+**It is a postman.** Every phone has its own records and stays their only owner. What one phone says to another is a message: the server holds it until
+it is delivered, then forgets it. Copies of the data are the job of Android's Google backup (#14), not of this server.
+
+Finora stays offline first. The server is off by default, no existing feature depends on it, and losing it loses nothing that is on a phone.
 
 ## Goals
 
-- One account for everything: copies of the data, Claude, friends.
-- Data is encrypted before it leaves the phone. Neither the storage provider nor the admin can read it. What a changed program could do is in
-  [Who can see what](#who-can-see-what).
-- Claude can read and change everything the user can, and **nothing is written without the user's yes in the app**.
-- The machine is disposable: nothing on it is the only copy.
-- It runs anywhere Docker runs, within 384 MB of memory.
-- Security updates install themselves.
+- One connection for everything: friends, events, Claude.
+- **Nothing is written into anybody's records without their yes.** The one exception is a purchase in a shared event, which changes no balance.
+- What is said between phones is encrypted on the phone. The admin can't read it.
+- Light on both ends: one SQLite file and one process on the server; on the phone no connection that has to be kept open.
+- Runs anywhere Docker runs, within 256 MB of memory. Security updates install themselves.
 
-**Non-goals:** Redis, a message broker, P2P; many servers at once; the same account edited on two phones (#147); accounting on
-the server; instant push (#143); ChatGPT, which needs another kind of sign-in (see [Later](#later)).
+**Non-goals:** backups; the same records on two phones (#147); statistics in the browser (#146), which would need a copy here; PostgreSQL, S3, Redis or a
+message broker; several servers at once; accounting on the server; ChatGPT, which needs another kind of sign-in.
 
-**Anti-goals:** a feature that stops working without the server; a promise of privacy that isn't true; a second
-implementation of Finora's money rules.
+**Anti-goals:** a feature that stops working without the server; a promise of privacy that isn't true; a second implementation of Finora's money rules.
 
-## Who can see what
+## What is kept, and for how long
 
-| | Storage provider | Admin, with the machine's files and secrets | Someone who changes the running program |
-|---|---|---|---|
-| Password, recovery code | no | no | no |
-| Backups | no | no | no |
-| Sync copy, Claude's suggestions | no | no | **only while Claude is making a request** |
-| Debts and events shared between app users | no | no | no |
-| Events shared with Telegram guests *(owner's review)* | no | no | **only while a guest, or a phone in that event, is doing something in it** |
-| Login, devices, times, number of Claude's requests, who is linked with whom | sizes and times only | yes | yes |
+| | How long | Who can read it |
+|---|---|---|
+| Name, public key, the connection of each phone, who is friends with whom | until the person disconnects or the admin deletes them | the admin |
+| A message to a friend | until it is delivered, 30 days at most | the two phones |
+| A suggestion of Claude | until it is answered, 30 days at most | the phone, and the server **only while Claude is asking** |
+| The extract for Claude | as long as there is a key; replaced by every new one | the same |
+| A shared event | 180 days after the last change *(my call)* | the phones in it, and the server **only while a Telegram guest is doing something in it** |
+| The journal: what kind of message, when, whether it arrived; numbers per day; errors | 30 days, numbers 90 days | the admin. No amounts, no words, no who-to-whom |
 
 Two honest limits, which the app has to state where the user switches these things on:
 
-- **Claude.** Claude can't decrypt anything itself, so the server opens the sync copy in memory for the length of a request.
-  Nothing readable is written anywhere. But someone with full control of the machine, which includes the owner of a borrowed
-  virtual machine, could change the program and catch the key. Without a Claude key this never happens. What Claude reads,
-  Anthropic gets as well.
-- **Telegram.** A guest's chat has the event's key: it comes with the invitation, and then with every button they press. The server uses it for one answer
-  and forgets it, so its records open nothing. But a changed program could catch it, as with Claude, and Telegram itself sees what a guest reads and writes. Only
-  that event: its purchases and names, never accounts or balances. *(owner's review; at first the server kept the key)*
+- **Claude** can't decrypt anything itself, so the server opens the extract in memory for the length of a request. Someone with full control of the machine
+  could change the program and catch the key. Without a key for Claude this never happens. What Claude reads, Anthropic gets as well.
+- **Telegram.** A guest's chat has the event's key and sends it with every button. The server uses it for one answer and forgets it. Telegram itself sees
+  what a guest reads and writes. Only that event, never accounts or balances.
+
+**If the machine dies**, what is lost is messages that weren't delivered yet, friends' links and what Telegram guests see. Every phone keeps its records, and
+people connect again. That is why there is no copy of the server's file *(my call)*; whoever wants one copies the folder.
 
 ## Approaches
 
-**Encryption with access for Claude**
-1. **A key ring, where each key opens only what it must** (chosen). The password opens everything on the phone. Claude's
-   key opens the sync copy and nothing else.
-2. The server holds the key and decrypts when needed. Simpler, but the admin could read friends' finances. Rejected.
-3. Full end-to-end encryption with the MCP server on the user's own computer. The strongest, but useless from a phone.
+**What the server is**
+1. **A postman with a small SQLite file** (the owner's choice on 2026-12-29).
+2. Encrypted copies of everybody's records in S3 storage, with accounts, passwords and recovery codes. Built first, then dropped: Google already backs the
+   app up, and all the rest was machinery around the copies.
+3. Phone to phone without a server. Both would have to be online at the same moment.
 
-**Where the server's own records live** (logins, wrapped keys, the queue)
-1. **A small SQLite file, copied encrypted to the storage after every change** (chosen as the default). Real transactions, and the machine can
-   be thrown away.
-2. Every record as an object in the storage. No file at all, but debts need several records changed together, which this
-   storage can't do.
-3. A PostgreSQL that somebody provides. One more company, account and limit, but no file to look after. **Possible with one setting** *(owner's review)*: the records
-   move there and back by themselves, and names in them are encrypted, because the provider can read its database.
-4. Litestream instead of our own copying. The usual tool, but since version 0.5 it [no longer encrypts](https://litestream.io/docs/migration/), and it would be
-   a second program in the container. Ours is well under a few megabytes, and one encrypted upload per change is simpler.
+**Where Claude reads from**
+1. **A small encrypted extract in the server's database** (the owner's choice): balances and the last year, about 100 KB. Works while the phone is off.
+2. Asking the phone every time. Nothing on the server at all, but no answer without a connection to the phone, and Android
+   [holds back](https://firebase.google.com/docs/cloud-messaging/android-message-priority) an app that is woken often without showing anything.
 
-**How Claude signs in**
-1. **A key made in the app** (chosen). Claude [accepts a key in a request header](https://claude.com/docs/connectors/custom/add-unlisted.md)
-   on every plan, and coding agents take one too. On Team and Enterprise plans the whole organization would share the key, so
-   the app warns about it.
-2. Our own OAuth server. FastMCP [advises most projects against it](https://gofastmcp.com/docs/servers/auth/full-oauth-server.md).
-   Postponed until ChatGPT is wanted.
+**How the phone hears that something is new**
+1. **Web Push through the channel that Google Play services keep open anyway**, with [UnifiedPush](https://unifiedpush.org/kdoc/embedded_fcm_distributor/) on the
+   phone (chosen, *my call*). One connection for all apps, so it costs next to nothing. The server makes its own keys, so nobody needs a Firebase project, and every
+   server of every owner works with the same app. What is in the push is encrypted for the phone, and it only says "look".
+2. Server-sent events or a WebSocket. The app would have to keep its own connection open: it drains the battery, and Android closes it in the background anyway.
+3. Looking every 15 minutes. Slow and still wakes the phone 96 times a day for nothing. Stays as the fallback, a few times a day and when the app is opened.
 
-**How Claude's changes arrive**
-1. **As suggestions confirmed in the app** (the owner's choice).
-2. Written at once, with an undo. Rejected by the owner.
+**How a phone proves who it is**
+1. **A random token it gets when it connects** (chosen, *my call*). There is nothing to restore from the server, so there is nothing a password would protect.
+   It travels to a new phone inside the Google backup.
+2. Login, password and recovery code. They guarded the copies.
 
-## The key ring
+## Connecting
 
-```
-password ──────┐
-recovery code ─┴─ account key ─┬─ sync key ─────── sync copy, Claude's suggestions
-                               ├─ backup key ───── backups
-                               └─ identity key ─── messages between friends
-Claude's key ───────────────────── sync key only
-```
+1. The admin or a friend gives a link or a QR code with the server's address.
+2. The app asks for the name friends will see, makes its keys and connects. It shows a short code.
+3. The admin sees the name and the same code, and approves. At most 20 wait at once, for 14 days.
 
-- The phone makes every key. The server stores only wrapped (encrypted) ones.
-- **The password never leaves the phone.** From it the phone derives two unrelated values: one proves the login, the other opens the
-  account key. The server gets only the first and stores a hash of it.
-- **Claude's key** is 256 random bits, shown once. The server stores a hash to recognize it, and the sync key wrapped with it.
-- Because each kind of data has its own key, Claude's key can't open a backup even if it leaks.
-- **Removing a Claude key** also replaces the sync key: the phone makes a new one and uploads the copy again. Suggestions
-  that still wait are picked up first, and Claude's other keys keep working.
-- **Password changed:** the account key is wrapped again and the other devices are signed out. If the user says that the
-  password was stolen, the keys are replaced too. *(my call)*
-- **Password forgotten:** a phone that is still signed in can set a new one, after the app lock. Otherwise the recovery code,
-  shown once at registration, does it. **Without both, the copies on the server can't be opened by anybody.** Registration
-  says so before it finishes, and asks to save the code.
-- The password has at least 12 characters, and the app suggests a generated one. *(my call)* Someone who steals the storage can
-  try passwords offline; this and a slow derivation are the only defense.
+- One phone per person. After a restore from the Google backup the app takes the connection over: it gets a new token and the old phone's stops working.
+- A phone lost without a backup: connect again as a new person, and the admin deletes the old one.
+- Disconnecting deletes everything about the person from the server at once.
 
-**Algorithms** *(my call)*: Argon2id (64 MB, 3 passes) for passwords, HKDF-SHA256 to derive, AES-256-GCM to encrypt with a
-random nonce per object, X25519 between friends. Android 13, Finora's minimum, has the parts for all but Argon2id. On the server they come from
-Python's `cryptography`, which FastMCP brings anyway. Nothing is written by hand, and the format is what AES-GCM gives. It starts with a version byte. The
-phone refuses derivation settings weaker than its own minimum, so a hostile server can't ask for easy ones.
+## Friends' debts
 
-On the phone, the account key and the session are kept behind the Android Keystore and left out of Android's own backup.
+**Friends.** One sends a link or shows a QR code with their public key in it, so the server can't put its own in between. Both phones work out one key that nobody
+else can: a message can be neither read nor forged by the server.
 
-## Two copies
+**A message is a fact about money between the two:**
 
-| | Backup | Sync copy |
+| I write down | My friend is asked | After "Accept" they have |
 |---|---|---|
-| Purpose | get everything back | what Claude and later other devices work with |
-| Contents | the whole database, as in today's backup file | current accounts, categories, tags, transactions with shares, events, schedules |
-| Opened by | password or recovery code | the same, and Claude's key |
-| Changed | never; only added and expired | replaced after every change |
+| a bill I split with them | "Restaurant, your part 44.95" | an expense of 44.95 from the debt to me |
+| something they paid for me | "You paid 25 for me" | the matching entry on their side |
+| money lent or paid back | "Anna paid back 40" | a transfer between my debt and the account they choose |
 
-**Backups**
-- One a day when something changed, and by hand at any time.
-- Kept: 7 daily, 4 weekly, 6 monthly, and the last 5 made by hand. *(my call)* The server expires them by date without opening them.
-- The wrapped account and backup keys lie next to the backups, so **a backup and the password are enough even if the server is
-  gone**.
-- Restoring uses today's import with its checks. On a new phone: address, login, password, choose a copy.
-- The setup guide tells to turn on versioning in the bucket, so a deleted copy can be recovered for 30 days. *(my call)*
+- My own record is there at once, whatever they answer. Under it: "waiting for Denys", "accepted" or "declined".
+- They can accept, decline, or open the form and answer with a correction, which I get as a question of the same kind.
+- When I change or delete a record that was accepted, they are asked about that change as well.
+- Linking two people sends nothing from the past.
 
-**Sync copy**
-- A documented JSON format with its own version, not Finora's database, so a change of the database doesn't break the server.
-- The phone sends it whole. Measured with 10,000 made-up transactions: 0.5 MB encrypted, 25 ms to open on a PC. A Raspberry Pi 3
-  will be several times slower, which is still fine.
-- Sent within a minute after a change while the app is open, and in the background otherwise.
-- **One phone publishes it.** Another phone that signs in and restores becomes the publishing one, and the old one says so.
-- It has an id that changes when the phone's data is replaced (import, "delete all data"). A suggestion made for older data can
-  add, but not edit or delete, because record numbers may mean something else now.
+## Shared events
 
-Space per user is limited to 100 MB, so 10 GB is enough for about a hundred people.
+App users get an invitation and accept it in the app. The event has its own key, given to each of them. Everybody's purchases show up for all without a question:
+they are drafts, as others' purchases are today, so no balance changes until the user splits.
 
-## Suggestions
+**Telegram guests** (#149) take part through a bot, by chat or on a page inside Telegram that looks like the app's screen of an event. An invitation adds a person to an
+event for good. What they add is in the event at once. The server keeps the event's entries because a guest has no other place to get them from.
 
-Everything that wants to change a user's records waits in one queue on the server: Claude's changes now, friends' debts and
-invitations later. This is the message broker of the original idea, as a table.
+## Claude
 
-1. Claude calls a tool. The server checks the request against the sync copy, encrypts the suggestion and puts it in the queue.
-2. The phone picks it up when the app opens, and every 15 minutes in the background, the shortest period Android allows.
-3. The phone shows it. **The user confirms, edits or declines.**
-4. The phone writes it through the same code as a hand-made entry, uploads the new sync copy and closes the suggestion.
+**One key, and it can do everything** *(owner, 2026-12-29)*: reading and suggesting. A new key replaces the old one, which stops working at once. The same key goes
+into every assistant.
 
-If the server is unreachable, the phone tries again later and says nothing until the user looks at the Server screen.
-
-**On the phone** it works like today's payment suggestions from Google Wallet, in the same list:
-
-```
-Claude suggests                        SUGGESTIONS                           Confirm all
-Taxi · 35.00 zł                        Restaurant           125.95 zł        from Claude
-[ Add ]  [ Open ]                        My share 52.00 · Denys 44.95 · Vadym 29.00
-                                       Taxi                  35.00 zł        from Claude
-                                       Coffee   15.00 → 18.00 zł             from Claude, change
-                                       Cinema                40.00 zł        from Google Wallet
-```
-
-- Several at once make one notification: "Claude suggests 4 changes". On a locked phone it shows no names or amounts.
-- A tap opens the ordinary form, filled in. Saving it is the confirmation.
-- A change shows old and new values. A deletion lists what will change, as deleting does today.
-- If the record was changed after Claude saw it, the suggestion says so and "Confirm all" skips it.
-- **One purchase, two sources:** if Google Wallet already suggested or the user already recorded the same amount around that time,
-  the suggestion says so and is left out of "Confirm all". *(my call)*
-- An unanswered suggestion disappears after 30 days, as payments do.
-
-## MCP
-
-The owner's typical request: *"I was at a restaurant, we ate for 125.95. Here is the receipt. I had the chicken with potatoes and a
-cola, Denys had chips and wine, Vadym a burger. Split it and write it down."*
-
-Claude reads the photo itself; the server never gets it. Then two calls:
+The owner's typical request: *"I was at a restaurant, we ate for 125.95. Here is the receipt. I had the chicken with potatoes and a cola, Denys had chips and wine, Vadym a
+burger. Split it and write it down."* Claude reads the photo itself; the server never gets it. Then two calls:
 
 ```
 context()
@@ -191,220 +131,113 @@ save_transaction(kind="expense", amount="125.95", account="Main card", category=
 → Suggested, waits in the app. Restaurant 125.95 zł: Me 52.00, Denys 44.95, Vadym 29.00
 ```
 
-In Finora this is **one expense with shares inside**, so half of it can't be created or left behind.
-
 | Tool | What it does |
 |---|---|
-| `context` | names of accounts, people, categories, tags and open events, currencies, today's date |
+| `context` | names of accounts, people, categories, tags and open events, currencies, today's date, since when there are records |
 | `find` | transactions and suggestions by text, dates, account, person, category, event, state; details by id |
 | `summary` | totals by category, month, account, person or tag; balances |
-| `save_transaction` | adds or changes an expense or income: split, several paying accounts, "Vadym paid" |
-| `save_transfer` | adds or changes a transfer, including paying back a debt |
-| `save_event` | adds or changes an event, its people, others' purchases, and who had what |
-| `save_setup` | adds or changes an account, debt, category, tag or recurring payment |
-| `delete` | deletes a record, or withdraws a suggestion that still waits |
+| `save_transaction`, `save_transfer`, `save_event`, `save_setup` | suggest a new record or a change |
+| `delete` | suggests deleting a record, or withdraws a suggestion that still waits |
 
-**Few tokens**
-- Eight tools with short descriptions, together about 7,300 characters, which is roughly 2,000 tokens. A test keeps them below 8,000 characters.
-- Answers are short lines, not JSON. `find` gives 20 rows, then asks to narrow the search. Totals come from `summary`, not from
-  reading a hundred rows.
-- Names are accepted as well as ids. An ambiguous name returns the candidates. An unknown person becomes a new debt, marked
-  "new", as in the app's form.
-
-**Right amounts**
-- **Claude says who had what, Finora calculates,** as in the AI answer for events. Parts have to add up to the total, or the call
-  fails with the difference.
-- The amounts in the answer are a preview made by the server. The phone's calculation is what gets written. One file of examples
-  tests both, so they can't drift apart.
-- A similar existing record is mentioned in the answer, so Claude can ask before adding it twice.
-
-**Safety**
-- Read and write are marked in the tools, so Claude asks as its user configured. A key can be made read-only. *(my call)*
-- Text on a receipt or in a friend's note may try to give Claude orders. The tools can't send data anywhere, and every change needs
-  a yes, so the worst case is a strange suggestion.
-- Each key has a name ("Claude", "Codex"), the time of its last use and a button to remove it.
-
-## Accounts
-
-- Registration only in the app: server address, login, password, a name that friends will see. No email.
-- It waits for the admin's approval. At most 20 wait at once, and they expire in 14 days. *(my call)*
-- Each device has its own session, a random token of which the server stores a hash. It can be ended from another device and
-  ends by itself after 90 days without use.
-- Wrong login and wrong password get the same answer, in the same time.
-
-**Admin page:** approve, block and delete users; devices, last sign-in, space, number of Claude's requests per day, state of the
-storage and of the last update. It never shows contents, because it can't. It has its own password, unrelated to any Finora account,
-and listens only on the machine itself (opened through SSH). A setting can put it on the internet. *(my call)*
-
-## Limits
-
-Counted in the server's memory, since there is one process. All of them can be changed in the settings. *(my call for the numbers)*
-
-| What | Limit |
-|---|---|
-| Sign-in per login and address | 5 wrong passwords in 15 minutes; the right one makes them forgotten |
-| Sign-in per login from everywhere | after 300 wrong passwords in an hour none is taken for that login until it stops, or guessing from many addresses would have no limit. Signed-in phones go on, and the recovery code still works *(changed while building)* |
-| Sign-in per address | 20 per hour |
-| Registration per address | 3 per day |
-| App per device | 120 requests per minute |
-| Claude | 60 requests per minute with one key, 200 suggestions per day to one person |
-| Upload | 25 MB for a copy, 1 MB for anything else |
-
-The caller's address is taken from a proxy's header only if the settings name that proxy.
-
-## Where it runs
-
-One container with one process: FastAPI with FastMCP mounted in it. It takes 160 to 180 MB when idle. Eight requests of Claude over
-20,000 transactions each and eight uploads of 24 MB at the same time take up to 245 MB, because a copy is opened for one request at a time, and uploads
-go through files, two of them at a time. A command like `finora-server approve` beside all that adds 60 to 80 MB for a moment. The limit is
-384 MB. A copy with more than about 50,000 transactions is too large for Claude; backups are not affected. *(changed while building)*
-
-**HTTPS** is an optional part of the Compose file. Nginx isn't needed: Caddy does the same with automatic certificates.
-
-| Machine | What stands in front |
-|---|---|
-| Any with a public IP address, such as a rented server | Caddy, included. Nobody else is in between |
-| One that already has a web server | that one; the container listens on the local port |
-| One behind a router, such as a Raspberry Pi at home | Cloudflare Tunnel (needs a domain), included, or Tailscale Funnel (free, beta) |
-
-None of them is the main one: `install.sh` asks, and the rest is the same *(owner's review)*. If there is a choice, the public address is more private: Cloudflare
-Tunnel decrypts the traffic on the way, so Cloudflare could see Claude's requests.
-
-Docker's own network has IPv6 switched on. Without it every caller from IPv6 looks like one address, and one stranger could use up the sign-ins of all.
-
-**Storage.** One interface with two versions: any S3-compatible service, or a folder. The guide uses Backblaze B2 (10 GB free, EU,
-no card); Cloudflare R2 and others work by changing the settings.
-
-```
-state/            a copy of the server's own records, encrypted with the server's key
-users/<id>/       sync copy, backups, wrapped keys
-```
-
-**The server's own records** are a SQLite file on the machine, or a PostgreSQL somewhere else. SQLAlchemy and Alembic hide the difference: one description of the tables, real
-transactions, and migrations, all tested on both. The file is encrypted and uploaded a few seconds after a change, and what is in a PostgreSQL four times a day; daily
-versions are kept for a week. *(owner's review)*
-- Starting on an empty machine downloads the latest one. So moving from the Raspberry Pi to a virtual machine is: stop, start there
-  with the same secrets, point the address to it.
-- A crash of the whole machine can lose the last few seconds. A phone that gets no answer sends again, and repeated messages are
-  recognized by their id.
-- **Two servers on one storage** would overwrite each other. The one started last takes over, and the older one notices before its next
-  upload, stops writing and says so on the admin page.
-- The latest sync copies are also kept on the machine, still encrypted, so Claude's requests rarely need the storage.
-- If the storage is down, the server goes on and uploads later. The phone keeps its copy until it is accepted.
-
-**Settings** are environment variables with safe defaults: storage, MCP on or off, Telegram on or off, registration open or closed,
-limits.
-
-## Secrets
-
-| Secret | What a thief gets |
-|---|---|
-| Storage key, limited to one bucket | encrypted copies; could delete them, hence versioning |
-| Server key | together with the storage or the database: logins and connections |
-| The database's address with its password | ids, dates and connections without names; could change or delete them |
-| Admin password | the admin page |
-| Telegram bot token | the bot |
-| Tunnel token | the address |
-
-**None of them opens anybody's finances.** That is the main protection; how they are stored comes second.
-
-- The server reads each one from an environment variable or a file. It never writes them to its log, nor anybody's requests.
-- **Default:** a `.env` file that only root can read, made by `install.sh`. No program prints a secret, because what is printed stays in terminals and logs. Files in `/run/secrets` work too. *(changed while building: one file is easier
-  to get right)*
-- **Optional, for the owner's server:** [Infisical](https://infisical.com/pricing), free for up to 5 identities. Its program starts Compose and hands the
-  secrets over, so the server itself doesn't know about it, and any other manager that works this way fits as well. Not tried out yet. The machine still holds one key
-  to Infisical, so it doesn't stop somebody who took over the machine. It makes replacing everything quick, and nothing lies in a `.env`. *(my call: optional)*
-- The guide has a page "What to do if a secret leaked", with a step for each one. The server key can be replaced without
-  losing anything.
-
-## Security updates
-
-The repository already has Dependabot, which merges patch updates once the tests pass. For the server:
-
-1. Dependabot also watches the server's Python packages, the Docker image and the actions. Security fixes come at once, other updates a week after
-   release, so that a hijacked package has time to be found.
-2. Patch and minor updates merge themselves once the server's tests pass. Major ones wait for the owner. Publishing images is off until the owner
-   switches it on with a repository variable.
-3. The image is built every night, which also brings fixes of the system inside it, and scanned. A known serious hole with
-   a fix available fails the build and notifies the owner. (Nightly, because a merge made by a workflow doesn't start another.)
-4. The machine checks for a new image every hour, starts it, and **returns to the previous one** if it doesn't become healthy in a minute and a half.
-   For that the version before has to be able to read the newer one's records, so a change of the database only adds.
-   A small timer does it: Watchtower, the usual tool, was archived in December 2025.
-5. The machine's own system updates itself (`unattended-upgrades`).
-
-So a published fix reaches the server within about a day, without anybody doing anything.
-
-The container runs as an ordinary user with a read-only system, no extra rights and a memory limit. The API's documentation pages are
-off. Tests check for every address that one user can't get at another's data and that nothing works without a sign-in.
+- **Few tokens:** eight tools, together under 8,000 characters, which a test checks. Answers are short lines, not JSON.
+- **Right amounts:** Claude says who had what, Finora calculates. Parts have to add up, or the call fails with the difference. The server's amounts are a preview; the
+  phone's calculation is what gets written. One file of examples tests both.
+- **The extract** is a documented JSON format, gzipped and encrypted with a value that is derived from Claude's key. The phone sends it after changes, together with other
+  traffic. *(my call: at most once in 15 minutes in the background)*
+- Text on a receipt may try to give Claude orders. The tools can't send data anywhere, and every change needs a yes, so the worst case is a strange suggestion.
+- 60 requests a minute, 200 suggestions a day.
 
 ## In the app
 
-A **Server** screen in Settings, off until an address is entered:
+*Not built yet. Sketched for the owner on 2026-12-29; to be designed in full before building, by `docs/ui-design-system.md`.*
 
-- connect, register, wait for approval, sign in, recovery code;
-- what is sent, in plain words, with the two limits from [Who can see what](#who-can-see-what);
-- copies: the last one, "Back up now", restore;
-- AI assistants: a new key with the address and steps for Claude, the list of keys;
-- devices; the state of the connection; disconnect, which asks whether to delete everything on the server.
+**One list, "Suggestions".** Today's list of Google Pay payments gets the friends' questions and Claude's suggestions. Who asks is in the row:
 
-Only HTTPS addresses are accepted. The server and the app tell each other their versions, and say which one to update when they don't fit.
+```
+SUGGESTIONS
+Restaurant                                 −44.95 zł
+Denys split a bill, your part. You will owe Denys
+[ Accept ]  [ Decline ]
+Anna paid back a debt                      +40.00 zł
+To "Main card"
+[ Accept ]  [ Decline ]
+Taxi                                       −35.00 zł
+Claude suggests · Transport
+[ Accept ]  [ Decline ]
 
-`docs/requirements.md` (NFR-01, NFR-03), `README.md` ("no servers") and `SECURITY.md` have to be updated with this screen.
+ANSWERS FROM FRIENDS
+Denys accepted · Cinema, 25.00 zł              14:20
+```
 
-## Friends, events and Telegram: the outline
+- **Accept** records it with what is filled in; a tap on the row opens the ordinary form first. Something that is missing, such as a category, opens the form as well.
+- **Notify Denys** is a switch in the form, on by default, when somebody in the split or the transfer is connected. People who aren't connected are named beside it.
+- Several at once make one notification. On a locked phone it shows no names or amounts.
+- If Google Pay suggested, or the user recorded, the same amount around that time, the row says so, as it does today.
 
-The server's side is built; the formats are in `server/contract`. The app's screens still need a design of their own.
+**A Server screen** in Settings, off until connected: connect, the code to be approved, friends, the key for Claude, what is sent in plain words with the two limits from above,
+disconnect. `docs/requirements.md` (NFR-01, NFR-03), `README.md` and `SECURITY.md` change together with it.
 
-**Friends.** Both have an account on the same server. One sends a link or shows a QR code. It contains the public key, so the server
-can't put its own in between. Both phones work out one key that nobody else can, so a message can be neither read nor forged by the server.
+**Battery.** A push wakes the app for one short request. Sending waits for a connection and goes in one go. Nothing runs while nothing happens.
 
-**Debts.** I add a debt: it is in my records at once, marked "waiting for Denys". Denys gets "New debt: 50 zł. Is that right?" and answers:
-- **yes**: both records are linked, and I see "confirmed";
-- **no, with a correction**: I get his version and answer it the same way;
-- **no**: I see "declined", and my record stays until I change it.
+## Admin page
 
-**Events.** App users get an invitation and accept it in the app. The event has its own key, given to each of them. Everybody's purchases show up
-for all; they are drafts, as others' purchases are today, so no balance changes until the user splits.
+Dry numbers and errors, on its own port and with its own password: people and who waits for approval; per day how many messages, entries of events, requests of Claude and pushes; what
+waits for delivery now and since when; the latest messages by kind, time and state; errors with the place and how often; version, updates, Telegram. **Never contents, amounts,
+or who writes to whom.**
 
-**Telegram** (#149). An invitation is not a one-time login: it **adds a person to an event for good**.
-- The link opens the bot and carries what unlocks the event's key. The bot asks who they are ("I'm Vadym") from the event's people or a new name.
-- One person can be in several events and switches between them.
-- They see the summary, their balance and the history, also after the event is settled, and add purchases.
-- The event's owner can remove a guest.
-- The bot asks Telegram for messages itself, so it needs no public address of its own.
-- Its buttons carry the guest's key. An old chat without a usable button needs the invitation link once more.
-- *(owner's third review)* **A page inside Telegram** (a Mini App), opened by a button of the bot, that looks like the app's screen of an event: totals and my share, who owes
-  whom, purchases, exact shares, money paid back. A guest changes only what they have added, as with the bot. Telegram's signature says who has opened it, and the
-  guest's key is behind the `#` of the address. It needs the server's `https://` address; without one there is only the chat.
+## Limits
+
+Counted in the server's memory. All can be changed in the settings. *(my call for the numbers)*
+
+| What | Limit |
+|---|---|
+| New people from one address | 3 per day, 20 waiting |
+| App per phone | 120 requests per minute |
+| Messages of one person | 300 per day |
+| Entries of events by one person | 1,000 per day |
+| Claude | 60 requests per minute, 200 suggestions per day |
+| Size | 1 MB for anything, 2 MB for the extract |
+
+The caller's address is taken from a proxy's header only if the settings name that proxy. Pushes go only to push services on a list, so nobody can make the server
+call an address of their choice.
+
+## Where it runs
+
+One container with one process: FastAPI with FastMCP mounted in it, the bot, the pushes. A SQLite file in one folder.
+
+| Machine | What stands in front for HTTPS |
+|---|---|
+| Any with a public IP address, such as a rented server | Caddy, included. Nobody else is in between |
+| One that already has a web server | that one; the container listens on the local port |
+| One behind a router, such as a Raspberry Pi at home | Cloudflare Tunnel (needs a domain), included, or Tailscale Funnel |
+
+`install.sh` asks which one. If there is a choice, the public address is more private: Cloudflare Tunnel decrypts the traffic on the way.
+
+**Moving to another machine:** stop, copy the folder with the settings and the file, start there, point the address to it.
+
+**Secrets:** the server's key (encrypts names in the file, and the push and session keys come from it), the admin's password, the bot's token, the tunnel's token. Each is an environment variable or
+a file, written by `install.sh` to a `.env` that only root can read. No program prints or logs a secret. None of them opens anybody's finances.
+
+## Security updates
+
+1. Dependabot watches the Python packages, the Docker image and the actions. Security fixes come at once, other updates a week after release.
+2. Patch and minor updates merge themselves once the server's tests pass; major ones wait for the owner. Publishing images is off until the owner switches it on.
+3. The image is built every night and scanned. A known serious hole with a fix available fails the build.
+4. The machine checks for a new image every hour, starts it, and **returns to the previous one** if it doesn't become healthy.
+
+The container runs as an ordinary user with a read-only system, no extra rights and a memory limit. Tests check for every address that one user can't get at another's data and
+that nothing works without a connection.
 
 ## Order of work
 
 | Part | Issues | Done when |
 |---|---|---|
-| 1. Server, accounts, limits, storage, updates | #137, #138, #139, #140 | An empty machine runs with one command and the guide. The machine is wiped, started again, and every user is still there. A bad image rolls back by itself. |
-| 2. The app: connection and the two copies | #141, #145 | A new phone gets everything back with a login and password. The bucket and the server's file contain no readable name or amount. |
-| 3. Claude | #142 | The restaurant example becomes one suggestion with 52.00 / 44.95 / 29.00, and one tap records it. A removed key stops working at once. |
-| 4. Debts between friends | #135, #143 | the server passes them on; the app needs a spec |
-| 5. Shared events, Telegram | #144, #149 | the server, the bot and its page are done; the app needs a spec |
+| 1. The server | #137, #138, #139, #140 | done in #150 |
+| 2. The app: connection, push, friends' debts, the list of suggestions | #141, #135, #143 | A bill split on one phone is a question on the other within seconds, one tap records it, and the first phone says "accepted". |
+| 3. The app: Claude | #142 | The restaurant example becomes one suggestion with 52.00 / 44.95 / 29.00, and one tap records it. |
+| 4. The app: shared events, Telegram | #144, #149 | A purchase added in Telegram is in the event on the phone by itself. |
 
-Part 1 is useful to nobody alone, so parts 1 and 2 are released together. Nothing public opens before part 1 is complete.
+#145 (backups on the server) is no longer needed. #146 and #147 are off the table with this design.
 
-The code lives in `server/` in this repository, and its changes don't start the app's tests, nor the other way round, except for `server/contract`, which both are tested against. *(my call)*
-
-## Later
-
-- **ChatGPT** needs OAuth. The key ring already fits: a sign-in would add one more key that opens the sync copy.
-- **Push** instead of checking every 15 minutes (#143). It would carry only "something is new".
-- **Statistics in the browser** (#146) has to decrypt in the browser, since the server can't.
-- **The same account on two phones** (#147).
-
-## What this changes in the issues
-
-After approval: #136 says that the person who runs the server can open its database and that encryption would rule out MCP. Both are no longer
-true. #138's open question about a forgotten password is answered, #139 gets the virtual machine, #146 the note above.
-
-## Left to the builder
-
-Addresses and formats of the API, tables, the S3 library, the Argon2id library for Android, the scanner, texts and screens (within
-`docs/ui-design-system.md`). To check while building: how Claude's phone app adds a connector with a key, and what Backblaze's free account
-allows per day, since its pages promise free requests only to paying customers.
+**Not tried for real yet:** Web Push to a phone without a Firebase project. The documentation implies it; part 2 starts with checking it. If it doesn't work, the owner's own Firebase project does
+the same with one more setting.
