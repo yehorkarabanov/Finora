@@ -21,6 +21,7 @@ enum class GuideTopic(val section: GuideSection, val ready: Boolean = true) {
     DEBTS(GuideSection.PEOPLE),
     SPLIT(GuideSection.PEOPLE),
     EVENTS(GuideSection.PEOPLE),
+    DEBT_TRANSFER(GuideSection.PEOPLE),
     CATEGORIES_AND_TAGS(GuideSection.FIGURES),
     STATISTICS(GuideSection.FIGURES),
     RECURRING(GuideSection.FIGURES),

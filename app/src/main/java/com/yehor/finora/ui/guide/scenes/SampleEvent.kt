@@ -60,9 +60,11 @@ import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.PersonShare
 import com.yehor.finora.domain.event.PurchasePlan
 import com.yehor.finora.domain.event.PurchaseSplit
+import com.yehor.finora.domain.event.SettleRoutes
 import com.yehor.finora.domain.event.TheirPurchase
 import com.yehor.finora.domain.event.fewerTransfers
 import com.yehor.finora.domain.event.owed
+import com.yehor.finora.domain.event.resettled
 import com.yehor.finora.domain.event.toggled
 import com.yehor.finora.domain.event.withFewestTransfers
 import com.yehor.finora.domain.money.Money
@@ -95,6 +97,8 @@ import com.yehor.finora.ui.events.OwedSheetContent
 import com.yehor.finora.ui.events.PaidSection
 import com.yehor.finora.ui.events.PurchaseFields
 import com.yehor.finora.ui.events.PurchaseGroup
+import com.yehor.finora.ui.events.RoutesModifiers
+import com.yehor.finora.ui.events.SettleRoutesContent
 import com.yehor.finora.ui.events.eventCandidates
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
@@ -119,16 +123,20 @@ internal const val EVENT_FAB_ANCHOR = "event:fab"
 internal const val EVENT_THEIRS_ANCHOR = "event:theirs"
 internal const val EVENT_SPLIT_ANCHOR = "event:split"
 internal const val EVENT_SHARE_ANCHOR = "event:share"
+internal const val EVENT_ROUTES_ANCHOR = "event:routes"
 internal const val EVENT_FEWEST_ANCHOR = "event:fewest"
 internal const val EVENT_LINE_ANCHOR = "event:line"
 
-/** Anchors of [TheirPurchaseForm], [SplitPage], [AiSteps] and [WhyDenysOwes]. */
+/** Anchors of [TheirPurchaseForm], [SplitPage], [AiSteps], [WhyDenysOwes] and [DenysThroughMe]. */
 internal const val EVENT_ADD_PURCHASE_ANCHOR = "event:addPurchase"
 internal const val EVENT_ANNA_PILL_ANCHOR = "event:annaPill"
 internal const val EVENT_AI_ANCHOR = "event:ai"
 internal const val EVENT_COPY_ANCHOR = "event:copy"
 internal const val EVENT_PASTE_ANCHOR = "event:paste"
 internal const val EVENT_PAID_ANCHOR = "event:paid"
+internal const val EVENT_ROUTE_ROW_ANCHOR = "event:routeRow"
+internal const val EVENT_ROUTE_PILL_ANCHOR = "event:routePill"
+internal const val EVENT_ROUTE_DONE_ANCHOR = "event:routeDone"
 
 private const val GROCERIES_ID = 1L
 private const val PIZZA_ID = 2L
@@ -297,6 +305,7 @@ internal fun GuideScene.EventPage(event: Event, toEnd: Boolean, addShown: Boolea
                 event, owed, state, {}, {},
                 OwedModifiers(
                     line = { if (it == event.denysOwesMe()) Modifier.anchor(EVENT_LINE_ANCHOR) else Modifier },
+                    routes = Modifier.anchor(EVENT_ROUTES_ANCHOR),
                     fewest = Modifier.anchor(EVENT_FEWEST_ANCHOR),
                     share = Modifier.anchor(EVENT_SHARE_ANCHOR),
                 ),
@@ -401,6 +410,31 @@ internal fun GuideScene.SplitPage(event: Event, answered: Boolean, toEnd: Boolea
 internal fun GuideScene.WhyDenysOwes(event: Event) {
     val line = event.denysOwesMe() ?: return
     OwedSheetContent(event, line, debt = line.amount, OwedActions(), settleModifier = Modifier.anchor(EVENT_PAID_ANCHOR))
+}
+
+/** Denys settles up through me: what he owes Vadym comes off what Vadym owes me. */
+internal fun Event.withDenysThroughMe(): Event = copy(routes = denysThroughMe).resettled(debts()::get).first
+
+private val Event.denysThroughMe: SettleRoutes get() = SettleRoutes().with(people.last().id, SettleRoutes.ME)
+
+/** Who settles through whom, on a sheet: Denys's choice is [open], and then I am [chosen]. */
+@Composable
+internal fun GuideScene.DenysThroughMe(event: Event, open: Boolean, chosen: Boolean) {
+    val denys = event.people.last().id
+    SettleRoutesContent(
+        event,
+        if (chosen) event.denysThroughMe else event.routes,
+        event.debts()::get,
+        opened = denys.takeIf { open },
+        onOpen = {},
+        onChange = {},
+        onDone = {},
+        modifiers = RoutesModifiers(
+            row = { if (it == denys) Modifier.anchor(EVENT_ROUTE_ROW_ANCHOR) else Modifier },
+            pill = { who, through -> if (who == denys && through == SettleRoutes.ME) Modifier.anchor(EVENT_ROUTE_PILL_ANCHOR) else Modifier },
+            done = Modifier.anchor(EVENT_ROUTE_DONE_ANCHOR),
+        ),
+    )
 }
 
 /** The way through an AI chat and back: say who had what, take the text there, bring the answer. */

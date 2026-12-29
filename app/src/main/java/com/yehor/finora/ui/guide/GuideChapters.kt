@@ -9,6 +9,7 @@ import com.yehor.finora.ui.guide.scenes.AppLockChapter
 import com.yehor.finora.ui.guide.scenes.BackupChapter
 import com.yehor.finora.ui.guide.scenes.CategoriesAndTagsChapter
 import com.yehor.finora.ui.guide.scenes.CurrenciesChapter
+import com.yehor.finora.ui.guide.scenes.DebtTransferChapter
 import com.yehor.finora.ui.guide.scenes.DebtsChapter
 import com.yehor.finora.ui.guide.scenes.EventsChapter
 import com.yehor.finora.ui.guide.scenes.ExpenseChapter
@@ -37,6 +38,7 @@ internal val GuideTopic.chapter: GuideChapter
         GuideTopic.DEBTS -> DebtsChapter
         GuideTopic.SPLIT -> SplitChapter
         GuideTopic.EVENTS -> EventsChapter
+        GuideTopic.DEBT_TRANSFER -> DebtTransferChapter
         GuideTopic.CATEGORIES_AND_TAGS -> CategoriesAndTagsChapter
         GuideTopic.STATISTICS -> StatisticsChapter
         GuideTopic.RECURRING -> RecurringChapter

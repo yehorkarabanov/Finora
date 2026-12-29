@@ -142,14 +142,7 @@ internal fun BillPartsContent(
         Column(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.lg)) {
             if (showHeader) {
                 SheetHeader(stringResource(text.title, shortWithSymbol(total)))
-                if (text.note != null && edit == null && !isLargeText()) {
-                    Text(
-                        stringResource(text.note),
-                        Modifier.padding(bottom = FinoraSpacing.md),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                if (text.note != null && edit == null && !isLargeText()) BillNote(text.note)
             }
             if (edit == null) {
                 SearchField(
@@ -251,6 +244,15 @@ internal fun BillPartsContent(
         }
     }
 }
+
+/** Under the title: what the sheet is for. */
+@Composable
+internal fun BillNote(@StringRes text: Int) = Text(
+    stringResource(text),
+    Modifier.padding(bottom = FinoraSpacing.md),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 /** Under the parts: a [label] and an [amount]. One that isn't the last leaves the gap to the button to the next. */
 @Composable

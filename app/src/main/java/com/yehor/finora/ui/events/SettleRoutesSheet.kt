@@ -61,24 +61,32 @@ private val RoutesSaver: Saver<SettleRoutes, Any> = listSaver(
 internal fun SettleRoutesSheet(event: Event, debtOf: DebtOf, onDone: (SettleRoutes) -> Unit, onDismiss: () -> Unit) {
     // Outside of the sheet's window, so it is kept with the screen that opened it.
     var routes by rememberSaveable(stateSaver = RoutesSaver) { mutableStateOf(event.routes) }
+    var opened by rememberSaveable { mutableStateOf<Long?>(null) }
     FinoraSheet(onDismiss = onDismiss) {
-        SettleRoutesContent(event, routes, debtOf, onChange = { routes = it }, onDone = { onDone(routes) })
+        SettleRoutesContent(event, routes, debtOf, opened, onOpen = { opened = it }, onChange = { routes = it }, onDone = { onDone(routes) })
     }
 }
 
-/** The sheet's content without its window, for tests, previews and the guide. [opened] is whose choice is open at first. */
+/** What the guide's marker can be told apart by in [SettleRoutesContent]. */
+internal class RoutesModifiers(
+    val row: (who: Long) -> Modifier = { Modifier },
+    val pill: (who: Long, through: Long?) -> Modifier = { _, _ -> Modifier },
+    val done: Modifier = Modifier,
+)
+
+/** The sheet's content without its window, for tests, previews and the guide. [opened] is whose choice is open. */
 @Composable
 internal fun SettleRoutesContent(
     event: Event,
     routes: SettleRoutes,
     debtOf: DebtOf,
+    opened: Long?,
+    onOpen: (Long?) -> Unit,
     onChange: (SettleRoutes) -> Unit,
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    opened: Long? = null,
-    pillModifier: (who: Long, through: Long?) -> Modifier = { _, _ -> Modifier },
+    modifiers: RoutesModifiers = RoutesModifiers(),
 ) {
-    var open by rememberSaveable { mutableStateOf(opened) }
     val everybody = listOf(ME) + event.people.map { it.id }
     Column(modifier) {
         SheetHeader(stringResource(R.string.debt_transfer))
@@ -87,14 +95,14 @@ internal fun SettleRoutesContent(
             GroupedCard(Modifier.fillMaxWidth()) {
                 everybody.forEachIndexed { i, who ->
                     if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                    RouteRow(event, who, routes, everybody, open == who, { open = if (open == who) null else who }, onChange) { pillModifier(who, it) }
+                    RouteRow(event, who, routes, everybody, opened == who, { onOpen(who.takeIf { opened != who }) }, onChange, modifiers)
                 }
             }
             // A debt can only be moved to one in the same currency.
             if (event.people.mapNotNull { it.account?.currency }.distinct().size > 1) OwedNote(stringResource(R.string.event_routes_currency))
             RoutesResult(event, routes, debtOf)
         }
-        PrimaryButton(stringResource(R.string.transaction_form_tags_done), onDone, Modifier.padding(vertical = FinoraSpacing.lg))
+        PrimaryButton(stringResource(R.string.transaction_form_tags_done), onDone, modifiers.done.padding(vertical = FinoraSpacing.lg))
     }
 }
 
@@ -108,7 +116,7 @@ private fun RouteRow(
     isOpen: Boolean,
     onToggle: () -> Unit,
     onChange: (SettleRoutes) -> Unit,
-    pillModifier: (through: Long?) -> Modifier,
+    modifiers: RoutesModifiers,
 ) {
     val reduceMotion = rememberReduceMotion()
     val person = avatarOf(event.person(who))
@@ -124,15 +132,16 @@ private fun RouteRow(
             },
             expanded = isOpen,
             onToggle = onToggle,
+            modifier = modifiers.row(who),
             quiet = false,
             subtitleColor = if (through == null) Color.Unspecified else MaterialTheme.colorScheme.primary,
         )
         AnimatedVisibility(isOpen, enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
             PillFlow(Modifier.padding(start = ListRowInset, end = ListRowInset, bottom = FinoraSpacing.sm)) {
-                FilterPill(stringResource(R.string.event_route_direct), through == null, { onChange(routes.with(who, null)) }, pillModifier(null))
+                FilterPill(stringResource(R.string.event_route_direct), through == null, { onChange(routes.with(who, null)) }, modifiers.pill(who, null))
                 routes.choices(who, everybody).forEach { id ->
                     val other = avatarOf(event.person(id))
-                    FilterPill(other.name, through == id, { onChange(routes.with(who, id)) }, pillModifier(id), person = other)
+                    FilterPill(other.name, through == id, { onChange(routes.with(who, id)) }, modifiers.pill(who, id), person = other)
                 }
             }
         }
@@ -179,8 +188,9 @@ private fun SettleRoutesPreview(dark: Boolean) = PreviewTheme(dark) {
     val event = previewEvent(split = true)
     val (vadym, anna, denys) = event.people
     var routes by remember { mutableStateOf(SettleRoutes(mapOf(anna.id to denys.id, denys.id to vadym.id))) }
+    var opened by remember { mutableStateOf<Long?>(anna.id) }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
-        SettleRoutesContent(event, routes, { null }, { routes = it }, {}, Modifier.padding(horizontal = FinoraSpacing.xl), opened = anna.id)
+        SettleRoutesContent(event, routes, { null }, opened, { opened = it }, { routes = it }, {}, Modifier.padding(horizontal = FinoraSpacing.xl))
     }
 }
 
