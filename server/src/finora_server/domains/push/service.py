@@ -61,6 +61,7 @@ class Waker:
                         if (user_id, look) not in self._soon:
                             self._soon.add((user_id, look))
                             tasks.create_task(self._wake(user_id, look))
+                    self._news.task_done()
         finally:
             self._ctx.listeners.remove(self._news.put_nowait)
 
@@ -70,7 +71,7 @@ class Waker:
         return [news.user_id]
 
     async def _wake(self, user_id: str, look: Look) -> None:
-        await asyncio.sleep(SOON)
+        await _a_moment()
         self._soon.discard((user_id, look))
         try:
             await self._try(user_id, look)
@@ -116,6 +117,10 @@ class Waker:
         async with self._ctx.db.tx() as db:
             if await db.get(User, user_id) is not None:
                 await journal.count(db, self._ctx, user_id, "push")
+
+
+async def _a_moment() -> None:
+    await asyncio.sleep(SOON)
 
 
 _growing = wait_exponential(multiplier=5, max=HOUR)

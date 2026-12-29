@@ -30,6 +30,19 @@ class PushService:
 
     def __init__(self):
         self.taken, self.answers = [], []
+        self.waker: push.Waker
+        self.moment = asyncio.Event()
+
+    async def everything_sent(self):
+        """The moment in which news is collected is over now, not after a time that is too short on a busy machine."""
+        await self.waker._news.join()
+        self.moment.set()
+        async with asyncio.timeout(20):
+            while tasks := [
+                task for task in asyncio.all_tasks() if getattr(task.get_coro(), "__qualname__", "") == "Waker._wake"
+            ]:
+                await asyncio.wait(tasks)
+        self.moment.clear()
 
     def __call__(self, request):
         if self.answers:
@@ -59,20 +72,16 @@ class Android:
 
 @pytest.fixture
 async def service(world, monkeypatch):
-    monkeypatch.setattr(push, "SOON", 0.02)
-    monkeypatch.setattr(push, "_growing", wait_none())
     made = PushService()
+    monkeypatch.setattr(push, "_a_moment", made.moment.wait)
+    monkeypatch.setattr(push, "_growing", wait_none())
     async with httpx.AsyncClient(transport=httpx.MockTransport(made)) as http:
-        waker = push.Waker(world.ctx, WebPush(world.ctx.settings.key, world.ctx.settings.public_url), http)
-        running = asyncio.create_task(waker.run())
+        made.waker = push.Waker(world.ctx, WebPush(world.ctx.settings.key, world.ctx.settings.public_url), http)
+        running = asyncio.create_task(made.waker.run())
         await asyncio.sleep(0)
         yield made
         running.cancel()
         await asyncio.gather(running, return_exceptions=True)
-
-
-async def everything_sent():
-    await asyncio.sleep(0.25)
 
 
 async def pushes_of(world, phone):
@@ -88,7 +97,7 @@ async def test_a_friends_message_wakes_the_phone_and_says_nothing(world, friends
     # Three things at once are one push.
     for number in range(3):
         await anna.write(denys.id, {"type": "withdrawn", "debt": f"taxi-{number}"})
-    await everything_sent()
+    await service.everything_sent()
     assert android.open(service) == [{"look": "inbox"}]
     assert await pushes_of(world, denys) == 1
     (request,) = service.taken
@@ -110,12 +119,12 @@ async def test_an_entry_wakes_the_others_in_the_event(friends, service):
         await android.register(phone)
     event = await anna.create_event({"type": "event", "name": "New Year", "currency": "PLN"})
     await anna.invite_to_event(event, denys.id, "New Year")
-    await everything_sent()
+    await service.everything_sent()
     # Not for the event, which Denys hasn't joined yet, but for the invitation.
     assert phones[denys].open(service) == [{"look": "inbox"}]
     await denys.join_event((await denys.receive())[0])
     await anna.add_entry(event, purchase("anna", 100))
-    await everything_sent()
+    await service.everything_sent()
     assert phones[denys].open(service)[1:] == [{"look": "events"}]
     assert service.taken[-1].headers["Urgency"] == "normal"
     assert phones[anna].open(service) == []
@@ -126,7 +135,7 @@ async def test_the_approval_wakes_a_phone_that_waits(world, service):
     await phone.connect("Anna")
     await android.register(phone)
     await accounts.approve(world.ctx, phone.id)
-    await everything_sent()
+    await service.everything_sent()
     assert android.open(service) == [{"look": "inbox"}]
 
 
@@ -135,12 +144,12 @@ async def test_a_push_service_that_is_away_is_asked_again(world, service, caplog
     await android.register(anna)
     service.answers = [httpx.ConnectError("no network"), httpx.Response(503), httpx.Response(429, headers={"Retry-After": "0"})]
     world.ctx.tell(NewItem(anna.id))
-    await everything_sent()
+    await service.everything_sent()
     assert android.open(service) == [{"look": "inbox"}]
     # After six tries it gives up: the phone looks by itself now and then.
     service.answers = [httpx.Response(503) for _ in range(7)]
     world.ctx.tell(NewItem(anna.id))
-    await everything_sent()
+    await service.everything_sent()
     assert len(service.answers) == 1
     assert "A push service doesn't answer: 503" in caplog.text
     assert (await anna.me())["push"]
@@ -151,13 +160,13 @@ async def test_an_address_that_is_gone_is_forgotten(world, service, caplog):
     await Android("old").register(anna)
     service.answers = [httpx.Response(410)]
     world.ctx.tell(NewItem(anna.id))
-    await everything_sent()
+    await service.everything_sent()
     assert not (await anna.me())["push"]
     # What the push service refuses for another reason is something for the admin to see.
     await Android("new").register(anna)
     service.answers = [httpx.Response(403)]
     world.ctx.tell(NewItem(anna.id))
-    await everything_sent()
+    await service.everything_sent()
     assert (await anna.me())["push"]
     assert "A push service refused a push: 403" in caplog.text
     assert GOOGLE not in caplog.text
@@ -177,7 +186,7 @@ async def test_nobody_is_woken_who_does_not_want_it(world, service):
     world.ctx.settings.push_hosts = ["push.example.com"]
     for phone in (blocked, other):
         world.ctx.tell(NewItem(phone.id))
-    await everything_sent()
+    await service.everything_sent()
     assert service.taken == []
 
 
