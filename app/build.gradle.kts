@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.room)
+    alias(libs.plugins.roborazzi)
 }
 
 // The tag the current commit is built on, without the "v" (e.g. v1.1.0 -> 1.1.0), used when
@@ -92,10 +93,29 @@ android {
         compose = true
         buildConfig = true
     }
+    // The pictures of the previews are drawn by Robolectric, which needs the resources of the app.
+    testOptions.unitTests.isIncludeAndroidResources = true
     sourceSets {
         // Production schema JSON files, needed by MigrationTestHelper. The scratch migration
         // test uses its own folder, schemas-test (design section 7).
         getByName("androidTest").assets.directories.add("$projectDir/schemas")
+    }
+}
+
+// Draws every @Preview of these packages to a PNG on this computer, without an emulator.
+roborazzi {
+    @OptIn(com.github.takahirom.roborazzi.ExperimentalRoborazziApi::class)
+    generateComposePreviewRobolectricTests {
+        enable = true
+        packages = listOf("com.yehor.finora.ui.analytics")
+        includePrivatePreviews = true
+        // The screen of the test emulator (scripts/device-tests.ps1). The plain Application keeps Hilt and the
+        // background work of the app out of a picture.
+        robolectricConfig = mapOf(
+            "sdk" to "[37]",
+            "qualifiers" to "\"w320dp-h640dp-mdpi\"",
+            "application" to "android.app.Application::class",
+        )
     }
 }
 
@@ -149,6 +169,13 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.roborazzi.preview.scanner)
+    testImplementation(libs.preview.scanner)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
     testImplementation(libs.mockk)
