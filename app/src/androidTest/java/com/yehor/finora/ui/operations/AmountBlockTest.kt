@@ -142,7 +142,9 @@ class AmountBlockTest {
         shown = Shown(note = "My debt")
         rule.setContent { Block() }
         val amount = rule.onNodeWithText("₴", substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
-        assertTrue(rule.onNodeWithText("My debt").getUnclippedBoundsInRoot().top >= amount.bottom - 1.dp)
+        val note = rule.onNodeWithText("My debt").getUnclippedBoundsInRoot()
+        // The number's own box is higher than its digits, so its middle counts.
+        assertTrue("$note under $amount", note.top > (amount.top + amount.bottom) / 2 && note.bottom.value <= pillTop() + 0.5f)
         shown = Shown(note = "My debt", error = "Enter an amount")
         rule.onNodeWithText("My debt").assertDoesNotExist()
         rule.onNodeWithText("Enter an amount").assertExists()

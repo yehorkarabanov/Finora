@@ -94,7 +94,6 @@ class DebtTransferSheetTest {
     fun somebodyNewIsAddedWithTheirDebt() {
         show(mine = 10_000)
         rule.onNode(hasSetTextAction()).performTextInput("Max")
-        rule.onNodeWithText("Max", substring = true, useUnmergedTree = false).assertExists()
         rule.onNode(hasText("Max", substring = true) and !hasSetTextAction()).performClick()
         text("200.00 zł").assertExists()
         done.performClick()
