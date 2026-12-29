@@ -3,8 +3,8 @@
 Everything is real except the phones, which are `phone.py`, and Telegram, which is `fake_telegram.py`. Nothing leaves the machine, and
 the folder it lives in is deleted at the end.
 
-The admin page is at http://localhost:8081, its password is the [PASSWORD] below, and [CLAUDE_SECRET] makes the key for Claude that
-the README shows. They are the same for everybody, so this is nothing to put real records into.
+The admin page is at http://localhost:8081, its password is the [PASSWORD] below, and [CLAUDE_SECRET] makes the key for Claude in
+`claude.json`. They are the same for everybody, so this is nothing to put real records into.
 """
 
 import argparse
@@ -154,7 +154,7 @@ async def _main(arguments: argparse.Namespace) -> None:
             if arguments.guest:
                 webbrowser.open(page)
             print(f"\nAdmin page   http://localhost:{settings.admin_port}\nFor Claude   {url}/mcp")
-            print("The password and Claude's key are in server/README.md, under Try it. Ctrl+C ends it.\n", flush=True)
+            print("The password and how to start Claude are in server/README.md, under Try it. Ctrl+C ends it.\n", flush=True)
 
         await run.serve(settings, ready, lambda ctx: TelegramBot(ctx, TOKEN, settings.telegram_api, FakeRequest(telegram)))
 

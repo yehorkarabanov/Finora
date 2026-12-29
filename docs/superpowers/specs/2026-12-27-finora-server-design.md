@@ -94,14 +94,14 @@ else can: a message can be neither read nor forged by the server.
 
 **A message is a fact about money between the two:**
 
-| I write down | My friend is asked | After "Accept" they have |
+| I write down | My friend is asked | After "Save" they have |
 |---|---|---|
 | a bill I split with them | "Restaurant, your part 44.95" | an expense of 44.95 from the debt to me |
 | something they paid for me | "You paid 25 for me" | the matching entry on their side |
 | money lent or paid back | "Anna paid back 40" | a transfer between my debt and the account they choose |
 
 - My own record is there at once, whatever they answer. Under it: "waiting for Denys", "accepted" or "declined".
-- They can accept, decline, or open the form and answer with a correction, which I get as a question of the same kind.
+- They can save it, decline, or open the form and answer with a correction, which I get as a question of the same kind.
 - When I change or delete a record that was accepted, they are asked about that change as well.
 - Linking two people sends nothing from the past.
 
@@ -151,7 +151,7 @@ save_transaction(kind="expense", amount="125.95", account="Main card", category=
 - **The extract** is a documented JSON format, gzipped and encrypted with a value that is derived from Claude's key. The phone sends it after changes, together with other
   traffic. *(my call: at most once in 15 minutes in the background)*
 - Text on a receipt may try to give Claude orders. The tools can't send data anywhere, and every change needs a yes, so the worst case is a strange suggestion.
-- 60 requests a minute, 200 suggestions a day.
+- 120 requests a minute, 200 suggestions a day.
 
 ## In the app
 
@@ -162,22 +162,32 @@ save_transaction(kind="expense", amount="125.95", account="Main card", category=
 ```
 SUGGESTIONS
 Restaurant                                 −44.95 zł
-Denys split a bill, your part. You will owe Denys
-[ Accept ]  [ Decline ]
-Anna paid back a debt                      +40.00 zł
-To "Main card"
-[ Accept ]  [ Decline ]
+Restaurants · Denys · yesterday
+Your part of 125.95 zł
+[ Save ]  [ Decline ]
+Denys → Cash                               200.00 zł
+Transfer · today
+Denys gave it back
+[ Save ]  [ Decline ]
 Taxi                                       −35.00 zł
-Claude suggests · Transport
-[ Accept ]  [ Decline ]
+Transport · Main card · today
+Claude suggests
+[ Save ]  [ Decline ]
 
 ANSWERS FROM FRIENDS
 Denys accepted · Cinema, 25.00 zł              14:20
 ```
 
-- **Accept** records it with what is filled in; a tap on the row opens the ordinary form first. Something that is missing, such as a category, opens the form as well.
+- **One tap saves.** *(the owner's wish, 2026-12-29)* The row shows all that will be recorded: name, amount, category, account, day. If that looks right, **Save** records it at
+  once, without the form, and Denys gets the yes. The form is only for those who want to change something or look closer: a tap on the row opens it.
+- The same **Save** is in the popup inside the app and in the notification. This goes for payments from Google Pay as well, which today always open the form
+  (`docs/ui-design-system.md` changes with it: "nothing is saved without a tap on Save").
+- The category is a guess: the one used for such a purchase before, or the one with the name the friend used. Without a guess, or with something else missing, the button says
+  what it needs, **Choose a category**, and opens just that. It never saves a gap silently.
+- After saving, a line at the bottom says "Saved" with **Undo**. The friend hears the answer only after that line is gone. *(my call)*
+- On a locked phone the notification shows no names or amounts, and its button asks to unlock first.
 - **Notify Denys** is a switch in the form, on by default, when somebody in the split or the transfer is connected. People who aren't connected are named beside it.
-- Several at once make one notification. On a locked phone it shows no names or amounts.
+- Several at once make one notification. It opens the list.
 - If Google Pay suggested, or the user recorded, the same amount around that time, the row says so, as it does today.
 
 **A Server screen** in Settings, off until connected: connect, the code to be approved, friends, the key for Claude, what is sent in plain words with the two limits from above,
@@ -197,11 +207,11 @@ Counted in the server's memory. All can be changed in the settings. *(my call fo
 
 | What | Limit |
 |---|---|
-| New people from one address | 3 per day, 20 waiting |
+| New people from one address | 10 per day, 20 waiting |
 | App per phone | 120 requests per minute |
 | Messages of one person | 300 per day |
 | Entries of events by one person | 1,000 per day |
-| Claude | 60 requests per minute, 200 suggestions per day |
+| Claude | 120 requests per minute, 200 suggestions per day |
 | Size | 1 MB for anything, 2 MB for the extract |
 
 The caller's address is taken from a proxy's header only if the settings name that proxy. Pushes go only to push services on a list, so nobody can make the server

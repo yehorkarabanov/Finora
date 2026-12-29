@@ -135,7 +135,7 @@ class Book:
 
     def account(self, text: str, *, debts: bool = True, currency: str | None = None) -> Account:
         choices = self.records.accounts if debts else self.own_accounts
-        found = _matches(text, choices, "a")
+        found = self._accounts_called(text, choices)
         if len(found) > 1:
             found = [a for a in found if not a.archived] or found
         if len(found) > 1 and currency is not None:
@@ -147,16 +147,21 @@ class Book:
         shown = ", ".join(f"{one_line(a.name, 40)} {a.currency}" for a in choices if not a.archived)
         raise UnclearError(f'There is no account "{one_line(text, 40)}". There are: {shown[:600]}')
 
+    def _accounts_called(self, text: str, choices: list[Account]) -> list[Account]:
+        """Also as the lists here write them, with the currency behind: "Cash PLN"."""
+        name, _, code = text.strip().rpartition(" ")
+        return _matches(text, choices, "a") or [a for a in _matches(name, choices, "a") if a.currency == code.upper()]
+
     def person(self, text: str, currency: str) -> Account | None:
         """The debt of this person, None when there is none yet."""
-        found = _matches(text, self.debts, "a")
+        found = self._accounts_called(text, self.debts)
         if len(found) > 1:
             found = [a for a in found if not a.archived] or found
         if len(found) > 1:
             found = [a for a in found if a.currency == currency] or found
         if len(found) > 1:
             raise UnclearError(f'"{one_line(text, 40)}" may be {self._choice(found, "a")}. Ask the user, then use the id')
-        if not found and _matches(text, self.own_accounts, "a"):
+        if not found and self._accounts_called(text, self.own_accounts):
             raise UnclearError(f'"{one_line(text, 40)}" is the user\'s own account, not a person')
         return found[0] if found else None
 
@@ -256,8 +261,10 @@ class Book:
         """An expense counts with my share, as in the app."""
         return t.split.mine if t.split else t.minor
 
-    def similar(self, currency: str, minor: int, at: int, kind: str) -> tuple[list[Transaction], list[Waiting]]:
-        """The same amount about the same day: maybe the same purchase, recorded from another source."""
+    def similar(
+        self, currency: str, minor: int, at: int, kind: str, lender: int | None = None
+    ) -> tuple[list[Transaction], list[Waiting]]:
+        """The same amount about the same day: maybe the same purchase, recorded from another source. What two people paid isn't."""
         day = self.day(at)
 
         def near(other: int) -> bool:
@@ -266,7 +273,11 @@ class Book:
         recorded = [
             t
             for t in self.records.transactions
-            if t.kind == kind and t.minor == minor and near(t.at) and self.code_of(t.account) == currency
+            if t.kind == kind
+            and t.minor == minor
+            and near(t.at)
+            and self.code_of(t.account) == currency
+            and (lender in (None, t.account) or self.accounts[t.account].type != "debt")
         ]
         queued = [
             w

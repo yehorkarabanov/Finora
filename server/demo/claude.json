@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "finora": {
+      "type": "http",
+      "url": "http://localhost:8080/mcp",
+      "headers": {
+        "Authorization": "Bearer fnra_004a2ee3a6654772_8aDWuL6Iv8BmpaD3aXMm29a5y3DBcmIJGFMqsdnqT9I"
+      }
+    }
+  }
+}

@@ -94,7 +94,11 @@ def _new(book: Book, given: Given) -> Draft:
         render.quoted(given.note or ""),
         f"event {one_line(event.name, 40)}" if event else "",
     )
-    after = (_debt_after(book, source, -source.minor), _debt_after(book, to, to.minor))
+    after = [_debt_after(book, source, -source.minor), _debt_after(book, to, to.minor)]
+    if all(after):
+        after.append(
+            "Between two people it moves a debt to the user. What they gave each other is not recorded: then delete this"
+        )
     draft = Draft(
         "add",
         f"{route} {money}",

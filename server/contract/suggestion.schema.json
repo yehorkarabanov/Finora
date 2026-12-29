@@ -1100,7 +1100,7 @@
    "default": null
   },
   "title": {
-   "description": "One line for a notification or a list",
+   "description": "One line in English. The app says it in its own language, from `data`; this is for what it can't",
    "title": "Title",
    "type": "string"
   },

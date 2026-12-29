@@ -48,8 +48,8 @@ value is never shown. An empty one, `FINORA_X=`, is the same as none.
 |---|---|---|
 | `FINORA_MAX_WAITING` | `20` | People waiting for approval at once. |
 | `FINORA_WAITING_DAYS` | `14` | Then somebody who wasn't approved is forgotten. |
-| `FINORA_REGISTRATIONS_PER_DAY` | `3` | New people from one address. |
+| `FINORA_REGISTRATIONS_PER_DAY` | `10` | New people from one address. Friends at one table share the address of the Wi-Fi. |
 | `FINORA_EVENT_DAYS` | `180` | How long the server keeps a shared event after the last thing that was added. Phones keep theirs. |
 | `FINORA_APP_PER_MINUTE` | `120` | Requests of one phone. |
-| `FINORA_AI_PER_MINUTE` | `60` | Requests with one key. |
+| `FINORA_AI_PER_MINUTE` | `120` | Requests with one key. A question takes 5 to 15: every conversation connects anew. |
 | `FINORA_AI_SUGGESTIONS_PER_DAY` | `200` | Claude's suggestions to one person. |

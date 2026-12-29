@@ -1,6 +1,6 @@
 import gzip
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import pytest
 from mcp.shared.exceptions import MCPError
@@ -210,7 +210,7 @@ async def test_a_debt_transfer(anna, claude):
         ):
             assert "`debt_transfer` needs `paid_by`" in await ask("save_transaction", **{"amount": "200"} | bill | wrong)
         assert "goes to save_event" in await ask("save_transaction", amount="200", split=two, event="New Year", **bill)
-        assert "`debt_transfer` instead" in await ask(
+        assert "save it again with `debt_transfer`" in await ask(
             "save_transaction", amount="200", split=two, **bill | {"debt_transfer": False}
         )
     first, second, third, _ = (s["data"] for _, s in await anna.suggestions())
@@ -235,15 +235,32 @@ async def test_a_change_of_who_paid(anna, claude):
         assert "Main card 50.00 + Cash 46.00" in await ask(
             "save_transaction", id=cinema, paid_from=[{"account": "Main card", "amount": "50"}, {"account": "Cash"}]
         )
-        answer = await ask("save_transaction", id=cinema, paid_by="Denys")
+        # "Denys paid" alone doesn't say whom the others pay now, and the wrong guess would be somebody's debt.
+        assert "Give `debt_transfer`" in await ask("save_transaction", id=cinema, paid_by="Denys")
+        assert "Give `debt_transfer`" in await ask(
+            "save_transaction", id=cinema, paid_by="Denys", split=[{"for": {"Me": 1, "Anna": 1}}]
+        )
+        answer = await ask("save_transaction", id=cinema, paid_by="Denys", debt_transfer=True)
         assert "account Main card → Denys" in answer
-        assert "the others still owe their parts to the user" in answer
-        assert "Vadym is among those who share it" in await ask("save_transaction", id=cinema, paid_by="Vadym")
+        assert "Debt transfer: the user owes Denys 96.00 PLN, the others owe their parts to the user" in answer
+        assert "Vadym is among those who share it" in await ask(
+            "save_transaction", id=cinema, paid_by="Vadym", debt_transfer=True
+        )
+        answer = await ask("save_transaction", id=cinema, paid_by="Vadym", debt_transfer=False)
+        assert "amount 96.00 PLN → 32.00 PLN" in answer
+        assert "not shared any more" in answer
+        assert "Debt transfer" not in answer
+        thirds = [{"for": {"Me": 1, "Denys": 3}}]
+        assert "→ 24.00 PLN" in await ask("save_transaction", id=cinema, paid_by="Denys", split=thirds, debt_transfer=False)
+        nothing = [{"for": {"Denys": 1}}]
+        assert "Suggest to delete it" in await ask(
+            "save_transaction", id=cinema, paid_by="Denys", split=nothing, debt_transfer=False
+        )
         assert "Give the amount in EUR" in await ask("save_transaction", id=cinema, account="Euro card")
         assert "only one of" in await ask("save_transaction", id=cinema, account="Cash", paid_by="Denys")
         assert "goes to save_event" in await ask("save_transaction", id=auchan, paid_by="Vadym")
         # Somebody else's debt on top of a purchase that is there already.
-        assert "`debt_transfer` too" in await ask("save_transaction", id=pizza, amount="55.50", split=both)
+        assert "Give `debt_transfer`" in await ask("save_transaction", id=pizza, amount="55.50", split=both)
         assert "Leave out what the payer had" in await ask(
             "save_transaction", id=pizza, split=[{"for": {"Me": 1, "Vadym": 1, "Denys": 1}}], debt_transfer=True
         )
@@ -253,7 +270,34 @@ async def test_a_change_of_who_paid(anna, claude):
     data = [s["data"] for _, s in await anna.suggestions()]
     assert data[1]["paid_from"][1] == {"account": {"id": sample.CASH, "name": "Cash"}, "minor": 4_600}
     assert data[2] == {"record": "transaction", "account": {"id": sample.DENYS, "name": "Denys"}}
-    assert data[3].keys() == {"record", "minor", "currency", "portions"}
+    assert (data[3]["minor"], data[3]["portions"]) == (3_200, [])
+    assert data[5].keys() == {"record", "minor", "currency", "portions"}
+
+
+async def test_names_as_the_lists_write_them(anna, claude):
+    async with claude(anna.key) as ask:
+        assert "Cash" in await ask("save_transaction", amount="15", account="Cash PLN", category="Coffee")
+        # Not a new person.
+        assert "Vadym paid" in await ask("save_transaction", amount="16", paid_by="Vadym PLN", category="Coffee")
+        assert "Anna → Cash" in await ask("save_transfer", amount="17", source="Anna PLN", to="Cash")
+        assert 'no account "Cash EUR"' in await ask("save_transaction", amount="18", account="Cash EUR", category="Coffee")
+
+
+async def test_what_two_people_paid_is_not_the_same(anna, claude):
+    """Vadym's pizza of 45.50 is there already, four days old."""
+    pizza = next(t for t in anna.data["transactions"] if t["note"] == "Pizza, Vadym paid")
+    same = {"amount": "45.50", "category": "Taxi", "date": f"{NOW.date() - timedelta(days=4)}"}
+    async with claude(anna.key) as ask:
+        assert f"t{pizza['id']} " not in await ask("save_transaction", paid_by="Denys", **same)
+        assert f"t{pizza['id']} " in await ask("save_transaction", paid_by="Vadym", **same)
+        assert f"t{pizza['id']} " in await ask("save_transaction", account="Cash", **same)
+
+
+async def test_balances_of_one_and_of_now(anna, claude):
+    async with claude(anna.key) as ask:
+        assert await ask("summary", by="balance", person="Vadym") == 'a12 "Vadym" debt, balance -13.50 PLN'
+        assert "Main card" in await ask("summary", by="balance", account="Main card")
+        assert "what there is now" in await ask("summary", by="balance", since="2026-11")
 
 
 async def test_a_debt_transfer_is_read_as_one(anna, claude):
@@ -347,9 +391,12 @@ async def test_money_paid_back_in_an_event(anna, claude):
     await anna.publish(anna.data)
     async with claude(anna.key) as ask:
         text = await ask("find", id="e1")
+        # However Claude asks about the event.
+        assert text == await ask("find", event="New Year") == await ask("summary", by="balance", event="new year")
+        assert "Auchan" in await ask("find", event="New Year", kind="expense")
     assert "Paid back: Anna → Me 60.00" in text
     assert text.count("Paid back") == 1
-    assert "To be even: Vadym → Me 60.00, Denys → Me 60.00, Max → Me 60.00" in text
+    assert "To be even in the fewest payments: Vadym → Me 60.00, Denys → Me 60.00, Max → Me 60.00" in text
 
 
 async def test_an_event_goes_into_the_debts(anna, claude):
@@ -359,12 +406,17 @@ async def test_an_event_goes_into_the_debts(anna, claude):
         answer = await ask("save_event", event="New Year", to_debts=True, fewest_transfers=True, purchases=[pizza])
         assert "2 purchases are split into debts; equally among everybody: p2" in answer
         assert "as few payments as possible" in answer
+        # Auchan 300 and pizza 120, both among five.
+        assert "After it, to be even: Anna → Me 84.00, Denys → Me 84.00, Max → Me 48.00, Max → Vadym 36.00" in answer
         # Without a part of the user's own there is no expense.
         others = [{"id": "p2", "split": [{"for": {"Vadym": 1, "Max": 1}}]}]
         assert (
             "2 purchases are split into debts\n"
             in await ask("save_event", event="New Year", to_debts=True, purchases=others) + "\n"
         )
+        new = [{"payer": "Kate", "amount": "50", "split": [{"for": {"Me": 1, "Kate": 1}}]}]
+        answer = await ask("save_event", event="Tatra weekend", people=["Kate"], purchases=new)
+        assert "After it, to be even in the fewest payments: Me → Kate 25.00" in answer
         assert "None of its purchases is in the debts" in await ask("save_event", event="New Year", to_debts=False)
         assert "had a part of it" in await ask("save_event", event="New Year", remove=["Max"])
         assert "can't leave" in await ask("save_event", event="New Year", remove=["me"])
@@ -570,7 +622,7 @@ async def test_limits(world, anna, claude):
         assert "Suggested" in await ask("save_transaction", **RESTAURANT)
 
         async def ask_often():
-            for _ in range(61):
+            for _ in range(121):
                 await ask("context")
 
         with pytest.raises(MCPError, match="Rate limit exceeded"):

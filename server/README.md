@@ -22,13 +22,13 @@ uv run demo/run.py
 ```
 
 - **The admin page:** <http://localhost:8081>, password `a demo password`
-- **Claude Code as Anna:**
+- **Claude Code as Anna,** in a second terminal:
 
   ```bash
-  claude mcp add --transport http finora-demo http://localhost:8080/mcp \
-    --header "Authorization: Bearer fnra_004a2ee3a6654772_8aDWuL6Iv8BmpaD3aXMm29a5y3DBcmIJGFMqsdnqT9I"
+  claude --strict-mcp-config --mcp-config demo/claude.json
   ```
 
+  Ask "Who owes me money?" or tell it about a bill. This Claude has Finora only until you close it, nothing is added to your settings.
 - **The event as a friend sees it inside Telegram:** `uv run demo/run.py --guest` opens the page in your browser.
 
 The password and the key are the same for everybody and open nothing but the made-up people. A real server makes its own.

@@ -176,7 +176,9 @@ class Suggestion(Part):
     action: Literal["add", "change", "delete"]
     target: Target | None = None
     data: Data | None = None
-    title: str = Field(description="One line for a notification or a list")
+    title: str = Field(
+        description="One line in English. The app says it in its own language, from `data`; this is for what it can't"
+    )
     preview: list[str] = Field(description="What Claude was told will happen")
     similar: list[int] = Field(
         default=[], description='Transactions of the extract that may be the same purchase; not for "Confirm all"'

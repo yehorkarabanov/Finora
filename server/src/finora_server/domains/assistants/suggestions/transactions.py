@@ -49,7 +49,7 @@ class Given(Common):
     paid_by: str
     paid_from: list[PaidPart]
     split: list[SplitPart] | None
-    debt_transfer: bool
+    debt_transfer: bool | None
     event: str | None
 
 
@@ -67,8 +67,24 @@ def _changed(book: Book, given: Given) -> Draft:
     if before.kind == "income" and any(map(bool, (given.split, given.paid_from, given.paid_by.strip(), given.event))):
         raise UnclearError(ONLY_EXPENSES)
     was = _bill_before(book, before)
-    bill = _bill(book, given, was)
+    bill, portions = _shares_after(book, given, before, _bill(book, given, was), was)
     change = Changes(TransactionData)
+    _change_bill(book, change, was, bill)
+    change_common(book, change, before, given)
+    if portions is not None:
+        change.set("portions", portions, _portion_text(portions, bill.currency) if portions else "not shared any more")
+    _change_event(book, given, change, before)
+    in_event = before.event is not None if given.event is None else bool(given.event.strip())
+    # The part of somebody's purchase that an event has made an expense of may still get another note or category.
+    if bill.lent and in_event and any(map(bool, (not was.lent, given.event, given.split))):
+        raise UnclearError("What somebody else paid in an event goes to save_event")
+    draft = changed(change, "transaction", before, name=what_it_is(book, before), line=render.transaction_line(book, before))
+    if bill.lent and (before.split is not None if portions is None else portions != []):
+        draft.preview.append(f"  {_debt_transfer_text(book, bill)}")
+    return draft
+
+
+def _change_bill(book: Book, change: Changes[TransactionData], was: _Bill, bill: _Bill) -> None:
     if (bill.payer.id, bill.parts) != (was.payer.id, was.parts):
         change.set("account", bill.payer, f"account {was.paid} → {bill.paid.removesuffix(' paid')}")
         if bill.parts or was.parts:
@@ -77,17 +93,14 @@ def _changed(book: Book, given: Given) -> Draft:
         texts = (book.money(b.minor, b.currency.code) for b in (was, bill))
         change.set("minor", bill.minor, "amount " + " → ".join(texts))
         change.set("currency", bill.currency.code)
-    change_common(book, change, before, given)
-    _change_shares(book, given, change, before, bill)
-    if given.event is not None:
-        event = book.event(given.event) if given.event.strip() else None
-        if (event.id if event else None) != before.event:
-            change.set("event", ref(event) if event else None, f"event {one_line(event.name, 40) if event else 'none'}")
-    in_event = before.event is not None if given.event is None else bool(given.event.strip())
-    # The part of somebody's purchase that an event has made an expense of may still get another note or category.
-    if bill.lent and in_event and any(map(bool, (not was.lent, given.event, given.split))):
-        raise UnclearError("What somebody else paid in an event goes to save_event")
-    return changed(change, "transaction", before, name=what_it_is(book, before), line=render.transaction_line(book, before))
+
+
+def _change_event(book: Book, given: Given, change: Changes[TransactionData], before: Transaction) -> None:
+    if given.event is None:
+        return
+    event = book.event(given.event) if given.event.strip() else None
+    if (event.id if event else None) != before.event:
+        change.set("event", ref(event) if event else None, f"event {one_line(event.name, 40) if event else 'none'}")
 
 
 def _bill_before(book: Book, before: Transaction) -> _Bill:
@@ -103,31 +116,45 @@ def _bill_before(book: Book, before: Transaction) -> _Bill:
     return _Bill(before.minor, currency, ref(account), paid, lent=account.type == "debt", parts=parts)
 
 
-def _change_shares(book: Book, given: Given, change: Changes[TransactionData], before: Transaction, bill: _Bill) -> None:
-    shares = before.split.shares if before.split else []
-    if given.split is None:
-        if bill.minor != before.minor and _is_split_by_amounts(before):
-            text = render.shares(book, before, book.code_of(before.account))
-            raise UnclearError(f"The shares were set by amounts ({text}). Give `split` for the new amount too")
-        if bill.lent and any(share.account == bill.payer.id for share in shares):
-            raise UnclearError(
-                f"{one_line(bill.payer.name or '', 40)} is among those who share it. Give `split` without them too"
-            )
-        if bill.lent and shares and not _bill_before(book, before).lent:
-            change.lines.append("the others still owe their parts to the user")
-        return
-    if not given.split:
-        change.set("portions", [], "not shared any more")
-        return
-    if bill.lent and not (shares or given.debt_transfer):
-        raise UnclearError("Somebody else paid. If the others owe their parts to the user now, give `debt_transfer` too")
-    if bill.lent:
-        total, portions = _taken_over(book, given.split, bill)
+def _shares_after(book: Book, given: Given, before: Transaction, bill: _Bill, was: _Bill) -> tuple[_Bill, list[Portion] | None]:
+    """How it is shared after the change, None for "as before", and what of the bill is the user's to record."""
+    split, shares = given.split or [], before.split.shares if before.split else []
+    if given.split is None and bill.minor != before.minor and _is_split_by_amounts(before):
+        text = render.shares(book, before, book.code_of(before.account))
+        raise UnclearError(f"The shares were set by amounts ({text}). Give `split` for the new amount too")
+    if bill.lent and (split or (shares and given.split is None)):
+        return _shared_with_payer(book, given, before, bill, known=was.lent and bool(shares))
+    if split:
+        return bill, _portions(book, split, bill.minor, bill.currency, ME)
+    return bill, None if given.split is None else []
+
+
+def _shared_with_payer(
+    book: Book, given: Given, before: Transaction, bill: _Bill, *, known: bool
+) -> tuple[_Bill, list[Portion] | None]:
+    """Somebody else paid, and there are others besides me. [known]: it is a debt transfer already, so nobody has to say it again."""
+    split, shares = given.split or [], before.split.shares if before.split else []
+    payer = shown(bill.payer)
+    if given.debt_transfer is None and not known:
+        raise UnclearError(
+            f"{payer} paid, and others share it. Give `debt_transfer`: true if the user pays {payer} for the others too and gets it "
+            f"back from them, false if everybody pays {payer} themselves"
+        )
+    if given.debt_transfer is False:
+        # What the others had is not the user's money.
+        parts = _portions(book, split, bill.minor, bill.currency, key(bill.payer)) if split else []
+        mine = sum(p.preview for p in parts if p.who is None) if split else before.split.mine if before.split else 0
+        if not mine:
+            raise UnclearError("Nothing of it is the user's then. Suggest to delete it")
+        return replace(bill, minor=mine), [] if shares else None
+    if split:
+        total, portions = _taken_over(book, split, bill)
         if total != bill.minor:
             raise UnclearError("Leave out what the payer had: `amount` is what the user owes them")
-    else:
-        portions = _portions(book, given.split, bill.minor, bill.currency, ME)
-    change.set("portions", portions, _portion_text(portions, bill.currency))
+        return bill, portions
+    if any(share.account == bill.payer.id for share in shares):
+        raise UnclearError(f"{payer} is among those who share it. Give `split` without them too")
+    return bill, None
 
 
 def _is_split_by_amounts(t: Transaction) -> bool:
@@ -191,7 +218,7 @@ def _new(book: Book, given: Given) -> Draft:
     )
     # The whole bill too: the bank tells about it, whoever had what.
     for amount in {bill.minor, minor}:
-        recorded, queued = book.similar(bill.currency.code, amount, at, kind)
+        recorded, queued = book.similar(bill.currency.code, amount, at, kind, bill.payer.id if bill.lent else None)
         draft.similar += [t.id for t in recorded]
         draft.similar_lines += (render.transaction_line(book, t) for t in recorded[:3])
         draft.similar_lines += map(render.waiting_line, queued[:3])
@@ -281,11 +308,9 @@ def _paid_from(book: Book, given: list[PaidPart], total: int, currency: Currency
 def _shares(book: Book, given: Given, bill: _Bill) -> tuple[int, list[Portion], list[str]]:
     """What to record: how much, how it is shared, and how to say that."""
     split = given.split or []
-    if given.debt_transfer:
+    if given.debt_transfer is True:
         total, portions = _taken_over(book, split, bill)
-        payer = shown(bill.payer)
-        text = f"Debt transfer: the user owes {payer} {book.money(total, bill.currency.code)}, the others owe their parts to the user"
-        return total, portions, [_portion_text(portions, bill.currency), text]
+        return total, portions, [_portion_text(portions, bill.currency), _debt_transfer_text(book, replace(bill, minor=total))]
     if not split:
         return bill.minor, [], []
     portions = _portions(book, split, bill.minor, bill.currency, key(bill.payer) if bill.lent else ME)
@@ -302,10 +327,15 @@ def _shares(book: Book, given: Given, bill: _Bill) -> tuple[int, list[Portion], 
     payer = bill.payer.name or bill.payer.new
     explained = (
         f"The bill was {book.money(bill.minor, bill.currency.code)} ({text}). Only the user's share is recorded, as owed to "
-        f"{payer}. What others owe {payer} is not the user's money; an event keeps track of it. If the user pays that back too and "
-        "gets it from them, save it with `debt_transfer` instead"
+        f"{payer}; the others pay {payer} themselves, which is not the user's money. If they pay the user instead, and the user pays "
+        f"{payer} for them, this is wrong: delete it and save it again with `debt_transfer`"
     )
     return mine, [], [explained]
+
+
+def _debt_transfer_text(book: Book, bill: _Bill) -> str:
+    money = book.money(bill.minor, bill.currency.code)
+    return f"Debt transfer: the user owes {shown(bill.payer)} {money}, the others owe their parts to the user"
 
 
 def _taken_over(book: Book, given: Sequence[SplitPart], bill: _Bill) -> tuple[int, list[Portion]]:

@@ -14,7 +14,7 @@ Claude and other assistants reach Finora by MCP, with eight tools. Three read, f
 | Expense, income: account, category, date, note, tags | `save_transaction` |
 | A split bill: equally, by parts, by percent, by amounts, or from a receipt by who had what | `save_transaction` with `split` |
 | Paid from several accounts | `paid_from` |
-| Somebody else paid, and I owe my part | `paid_by` |
+| Somebody else paid, and I owe my part; correcting who paid | `paid_by` |
 | **Debt transfer:** somebody paid for me and others, I pay all of it back, the others owe me | `paid_by`, `split` and `debt_transfer` |
 | My purchase in an event | `event` |
 | Transfer between accounts, also with a change of currency | `save_transfer` |
@@ -54,3 +54,18 @@ eight or when they grow over 8,000 characters (about 2,200 tokens now).
 4. **The words** are in `domains/assistants`: reading in `records/`, suggesting in `suggestions/`. The parameters are in `interfaces/mcp/server.py`.
 5. **A test** in `tests/interfaces/test_mcp.py` calls the tool as Claude does, and looks at the answer and at what arrives on the phone.
 6. **The table above.**
+7. **Try it with a real Claude,** the smallest too: what is clear to a test isn't always clear to a model.
+
+### With a real Claude
+
+It takes a little of your own quota, and leaves nothing in Claude's settings. With [the demo](../README.md#try-it-in-a-minute) running, from `server/`:
+
+```bash
+echo "Vadym paid 90 for me and Denys at the bar, half each. I pay Vadym back for both." |
+  claude -p --model haiku --strict-mcp-config --mcp-config demo/claude.json --setting-sources "" --no-session-persistence \
+    --tools "" --allowedTools mcp__finora --output-format stream-json --verbose
+```
+
+`--strict-mcp-config` leaves out the servers you have, `--setting-sources ""` your settings and instructions, `--tools ""` everything but Finora. For a picture of a receipt give it
+`--tools Read` and allow `Read` as well. The output has each call with its answer. Look at what waits for a yes, not only at what Claude says about it: in the first tests
+it once told the user one thing and suggested another.

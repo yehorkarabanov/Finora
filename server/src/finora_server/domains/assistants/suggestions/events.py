@@ -3,8 +3,9 @@
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from decimal import Decimal
 
-from finora_server.contract.extract import Event, Purchase
+from finora_server.contract.extract import Event, EventShare, Person, Purchase
 from finora_server.contract.suggestion import EventData, EventPortion, PurchaseData
 from finora_server.domains.assistants.records import render
 from finora_server.domains.assistants.records.book import ME, Book, Id, UnclearError, is_me
@@ -23,7 +24,7 @@ from finora_server.domains.assistants.suggestions.drafting import (
 )
 from finora_server.domains.common.money import plain
 from finora_server.domains.common.text import key_of, one_line
-from finora_server.domains.events.bill import is_equal
+from finora_server.domains.events.bill import Part, divide, is_equal
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -65,6 +66,10 @@ def event(book: Book, given: Given) -> Draft:
     _settle(given, found, [data for data, _ in drafts], fields, lines)
     if not fields:
         raise UnclearError("Nothing would change")
+    if drafts or given.to_debts is True:
+        lines += (
+            f"After it, {line[0].lower()}{line[1:]}" for line in render.to_be_even(book, _after(given, found, people, drafts))
+        )
     title = f"{one_line(found.name, 60) if found else clean_name(given.name)}: {_what_is_new(given, people, known)}"
     data = EventData.model_validate(fields)
     if found is None:
@@ -113,6 +118,37 @@ def _settle(given: Given, event: Event | None, changes: list[PurchaseData], fiel
         lines.append("as few payments as possible" if given.fewest_transfers else "everybody pays back whom they owe")
 
 
+def _after(given: Given, event: Event | None, people: _People, drafts: list[tuple[PurchaseData, str]]) -> Event:
+    """The event as it will be, for the sums. What is new has numbers below zero."""
+    ids: dict[str, int | None] = {ME: None} | {name: number for number, name in people.everybody().items()}
+    purchases = {p.id: p for p in event.purchases} if event else {}
+    for number, (data, _) in enumerate(drafts, 1):
+        fields = data.model_dump(include={"minor", "currency", "at"}, exclude_none=True)
+        if data.payer is not None:
+            fields["payer"] = ids[data.payer]
+        if data.portions is not None:
+            fields["shares"] = [EventShare(person=ids[p.person or ME], minor=p.preview) for p in data.portions]
+        if data.id is None:
+            purchases[-number] = Purchase.model_validate({"id": -number} | fields)
+        else:
+            purchases[data.id] = purchases[data.id].model_copy(update=fields)
+    if given.to_debts is True:
+        everybody = dict.fromkeys(ids.values(), Decimal(1))
+        for p in purchases.values():
+            if not p.shares:
+                equal = divide(p.minor, [Part(None, everybody)], p.payer)
+                purchases[p.id] = p.model_copy(update={"shares": [EventShare(person=who, minor=m) for who, m in equal.items()]})
+    accounts = {p.id: p.account for p in event.people} if event else {}
+    fewest = given.fewest_transfers
+    return Event(
+        id=event.id if event else 0,
+        name="",
+        people=[Person(id=number, name=name, account=accounts.get(number)) for number, name in people.everybody().items()],
+        purchases=list(purchases.values()),
+        fewest_transfers=(event is not None and event.fewest_transfers) if fewest is None else fewest,
+    )
+
+
 def _into_debts(event: Event | None, changes: list[PurchaseData]) -> str:
     """What the app does with "Split": also what nobody said anything about, equally among everybody."""
     changed = {c.id: c for c in changes}
@@ -159,6 +195,10 @@ class _People:
         added = {key_of(name): clean_name(name) for name in names if not is_me(name) and key_of(name) not in self._by_key}
         self.added = list(added.values())
         self._by_key |= added
+
+    def everybody(self) -> dict[int, str]:
+        """By number. Those who are to be added have none yet, so theirs are below zero."""
+        return self._by_id | {-number: name for number, name in enumerate(self.added, 1)}
 
     def find(self, text: str) -> str:
         """The name as it is in the event, or [ME]."""

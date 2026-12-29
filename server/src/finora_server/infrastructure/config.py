@@ -63,9 +63,9 @@ class Settings(BaseSettings):
     # Limits.
     max_waiting: int = 20
     waiting_days: int = 14
-    registrations_per_day: int = 3
+    registrations_per_day: int = 10
     app_per_minute: int = 120
-    ai_per_minute: int = 60
+    ai_per_minute: int = 120
     ai_suggestions_per_day: int = 200
     event_days: int = 180
     """How long an event stays after the last thing that was added to it."""

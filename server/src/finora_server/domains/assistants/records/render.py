@@ -79,7 +79,7 @@ def names_of(event: Event) -> dict[int | None, str]:
 
 def event_lines(book: Book, event: Event) -> list[str]:
     names = names_of(event)
-    lines = [
+    lines: list[str] = [
         f"e{event.id} {quoted(event.name)}{', settled' if event.settled else ''}. People: {', '.join(names.values())}",
         *(purchase_line(book, p, names) for p in event.purchases),
     ]
@@ -89,16 +89,30 @@ def event_lines(book: Book, event: Event) -> list[str]:
         lines.append(
             f"Paid minus had, {code}: " + ", ".join(f"{names.get(p, '?')} {plain(m, currency)}" for p, m in balances.items())
         )
-        for a, b, minor in paid_back.get(code, []):
-            lines.append(f"Paid back: {names.get(a, '?')} → {names.get(b, '?')} {plain(minor, currency)}")
-            balances[a], balances[b] = balances.get(a, 0) + minor, balances.get(b, 0) - minor
-        if payments := fewest_transfers(balances):
-            lines.append(
-                "To be even: "
-                + ", ".join(f"{names.get(a, '?')} → {names.get(b, '?')} {plain(m, currency)}" for a, b, m in payments)
-            )
+        lines += (
+            f"Paid back: {names.get(a, '?')} → {names.get(b, '?')} {plain(minor, currency)}"
+            for a, b, minor in paid_back.get(code, [])
+        )
+        lines += to_be_even(book, event, code)
     if any(not p.shares for p in event.purchases):
         lines.append("Purchases without shares are not in the balances yet.")
+    return lines
+
+
+def to_be_even(book: Book, event: Event, only: str = "") -> list[str]:
+    """Who gives whom how much, by currency. The app shows the same payments when the event has the fewest of them switched on."""
+    names, paid_back = names_of(event), _paid_back(book, event)
+    lines: list[str] = []
+    how = "" if event.fewest_transfers else " in the fewest payments"
+    for code, balances in event_balances(event).items():
+        if only not in ("", code):
+            continue
+        for a, b, minor in paid_back.get(code, []):
+            balances[a], balances[b] = balances.get(a, 0) + minor, balances.get(b, 0) - minor
+        currency = book.currency(code)
+        payments = [f"{names.get(a, '?')} → {names.get(b, '?')} {plain(m, currency)}" for a, b, m in fewest_transfers(balances)]
+        if payments:
+            lines.append(f"To be even{how}: {', '.join(payments)}")
     return lines
 
 

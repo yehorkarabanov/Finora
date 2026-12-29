@@ -146,6 +146,8 @@ def find(book: Book, chosen: Filter, record_id: str = "", page: int = 1) -> str:
         return "\n".join(map(render.waiting_line, book.waiting)) or "Nothing waits."
     if chosen.kind == "repeating":
         return "\n".join(render.schedule_line(book, s) for s in book.records.schedules) or "Nothing repeats."
+    if chosen == Filter(event=chosen.event) and chosen.event.strip():
+        return "\n".join(render.event_lines(book, book.event(chosen.event)))
     found, *_ = chosen.of(book)
     if not found:
         return "Nothing found."
@@ -204,7 +206,7 @@ _DETAILS: Mapping[str, Callable[[Book, int], str | None]] = {
 
 def summary(book: Book, by: By, chosen: Filter) -> str:
     if by == "balance":
-        return _balances(book)
+        return _balances(book, chosen)
     if chosen.kind not in ("expense", "income"):
         raise UnclearError("Totals are for kind expense or income")
     found, start, end = chosen.of(book)
@@ -258,7 +260,14 @@ def _groups(book: Book, by: By, t: Transaction, category: str) -> list[tuple[str
     return [(name, book.my_part(t)) for name in names]
 
 
-def _balances(book: Book) -> str:
+def _balances(book: Book, chosen: Filter) -> str:
+    if chosen.event.strip():
+        return "\n".join(render.event_lines(book, book.event(chosen.event)))
+    if any((chosen.since, chosen.until, chosen.category, chosen.tag)):
+        raise UnclearError("by=balance is what there is now, by account and person. For a period use another `by`")
+    if name := chosen.person.strip() or chosen.account.strip():
+        return _account_details(book, book.account(name).id) or gone(name)
+
     def group(accounts: list[Account], title: str) -> Iterator[str]:
         shown = sorted((a for a in accounts if not a.archived and (a.balance or a.type != "debt")), key=lambda a: a.currency)
         if shown:
