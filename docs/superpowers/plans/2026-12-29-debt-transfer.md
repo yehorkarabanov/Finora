@@ -45,10 +45,10 @@
 - `fun ResolvedSplit.toParts(draft: SplitDraft): SplitDraft` — every rule becomes `part(share)`, `recorded` is kept.
 - `fun ExpenseSplit.toParts(draft: SplitDraft?): SplitDraft?` — the same for a saved one, by the ids of the people in the draft.
 
-- [ ] Test: 100 mine, `part` 100 for Igor gives total 200, mine 100, his share and recorded 100, nothing stale; mine 120 gives 220 and still 100; mine 0 gives total 100, `myRule` null; nobody added gives total = mine; an amount in another currency is converted at the rate; two amounts over `Long.MAX_VALUE` give null.
-- [ ] Implement over `SplitCalculator.resolve` with the total worked out first.
-- [ ] Remove the check "An expense paid from a debt can't be shared" and turn its device test round: −200 on Vadym, +100 on Igor, `my_share_minor` 100, income unchanged, spending +100.
-- [ ] UNIT, commit.
+- [x] Test: 100 mine, `part` 100 for Igor gives total 200, mine 100, his share and recorded 100, nothing stale; mine 120 gives 220 and still 100; mine 0 gives total 100, `myRule` null; nobody added gives total = mine; an amount in another currency is converted at the rate; two amounts over `Long.MAX_VALUE` give null.
+- [x] Implement over `SplitCalculator.resolve` with the total worked out first.
+- [x] Remove the check "An expense paid from a debt can't be shared" and turn its device test round: −200 on Vadym, +100 on Igor, `my_share_minor` 100, income unchanged, spending +100.
+- [x] UNIT, commit.
 
 ### Task 2: The form
 
@@ -62,9 +62,9 @@
 - `TransactionEditUiState.paidBy(accountId: Long?): TransactionEditUiState` — used by `onAccountChange`, `onNewDebt`, `onPaymentChange` and `prefilled`.
 - `TransactionDraftValidator.validate(..., mayBeZero: Boolean = false)`.
 
-- [ ] Tests, each by name: `theAmountIsMyPart` (100 + Igor 100 writes `amountMinor` 20000, `myShareMinor` 10000, one share of 10000); `partsDontDependOnEachOther` (100 → 120: total 220, Igor 100); `myPartMayBeZeroOnceSomebodyIsAdded` ("" and "0" save with Igor, neither does alone); `theSameRecordWhoeverPays` (card 200 with Igor exact 100 → Vadym: "100.00" and Igor 100 → card: "200.00", Igor 100 exact; the equal split of 180 for three → 60 mine and 60, 60); `whoeverPaysIsNotAdded` (Igor pays: only my 100; Vadym again: 200); `savedTransferOpensWithMyPart`; `aCopyKeepsMyPart` (Igor archived: 100 alone); `anEventsExpenseHasNoRow`; `twoDebtsSwap` (Vadym → Denys changes only the payer); `anotherCurrency` (missing rate asks for the amount).
-- [ ] Implement; adapt `SplitFormTest.aDebtCantPayForASharedExpense` and `aSavedSplitStaysWhenItsPayerBecameADebt` to the new rule.
-- [ ] UNIT for `ui.operations.*`, commit.
+- [x] Tests, each by name: `theAmountIsMyPart` (100 + Igor 100 writes `amountMinor` 20000, `myShareMinor` 10000, one share of 10000); `partsDontDependOnEachOther` (100 → 120: total 220, Igor 100); `myPartMayBeZeroOnceSomebodyIsAdded` ("" and "0" save with Igor, neither does alone); `theSameRecordWhoeverPays` (card 200 with Igor exact 100 → Vadym: "100.00" and Igor 100 → card: "200.00", Igor 100 exact; the equal split of 180 for three → 60 mine and 60, 60); `whoeverPaysIsNotAdded` (Igor pays: only my 100; Vadym again: 200); `savedTransferOpensWithMyPart`; `aCopyKeepsMyPart` (Igor archived: 100 alone); `anEventsExpenseHasNoRow`; `twoDebtsSwap` (Vadym → Denys changes only the payer); `anotherCurrency` (missing rate asks for the amount).
+- [x] Implement; adapt `SplitFormTest.aDebtCantPayForASharedExpense` and `aSavedSplitStaysWhenItsPayerBecameADebt` to the new rule.
+- [x] UNIT for `ui.operations.*`, commit.
 
 ### Task 3: The row, the sheet, the amount
 
@@ -75,10 +75,10 @@
 - `DebtTransferSheet(mine: Money, payer: Account, initial: SplitDraft?, people, data, rates, onDone: (SplitDraft?, List<NewDebt>) -> Unit, onDismiss)`.
 - `DebtTransferShelfRow(split: ResolvedSplit?, people: List<PickableAccount>, onOpen: () -> Unit)`.
 
-- [ ] State tests: a tick gives my amount; with 0 it opens the keypad with nothing typed; an emptied amount is 0 and is not in the result; a rotation keeps everything; amounts of others stay when one is changed.
-- [ ] Implement state and sheet, then row, "my debt" under the amount, the account's balance with the whole total, the text of the deletion.
-- [ ] Previews light and dark; device tests for the sheet and the row at 320x640 and at font scale 2.0.
-- [ ] UNIT, commit.
+- [x] State tests: a tick gives my amount; with 0 it opens the keypad with nothing typed; an emptied amount is 0 and is not in the result; a rotation keeps everything; amounts of others stay when one is changed.
+- [x] Implement state and sheet, then row, "my debt" under the amount, the account's balance with the whole total, the text of the deletion.
+- [x] Previews light and dark; device tests for the sheet and the row at 320x640 and at font scale 2.0.
+- [x] UNIT, commit.
 
 ### Task 4: Lists
 
@@ -86,8 +86,8 @@
 
 **Interfaces, produces:** `TransactionItem.isDebtTransfer: Boolean` (an expense with a split, one payer, and that is a debt).
 
-- [ ] Rows as in "Where it shows" of the spec, for all accounts, only Igor, only Vadym, with and without a note, and with my part 0.
-- [ ] Commit.
+- [x] Rows as in "Where it shows" of the spec, for all accounts, only Igor, only Vadym, with and without a note, and with my part 0.
+- [x] Commit.
 
 ### Task 5: Who settles through whom, in the domain
 
@@ -102,8 +102,8 @@
 
 The way of one line a → b: up from a to the first person both have in common, and down to b; without one, from the top of a to the top of b. If I am on it, between x and y, my accounts change by the move `DebtMove(from = y, to = x)`; at an end of it by the one between the other end and my neighbour. For display a line between others takes the same way with me left out of it, so a move and the line it carries cancel out. Moves of one pair are added up, opposite ones set off.
 
-- [ ] Tests with the New Year of the spec (300, 200, 100 for five): the three rows of its table; 500 random events: everybody's sum stays, whoever is routed has one line up, my lines equal the debts after the moves; back to directly gives the first lines; repaid inside and outside; an archived debt; a debt in euros; me through Vadym; fewest on top leaves the routed ones alone.
-- [ ] UNIT for `domain.event.*`, commit.
+- [x] Tests with the New Year of the spec (300, 200, 100 for five): the three rows of its table; 500 random events: everybody's sum stays, whoever is routed has one line up, my lines equal the debts after the moves; back to directly gives the first lines; repaid inside and outside; an archived debt; a debt in euros; me through Vadym; fewest on top leaves the routed ones alone.
+- [x] UNIT for `domain.event.*`, commit.
 
 ### Task 6: The rule is stored and followed
 
@@ -111,33 +111,33 @@ The way of one line a → b: up from a to the first person both have in common, 
 
 **Interfaces, produces:** `EventRepository.setRoutes(eventId: Long, routes: SettleRoutes, now: Long)`.
 
-- [ ] Device tests: the migration keeps events and has no routes; the New Year routed and back leaves balances as before; a later split follows; somebody removed takes the rule along; `InvariantChecker` is content.
-- [ ] Check that backup and CSV need nothing (the backup is the database file).
-- [ ] Commit.
+- [x] Device tests: the migration keeps events and has no routes; the New Year routed and back leaves balances as before; a later split follows; somebody removed takes the rule along; `InvariantChecker` is content.
+- [x] Check that backup and CSV need nothing (the backup is the database file).
+- [x] Commit.
 
 ### Task 7: The event's page
 
 **Files:** Create `M/ui/events/SettleRoutesSheet.kt`, `A/ui/events/SettleRoutesSheetTest.kt`. Modify `EventDetailScreen.kt` (`OwedSection`), `EventDetailViewModel.kt` (`EventDialog.Routes`, `onRoutes`), `OwedSheet.kt`, strings, `docs/ui-design-system.md`. Test `A/ui/events/EventDetailScreenTest.kt`.
 
-- [ ] The row, the sheet with a live result, the button on a line between others.
-- [ ] Commit.
+- [x] The row, the sheet with a live result, the button on a line between others.
+- [x] Commit.
 
 ### Task 8: Moves in the lists
 
 **Files:** Modify `M/domain/operation/TransactionItem.kt` (`movedIn: String?`, the event's name), `M/data/db/OperationWithDetails.kt`, `M/data/repo/TransactionItems.kt`, `M/ui/common/TransactionRow.kt`. Test `A/EventSettleUpTest.kt`, `A/ui/common/SplitRowTest.kt`.
 
-- [ ] "Debt transfer" with "Igor +40, Vadym −40 · New Year" under it; an ordinary transfer between two debts stays "A → B".
-- [ ] Commit.
+- [x] "Debt transfer" with "Igor +40, Vadym −40 · New Year" under it; an ordinary transfer between two debts stays "A → B".
+- [x] Commit.
 
 ### Task 9: Nora
 
 **Files:** Create `M/ui/guide/scenes/DebtTransferScene.kt`. Modify `GuideTopic.kt` (`DEBT_TRANSFER` after `EVENTS`, since its last step is about an event), `GuideChapters.kt`, `NoraLines.kt`, `NoraPoses.kt`, `SampleExpenseForm.kt`, `SampleEvent.kt` as needed, `strings_guide.xml` in three languages, `docs/guide.md` if the kit grows.
 
-- [ ] Five steps as in the spec; UNIT `GuideStringsTest`, `NoraLinesTest`; DEVICE `GuideScenesTest`, `GuideLineBreaksTest`.
-- [ ] Commit.
+- [x] Five steps as in the spec; UNIT `GuideStringsTest`, `NoraLinesTest`; DEVICE `GuideScenesTest`, `GuideLineBreaksTest`.
+- [x] Commit.
 
 ### Task 10: Documents, checks, pictures
 
-- [ ] `docs/requirements.md` §5.2, §27 and events, the rule in the split spec, `server/docs/mcp.md` (left out: who settles through whom).
-- [ ] All unit tests, lint, the device tests of the classes above, screenshots of the form, the sheet, the list, the event and the chapter.
-- [ ] Merge into `feat/server` once its thread has committed what it is changing.
+- [x] `docs/requirements.md` §5.2, §27 and events, the rule in the split spec, `server/docs/mcp.md` (left out: who settles through whom).
+- [x] All unit tests, lint, the device tests of the classes above, screenshots of the form, the sheet, the list, the event and the chapter.
+- [x] Merge into `feat/server` once its thread has committed what it is changing.
