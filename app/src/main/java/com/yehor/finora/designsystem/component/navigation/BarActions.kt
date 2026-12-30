@@ -14,7 +14,14 @@ import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
 /** Something that can be done from the bar while its tab is held. One that is not [enabled] is dimmed and cannot be picked. */
-class BarAction(val label: String, val icon: ImageVector, val enabled: Boolean = true, val onPick: () -> Unit)
+class BarAction(
+    val label: String,
+    val icon: ImageVector,
+    val enabled: Boolean = true,
+    /** A second line, where the name does not say enough. */
+    val hint: String? = null,
+    val onPick: () -> Unit,
+)
 
 /** Whether a held tab raises its [NavBarItem.actions]; the bar without them does one thing for each tab. */
 @Suppress("UnusedReceiverParameter")
