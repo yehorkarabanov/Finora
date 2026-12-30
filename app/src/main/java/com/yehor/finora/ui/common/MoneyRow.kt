@@ -85,7 +85,7 @@ fun MoneyRow(
 /** A [MoneyRow] with a check box. */
 @Composable
 fun SelectableMoneyRow(
-    icon: @Composable () -> Unit,
+    icon: (@Composable () -> Unit)?,
     title: String,
     subtitle: String?,
     amount: String,

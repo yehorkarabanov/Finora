@@ -39,12 +39,12 @@ import com.yehor.finora.designsystem.theme.hairline
 
 /**
  * A quiet grey row that opens a section in place: [icon], [title], [subtitle] and a chevron that turns. The section
- * itself is the caller's (`FinoraMotion.expandIn` / `collapseOut`). [outlined] gives a row that stands alone, not in a
+ * itself is the caller's (`FinoraMotion.expandIn` / `collapseOut`). Without an [icon] the title starts the row. [outlined] gives a row that stands alone, not in a
  * card, its own hairline outline.
  */
 @Composable
 fun ExpandRow(
-    icon: @Composable () -> Unit,
+    icon: (@Composable () -> Unit)?,
     title: String,
     subtitle: String?,
     expanded: Boolean,
@@ -84,7 +84,7 @@ fun ExpandRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        icon()
+        icon?.invoke()
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = grey)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = grey)

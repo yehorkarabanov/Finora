@@ -17,12 +17,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.GroupedCardShape
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
@@ -98,7 +100,7 @@ private fun FormScaffold(
     }
 }
 
-/** Pinned bottom bar: an optional centered [error] line above the full-width pill CTA. */
+/** Pinned bottom bar: an optional centered [error] line above the full-width pill CTA, with a round button [beside] it if there is one. */
 @Composable
 internal fun FormCtaBar(
     label: String,
@@ -106,6 +108,7 @@ internal fun FormCtaBar(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     error: String? = null,
+    beside: (@Composable () -> Unit)? = null,
 ) {
     Column(
         modifier
@@ -117,7 +120,14 @@ internal fun FormCtaBar(
         if (error != null) {
             ErrorNote(error, MaterialTheme.typography.bodyMedium, Modifier.fillMaxWidth())
         }
-        PrimaryButton(text = label, onClick = onClick, enabled = enabled)
+        if (beside == null) {
+            PrimaryButton(text = label, onClick = onClick, enabled = enabled)
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(WidgetGap), verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton(label, onClick, Modifier.weight(1f), enabled = enabled)
+                beside()
+            }
+        }
     }
 }
 

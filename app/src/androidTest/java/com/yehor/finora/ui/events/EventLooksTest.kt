@@ -28,14 +28,19 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.display.EmptyArt
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.EventFigures
+import com.yehor.finora.designsystem.component.display.FaceGrid
 import com.yehor.finora.designsystem.component.display.LabeledAmounts
+import com.yehor.finora.designsystem.component.display.PersonFace
 import com.yehor.finora.designsystem.component.display.SheetTotal
 import com.yehor.finora.designsystem.component.display.TotalPlace
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.event.EventParty
+import com.yehor.finora.domain.event.EventSplitPlanner
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.model.StyleId
+import com.yehor.finora.domain.rate.RateTable
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -76,6 +81,45 @@ class EventLooksTest {
         show { EventHero(event, EventDetailUiState(event), EventDetailActions(onSplitWithAi = { asked++ }), {}) }
         rule.onNodeWithContentDescription("Split with AI").performClick()
         assertEquals(1, asked)
+    }
+
+    /** What each gets back is under their face, and the debts between others open under a row. */
+    @Test
+    fun theResultHasAFaceForEverybodyWhoOwesMe() {
+        val event = previewEvent()
+        val plan = EventSplitPlanner(event.people, RateTable.EMPTY).plan(event.purchases)
+        val opened = mutableListOf<Owed>()
+        show { OwedResult(plan.owed, plan.reasons, { opened += it }) }
+        rule.onNodeWithText("Vadym").assert(hasText("36 zł")).performClick()
+        assertEquals(listOf("Vadym"), opened.map { it.person?.name })
+        rule.onNodeWithContentDescription("Anna → Vadym").assertDoesNotExist()
+        rule.onNodeWithText("Between others", substring = true).performClick()
+        rule.onNodeWithContentDescription("Anna → Vadym").assertExists()
+    }
+
+    /** With a large text there are fewer faces in a row, and all of them are there. */
+    @Test
+    fun facesKeepTheirRoomWithALargeText() {
+        show(fontScale = 2f) {
+            Column(Modifier.width(280.dp)) { FaceGrid { previewPeople.forEach { PersonFace(it.avatar(), {}, value = "60 zł") } } }
+        }
+        val tops = previewPeople.map { bounds(it.name).top }
+        assertTrue("$tops", tops.distinct().size > 1)
+        assertTrue(bounds(previewPeople.first().name).width > 0f)
+    }
+
+    @Test
+    fun theFormOpensThePeopleFromAnyFace() {
+        var picked = 0
+        val state = EventFormUiState(
+            loading = false,
+            input = EventFormInput("New Year", previewPeople.map { EventParty.idOf(it) }),
+            candidates = eventCandidates(previewPeople, emptyList(), emptyList(), previewEvent().totals.first().currency),
+        )
+        show { EventFormContent(state, {}, {}, {}, { picked++ }, {}) }
+        rule.onNodeWithText("Vadym").performClick()
+        rule.onNodeWithText("More").performClick()
+        assertEquals(2, picked)
     }
 
     @Test

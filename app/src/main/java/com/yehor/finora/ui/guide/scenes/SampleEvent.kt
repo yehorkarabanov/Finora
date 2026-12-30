@@ -95,6 +95,7 @@ import com.yehor.finora.ui.events.PaidSection
 import com.yehor.finora.ui.events.PurchaseFields
 import com.yehor.finora.ui.events.PurchaseGroup
 import com.yehor.finora.ui.events.eventCandidates
+import com.yehor.finora.ui.events.splitAiButton
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.AccountSelectorPill
@@ -371,20 +372,26 @@ internal fun GuideScene.SplitPage(event: Event, answered: Boolean, toEnd: Boolea
     val plan = EventSplitPlanner(event.people, RateTable.EMPTY).plan(purchases)
     val anna = event.people[1]
     fun isAnnasPizza(purchase: EventPurchase, person: EventPerson?) = purchase.id == PIZZA_ID && person == anna
+    val state = EventSplitUiState(
+        loading = false,
+        event = event,
+        purchases = purchases,
+        input = EventSplitInput(answerProblems = emptyList<Nothing>().takeIf { answered }),
+        plan = plan,
+        categories = purchases.mapNotNull { it.category },
+    )
     EventScreen(
         stringResource(R.string.event_split_title),
         toEnd = toEnd,
-        bottomBar = { FormCtaBar(pluralStringResource(R.plurals.event_split_cta, purchases.size, purchases.size), enabled = true, {}) },
+        bottomBar = {
+            FormCtaBar(
+                pluralStringResource(R.plurals.event_split_cta, purchases.size, purchases.size), enabled = true, {},
+                beside = splitAiButton(state, {}, Modifier.anchor(EVENT_AI_ANCHOR)),
+            )
+        },
     ) {
         EventSplitSections(
-            EventSplitUiState(
-                loading = false,
-                event = event,
-                purchases = purchases,
-                input = EventSplitInput(answerProblems = emptyList<Nothing>().takeIf { answered }),
-                plan = plan,
-                categories = purchases.mapNotNull { it.category },
-            ),
+            state,
             EventSplitActions(),
             aiModifier = Modifier.anchor(EVENT_AI_ANCHOR),
             pillModifier = { purchase, person -> if (isAnnasPizza(purchase, person)) Modifier.anchor(EVENT_ANNA_PILL_ANCHOR) else Modifier },

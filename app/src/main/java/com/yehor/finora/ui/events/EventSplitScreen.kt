@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -15,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -23,23 +25,29 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.display.BannerTone
+import com.yehor.finora.designsystem.component.display.NewMark
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.HeaderAction
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
+import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.event.AnswerProblem
 import com.yehor.finora.domain.event.AnswerReason
@@ -50,13 +58,17 @@ import com.yehor.finora.domain.event.EventSplitPlanner
 import com.yehor.finora.domain.event.Owed
 import com.yehor.finora.domain.event.PlanProblem
 import com.yehor.finora.domain.event.PlannedPurchase
+import com.yehor.finora.domain.event.TheirPurchase
+import com.yehor.finora.domain.event.draft
 import com.yehor.finora.domain.event.isSimple
 import com.yehor.finora.domain.event.key
 import com.yehor.finora.domain.event.parties
+import com.yehor.finora.domain.event.toggled
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
+import com.yehor.finora.ui.analytics.InRussian
 import com.yehor.finora.ui.common.CategoryPickerSheet
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FormCtaBar
@@ -195,10 +207,16 @@ internal fun EventSplitContent(state: EventSplitUiState, actions: EventSplitActi
                     EventSplitError.CHANGED -> stringResource(R.string.event_split_changed)
                     null -> null
                 },
+                beside = splitAiButton(state, actions.onAi),
             )
         },
     ) { if (!state.loading) EventSplitSections(state, actions) }
 }
+
+/** The way to an AI in a look with widgets: a round button beside the one that splits. Null where the page has a row for it. */
+@Composable
+internal fun splitAiButton(state: EventSplitUiState, onAi: () -> Unit, modifier: Modifier = Modifier): (@Composable () -> Unit)? =
+    if (!eventsInWidgets || state.isAgain) null else ({ RoundIconButton(AppIcons.Ai, stringResource(R.string.event_split_ai), onAi, modifier, large = true) })
 
 /** The page without its bars: the way to an AI, the purchases, and what comes out. The modifiers are for the guide's marker. */
 @Composable
@@ -210,8 +228,10 @@ internal fun EventSplitSections(
     pillModifier: (EventPurchase, EventPerson?) -> Modifier = { _, _ -> Modifier },
 ) {
     val plan = state.plan
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-        if (!state.isAgain) {
+    val inWidgets = eventsInWidgets
+    val gap = if (inWidgets) WidgetGap else FinoraSpacing.lg
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        if (!state.isAgain && !inWidgets) {
             GroupedCard(aiModifier.fillMaxWidth()) {
                 NavigationRow(
                     AppIcons.Ai,
@@ -223,14 +243,17 @@ internal fun EventSplitSections(
         }
         state.input.answerProblems?.let { AnswerBanner(it) }
         val tree = remember(state.categories) { CategoryTree(state.categories) }
-        TitledSection(stringResource(R.string.event_split_recorded)) {
-            Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-                state.purchases.forEach { purchase ->
-                    PurchaseCard(state, purchase, plan.purchases.find { it.purchase.id == purchase.id }, tree, actions) { pillModifier(purchase, it) }
-                }
+        val cards = @Composable {
+            state.purchases.forEach { purchase ->
+                PurchaseCard(state, purchase, plan.purchases.find { it.purchase.id == purchase.id }, tree, actions) { pillModifier(purchase, it) }
             }
         }
-        if (plan.owed.isNotEmpty()) {
+        if (inWidgets) cards() else TitledSection(stringResource(R.string.event_split_recorded)) {
+            Column(verticalArrangement = Arrangement.spacedBy(gap)) { cards() }
+        }
+        if (inWidgets && plan.owed.isNotEmpty()) {
+            OwedResult(plan.owed, plan.reasons, actions.onExplain)
+        } else if (plan.owed.isNotEmpty()) {
             TitledSection(stringResource(R.string.event_split_result)) { OwedLists(plan.owed, reasons = plan.reasons, onOpen = actions.onExplain) }
         }
         val newDebts = state.event?.people.orEmpty().filter { it.id in plan.newDebts }
@@ -299,7 +322,8 @@ private fun PurchaseCard(
     val reduceMotion = rememberReduceMotion()
     GroupedCard(Modifier.fillMaxWidth()) {
         SelectableMoneyRow(
-            icon = { PurchaseIcon(purchase) },
+            // The room is for the name; what kind of a purchase it is matters only where a category is asked for.
+            icon = if (eventsInWidgets) null else ({ PurchaseIcon(purchase) }),
             title = purchase.title(),
             subtitle = if (planned == null) stringResource(R.string.event_split_later) else "${purchase.paidBy()} · ${purchase.day()}",
             amount = purchase.total.format(),
@@ -326,18 +350,21 @@ private fun PlannedRows(
     val purchase = planned.purchase
     val people = state.event?.people.orEmpty()
     val draft = state.draftOf(purchase)
+    val inWidgets = eventsInWidgets
     Column {
-        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+        if (!inWidgets) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
         PurchaseParties(
             purchase = purchase,
             parties = remember(purchase, people, draft) { purchase.parties(people, draft) },
             isSimple = draft.isSimple(),
             onToggle = { actions.onToggleParty(purchase.id, it) },
             onShares = { actions.onPickPeople(purchase.id) },
-            modifier = Modifier.padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
+            modifier = if (inWidgets) Modifier.padding(start = ListRowInset, end = ListRowInset, bottom = FinoraSpacing.md)
+            else Modifier.padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
             pillModifier = pillModifier,
+            start = if (inWidgets && planned.needsCategory) ({ CategoryLink(planned.category) { actions.onPickCategory(purchase.id) } }) else null,
         )
-        if (planned.needsCategory) {
+        if (planned.needsCategory && !inWidgets) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             CategoryShelfRow(
                 tree = tree,
@@ -355,7 +382,7 @@ private fun PlannedRows(
         val converted = planned.myExpense?.recorded?.takeIf { it.currency != purchase.total.currency }
         if (errors.isNotEmpty() || warnings.isNotEmpty() || converted != null) {
             Column(
-                Modifier.padding(start = ListRowIconInset, end = ListRowInset, bottom = FinoraSpacing.md),
+                Modifier.padding(start = if (inWidgets) ListRowInset else ListRowIconInset, end = ListRowInset, bottom = FinoraSpacing.md),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             ) {
                 converted?.let { WarningLine(stringResource(R.string.split_will_record, it.format())) }
@@ -363,6 +390,18 @@ private fun PlannedRows(
                 errors.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
             }
         }
+    }
+}
+
+/** The [category] of a purchase on the last line of its card, or that it has none yet, with a red dot. */
+@Composable
+private fun CategoryLink(category: Category?, onClick: () -> Unit) {
+    // The button at the bottom says that one has to be chosen.
+    val word = stringResource(R.string.transaction_form_category)
+    if (category != null) HeaderAction(category.name, onClick, IconCatalog.get(category.icon), onClickLabel = word, atStart = true)
+    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+        NewMark()
+        HeaderAction(word, onClick, onClickLabel = stringResource(R.string.transaction_form_error_category_missing), atStart = true)
     }
 }
 
@@ -432,3 +471,25 @@ private fun EventSplitDarkPreview() = EventSplitPreview(true)
 @Preview(name = "Split an event, answer · light", heightDp = 1300)
 @Composable
 internal fun EventSplitLightPreview() = EventSplitPreview(false, listOf(AnswerProblem(previewEvent().purchases.first(), AnswerReason.Repeated)))
+
+@Preview(name = "Split an event, Russian · dark", heightDp = 900)
+@Composable
+private fun EventSplitRussianDarkPreview() = InRussian { EventSplitPreview(true) }
+
+/** Max had no groceries, and nobody has said yet what kind of a purchase the pizza is. */
+@Preview(name = "Split an event, somebody left out, Russian · dark", heightDp = 900)
+@Composable
+private fun EventSplitLeftOutDarkPreview() = InRussian {
+    PreviewTheme(dark = true) {
+        val event = previewEvent()
+        val (auchan, pizza) = event.purchases.reversed()
+        val without = auchan.toggled(event.people.last(), event.people, auchan.draft(event.people))
+        val input = EventSplitInput(drafts = mapOf(auchan.id to without?.draft))
+        val purchases = listOf(auchan, (pizza as TheirPurchase).copy(category = null))
+        val planner = EventSplitPlanner(event.people, RateTable.EMPTY)
+        EventSplitContent(
+            EventSplitUiState(loading = false, event = event, purchases = purchases, input = input, plan = planner.plan(purchases, input.drafts), categories = emptyList()),
+            EventSplitActions(),
+        )
+    }
+}

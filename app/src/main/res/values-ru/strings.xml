@@ -1532,6 +1532,13 @@
     <string name="event_for_everybody">На всех, включая тех, кто присоединится позже</string>
     <string name="event_each">по %1$s</string>
     <string name="event_exact_shares">Точные доли</string>
+    <string name="event_own_shares">Свои доли</string>
+    <string name="event_result_to_get">Вам вернут</string>
+    <string name="event_result_to_pay">Вы должны</string>
+    <!-- The sum of the debts that are not mine, on a row that opens them. -->
+    <string name="event_between_others">Между другими %1$s</string>
+    <!-- Under a plus, the last of the people of an event. -->
+    <string name="event_people_add">Ещё</string>
     <string name="event_planned_count">на %1$d из %2$d</string>
     <string name="event_split_this">Разделить эту покупку</string>
     <string name="event_balances_title">Кто сколько заплатил и какая у кого доля</string>

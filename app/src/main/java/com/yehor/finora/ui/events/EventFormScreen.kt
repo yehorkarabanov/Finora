@@ -3,8 +3,10 @@ package com.yehor.finora.ui.events
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,13 +17,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.AddFace
 import com.yehor.finora.designsystem.component.display.AvatarStack
+import com.yehor.finora.designsystem.component.display.FaceGrid
+import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.PersonFace
 import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.InlineTextField
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.ChipsRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -30,11 +40,14 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowChip
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventParty
+import com.yehor.finora.ui.analytics.InRussian
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FieldNote
@@ -115,6 +128,7 @@ internal fun EventFormFields(
     modifier: Modifier = Modifier,
     peopleModifier: Modifier = Modifier,
 ) {
+    if (eventsInWidgets) return EventFormWidgets(state, onName, onPickPeople, onSamePeople, modifier, peopleModifier)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
         GroupedCard(Modifier.fillMaxWidth().errorOutline(state.nameTooLong)) {
             FormTextRow(
@@ -146,28 +160,73 @@ internal fun EventFormFields(
             )
             state.offered?.let { last ->
                 FinoraDivider(start = ListRowInset, end = ListRowInset)
-                ListRow(
-                    icon = {
-                        // The names are read from the line under the title.
-                        if (isLargeText()) RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary)
-                        else AvatarStack(last.people.map { it.avatar() }, max = 4, description = "")
-                    },
-                    title = stringResource(R.string.event_people_same, last.name),
-                    subtitle = last.people.joinToString { it.name },
-                    trailing = { Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
-                    onClick = onSamePeople,
-                    role = Role.Button,
-                )
+                SamePeopleRow(last, onSamePeople)
             }
         }
-        Text(
-            stringResource(R.string.event_people_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
-        )
+        PeopleNote()
     }
 }
+
+/** The form as widgets: the name in large letters, the people as faces, and the people of the last event on a card of their own. */
+@Composable
+private fun EventFormWidgets(
+    state: EventFormUiState,
+    onName: (String) -> Unit,
+    onPickPeople: () -> Unit,
+    onSamePeople: () -> Unit,
+    modifier: Modifier,
+    peopleModifier: Modifier,
+) = Column(modifier, verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+    GroupedCard(Modifier.fillMaxWidth().errorOutline(state.nameTooLong)) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
+            Overline(stringResource(R.string.event_name), quiet = true)
+            InlineTextField(
+                state.input.name, onName, stringResource(R.string.event_name_hint), Modifier.fillMaxWidth(),
+                textStyle = MaterialTheme.typography.headlineSmall,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+            )
+            if (state.nameTooLong) FieldNote(stringResource(R.string.event_name_long), isError = true)
+        }
+    }
+    GroupedCard(peopleModifier.fillMaxWidth()) {
+        Column(Modifier.padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+            FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+                Overline(stringResource(R.string.event_people), quiet = true)
+                val all = state.selected.size + 1
+                if (all > 1) Overline(pluralStringResource(R.plurals.event_people_with_me, all, all), quiet = true)
+            }
+            FaceGrid {
+                state.selected.forEach { PersonFace(avatarOf(it.account), onPickPeople) }
+                AddFace(stringResource(if (state.selected.isEmpty()) R.string.fab_add else R.string.event_people_add), onPickPeople)
+            }
+        }
+    }
+    state.offered?.let { GroupedCard(Modifier.fillMaxWidth()) { SamePeopleRow(it, onSamePeople) } }
+    if (state.selected.isEmpty()) PeopleNote()
+}
+
+/** Everybody who was in the [last] event, at a tap. */
+@Composable
+private fun SamePeopleRow(last: Event, onSamePeople: () -> Unit) = ListRow(
+    icon = {
+        // The names are read from the line under the title.
+        if (isLargeText()) RoundIcon(AppIcons.People, MaterialTheme.colorScheme.primary)
+        else AvatarStack(last.people.map { it.avatar() }, max = 4, description = "")
+    },
+    title = stringResource(R.string.event_people_same, last.name),
+    subtitle = last.people.joinToString { it.name },
+    trailing = { Icon(AppIcons.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+    onClick = onSamePeople,
+    role = Role.Button,
+)
+
+@Composable
+private fun PeopleNote() = Text(
+    stringResource(R.string.event_people_note),
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    modifier = Modifier.padding(horizontal = FinoraSpacing.xs),
+)
 
 // ---- Previews ----
 
@@ -191,3 +250,15 @@ internal fun EventFormLightPreview() = EventFormPreview(false)
 @Preview(name = "Event form · dark", heightDp = 640)
 @Composable
 private fun EventFormDarkPreview() = EventFormPreview(true)
+
+@Preview(name = "Event form, Russian · dark", heightDp = 640)
+@Composable
+private fun EventFormRussianDarkPreview() = InRussian { EventFormPreview(true) }
+
+@Preview(name = "Event form, nobody yet, Russian · dark", heightDp = 640)
+@Composable
+private fun EventFormEmptyDarkPreview() = InRussian {
+    PreviewTheme(dark = true) {
+        EventFormContent(EventFormUiState(loading = false, lastEvent = previewEvent().copy(name = "Дача", people = previewPeople.take(2))), {}, {}, {}, {}, {})
+    }
+}

@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.display.AddFace
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
@@ -20,10 +21,12 @@ import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.CountBadge
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
+import com.yehor.finora.designsystem.component.display.FaceGrid
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
-import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.component.display.InlineMark
+import com.yehor.finora.designsystem.component.display.LabeledFigure
+import com.yehor.finora.designsystem.component.display.PersonFace
 import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.display.ScrollableText
 import com.yehor.finora.designsystem.component.display.StatusBanner
@@ -58,6 +61,10 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
             AvatarStack(people + people, surface = MaterialTheme.colorScheme.background)
             CountBadge(3)
             CountBadge(128)
+        }
+        FaceGrid {
+            people.forEachIndexed { i, it -> PersonFace(it, {}, value = "60 zł", takesPart = i != 2) }
+            AddFace("More", {})
         }
         Text("Scrollable text", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         ScrollableText(List(20) { "Line ${it + 1} of a text too long for the page." }.joinToString("\n"), maxHeight = 100.dp)

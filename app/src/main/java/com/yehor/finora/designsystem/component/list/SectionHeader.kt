@@ -91,13 +91,20 @@ fun TitleRow(title: @Composable (Modifier) -> Unit, modifier: Modifier = Modifie
  * edge, and its 48dp target reaches into the gaps above and below, so a title is as far from its card as one without a link.
  */
 @Composable
-internal fun HeaderAction(label: String, onClick: () -> Unit, icon: ImageVector? = null, onClickLabel: String? = null) {
+internal fun HeaderAction(
+    label: String,
+    onClick: () -> Unit,
+    icon: ImageVector? = null,
+    onClickLabel: String? = null,
+    /** For one that stands where the title would. */
+    atStart: Boolean = false,
+) {
     val titleLine = lineHeight(OverlineStyle)
     TextAction(
         label,
         onClick,
         Modifier
-            .offset(x = TextActionInnerPadding)
+            .offset(x = if (atStart) -TextActionInnerPadding else TextActionInnerPadding)
             .layout { measurable, constraints ->
                 val target = measurable.measure(constraints)
                 // The lowest title's line, and what a label of several lines adds to it.

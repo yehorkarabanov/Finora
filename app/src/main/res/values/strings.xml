@@ -1492,6 +1492,13 @@
     <string name="event_for_everybody">Everybody, including anyone who joins later</string>
     <string name="event_each">%1$s each</string>
     <string name="event_exact_shares">Exact shares</string>
+    <string name="event_own_shares">Own shares</string>
+    <string name="event_result_to_get">You get back</string>
+    <string name="event_result_to_pay">You owe</string>
+    <!-- The sum of the debts that are not mine, on a row that opens them. -->
+    <string name="event_between_others">Between others %1$s</string>
+    <!-- Under a plus, the last of the people of an event. -->
+    <string name="event_people_add">More</string>
     <string name="event_planned_count">for %1$d of %2$d</string>
     <string name="event_split_this">Split this purchase</string>
     <string name="event_balances_title">Who paid and who had what</string>

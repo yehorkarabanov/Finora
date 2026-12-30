@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.events
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -12,42 +13,55 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.chart.ProgressLine
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.AvatarStack
+import com.yehor.finora.designsystem.component.display.FaceGrid
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.NoteTone
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.OwesText
+import com.yehor.finora.designsystem.component.display.PersonFace
 import com.yehor.finora.designsystem.component.display.ProgressIcon
-import com.yehor.finora.designsystem.chart.ProgressLine
 import com.yehor.finora.designsystem.component.display.color
 import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.component.list.ExpandRow
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.cardSurface
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.designsystem.theme.widgets
@@ -71,6 +85,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.analytics.stepDateLabel
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.MoneyRow
+import com.yehor.finora.ui.common.shortWithSymbol
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -272,6 +287,62 @@ internal fun OwedLists(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             OwedCard(others, reasons = reasons, onOpen = onOpen, rowModifier = rowModifier)
+        }
+    }
+}
+
+/**
+ * What the lines [owed] come to for me, before a split: how much I get and from whom, or what I owe, each on a card of its own, and
+ * the debts between others under a row that opens them. [onOpen] explains the line of a face.
+ */
+@Composable
+internal fun OwedResult(owed: List<Owed>, reasons: List<OwedReason>, onOpen: (Owed) -> Unit, modifier: Modifier = Modifier) {
+    val (mine, others) = owed.partition { it.isMine }
+    if (mine.isEmpty()) return OwedLists(owed, modifier, reasons = reasons, onOpen = onOpen)
+    val (toGet, toPay) = mine.partition { it.to == null }
+    var opened by rememberSaveable { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
+    val cards = listOf(toGet, toPay).filter { it.isNotEmpty() }
+    Column(modifier) {
+        Column(verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+            cards.forEach { lines ->
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    val between = others.isNotEmpty() && lines === cards.last()
+                    OwedSum(lines, onOpen, if (between) Modifier.padding(start = ListRowInset, end = ListRowInset, top = ListRowInset) else Modifier.padding(ListRowInset))
+                    if (between) {
+                        ExpandRow(null, stringResource(R.string.event_between_others, others.map { it.amount }.sums()), subtitle = null, opened, { opened = !opened })
+                    }
+                }
+            }
+        }
+        AnimatedVisibility(opened && others.isNotEmpty(), enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
+            OwedLists(others, Modifier.padding(top = WidgetGap), reasons = reasons, onOpen = onOpen)
+        }
+    }
+}
+
+/** "72.00 zł · 5.00 €". */
+private fun List<Money>.sums(): String = groupBy { it.currency }.values.joinToString(" · ") { same -> same.reduce(Money::plus).format() }
+
+/** "You get back", the sum, and a face for each of [lines], which all go one way. */
+@Composable
+private fun OwedSum(lines: List<Owed>, onOpen: (Owed) -> Unit, modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val toGet = lines.first().to == null
+    val totals = lines.groupBy { it.amount.currency }.values.map { same -> same.map { it.amount }.reduce(Money::plus) }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        Column(Modifier.semantics(mergeDescendants = true) { }) {
+            Overline(
+                stringResource(if (toGet) R.string.event_result_to_get else R.string.event_result_to_pay),
+                Modifier.labelDot(if (toGet) MaterialTheme.finance.income else MaterialTheme.finance.negative, OverlineStyle),
+            )
+            MainFigure(totals.first().format(), FigureSize.Card, MaterialTheme.typography.headlineSmall, scheme.onSurface, Modifier.figureAir().shrinkToFit())
+            totals.drop(1).forEach { AmountText(it.format(), AmountStyle, scheme.onSurface, Modifier.shrinkToFit(), animate = false) }
+        }
+        FaceGrid {
+            lines.forEach { line ->
+                PersonFace(requireNotNull(line.person).avatar(), { onOpen(line) }, value = shortWithSymbol(line.amount), onClickLabel = stringResource(R.string.event_line_open))
+            }
         }
     }
 }
