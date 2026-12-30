@@ -905,6 +905,10 @@
     <string name="period_custom_range">Свій період…</string>
     <string name="date_range_apply">Застосувати · %1$s</string>
     <string name="date_time_now">Зараз</string>
+    <string name="date_when">Коли</string>
+    <string name="date_calendar">Календар</string>
+    <string name="date_to_time">До часу</string>
+    <string name="wheel_day">День</string>
     <string name="date_time_set">Установити · %1$s</string>
     <string name="date_time_future">Час у майбутньому</string>
     <plurals name="date_range_days">

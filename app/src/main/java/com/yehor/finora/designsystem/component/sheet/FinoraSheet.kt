@@ -15,6 +15,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.button.trimTextAction
 import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
 import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.component.list.LocalBareRows
@@ -63,3 +66,8 @@ fun FinoraSheet(
         FinoraSheetBody(content)
     }
 }
+
+/** The action at the end of a [SheetHeader], in line with the content under it. */
+@Composable
+fun SheetAction(label: String, onClick: () -> Unit, icon: ImageVector? = null, quiet: Boolean = false) =
+    TextAction(label, onClick, Modifier.trimTextAction(), icon = icon, quiet = quiet)

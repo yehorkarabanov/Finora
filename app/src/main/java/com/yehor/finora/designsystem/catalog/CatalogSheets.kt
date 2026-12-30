@@ -26,11 +26,12 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerContent
-import com.yehor.finora.designsystem.component.sheet.DateTimeContent
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
+import com.yehor.finora.designsystem.component.sheet.DateTimeContent
 import com.yehor.finora.designsystem.component.sheet.DetailsSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetBody
 import com.yehor.finora.designsystem.component.sheet.FinoraSheetShape
+import com.yehor.finora.designsystem.component.sheet.QuickRange
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsContent
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.SheetScrim
@@ -112,7 +113,10 @@ internal fun SheetWheelsSection(modifier: Modifier = Modifier) {
             initial = DateRangeResult.Months(YearMonth.of(2025, 11), YearMonth.of(2026, 2)),
             today = LocalDate.of(2026, 11, 10),
             earliest = LocalDate.of(2026, 11, 10).minusYears(3),
-            quickOptions = listOf("This month" to {}, "Last 3 months" to {}),
+            quickOptions = listOf(
+                QuickRange("This month", DateRangeResult.Months(YearMonth.of(2026, 11), YearMonth.of(2026, 11))) {},
+                QuickRange("Last 3 months", DateRangeResult.Months(YearMonth.of(2026, 9), YearMonth.of(2026, 11))) {},
+            ),
             onConfirm = {},
             showExactDates = true,
         )

@@ -1,5 +1,6 @@
 package com.yehor.finora.designsystem.component.input
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -56,6 +57,7 @@ import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.nothing.Dots
+import com.yehor.finora.designsystem.theme.onAccent
 import kotlin.math.roundToInt
 
 /**
@@ -82,11 +84,14 @@ fun FilterPill(
     person: AvatarPerson? = null,
     value: String? = null,
     absent: Boolean = false,
+    /** The active one is filled like the main button: a choice of its own on a sheet, not a filter over a list. */
+    strong: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isActive = active && enabled
     val showClear = isActive && onClear != null
-    val content = if (isActive) scheme.primary else scheme.onSurfaceVariant
+    val filled = isActive && strong
+    val content = if (filled) MaterialTheme.onAccent else if (isActive) scheme.primary else scheme.onSurfaceVariant
     val leftOut = absent && hasDots()
     val interaction = remember { MutableInteractionSource() }
     val pill = Modifier
@@ -95,7 +100,7 @@ fun FilterPill(
         .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
         .pressScale(interaction)
         .clip(PillShape)
-        .then(if (leftOut) Modifier.dottedOutline(scheme.onSurfaceVariant) else Modifier.controlSurface(chosen = isActive, oneOf = true))
+        .then(if (filled) Modifier.background(scheme.primaryContainer) else if (leftOut) Modifier.dottedOutline(scheme.onSurfaceVariant) else Modifier.controlSurface(chosen = isActive, oneOf = true))
     Box(
         modifier
             .heightIn(min = FinoraSize.touch)

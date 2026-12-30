@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,11 +43,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.hasDots
 import kotlinx.coroutines.launch
 
 /** The five visible rows. */
@@ -65,7 +70,13 @@ fun Wheel(
     selectedColor: Color = MaterialTheme.colorScheme.onSurface,
     isDisabled: (Int) -> Boolean = { false },
     contentDescription: String? = null,
+    align: Alignment = Alignment.Center,
+    /** In a look with dots the chosen row is a figure of this size; null for words. */
+    dots: FigureSize? = null,
 ) {
+    // Without a band the chosen row stands out by itself, and a row that cannot be chosen is left empty.
+    val bare = hasDots()
+    val rows by rememberUpdatedState(items)
     val state = rememberLazyListState(initialFirstVisibleItemIndex = selected.coerceIn(0, items.lastIndex))
     val haptics = LocalHapticFeedback.current
     val reduceMotion = rememberReduceMotion()
@@ -107,16 +118,16 @@ fun Wheel(
     }
     // Follow `selected` unless the user is dragging/flinging; a programmatic scroll is replaced.
     suspend fun follow() {
-        val wanted = currentSelected.coerceIn(0, items.lastIndex)
+        val wanted = currentSelected.coerceIn(0, rows.lastIndex)
         val userScrolling = target < 0 && state.isScrollInProgress
-        if (!userScrolling && centered.coerceIn(0, items.lastIndex) != wanted && target != wanted) {
+        if (!userScrolling && centered.coerceIn(0, rows.lastIndex) != wanted && target != wanted) {
             scrollTo(wanted)
         } else if (running[0] == 0) {
             target = -1
         }
     }
     LaunchedEffect(state) {
-        snapshotFlow { centered.coerceIn(0, items.lastIndex) to target }.collect { (index, heading) ->
+        snapshotFlow { centered.coerceIn(0, rows.lastIndex) to target }.collect { (index, heading) ->
             if (heading >= 0) {
                 lastReported[0] = heading
                 return@collect
@@ -159,6 +170,10 @@ fun Wheel(
     ) {
         itemsIndexed(items) { index, text ->
             val isSelected = index == centered
+            if (bare && isDisabled(index)) {
+                Spacer(Modifier.fillMaxWidth().height(Dimens.Input.WheelItemHeight))
+                return@itemsIndexed
+            }
             Box(
                 Modifier
                     .fillMaxWidth()
@@ -172,25 +187,36 @@ fun Wheel(
                         onSelect(index)
                         scope.launch { scrollTo(index) }
                     },
-                contentAlignment = Alignment.Center,
+                contentAlignment = align,
             ) {
-                Text(
+                val color = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant
+                if (bare) BareRow(text, isSelected, color, dots) else Text(
                     text,
                     fontSize = if (isSelected) Dimens.Input.WheelTextSize else Dimens.Input.WheelNeighbourTextSize,
                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (isSelected) selectedColor else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = color,
                 )
             }
         }
     }
 }
 
-/** Fixed [WheelHeight] box that draws the one selection band behind its wheels. */
+/** A row of a wheel without a band: the chosen one is large, or in [dots]. */
+@Composable
+private fun BareRow(text: String, selected: Boolean, color: Color, dots: FigureSize?) {
+    val style = MaterialTheme.typography.bodyLarge.copy(
+        fontSize = if (selected) Dimens.Input.WheelTextSize else Dimens.Input.WheelNeighbourTextSize,
+        fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+    )
+    if (selected && dots != null) MainFigure(text, dots, style, color) else Text(text, Modifier.shrinkToFit(), color = color, style = style, maxLines = 1)
+}
+
+/** Fixed [WheelHeight] box that draws the one selection band behind its wheels. A look with dots has no band. */
 @Composable
 fun WheelGroup(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val shape = FinoraShape.lg
     Box(modifier.fillMaxWidth().height(WheelHeight), contentAlignment = Alignment.Center) {
-        Box(
+        if (!hasDots()) Box(
             Modifier
                 .fillMaxWidth()
                 .height(Dimens.Input.WheelItemHeight)

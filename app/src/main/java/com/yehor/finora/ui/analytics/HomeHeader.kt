@@ -43,6 +43,7 @@ import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
+import com.yehor.finora.designsystem.component.sheet.QuickRange
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
@@ -148,7 +149,7 @@ internal fun HomeRangeSheet(
         today = today,
         earliest = earliest,
         quickOptions = listOf(
-            quick to {
+            QuickRange(quick, DateRangeResult.Months(current.from, current.to)) {
                 onDismiss()
                 onRange(current.from, current.to)
             },

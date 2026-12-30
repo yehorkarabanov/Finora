@@ -886,6 +886,10 @@
     <string name="period_custom_range">Свой период…</string>
     <string name="date_range_apply">Применить · %1$s</string>
     <string name="date_time_now">Сейчас</string>
+    <string name="date_when">Когда</string>
+    <string name="date_calendar">Календарь</string>
+    <string name="date_to_time">К времени</string>
+    <string name="wheel_day">День</string>
     <string name="date_time_set">Установить · %1$s</string>
     <string name="date_time_future">Время в будущем</string>
     <plurals name="date_range_days">

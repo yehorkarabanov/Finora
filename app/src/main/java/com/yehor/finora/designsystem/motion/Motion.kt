@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.motion
 
 import android.provider.Settings
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
@@ -19,6 +20,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -65,6 +67,12 @@ object FinoraMotion {
 
     /** Reduce-motion stand-in for a slide, and the quick fade-out of a rolled amount. */
     fun <T> reducedFade(): FiniteAnimationSpec<T> = tween(150, easing = EaseOut)
+
+    /** One content gives way to another in the same place, without moving. */
+    fun fadeThrough(reduceMotion: Boolean): ContentTransform {
+        val spec = if (reduceMotion) reducedFade<Float>() else fade()
+        return fadeIn(spec) togetherWith fadeOut(spec)
+    }
 
     /** Keypad key wash fading out after release. */
     fun <T> keyWash(): FiniteAnimationSpec<T> = tween(220, easing = EaseOut)

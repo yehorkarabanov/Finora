@@ -1,9 +1,6 @@
 package com.yehor.finora.designsystem.component.sheet
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -51,10 +48,17 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.hasDots
 import java.time.LocalDate
 import java.time.Month
 import java.time.YearMonth
 import java.time.format.TextStyle
+
+/**
+ * One tap for a [range] that is often wanted. [onPick] applies it as what it is, a week or a month, not as its days.
+ * [chosen] when the sheet opens on it.
+ */
+data class QuickRange(val label: String, val range: DateRangeResult, val chosen: Boolean = false, val onPick: () -> Unit)
 
 /**
  * Range picker in a bottom sheet: FROM and TO month wheels, a count chip, quick options and a
@@ -66,7 +70,7 @@ fun RangeWheelsSheet(
     initial: DateRangeResult,
     today: LocalDate,
     earliest: LocalDate?,
-    quickOptions: List<Pair<String, () -> Unit>>,
+    quickOptions: List<QuickRange>,
     onConfirm: (DateRangeResult) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -85,11 +89,15 @@ internal fun RangeWheelsContent(
     initial: DateRangeResult,
     today: LocalDate,
     earliest: LocalDate?,
-    quickOptions: List<Pair<String, () -> Unit>>,
+    quickOptions: List<QuickRange>,
     onConfirm: (DateRangeResult) -> Unit,
     modifier: Modifier = Modifier,
     showExactDates: Boolean = false,
 ) {
+    if (hasDots()) {
+        PeriodWheelsContent(initial, today, earliest, quickOptions, onConfirm, modifier, showExactDates)
+        return
+    }
     val start = remember { RangeWheelsLogic.normalize(initial, today) }
     val startMonths = remember {
         when (start) {
@@ -148,15 +156,12 @@ internal fun RangeWheelsContent(
                     .horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
-                quickOptions.forEach { (text, action) -> FilterPill(label = text, active = false, onClick = action) }
+                quickOptions.forEach { FilterPill(label = it.label, active = false, onClick = it.onPick) }
             }
         }
         AnimatedContent(
             targetState = calendar,
-            transitionSpec = {
-                val spec = if (reduceMotion) FinoraMotion.reducedFade<Float>() else FinoraMotion.fade()
-                fadeIn(spec) togetherWith fadeOut(spec)
-            },
+            transitionSpec = { FinoraMotion.fadeThrough(reduceMotion) },
             label = "rangeMode",
         ) { inCalendar ->
             Column {

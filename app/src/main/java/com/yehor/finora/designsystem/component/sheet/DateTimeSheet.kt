@@ -22,6 +22,7 @@ import com.yehor.finora.designsystem.component.input.CalendarMode
 import com.yehor.finora.designsystem.component.input.CalendarPicker
 import com.yehor.finora.designsystem.component.input.TimeWheel
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasDots
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -67,6 +68,10 @@ internal fun DateTimeContent(
     now: LocalDateTime,
     onConfirm: (LocalDate, LocalTime) -> Unit,
 ) {
+    if (hasDots()) {
+        DateTimeWheelsContent(date, time, maxDate, now, onConfirm)
+        return
+    }
     var pickedDate by rememberSaveable(date, maxDate) { mutableStateOf(if (date.isAfter(maxDate)) maxDate else date) }
     var pickedTime by rememberSaveable(time) { mutableStateOf(time.truncatedTo(ChronoUnit.MINUTES)) }
     val locale = LocalConfiguration.current.locales[0]

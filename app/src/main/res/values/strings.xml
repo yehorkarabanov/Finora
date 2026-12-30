@@ -875,6 +875,10 @@
     <string name="period_custom_range">Custom range…</string>
     <string name="date_range_apply">Apply · %1$s</string>
     <string name="date_time_now">Now</string>
+    <string name="date_when">When</string>
+    <string name="date_calendar">Calendar</string>
+    <string name="date_to_time">To time</string>
+    <string name="wheel_day">Day</string>
     <string name="date_time_set">Set · %1$s</string>
     <string name="date_time_future">Time is in the future</string>
     <plurals name="date_range_days">

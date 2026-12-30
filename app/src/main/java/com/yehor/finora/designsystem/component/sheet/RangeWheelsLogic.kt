@@ -40,6 +40,12 @@ object RangeWheelsLogic {
     fun toDays(months: DateRangeResult.Months, today: LocalDate): DateRangeResult.Days =
         DateRangeResult.Days(months.from.atDay(1), minOf(months.to.atEndOfMonth(), today))
 
+    /** The days of either kind of range, up to [today]. */
+    fun daysOf(range: DateRangeResult, today: LocalDate): DateRangeResult.Days = when (range) {
+        is DateRangeResult.Days -> range
+        is DateRangeResult.Months -> toDays(range, today)
+    }
+
     /** Starts on day 1 and ends on its month's last day or on [today]. */
     fun isWholeMonths(days: DateRangeResult.Days, today: LocalDate): Boolean =
         days.start.dayOfMonth == 1 && (days.end == days.end.withDayOfMonth(days.end.lengthOfMonth()) || days.end == today)

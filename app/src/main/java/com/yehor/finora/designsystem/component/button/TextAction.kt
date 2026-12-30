@@ -23,6 +23,7 @@ fun Modifier.trimTextAction(): Modifier = layout { measurable, constraints ->
 /**
  * Text-only pill action (dialog dismiss/confirm): `primary` text, or `error` when [destructive], with an optional 16dp
  * [icon] before it. [onClickLabel] says more to accessibility services than a short label can.
+ * A [quiet] one steps back behind the main button, like "Reset".
  * A 48dp touch target; press scale and ripple are drawn on the visible pill.
  */
 @Composable
@@ -34,7 +35,9 @@ fun TextAction(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     onClickLabel: String? = null,
+    quiet: Boolean = false,
 ) {
     val scheme = MaterialTheme.colorScheme
-    LabelPill(label, if (destructive) scheme.error else scheme.primary, onClick, modifier, enabled = enabled, icon = icon, onClickLabel = onClickLabel)
+    val color = if (destructive) scheme.error else if (quiet) scheme.onSurfaceVariant else scheme.primary
+    LabelPill(label, color, onClick, modifier, enabled = enabled, icon = icon, onClickLabel = onClickLabel)
 }

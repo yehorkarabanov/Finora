@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -63,6 +64,7 @@ import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.PairedControls
@@ -78,6 +80,7 @@ import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.component.navigation.TopBarBleed
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
+import com.yehor.finora.designsystem.component.sheet.QuickRange
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.gesture.rubberBand
 import com.yehor.finora.designsystem.gesture.rubberBandInverse
@@ -103,12 +106,14 @@ import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
 import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountChecklist
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import kotlinx.coroutines.Job
@@ -384,17 +389,18 @@ internal fun StatsPeriodPicker(
         add(PeriodKind.TODAY to R.string.period_today)
         if (statsInWidgets) {
             // There is no switcher for them beside the name.
-            add(PeriodKind.WEEK to R.string.period_this_week)
-            add(PeriodKind.MONTH to R.string.period_this_month)
-            add(PeriodKind.YEAR to R.string.period_this_year)
+            add(PeriodKind.WEEK to R.string.period_week)
+            add(PeriodKind.MONTH to R.string.period_month)
+            add(PeriodKind.YEAR to R.string.period_year)
         }
     }
+    val firstDayOfWeek = CalendarLogic.firstDayOfWeek(LocalConfiguration.current.locales[0])
     RangeWheelsSheet(
         initial = periodRangeInitial(state, period, today),
         today = today,
         earliest = earliest,
         quickOptions = quick.map { (kind, name) ->
-            stringResource(name) to {
+            QuickRange(stringResource(name), quickRange(kind, today, firstDayOfWeek), chosen = state.kind == kind && state.offset == 0) {
                 onDismiss()
                 onSelect(kind)
             }
@@ -409,6 +415,15 @@ internal fun StatsPeriodPicker(
         onDismiss = onDismiss,
         showExactDates = true,
     )
+}
+
+/** The days or the months of the current period of [kind]. */
+internal fun quickRange(kind: PeriodKind, today: LocalDate, firstDayOfWeek: DayOfWeek): DateRangeResult {
+    val (from, to) = PeriodCalculator.dates(PeriodCalculator.preset(kind, today), firstDayOfWeek)
+    return when (kind) {
+        PeriodKind.MONTH, PeriodKind.YEAR -> DateRangeResult.Months(YearMonth.from(from), YearMonth.from(to))
+        else -> DateRangeResult.Days(from, to)
+    }
 }
 
 /** Range sheet start value: the exact days of a custom period, otherwise the months it covers. */
