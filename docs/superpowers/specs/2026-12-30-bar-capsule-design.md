@@ -38,7 +38,7 @@ travel sideways; an action picked by accident on a short tap.
 | Accounts | New account, Transfer, New event |
 | Stats | This month, Last month, Choose period |
 
-- Transfer is dimmed with fewer than two accounts, Repeat last with nothing to repeat.
+- Transfer is dimmed with no active account (the other side may be a new person), Repeat last with nothing to repeat.
 - Holding Home or Accounts no longer acts at once: it opens the menu.
 
 **Hints**, a second line in a row, only where the name does not say enough: Repeat last (what, how much, from which
