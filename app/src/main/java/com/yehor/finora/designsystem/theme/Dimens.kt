@@ -373,6 +373,9 @@ object Dimens {
         /** Column of the arrow between the two month wheels, and of the gap above it. */
         val WheelsArrowWidth: Dp = 24.dp
 
+        /** Column of the codes in the list of currencies. */
+        val CurrencyCodeWidth: TextUnit = 48.sp
+
         /** Dragged down this far, the sheet closes when let go. */
         val DragDismissDistance: Dp = 80.dp
 

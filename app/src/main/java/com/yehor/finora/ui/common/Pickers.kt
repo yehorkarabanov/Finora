@@ -48,8 +48,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.PickerStrip
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -89,6 +89,10 @@ fun AccountGlyph(account: Account, modifier: Modifier = Modifier) = Icon(
     modifier = modifier.size(IconSize.Small),
     tint = storedTint(account.color, ColorPalette.ACCOUNT_DEFAULT),
 )
+
+/** An account that is somebody, as their first letter. */
+@Composable
+internal fun Account.avatar(): AvatarPerson = AvatarPerson(name, storedTint(color, ColorPalette.ACCOUNT_DEFAULT))
 
 /** The colour a [category] is drawn in; [type] is for one that has none of its own. */
 @Composable

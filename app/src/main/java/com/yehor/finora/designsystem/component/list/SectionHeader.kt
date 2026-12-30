@@ -41,8 +41,9 @@ fun SectionHeader(
     actionIcon: ImageVector? = null,
     onActionLabel: String? = null,
 ) {
+    // Over the bare rows of a sheet only what is chosen has the colour of the text.
     TitleRow(
-        title = { Overline(title, it) },
+        title = { Overline(title, it, quiet = LocalBareRows.current) },
         modifier = modifier.padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
     ) {
         if (actionLabel != null && onAction != null) {

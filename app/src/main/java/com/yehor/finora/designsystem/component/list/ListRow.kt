@@ -24,6 +24,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -70,6 +71,8 @@ fun ListRow(
     below: (@Composable ColumnScope.() -> Unit)? = null,
     /** Drawn instead of [title], in its style and color. It says the same to a screen reader. */
     titleContent: (@Composable () -> Unit)? = null,
+    /** Null is `bodyLarge`; see [levelStyle]. */
+    titleStyle: TextStyle? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val clickable = if (onClick != null || onLongClick != null) {
@@ -92,8 +95,8 @@ fun ListRow(
             .fillMaxWidth()
             .liftable(lifted)
             .then(clickable)
-            .heightIn(min = FinoraSize.row)
-            .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),
+            .heightIn(min = rowMinHeight)
+            .padding(horizontal = rowInset, vertical = rowAir),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -104,15 +107,16 @@ fun ListRow(
             ) {
                 icon()
                 Column(Modifier.weight(1f)) {
+                    val titled = titleStyle ?: MaterialTheme.typography.bodyLarge
                     val ink = titleColor.takeOrElse { MaterialTheme.colorScheme.onSurface }
                     if (titleContent != null) {
                         // The style itself, not merged with the one around the row: it is the same text either way.
-                        val style = MaterialTheme.typography.bodyLarge.copy(fontWeight = titleWeight ?: MaterialTheme.typography.bodyLarge.fontWeight)
+                        val style = titled.copy(fontWeight = titleWeight ?: titled.fontWeight)
                         CompositionLocalProvider(LocalContentColor provides ink, LocalTextStyle provides style, content = titleContent)
                     } else {
                         Text(
                             title,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = titled,
                             fontWeight = titleWeight,
                             color = ink,
                             maxLines = 2,
@@ -131,17 +135,14 @@ fun ListRow(
                 }
             }
             Row(
-                Modifier.rowEnd().countTargetAs(ListRowContent),
+                Modifier.rowEnd().countTargetAs(rowMinHeight - rowAir * 2),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
             ) { InLiftableRow(lifted, trailing) }
         }
-        if (below != null) Column(Modifier.padding(start = ListRowIconInset - ListRowInset), content = below)
+        if (below != null) Column(Modifier.padding(start = rowIcon() + FinoraSpacing.md), content = below)
     }
 }
-
-/** Room for the content of a [ListRow] that is as low as it can be. */
-private val ListRowContent = FinoraSize.row - FinoraSpacing.md * 2
 
 /** The gap before what stands at the end of a row; without anything there is no gap. The icon keeps its room beside it. */
 private fun Modifier.rowEnd(): Modifier = layout { measurable, constraints ->

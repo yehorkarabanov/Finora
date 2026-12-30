@@ -40,6 +40,10 @@ fun RoundIcon(
     container: Color = Color.Unspecified,
     shape: Shape = CircleShape,
 ) {
+    if (LocalBareRows.current) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = modifier.size(rowIcon()))
+        return
+    }
     Box(
         modifier = modifier.size(size).background(container.takeOrElse { badgeContainer(tint) }, shape),
         contentAlignment = Alignment.Center,

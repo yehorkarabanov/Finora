@@ -42,6 +42,8 @@ fun RoundIconButton(
     raised: Boolean = false,
     /** Beside a [PrimaryButton], as high as it is. */
     large: Boolean = false,
+    /** In the colour of secondary text: an arrow that only opens something. */
+    quiet: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     // 48dp hit area around the 40dp visual circle; press scale and ripple are drawn on the circle.
@@ -70,7 +72,7 @@ fun RoundIconButton(
                 .indication(interaction, ripple()),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(IconSize.Medium))
+            Icon(icon, contentDescription, tint = MaterialTheme.colorScheme.run { if (quiet) onSurfaceVariant else onSurface }, modifier = Modifier.size(IconSize.Medium))
         }
     }
 }

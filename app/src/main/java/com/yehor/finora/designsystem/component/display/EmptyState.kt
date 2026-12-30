@@ -28,6 +28,7 @@ import com.yehor.finora.designsystem.nothing.dots.Salute
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.hasDots
 
 /** What stands over the words of an [EmptyState]. */
@@ -108,20 +109,28 @@ fun EmptyCard(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
 ) {
-    GroupedCard(modifier.fillMaxWidth()) {
-        Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-                if (icon != null) {
-                    Icon(
-                        icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(IconSize.Medium),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    // On a sheet of a look with dots nothing stands on a card.
+    if (hasDots() && LocalOnSheet.current) {
+        EmptyWords(text, icon, actionLabel, onAction, modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.md))
+    } else {
+        GroupedCard(modifier.fillMaxWidth()) { EmptyWords(text, icon, actionLabel, onAction, Modifier.fillMaxWidth().padding(FinoraSpacing.lg)) }
+    }
+}
+
+@Composable
+private fun EmptyWords(text: String, icon: ImageVector?, actionLabel: String?, onAction: (() -> Unit)?, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+            if (icon != null) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(IconSize.Medium),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            if (actionLabel != null && onAction != null) TextAction(actionLabel, onAction)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (actionLabel != null && onAction != null) TextAction(actionLabel, onAction)
     }
 }

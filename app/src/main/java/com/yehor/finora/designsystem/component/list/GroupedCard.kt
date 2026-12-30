@@ -48,6 +48,6 @@ fun GroupedCard(
 ) {
     Column(modifier.cardSurface(color = color)) {
         // Controls on a card lie on its fill, not on the page.
-        CompositionLocalProvider(LocalOnSheet provides true) { content() }
+        CompositionLocalProvider(LocalOnSheet provides true, LocalBareRows provides false) { content() }
     }
 }

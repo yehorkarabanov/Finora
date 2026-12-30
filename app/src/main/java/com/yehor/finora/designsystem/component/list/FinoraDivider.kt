@@ -13,9 +13,10 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.dividerBrush
 
-/** The one horizontal separator: a 1dp line across the width, inset by [start] and [end]. */
+/** The one horizontal separator: a 1dp line across the width, inset by [start] and [end]. Rows that lie on the sheet itself have none. */
 @Composable
 fun FinoraDivider(modifier: Modifier = Modifier, start: Dp = 0.dp, end: Dp = 0.dp) {
+    if (LocalBareRows.current) return
     Box(
         modifier
             .fillMaxWidth()

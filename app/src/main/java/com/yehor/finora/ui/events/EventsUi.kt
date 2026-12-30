@@ -65,7 +65,6 @@ import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.designsystem.theme.widgets
-import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventBalance
@@ -96,11 +95,6 @@ import java.time.format.DateTimeFormatter
 @Composable
 internal fun EventPerson.avatar(): AvatarPerson =
     AvatarPerson(name, MaterialTheme.finance.accent(ColorPalette.resolve(color, ColorPalette.ACCOUNT_DEFAULT)))
-
-/** Somebody of a picker, who may have no place in the event yet. */
-@Composable
-internal fun avatarOf(account: Account): AvatarPerson =
-    AvatarPerson(account.name, MaterialTheme.finance.accent(ColorPalette.resolve(account.color, ColorPalette.ACCOUNT_DEFAULT)))
 
 /** Me among the people of an event. */
 @Composable

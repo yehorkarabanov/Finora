@@ -294,6 +294,8 @@
     <string name="account_picker_add">Додати «%1$s»</string>
     <string name="account_picker_new_debt">Новий борг</string>
     <string name="account_picker_search">Пошук або нове ім’я</string>
+    <string name="account_picker_people">Люди</string>
+    <string name="account_picker_new_person">Новий</string>
     <!-- Badge of a person who is created when the transaction is saved. -->
     <string name="account_new_badge">новий</string>
     <string name="picker_archived_badge">В архіві</string>

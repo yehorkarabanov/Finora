@@ -53,6 +53,7 @@ import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
+import com.yehor.finora.ui.common.avatar
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.common.rememberCloseGuard
 
@@ -196,7 +197,7 @@ private fun EventFormWidgets(
                 if (all > 1) Overline(pluralStringResource(R.plurals.event_people_with_me, all, all), quiet = true)
             }
             FaceGrid {
-                state.selected.forEach { PersonFace(avatarOf(it.account), onPickPeople) }
+                state.selected.forEach { PersonFace(it.account.avatar(), onPickPeople) }
                 AddFace(stringResource(if (state.selected.isEmpty()) R.string.fab_add else R.string.event_people_add), onPickPeople)
             }
         }

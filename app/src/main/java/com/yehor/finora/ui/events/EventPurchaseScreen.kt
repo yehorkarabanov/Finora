@@ -46,6 +46,7 @@ import com.yehor.finora.ui.common.DateTimePickerFlow
 import com.yehor.finora.ui.common.DiscardChangesAlert
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
+import com.yehor.finora.ui.common.avatar
 import com.yehor.finora.ui.common.rememberCloseGuard
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.AddAnotherRow
@@ -282,7 +283,7 @@ internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseA
 private fun FormParties(state: EventPurchaseUiState, actions: EventPurchaseActions) = PartiesCard {
     val me = PartyPill(myAvatar(), state.takesPart(EventParty.ME), onClick = { actions.onToggleParty(EventParty.ME) })
     PartyPills(
-        listOf(me) + state.people.map { person -> PartyPill(avatarOf(person.account), state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) }) },
+        listOf(me) + state.people.map { person -> PartyPill(person.account.avatar(), state.takesPart(person.id), onClick = { actions.onToggleParty(person.id) }) },
         note = partiesNote(state),
     )
 }

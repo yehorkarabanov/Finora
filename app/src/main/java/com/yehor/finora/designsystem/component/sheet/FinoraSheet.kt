@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import com.yehor.finora.designsystem.component.dialog.rememberMayOpen
 import com.yehor.finora.designsystem.component.layout.TouchGlowArea
+import com.yehor.finora.designsystem.component.list.LocalBareRows
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -32,7 +33,7 @@ internal fun FinoraSheetBody(content: @Composable ColumnScope.() -> Unit) {
         Column(Modifier
             .navigationBarsPadding()
             .padding(horizontal = FinoraSpacing.xl)) {
-            CompositionLocalProvider(LocalOnSheet provides true) { content() }
+            CompositionLocalProvider(LocalOnSheet provides true, LocalBareRows provides false) { content() }
         }
     }
 }

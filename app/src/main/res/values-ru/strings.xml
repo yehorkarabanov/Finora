@@ -296,6 +296,8 @@
     <string name="account_picker_add">Добавить «%1$s»</string>
     <string name="account_picker_new_debt">Новый долг</string>
     <string name="account_picker_search">Поиск или новое имя</string>
+    <string name="account_picker_people">Люди</string>
+    <string name="account_picker_new_person">Новый</string>
     <!-- Значок человека, который появится при сохранении операции. -->
     <string name="account_new_badge">новый</string>
     <string name="picker_archived_badge">В архиве</string>
