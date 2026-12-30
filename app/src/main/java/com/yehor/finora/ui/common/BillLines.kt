@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.layout.isLargeText
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -74,10 +75,12 @@ private fun LineGroup(lines: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** The amount never gives way to a long name; at a large text it has a line of its own. */
+/**
+ * The amount never gives way to a long name; at a large text it has a line of its own, and is
+ * scaled down when even that is too narrow. */
 @Composable
 private fun BillLine(icon: @Composable () -> Unit, name: String, amount: String) {
-    val amountText: @Composable () -> Unit = { AmountText(amount, AmountSmallStyle, MaterialTheme.colorScheme.onSurface, animate = false) }
+    val amountText: @Composable (Modifier) -> Unit = { AmountText(amount, AmountSmallStyle, MaterialTheme.colorScheme.onSurface, it, animate = false) }
     val largeText = isLargeText()
     Column {
         Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -90,8 +93,8 @@ private fun BillLine(icon: @Composable () -> Unit, name: String, amount: String)
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (!largeText) amountText()
+            if (!largeText) amountText(Modifier)
         }
-        if (largeText) Box(Modifier.padding(start = IconSize.Small + FinoraSpacing.sm)) { amountText() }
+        if (largeText) Box(Modifier.padding(start = IconSize.Small + FinoraSpacing.sm)) { amountText(Modifier.shrinkToFit()) }
     }
 }
