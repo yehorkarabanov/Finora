@@ -40,6 +40,7 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.category.Category
@@ -135,7 +136,7 @@ fun TransactionFilterSheet(
                 .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = FinoraSpacing.sm),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             if (FilterSection.TYPE in sections) {
                 FilterGroup(stringResource(R.string.filter_type).takeIf { titled }) {

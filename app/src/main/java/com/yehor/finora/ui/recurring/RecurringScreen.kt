@@ -46,7 +46,6 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -57,6 +56,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.analytics.UpcomingItem
@@ -136,7 +136,7 @@ fun RecurringContent(
                 Modifier.fillMaxSize().padding(padding),
                 state = listState,
                 contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance),
-                verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
                 // On widgets the row of the schedule says what is wrong with it.
                 if (blocked > 0 && !inWidgets) {

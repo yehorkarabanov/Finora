@@ -27,6 +27,7 @@ import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.formGap
 
 // Shared building blocks of the full-screen edit forms (account, category, recurring): Obsidian top bar,
 // scrolling column of grouped cards and a pinned full-width mint CTA. Row styling reuses the editor's
@@ -94,7 +95,7 @@ private fun FormScaffold(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(formGap),
             content = content,
         )
     }

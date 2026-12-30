@@ -30,27 +30,26 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.list.ActionTile
+import com.yehor.finora.designsystem.component.list.FinoraDivider
+import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.ShelfIcon
 import com.yehor.finora.designsystem.component.list.ShelfRow
 import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.TitledSection
-import com.yehor.finora.designsystem.component.sheet.DateSheet
-import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.ui.common.utcDate
-import com.yehor.finora.ui.common.utcMillis
-import com.yehor.finora.designsystem.component.input.SmallPill
-import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
+import com.yehor.finora.designsystem.component.sheet.DateSheet
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.formSectionLead
 import com.yehor.finora.domain.account.AccountDraftError
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.OpeningDatePolicy
@@ -64,6 +63,8 @@ import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.errorOutline
+import com.yehor.finora.ui.common.utcDate
+import com.yehor.finora.ui.common.utcMillis
 import java.time.ZoneOffset
 
 @Composable
@@ -143,11 +144,11 @@ internal fun AccountEditContent(
             onCurrencyClick = { showCurrencies = true },
         )
 
-        TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.account_form_type), Modifier.padding(top = formSectionLead)) {
             AccountTypeGrid(selected = state.type, onSelect = onType)
         }
 
-        TitledSection(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.account_form_initial_balance), Modifier.padding(top = formSectionLead)) {
             OpeningGroup(
                 state = state,
                 enabled = openingEnabled,
@@ -158,7 +159,7 @@ internal fun AccountEditContent(
             )
         }
 
-        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = formSectionLead)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
@@ -174,7 +175,7 @@ internal fun AccountEditContent(
             }
         }
 
-        TitledSection(stringResource(R.string.account_form_description), Modifier.padding(top = FinoraSpacing.sm)) {
+        TitledSection(stringResource(R.string.account_form_description), Modifier.padding(top = formSectionLead)) {
             DescriptionCard(
                 value = state.description,
                 isError = AccountDraftError.DESCRIPTION_TOO_LONG in errors,

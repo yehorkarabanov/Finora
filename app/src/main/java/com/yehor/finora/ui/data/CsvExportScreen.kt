@@ -62,6 +62,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.category.Category
@@ -160,7 +161,7 @@ internal fun CsvExportContent(
                     top = FinoraSpacing.sm,
                     bottom = FinoraSpacing.lg
                 ),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             val openDetails = { detailsSheetOpen = true }.takeIf { count > 0 }
             FigureOrRow(TotalPlace.Top, figure = { FileFigure(state.summary, zone, openDetails) }) {}

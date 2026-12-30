@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
@@ -80,6 +81,8 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryNode
 import com.yehor.finora.domain.category.CategoryTree
@@ -208,13 +211,15 @@ internal fun CategoriesContent(
             }
         },
     ) { padding ->
+        val inWidgets = MaterialTheme.widgets
         LazyColumn(
             Modifier
                 .fillMaxSize()
                 .padding(padding),
             state = listState,
+            userScrollEnabled = !(inWidgets && groups.isEmpty()),
             contentPadding = PaddingValues(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             item(key = "tabs") {
                 SegmentedPill(
@@ -229,7 +234,13 @@ internal fun CategoriesContent(
                         icon = AppIcons.Category,
                         title = stringResource(R.string.categories_empty),
                         body = stringResource(R.string.category_empty_hint),
-                        modifier = Modifier.fillParentMaxHeight(0.75f),
+                        // On widgets the button is at the bottom of the page: all of it but the tabs above.
+                        modifier = if (inWidgets) {
+                            Modifier.fillParentMaxHeight().padding(bottom = FinoraSize.touch + pageGap)
+                        } else {
+                            Modifier.fillParentMaxHeight(0.75f)
+                        },
+                        inset = PaddingValues(if (inWidgets) 0.dp else FinoraSpacing.xl),
                         // The mode hides Add (top bar too): no entry to the form mid-reorder.
                         actionLabel = if (state.reordering) null else stringResource(R.string.categories_add),
                         onAction = if (state.reordering) null else ({ onAdd(state.type, null) }),

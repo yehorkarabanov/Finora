@@ -38,13 +38,13 @@ import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.TitledSection
-import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.NewDebt
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.Category
@@ -229,7 +229,7 @@ internal fun EventSplitSections(
 ) {
     val plan = state.plan
     val inWidgets = eventsInWidgets
-    val gap = if (inWidgets) WidgetGap else FinoraSpacing.lg
+    val gap = pageGap
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         if (!state.isAgain && !inWidgets) {
             GroupedCard(aiModifier.fillMaxWidth()) {

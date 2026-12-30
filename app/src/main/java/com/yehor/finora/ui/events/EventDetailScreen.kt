@@ -55,6 +55,7 @@ import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventPerson
@@ -151,7 +152,7 @@ internal fun EventDetailContent(
                 start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm,
                 bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (eventsInWidgets) WidgetGap else FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             item(key = "hero") { EventHero(event, state, actions, onOpen) }
             val unsplit = event.unsplit

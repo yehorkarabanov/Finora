@@ -399,5 +399,6 @@ internal fun TransactionsEmptyState(filtered: Boolean, onClearFilters: () -> Uni
         modifier = modifier,
         actionLabel = stringResource(if (filtered) R.string.transactions_clear_filters else R.string.transactions_add),
         onAction = if (filtered) onClearFilters else onAdd,
+        actionIcon = if (filtered) AppIcons.Close else AppIcons.Add,
     )
 }

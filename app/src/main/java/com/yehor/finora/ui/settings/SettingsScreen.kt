@@ -49,12 +49,12 @@ import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
 import com.yehor.finora.designsystem.component.widget.HalfPill
-import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalPreviewStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
@@ -135,7 +135,7 @@ internal fun SettingsContent(
                     top = FinoraSpacing.sm,
                     bottom = shellBottomPadding + FinoraSpacing.lg
                 ),
-            verticalArrangement = Arrangement.spacedBy(if (settingsInWidgets) WidgetGap else FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             if (settingsInWidgets) {
                 LookCard(state.themeMode, onThemeSelected) { StylePictures(state.style, onStyleSelected) }

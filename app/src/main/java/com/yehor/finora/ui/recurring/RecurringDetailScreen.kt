@@ -64,7 +64,6 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
@@ -75,6 +74,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -134,7 +134,7 @@ fun RecurringDetailScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(if (recurringInWidgets) WidgetGap else FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             state.issue?.let { IssueBanner(schedule, it, state, viewModel) }
             RecurringHero(schedule, history = state.history.rows, upcoming = state.upcoming, blocked = state.issue != null)

@@ -55,13 +55,13 @@ import com.yehor.finora.designsystem.component.list.tintedCardSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountDetail
@@ -197,7 +197,7 @@ internal fun AccountDetailContent(
             if (account.type == AccountType.DEBT) PageGuide()
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-                verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
                 if (inWidgets) {
                     AccountBalanceCard(detail, archived, state.trend)

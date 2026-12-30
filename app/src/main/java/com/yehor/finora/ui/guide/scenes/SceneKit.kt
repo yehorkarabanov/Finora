@@ -1,8 +1,5 @@
 package com.yehor.finora.ui.guide.scenes
 
-import com.yehor.finora.designsystem.component.navigation.BarState
-import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.component.navigation.BarAction
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -43,14 +40,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import com.yehor.finora.designsystem.component.layout.blurSource
-import com.yehor.finora.designsystem.component.layout.BlurScope
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.Wordmark
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.layout.pageBackground
+import com.yehor.finora.designsystem.component.menu.MoreButton
 import com.yehor.finora.designsystem.component.navigation.AddFab
+import com.yehor.finora.designsystem.component.navigation.BarAction
+import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
@@ -58,12 +58,14 @@ import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.component.navigation.underBar
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PillShape
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -150,7 +152,7 @@ internal fun GuideScene.TabScreen(
         Box(Modifier.fillMaxSize()) {
             Column(
                 Modifier.fillMaxSize().blurSource().underBar(bar).padding(horizontal = FinoraSpacing.xl),
-                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+                verticalArrangement = Arrangement.spacedBy(pageGap),
             ) {
                 Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
@@ -184,7 +186,9 @@ internal fun GuideScene.TabScreen(
 
 /** The round buttons beside a title. */
 @Composable
-internal fun RoundActions(vararg icons: ImageVector) = icons.forEach { RoundIconButton(it, null, {}) }
+internal fun RoundActions(vararg icons: ImageVector) = icons.forEach {
+    if (it == AppIcons.More) MoreButton(null) {} else RoundIconButton(it, null, {})
+}
 
 /**
  * An unseen stand-in for a part of a real component that cannot be marked itself. Its [modifier] puts it where that part
@@ -224,7 +228,7 @@ internal fun SubScreen(title: String, actions: @Composable RowScope.() -> Unit =
         TopBar(title, onBack = {}, actions = actions)
         Column(
             Modifier.fillMaxWidth().padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
             content = content,
         )
     }

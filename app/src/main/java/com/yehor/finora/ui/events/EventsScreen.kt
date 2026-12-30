@@ -28,17 +28,17 @@ import com.yehor.finora.designsystem.component.layout.PageScaffold
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.navigation.TopBar
-import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.balances
 import com.yehor.finora.domain.event.Event
+import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.domain.event.isSettled
 import com.yehor.finora.domain.money.Money
-import com.yehor.finora.domain.event.MyPurchase
 import com.yehor.finora.ui.analytics.InRussian
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
@@ -110,7 +110,7 @@ internal fun EventsContent(state: EventsUiState?, onBack: () -> Unit, onAdd: () 
                 start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm,
                 bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
             state?.groups.orEmpty().forEach { (title, group) ->
                 // What waits for something has cards, and they say for what; the rest is a list.

@@ -2,6 +2,7 @@ package com.yehor.finora.designsystem.component.display
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +22,8 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.widget.ActionPill
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.nothing.dots.Salute
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -38,7 +41,8 @@ enum class EmptyArt {
 
 /**
  * Empty screen or list area: fills the space and centers a 64dp mint [RoundIcon] (or another [art]), a [title] (a heading), a
- * [body] and, when both [actionLabel] and [onAction] are set, a [PrimaryButton] sized to its text.
+ * [body] and, when both [actionLabel] and [onAction] are set, a [PrimaryButton] sized to its text. In a look
+ * with dots the action is an [ActionPill] with an [actionIcon] at the bottom, where a thumb is. [inset] is around all of it.
  */
 @Composable
 fun EmptyState(
@@ -49,9 +53,26 @@ fun EmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     art: EmptyArt = EmptyArt.Icon,
+    actionIcon: ImageVector = AppIcons.Add,
+    inset: PaddingValues = PaddingValues(FinoraSpacing.xl),
 ) {
+    val label = actionLabel.takeIf { onAction != null }
+    if (hasDots() && label != null && onAction != null) {
+        Column(modifier.fillMaxSize().padding(inset)) {
+            EmptyWords(icon, title, body, art, Modifier.weight(1f).padding(bottom = FinoraSpacing.lg))
+            ActionPill(actionIcon, label, onAction)
+        }
+        return
+    }
+    EmptyWords(icon, title, body, art, modifier.fillMaxSize().padding(inset)) {
+        if (label != null && onAction != null) PrimaryButton(label, onAction, fillWidth = false)
+    }
+}
+
+@Composable
+private fun EmptyWords(icon: ImageVector, title: String, body: String, art: EmptyArt, modifier: Modifier, below: @Composable () -> Unit = {}) {
     Column(
-        modifier.fillMaxSize().padding(FinoraSpacing.xl),
+        modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md, Alignment.CenterVertically),
     ) {
@@ -71,9 +92,7 @@ fun EmptyState(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        if (actionLabel != null && onAction != null) {
-            PrimaryButton(actionLabel, onAction, fillWidth = false)
-        }
+        below()
     }
 }
 

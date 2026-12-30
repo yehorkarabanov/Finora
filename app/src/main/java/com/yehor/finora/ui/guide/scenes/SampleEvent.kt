@@ -47,6 +47,7 @@ import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.event.EventParty
@@ -230,7 +231,7 @@ private fun GuideScene.EventScreen(
                 .verticalScroll(scroll)
                 .padding(horizontal = FinoraSpacing.xl)
                 .padding(top = FinoraSpacing.sm, bottom = bottomRoom),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(pageGap),
             content = content,
         )
         bottomBar()

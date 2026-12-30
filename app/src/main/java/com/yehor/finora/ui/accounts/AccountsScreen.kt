@@ -84,6 +84,8 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.formGap
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountGroup
@@ -535,7 +537,7 @@ private fun ArchivedSection(
     val scheme = MaterialTheme.colorScheme
     Column(Modifier
         .fillMaxWidth()
-        .padding(top = FinoraSpacing.lg)) {
+        .padding(top = pageGap)) {
         ExpandRow(
             icon = {
                 RoundIcon(
@@ -558,7 +560,7 @@ private fun ArchivedSection(
         ) {
             GroupedCard(Modifier
                 .fillMaxWidth()
-                .padding(top = FinoraSpacing.sm)) {
+                .padding(top = formGap)) {
                 archived.forEachIndexed { index, item ->
                     if (index > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     AccountRow(item, trend = null, onOpen = onOpen, onRestore = onRestore)

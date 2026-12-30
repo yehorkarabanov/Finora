@@ -3,6 +3,7 @@ package com.yehor.finora.designsystem.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.unit.Dp
 
 /** How the few screens with two layouts arrange what they show. */
 sealed interface LayoutLook {
@@ -29,3 +30,21 @@ internal fun hasDots(): Boolean = LocalFinoraStyle.current.charts == ChartLook.D
 @Composable
 @ReadOnlyComposable
 internal fun hasReceipt(): Boolean = LocalFinoraStyle.current.details == DetailsLook.Receipt
+
+/** Between the cards and the sections of a page or a sheet: 12dp where they are widgets, else 16. */
+val pageGap: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = if (MaterialTheme.widgets) FinoraSpacing.md else FinoraSpacing.lg
+
+/** Between the cards of a form. In rows they stand closer to each other than its sections do ([formSectionLead]). */
+val formGap: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = if (MaterialTheme.widgets) FinoraSpacing.md else FinoraSpacing.sm
+
+/** What the start of a section of a form adds to [formGap], so that sections are [pageGap] apart. */
+val formSectionLead: Dp
+    @Composable
+    @ReadOnlyComposable
+    get() = pageGap - formGap

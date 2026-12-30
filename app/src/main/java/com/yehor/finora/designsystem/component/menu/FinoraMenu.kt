@@ -125,7 +125,11 @@ fun MoreMenuButton(
 ) {
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
-        RoundIconButton(AppIcons.More, contentDescription, { open = true })
+        MoreButton(contentDescription) { open = true }
         FinoraMenu(open, { open = false }, items)
     }
 }
+
+/** Its button alone. In a look with dots they stand bare, without the circle of the other round buttons. */
+@Composable
+fun MoreButton(contentDescription: String?, onClick: () -> Unit) = RoundIconButton(AppIcons.More, contentDescription, onClick, contained = !hasDots())

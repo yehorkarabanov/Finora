@@ -33,6 +33,7 @@ import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.pageGap
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.event.EventParty
 import com.yehor.finora.domain.model.CategoryType
@@ -243,7 +244,7 @@ internal fun EventPurchaseContent(state: EventPurchaseUiState, actions: EventPur
 @Composable
 internal fun PurchaseFields(state: EventPurchaseUiState, actions: EventPurchaseActions, modifier: Modifier = Modifier) {
     val input = state.input
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(pageGap)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             NoteShelfRow(
                 label = stringResource(R.string.event_purchase_what),

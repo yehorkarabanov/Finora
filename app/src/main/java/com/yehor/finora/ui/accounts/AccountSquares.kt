@@ -48,7 +48,7 @@ internal fun AccountsTotalCard(
     onRestore: () -> Unit,
     sum: Modifier = Modifier,
 ) {
-    GroupedCard(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.sm)) {
+    GroupedCard(Modifier.fillMaxWidth().padding(bottom = WidgetGap)) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.lg)) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
                 Overline(stringResource(R.string.accounts_total_bar, state.totalCurrency(valuation)), Modifier.weight(1f))
