@@ -10,12 +10,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
 import com.yehor.finora.designsystem.component.list.FinoraDivider
@@ -28,12 +30,14 @@ import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.ui.accounts.AccountRow
@@ -52,6 +56,9 @@ import com.yehor.finora.ui.common.SettledFold
 import com.yehor.finora.ui.common.TransactionRow
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.operations.DayFigure
+import com.yehor.finora.ui.operations.dayNet
+import java.time.LocalDate
 
 /*
  * The other three tabs of the drawn phone (Home is in SampleHome.kt), for every chapter that passes through them.
@@ -91,9 +98,10 @@ internal fun GuideScene.HistoryTab(
     /** The category the list is narrowed to: the categories pill is on and says its name. */
     category: String? = null,
 ) {
+    val searchShown = !MaterialTheme.widgets || query.isNotEmpty()
     TabScreen(
         Tab.TRANSACTIONS,
-        actions = { HistoryActions() },
+        actions = { HistoryActions(if (searchShown) Modifier else Modifier.anchor(HISTORY_SEARCH_ANCHOR)) },
         fab = stringResource(R.string.transactions_add),
         dial = listOf(
             SpeedDialItem(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
@@ -103,7 +111,7 @@ internal fun GuideScene.HistoryTab(
         dialOpen = dialOpen,
     ) {
         Column(Modifier.anchor(HISTORY_TOP_ANCHOR), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {
-            SearchField(query, {}, stringResource(R.string.transactions_search_hint), Modifier.anchor(HISTORY_SEARCH_ANCHOR))
+            if (searchShown) SearchField(query, {}, stringResource(R.string.transactions_search_hint), Modifier.anchor(HISTORY_SEARCH_ANCHOR))
             Row(
                 Modifier.fillMaxWidth().anchor(HISTORY_FILTERS_ANCHOR).horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
@@ -123,23 +131,32 @@ internal fun GuideScene.HistoryTab(
             }
         }
         if (today.isNotEmpty()) {
-            Entries(stringResource(R.string.transactions_day_today), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
+            Entries(stringResource(R.string.transactions_day_today), LocalDate.now(), today, Modifier.anchor(HISTORY_FIRST_ANCHOR))
         }
         if (yesterday.isNotEmpty()) {
-            Entries(stringResource(R.string.transactions_day_yesterday), yesterday, Modifier.anchor(HISTORY_YESTERDAY_ANCHOR))
+            Entries(stringResource(R.string.transactions_day_yesterday), LocalDate.now().minusDays(1), yesterday, Modifier.anchor(HISTORY_YESTERDAY_ANCHOR))
         }
     }
 }
 
 /** A day of History; [first] marks its first entry, [underFirst] follows it. */
 @Composable
-private fun Entries(day: String, entries: List<TransactionItem>, first: Modifier = Modifier) {
-    TitledSection(day) {
-        GroupedCard(Modifier.fillMaxWidth()) {
-            entries.forEachIndexed { index, item ->
-                TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true)
-            }
+private fun Entries(day: String, date: LocalDate, entries: List<TransactionItem>, first: Modifier = Modifier) = HistoryDay(day, date, dayNet(entries)) {
+    entries.forEachIndexed { index, item ->
+        TransactionRow(item, {}, if (index == 0) first else Modifier, showShares = true, brief = MaterialTheme.widgets)
+    }
+}
+
+/** A day of History as the app shows it: under its [title], or as one card with the [date] at its top. */
+@Composable
+internal fun HistoryDay(title: String, date: LocalDate, net: Money?, modifier: Modifier = Modifier, entries: @Composable () -> Unit) {
+    if (MaterialTheme.widgets) {
+        GroupedCard(modifier.fillMaxWidth()) {
+            DayFigure(date, net)
+            entries()
         }
+    } else {
+        TitledSection(title, modifier) { GroupedCard(Modifier.fillMaxWidth()) { entries() } }
     }
 }
 
@@ -225,7 +242,10 @@ private fun GuideScene.Debts(debts: List<Pair<Account, String>>, settled: Int) {
 
 /** The round buttons beside the title of History and of Accounts. */
 @Composable
-internal fun HistoryActions() = RoundActions(AppIcons.Sort, AppIcons.More)
+internal fun HistoryActions(search: Modifier = Modifier) {
+    if (MaterialTheme.widgets) RoundIconButton(AppIcons.Search, null, {}, search)
+    RoundActions(AppIcons.Sort, AppIcons.More)
+}
 
 @Composable
 internal fun AccountsActions() = RoundActions(AppIcons.Reorder, AppIcons.Transfer)

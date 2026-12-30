@@ -644,6 +644,8 @@
     <string name="filter_amount_short">Amount</string>
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Search descriptions</string>
+    <string name="transactions_search_hide">Hide search</string>
+    <string name="transactions_filter_total">Filter total</string>
     <string name="transactions_summary_income_label">Income</string>
     <string name="transactions_summary_expense_label">Expenses</string>
 

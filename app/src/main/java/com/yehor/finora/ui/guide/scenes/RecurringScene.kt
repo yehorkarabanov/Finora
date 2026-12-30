@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -23,8 +24,10 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.analytics.UpcomingOccurrences
@@ -57,6 +60,7 @@ import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.QuickAmountRow
 import com.yehor.finora.ui.operations.TagsShelfRow
+import com.yehor.finora.ui.operations.dayNet
 import com.yehor.finora.ui.recurring.DetailsGroup
 import com.yehor.finora.ui.recurring.FormPreview
 import com.yehor.finora.ui.recurring.HistoryCardPicture
@@ -333,16 +337,17 @@ private fun GuideScene.RecordedByItself(due: LocalDate) {
         actions = { HistoryActions() },
         fab = stringResource(R.string.transactions_add),
     ) {
-        SearchField("", {}, stringResource(R.string.transactions_search_hint))
+        val inWidgets = MaterialTheme.widgets
+        if (!inWidgets) SearchField("", {}, stringResource(R.string.transactions_search_hint))
         Column {
-            Day(stringResource(R.string.transactions_day_today) + " · " + dayName(due)) {
+            Day(stringResource(R.string.transactions_day_today) + " · " + dayName(due), due) {
                 TransactionRow(coffee, {})
                 Appear(reached(STEP_RECORDS, 1)) { TransactionRow(rent, {}) }
             }
             Appear(reached(STEP_RECORDS, 2)) {
                 Column {
-                    Day(dayName(due.minusDays(SALARY_BEFORE_RENT))) { TransactionRow(salary, {}) }
-                    Day(dayName(due.minusDays(MUSIC_BEFORE_RENT))) { TransactionRow(music, {}) }
+                    Day(dayName(due.minusDays(SALARY_BEFORE_RENT)), due.minusDays(SALARY_BEFORE_RENT), salary) { TransactionRow(salary, {}) }
+                    Day(dayName(due.minusDays(MUSIC_BEFORE_RENT)), due.minusDays(MUSIC_BEFORE_RENT), music) { TransactionRow(music, {}) }
                 }
             }
         }
@@ -358,8 +363,5 @@ private fun recorded(id: Long, title: String, category: Category, accounts: Samp
 private fun dayName(date: LocalDate): String = shortDate(date, date, LocalConfiguration.current.locales[0])
 
 @Composable
-private fun Day(name: String, entries: @Composable () -> Unit) {
-    TitledSection(name, Modifier.padding(bottom = FinoraSpacing.lg)) {
-        GroupedCard(Modifier.fillMaxWidth()) { entries() }
-    }
-}
+private fun Day(name: String, date: LocalDate, vararg of: TransactionItem, entries: @Composable () -> Unit) =
+    HistoryDay(name, date, dayNet(of.toList()), Modifier.padding(bottom = if (MaterialTheme.widgets) WidgetGap else FinoraSpacing.lg), entries)

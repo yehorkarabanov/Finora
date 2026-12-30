@@ -44,7 +44,7 @@ enum class FigureSize(val pitch: Float, val smallPitch: Float) {
     /** Two figures side by side, decimals as large as the rest. */
     Pair(2.5f, 2.5f),
 
-    /** The number of a step in an instruction. */
+    /** The number of a step in an instruction, or of a day over its entries. */
     Step(3.6f, 3.6f),
 }
 

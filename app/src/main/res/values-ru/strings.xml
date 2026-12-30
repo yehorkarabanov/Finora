@@ -642,6 +642,8 @@
     <string name="filter_amount_short">Сумма</string>
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Поиск по описанию</string>
+    <string name="transactions_search_hide">Скрыть поиск</string>
+    <string name="transactions_filter_total">Итог по фильтру</string>
     <string name="transactions_summary_income_label">Доходы</string>
     <string name="transactions_summary_expense_label">Расходы</string>
     <string name="category_delete_review_transactions">Просмотреть операции</string>

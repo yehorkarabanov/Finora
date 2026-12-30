@@ -69,6 +69,8 @@ fun TransactionRow(
     modifier: Modifier = Modifier,
     accountIds: Set<Long> = emptySet(),
     showShares: Boolean = false,
+    /** One line under the title: tags among its words instead of badges, and a transfer says only its sums. Large text has no room for that. */
+    brief: Boolean = false,
 ) {
     val split = splitView(item, accountIds)
     val shown = item.shownFor(accountIds)
@@ -99,6 +101,8 @@ fun TransactionRow(
             -transferSides.first.money.amountMinor == transferSides.second.money.amountMinor
         )
 
+    val inLine = brief && !isLargeText()
+    val tagWords = if (inLine) item.tags.take(2).map { "#${it.name}" } + listOfNotNull("+${item.tags.size - 2}".takeIf { item.tags.size > 2 }) else emptyList()
     val description = item.description?.takeIf { it.isNotBlank() }
     val title = when {
         transferSides != null -> "${transferSides.first.account.name} → ${transferSides.second.account.name}"
@@ -113,7 +117,7 @@ fun TransactionRow(
     }
     val subtitle = when {
         transferSides != null -> listOfNotNull(
-            description ?: transferLabel,
+            description ?: transferLabel.takeUnless { inLine && pairDiffers },
             if (pairDiffers) "${transferSides.first.money.format().removePrefix("-")} → ${transferSides.second.money.format()}" else null,
         ).joinToString(" · ")
         split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payers.joinToString { it.name })
@@ -123,8 +127,8 @@ fun TransactionRow(
             split.shares.joinToString { it.account.name },
         )
         // When there is no description the title already is the category, so don't repeat it.
-        description != null -> listOfNotNull(item.category?.name ?: uncategorized, accountName).joinToString(" · ")
-        else -> accountName.orEmpty()
+        description != null -> (listOf(item.category?.name ?: uncategorized) + tagWords + listOfNotNull(accountName)).joinToString(" · ")
+        else -> (tagWords + listOfNotNull(accountName)).joinToString(" · ")
     }
 
     // What is mine must not be cut to "My…" beside a large amount.
@@ -180,7 +184,9 @@ fun TransactionRow(
                     )
                 }
                 val unsplitIn = item.event?.takeIf { !it.isSplit }
-                if (item.tags.isNotEmpty() || unsplitIn != null) {
+                // The words of a transfer or of a shared bill have no place for them.
+                val badges = if (inLine && transferSides == null && (split == null || showShares) && split !is SplitView.Shares) emptyList() else item.tags
+                if (badges.isNotEmpty() || unsplitIn != null) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
                         verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
@@ -189,8 +195,8 @@ fun TransactionRow(
                         if (unsplitIn != null) {
                             TintedBadge(stringResource(R.string.event_mark, unsplitIn.name), MaterialTheme.colorScheme.primary, icon = AppIcons.Event)
                         }
-                        item.tags.take(2).forEach { tag -> FinoraBadge("#${tag.name}") }
-                        if (item.tags.size > 2) FinoraBadge("+${item.tags.size - 2}")
+                        badges.take(2).forEach { tag -> FinoraBadge("#${tag.name}") }
+                        if (badges.size > 2) FinoraBadge("+${badges.size - 2}")
                     }
                 }
             }

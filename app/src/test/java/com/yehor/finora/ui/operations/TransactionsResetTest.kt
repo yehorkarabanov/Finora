@@ -2,6 +2,7 @@ package com.yehor.finora.ui.operations
 
 import app.cash.turbine.test
 import com.yehor.finora.data.repo.AccountRepository
+import com.yehor.finora.data.repo.AnalyticsClock
 import com.yehor.finora.data.repo.CategoryRepository
 import com.yehor.finora.data.repo.RateRepository
 import com.yehor.finora.data.repo.SettingsRepository
@@ -23,6 +24,10 @@ import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
@@ -39,13 +44,17 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import java.time.LocalDate
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsResetTest {
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
     @After fun tearDown() = Dispatchers.resetMain()
+
+    private val transactions = mockk<TransactionRepository>(relaxed = true) {
+        every { observeSummary(any()) } returns flowOf(emptyList())
+        every { observeFirstDate() } returns flowOf(LocalDate.of(2022, 2, 1))
+    }
 
     private fun newViewModel(
         accountList: List<AccountWithBalance> = emptyList(),
@@ -61,11 +70,12 @@ class TransactionsResetTest {
         val settings = mockk<SettingsRepository> {
             every { displayCurrency } returns flowOf(ResolvedDisplayCurrency(CurrencyRegistry.get("USD"), true))
         }
-        val transactions = mockk<TransactionRepository>(relaxed = true) {
-            every { observeSummary(any()) } returns flowOf(emptyList())
-            every { observeFirstDate() } returns flowOf(LocalDate.of(2022, 2, 1))
+        val clock = mockk<AnalyticsClock> {
+            every { days() } returns flowOf(LocalDate.of(2026, 12, 30))
+            every { zone() } returns ZoneOffset.UTC
+            every { now() } returns 0
         }
-        return TransactionsViewModel(TransactionFilter(), transactions, accounts, categories, tags, rates, settings)
+        return TransactionsViewModel(TransactionFilter(), transactions, accounts, categories, tags, rates, settings, clock)
     }
 
     @Test
@@ -74,6 +84,16 @@ class TransactionsResetTest {
         vm.state.launchIn(backgroundScope)
         advanceUntilIdle()
         assertEquals(LocalDate.of(2022, 2, 1), vm.state.value.firstDate)
+    }
+
+    @Test
+    fun theMonthIsTheCurrentOneFromItsFirstDayToTheNext() = runTest {
+        val vm = newViewModel()
+        vm.month.launchIn(backgroundScope)
+        advanceUntilIdle()
+        assertEquals(YearMonth.of(2026, 12), vm.month.value?.month)
+        fun start(year: Int, month: Int) = LocalDate.of(year, month, 1).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        verify { transactions.observeSummary(TransactionFilter(from = start(2026, 12), toExclusive = start(2027, 1))) }
     }
 
     @Test

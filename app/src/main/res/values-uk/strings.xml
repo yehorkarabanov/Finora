@@ -652,6 +652,8 @@
     <string name="filter_amount_short">Сума</string>
     <string name="filter_more">%1$s +%2$d</string>
     <string name="transactions_search_hint">Пошук за описом</string>
+    <string name="transactions_search_hide">Сховати пошук</string>
+    <string name="transactions_filter_total">Підсумок за фільтром</string>
     <string name="transactions_summary_income_label">Доходи</string>
     <string name="transactions_summary_expense_label">Витрати</string>
 

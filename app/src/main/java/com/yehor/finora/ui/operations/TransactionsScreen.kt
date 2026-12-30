@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.operations
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -19,10 +21,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -39,12 +43,16 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FinoraSnackbarHost
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.category.Category
@@ -52,6 +60,8 @@ import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.domain.money.Estimate
+import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.domain.operation.DayGroup
@@ -60,16 +70,19 @@ import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.tag.Tag
+import com.yehor.finora.ui.analytics.InRussian
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.BindShellFab
 import com.yehor.finora.ui.navigation.QuickActionEffect
 import com.yehor.finora.ui.navigation.ShellFabClearance
 import com.yehor.finora.ui.navigation.shellBottomPadding
 import java.time.LocalDate
+import java.time.YearMonth
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.channels.ReceiveChannel
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
@@ -97,8 +110,19 @@ fun TransactionsScreen(
     var searchInput by rememberSaveable { mutableStateOf(state.filter.text) }
     val searchFocus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    // show() matters when the field already has focus but the keyboard was dismissed.
-    val focusSearch: () -> Unit = { if (searchFocus.requestFocus()) keyboard?.show() }
+    // Only for a look whose search is a button: with text in it the field is there anyway.
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val inWidgets = MaterialTheme.widgets
+    val scope = rememberCoroutineScope()
+    val focusSearch: () -> Unit = {
+        searchOpen = true
+        scope.launch {
+            // The field that has just opened is there with the next frame.
+            withFrameNanos {}
+            // show() matters when the field already has focus but the keyboard was dismissed.
+            if (searchFocus.requestFocus()) keyboard?.show()
+        }
+    }
     QuickActionEffect(quickSearchEvents) { focusSearch() }
     val snackbarHostState = remember { SnackbarHostState() }
     val amountDroppedMessage = stringResource(R.string.filter_amount_dropped)
@@ -115,6 +139,8 @@ fun TransactionsScreen(
     }
     LaunchedEffect(Unit) {
         viewModel.scrollToTopRequests.collect {
+            // A reset or a new filter leaves an empty field nothing to do.
+            if (viewModel.searchText.value.isEmpty()) searchOpen = false
             // Wait for the reset filter's rows: until they are shown the list still holds the old ones. Same rows
             // after the reset: no change comes, hence the timeout.
             withTimeoutOrNull(RESET_RELOAD_TIMEOUT) {
@@ -169,6 +195,7 @@ fun TransactionsScreen(
         endReached = pagedItems.loadState.append.endOfPaginationReached,
     )
 
+    val month = if (inWidgets) viewModel.month.collectAsStateWithLifecycle().value else null
     Box(Modifier.fillMaxSize()) {
         TransactionsContent(
             state = state,
@@ -178,6 +205,8 @@ fun TransactionsScreen(
             listState = listState,
             searchFocus = searchFocus,
             onSearchInput = {
+                // Emptying the field does not take it away.
+                searchOpen = true
                 searchInput = it
                 viewModel.onSearchText(it)
             },
@@ -192,6 +221,19 @@ fun TransactionsScreen(
             onOpenTransaction = onOpenTransaction,
             onExportCsv = { onExportCsv(state.filter) },
             onBack = onBack,
+            month = month,
+            // The totals are the first thing in the list, so it waits for them.
+            waiting = inWidgets && month == null && !state.filter.isActive,
+            searchOpen = searchOpen,
+            onToggleSearch = {
+                if (searchOpen || searchInput.isNotEmpty()) {
+                    searchOpen = false
+                    searchInput = ""
+                    viewModel.onSearchText("")
+                } else {
+                    focusSearch()
+                }
+            },
         )
         // Above the shell FAB (drawn over this screen), so the message never hides under it.
         FinoraSnackbarHost(
@@ -269,20 +311,30 @@ internal fun TransactionsContent(
     onOpenTransaction: (TransactionItem) -> Unit,
     onExportCsv: () -> Unit,
     onBack: (() -> Unit)? = null,
+    month: MonthSummary? = null,
+    waiting: Boolean = false,
+    searchOpen: Boolean = false,
+    onToggleSearch: () -> Unit = {},
 ) {
+    // In a look with widgets the search is one more button until it is needed.
+    val searchButton = MaterialTheme.widgets
+    val searchShown = !searchButton || searchOpen || searchInput.isNotEmpty()
+    val reduceMotion = rememberReduceMotion()
     Column(Modifier
         .fillMaxSize()
         .statusBarsPadding()) {
-        TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv, onBack = onBack)
+        TitleRow(onOpenSort = onOpenSort, onExportCsv = onExportCsv, onBack = onBack, onToggleSearch = onToggleSearch.takeIf { searchButton }, searchShown = searchShown)
         PageGuide()
-        SearchField(
-            query = searchInput,
-            onQueryChange = onSearchInput,
-            placeholder = stringResource(R.string.transactions_search_hint),
-            modifier = Modifier
-                .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs)
-                .focusRequester(searchFocus),
-        )
+        AnimatedVisibility(searchShown, enter = FinoraMotion.expandIn(reduceMotion), exit = FinoraMotion.collapseOut(reduceMotion)) {
+            SearchField(
+                query = searchInput,
+                onQueryChange = onSearchInput,
+                placeholder = stringResource(R.string.transactions_search_hint),
+                modifier = Modifier
+                    .padding(horizontal = FinoraSpacing.xl, vertical = FinoraSpacing.xs)
+                    .focusRequester(searchFocus),
+            )
+        }
         FilterBar(
             state = state,
             onFilterChange = onFilterChange,
@@ -294,20 +346,27 @@ internal fun TransactionsContent(
         )
         val isEmpty = source.count == 0
         when {
-            isEmpty && isLoading -> Box(Modifier.fillMaxSize())
+            waiting || (isEmpty && isLoading) -> Box(Modifier.fillMaxSize())
             isEmpty -> TransactionsEmptyState(
                 filtered = state.filter.isActive,
                 onClearFilters = onClearFilters,
                 onAdd = onAdd,
                 modifier = Modifier.padding(bottom = shellBottomPadding),
             )
-            else -> TransactionsList(state, source, listState, onOpenTransaction)
+            else -> TransactionsList(state, source, listState, onOpenTransaction, month = month)
         }
     }
 }
 
 @Composable
-private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: (() -> Unit)?) {
+private fun TitleRow(
+    onOpenSort: () -> Unit,
+    onExportCsv: () -> Unit,
+    onBack: (() -> Unit)?,
+    /** Null for a look whose search field is always there. */
+    onToggleSearch: (() -> Unit)?,
+    searchShown: Boolean,
+) {
     Row(
         // With a back button the row starts like TopBar: 12dp, then the button's own hit area.
         Modifier.padding(start = if (onBack != null) FinoraSpacing.md else FinoraSpacing.xl, end = FinoraSpacing.md, top = FinoraSpacing.sm),
@@ -321,10 +380,15 @@ private fun TitleRow(onOpenSort: () -> Unit, onExportCsv: () -> Unit, onBack: ((
             stringResource(R.string.transactions_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface,
+            maxLines = if (onToggleSearch != null) 1 else Int.MAX_VALUE,
             modifier = Modifier
                 .weight(1f)
+                .then(if (onToggleSearch != null) Modifier.wrapContentWidth(Alignment.Start).shrinkToFit() else Modifier)
                 .semantics { heading() },
         )
+        if (onToggleSearch != null) {
+            RoundIconButton(AppIcons.Search, stringResource(if (searchShown) R.string.transactions_search_hide else R.string.nav_quick_search), onToggleSearch)
+        }
         RoundIconButton(AppIcons.Sort, stringResource(R.string.sort_title), onOpenSort)
         MoreMenuButton(
             listOf(MenuAction(stringResource(R.string.transactions_export_csv), AppIcons.Export, onExportCsv)),
@@ -396,11 +460,11 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
     val (base, allRows) = remember { previewData() }
     val usd = CurrencyRegistry.get("USD")
     val state = when (mode) {
-        PreviewMode.LIST -> base
+        PreviewMode.LIST, PreviewMode.MONTH, PreviewMode.SEVERAL -> base
         PreviewMode.EMPTY -> base
         PreviewMode.FILTERED_EMPTY -> base.copy(filter = TransactionFilter(types = setOf(OperationType.INCOME), text = "rent"))
     }
-    val rows = if (mode == PreviewMode.LIST) allRows else emptyList()
+    val rows = if (state.filter.isActive || mode == PreviewMode.EMPTY) emptyList() else allRows
     val withSummary = if (mode == PreviewMode.LIST) {
         state.copy(
             filter = TransactionFilter(types = setOf(OperationType.EXPENSE)),
@@ -408,6 +472,17 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
         )
     } else {
         state
+    }
+    val uah = CurrencyRegistry.get("UAH")
+    val month = when (mode) {
+        PreviewMode.MONTH -> MonthSummary(YearMonth.now(), listOf(CurrencySummary(usd, Money(266000, usd), Money(142000, usd), 48)), null, usd)
+        PreviewMode.SEVERAL -> MonthSummary(
+            YearMonth.now(),
+            listOf(CurrencySummary(usd, Money(266000, usd), Money(142000, usd), 40), CurrencySummary(uah, Money(0, uah), Money(1_245_000, uah), 8, Money(30_000, uah))),
+            Estimate(0, usd, EstimateBasis.NATIVE).let { ConvertedSummary(it.copy(amountMinor = 266000), it.copy(amountMinor = 172036), it.copy(amountMinor = 93964), emptyList(), null) },
+            usd,
+        )
+        else -> null
     }
     PreviewTheme(dark) {
         Box(Modifier
@@ -431,12 +506,13 @@ private fun TransactionsPreviewContent(dark: Boolean, mode: PreviewMode) {
                 onAdd = {},
                 onOpenTransaction = {},
                 onExportCsv = {},
+                month = month,
             )
         }
     }
 }
 
-private enum class PreviewMode { LIST, EMPTY, FILTERED_EMPTY }
+private enum class PreviewMode { LIST, MONTH, SEVERAL, EMPTY, FILTERED_EMPTY }
 
 @Preview(showBackground = true, heightDp = 780)
 @Composable
@@ -461,3 +537,11 @@ internal fun TransactionsFilteredEmptyLightPreview() = TransactionsPreviewConten
 @Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 560)
 @Composable
 private fun TransactionsFilteredEmptyDarkPreview() = TransactionsPreviewContent(dark = true, PreviewMode.FILTERED_EMPTY)
+
+@Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 780)
+@Composable
+private fun TransactionsMonthRussianDarkPreview() = InRussian { TransactionsPreviewContent(dark = true, PreviewMode.MONTH) }
+
+@Preview(showBackground = true, backgroundColor = 0xFF121314, heightDp = 780)
+@Composable
+private fun TransactionsSeveralCurrenciesRussianDarkPreview() = InRussian { TransactionsPreviewContent(dark = true, PreviewMode.SEVERAL) }
