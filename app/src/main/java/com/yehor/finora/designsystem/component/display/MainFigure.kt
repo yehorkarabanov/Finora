@@ -41,6 +41,9 @@ enum class FigureSize(val pitch: Float, val smallPitch: Float) {
     /** The total or the balance of a screen. */
     Hero(5.4f, 3.2f),
 
+    /** The figure of one of several cards under each other. */
+    Card(4.2f, 2.6f),
+
     /** Two figures side by side, decimals as large as the rest. */
     Pair(2.5f, 2.5f),
 

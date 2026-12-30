@@ -1,33 +1,56 @@
 package com.yehor.finora.ui.events
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
+import com.yehor.finora.designsystem.component.display.AvatarStack
+import com.yehor.finora.designsystem.component.display.FigureSize
+import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.NoteTone
 import com.yehor.finora.designsystem.component.display.OwesText
 import com.yehor.finora.designsystem.component.display.ProgressIcon
+import com.yehor.finora.designsystem.chart.ProgressLine
 import com.yehor.finora.designsystem.component.display.color
+import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.display.labelDot
+import com.yehor.finora.designsystem.component.layout.isLargeText
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
+import com.yehor.finora.designsystem.motion.PressScale
+import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.event.Event
@@ -51,6 +74,7 @@ import com.yehor.finora.ui.common.MoneyRow
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 // What the event screens, Home and the split page say in the same words.
 
@@ -117,34 +141,110 @@ private fun Event.noteTone(debtOf: (accountId: Long) -> Money?): NoteTone = when
     else -> NoteTone.Waits
 }
 
+/** Whether the events have cards of their own instead of rows, and rows without lines between them. */
+internal val eventsInWidgets: Boolean
+    @Composable @ReadOnlyComposable get() = MaterialTheme.widgets
+
+/** Between two rows of a card, in a look that has lines there. */
+@Composable
+internal fun EventDivider() {
+    if (!eventsInWidgets) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+}
+
 /** Currencies a row has room for; the event's page has them all. */
 private const val SHOWN_CURRENCIES = 3
 
 /** One event in a list: what was spent together, and what it still waits for. [debtOf] is the balance of an account now. */
 @Composable
-internal fun EventRow(event: Event, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, debtOf: (accountId: Long) -> Money? = { null }) {
+internal fun EventRow(
+    event: Event,
+    onOpen: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+    /** In place of its state, where a title says that already. */
+    note: String? = null,
+    debtOf: (accountId: Long) -> Money? = { null },
+) {
     val scheme = MaterialTheme.colorScheme
     val waits = !event.isSettled(debtOf)
-    val people = event.people.size + 1
     MoneyRow(
         icon = {
             val all = event.purchases.size
             ProgressIcon(all - event.unsplit.size, all, AppIcons.Event, if (waits) scheme.primary else scheme.onSurfaceVariant)
         },
         title = event.name,
-        subtitle = listOf(
-            pluralStringResource(R.plurals.event_purchases, event.purchases.size, event.purchases.size),
-            pluralStringResource(R.plurals.event_people_count, people, people),
-        ).joinToString(" · "),
+        subtitle = event.countText(),
         // Currencies are never added together.
         amounts = event.totals.take(SHOWN_CURRENCIES).map { it.format() },
-        note = event.stateText(debtOf),
+        note = note ?: event.stateText(debtOf),
         noteColor = event.noteTone(debtOf).color,
         noteMark = event.unsplit.isNotEmpty(),
         modifier = modifier,
         onClick = { onOpen(event.id) },
         titleWeight = FontWeight.SemiBold,
     )
+}
+
+/** "2 purchases · 5 people". */
+@Composable
+private fun Event.countText(): String = listOf(
+    pluralStringResource(R.plurals.event_purchases, purchases.size, purchases.size),
+    pluralStringResource(R.plurals.event_people_count, people.size + 1, people.size + 1),
+).joinToString(" · ")
+
+/** The month of the last purchase, "October" or "October 2025". */
+@Composable
+internal fun Event.monthText(): String? {
+    val locale = LocalConfiguration.current.locales[0]
+    val last = purchases.maxOfOrNull { it.occurredAt } ?: return null
+    val day = Instant.ofEpochMilli(last).atZone(ZoneId.systemDefault()).toLocalDate()
+    return DateTimeFormatter.ofPattern(if (day.year == LocalDate.now().year) "LLLL" else "LLLL yyyy", locale).format(day)
+}
+
+/**
+ * An event that waits for something, as a card of its own: its name and people, what was spent together, how far it is divided, and
+ * what it waits for, with a dot: red for the user, green for money that comes to them.
+ */
+@Composable
+internal fun EventCard(event: Event, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, debtOf: (accountId: Long) -> Money? = { null }) {
+    val scheme = MaterialTheme.colorScheme
+    val touch = remember { MutableInteractionSource() }
+    val small = MaterialTheme.typography.bodySmall
+    Column(
+        modifier.fillMaxWidth().pressScale(touch, PressScale.ROW).cardSurface()
+            .clickable(touch, ripple(), role = Role.Button) { onOpen(event.id) }
+            .padding(FinoraSpacing.lg),
+        Arrangement.spacedBy(FinoraSpacing.md),
+    ) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.md), Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(event.name, style = MaterialTheme.typography.titleMedium, color = scheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(event.countText(), style = small, color = scheme.onSurfaceVariant)
+            }
+            // The words count them; beside a large text the circles would leave the name no room.
+            if (event.people.isNotEmpty() && !isLargeText()) AvatarStack(event.people.map { it.avatar() }, max = 4, description = "")
+        }
+        val totals = event.totals
+        if (totals.isNotEmpty()) {
+            Column {
+                MainFigure(totals.first().format(), FigureSize.Card, MaterialTheme.typography.headlineSmall, scheme.onSurface, Modifier.figureAir().shrinkToFit())
+                totals.drop(1).take(SHOWN_CURRENCIES - 1).forEach { AmountText(it.format(), AmountStyle, scheme.onSurface, Modifier.shrinkToFit(), animate = false) }
+            }
+            ProgressLine(event.purchases.size - event.unsplit.size, event.purchases.size)
+        }
+        val dot = when {
+            event.unsplit.isNotEmpty() -> MaterialTheme.mark
+            totals.isEmpty() -> null
+            event.openLines(debtOf).any { it.from == null } -> MaterialTheme.finance.negative
+            else -> MaterialTheme.finance.income
+        }
+        val locale = LocalConfiguration.current.locales[0]
+        Text(
+            event.stateText(debtOf).replaceFirstChar { it.titlecase(locale) },
+            if (dot != null) Modifier.labelDot(dot, small) else Modifier,
+            style = small,
+            color = scheme.onSurfaceVariant,
+        )
+    }
 }
 
 /**
@@ -187,7 +287,7 @@ private fun OwedCard(
     val scheme = MaterialTheme.colorScheme
     GroupedCard(Modifier.fillMaxWidth()) {
         owed.forEachIndexed { i, line ->
-            if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+            if (i > 0) EventDivider()
             val person = line.from ?: requireNotNull(line.to)
             val debt = if (line.isMine) debtNow(person) else null
             val left = line.open(debt)

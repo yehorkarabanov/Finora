@@ -40,12 +40,14 @@ fun RoundIconButton(
     contained: Boolean = true,
     /** For a button on a pill or a card, whose own fill would hide the usual one. */
     raised: Boolean = false,
+    /** Beside a [PrimaryButton], as high as it is. */
+    large: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     // 48dp hit area around the 40dp visual circle; press scale and ripple are drawn on the circle.
     Box(
         modifier = modifier
-            .size(FinoraSize.touch)
+            .size(if (large) FinoraSize.button else FinoraSize.touch)
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
             .clickable(
                 interactionSource = interaction,
@@ -59,7 +61,7 @@ fun RoundIconButton(
         Box(
             modifier = Modifier
                 .drawnPart()
-                .size(Dimens.Button.RoundIconButton)
+                .size(if (large) FinoraSize.button else Dimens.Button.RoundIconButton)
                 .pressScale(interaction)
                 .clip(CircleShape)
                 .then(

@@ -62,6 +62,23 @@ class EventLooksTest {
     }
 
     @Test
+    fun aCardOfAnEventIsOneButtonThatSaysWhatWaits() {
+        val opened = mutableListOf<Long>()
+        show(fontScale = 2f) { EventCard(previewEvent(), onOpen = { opened += it }) }
+        rule.onNode(hasClickAction()).assert(hasText("New Year")).assert(hasText("2 not split")).performClick()
+        assertEquals(listOf(1L), opened)
+    }
+
+    @Test
+    fun theRoundButtonSaysThatAnAiSplits() {
+        var asked = 0
+        val event = previewEvent()
+        show { EventHero(event, EventDetailUiState(event), EventDetailActions(onSplitWithAi = { asked++ }), {}) }
+        rule.onNodeWithContentDescription("Split with AI").performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
     fun whoOwesWhomIsReadAsWords() {
         show { OwedLists(listOf(Owed(previewPeople.first(), null, previewEvent().totals.first()))) }
         rule.onNodeWithContentDescription("Vadym → me").assertExists()

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -41,8 +42,6 @@ import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
-import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
@@ -50,6 +49,7 @@ import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
 import com.yehor.finora.designsystem.component.navigation.SpeedDialItem
 import com.yehor.finora.designsystem.component.navigation.TopBar
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -68,6 +68,7 @@ import com.yehor.finora.domain.event.openLines
 import com.yehor.finora.domain.event.owed
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionItem
+import com.yehor.finora.ui.analytics.InRussian
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.IconBadge
 import com.yehor.finora.ui.common.MoneyRow
@@ -150,7 +151,7 @@ internal fun EventDetailContent(
                 start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm,
                 bottom = shellBottomPadding + FinoraSpacing.sm + ShellFabClearance,
             ),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(if (eventsInWidgets) WidgetGap else FinoraSpacing.lg),
         ) {
             item(key = "hero") { EventHero(event, state, actions, onOpen) }
             val unsplit = event.unsplit
@@ -193,24 +194,19 @@ internal fun EventHero(
     modifier: Modifier = Modifier,
     splitModifier: Modifier = Modifier,
 ) {
+    if (eventsInWidgets) {
+        Column(modifier, Arrangement.spacedBy(WidgetGap)) {
+            GroupedCard(Modifier.fillMaxWidth()) {
+                EventSpent(event, state, Modifier.padding(start = FinoraSpacing.lg, end = FinoraSpacing.lg, top = FinoraSpacing.lg, bottom = FinoraSpacing.xs), beside = event.isOpen)
+                PeopleRow(event, actions, onOpen)
+            }
+            SplitActions(event, actions, splitModifier)
+        }
+        return
+    }
     GroupedCard(modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(FinoraSpacing.xl), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-            val spent = stringResource(R.string.event_spent_together)
-            val myPart = event.myPart
-            if (event.totals.isEmpty()) {
-                Overline(spent)
-                Text(stringResource(R.string.event_no_purchases_yet), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                EventFigures(
-                    total = LabeledAmounts(spent, event.totals.map { it.format() }),
-                    share = myPart.takeIf { it.isNotEmpty() }?.let { part ->
-                        LabeledAmounts(stringResource(if (event.isOpen) R.string.event_my_share_so_far else R.string.split_my_share), part.map { it.format() })
-                    },
-                    done = event.purchases.size - event.unsplit.size,
-                    all = event.purchases.size,
-                    progress = event.progressText(state.balances::get),
-                )
-            }
+            EventSpent(event, state)
             // Without other people a split says that everything was mine, and the event is finished.
             if (event.unsplit.isNotEmpty()) {
                 PrimaryButton(pluralStringResource(R.plurals.event_split_cta, event.unsplit.size, event.unsplit.size), { actions.onSplit(null) }, splitModifier)
@@ -221,6 +217,41 @@ internal fun EventHero(
         }
         FinoraDivider()
         PeopleRow(event, actions, onOpen)
+    }
+}
+
+/** To split what is not split yet, and beside it the same with an AI: a round button, its words are for a screen reader. */
+@Composable
+private fun SplitActions(event: Event, actions: EventDetailActions, splitModifier: Modifier) {
+    if (event.unsplit.isEmpty()) return
+    Row(horizontalArrangement = Arrangement.spacedBy(WidgetGap), verticalAlignment = Alignment.CenterVertically) {
+        val split = pluralStringResource(R.plurals.event_split_cta, event.unsplit.size, event.unsplit.size)
+        PrimaryButton(split, { actions.onSplit(null) }, splitModifier.weight(1f))
+        if (event.people.isNotEmpty()) RoundIconButton(AppIcons.Ai, stringResource(R.string.event_split_ai), actions.onSplitWithAi, large = true)
+    }
+}
+
+/** What was spent together and how far it is divided; [beside] puts the progress on the line of the label. */
+@Composable
+private fun EventSpent(event: Event, state: EventDetailUiState, modifier: Modifier = Modifier, beside: Boolean = false) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
+        val spent = stringResource(R.string.event_spent_together)
+        val myPart = event.myPart
+        if (event.totals.isEmpty()) {
+            Overline(spent)
+            Text(stringResource(R.string.event_no_purchases_yet), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            EventFigures(
+                total = LabeledAmounts(spent, event.totals.map { it.format() }),
+                share = myPart.takeIf { it.isNotEmpty() }?.let { part ->
+                    LabeledAmounts(stringResource(if (event.isOpen) R.string.event_my_share_so_far else R.string.split_my_share), part.map { it.format() })
+                },
+                done = event.purchases.size - event.unsplit.size,
+                all = event.purchases.size,
+                progress = event.progressText(state.balances::get),
+                beside = beside,
+            )
+        }
     }
 }
 
@@ -247,7 +278,12 @@ private fun PeopleRow(event: Event, actions: EventDetailActions, onOpen: (EventD
                 else -> AvatarStack(event.people.map { it.avatar() }, max = 4)
             }
         },
-        title = if (event.people.isEmpty()) stringResource(R.string.event_add_people) else pluralStringResource(R.plurals.event_people_with_me, people, people),
+        title = when {
+            event.people.isEmpty() -> stringResource(R.string.event_add_people)
+            // Counted as on the card of the list, in one line.
+            eventsInWidgets -> pluralStringResource(R.plurals.event_people_count, people, people)
+            else -> pluralStringResource(R.plurals.event_people_with_me, people, people)
+        },
         subtitle = when {
             event.people.isEmpty() -> stringResource(R.string.event_only_me)
             hasBalances -> stringResource(R.string.event_who_paid_what)
@@ -264,7 +300,7 @@ internal fun PurchaseGroup(title: String, purchases: List<EventPurchase>, people
     TitledSection(title) {
         GroupedCard(Modifier.fillMaxWidth()) {
             purchases.forEachIndexed { i, purchase ->
-                if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                if (i > 0) EventDivider()
                 PurchaseRow(purchase, people) { onOpen(purchase) }
             }
         }
@@ -346,7 +382,7 @@ internal fun PaidSection(paid: List<EventTransfer>, onOpen: (operationId: Long) 
     TitledSection(stringResource(R.string.event_paid_title)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             paid.asReversed().forEachIndexed { i, transfer ->
-                if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                if (i > 0) EventDivider()
                 val person = requireNotNull(transfer.from ?: transfer.to)
                 val line = Owed(transfer.from, transfer.to, transfer.sent)
                 MoneyRow(
@@ -453,3 +489,11 @@ private fun EventDetailDarkPreview() = EventDetailPreview(dark = true, split = f
 @Preview(name = "Event, split · light", heightDp = 1100)
 @Composable
 internal fun EventDetailLightPreview() = EventDetailPreview(dark = false, split = true)
+
+@Preview(name = "Event, Russian · dark", heightDp = 780)
+@Composable
+private fun EventDetailRussianDarkPreview() = InRussian { EventDetailPreview(dark = true, split = false) }
+
+@Preview(name = "Event, split, Russian · dark", heightDp = 780)
+@Composable
+private fun EventDetailSplitRussianDarkPreview() = InRussian { EventDetailPreview(dark = true, split = true) }
