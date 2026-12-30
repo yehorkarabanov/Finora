@@ -63,6 +63,9 @@ class BarFold internal constructor(slack: Float, start: Float) {
             if (value) unfold()
         }
 
+    /** While a tab is held a list that is still moving does not fold the bar: the menu would narrow under the finger. */
+    internal var held: () -> Boolean = { false }
+
     /** From open (0) to folded (1). Read it only while laying out or drawing: it changes on every frame. */
     internal val part: Float get() = motion.value
 
@@ -70,7 +73,7 @@ class BarFold internal constructor(slack: Float, start: Float) {
         override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
             // Scrolling on although nothing moves is how a list says that it is at its top.
             offset = if (available.y > 0f) 0f else (offset - consumed.y).coerceAtLeast(0f)
-            if (!fixed && (consumed.y != 0f || offset == 0f)) folded = logic.next(folded, offset, -consumed.y)
+            if (!fixed && !held() && (consumed.y != 0f || offset == 0f)) folded = logic.next(folded, offset, -consumed.y)
             return Offset.Zero
         }
     }

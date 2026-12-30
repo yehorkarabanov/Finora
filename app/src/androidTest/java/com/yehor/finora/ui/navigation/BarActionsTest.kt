@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.yehor.finora.designsystem.component.navigation.watchesFingers
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.TouchInjectionScope
@@ -42,7 +45,7 @@ class BarActionsTest {
     private fun show(style: StyleId = StyleId.NOTHING, canTransfer: Boolean = true, repeat: RepeatOffer? = null) = rule.setContent {
         PreviewTheme(dark = false, style) {
             bar = rememberBarState()
-            Box(Modifier.requiredSize(360.dp, 640.dp)) {
+            Box(Modifier.requiredSize(360.dp, 640.dp).watchesFingers(bar).testTag("page")) {
                 FinoraNavBar(
                     navBarItems(tabActions(navigator, canTransfer, repeat)), navigator.currentTab.ordinal,
                     onSelect = { navigator.selectTab(Tab.entries[it]) },
@@ -124,6 +127,32 @@ class BarActionsTest {
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
         tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(400f); up() }
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
+    }
+
+    /** A finger on the page is on nothing of the held tab. */
+    @Test
+    fun aSecondFingerAnywhereClosesTheMenu() {
+        show()
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(32f) }
+        rule.onNodeWithTag("page").performTouchInput { down(1, Offset(10f, 10f)) }
+        rule.runOnIdle { assertNull(bar.hold.tab) }
+        rule.onNodeWithTag("page").performTouchInput { up(1) }
+        tab(Tab.DASHBOARD).performTouchInput { up() }
+        rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
+    }
+
+    @Test
+    fun twoHeldTabsRunNothing() {
+        show()
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(32f) }
+        tab(Tab.ACCOUNTS).performTouchInput { down(1, center); advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100); move() }
+        rule.runOnIdle { assertNull("no second menu", bar.hold.tab) }
+        tab(Tab.ACCOUNTS).performTouchInput { up(1) }
+        tab(Tab.DASHBOARD).performTouchInput { up() }
+        rule.runOnIdle {
+            assertEquals(nowhere, navigator.currentRoute)
+            assertEquals(Tab.DASHBOARD, navigator.currentTab)
+        }
     }
 
     @Test

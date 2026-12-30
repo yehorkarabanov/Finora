@@ -1,5 +1,7 @@
 package com.yehor.finora.designsystem.nothing.bar
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -47,5 +49,18 @@ class BarFoldTest {
         folded = true
         offset = 3f
         assertFalse(move(-3f))
+    }
+
+    /** A list that is still flinging when a tab is held must not take the menu's width away. */
+    @Test
+    fun `a list does not fold it while a tab is held`() {
+        var held = true
+        val fold = BarFold(slack = 8f, start = 12f).also { it.held = { held } }
+        fun scroll() = fold.connection.onPostScroll(Offset(0f, -100f), Offset.Zero, NestedScrollSource.SideEffect)
+        scroll()
+        assertFalse(fold.folded)
+        held = false
+        scroll()
+        assertTrue(fold.folded)
     }
 }

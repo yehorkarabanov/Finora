@@ -61,16 +61,23 @@ internal fun Modifier.holdForActions(index: Int, actions: List<BarAction>, state
                 }
             }
             if (lifted != null) return@awaitEachGesture
+            if (!state.hold.begin(index)) {
+                // Another tab or finger has the bar: this one does nothing until it is lifted, not even a tap.
+                do {
+                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+                return@awaitEachGesture
+            }
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             state.fold.unfold()
-            state.hold.begin(index)
             var picked: Int? = null
             try {
                 do {
                     val event = awaitPointerEvent(PointerEventPass.Initial)
                     val finger = event.changes.firstOrNull { it.id == down.id }
                     // The system took the touch away: such a lift comes consumed.
-                    val alone = finger != null && !finger.isConsumed && event.changes.count { it.pressed } <= 1
+                    val alone = finger != null && !finger.isConsumed && event.changes.count { it.pressed } <= 1 && state.hold.tab == index
                     val lets = finger?.pressed != true
                     // The tab itself must not take the lift for a tap.
                     event.changes.forEach { it.consume() }
@@ -84,7 +91,7 @@ internal fun Modifier.holdForActions(index: Int, actions: List<BarAction>, state
                     }
                 } while (alone && !lets)
             } finally {
-                state.hold.end()
+                if (state.hold.tab == index) state.hold.end()
             }
             picked?.let { latest[it].onPick() }
             // A second finger ended it while the first is still down.

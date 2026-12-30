@@ -43,10 +43,20 @@ internal class BarHold {
     /** From nothing held (0) to a page that has gone behind the actions (1). Read it only while drawing. */
     val part: Float get() = motion.value
 
-    fun begin(index: Int) {
+    /** More than one finger is on the screen. */
+    var crowded = false
+        set(value) {
+            field = value
+            if (value) end()
+        }
+
+    /** False when nothing may be held: another tab is, or another finger is down. */
+    fun begin(index: Int): Boolean {
+        if (crowded || tab != null) return false
         picked = null
         rowHeights = IntArray(0)
         tab = index
+        return true
     }
 
     fun end() {

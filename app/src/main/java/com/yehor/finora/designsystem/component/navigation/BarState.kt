@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.nothing.bar.BarFold
 import com.yehor.finora.designsystem.nothing.bar.rememberBarFold
@@ -34,7 +36,10 @@ fun rememberBarState(): BarState {
     val reduce = rememberReduceMotion()
     val held = hold.tab != null
     LaunchedEffect(hold, held, reduce) { hold.follow(held, reduce) }
-    return remember(fold, hold) { BarState(fold, hold) }
+    return remember(fold, hold) {
+        fold.held = { hold.tab != null }
+        BarState(fold, hold)
+    }
 }
 
 /**
@@ -55,3 +60,13 @@ fun Modifier.underBar(bar: BarState): Modifier {
 
 /** Something that stands on the bar and leaves while a tab is held. */
 fun Modifier.leavesHeldBar(bar: BarState): Modifier = graphicsLayer { alpha = 1f - bar.hold.part }
+
+/**
+ * For what has the whole screen: a held tab sees only the fingers on itself, so this tells the bar of one anywhere else,
+ * and the menu closes.
+ */
+fun Modifier.watchesFingers(bar: BarState): Modifier = pointerInput(bar) {
+    awaitPointerEventScope {
+        while (true) bar.hold.crowded = awaitPointerEvent(PointerEventPass.Initial).changes.count { it.pressed } > 1
+    }
+}

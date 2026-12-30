@@ -34,6 +34,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
+import com.yehor.finora.designsystem.component.navigation.watchesFingers
 import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.ui.common.transactionLine
 import com.yehor.finora.R
@@ -142,6 +143,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
             BlurScope {
                 Box(Modifier
                     .fillMaxSize()
+                    .watchesFingers(bar)
                     .pageBackground()
                     .then(welcome.coversBelow)) {
                     // While the bar is visible, screens draw edge to edge so content scrolls behind it; they keep
