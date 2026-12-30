@@ -1039,6 +1039,14 @@
     <string name="stats_account_sheet_title">%1$s · %2$s</string>
     <string name="stats_account_show_categories">Показать категории</string>
     <string name="stats_account_chart_summary">Баланс от %1$s до %2$s</string>
+    <string name="stats_account_net_change">%1$s за период · было %2$s</string>
+    <string name="stats_account_was">Было %1$s</string>
+    <string name="stats_account_unchanged">Без изменений · было %1$s</string>
+    <string name="stats_account_moved_in">На этот счёт</string>
+    <string name="stats_account_moved_out">С этого счёта</string>
+    <string name="stats_account_paid_for">Оплачено</string>
+    <string name="stats_account_for_others">За других</string>
+    <string name="stats_account_for_it">За этот счёт</string>
     <string name="action_statistics">Статистика</string>
     <string name="action_analyze">Анализ</string>
     <string name="settings_data">Данные</string>

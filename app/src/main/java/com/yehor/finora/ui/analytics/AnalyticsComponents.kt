@@ -189,12 +189,14 @@ fun PeriodSelector(
     arrows: Boolean = false,
     canShiftForward: Boolean = false,
     onShift: (Int) -> Unit = {},
+    today: LocalDate = LocalDate.now(),
 ) {
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
     val interaction = remember { MutableInteractionSource() }
-    Surface(
+    // The same pill as in Statistics.
+    if (arrows && statsInWidgets) StatsPeriodBlock(state, period, today, canShiftForward, onSelect, onShift, { showSheet = true }, modifier) else Surface(
         modifier = modifier.heightIn(min = FinoraSize.touch),
         shape = PillShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,

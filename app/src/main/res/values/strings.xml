@@ -1020,6 +1020,14 @@
     <string name="stats_account_sheet_title">%1$s · %2$s</string>
     <string name="stats_account_show_categories">Show categories</string>
     <string name="stats_account_chart_summary">Balance from %1$s to %2$s</string>
+    <string name="stats_account_net_change">%1$s for the period · was %2$s</string>
+    <string name="stats_account_was">Was %1$s</string>
+    <string name="stats_account_unchanged">No change · was %1$s</string>
+    <string name="stats_account_moved_in">Into this account</string>
+    <string name="stats_account_moved_out">Out of this account</string>
+    <string name="stats_account_paid_for">Paid</string>
+    <string name="stats_account_for_others">For others</string>
+    <string name="stats_account_for_it">For this account</string>
     <string name="action_statistics">Statistics</string>
     <string name="action_analyze">Analyze</string>
 

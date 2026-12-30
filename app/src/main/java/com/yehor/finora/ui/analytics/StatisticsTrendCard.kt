@@ -390,14 +390,17 @@ internal fun TrendHeader(trend: StatsTrend?, modifier: Modifier = Modifier, show
 
 /** First, middle and last bucket dates under the wave. */
 @Composable
-internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = Modifier) {
+internal fun TrendAxis(trend: StatsTrend, today: LocalDate, modifier: Modifier = Modifier) = BucketAxis(trend.buckets, trend.unit, today, modifier)
+
+/** The first, the middle and the last of [buckets] under a chart of them. */
+@Composable
+internal fun BucketAxis(buckets: List<Bucket>, unit: BucketUnit, today: LocalDate, modifier: Modifier = Modifier) {
     val locale = LocalConfiguration.current.locales[0]
-    val buckets = trend.buckets
     val picks = listOf(0, buckets.lastIndex / 2, buckets.lastIndex).distinct()
     Row(modifier.fillMaxWidth(), horizontalArrangement = if (picks.size == 1) Arrangement.Center else Arrangement.SpaceBetween) {
         picks.forEach { i ->
             Text(
-                axisName(buckets[i], trend.unit, buckets, today, locale),
+                axisName(buckets[i], unit, buckets, today, locale),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

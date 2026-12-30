@@ -303,6 +303,18 @@ private fun AccountsPreview(dark: Boolean) = ContentPreview(dark) {
 @Composable
 internal fun AccountsLightPreview() = AccountsPreview(dark = false)
 
+@Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
+@Composable
+private fun TagRankingRussianDarkPreview() = InRussian { TagRankingPreview(dark = true) }
+
+@Preview(showBackground = true, heightDp = 760, backgroundColor = 0xFF121314)
+@Composable
+private fun TagDetailRussianDarkPreview() = InRussian { TagDetailPreview(dark = true) }
+
+@Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountsRussianDarkPreview() = InRussian { AccountsPreview(dark = true) }
+
 @Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
 @Composable
 private fun AccountsLargeSumsDarkPreview() = ContentPreview(dark = true) {

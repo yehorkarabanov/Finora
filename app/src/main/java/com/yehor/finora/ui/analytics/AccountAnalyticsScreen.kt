@@ -39,6 +39,7 @@ import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.MainFigure
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
 import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.display.figureAir
@@ -46,12 +47,14 @@ import com.yehor.finora.designsystem.component.layout.ChartApart
 import com.yehor.finora.designsystem.component.layout.FigureAndChart
 import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.PageScaffold
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyName
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -120,7 +123,7 @@ fun AccountAnalyticsScreen(
 }
 
 @Composable
-private fun AccountAnalyticsContent(
+internal fun AccountAnalyticsContent(
     state: AccountAnalyticsUiState,
     onBack: () -> Unit,
     onOpenTransaction: (TransactionItem) -> Unit,
@@ -147,13 +150,14 @@ private fun AccountAnalyticsContent(
         }
         val env = loaded.env
         val account = loaded.detail.account
+        val inWidgets = statsInWidgets
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(if (inWidgets) WidgetGap else FinoraSpacing.lg),
         ) {
             if (account.status == AccountStatus.ARCHIVED) {
                 StatusBanner(stringResource(R.string.stats_account_archived))
@@ -168,11 +172,18 @@ private fun AccountAnalyticsContent(
                 arrows = true,
                 canShiftForward = env.canShiftForward,
                 onShift = onShiftPeriod,
+                today = env.today,
             )
             AccountHero(loaded, onShowAll)
 
             val figures = loaded.figures
-            Column {
+            if (inWidgets && figures != null) {
+                AccountTiles(loaded, figures, onShowAll, onOpenCategories)
+                AccountCategories(loaded, onShowAll) { measure, id ->
+                    onOpenCategories(measure)
+                    onEnterCategory(id)
+                }
+            } else Column {
                 SectionHeader(stringResource(R.string.stats_account_how_changed))
                 if (figures == null) {
                     EmptyCard(stringResource(R.string.valuation_unavailable))
@@ -237,10 +248,20 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
         stringResource(R.string.stats_account_opened, currency.code, formatDate(opening.occurredAt), opening.money.format())
     }
     val press = remember { MutableInteractionSource() }
+    val inWidgets = statsInWidgets
     val chart: (@Composable () -> Unit)? =
-        if (loaded.series.isEmpty()) null else ({ BalanceWave(loaded.series, loaded.seriesUnit, accountTint(loaded.detail.account)) })
+        if (loaded.series.isEmpty()) {
+            null
+        } else {
+            {
+                Column {
+                    BalanceWave(loaded.series, loaded.seriesUnit, accountTint(loaded.detail.account))
+                    if (inWidgets) BucketAxis(loaded.series.map { it.bucket }, loaded.seriesUnit, env.today, Modifier.padding(top = FinoraSpacing.xs))
+                }
+            }
+        }
     FigureAndChart(chart) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
+        if (inWidgets) Overline(label, Modifier.shrinkToFit()) else Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
         // A flow row: when the amount and the badge do not fit side by side, the badge wraps below
         // instead of being squeezed off screen.
         FlowRow(
@@ -272,7 +293,8 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                     motion = FigureMotion.Value,
                     smaller = MaterialTheme.typography.headlineLarge,
                 )
-                figures.netChange?.let { net ->
+                // Said in words under it where the page is of widgets.
+                if (!inWidgets) figures.netChange?.let { net ->
                     when {
                         net.amountMinor == 0L -> FinoraBadge("±0")
                         // Lending money is not income, and being repaid is not a loss.
@@ -282,7 +304,11 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                 }
             }
         }
-        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        if (inWidgets && figures != null) {
+            NetChangeLine(figures, isDebt = loaded.detail.account.type == AccountType.DEBT)
+        } else {
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        }
     }
 }
 
@@ -371,7 +397,7 @@ private fun pointLabel(date: LocalDate, unit: BucketUnit): String = when (unit) 
 
 // region Previews
 
-private object AccountSample {
+internal object AccountSample {
     val uah = CurrencyRegistry.get("UAH")
     val today: LocalDate = LocalDate.of(2026, 11, 27)
 
@@ -524,6 +550,26 @@ private object AccountSample {
         balance = -50_000,
     )
 
+    /** Every kind of a flow, and nothing spent: the income has the card of categories. */
+    val shared = loaded(
+        state = PeriodState.preset(PeriodKind.MONTH),
+        status = AccountStatus.ACTIVE,
+        opening = OpeningBalance(1, money(500_000), 1_735_862_400_000L),
+        figures = AccountFigures(
+            currency = uah,
+            balanceAtStart = money(0),
+            balanceAtEnd = money(114_310_055),
+            income = money(123_456_700),
+            expense = money(0),
+            transfersIn = money(0),
+            transfersOut = money(10_000_000),
+            initialBalanceInPeriod = money(853_355),
+            paidForOthers = money(0),
+        ),
+        balance = 114_310_055,
+        income = listOf(row(salary, 100_000_000, 1), row(freelance, 23_456_700, 2)),
+    )
+
     val unavailable = loaded(
         state = PeriodState.preset(PeriodKind.MONTH),
         status = AccountStatus.ACTIVE,
@@ -597,5 +643,13 @@ internal fun AccountAnalyticsUnavailablePreview() = AccountAnalyticsPreview(dark
 @Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
 @Composable
 private fun AccountAnalyticsUnavailableDarkPreview() = AccountAnalyticsPreview(dark = true, AccountSample.unavailable)
+
+@Preview(showBackground = true, heightDp = 1000, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountAnalyticsRussianDarkPreview() = InRussian { AccountAnalyticsPreview(dark = true, AccountSample.normal) }
+
+@Preview(showBackground = true, heightDp = 1000)
+@Composable
+private fun AccountAnalyticsSharedPreview() = InRussian { AccountAnalyticsPreview(dark = false, AccountSample.shared) }
 
 // endregion

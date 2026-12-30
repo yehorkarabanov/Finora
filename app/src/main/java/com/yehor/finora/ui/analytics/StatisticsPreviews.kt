@@ -53,13 +53,17 @@ private fun StatisticsCustomDarkPreview() =
 
 @Preview(showBackground = true, heightDp = 900, backgroundColor = 0xFF121314)
 @Composable
-private fun StatisticsMonthRussianDarkPreview() {
+private fun StatisticsMonthRussianDarkPreview() = InRussian { StatisticsPreview(dark = true, PeriodState.preset(PeriodKind.MONTH)) }
+
+/** A preview with the Russian texts, which are longer than the English ones. */
+@Composable
+internal fun InRussian(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val russian = remember(context) { Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag("ru")) } }
     val inRussian = remember(russian) { context.createConfigurationContext(russian) }
-    CompositionLocalProvider(LocalContext provides inRussian, LocalResources provides inRussian.resources, LocalConfiguration provides russian) {
-        StatisticsPreview(dark = true, PeriodState.preset(PeriodKind.MONTH))
-    }
+    CompositionLocalProvider(
+        LocalContext provides inRussian, LocalResources provides inRussian.resources, LocalConfiguration provides russian, content = content,
+    )
 }
 
 /** The restyled top of Expenses: top bar, tabs, period block, hero and trend card. */
