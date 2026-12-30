@@ -1179,6 +1179,8 @@
     <string name="transactions_export_csv">Export as CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Add</string>
+    <string name="bar_repeat_last">Repeat last</string>
+    <string name="bar_choose_period">Choose period</string>
     <string name="fab_repeat_last">Repeat last transaction</string>
     <string name="range_title">Choose range</string>
     <string name="range_from">From</string>

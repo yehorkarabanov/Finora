@@ -107,4 +107,17 @@ class StatisticsViewModelPeriodTest {
         vm.state.onEach { }.launchIn(backgroundScope)
         assertEquals(PeriodState(PeriodKind.WEEK), vm.periodState())
     }
+
+    @Test
+    fun showMonthGoesToThisMonthOrAnEarlierOne() = runTest {
+        val vm = newViewModel(StatisticsPreset(StatsTab.EXPENSES))
+        vm.state.onEach { }.launchIn(backgroundScope)
+        vm.periodState()
+
+        vm.showMonth(1)
+        assertEquals(PeriodState(PeriodKind.MONTH, offset = -1), vm.state.value.env?.periodState)
+
+        vm.showMonth(0)
+        assertEquals(PeriodState(PeriodKind.MONTH), vm.state.value.env?.periodState)
+    }
 }

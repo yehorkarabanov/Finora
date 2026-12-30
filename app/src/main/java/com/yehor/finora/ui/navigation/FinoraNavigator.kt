@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.ui.operations.EditorMode
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**
@@ -119,6 +120,18 @@ class FinoraNavigator(
     }
 
     fun quickActionEvents(tab: Tab): ReceiveChannel<Unit> = quickActions.getValue(tab)
+
+    private val months = Channel<Int>(Channel.CONFLATED)
+
+    /** How many months back the statistics are asked to show. */
+    val monthRequests: ReceiveChannel<Int> = months
+
+    fun showMonth(monthsBack: Int) {
+        clearTabSlide()
+        currentTab = Tab.STATISTICS
+        popToRoot(Tab.STATISTICS)
+        months.trySend(monthsBack)
+    }
 
     /** Home history plus the current tab's, when it is not Home. The rest is kept but not shown. */
     fun visibleEntries(): List<Pair<Tab, List<FinoraRoute>>> =

@@ -336,6 +336,19 @@ class FinoraNavigatorTest {
     }
 
     @Test
+    fun `showMonth goes to the statistics root and asks for the month`() {
+        navigator.selectTab(Tab.STATISTICS)
+        navigator.navigate(AccountDetail(1))
+        navigator.selectTab(Tab.ACCOUNTS)
+
+        navigator.showMonth(1)
+
+        assertEquals(Tab.STATISTICS, navigator.currentTab)
+        assertTrue(navigator.isAtTabRoot)
+        assertEquals(1, navigator.monthRequests.tryReceive().getOrNull())
+    }
+
+    @Test
     fun `quickActionOnCurrentTabDoesNotSendReselect`() {
         navigator.selectTab(Tab.TRANSACTIONS)
         navigator.navigate(TransactionsPreset.forAccount(1))

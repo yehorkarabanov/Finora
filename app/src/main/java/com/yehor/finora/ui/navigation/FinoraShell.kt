@@ -34,6 +34,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavEntry
 import androidx.navigation3.runtime.entryProvider
+import com.yehor.finora.domain.operation.RepeatSource
+import com.yehor.finora.ui.common.transactionLine
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.LocalDayMarks
 import com.yehor.finora.designsystem.component.layout.BlurScope
@@ -41,7 +43,6 @@ import com.yehor.finora.designsystem.component.layout.TouchGlowArea
 import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.layout.fadeIntoPage
 import com.yehor.finora.designsystem.component.layout.pageBackground
-import com.yehor.finora.designsystem.component.navigation.BarAction
 import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.component.navigation.barRoom
 import com.yehor.finora.designsystem.component.navigation.leavesHeldBar
@@ -55,7 +56,6 @@ import com.yehor.finora.designsystem.component.navigation.AddFab
 import com.yehor.finora.designsystem.component.navigation.FabMode
 import com.yehor.finora.designsystem.component.navigation.FabScroll
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
-import com.yehor.finora.designsystem.component.navigation.NavBarItem
 import com.yehor.finora.designsystem.gesture.SwipeDirection
 import com.yehor.finora.designsystem.gesture.horizontalSwipe
 import com.yehor.finora.ui.analytics.rememberDayMarks
@@ -68,7 +68,6 @@ import com.yehor.finora.ui.navigation.entries.moreEntries
 import com.yehor.finora.ui.navigation.entries.rememberWelcomeHost
 import com.yehor.finora.ui.navigation.entries.statisticsEntries
 import com.yehor.finora.ui.navigation.entries.transactionsEntries
-import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.payments.PaymentPopup
 import kotlinx.coroutines.delay
 
@@ -88,6 +87,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     val bar = rememberBarState()
     LaunchedEffect(navigator.currentTab, navigator.currentRoute) { bar.startOver() }
     val canTransfer by shellViewModel.canTransfer.collectAsStateWithLifecycle()
+    val lastOperation by shellViewModel.lastOperation.collectAsStateWithLifecycle()
 
     val outcome = shellViewModel.restoreOutcome
     val accounts = outcome?.summary?.accounts ?: 0
@@ -168,7 +168,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                     if (showBottomBar) {
                         BottomFade(Modifier.align(Alignment.BottomCenter))
                         FinoraNavBar(
-                            items = navBarItems(addActions(navigator, canTransfer)),
+                            items = navBarItems(tabActions(navigator, canTransfer, lastOperation?.let { RepeatOffer(RepeatSource(it.id, it.type), transactionLine(it)) })),
                             selectedIndex = navigator.currentTab.ordinal,
                             // Another tab shows its history as it was left; the current tab resets to its root.
                             onSelect = { index -> navigator.selectTab(Tab.entries[index]) },
@@ -323,26 +323,5 @@ private fun ShellFabHost(current: ShellFabRegistration?, bar: BarState) {
         onLongClick = registration.onLongClick?.let { lc -> { expanded = false; lc() } },
         longClickLabel = registration.onLongClick?.let { stringResource(R.string.fab_repeat_last) },
         bar = bar,
-    )
-}
-
-/** What rises over Operations while it is held: the same three as on Home, the most frequent one nearest. */
-@Composable
-internal fun addActions(navigator: FinoraNavigator, canTransfer: Boolean): List<BarAction> = listOf(
-    BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense) { navigator.navigate(TransactionNew(EditorMode.EXPENSE)) },
-    BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income) { navigator.navigate(TransactionNew(EditorMode.INCOME)) },
-    BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, enabled = canTransfer) { navigator.navigate(TransactionNew(EditorMode.TRANSFER)) },
-)
-
-/** The tabs as the bottom bar shows them; [add] are the actions of the second one. */
-@Composable
-internal fun navBarItems(add: List<BarAction> = emptyList()): List<NavBarItem> = Tab.entries.map {
-    NavBarItem(
-        stringResource(it.shortLabel),
-        stringResource(it.label),
-        it.icon(),
-        it.selectedIcon(),
-        longClickLabel = stringResource(it.quickActionLabel),
-        actions = if (it == Tab.TRANSACTIONS) add else emptyList(),
     )
 }

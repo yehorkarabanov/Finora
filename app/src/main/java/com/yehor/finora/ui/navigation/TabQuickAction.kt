@@ -18,15 +18,14 @@ import kotlinx.coroutines.channels.ReceiveChannel
  * holds the event until it is.
  */
 @Composable
-fun QuickActionEffect(events: ReceiveChannel<Unit>?, onAction: () -> Unit) {
+fun <T> QuickActionEffect(events: ReceiveChannel<T>?, onAction: (T) -> Unit) {
     if (events == null) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val latestOnAction by rememberUpdatedState(onAction)
     LaunchedEffect(events, lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             while (true) {
-                events.receive()
-                latestOnAction()
+                latestOnAction(events.receive())
             }
         }
     }

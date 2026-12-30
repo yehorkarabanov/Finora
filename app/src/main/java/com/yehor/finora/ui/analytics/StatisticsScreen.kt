@@ -49,11 +49,13 @@ fun StatisticsScreen(
     listState: LazyListState = rememberLazyListState(),
     // Long press on the Statistics tab: opens the period sheet. Null when this is not the tab root.
     periodPickerEvents: ReceiveChannel<Unit>? = null,
+    monthRequests: ReceiveChannel<Int>? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val trend by viewModel.trend.collectAsStateWithLifecycle()
     var periodPicker by rememberSaveable { mutableStateOf(false) }
     QuickActionEffect(periodPickerEvents) { periodPicker = true }
+    QuickActionEffect(monthRequests, viewModel::showMonth)
     StatisticsBody(state, trend, viewModel, actions, onBack, listState, periodPicker) { periodPicker = it }
 }
 

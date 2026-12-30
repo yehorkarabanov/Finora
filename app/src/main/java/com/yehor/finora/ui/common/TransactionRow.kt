@@ -42,6 +42,7 @@ import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.SplitView
+import com.yehor.finora.domain.operation.TransactionEntryView
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.operation.shownFor
 import com.yehor.finora.domain.operation.splitView
@@ -49,6 +50,29 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
+/** A transfer has two entries; the source is the negative one, whatever order they are stored in. */
+private fun transferSides(item: TransactionItem): Pair<TransactionEntryView, TransactionEntryView>? {
+    if (item.type != OperationType.TRANSFER || item.entries.size != 2) return null
+    val (a, b) = item.entries
+    return if (a.money.amountMinor <= b.money.amountMinor) a to b else b to a
+}
+
+@Composable
+private fun rowTitle(item: TransactionItem, sides: Pair<TransactionEntryView, TransactionEntryView>?): String = when {
+    sides != null -> "${sides.first.account.name} → ${sides.second.account.name}"
+    else -> item.description?.takeIf { it.isNotBlank() } ?: item.category?.name
+        ?: stringResource(if (item.type == OperationType.TRANSFER) R.string.transaction_kind_transfer else R.string.picker_uncategorized)
+}
+
+/** What a row of [item] says, in one line: its title, amount and account, which the title of a transfer already names. */
+@Composable
+fun transactionLine(item: TransactionItem): String {
+    val sides = transferSides(item)
+    val paid = sides?.second?.money ?: if (item.payment != null) -item.total else item.payer.money
+    val amount = if (sides != null) paid.format() else shownAmount(paid.amountMinor, paid.currency, AmountSigns.Both)
+    return listOfNotNull(rowTitle(item, sides), amount, item.payer.account.name.takeIf { sides == null }).joinToString(" · ")
+}
 
 /**
  * One transaction: category-colored round icon, title, "Category · Account" with tag chips, amount and time.
@@ -89,13 +113,7 @@ fun TransactionRow(
         Instant.ofEpochMilli(item.occurredAt).atZone(ZoneId.systemDefault()).format(timeFormat)
     }
 
-    // A transfer has two entries; the source is the negative one, whatever order they are stored in.
-    val transferSides = if (isTransfer && item.entries.size == 2) {
-        val (a, b) = item.entries
-        if (a.money.amountMinor <= b.money.amountMinor) a to b else b to a
-    } else {
-        null
-    }
+    val transferSides = transferSides(item)
     val pairDiffers = transferSides != null && !(
         transferSides.first.money.currency.code == transferSides.second.money.currency.code &&
             -transferSides.first.money.amountMinor == transferSides.second.money.amountMinor
@@ -104,10 +122,7 @@ fun TransactionRow(
     val inLine = brief && !isLargeText()
     val tagWords = if (inLine) item.tags.take(2).map { "#${it.name}" } + listOfNotNull("+${item.tags.size - 2}".takeIf { item.tags.size > 2 }) else emptyList()
     val description = item.description?.takeIf { it.isNotBlank() }
-    val title = when {
-        transferSides != null -> "${transferSides.first.account.name} → ${transferSides.second.account.name}"
-        else -> description ?: item.category?.name ?: if (isTransfer) transferLabel else uncategorized
-    }
+    val title = rowTitle(item, transferSides)
     val accountName = when {
         // They are the row's lines.
         payers.isNotEmpty() && showShares -> null

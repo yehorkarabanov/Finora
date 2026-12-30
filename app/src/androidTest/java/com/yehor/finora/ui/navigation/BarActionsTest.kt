@@ -21,6 +21,8 @@ import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.component.navigation.FinoraNavBar
 import com.yehor.finora.designsystem.component.navigation.rememberBarState
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.operation.RepeatSource
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.ui.operations.EditorMode
 import org.junit.Assert.assertEquals
@@ -37,12 +39,12 @@ class BarActionsTest {
     private val navigator = FinoraNavigator(Tab.entries.associateWith { NavBackStack<NavKey>(it.root) })
     private lateinit var bar: BarState
 
-    private fun show(style: StyleId = StyleId.NOTHING, canTransfer: Boolean = true) = rule.setContent {
+    private fun show(style: StyleId = StyleId.NOTHING, canTransfer: Boolean = true, repeat: RepeatOffer? = null) = rule.setContent {
         PreviewTheme(dark = false, style) {
             bar = rememberBarState()
             Box(Modifier.requiredSize(360.dp, 640.dp)) {
                 FinoraNavBar(
-                    navBarItems(addActions(navigator, canTransfer)), navigator.currentTab.ordinal,
+                    navBarItems(tabActions(navigator, canTransfer, repeat)), navigator.currentTab.ordinal,
                     onSelect = { navigator.selectTab(Tab.entries[it]) },
                     onLongSelect = { navigator.quickAction(Tab.entries[it]) },
                     modifier = Modifier.align(Alignment.BottomCenter), state = bar,
@@ -67,12 +69,12 @@ class BarActionsTest {
     @Test
     fun slidingToAnActionOpensItsForm() {
         show()
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(32f) }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(32f) }
         rule.runOnIdle {
             assertEquals("nothing before it is let go", nowhere, navigator.currentRoute)
             assertNotNull(bar.hold.tab)
         }
-        tab(Tab.TRANSACTIONS).performTouchInput { up() }
+        tab(Tab.DASHBOARD).performTouchInput { up() }
         rule.runOnIdle {
             assertEquals(TransactionNew(EditorMode.EXPENSE), navigator.currentRoute)
             assertEquals(Tab.DASHBOARD, navigator.currentTab)
@@ -83,9 +85,9 @@ class BarActionsTest {
     @Test
     fun theFurtherOnesAreIncomeAndTransfer() {
         show()
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(92f); up() }
         rule.runOnIdle { assertEquals(TransactionNew(EditorMode.INCOME), navigator.currentRoute) }
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(152f); up() }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(152f); up() }
         rule.runOnIdle { assertEquals(TransactionNew(EditorMode.TRANSFER), navigator.currentRoute) }
     }
 
@@ -99,7 +101,7 @@ class BarActionsTest {
             { slideUp(32f); down(1, Offset(centerX + 5, 10f)); up(1); up(0) },
         )
         endings.forEachIndexed { index, end ->
-            tab(Tab.TRANSACTIONS).performTouchInput { hold(); end() }
+            tab(Tab.DASHBOARD).performTouchInput { hold(); end() }
             rule.runOnIdle {
                 assertEquals("$index", nowhere, navigator.currentRoute)
                 assertEquals("$index", Tab.DASHBOARD, navigator.currentTab)
@@ -111,16 +113,16 @@ class BarActionsTest {
     @Test
     fun whereTheFingerIsSidewaysDoesNotMatter() {
         show()
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); moveTo(Offset(centerX + 200.dp.toPx(), -32.dp.toPx())); up() }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); moveTo(Offset(centerX + 200.dp.toPx(), -32.dp.toPx())); up() }
         rule.runOnIdle { assertEquals(TransactionNew(EditorMode.EXPENSE), navigator.currentRoute) }
     }
 
     @Test
     fun backOnTheTabsOrOverTheTopNothingRuns() {
         show()
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(32f); slideUp(-28f); up() }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(32f); slideUp(-28f); up() }
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(400f); up() }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(400f); up() }
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
     }
 
@@ -132,20 +134,47 @@ class BarActionsTest {
     }
 
     @Test
-    fun holdingTheOtherTabsDoesWhatItDid() {
+    fun holdingAnyTabRaisesItsActions() {
         show()
-        tab(Tab.ACCOUNTS).performTouchInput { longClick() }
-        rule.runOnIdle { assertEquals(AccountNew, navigator.currentRoute) }
-        tab(Tab.DASHBOARD).performTouchInput { longClick() }
-        rule.runOnIdle { assertEquals(TransactionNew(EditorMode.EXPENSE), navigator.currentRoute) }
-        tab(Tab.STATISTICS).performTouchInput { longClick() }
-        rule.runOnIdle { assertNotNull(navigator.quickActionEvents(Tab.STATISTICS).tryReceive().getOrNull()) }
+        val expected = mapOf(
+            Tab.DASHBOARD to listOf("Expense", "Income", "Transfer"),
+            // Nothing to repeat: a screen reader is not offered what cannot be done.
+            Tab.TRANSACTIONS to listOf("Search"),
+            Tab.ACCOUNTS to listOf("New account", "Transfer", "New event"),
+            Tab.STATISTICS to listOf("This month", "Last month", "Choose period"),
+        )
+        expected.forEach { (of, names) -> assertEquals(of.name, names, tab(of).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }) }
+    }
+
+    @Test
+    fun theLastOperationIsRepeated() {
+        val source = RepeatSource(7, OperationType.EXPENSE)
+        show(repeat = RepeatOffer(source, "Groceries"))
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
+        rule.runOnIdle { assertEquals(repeatLastRoute(source), navigator.currentRoute) }
+    }
+
+    @Test
+    fun nothingToRepeatIsDimmed() {
+        show()
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
+        rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
+    }
+
+    @Test
+    fun theMonthsAskTheStatistics() {
+        show()
+        tab(Tab.STATISTICS).performTouchInput { hold(); slideUp(92f); up() }
+        rule.runOnIdle {
+            assertEquals(Tab.STATISTICS.root, navigator.currentRoute)
+            assertEquals(1, navigator.monthRequests.tryReceive().getOrNull())
+        }
     }
 
     @Test
     fun talkBackHasTheThreeAsActions() {
         show()
-        val node = tab(Tab.TRANSACTIONS).fetchSemanticsNode()
+        val node = tab(Tab.DASHBOARD).fetchSemanticsNode()
         val actions = node.config[SemanticsActions.CustomActions]
         assertEquals(listOf("Expense", "Income", "Transfer"), actions.map { it.label })
         rule.runOnIdle { actions[1].action() }
@@ -165,7 +194,7 @@ class BarActionsTest {
     @Test
     fun transferNeedsAnAccount() {
         show(canTransfer = false)
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(152f); up() }
+        tab(Tab.DASHBOARD).performTouchInput { hold(); slideUp(152f); up() }
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
     }
 }

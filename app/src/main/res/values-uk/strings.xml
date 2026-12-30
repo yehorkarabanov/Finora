@@ -1209,6 +1209,8 @@
     <string name="transactions_export_csv">Експорт у CSV</string>
     <!-- Obsidian shared components -->
     <string name="fab_add">Додати</string>
+    <string name="bar_repeat_last">Повторити останню</string>
+    <string name="bar_choose_period">Обрати період</string>
     <string name="fab_repeat_last">Повторити останню операцію</string>
     <string name="range_title">Виберіть період</string>
     <string name="range_from">З</string>

@@ -281,6 +281,12 @@ class StatisticsViewModel @AssistedInject constructor(
         change { it.copy(path = emptyList()) }
     }
 
+    /** This month, or one [monthsBack] from it. */
+    fun showMonth(monthsBack: Int) {
+        selectPeriod(PeriodKind.MONTH)
+        if (monthsBack > 0) periodHolder.shift(-monthsBack)
+    }
+
     fun setCustomPeriod(start: LocalDate, end: LocalDate) {
         preview.value = null
         periodHolder.setCustom(start, end)
