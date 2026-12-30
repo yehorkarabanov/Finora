@@ -88,8 +88,9 @@ Audit against the eight categories in [AUDIT.md](AUDIT.md):
 7. Cohesion & tokens
 8. Missed opportunities
 
-At `standard` and `deep` effort, fan out read-only subagents — one per category (or per app area for
-large monorepos). Each subagent prompt must include: the absolute path to AUDIT.md and its section
+Audit directly when the motion code can be read in a handful of tool calls. Use read-only subagents
+only for large, independent areas of the app, as few as the work needs; the table below gives the
+maximum. Each subagent prompt must include: the absolute path to AUDIT.md and its section
 heading, the recon facts (stack, motion libraries, token conventions, frequency map), an instruction
 to return findings only (file:line + evidence, no fixes), and Hard Rule 4 verbatim.
 
