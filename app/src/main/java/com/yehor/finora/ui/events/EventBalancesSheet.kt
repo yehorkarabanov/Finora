@@ -17,9 +17,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.DifferenceLine
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.layout.isLargeText
-import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
@@ -47,7 +45,7 @@ internal fun EventBalancesContent(balances: List<EventBalance>, modifier: Modifi
             val largest = remember(balances) { balances.largest() }
             GroupedCard(Modifier.fillMaxWidth()) {
                 balances.forEachIndexed { i, balance ->
-                    if (i > 0) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                    if (i > 0) EventDivider()
                     val person = avatarOf(balance.person)
                     val difference = balance.difference
                     val paid = stringResource(R.string.event_balance_paid, balance.paid.format())
