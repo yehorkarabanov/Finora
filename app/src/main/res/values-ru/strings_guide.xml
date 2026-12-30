@@ -253,7 +253,7 @@
     <string name="guide_gestures_summary">Удержать, смахнуть, повторить</string>
     <string name="guide_gestures_1_title">Удержи вкладку</string>
     <string name="guide_gestures_1_text">«Обзор» откроет новый расход, «Операции» поиск, «Счета» новый счёт, «Отчёты» выбор периода.</string>
-    <string name="guide_gestures_1_text_actions">«Обзор» откроет новый расход, «Операции» расход, доход или перевод, «Счета» новый счёт, «Отчёты» выбор периода.</string>
+    <string name="guide_gestures_1_text_actions">Откроется меню, веди палец вверх. «Обзор»: запись. «Операции»: поиск, повтор. «Счета»: счёт, перевод, событие. «Отчёты»: месяц, период.</string>
     <string name="guide_gestures_2_title">Листай вбок</string>
     <string name="guide_gestures_2_text">Вкладки переключаются свайпом. В новой записи так же меняются расход, доход и перевод.</string>
     <string name="guide_gestures_3_title">Повторить последнюю</string>

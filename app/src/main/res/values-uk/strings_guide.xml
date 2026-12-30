@@ -326,5 +326,5 @@
     <string name="guide_topic_next">Наступна тема</string>
     <string name="guide_seen">Показано тем</string>
     <string name="guide_seen_spoken">Показано тем: %1$d із %2$d</string>
-    <string name="guide_gestures_1_text_actions">«Огляд» відкриє нову витрату, «Операції» витрату, дохід або переказ, «Рахунки» новий рахунок, «Звіти» вибір періоду.</string>
+    <string name="guide_gestures_1_text_actions">Відкриється меню, веди палець угору. «Огляд»: запис. «Операції»: пошук, повтор. «Рахунки»: рахунок, переказ, подія. «Звіти»: місяць, період.</string>
 </resources>

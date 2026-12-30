@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.zIndex
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.navigation.barRaisesActions
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.FinoraSnackbar
 import com.yehor.finora.designsystem.component.guide.NoraMood
@@ -161,15 +162,17 @@ private fun rowMiddle(index: Int): Float = (index + 0.5f) / ORDER_ROWS
 @Composable
 private fun GuideScene.GesturesPicture() {
     val accounts = sampleAccounts()
+    // A held tab of this bar opens its menu; the other one opens the form at once.
+    val menus = MaterialTheme.barRaisesActions
     val swipedAway = during(STEP_SWIPE, 1) && !reached(STEP_SWIPE, 3)
     val tab = when (step) {
-        STEP_HOLD_TAB -> if (reached(STEP_HOLD_TAB, 1)) Tab.DASHBOARD else Tab.ACCOUNTS
+        STEP_HOLD_TAB -> if (reached(STEP_HOLD_TAB, 1) && !menus) Tab.DASHBOARD else Tab.ACCOUNTS
         STEP_SWIPE -> if (swipedAway) Tab.TRANSACTIONS else Tab.DASHBOARD
         STEP_ORDER -> Tab.ACCOUNTS
         else -> Tab.TRANSACTIONS
     }
     Box(Modifier.fillMaxSize().anchor(CONTENT)) {
-        SceneTabs(tab, swiped = swipedAway) { shown ->
+        SceneTabs(tab, swiped = swipedAway, menu = Tab.DASHBOARD.takeIf { menus && during(STEP_HOLD_TAB, 1) }) { shown ->
             when (shown) {
                 Tab.ACCOUNTS -> OrderTab(accounts)
                 Tab.TRANSACTIONS -> LongHistory(accounts)
@@ -178,7 +181,7 @@ private fun GuideScene.GesturesPicture() {
         }
     }
     val formOpen = when (step) {
-        STEP_HOLD_TAB -> reached(STEP_HOLD_TAB, 1)
+        STEP_HOLD_TAB -> reached(STEP_HOLD_TAB, 1) && !menus
         STEP_SWIPE -> reached(STEP_SWIPE, 3)
         STEP_REPEAT -> reached(STEP_REPEAT, 1)
         STEP_CALCULATOR -> true

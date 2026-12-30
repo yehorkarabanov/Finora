@@ -1,5 +1,7 @@
 package com.yehor.finora.ui.guide.scenes
 
+import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.component.navigation.BarAction
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -102,7 +104,7 @@ private val LocalOwnTabBar = compositionLocalOf { true }
  * to the left when the tab was [swiped] away.
  */
 @Composable
-internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, content: @Composable (Tab) -> Unit) {
+internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, menu: Tab? = null, content: @Composable (Tab) -> Unit) {
     val kind = if (swiped) NavTransitions.Kind.SLIDE_FROM_END else NavTransitions.Kind.CROSSFADE
     BlurScope {
         Box(Modifier.fillMaxSize()) {
@@ -115,7 +117,7 @@ internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, content: @C
             ) { shown ->
                 CompositionLocalProvider(LocalOwnTabBar provides false) { content(shown) }
             }
-            TabBar(tab)
+            TabBar(tab, menu)
         }
     }
 }
@@ -192,9 +194,19 @@ internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
 }
 
 @Composable
-internal fun GuideScene.TabBar(selected: Tab) {
+internal fun GuideScene.TabBar(selected: Tab, menu: Tab? = null) {
+    val state = rememberBarState()
+    // As if [menu]'s tab were held: a bar that raises actions grows into them.
+    LaunchedEffect(menu) { if (menu != null) state.hold.begin(menu.ordinal) else state.hold.end() }
+    // The words on the drawn rows; nothing on the drawn phone is picked.
+    val entries = listOf(
+        BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense) {},
+        BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income) {},
+        BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
+    )
+    val items = navBarItems(if (menu != null) mapOf(menu to entries) else emptyMap())
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
-        FinoraNavBar(navBarItems(), selected.ordinal, {}, tabModifier = { Modifier.anchor(tabAnchor(Tab.entries[it])) })
+        FinoraNavBar(items, selected.ordinal, {}, state = state, tabModifier = { Modifier.anchor(tabAnchor(Tab.entries[it])) })
     }
 }
 
