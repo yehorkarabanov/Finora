@@ -34,7 +34,7 @@ travel sideways; an action picked by accident on a short tap.
 | Tab | Actions |
 |---|---|
 | Home | Expense, Income, Transfer |
-| History | Search, Repeat last, Export CSV |
+| History | Search, Repeat last |
 | Accounts | New account, Transfer, New event |
 | Stats | This month, Last month, Choose period |
 
