@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -38,9 +39,9 @@ import com.yehor.finora.designsystem.component.button.ActionsCard
 import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.LabelDot
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.component.input.CalendarLogic
 import com.yehor.finora.designsystem.component.input.PickerPill
 import com.yehor.finora.designsystem.component.input.PickerPillRoom
@@ -68,6 +69,7 @@ import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
+import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.mark
@@ -224,8 +226,8 @@ private fun TotalCard(
         ) {
             Row(Modifier.padding(start = FinoraSpacing.lg, end = FinoraSpacing.xs), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
                 val finance = MaterialTheme.finance
-                LabelDot(if (net == null) scheme.onSurfaceVariant else if (net.amountMinor < 0) finance.negative else finance.income)
-                Overline(stringResource(R.string.home_total), heading = true)
+                val dot = if (net == null) scheme.onSurfaceVariant else if (net.amountMinor < 0) finance.negative else finance.income
+                Overline(stringResource(R.string.home_total), Modifier.labelDot(dot, OverlineStyle), heading = true)
                 PeriodPicker(homeChipLabel(period), onClick = { choosing = true }, Modifier.weight(1f))
             }
             // As high without the figure, so that nothing under it moves when it comes.
@@ -289,10 +291,8 @@ private fun SpendingSquare(period: HomePeriod, figures: HomeFigures?, state: Squ
             WidgetPage(
                 title,
                 note = {
-                    Row(Modifier.widgetFigure(), Arrangement.spacedBy(FinoraSpacing.sm), Alignment.CenterVertically) {
-                        if (peak != null) LabelDot(MaterialTheme.mark)
-                        Text(peak?.let { "${it.date} ${it.amount}" } ?: none, maxLines = 1)
-                    }
+                    val dot = if (peak != null) Modifier.labelDot(MaterialTheme.mark, LocalTextStyle.current) else Modifier
+                    Text(peak?.let { "${it.date} ${it.amount}" } ?: none, Modifier.widgetFigure().then(dot), maxLines = 1)
                 },
             ) {
                 SpendingDots(

@@ -42,8 +42,8 @@ import com.yehor.finora.designsystem.chart.ShareBar
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
-import com.yehor.finora.designsystem.component.display.LabelDot
 import com.yehor.finora.designsystem.component.display.Overline
+import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.component.input.SegmentedPill
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -57,6 +57,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.domain.analytics.Measure
@@ -298,10 +299,7 @@ private fun TopTagCard(row: TagRankRow, onClick: () -> Unit, onLongClick: () -> 
             .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = stringResource(R.string.stats_tags_pick))
             .padding(FinoraSpacing.lg),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            LabelDot(MaterialTheme.mark)
-            Overline(stringResource(R.string.stats_tags_top, row.tag.name), Modifier.shrinkToFit())
-        }
+        Overline(stringResource(R.string.stats_tags_top, row.tag.name), Modifier.shrinkToFit().labelDot(MaterialTheme.mark, OverlineStyle))
         StatsFigure(row.cell)
         Text(
             pluralStringResource(R.plurals.analytics_operations, row.cell.operationCount, row.cell.operationCount),

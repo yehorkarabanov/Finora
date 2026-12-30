@@ -1,9 +1,7 @@
 package com.yehor.finora.ui.common
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,26 +13,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.display.NewMark
+import com.yehor.finora.designsystem.component.display.newMark
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /** Amounts at the end of a row, one line each, with an optional [note] under them. */
 @Composable
 private fun ColumnScope.RowMoney(amounts: List<String>, style: TextStyle, color: Color, note: String?, noteColor: Color, noteMark: Boolean = false) {
     amounts.forEach { AmountText(it, style, color.takeOrElse { MaterialTheme.colorScheme.onSurface }, animate = false) }
     if (note != null) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            if (noteMark) NewMark()
-            Text(
-                note,
-                style = MaterialTheme.typography.bodySmall,
-                color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
-            )
-        }
+        val noteStyle = MaterialTheme.typography.bodySmall
+        Text(
+            note,
+            if (noteMark) Modifier.newMark(noteStyle) else Modifier,
+            style = noteStyle,
+            color = noteColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
+        )
     }
 }
 

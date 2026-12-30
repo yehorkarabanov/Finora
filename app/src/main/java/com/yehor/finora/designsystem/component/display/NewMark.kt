@@ -9,7 +9,7 @@ import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.mark
 
-/** A small red dot before a text that waits for the user. Silent, the text says it; there is none in a look without dots. */
+/** A small red dot that stands alone or after a word; before a text it is `Modifier.newMark`. Silent, the text says it; there is none in a look without dots. */
 @Composable
 fun NewMark(modifier: Modifier = Modifier) {
     if (!hasDots()) return

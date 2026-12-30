@@ -27,13 +27,13 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.LinePart
 import com.yehor.finora.designsystem.chart.PartsLine
 import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.LabelDot
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.figureAir
+import com.yehor.finora.designsystem.component.display.labelDot
+import com.yehor.finora.designsystem.component.layout.FigureCard
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
@@ -41,6 +41,7 @@ import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.domain.money.AmountSigns
@@ -175,10 +176,7 @@ private fun IncomeAgainstExpenses(sums: HeaderSums) {
 @Composable
 private fun Side(label: String, minor: Long, sums: HeaderSums, dot: Color, align: Alignment.Horizontal) {
     Column(Modifier.semantics(mergeDescendants = true) {}, Arrangement.spacedBy(FinoraSpacing.xs), align) {
-        Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-            LabelDot(dot)
-            Overline(label, quiet = true)
-        }
+        Overline(label, Modifier.labelDot(dot, OverlineStyle), quiet = true)
         AmountText(
             shownAmount(minor, sums.currency, converted = sums.converted), AmountStyle, MaterialTheme.colorScheme.onSurface,
             Modifier.shrinkToFit(), animate = false,
@@ -232,10 +230,9 @@ internal fun DayFigure(date: LocalDate, net: Money?, modifier: Modifier = Modifi
         MainFigure(date.dayOfMonth.toString(), FigureSize.Step, AmountStyle, scheme.onSurface, Modifier.widthIn(min = FinoraSize.badge + FinoraSpacing.xs))
         Column(Modifier.weight(1f)) {
             Text(month, style = MaterialTheme.typography.bodyMedium, color = scheme.onSurface, maxLines = 1)
-            Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs), verticalAlignment = Alignment.CenterVertically) {
-                if (date == today) LabelDot(MaterialTheme.mark)
-                Text(weekday, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 1)
-            }
+            val small = MaterialTheme.typography.bodySmall
+            val dot = if (date == today) Modifier.labelDot(MaterialTheme.mark, small, FinoraSpacing.xs) else Modifier
+            Text(weekday, dot, style = small, color = scheme.onSurfaceVariant, maxLines = 1)
             if (below) amount()
         }
         if (!below) amount()

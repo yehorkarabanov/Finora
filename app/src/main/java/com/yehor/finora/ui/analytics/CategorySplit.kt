@@ -1,19 +1,14 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.designsystem.chart.AnimatedSplitBar
@@ -21,6 +16,7 @@ import com.yehor.finora.designsystem.chart.SplitMemory
 import com.yehor.finora.designsystem.chart.SplitPart
 import com.yehor.finora.designsystem.chart.rememberSplitMemory
 import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.analytics.Measure
@@ -67,17 +63,16 @@ internal fun CategorySplit(
             ) {
                 entries.top.forEachIndexed { at, line ->
                     val index = entries.indices[at]
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-                        Box(Modifier.size(Dimens.Analytics.LegendDotSize).background(rowTint(line.row, index, type, byId), CircleShape))
-                        val share = line.share?.let { " " + percentLabel(it) }.orEmpty()
-                        Text(
-                            rowLabel(line.row) + share,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    val share = line.share?.let { " " + percentLabel(it) }.orEmpty()
+                    val style = MaterialTheme.typography.labelSmall
+                    Text(
+                        rowLabel(line.row) + share,
+                        Modifier.labelDot(rowTint(line.row, index, type, byId), style, size = Dimens.Analytics.LegendDotSize),
+                        style = style,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 if (entries.more > 0) FinoraBadge("+${entries.more}")
             }
