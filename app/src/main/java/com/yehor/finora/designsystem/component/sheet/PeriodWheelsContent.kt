@@ -60,6 +60,8 @@ internal fun PeriodWheelsContent(
     onConfirm: (DateRangeResult) -> Unit,
     modifier: Modifier = Modifier,
     showExactDates: Boolean = false,
+    /** See [SheetHeader]. */
+    onBack: (() -> Unit)? = null,
 ) {
     val opened = remember { quickOptions.firstOrNull { it.chosen }?.range ?: initial }
     val start = remember { RangeWheelsLogic.normalize(opened, today) }
@@ -94,6 +96,7 @@ internal fun PeriodWheelsContent(
             trailing = {
                 if (showExactDates) SheetAction(stringResource(if (exact) R.string.range_by_months else R.string.range_exact_dates), onClick = { exact = !exact })
             },
+            onBack = onBack,
         )
         if (quickOptions.isNotEmpty()) {
             Row(Modifier.padding(top = FinoraSpacing.sm).trimTarget().horizontalScroll(rememberScrollState()), Arrangement.spacedBy(FinoraSpacing.sm)) {

@@ -648,6 +648,13 @@
     <string name="filter_categories_choose">Виберіть категорії</string>
     <string name="filter_type_all">Усі</string>
     <string name="filter_clear">Очистити</string>
+    <string name="filter_category_own">Без підкатегорії</string>
+    <string name="filter_and_more">%1$s і ще %2$d</string>
+    <string name="filter_tag_any">Будь-який</string>
+    <string name="filter_tag_all_at_once">Усі одразу</string>
+    <string name="filter_amount_from">від</string>
+    <string name="filter_amount_to">до</string>
+    <string name="filter_amount_any">будь-яка</string>
     <string name="search_clear">Очистити пошук</string>
     <string name="filter_categories_search">Пошук категорій</string>
     <string name="filter_tags_search">Пошук тегів</string>

@@ -15,3 +15,7 @@ fun isLargeText(): Boolean = LocalDensity.current.fontScale >= LARGE_TEXT_SCALE
 /** Whether an amount belongs under the name of its row: beside it one of them would be cut. */
 @Composable
 fun isTight(): Boolean = isLargeText() || LocalConfiguration.current.screenWidthDp < Dimens.Layout.NarrowScreen.value
+
+/** A phone on its side: what stands over a list has to scroll with it, or there is no room for the list. */
+@Composable
+fun isLowScreen(): Boolean = LocalConfiguration.current.screenHeightDp < Dimens.Layout.LowScreen.value

@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -25,20 +25,28 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.input.FilterPill
+import com.yehor.finora.designsystem.component.layout.isTight
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.LocalBareRows
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SectionHeader
 import com.yehor.finora.designsystem.component.list.SelectableRow
+import com.yehor.finora.designsystem.component.list.fadesBelow
+import com.yehor.finora.designsystem.component.list.pickInk
+import com.yehor.finora.designsystem.component.sheet.ChoicePage
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
+import com.yehor.finora.designsystem.theme.AmountSmallStyle
+import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.account.AccountType
@@ -46,6 +54,7 @@ import com.yehor.finora.domain.account.DEBT_ICON
 import com.yehor.finora.domain.account.titled
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
+import com.yehor.finora.ui.accounts.AccountBalanceAmount
 
 /** FilterPill with a dropdown glyph; active when something is excluded. */
 @Composable
@@ -97,13 +106,20 @@ fun AccountChecklist(
     val titled = sections.titled()
 
     @Composable
-    fun AccountCheck(account: Account, iconSize: Dp = FinoraSize.badge) = SelectableRow(
-        title = account.name,
-        selected = AccountSelection.isIncluded(account.id, AccountSelection.normalize(excluded, universe)),
-        onClick = { onChange(AccountSelection.toggle(account.id, excluded, universe)) },
-        icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = iconSize) },
-        subtitle = account.currency.code,
-    )
+    fun AccountCheck(account: Account, iconSize: Dp = FinoraSize.badge) {
+        val included = AccountSelection.isIncluded(account.id, AccountSelection.normalize(excluded, universe))
+        val balance = layout.balances[account.id].takeIf { LocalBareRows.current }
+        val tight = isTight()
+        SelectableRow(
+            title = account.name,
+            selected = included,
+            onClick = { onChange(AccountSelection.toggle(account.id, excluded, universe)) },
+            icon = { IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT, size = iconSize) },
+            subtitle = account.currency.code.takeIf { balance == null },
+            below = if (balance != null && tight) ({ AccountBalanceAmount(balance, AmountSmallStyle, muted = !included) }) else null,
+            value = if (balance != null && !tight) ({ AccountBalanceAmount(balance, AmountStyle, muted = !included) }) else null,
+        )
+    }
 
     Column(modifier) {
         SelectableRow(
@@ -114,6 +130,8 @@ fun AccountChecklist(
                 onChange(if (allState == ToggleableState.On) AccountSelection.NONE else emptySet())
             },
             control = RowControl.TriState(allState),
+            // A name for the whole list, so a part of it is no choice of this row.
+            titleColor = pickInk(allState == ToggleableState.On),
             icon = { RoundIcon(AppIcons.Account, MaterialTheme.colorScheme.primary) },
         )
         FinoraDivider(start = ListRowInset, end = ListRowInset)
@@ -175,6 +193,25 @@ private fun SettledChecks(count: Int, state: ToggleableState, onToggle: () -> Un
     }
 }
 
+/** [AccountChecklist] in a look with dots, as a sheet or, with [onBack], as a step of one. */
+@Composable
+internal fun AccountsPage(
+    accounts: List<Account>,
+    layout: AccountLayout,
+    excluded: Set<Long>,
+    onChange: (Set<Long>) -> Unit,
+    onDone: () -> Unit,
+    onBack: (() -> Unit)? = null,
+) = ChoicePage(
+    stringResource(R.string.filter_accounts),
+    onDone,
+    onReset = if (AccountSelection.normalize(excluded, accounts.map { it.id }).isNotEmpty()) ({ onChange(emptySet()) }) else null,
+    onBack = onBack,
+) {
+    val scroll = rememberScrollState()
+    AccountChecklist(accounts, layout, excluded, onChange, Modifier.weight(1f, fill = false).fadesBelow { scroll.canScrollForward }.verticalScroll(scroll))
+}
+
 /** Sheet around [AccountChecklist]; "Done" closes it. */
 @Composable
 fun AccountsSheet(
@@ -185,6 +222,10 @@ fun AccountsSheet(
     onDismiss: () -> Unit,
 ) {
     FinoraSheet(onDismiss = onDismiss) {
+        if (hasDots()) {
+            AccountsPage(accounts, layout, excluded, onChange, onDone = onDismiss)
+            return@FinoraSheet
+        }
         SheetHeader(
             title = stringResource(R.string.filter_accounts),
             trailing = { TextAction(stringResource(R.string.selector_done), onClick = onDismiss) },

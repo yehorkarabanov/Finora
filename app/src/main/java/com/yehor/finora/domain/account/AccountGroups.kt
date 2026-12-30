@@ -25,12 +25,14 @@ data class AccountSection<T>(val group: AccountGroup, val open: List<T>, val set
 fun List<AccountSection<*>>.titled(): Boolean = any { it.group == AccountGroup.DEBTS }
 
 /**
- * How lists of accounts are drawn: the owner's order of the groups and which debts are settled. It never says which
+ * How lists of accounts are drawn: the owner's order of the groups and which debts are settled, and what is on each. It never says which
  * accounts exist: a filter's list of all accounts must keep the settled ones, or its sums would change.
  */
 data class AccountLayout(
     val groupOrder: List<AccountGroup> = AccountGroup.entries,
     val settledIds: Set<Long> = emptySet(),
+    /** Of every account, by its id, for a list that shows them; empty until it is known. */
+    val balances: Map<Long, Balance> = emptyMap(),
 ) {
     /** [items] by group, each in the order given; a group without items is left out. */
     fun <T> sections(items: List<T>, account: (T) -> Account): List<AccountSection<T>> {

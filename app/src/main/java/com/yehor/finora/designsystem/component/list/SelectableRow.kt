@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
@@ -145,7 +144,8 @@ fun SelectableRow(
             },
             titleColor = titleColor.takeOrElse { pickInk(selected || part) },
             titleStyle = titleStyle,
-            titleWeight = if (bare) FontWeight.Medium else null,
+            // A child is lighter than its parent until it is chosen.
+            titleWeight = bareWeight(strong = titleStyle == null || selected || part),
             subtitleColor = subtitleColor,
             below = below,
             modifier = Modifier

@@ -56,8 +56,10 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.catalog.DotsSheetPreview
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
@@ -71,8 +73,8 @@ import com.yehor.finora.designsystem.component.layout.PairedControls
 import com.yehor.finora.designsystem.component.layout.PairedLabelStyle
 import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRow
+import com.yehor.finora.designsystem.component.list.PickerGroup
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
@@ -103,6 +105,7 @@ import com.yehor.finora.designsystem.theme.lineHeight
 import com.yehor.finora.designsystem.theme.textAccent
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountLayout
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.analytics.Delta
 import com.yehor.finora.domain.analytics.Measure
@@ -110,7 +113,9 @@ import com.yehor.finora.domain.analytics.PeriodCalculator
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.AmountSigns
+import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountChecklist
 import java.time.DayOfWeek
@@ -450,35 +455,49 @@ internal fun StatsOptionsSheet(
     onFilter: (() -> Unit)? = null,
 ) {
     FinoraSheet(onDismiss = onDismiss) {
-        Column(Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
-            if (onFilter != null) {
-                GroupedCard {
-                    ListRow(
-                        icon = { RoundIcon(AppIcons.Filter, MaterialTheme.colorScheme.primary) },
-                        title = stringResource(R.string.stats_filter),
-                        subtitle = stringResource(R.string.stats_tags_filter_hint),
-                        trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                        onClick = onFilter,
-                    )
-                }
+        StatsOptions(accounts, accountLayout, excludedAccountIds, onAccountsChange, compare, previousLabel, onCompare, onFilter)
+    }
+}
+
+@Composable
+private fun StatsOptions(
+    accounts: List<Account>,
+    accountLayout: AccountLayout,
+    excludedAccountIds: Set<Long>,
+    onAccountsChange: (Set<Long>) -> Unit,
+    compare: Boolean,
+    previousLabel: String?,
+    onCompare: ((Boolean) -> Unit)?,
+    onFilter: (() -> Unit)?,
+) {
+    Column(Modifier
+        .verticalScroll(rememberScrollState())
+        .padding(bottom = FinoraSpacing.lg), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg)) {
+        if (onFilter != null) {
+            PickerGroup {
+                ListRow(
+                    icon = { RoundIcon(AppIcons.Filter, MaterialTheme.colorScheme.primary) },
+                    title = stringResource(R.string.stats_filter),
+                    subtitle = stringResource(R.string.stats_tags_filter_hint),
+                    trailing = { Icon(AppIcons.Next, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    onClick = onFilter,
+                )
             }
-            if (onCompare != null) {
-                GroupedCard {
-                    SwitchRow(
-                        title = stringResource(R.string.stats_compare),
-                        checked = compare,
-                        onCheckedChange = onCompare,
-                        subtitle = previousLabel?.let { stringResource(R.string.stats_compare_previous, it) },
-                    )
-                }
+        }
+        if (onCompare != null) {
+            PickerGroup {
+                SwitchRow(
+                    title = stringResource(R.string.stats_compare),
+                    checked = compare,
+                    onCheckedChange = onCompare,
+                    subtitle = previousLabel?.let { stringResource(R.string.stats_compare_previous, it) },
+                )
             }
-            if (accounts.isNotEmpty()) {
-                TitledSection(stringResource(R.string.stats_tab_accounts)) {
-                    GroupedCard {
-                        AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
-                    }
+        }
+        if (accounts.isNotEmpty()) {
+            TitledSection(stringResource(R.string.stats_tab_accounts)) {
+                PickerGroup {
+                    AccountChecklist(accounts, accountLayout, excludedAccountIds, onAccountsChange)
                 }
             }
         }
@@ -594,4 +613,12 @@ private fun heroLabel(measure: Measure, state: PeriodState, period: ResolvedPeri
         else ->
             stringResource(ranged, stepperName(state, period, today))
     }
+}
+
+@Preview(widthDp = 360, heightDp = 480, name = "Options of the statistics")
+@Composable
+private fun StatsOptionsPreview() = DotsSheetPreview(dark = true) {
+    val pln = CurrencyRegistry.get("PLN")
+    val accounts = listOf("bank", "cash").mapIndexed { i, icon -> Account(i + 1L, icon, pln, AccountType.BANK, icon, null, null, AccountStatus.ACTIVE, 0) }
+    StatsOptions(accounts, AccountLayout(), setOf(2L), {}, true, "Nov 2026", {}, {})
 }

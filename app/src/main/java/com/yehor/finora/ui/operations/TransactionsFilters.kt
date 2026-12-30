@@ -1,8 +1,9 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,11 +25,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.catalog.DotsSheetPreview
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.list.FinoraDivider
-import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.PickerGroup
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -38,6 +43,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.money.Currency
+import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.domain.operation.TransactionSort
@@ -86,29 +92,34 @@ internal fun SortSheet(
     onDismiss: () -> Unit,
 ) {
     FinoraSheet(onDismiss) {
-        SheetHeader(stringResource(R.string.sort_title))
-        GroupedCard(Modifier.fillMaxWidth()) {
-            TransactionSort.entries.forEachIndexed { index, option ->
-                if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-                SelectableRow(
-                    title = stringResource(option.labelRes()),
-                    selected = option == sort,
-                    onClick = {
-                        onSelect(option)
-                        onDismiss()
-                    },
-                    control = RowControl.Radio,
-                    controlAtStart = true,
-                    subtitle = if (option.isAmount && convertedTo != null) {
-                        stringResource(R.string.sort_amount_converted, convertedTo.code)
-                    } else {
-                        null
-                    },
-                )
-            }
+        SortOptions(sort, convertedTo) {
+            onSelect(it)
+            onDismiss()
         }
-        Spacer(Modifier.height(FinoraSpacing.lg))
     }
+}
+
+@Composable
+private fun ColumnScope.SortOptions(sort: TransactionSort, convertedTo: Currency?, onSelect: (TransactionSort) -> Unit) {
+    SheetHeader(stringResource(R.string.sort_title))
+    PickerGroup(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        TransactionSort.entries.forEachIndexed { index, option ->
+            if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
+            SelectableRow(
+                title = stringResource(option.labelRes()),
+                selected = option == sort,
+                onClick = { onSelect(option) },
+                control = RowControl.Radio,
+                controlAtStart = true,
+                subtitle = if (option.isAmount && convertedTo != null) {
+                    stringResource(R.string.sort_amount_converted, convertedTo.code)
+                } else {
+                    null
+                },
+            )
+        }
+    }
+    Spacer(Modifier.height(FinoraSpacing.lg))
 }
 
 // ---- Filter bar ----
@@ -191,14 +202,7 @@ internal fun FilterBar(
                 active = names.isNotEmpty(),
                 onClick = onOpenCategories,
                 onClear = {
-                    onFilterChange(
-                        filter.copy(
-                            categoryIds = emptySet(),
-                            exactCategoryIds = emptySet(),
-                            categoryExact = false,
-                            includeUncategorized = false,
-                        ),
-                    )
+                    onFilterChange(filter.withoutCategories())
                 },
             )
         }
@@ -368,29 +372,17 @@ internal fun DateFilterSheet(
 
     if (!showPicker) {
         FinoraSheet(onDismiss) {
-            SheetHeader(stringResource(R.string.filter_date))
-            GroupedCard(Modifier.fillMaxWidth()) {
-                DateOption(stringResource(R.string.filter_date_any), selected = isAny) {
-                    onApply(null, null)
+            DateOptions(
+                today,
+                selected = selectedPreset,
+                isAny = isAny,
+                customLabel = dateLabel(filter),
+                onApply = { from, to ->
+                    onApply(from, to)
                     onDismiss()
-                }
-                DatePreset.entries.forEach { preset ->
-                    FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    DateOption(stringResource(preset.labelRes), selected = preset == selectedPreset) {
-                        val (from, to) = preset.range(today)
-                        onApply(from, to)
-                        onDismiss()
-                    }
-                }
-                FinoraDivider(start = ListRowInset, end = ListRowInset)
-                val customSelected = !isAny && selectedPreset == null
-                DateOption(
-                    stringResource(R.string.period_custom_range),
-                    selected = customSelected,
-                    supporting = if (customSelected) dateLabel(filter) else null,
-                ) { showPicker = true }
-            }
-            Spacer(Modifier.height(FinoraSpacing.lg))
+                },
+                onCustom = { showPicker = true },
+            )
         }
     } else {
         // Local day <-> filter instants: `from` is the start of the first day, `toExclusive` the start of the day
@@ -413,6 +405,36 @@ internal fun DateFilterSheet(
 }
 
 @Composable
+private fun ColumnScope.DateOptions(
+    today: LocalDate,
+    selected: DatePreset?,
+    isAny: Boolean,
+    customLabel: String?,
+    onApply: (Long?, Long?) -> Unit,
+    onCustom: () -> Unit,
+) {
+    SheetHeader(stringResource(R.string.filter_date))
+    PickerGroup(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        DateOption(stringResource(R.string.filter_date_any), selected = isAny) { onApply(null, null) }
+        DatePreset.entries.forEach { preset ->
+            FinoraDivider(start = ListRowInset, end = ListRowInset)
+            DateOption(stringResource(preset.labelRes), selected = preset == selected) {
+                val (from, to) = preset.range(today)
+                onApply(from, to)
+            }
+        }
+        FinoraDivider(start = ListRowInset, end = ListRowInset)
+        val customSelected = !isAny && selected == null
+        DateOption(
+            stringResource(R.string.period_custom_range),
+            selected = customSelected,
+            supporting = if (customSelected) customLabel else null,
+        ) { onCustom() }
+    }
+    Spacer(Modifier.height(FinoraSpacing.lg))
+}
+
+@Composable
 private fun DateOption(label: String, selected: Boolean, supporting: String? = null, onClick: () -> Unit) {
     SelectableRow(
         title = label,
@@ -422,4 +444,14 @@ private fun DateOption(label: String, selected: Boolean, supporting: String? = n
         controlAtStart = true,
         subtitle = supporting,
     )
+}
+
+@Preview(widthDp = 360, heightDp = 300, name = "Order of the transactions")
+@Composable
+private fun SortOptionsPreview() = DotsSheetPreview(dark = true) { SortOptions(TransactionSort.AMOUNT_DESC, CurrencyRegistry.get("PLN")) {} }
+
+@Preview(widthDp = 360, heightDp = 480, name = "Dates to filter by")
+@Composable
+private fun DateOptionsPreview() = DotsSheetPreview(dark = false) {
+    DateOptions(LocalDate.of(2026, 12, 16), null, isAny = false, customLabel = "5 – 16 Dec 2026", onApply = { _, _ -> }, onCustom = {})
 }

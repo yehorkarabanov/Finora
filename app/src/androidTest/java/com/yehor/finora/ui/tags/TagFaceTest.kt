@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.R
@@ -49,7 +50,7 @@ class TagFaceTest {
         rule.onNodeWithText(text(R.string.tag_form_no_color)).performClick()
         rule.runOnIdle { assertEquals(null, color); color = ColorPalette.colors[1]; typing = true }
         rule.onNodeWithContentDescription(text(R.string.picker_color_item, 2)).assertIsSelected()
-        rule.onNodeWithContentDescription(text(R.string.tag_form_no_color)).performClick()
+        rule.onNodeWithContentDescription(text(R.string.tag_form_no_color)).performScrollTo().performClick()
         rule.runOnIdle { assertEquals(null, color) }
     }
 

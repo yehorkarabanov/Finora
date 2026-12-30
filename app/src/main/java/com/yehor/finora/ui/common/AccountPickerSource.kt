@@ -49,9 +49,8 @@ class AccountPickerSource @Inject constructor(
         accounts.observeDebtUsage(),
         accounts.observeCurrencyUsage(),
         names(),
-        accounts.observeAll().map { list -> list.associate { it.account.id to it.balance } }.distinctUntilChanged(),
-    ) { layout, usage, currencies, names, balances ->
-        AccountPickerData(layout, usage, RecentCurrencies.ordered(currencies, settings.regionCurrencyCode()), names, balances)
+    ) { layout, usage, currencies, names ->
+        AccountPickerData(layout, usage, RecentCurrencies.ordered(currencies, settings.regionCurrencyCode()), names, layout.balances)
     }
         .onStart { emit(AccountPickerData()) }
         .flowOn(dispatcher)

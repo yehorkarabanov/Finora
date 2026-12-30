@@ -638,6 +638,13 @@
     <string name="filter_categories_choose">Выберите категории</string>
     <string name="filter_type_all">Все</string>
     <string name="filter_clear">Очистить</string>
+    <string name="filter_category_own">Без подкатегории</string>
+    <string name="filter_and_more">%1$s и ещё %2$d</string>
+    <string name="filter_tag_any">Любой</string>
+    <string name="filter_tag_all_at_once">Все сразу</string>
+    <string name="filter_amount_from">от</string>
+    <string name="filter_amount_to">до</string>
+    <string name="filter_amount_any">любой</string>
     <string name="search_clear">Очистить поиск</string>
     <string name="filter_categories_search">Поиск категорий</string>
     <string name="filter_tags_search">Поиск тегов</string>

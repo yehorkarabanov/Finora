@@ -130,7 +130,7 @@ class AccountRepository @Inject constructor(
     /** How account lists are drawn; changes only with the group order or when a debt is settled or comes back. */
     fun observeLayout(): Flow<AccountLayout> =
         combine(observeGroupOrder(), observeAll()) { order, accounts ->
-            AccountLayout(order, accounts.filter { it.settled }.mapTo(HashSet()) { it.account.id })
+            AccountLayout(order, accounts.filter { it.settled }.mapTo(HashSet()) { it.account.id }, accounts.associate { it.account.id to it.balance })
         }.distinctUntilChanged()
 
     /** How often each debt was used, by account id; "recent" is the 30 days before [now]. */

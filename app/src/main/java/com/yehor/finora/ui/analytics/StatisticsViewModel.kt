@@ -330,12 +330,13 @@ class StatisticsViewModel @AssistedInject constructor(
 
     /**
      * Applies the filter sheet. The sheet's date range becomes the shared period (as a Custom
-     * range); everything else is kept in the Tags filter. The tags themselves are picked on screen.
+     * range) when it was changed there; everything else is kept in the Tags filter. The tags themselves are picked on screen.
      */
     fun applyTagSheet(filter: TransactionFilter, period: ResolvedPeriod) {
         val from = filter.from?.let { dateOf(it) }
         val to = filter.toExclusive?.let { dateOf(it - 1) }
-        if (from != null || to != null) {
+        val changed = filter.from != period.from || filter.toExclusive != period.toExclusive
+        if (changed && (from != null || to != null)) {
             val start = from ?: period.fromDate
             val end = to ?: period.toDateInclusive
             periodHolder.setCustom(start, end)
@@ -345,6 +346,8 @@ class StatisticsViewModel @AssistedInject constructor(
                 types = filter.types,
                 accountIds = filter.accountIds,
                 categoryIds = filter.categoryIds,
+                exactCategoryIds = filter.exactCategoryIds,
+                categoryExact = filter.categoryExact,
                 includeUncategorized = filter.includeUncategorized,
             )
         }

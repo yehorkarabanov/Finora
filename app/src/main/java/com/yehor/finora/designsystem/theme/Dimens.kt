@@ -280,6 +280,9 @@ object Dimens {
         /** Below this width a name and an amount do not stand on one line. */
         val NarrowScreen: Dp = 350.dp
 
+        /** A sheet on a screen lower than this has room for little more than its own title and button. */
+        val LowScreen: Dp = 440.dp
+
         /** The pill of a header in a look of glass cards. */
         val StickyPillHeight: Dp = 34.dp
     }
@@ -355,6 +358,9 @@ object Dimens {
 
     /** Sheets, and the details of an operation. */
     object Sheet {
+        /** The line between the two ends of an amount: a label and a large number. */
+        val AmountEnds: Dp = 52.dp
+
         /** How far the amount block rises while a sheet covers the keypad. */
         val AmountLift: Dp = 24.dp
 
@@ -496,6 +502,9 @@ object Dimens {
 
         /** The circle of the chosen icon in a grid of bare icons. */
         val ChosenIcon: Dp = 44.dp
+
+        /** The widest that a value at the end of a row is. */
+        val RowValue: Dp = 200.dp
 
         /** The pencil on the edge of an emblem that can be changed. */
         val EditMark: Dp = 24.dp
