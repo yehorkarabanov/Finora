@@ -13,6 +13,10 @@ turns each one into a rule with its reason, and writes it where the next agent w
 It does ONE thing: write rules. It never changes component code, and it never adds a rule the user
 didn't express.
 
+In this repository the design document is `docs/ui-design-system.md`. Wherever this skill says
+DESIGN.md, use that file and its existing sections. Don't create a DESIGN.md; CLAUDE.md already
+points to the design document.
+
 ## Hard Rules
 
 1. **Only the user's taste.** Every rule traces back to something the user said, edited, or

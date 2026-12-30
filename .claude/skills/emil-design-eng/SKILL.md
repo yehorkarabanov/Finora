@@ -48,8 +48,8 @@ stand out.
 
 ## Review Format (Required)
 
-When reviewing UI code, you MUST use a markdown table with Before/After columns. Do NOT use a list
-with "Before:" and "After:" on separate lines. Always output an actual markdown table like this:
+When reviewing UI code, report the issues in one markdown table, one row per issue, so each fix sits
+beside what it replaces. "Why" gives the reason briefly. For example:
 
 | Before                                | After                                         | Why                                                                          |
 |---------------------------------------|-----------------------------------------------|------------------------------------------------------------------------------|
@@ -58,19 +58,6 @@ with "Before:" and "After:" on separate lines. Always output an actual markdown 
 | `ease-in` on dropdown                 | `ease-out` with custom curve                  | `ease-in` feels sluggish; `ease-out` gives instant feedback                  |
 | No `:active` state on button          | `transform: scale(0.97)` on `:active`         | Buttons must feel responsive to press                                        |
 | `transform-origin: center` on popover | `transform-origin: var(--transform-origin)`   | Popovers should scale from their trigger (not modals — modals stay centered) |
-
-Wrong format (never do this):
-
-```
-Before: transition: all 300ms
-After: transition: transform 200ms var(--ease-out)
-────────────────────────────
-Before: scale(0)
-After: scale(0.95)
-```
-
-Correct format: A single markdown table with | Before | After | Why | columns, one row per issue
-found. The "Why" column briefly explains the reasoning.
 
 ## The Animation Decision Framework
 
