@@ -1,0 +1,2083 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "Finora server",
+  "version": "1"
+ },
+ "paths": {
+  "/v1/people": {
+   "post": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Connect",
+    "description": "The person waits for the admin, who compares the code. Until then the token is only good for asking whether they are approved.",
+    "operationId": "connect_v1_people_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewPerson"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Connection"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/me": {
+   "get": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Me",
+    "operationId": "me_v1_me_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Me"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Leave",
+    "description": "Everything of this person on the server, at once.",
+    "operationId": "leave_v1_me_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   },
+   "patch": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Rename",
+    "operationId": "rename_v1_me_patch",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Rename"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/me/token": {
+   "put": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Take Over",
+    "description": "A phone that was restored from a backup changes the token it found there: the old phone's stops working. When the answer was lost,\none of the two tokens works.",
+    "operationId": "take_over_v1_me_token_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewToken"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/me/push": {
+   "put": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Wake At",
+    "description": "Where the phone can be woken when something is new, also that the admin has approved it. The push says only \"look\", never what.",
+    "operationId": "wake_at_v1_me_push_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/PushAddress"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "me"
+    ],
+    "summary": "Let Sleep",
+    "operationId": "let_sleep_v1_me_push_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/inbox": {
+   "get": {
+    "tags": [
+     "inbox"
+    ],
+    "summary": "Waiting",
+    "description": "Everything that still waits, the oldest first. What is no longer here was withdrawn.",
+    "operationId": "waiting_v1_inbox_get",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "After"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 200,
+       "minimum": 1,
+       "default": 100,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/Item"
+         },
+         "title": "Response Waiting V1 Inbox Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/inbox/close": {
+   "post": {
+    "tags": [
+     "inbox"
+    ],
+    "summary": "Close",
+    "description": "The phone has kept it, or the user has decided. Several at once, so that the phone sends one request. Saying it twice is fine.",
+    "operationId": "close_v1_inbox_close_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Closing"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/ai-key": {
+   "get": {
+    "tags": [
+     "claude"
+    ],
+    "summary": "Ai Key",
+    "operationId": "ai_key_v1_ai_key_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "anyOf": [
+          {
+           "$ref": "#/components/schemas/AiKeyInfo"
+          },
+          {
+           "type": "null"
+          }
+         ],
+         "title": "Response Ai Key V1 Ai Key Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   },
+   "put": {
+    "tags": [
+     "claude"
+    ],
+    "summary": "Set Key",
+    "description": "The one before stops working at once, and the extract it opened is deleted. The phone sends a new one.",
+    "operationId": "set_key_v1_ai_key_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewAiKey"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   },
+   "delete": {
+    "tags": [
+     "claude"
+    ],
+    "summary": "Remove Key",
+    "operationId": "remove_key_v1_ai_key_delete",
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/friends/invites": {
+   "post": {
+    "tags": [
+     "friends"
+    ],
+    "summary": "Invite",
+    "operationId": "invite_v1_friends_invites_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewFriendInvite"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/FriendInviteLink"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/friends/accept": {
+   "post": {
+    "tags": [
+     "friends"
+    ],
+    "summary": "Accept",
+    "description": "Both are friends from now on. The phone has to compare the returned key with the one in the link.",
+    "operationId": "accept_v1_friends_accept_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Acceptance"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Friend"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/friends": {
+   "get": {
+    "tags": [
+     "friends"
+    ],
+    "summary": "Friends",
+    "operationId": "friends_v1_friends_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/Friend"
+         },
+         "type": "array",
+         "title": "Response Friends V1 Friends Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/friends/{friend_id}": {
+   "delete": {
+    "tags": [
+     "friends"
+    ],
+    "summary": "Remove",
+    "description": "For both of them. What each has recorded stays.",
+    "operationId": "remove_v1_friends__friend_id__delete",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "friend_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Friend Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/friends/{friend_id}/messages": {
+   "post": {
+    "tags": [
+     "friends"
+    ],
+    "summary": "Send",
+    "description": "The phone chooses the id, so a message that is sent again after a lost answer arrives once.",
+    "operationId": "send_v1_friends__friend_id__messages_post",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "friend_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Friend Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewMessage"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events": {
+   "get": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Events",
+    "operationId": "events_v1_events_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "items": {
+          "$ref": "#/components/schemas/EventInfo"
+         },
+         "type": "array",
+         "title": "Response Events V1 Events Get"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   },
+   "post": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Create",
+    "operationId": "create_v1_events_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewEvent"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    },
+    "security": [
+     {
+      "phone": []
+     }
+    ]
+   }
+  },
+  "/v1/events/{event_id}/invite": {
+   "post": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Invite",
+    "description": "A friend of the owner. They see the event after they accept it in the app.",
+    "operationId": "invite_v1_events__event_id__invite_post",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Invitation"
+       }
+      }
+     }
+    },
+    "responses": {
+     "202": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}/join": {
+   "post": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Join",
+    "description": "The invited friend has said yes.",
+    "operationId": "join_v1_events__event_id__join_post",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}/members/{user_id}": {
+   "delete": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Remove Member",
+    "description": "Oneself, or anybody by the owner. What they added stays, and so does what they have on their phone.",
+    "operationId": "remove_member_v1_events__event_id__members__user_id__delete",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     },
+     {
+      "name": "user_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "User Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}": {
+   "delete": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Delete",
+    "operationId": "delete_v1_events__event_id__delete",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}/entries": {
+   "get": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Entries",
+    "operationId": "entries_v1_events__event_id__entries_get",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     },
+     {
+      "name": "after",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "minimum": 0,
+       "default": 0,
+       "title": "After"
+      }
+     },
+     {
+      "name": "limit",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "integer",
+       "maximum": 1000,
+       "minimum": 1,
+       "default": 500,
+       "title": "Limit"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/EntryInfo"
+         },
+         "title": "Response Entries V1 Events  Event Id  Entries Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "post": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Add Entry",
+    "description": "Returns the entry's number. The phone chooses the id, so sending it again adds nothing.",
+    "operationId": "add_entry_v1_events__event_id__entries_post",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/EntryToAdd"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "integer",
+         "title": "Response Add Entry V1 Events  Event Id  Entries Post"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}/guests": {
+   "get": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Guests",
+    "operationId": "guests_v1_events__event_id__guests_get",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "array",
+         "items": {
+          "$ref": "#/components/schemas/GuestInfo"
+         },
+         "title": "Response Guests V1 Events  Event Id  Guests Get"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   },
+   "delete": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Stop",
+    "description": "The guests lose the event, and the invitations stop working. What the guests added stays.",
+    "operationId": "stop_v1_events__event_id__guests_delete",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}/guests/invites": {
+   "post": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Invite",
+    "operationId": "invite_v1_events__event_id__guests_invites_post",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/NewGuestInvite"
+       }
+      }
+     }
+    },
+    "responses": {
+     "201": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/GuestInviteLink"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/events/{event_id}/guests/{person_id}": {
+   "delete": {
+    "tags": [
+     "events"
+    ],
+    "summary": "Remove",
+    "description": "What they added stays.",
+    "operationId": "remove_v1_events__event_id__guests__person_id__delete",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "event_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Event Id"
+      }
+     },
+     {
+      "name": "person_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Person Id"
+      }
+     }
+    ],
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/health": {
+   "get": {
+    "summary": "Health",
+    "description": "For Docker and the update script: whether the server answers and can read its records.",
+    "operationId": "health_health_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/server": {
+   "get": {
+    "summary": "About",
+    "operationId": "about_v1_server_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/About"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/v1/extract": {
+   "put": {
+    "tags": [
+     "claude"
+    ],
+    "summary": "Save Extract",
+    "description": "The body is the encrypted extract, as it is. In place of the one before.",
+    "operationId": "save_extract_v1_extract_put",
+    "security": [
+     {
+      "phone": []
+     }
+    ],
+    "parameters": [
+     {
+      "name": "key_id",
+      "in": "query",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "maxLength": 32,
+       "title": "Key Id"
+      }
+     }
+    ],
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/octet-stream": {
+       "schema": {
+        "type": "string",
+        "contentMediaType": "application/octet-stream",
+        "title": "Extract"
+       }
+      }
+     }
+    },
+    "responses": {
+     "204": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "schemas": {
+   "About": {
+    "properties": {
+     "server": {
+      "type": "string",
+      "title": "Server"
+     },
+     "api": {
+      "type": "integer",
+      "title": "Api"
+     },
+     "registration": {
+      "type": "boolean",
+      "title": "Registration"
+     },
+     "mcp": {
+      "type": "boolean",
+      "title": "Mcp"
+     },
+     "telegram": {
+      "type": "boolean",
+      "title": "Telegram"
+     },
+     "push_key": {
+      "type": "string",
+      "title": "Push Key"
+     }
+    },
+    "type": "object",
+    "required": [
+     "server",
+     "api",
+     "registration",
+     "mcp",
+     "telegram",
+     "push_key"
+    ],
+    "title": "About",
+    "description": "What the app has to know before it connects."
+   },
+   "Acceptance": {
+    "properties": {
+     "code": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "proof": {
+      "$ref": "#/components/schemas/SealedText"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code",
+     "proof"
+    ],
+    "title": "Acceptance"
+   },
+   "AiKeyInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     },
+     "used_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Used At"
+     },
+     "extract_at": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Extract At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "created_at",
+     "used_at",
+     "extract_at"
+    ],
+    "title": "AiKeyInfo"
+   },
+   "Closed": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "result": {
+      "type": "string",
+      "enum": [
+       "delivered",
+       "accepted",
+       "declined"
+      ],
+      "title": "Result"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "seq",
+     "result"
+    ],
+    "title": "Closed"
+   },
+   "Closing": {
+    "properties": {
+     "items": {
+      "items": {
+       "$ref": "#/components/schemas/Closed"
+      },
+      "type": "array",
+      "maxItems": 200,
+      "title": "Items"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "items"
+    ],
+    "title": "Closing"
+   },
+   "Connection": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code"
+    ],
+    "title": "Connection"
+   },
+   "EntryInfo": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "author": {
+      "type": "string",
+      "title": "Author"
+     },
+     "body": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "id",
+     "author",
+     "body",
+     "created_at"
+    ],
+    "title": "EntryInfo"
+   },
+   "EntryToAdd": {
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
+     },
+     "body": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "event_key": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/Key32"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "body"
+    ],
+    "title": "EntryToAdd"
+   },
+   "EventInfo": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "mine": {
+      "type": "boolean",
+      "title": "Mine"
+     },
+     "joined": {
+      "type": "boolean",
+      "title": "Joined"
+     },
+     "members": {
+      "items": {
+       "$ref": "#/components/schemas/Member"
+      },
+      "type": "array",
+      "title": "Members"
+     },
+     "latest": {
+      "type": "integer",
+      "title": "Latest"
+     },
+     "guests": {
+      "type": "boolean",
+      "title": "Guests"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "mine",
+     "joined",
+     "members",
+     "latest",
+     "guests"
+    ],
+    "title": "EventInfo"
+   },
+   "Friend": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "identity_key": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "since": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Since"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "identity_key",
+     "since"
+    ],
+    "title": "Friend"
+   },
+   "FriendInviteLink": {
+    "properties": {
+     "url": {
+      "type": "string",
+      "title": "Url"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "url",
+     "expires_at"
+    ],
+    "title": "FriendInviteLink"
+   },
+   "GuestInfo": {
+    "properties": {
+     "person_id": {
+      "type": "string",
+      "title": "Person Id"
+     },
+     "joined_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Joined At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "person_id",
+     "joined_at"
+    ],
+    "title": "GuestInfo"
+   },
+   "GuestInviteLink": {
+    "properties": {
+     "bot": {
+      "type": "string",
+      "title": "Bot"
+     },
+     "expires_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Expires At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "bot",
+     "expires_at"
+    ],
+    "title": "GuestInviteLink"
+   },
+   "HTTPValidationError": {
+    "properties": {
+     "detail": {
+      "items": {
+       "$ref": "#/components/schemas/ValidationError"
+      },
+      "type": "array",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "title": "HTTPValidationError"
+   },
+   "Invitation": {
+    "properties": {
+     "friend_id": {
+      "type": "string",
+      "title": "Friend Id"
+     },
+     "id": {
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
+     },
+     "body": {
+      "$ref": "#/components/schemas/SealedText"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "friend_id",
+     "id",
+     "body"
+    ],
+    "title": "Invitation"
+   },
+   "Item": {
+    "properties": {
+     "seq": {
+      "type": "integer",
+      "title": "Seq"
+     },
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "kind": {
+      "$ref": "#/components/schemas/Kind"
+     },
+     "from_user": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From User"
+     },
+     "from_name": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "From Name"
+     },
+     "key_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Key Id"
+     },
+     "body": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "created_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Created At"
+     }
+    },
+    "type": "object",
+    "required": [
+     "seq",
+     "id",
+     "kind",
+     "from_user",
+     "from_name",
+     "key_id",
+     "body",
+     "created_at"
+    ],
+    "title": "Item"
+   },
+   "Key32": {
+    "type": "string",
+    "format": "base64url"
+   },
+   "Kind": {
+    "type": "string",
+    "enum": [
+     "suggestion",
+     "message",
+     "friend",
+     "event"
+    ]
+   },
+   "Me": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "code": {
+      "type": "string",
+      "title": "Code"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "state": {
+      "type": "string",
+      "title": "State"
+     },
+     "identity_key": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "push": {
+      "type": "boolean",
+      "title": "Push"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "code",
+     "name",
+     "state",
+     "identity_key",
+     "push"
+    ],
+    "title": "Me"
+   },
+   "Member": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "title": "Id"
+     },
+     "name": {
+      "type": "string",
+      "title": "Name"
+     },
+     "joined": {
+      "type": "boolean",
+      "title": "Joined"
+     }
+    },
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "joined"
+    ],
+    "title": "Member"
+   },
+   "Name": {
+    "type": "string",
+    "maxLength": 200
+   },
+   "NewAiKey": {
+    "properties": {
+     "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]{8,32}$",
+      "title": "Id"
+     },
+     "name": {
+      "$ref": "#/components/schemas/Name"
+     },
+     "login_secret": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "login_secret"
+    ],
+    "title": "NewAiKey"
+   },
+   "NewEvent": {
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id"
+    ],
+    "title": "NewEvent"
+   },
+   "NewFriendInvite": {
+    "properties": {
+     "code": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "code"
+    ],
+    "title": "NewFriendInvite"
+   },
+   "NewGuestInvite": {
+    "properties": {
+     "login": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "sealed_key": {
+      "$ref": "#/components/schemas/SealedText"
+     },
+     "person_id": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/finora_server__contract__event__Id"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "login",
+     "sealed_key"
+    ],
+    "title": "NewGuestInvite",
+    "description": "The phone makes a random code of 16 bytes for the link, `https://t.me/<bot>?start=<code>`, and keeps it from the server."
+   },
+   "NewMessage": {
+    "properties": {
+     "id": {
+      "$ref": "#/components/schemas/finora_server__domains__common__schemas__Id"
+     },
+     "body": {
+      "$ref": "#/components/schemas/SealedText"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "id",
+     "body"
+    ],
+    "title": "NewMessage"
+   },
+   "NewPerson": {
+    "properties": {
+     "name": {
+      "$ref": "#/components/schemas/Name"
+     },
+     "identity_key": {
+      "$ref": "#/components/schemas/Key32"
+     },
+     "token": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name",
+     "identity_key",
+     "token"
+    ],
+    "title": "NewPerson"
+   },
+   "NewToken": {
+    "properties": {
+     "token": {
+      "$ref": "#/components/schemas/Key32"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "token"
+    ],
+    "title": "NewToken"
+   },
+   "PushAddress": {
+    "properties": {
+     "endpoint": {
+      "type": "string",
+      "maxLength": 2000,
+      "title": "Endpoint"
+     },
+     "p256dh": {
+      "type": "string",
+      "format": "base64url",
+      "title": "P256Dh"
+     },
+     "auth": {
+      "type": "string",
+      "format": "base64url",
+      "title": "Auth"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "endpoint",
+     "p256dh",
+     "auth"
+    ],
+    "title": "PushAddress"
+   },
+   "Rename": {
+    "properties": {
+     "name": {
+      "$ref": "#/components/schemas/Name"
+     }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+     "name"
+    ],
+    "title": "Rename"
+   },
+   "SealedText": {
+    "type": "string",
+    "format": "base64url"
+   },
+   "ValidationError": {
+    "properties": {
+     "loc": {
+      "items": {
+       "anyOf": [
+        {
+         "type": "string"
+        },
+        {
+         "type": "integer"
+        }
+       ]
+      },
+      "type": "array",
+      "title": "Location"
+     },
+     "msg": {
+      "type": "string",
+      "title": "Message"
+     },
+     "type": {
+      "type": "string",
+      "title": "Error Type"
+     },
+     "input": {
+      "title": "Input"
+     },
+     "ctx": {
+      "type": "object",
+      "title": "Context"
+     }
+    },
+    "type": "object",
+    "required": [
+     "loc",
+     "msg",
+     "type"
+    ],
+    "title": "ValidationError"
+   },
+   "finora_server__contract__event__Id": {
+    "type": "string",
+    "pattern": "^[A-Za-z0-9_-]{4,32}$"
+   },
+   "finora_server__domains__common__schemas__Id": {
+    "type": "string",
+    "pattern": "^[A-Za-z0-9_-]{8,64}$"
+   }
+  },
+  "securitySchemes": {
+   "phone": {
+    "type": "http",
+    "description": "The phone's token, `fnrs_…`",
+    "scheme": "bearer"
+   }
+  }
+ }
+}

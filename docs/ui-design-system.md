@@ -4,6 +4,9 @@ The reference for every screen. Dark tokens (obsidian surfaces, electric-mint ac
 `designsystem/theme/Color.kt`; light is the tonal counterpart. Both themes ship and are equal. The
 original redesign spec and mockups are implemented and removed; this document replaces them.
 
+The server's pages (`server/`, the admin's and the one guests of an event open inside Telegram) follow the same look: their colours are
+copied by hand into `server/src/finora_server/interfaces/web/static/finora.css` and `light.css`, so change both.
+
 All reusable visual building blocks live in `app/src/main/java/com/yehor/finora/designsystem/`. Screens (`ui/<feature>/`) compose them and own only feature logic.
 
 ---

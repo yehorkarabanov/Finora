@@ -1,0 +1,50 @@
+{
+  "note": "Examples for tests. The keys are only counted up, 00 01 02 and so on, and nothing real was ever encrypted with them.",
+  "derive": [
+    {
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "context": "ai/login",
+      "result": "c604aaeb1b994d32802a524f78906826f189eeffdae0541f9da6a7269f4bf9dd"
+    },
+    {
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "context": "ai/data",
+      "result": "78783fb6ee5941c1e2d2878e8c2329359ec6d09eb411c5c60e59b10114afe43e"
+    },
+    {
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "context": "guest/login",
+      "result": "0cc9c23811bb0f4190cd7680655418dbd647b8f6e3c8c72975710afc6001dbfe"
+    },
+    {
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "context": "guest/wrap",
+      "result": "beeeaea7c689cc6fd18f1ed48ac0b092e04519f5abe2a8aa0a5bb6de8ecc7520"
+    },
+    {
+      "secret": "202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f",
+      "context": "friends/2f9c/7k2m",
+      "result": "2d6ee83d873462a12ae71708da41f2e69d3ba6cb8ef9b69222b0b5378bcf201e"
+    }
+  ],
+  "seal": [
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "empty",
+      "plain": "",
+      "sealed": "464e5231a66441dc59defc8867a1a17c8d2046509d5475cee3a716cb44987d73"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "extract/2f9c",
+      "plain": "Чек на 125.95 zł",
+      "sealed": "464e5231260a1463e2b1bcbf85262c83686dc6fb8694e3fa55d6dad8e3f12e1295cd8d675ed73533e40df8fe67773fade7dc6aa1c868"
+    },
+    {
+      "key": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "context": "suggestion/7k2m",
+      "plain": "{\"format\":1}",
+      "sealed": "464e52316666c4a050cd0d2c48a58ee127cee823c02e24a80beba2f841f4f248da9750db48ed1aa8835eaaf8"
+    }
+  ]
+}

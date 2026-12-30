@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "parts.html" as parts %}
+{% block title %}{{ person.name }}{% endblock %}
+{% block main %}
+<p><a class="back" href="{{ prefix }}/">← {{ _("Overview") }}</a></p>
+<header class="person"><h1>{{ person.name }} {{ parts.badge(person.state) }}</h1>
+  <p class="quiet"><span class="code">{{ person.code }}</span> · {{ _("asked %(ago)s", ago=(now - person.created_at)|ago) }} · {{ _("seen %(ago)s", ago=(now - person.seen_at)|ago) }}</p></header>
+
+<section>
+  <h2 class="section">{{ _("On the server") }}</h2>
+  <dl class="card facts">
+    <div><dt>{{ _("Friends") }}</dt><dd>{{ details.friends }}</dd></div>
+    <div><dt>{{ _("Waits for the phone") }}</dt><dd>{{ details.waiting }}</dd></div>
+    <div><dt>{{ _("Pushes") }}</dt><dd>{{ _("On") if person.push else _("Off: the phone looks by itself now and then") }}</dd></div>
+    <div><dt>{{ _("Key for Claude") }}</dt><dd>{% if not details.has_key %}{{ _("none") }}{% elif details.key_used_at %}{{ _("used %(ago)s", ago=(now - details.key_used_at)|ago) }}{% else %}{{ _("not used yet") }}{% endif %}</dd></div>
+    {% if details.extract_at %}<div><dt>{{ _("Records for Claude, encrypted") }}</dt><dd>{{ details.extract_size|size }}<span class="quiet">{{ (now - details.extract_at)|ago }}</span></dd></div>{% endif %}
+  </dl>
+</section>
+
+{{ parts.by_day(charts, days) }}
+
+{% if person.state == "waiting" %}
+<section class="card choice">
+  <span class="actions">{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/decline", _("Decline"), "text") }}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/approve", _("Approve"), "primary small") }}</span>
+</section>
+{% else %}
+<section class="card choice">
+  <p>{{ _("A blocked phone gets nothing from the server, and neither does Claude with its key. Nothing is deleted.") }}</p>
+  {% if person.state == "blocked" %}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/unblock", _("Unblock")) }}
+  {% else %}{{ parts.action(prefix, form_key, "/users/" ~ person.id ~ "/block", _("Block")) }}{% endif %}
+</section>
+<section class="card danger">
+  <h2>{{ _("Delete this person") }}</h2>
+  <form method="post" action="{{ prefix }}/users/{{ person.id }}/delete">
+    <input type="hidden" name="form_key" value="{{ form_key }}">
+    <label for="code">{{ _("The server forgets them, their friends and the events they made. What is on phones stays. Write %(code)s to confirm.", code=person.code) }}</label>
+    <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required {% if mismatch %}aria-invalid="true" aria-describedby="mismatch"{% endif %}>
+    {% if mismatch %}<p id="mismatch" class="problem" role="alert">{{ _("The code doesn't match, nothing was deleted.") }}</p>{% endif %}
+    <button class="destructive">{{ _("Delete for good") }}</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,24 @@
+{% from "parts.html" import icon %}
+
+{% macro heading(id, title) %}
+<header class="top">
+  <button type="button" class="round" data-closes aria-label="{{ _("Close") }}">{{ icon("back") }}</button>
+  <h2 id="{{ id }}-title">{{ title }}</h2>
+</header>
+{%- endmacro %}
+
+{# How much, and in which currency. #}
+{% macro price(form, event) %}
+<div class="price">
+  <label><span class="hidden">{{ _("Amount") }}</span><input name="amount" value="{{ form.amount }}" inputmode="decimal" placeholder="0" maxlength="20" autocomplete="off" enterkeyhint="done" autofocus></label>
+  {% if event.currencies | length > 1 %}
+  <label class="choose"><span class="hidden">{{ _("Currency") }}</span>
+    <select name="currency">
+      {% for code in event.currencies %}<option {% if code == form.currency %}selected{% endif %}>{{ code }}</option>{% endfor %}
+    </select>
+  </label>
+  {% else %}
+  <input type="hidden" name="currency" value="{{ form.currency }}"><span class="only">{{ form.currency }}</span>
+  {% endif %}
+</div>
+{%- endmacro %}

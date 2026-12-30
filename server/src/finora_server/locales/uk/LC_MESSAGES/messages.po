@@ -1,0 +1,909 @@
+# Ukrainian texts of the Finora server.
+msgid ""
+msgstr ""
+"Project-Id-Version: finora-server 1\n"
+"Report-Msgid-Bugs-To: https://github.com/yehorkarabanov/Finora/issues\n"
+"POT-Creation-Date: 2026-12-27 19:28+0100\n"
+"PO-Revision-Date: 2026-12-27 19:28+0100\n"
+"Last-Translator: Finora\n"
+"Language: uk\n"
+"Language-Team: uk\n"
+"Plural-Forms: nplurals=3; plural=n % 10 == 1 && n % 100 != 11 ? 0 : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > "
+"14) ? 1 : 2;\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Generated-By: Babel 2.19.0\n"
+
+#: src/finora_server/interfaces/admin/app.py
+msgid "Not Found"
+msgstr "Такої сторінки немає"
+
+#: src/finora_server/interfaces/admin/app.py
+msgid "The server can't reach its records. Is the disk full?"
+msgstr "Сервер не може відкрити свої записи. Чи не скінчилося місце на диску?"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "waiting"
+msgstr "чекає на схвалення"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "active"
+msgstr "активний"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "blocked"
+msgstr "заблоковано"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "To a friend"
+msgstr "Другові"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "New friend"
+msgstr "Новий друг"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "Invitation to an event"
+msgstr "Запрошення в подію"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "Claude's suggestion"
+msgstr "Пропозиція Claude"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "waits"
+msgstr "чекає"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "delivered"
+msgstr "доставлено"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "accepted"
+msgstr "прийнято"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "declined"
+msgstr "відхилено"
+
+#: src/finora_server/interfaces/admin/figures.py
+msgid "withdrawn"
+msgstr "відкликано"
+
+#: src/finora_server/interfaces/admin/pages.py
+msgid "The password is wrong."
+msgstr "Неправильний пароль."
+
+#: src/finora_server/interfaces/admin/pages.py
+#, python-format
+msgid "Too many tries. Wait %(wait)s."
+msgstr "Забагато спроб. Залишилося чекати: %(wait)s."
+
+#: src/finora_server/interfaces/admin/site.py
+msgid "The page is too old. Try again."
+msgstr "Сторінка застаріла. Спробуйте ще раз."
+
+#: src/finora_server/interfaces/admin/templates/base.html src/finora_server/interfaces/admin/templates/overview.html
+#: src/finora_server/interfaces/admin/templates/problem.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Overview"
+msgstr "Огляд"
+
+#: src/finora_server/interfaces/admin/templates/base.html src/finora_server/interfaces/admin/templates/overview.html
+msgid "Server"
+msgstr "Сервер"
+
+#: src/finora_server/interfaces/admin/templates/base.html
+msgid "Language"
+msgstr "Мова"
+
+#: src/finora_server/interfaces/admin/templates/base.html
+msgid "Sign out"
+msgstr "Вийти"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "People"
+msgstr "Люди"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "%(count)s waiting"
+msgstr "чекають: %(count)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Today"
+msgstr "Сьогодні"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "messages, entries, suggestions"
+msgstr "повідомлень, записів і пропозицій"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Not delivered"
+msgstr "Не доставлено"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "the oldest from %(ago)s"
+msgstr "найстаріше: %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "nothing waits"
+msgstr "нічого не чекає"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Errors, 24 hours"
+msgstr "Помилки за добу"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "None"
+msgstr "Немає"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "see below"
+msgstr "подробиці нижче"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "none in 30 days"
+msgstr "за 30 днів жодної"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Waiting for approval"
+msgstr "Чекають на схвалення"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "asked %(ago)s"
+msgstr "запит %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Decline"
+msgstr "Відхилити"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Approve"
+msgstr "Схвалити"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The same code is on their phone. Compare them: anybody can choose any name."
+msgstr "Такий самий код показує телефон цієї людини. Звірте їх: ім'я можна вписати будь-яке."
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "seen %(ago)s"
+msgstr "на зв’язку %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Nobody uses the server yet. Connect in the app, then approve the phone here."
+msgstr "Сервером поки ніхто не користується. Підключіться в застосунку й схваліть телефон тут."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "You can't see anybody's money here. It is encrypted on their phones with keys this server doesn't have."
+msgstr "Чужих грошей тут не видно: вони зашифровані на телефонах ключами, яких сервер не має."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Latest messages"
+msgstr "Останні повідомлення"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "When"
+msgstr "Коли"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "State"
+msgstr "Стан"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "What"
+msgstr "Що"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/parts.html
+msgid "Nothing in this time."
+msgstr "За цей час нічого."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Errors"
+msgstr "Помилки"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Last"
+msgstr "Остання"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Times"
+msgstr "Разів"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "None in the last 30 days."
+msgstr "За останні 30 днів жодної."
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Version"
+msgstr "Версія"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Running"
+msgstr "Працює"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "since %(time)s"
+msgstr "з %(time)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The server's records"
+msgstr "Записи сервера"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Updates"
+msgstr "Оновлення"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Not set up"
+msgstr "Не налаштовано"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The last update didn't start and was taken back"
+msgstr "Останнє оновлення не запустилося, повернулася попередня версія"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "The last check was %(ago)s: look at finora-update.timer"
+msgstr "Остання перевірка була %(ago)s: перегляньте finora-update.timer"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "The last check failed"
+msgstr "Остання перевірка не вдалася"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "Updated %(ago)s"
+msgstr "Оновлено %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Up to date"
+msgstr "Остання версія"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+#, python-format
+msgid "checked %(ago)s"
+msgstr "перевірено %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "AI assistants"
+msgstr "ШІ-асистенти"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Off"
+msgstr "Вимкнено"
+
+#: src/finora_server/interfaces/admin/templates/overview.html src/finora_server/interfaces/admin/templates/user.html
+msgid "On"
+msgstr "Увімкнено"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Telegram bot"
+msgstr "Telegram-бот"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Telegram doesn't answer yet"
+msgstr "Telegram поки не відповідає"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "New people"
+msgstr "Нові люди"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Open, you approve each one"
+msgstr "Відкрито, кожен схвалюєте ви"
+
+#: src/finora_server/interfaces/admin/templates/overview.html
+msgid "Closed"
+msgstr "Закрито"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "The last 30 days"
+msgstr "Останні 30 днів"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Messages to friends"
+msgstr "Повідомлення друзям"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Added to events"
+msgstr "Додано в події"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Claude's requests"
+msgstr "Запити Claude"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Pushes to phones"
+msgstr "Сповіщення телефонам"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "As a table"
+msgstr "Таблицею"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Day"
+msgstr "День"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Events"
+msgstr "Події"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Claude"
+msgstr "Claude"
+
+#: src/finora_server/interfaces/admin/templates/parts.html
+msgid "Suggestions"
+msgstr "Пропозиції"
+
+#: src/finora_server/interfaces/admin/templates/parts.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Friends"
+msgstr "Друзі"
+
+#: src/finora_server/interfaces/admin/templates/parts.html src/finora_server/interfaces/admin/templates/user.html
+msgid "Pushes"
+msgstr "Сповіщення"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Sign in"
+msgstr "Увійти"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Admin"
+msgstr "Адміністратор"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Password"
+msgstr "Пароль"
+
+#: src/finora_server/interfaces/admin/templates/sign_in.html
+msgid "Set FINORA_ADMIN_PASSWORD in the server's settings. It has nothing to do with the app."
+msgstr "Його задано в налаштуваннях сервера як FINORA_ADMIN_PASSWORD, застосунок тут ні до чого."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "On the server"
+msgstr "На сервері"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Waits for the phone"
+msgstr "Чекає на телефон"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Off: the phone looks by itself now and then"
+msgstr "Вимкнено: телефон сам час від часу перевіряє"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Key for Claude"
+msgstr "Ключ для Claude"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "none"
+msgstr "немає"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "used %(ago)s"
+msgstr "використано %(ago)s"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "not used yet"
+msgstr "ще не використано"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Records for Claude, encrypted"
+msgstr "Записи для Claude, зашифровані"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "A blocked phone gets nothing from the server, and neither does Claude with its key. Nothing is deleted."
+msgstr "Заблокований телефон нічого не отримує від сервера, і Claude з його ключем теж. Нічого не видаляється."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Unblock"
+msgstr "Розблокувати"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Block"
+msgstr "Заблокувати"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Delete this person"
+msgstr "Видалити цю людину"
+
+#: src/finora_server/interfaces/admin/templates/user.html
+#, python-format
+msgid "The server forgets them, their friends and the events they made. What is on phones stays. Write %(code)s to confirm."
+msgstr ""
+"Сервер забуде цю людину, список друзів і створені події. Усе, що є на телефонах, залишиться. Для підтвердження напишіть "
+"%(code)s."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "The code doesn't match, nothing was deleted."
+msgstr "Код не збігається, нічого не видалено."
+
+#: src/finora_server/interfaces/admin/templates/user.html
+msgid "Delete for good"
+msgstr "Видалити назавжди"
+
+#: src/finora_server/interfaces/api/templates/invitation.html
+msgid "An invitation to Finora"
+msgstr "Запрошення до Finora"
+
+#: src/finora_server/interfaces/api/templates/invitation.html
+msgid "Copy the whole address of this page and paste it in the app: Settings → Server → Friends → Add."
+msgstr "Скопіюйте повну адресу цієї сторінки й вставте її в застосунку: Налаштування → Сервер → Друзі → Додати."
+
+#: src/finora_server/interfaces/miniapp/app.py src/finora_server/interfaces/telegram/bot.py
+msgid "Too fast. Wait a minute."
+msgstr "Занадто швидко. Зачекайте хвилину."
+
+#: src/finora_server/interfaces/miniapp/app.py
+msgid "Something has just changed. Close this and look again."
+msgstr "Тут щойно щось змінилося. Закрийте це й подивіться знову."
+
+#: src/finora_server/interfaces/miniapp/app.py src/finora_server/interfaces/miniapp/templates/shell.html
+#: src/finora_server/interfaces/telegram/adding.py src/finora_server/interfaces/telegram/bot.py
+msgid "Something went wrong. Try again a little later."
+msgstr "Щось пішло не так. Спробуйте трохи пізніше."
+
+#: src/finora_server/interfaces/miniapp/door.py
+msgid "Open the event with its button in the chat with the bot."
+msgstr "Відкрийте подію кнопкою в чаті з ботом."
+
+#: src/finora_server/interfaces/miniapp/door.py
+msgid "This page was open for too long. Close it and open the event again from the chat."
+msgstr "Сторінка відкрита надто давно. Закрийте її та знову відкрийте подію з чату."
+
+#: src/finora_server/interfaces/miniapp/door.py src/finora_server/interfaces/telegram/bot.py
+msgid "This button is too old. Use the newest message, or open the invitation link again."
+msgstr "Ця кнопка застаріла. Натисніть кнопку під останнім повідомленням або ще раз відкрийте посилання-запрошення."
+
+#: src/finora_server/interfaces/miniapp/forms.py src/finora_server/interfaces/telegram/adding.py
+msgid "Choose at least one person."
+msgstr "Виберіть хоча б одну людину."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+msgid "Nothing is left for those without an amount."
+msgstr "Тим, у кого не вказано суму, нічого не залишається."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+msgid "The shares add up."
+msgstr "Частки сходяться."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+#, python-format
+msgid "%(amount)s each"
+msgstr "по %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/forms.py
+#, python-format
+msgid "The others: %(amount)s each"
+msgstr "Решта: по %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/forms.py src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You get %(amount)s from %(name)s"
+msgstr "%(name)s поверне вам %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/forms.py src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You give %(amount)s to %(name)s"
+msgstr "Ви віддаєте %(amount)s → %(name)s"
+
+#: src/finora_server/interfaces/miniapp/forms.py
+msgid "Choose the person."
+msgstr "Виберіть людину."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+#, python-format
+msgid "The shares are %(amount)s more than the purchase."
+msgstr "Частки разом більші за покупку на %(amount)s."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+#, python-format
+msgid "The shares are %(amount)s less than the purchase."
+msgstr "Частки разом менші за покупку на %(amount)s."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+msgid "Enter the amount."
+msgstr "Введіть суму."
+
+#: src/finora_server/interfaces/miniapp/forms.py
+#, python-format
+msgid "“%(text)s” is not an amount. Write it like 45.50"
+msgstr "«%(text)s» — не сума. Напишіть так: 45.50"
+
+#: src/finora_server/interfaces/miniapp/pages.py src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "Deleted: %(what)s"
+msgstr "Видалено: %(what)s"
+
+#: src/finora_server/interfaces/miniapp/pages.py src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You have left “%(event)s”."
+msgstr "Ви вийшли з «%(event)s»."
+
+#: src/finora_server/interfaces/miniapp/pages.py src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "Saved: %(what)s"
+msgstr "Записано: %(what)s"
+
+#: src/finora_server/interfaces/miniapp/shown.py
+msgid "Me"
+msgstr "Я"
+
+#: src/finora_server/interfaces/miniapp/shown.py src/finora_server/interfaces/telegram/looking.py
+msgid "You are even with everybody."
+msgstr "Ви нікому не винні, і вам ніхто не винен."
+
+#: src/finora_server/interfaces/miniapp/shown.py
+#, python-format
+msgid "You get %(amount)s"
+msgstr "Вам повернуть %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/shown.py
+#, python-format
+msgid "You owe %(amount)s"
+msgstr "Ви винні %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/shown.py src/finora_server/interfaces/miniapp/templates/purchase_form.html
+msgid "Purchase"
+msgstr "Покупка"
+
+#: src/finora_server/interfaces/miniapp/shown.py
+msgid "I paid"
+msgstr "Оплата: я"
+
+#: src/finora_server/interfaces/miniapp/shown.py
+#, python-format
+msgid "%(name)s paid"
+msgstr "Оплата: %(name)s"
+
+#: src/finora_server/interfaces/miniapp/shown.py
+msgid "me"
+msgstr "мені"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "“%(event)s” is settled. You can still look at it."
+msgstr "«%(event)s»: усі розрахувалися. Історію можна переглядати й далі."
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/telegram/looking.py
+msgid "Spent together"
+msgstr "Витрачено разом"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "My share"
+msgstr "Моя частка"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "No purchases yet"
+msgstr "Покупок поки немає"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Add what you paid for. Everybody in the event sees it."
+msgstr "Додайте те, за що заплатили ви. Це побачать усі учасники."
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+#, python-format
+msgid "%(num)s person, you included"
+msgid_plural "%(num)s people, you included"
+msgstr[0] "%(num)s людина разом із вами"
+msgstr[1] "%(num)s людини разом із вами"
+msgstr[2] "%(num)s людей разом із вами"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Who paid what"
+msgstr "Хто за що платив"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Who owes whom"
+msgstr "Хто кому винен"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Between the others"
+msgstr "Між іншими"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/telegram/looking.py
+msgid "Everybody is even."
+msgstr "Усі розрахувалися."
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Note money paid back"
+msgstr "Записати повернення грошей"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/miniapp/templates/payment.html
+#: src/finora_server/interfaces/miniapp/templates/payment_form.html
+msgid "Paid back"
+msgstr "Повернення"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Purchases"
+msgstr "Покупки"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+#, python-format
+msgid "my share %(amount)s"
+msgstr "моя частка %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "without me"
+msgstr "без мене"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+#, python-format
+msgid "%(num)s earlier one"
+msgid_plural "%(num)s earlier ones"
+msgstr[0] "Ще %(num)s, раніші"
+msgstr[1] "Ще %(num)s, раніші"
+msgstr[2] "Ще %(num)s, раніші"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/telegram/looking.py
+msgid "Leave the event"
+msgstr "Вийти з події"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You will not see “%(event)s” any more. What you added stays. Leave?"
+msgstr "Ви більше не бачитимете «%(event)s». Ваші записи залишаться. Вийти?"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html src/finora_server/interfaces/miniapp/templates/purchase_form.html
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Add a purchase"
+msgstr "Додати покупку"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "Who paid and who had what"
+msgstr "Хто скільки заплатив і яка в кого частка"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+#, python-format
+msgid "paid %(amount)s"
+msgstr "заплачено %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+#, python-format
+msgid "had %(amount)s"
+msgstr "частка %(amount)s"
+
+#: src/finora_server/interfaces/miniapp/templates/event.html
+msgid "The difference is what each person had to pay or get back. Repayments since then are not counted."
+msgstr "Різниця — це скільки кожному треба було віддати або отримати. Те, що відтоді повернули, тут не враховано."
+
+#: src/finora_server/interfaces/miniapp/templates/fields.html src/finora_server/interfaces/miniapp/templates/left.html
+#: src/finora_server/interfaces/miniapp/templates/parts.html
+msgid "Close"
+msgstr "Закрити"
+
+#: src/finora_server/interfaces/miniapp/templates/fields.html
+msgid "Amount"
+msgstr "Сума"
+
+#: src/finora_server/interfaces/miniapp/templates/fields.html
+msgid "Currency"
+msgstr "Валюта"
+
+#: src/finora_server/interfaces/miniapp/templates/payment.html
+msgid "Delete this payment?"
+msgstr "Видалити це повернення?"
+
+#: src/finora_server/interfaces/miniapp/templates/payment.html src/finora_server/interfaces/miniapp/templates/purchase.html
+msgid "Delete"
+msgstr "Видалити"
+
+#: src/finora_server/interfaces/miniapp/templates/payment_form.html
+msgid "Which way the money went"
+msgstr "Кому віддали гроші"
+
+#: src/finora_server/interfaces/miniapp/templates/payment_form.html
+msgid "From me"
+msgstr "Від мене"
+
+#: src/finora_server/interfaces/miniapp/templates/payment_form.html
+msgid "To me"
+msgstr "Мені"
+
+#: src/finora_server/interfaces/miniapp/templates/payment_form.html
+msgid "With whom"
+msgstr "З ким"
+
+#: src/finora_server/interfaces/miniapp/templates/payment_form.html src/finora_server/interfaces/miniapp/templates/purchase_form.html
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Save"
+msgstr "Зберегти"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase.html
+msgid "Edit"
+msgstr "Змінити"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase.html
+msgid "Delete this purchase?"
+msgstr "Видалити цю покупку?"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase_form.html
+msgid "What was bought"
+msgstr "Що купили"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase_form.html
+msgid "e.g. Pizza, taxi, tickets"
+msgstr "наприклад, піца, таксі, квитки"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase_form.html
+msgid "For whom"
+msgstr "На кого"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase_form.html
+#, python-format
+msgid "The share of %(name)s"
+msgstr "Частка: %(name)s"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase_form.html
+msgid "Exact shares"
+msgstr "Точні частки"
+
+#: src/finora_server/interfaces/miniapp/templates/purchase_form.html
+msgid "Add purchase"
+msgstr "Додати покупку"
+
+#: src/finora_server/interfaces/miniapp/templates/shares.html
+msgid "Everybody pays the same"
+msgstr "Усі платять порівну"
+
+#: src/finora_server/interfaces/miniapp/templates/shell.html
+msgid "Loading…"
+msgstr "Завантаження…"
+
+#: src/finora_server/interfaces/miniapp/templates/shell.html
+msgid "Try again"
+msgstr "Спробувати ще раз"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "How much did you pay, and for what? Such as: 45.50 pizza"
+msgstr "Скільки ви заплатили і за що? Наприклад: 45.50 піца"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Who shares it? Everybody pays the same."
+msgstr "На кого ділимо? Усі платять порівну."
+
+#: src/finora_server/interfaces/telegram/adding.py src/finora_server/interfaces/telegram/chat.py
+msgid "Cancel"
+msgstr "Скасувати"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Whom did you pay back?"
+msgstr "Кому ви повернули?"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "How much did you give %(name)s? Such as: 45.50"
+msgstr "Скільки ви віддали? Кому: %(name)s. Наприклад: 45.50"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "Saved: you gave %(name)s %(amount)s"
+msgstr "Записано: ви віддали %(amount)s → %(name)s"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "You have added nothing yet."
+msgstr "Ви ще нічого не додавали."
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "Which one is wrong?"
+msgstr "Який запис зайвий?"
+
+#: src/finora_server/interfaces/telegram/adding.py
+msgid "I don't understand the amount. Write it like this: 45.50 pizza"
+msgstr "Не розумію суму. Напишіть так: 45.50 піца"
+
+#: src/finora_server/interfaces/telegram/adding.py
+#, python-format
+msgid "This event has no currency %(currency)s. There are: %(known)s"
+msgstr "У події немає валюти %(currency)s. Є: %(known)s"
+
+#: src/finora_server/interfaces/telegram/bot.py
+msgid "Hello! I keep track of what friends spend together. Ask the one who made the event for an invitation link."
+msgstr "Привіт! Я пам’ятаю, хто скільки витратив у спільній події. Попросіть того, хто її створив, надіслати посилання-запрошення."
+
+#: src/finora_server/interfaces/telegram/bot.py
+msgid "Every event has a pinned message at the top of this chat. Press a button there first."
+msgstr "Кожна подія має закріплене повідомлення вгорі чату. Спочатку натисніть кнопку під ним."
+
+#: src/finora_server/interfaces/telegram/chat.py
+msgid "Menu"
+msgstr "Меню"
+
+#: src/finora_server/interfaces/telegram/chat.py
+#, python-format
+msgid "“%(event)s”"
+msgstr "«%(event)s»"
+
+#: src/finora_server/interfaces/telegram/chat.py
+#, python-format
+msgid "%(payer)s gave %(receiver)s %(amount)s"
+msgstr "%(payer)s → %(receiver)s: %(amount)s"
+
+#: src/finora_server/interfaces/telegram/chat.py
+#, python-format
+msgid "%(payer)s paid %(amount)s"
+msgstr "%(payer)s: %(amount)s"
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "Somebody else"
+msgstr "Мене тут немає"
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+#, python-format
+msgid "You are invited to “%(event)s”. Who are you?"
+msgstr "Вас запросили до «%(event)s». Хто ви?"
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "This invitation doesn't work any more. Ask for a new one."
+msgstr "Це запрошення більше не діє. Попросіть нове."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "What is your name? Others in the event will see it."
+msgstr "Як вас звати? Ім’я побачать усі учасники."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+msgid "Somebody has this name already. Write another one."
+msgstr "Таке ім’я вже є. Напишіть інше."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+#, python-format
+msgid "You are in “%(event)s” already, as %(name)s."
+msgstr "Ви вже в «%(event)s», як %(name)s."
+
+#: src/finora_server/interfaces/telegram/coming_in.py
+#, python-format
+msgid "Welcome, %(name)s! You are in “%(event)s” now. Everything you add here, the others see."
+msgstr "Вітаємо, %(name)s! Тепер ви в «%(event)s». Усе, що ви додасте, побачать інші."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "My balance"
+msgstr "Мій баланс"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Summary"
+msgstr "Підсумки"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "History"
+msgstr "Історія"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "I paid somebody back"
+msgstr "Повернути борг"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Open the event"
+msgstr "Відкрити подію"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "To be even"
+msgstr "Щоб розрахуватися"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Nothing is spent yet."
+msgstr "Поки що нічого не витрачено."
+
+#: src/finora_server/interfaces/telegram/looking.py
+#, python-format
+msgid "You paid %(paid)s and had %(had)s."
+msgstr "Ви заплатили %(paid)s, ваша частка %(had)s."
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Delete my last ones"
+msgstr "Видалити свої записи"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Yes, leave"
+msgstr "Так, вийти"
+
+#: src/finora_server/interfaces/telegram/looking.py
+msgid "Cancelled."
+msgstr "Скасовано."
+

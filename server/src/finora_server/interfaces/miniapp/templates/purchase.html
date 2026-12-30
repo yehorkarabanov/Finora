@@ -1,0 +1,12 @@
+{% from "parts.html" import avatar, day, sum %}
+<h2 class="heading" id="sheet-title">{{ line.title }}</h2>
+<p class="quiet about">{{ line.by }}&nbsp;· {{ day(line) }}&nbsp;· {{ line.amount }}</p>
+<ul class="card rows">
+  {% for face, amount in shares %}
+  <li class="row">{{ avatar(face) }}<span class="words"><span class="name">{{ face.name }}</span></span><span class="figures">{{ sum(amount) }}</span></li>
+  {% endfor %}
+</ul>
+{% if line.is_mine %}
+<button type="button" class="outlined" hx-get="event/purchases/{{ line.id }}/form" hx-target="#form">{{ _("Edit") }}</button>
+<button type="button" class="text bad" hx-delete="event/entries/{{ line.id }}" hx-confirm="{{ _("Delete this purchase?") }}">{{ _("Delete") }}</button>
+{% endif %}

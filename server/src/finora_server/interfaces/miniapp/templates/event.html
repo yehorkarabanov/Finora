@@ -1,0 +1,120 @@
+{% from "parts.html" import avatar, day, icon, row, sheet, sum %}
+{% if said %}<p class="toast" role="status">{{ said }}</p>{% endif %}
+<h1>{{ shown.name }}</h1>
+{% if not shown.view.is_open %}
+<p class="banner">{{ _("“%(event)s” is settled. You can still look at it.", event=shown.name) }}</p>
+{% endif %}
+
+<section class="card hero">
+  {% for total in shown.totals() %}
+  <div class="total">
+    <div><h2 class="overline">{{ _("Spent together") }}</h2><p class="big">{{ sum(total.spent) }}</p></div>
+    <div><h2 class="overline">{{ _("My share") }}</h2><p class="big">{{ sum(total.mine) }}</p></div>
+    <svg class="bar" viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="1"/><rect class="fill" width="{{ "%.2f" % total.percent }}" height="1"/></svg>
+    <p class="state">{{ total.state }}</p>
+  </div>
+  {% else %}
+  <div class="total nothing">
+    <h2 class="heading">{{ _("No purchases yet") }}</h2>
+    <p class="state">{{ _("Add what you paid for. Everybody in the event sees it.") }}</p>
+  </div>
+  {% endfor %}
+  {% set people = shown.people %}
+  <button type="button" class="row people" data-opens="people">
+    <span class="stack">{% for face in people | rejectattr("is_me") | list | batch(4) | first | default([]) %}{{ avatar(face) }}{% endfor %}</span>
+    <span class="words">
+      <span class="name">{{ ngettext("%(num)s person, you included", "%(num)s people, you included", people | length) }}</span>
+      <span class="quiet">{{ _("Who paid what") }}</span>
+    </span>
+    {{ icon("chevron") }}
+  </button>
+</section>
+
+{% set owed = shown.owed() %}
+{% if owed or shown.view.is_open and people | length > 1 %}
+<section>
+  <h2 class="overline title">{{ _("Who owes whom") }}</h2>
+  {% for mine, lines in (true, owed | selectattr("is_mine") | list), (false, owed | rejectattr("is_mine") | list) if lines %}
+  {% if not mine %}<p class="between quiet">{{ _("Between the others") }}</p>{% endif %}
+  <ul class="card rows">
+    {% for line in lines %}
+    <li>
+      {% set about = "event/payment-form?who=" ~ line.other.id ~ "&currency=" ~ line.currency | urlencode %}
+      {% call row(about if mine and shown.view.is_open else "", "#form") %}
+      {{ avatar(line.other if mine else line.payer) }}
+      <span class="words"><span class="name">{{ line.title }}</span></span>
+      <span class="figures {{ "owe" if line.payer.is_me else "" if mine else "muted" }}">{{ sum(line.amount) }}</span>
+      {% endcall %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% endfor %}
+  {% if not owed %}<p class="between quiet">{{ _("Everybody is even.") }}</p>{% endif %}
+  {% if shown.view.is_open and people | length > 1 %}
+  <button type="button" class="outlined" hx-get="event/payment-form" hx-target="#form">{{ icon("transfer") }}{{ _("Note money paid back") }}</button>
+  {% endif %}
+</section>
+{% endif %}
+
+{% for line in shown.payments() %}
+{% if loop.first %}
+<section>
+  <h2 class="overline title">{{ _("Paid back") }}</h2>
+  <ul class="card rows">
+{% endif %}
+    <li>
+      {% call row("event/payments/" ~ line.id, "#sheet .content") %}
+      {{ avatar(line.face) }}
+      <span class="words"><span class="name">{{ line.title }}</span><span class="quiet">{{ day(line) }}</span></span>
+      <span class="figures muted">{{ sum(line.amount) }}</span>
+      {% endcall %}
+    </li>
+{% if loop.last %}
+  </ul>
+</section>
+{% endif %}
+{% endfor %}
+
+{% if purchases %}
+<section>
+  <h2 class="overline title">{{ _("Purchases") }}</h2>
+  <ul class="card rows">
+    {% for line in purchases %}
+    <li>
+      {% call row("event/purchases/" ~ line.id, "#sheet .content") %}
+      <span class="avatar plain" aria-hidden="true">{{ icon("receipt") }}</span>
+      <span class="words"><span class="name strong">{{ line.title }}</span><span class="quiet"><i>{{ line.by }}&nbsp;·</i> <i>{{ day(line) }}</i></span></span>
+      <span class="figures">{{ sum(line.amount) }}<span class="quiet">{{ _("my share %(amount)s", amount=line.my_share) if line.my_share else _("without me") }}</span></span>
+      {% endcall %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% if more %}<button type="button" class="text" hx-get="event?everything=true">{{ ngettext("%(num)s earlier one", "%(num)s earlier ones", more) }}</button>{% endif %}
+</section>
+{% endif %}
+
+<button type="button" class="text leave" hx-post="event/leave" hx-confirm="{{ _("You will not see “%(event)s” any more. What you added stays. Leave?", event=shown.name) }}">{{ _("Leave the event") }}</button>
+
+{% if shown.view.is_open %}
+<button type="button" class="add" data-opens="new">{{ icon("add") }}{{ _("Add a purchase") }}</button>
+<dialog id="new" class="screen" aria-labelledby="new-title">
+  {% with is_new = true %}{% include "purchase_form.html" %}{% endwith %}
+</dialog>
+<dialog id="form" class="screen" aria-labelledby="form-title"></dialog>
+{% endif %}
+
+{% call sheet("sheet") %}{% endcall %}
+
+{% call sheet("people") %}
+<h2 class="heading" id="people-title">{{ _("Who paid and who had what") }}</h2>
+<ul class="card rows">
+  {% for face, standings in shown.standings() %}
+  <li class="row">
+    {{ avatar(face) }}
+    <span class="words"><span class="name">{{ face.name }}</span>{% for one in standings %}<span class="quiet"><i>{{ _("paid %(amount)s", amount=one.paid) }}&nbsp;·</i> <i>{{ _("had %(amount)s", amount=one.had) }}</i></span>{% endfor %}</span>
+    <span class="figures">{% for one in standings %}{{ sum(one.difference) }}{% endfor %}</span>
+  </li>
+  {% endfor %}
+</ul>
+<p class="note quiet">{{ _("The difference is what each person had to pay or get back. Repayments since then are not counted.") }}</p>
+{% endcall %}

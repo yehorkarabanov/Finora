@@ -1,0 +1,11 @@
+{
+  "name": "finora-server",
+  "private": true,
+  "description": "Only for the page in Telegram: nothing of this is needed to build or run the server. After an update: npm run vendor.",
+  "scripts": {
+    "vendor": "npm ci --ignore-scripts --no-audit --no-fund && node -e \"require('fs').copyFileSync('node_modules/htmx.org/dist/htmx.min.js', 'src/finora_server/interfaces/miniapp/static/htmx.min.js')\""
+  },
+  "dependencies": {
+    "htmx.org": "2.0.11"
+  }
+}

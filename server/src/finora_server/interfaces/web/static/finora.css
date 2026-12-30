@@ -1,0 +1,25 @@
+/* What all pages share: Finora's "Obsidian" on the web. The values are those of docs/ui-design-system.md. The light ones are in light.css,
+   so that a page can choose: by the browser's wish, or by Telegram's. */
+@font-face { font-family: "Space Grotesk"; src: url("space_grotesk.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url("manrope.woff2") format("woff2"); font-weight: 200 800; font-display: swap; }
+
+:root {
+  color-scheme: dark light;
+  --surface: #121314; --low: #1b1c1d; --card: #1f2021; --high: #292a2b; --highest: #343536;
+  --ink: #e3e2e3; --quiet: #bacbbe; --line: rgb(255 255 255 / 8%); --edge: #849589; --outline: #3b4a41;
+  --mint-text: #6dffba; --mint: #00e599; --on-mint: #003822; --soft: rgb(109 255 186 / 12%); --glow: rgb(0 229 153 / 35%);
+  --bad: #ffb4ab; --bad-soft: rgb(255 180 171 / 12%); --warn: #ffd479; --warn-soft: rgb(255 212 121 / 12%); --negative: #ff7a6b;
+  /* People: a letter, and the tint of the circle behind it. */
+  --p0: #9f9be9; --t0: rgb(123 116 236 / 16%); --p1: #e485af; --t1: rgb(228 93 153 / 16%);
+  --p2: #ef8f49; --t2: rgb(239 143 73 / 16%); --p3: #61b6af; --t3: rgb(74 175 166 / 16%);
+  --p4: #84a4ec; --t4: rgb(92 138 240 / 16%); --p5: #58bc7d; --t5: rgb(80 186 119 / 16%);
+  --p6: #c392e6; --t6: rgb(181 111 232 / 16%); --p7: #e29944; --t7: rgb(226 153 68 / 16%);
+  --text: Manrope, system-ui, sans-serif; --display: "Space Grotesk", Manrope, system-ui, sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--surface); color: var(--ink); font: 500 15px/1.45 var(--text); }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--mint-text); outline-offset: 2px; border-radius: 8px; }
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.quiet { color: var(--quiet); font-size: 13px; }

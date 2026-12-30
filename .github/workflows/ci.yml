@@ -43,6 +43,10 @@ jobs:
               - '!issues/**'
               - '!**/*.md'
               - '!LICENSE'
+              # The server has server.yml. Only its contract is tested here too.
+              - '!server/*'
+              - '!server/!(contract)/**'
+              - '!.github/workflows/server.yml'
 
   unit-tests:
     needs: changes

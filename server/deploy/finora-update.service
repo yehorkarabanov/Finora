@@ -1,0 +1,9 @@
+[Unit]
+Description=Update the Finora server
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+# Where compose.yaml and .env are.
+ExecStart=/opt/finora/update.sh

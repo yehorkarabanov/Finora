@@ -119,6 +119,7 @@ Finora/
 │       │   └── di/              # Hilt modules
 │       ├── test/                # JVM unit tests
 │       └── androidTest/         # instrumented tests: DAOs, migrations, navigation
+├── server/                      # optional self-hosted server (Python), not connected to the app yet
 ├── scripts/                     # seed DB, perf harness, MoneyManager import
 ├── docs/                        # PRD, design system, performance notes
 └── .github/                     # CI, tagged release pipeline, Dependabot
@@ -176,10 +177,12 @@ ___
 | push to `master` (build files), weekly | full Gradle dependency graph sent to GitHub                | Dependabot security alerts    |
 | weekly (Dependabot)                    | grouped update PRs for Gradle libraries and GitHub Actions | PRs that go through CI        |
 | Dependabot PR, patch bump              | auto-merge (squash) once the required checks pass          | merged without manual action  |
+| PR or push that touches `server/`      | server tests ‖ image on x86 and ARM: install, update, roll back | `server-tests` check |
+| every night                            | the server's image from the newest base, the same tests    | image on GHCR, if switched on |
 
 `master` needs a PR (squash merge) with `unit-tests` and `instrumented-tests` green; only an
 admin can create, move or delete `v*` tags. A PR that only changes docs (`docs/`, `issues/`,
-`*.md`, `LICENSE`) skips the tests.
+`*.md`, `LICENSE`) or the server (`server/`, except `server/contract/`) skips the tests.
 `versionName` comes from the tag (`v1.2.0` → `1.2.0`); `versionCode` is
 `major * 10000 + minor * 100 + patch` (`1.2.0` → `10200`), so minor and patch stay below 100.
 Any untagged commit builds as `0.0.0-dev`. The release also carries the APK's SHA-256 and the R8
@@ -189,6 +192,14 @@ Release secrets (repository or `release` environment): `RELEASE_KEYSTORE_BASE64`
 `RELEASE_KEYSTORE_PASSWORD` (the keystore is PKCS12, so it opens both the store and the key),
 `RELEASE_KEY_ALIAS`.
 Pipelines: [`.github/workflows/`](.github/workflows/), [`.github/dependabot.yml`](.github/dependabot.yml).
+
+___
+
+## Optional server
+
+Finora works without any server, and that stays so. [`server/`](server/) has one that you can run yourself, for what a single phone
+can't do: debts that both friends agree on, events that everybody fills in, and changes suggested by Claude. Everybody's records stay on their own
+phone. It runs on a rented server with a public address as well as on a Raspberry Pi at home. It is complete and tested, but **the app can't connect to it yet**. Try it on a computer: `cd server && uv run demo/run.py`.
 
 ___
 
@@ -212,6 +223,8 @@ ___
 | [`ui-design-system.md`](docs/ui-design-system.md)           | "Obsidian" tokens, components, motion, money formatting      |
 | [`performance/benchmark.md`](docs/performance/benchmark.md) | Benchmark method, scripts, baseline numbers                  |
 | [`performance/overview.md`](docs/performance/overview.md)   | Open performance work in priority order                      |
+| [`server/README.md`](server/README.md)                     | The optional server: what it can see, how to install it      |
+| [`server/docs/mcp.md`](server/docs/mcp.md)                 | What Claude can do, and how a new feature gets there         |
 | [`scripts/move-db/README.md`](scripts/move-db/README.md)    | MoneyManager backup → Finora DB converter                    |
 
 ___

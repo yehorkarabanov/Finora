@@ -1,0 +1,7 @@
+{% from "parts.html" import day, sum %}
+<h2 class="heading" id="sheet-title">{{ line.title }}</h2>
+<p class="quiet about">{{ _("Paid back") }} · {{ day(line) }}</p>
+<p class="big">{{ sum(line.amount) }}</p>
+{% if line.is_mine %}
+<button type="button" class="text bad" hx-delete="event/entries/{{ line.id }}" hx-confirm="{{ _("Delete this payment?") }}">{{ _("Delete") }}</button>
+{% endif %}

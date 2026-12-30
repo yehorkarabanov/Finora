@@ -131,6 +131,11 @@ tasks.matching { it.name.startsWith("copyRoomSchemasToAndroidTestAssets") || it.
     dependsOn(copyScratchSchema)
 }
 
+// The examples ServerContractTest reads: a change there has to run it again.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.file("server/contract")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

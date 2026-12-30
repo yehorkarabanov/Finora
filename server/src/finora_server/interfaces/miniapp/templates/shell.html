@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="dark light">
+<meta name="htmx-config" content='{"allowEval": false, "allowScriptTags": false, "includeIndicatorStyles": false, "historyEnabled": false, "timeout": 20000}'>
+<title>Finora</title>
+<link rel="icon" href="{{ "icon.svg" | asset }}" type="image/svg+xml">
+<link rel="preload" href="shared/manrope.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="shared/space_grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{ "finora.css" | asset }}">
+<link rel="stylesheet" href="{{ "light.css" | asset }}" media="(prefers-color-scheme: light)" id="light">
+<link rel="stylesheet" href="{{ "page.css" | asset }}">
+<script src="{{ "page.js" | asset }}"></script>
+<script src="{{ "htmx.min.js" | asset }}" defer></script>
+<script src="{{ script }}" async id="telegram"></script>
+</head>
+<body>
+<main id="event" hx-get="event" hx-trigger="load, seen-again from:document" hx-target="this" hx-swap="innerHTML">
+  <div class="waiting" role="status" aria-label="{{ _("Loading…") }}">
+    <i class="name"></i><i class="hero"></i><i class="title"></i><i class="list"></i>
+  </div>
+</main>
+<template id="failed">
+  <div class="problem" role="alert">
+    <p>{{ _("Something went wrong. Try again a little later.") }}</p>
+    <button class="soft" hx-get="event">{{ _("Try again") }}</button>
+  </div>
+</template>
+</body>
+</html>

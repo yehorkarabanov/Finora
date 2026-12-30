@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="{{ language }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>{% block title %}{{ _("Overview") }}{% endblock %} · Finora</title>
+<link rel="icon" href="{{ prefix }}/{{ "icon.svg" | asset }}" type="image/svg+xml">
+<link rel="stylesheet" href="{{ prefix }}/{{ "finora.css" | asset }}">
+<link rel="stylesheet" href="{{ prefix }}/{{ "light.css" | asset }}" media="(prefers-color-scheme: light)">
+<link rel="stylesheet" href="{{ prefix }}/{{ "admin.css" | asset }}">
+</head>
+<body>
+<header class="top">
+  <a class="wordmark" href="{{ prefix }}/">FINORA <span>{{ _("Server") }}</span></a>
+  <nav>
+    <span class="languages" role="group" aria-label="{{ _('Language') }}">
+      <a href="?lang=en" {% if language == "en" %}aria-current="true"{% endif %}>EN</a>
+      <a href="?lang=ru" {% if language == "ru" %}aria-current="true"{% endif %}>RU</a>
+      <a href="?lang=uk" {% if language == "uk" %}aria-current="true"{% endif %}>UA</a>
+    </span>
+    {% if form_key %}
+    <form method="post" action="{{ prefix }}/sign-out">
+      <input type="hidden" name="form_key" value="{{ form_key }}">
+      <button class="text">{{ _("Sign out") }}</button>
+    </form>
+    {% endif %}
+  </nav>
+</header>
+<main>
+{% block main %}{% endblock %}
+</main>
+</body>
+</html>
