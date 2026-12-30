@@ -14,7 +14,7 @@ import com.yehor.finora.designsystem.theme.Dimens
 
 /** A name as large as a title, in the middle of the page, on up to two lines: the field of a form about one thing. */
 @Composable
-fun HeadlineField(value: String, onValueChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) = InlineTextField(
+fun HeadlineField(value: String, onValueChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, onImeAction: (() -> Unit)? = null) = InlineTextField(
     value = value,
     onValueChange = onValueChange,
     hint = hint,
@@ -23,6 +23,7 @@ fun HeadlineField(value: String, onValueChange: (String) -> Unit, hint: String, 
     maxLines = 2,
     textStyle = MaterialTheme.typography.headlineMedium.copy(fontSize = Dimens.Input.HeadlineTextSize, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center),
     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+    onImeAction = onImeAction,
     inputTransformation = OneParagraph,
 )
 

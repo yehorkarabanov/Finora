@@ -1,6 +1,7 @@
 package com.yehor.finora.ui.accounts
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -50,6 +51,7 @@ import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.designsystem.theme.formSectionLead
+import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.domain.account.AccountDraftError
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.OpeningDatePolicy
@@ -61,6 +63,7 @@ import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
 import com.yehor.finora.ui.common.IconBadge
+import com.yehor.finora.ui.common.IconColorEmblem
 import com.yehor.finora.ui.common.IconPicker
 import com.yehor.finora.ui.common.errorOutline
 import com.yehor.finora.ui.common.utcDate
@@ -133,6 +136,9 @@ internal fun AccountEditContent(
             )
         },
     ) {
+        if (hasDots()) Box(Modifier.fillMaxWidth(), Alignment.Center) {
+            IconColorEmblem(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon, onColor)
+        }
         NameGroup(
             state = state,
             nameError = when {
@@ -159,7 +165,7 @@ internal fun AccountEditContent(
             )
         }
 
-        TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = formSectionLead)) {
+        if (!hasDots()) TitledSection(stringResource(R.string.picker_icon) + " · " + stringResource(R.string.picker_color), Modifier.padding(top = formSectionLead)) {
             GroupedCard(Modifier.fillMaxWidth()) {
                 IconPicker(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon)
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)

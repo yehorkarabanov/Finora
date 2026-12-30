@@ -493,6 +493,15 @@ object Dimens {
     object Common {
         /** Column width of the icon grid: a touch target and some air. */
         val IconCell: Dp = 56.dp
+
+        /** The circle of the chosen icon in a grid of bare icons. */
+        val ChosenIcon: Dp = 44.dp
+
+        /** The pencil on the edge of an emblem that can be changed. */
+        val EditMark: Dp = 24.dp
+
+        /** With less height than this an emblem would leave no room for what is under it. */
+        val EmblemRoom: Dp = 400.dp
     }
 
     /** Copies and restore. */

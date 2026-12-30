@@ -12,12 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
- * Things to choose from on one line that scrolls sideways, inside a card; the chosen one is brought into view. [item] draws
+ * Things to choose from on one line that scrolls sideways; the chosen one is brought into view. [item] draws
  * one of [items] and says whether it is the [selected] one.
  */
 @Composable
@@ -26,6 +27,8 @@ fun <T> PickerStrip(
     selected: T?,
     key: (T) -> Any,
     modifier: Modifier = Modifier,
+    /** Room at both ends, that of a row on a card. */
+    inset: Dp = ListRowInset,
     item: @Composable (T, Boolean) -> Unit,
 ) {
     val at = items.indexOf(selected)
@@ -39,7 +42,7 @@ fun <T> PickerStrip(
     LazyRow(
         modifier.fillMaxWidth().selectableGroup(),
         state,
-        contentPadding = PaddingValues(horizontal = ListRowInset, vertical = FinoraSpacing.md),
+        contentPadding = PaddingValues(horizontal = inset, vertical = FinoraSpacing.md),
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {

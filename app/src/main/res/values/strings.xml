@@ -475,6 +475,8 @@
     <string name="tag_form_new_title">New tag</string>
     <string name="tag_form_edit_title">Edit tag</string>
     <string name="tag_form_name">Name</string>
+    <string name="tag_face_name">Tag name</string>
+    <string name="tag_face_create">Create</string>
     <string name="tag_form_no_color">No color</string>
     <string name="tag_form_error_empty">Enter a name</string>
     <string name="tag_form_error_too_long">Name is too long (30 characters at most)</string>

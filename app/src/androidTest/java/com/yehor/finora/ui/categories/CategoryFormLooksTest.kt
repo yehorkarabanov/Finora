@@ -23,9 +23,11 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.category.CategoryRules.ParentCheck
 import com.yehor.finora.domain.model.StyleId
@@ -68,12 +70,18 @@ class CategoryFormLooksTest {
     private fun says(what: String) = hasText(what, substring = true, ignoreCase = true) or hasContentDescription(what, substring = true)
     private fun there(what: String) = assertTrue("$style: $what", rule.onAllNodes(says(what)).fetchSemanticsNodes().isNotEmpty())
 
-    /** The colours are the last thing on the page; `performScrollTo` moves only the strip they are in. */
+    /** On the page they are the last thing. In the other layout the large icon opens a sheet that has them. */
     private fun color(number: Int): SemanticsNodeInteraction {
+        val shown = text(R.string.picker_color_item, number)
+        if (style == StyleId.NOTHING) {
+            rule.onNodeWithContentDescription(text(R.string.picker_icon) + ", " + text(R.string.picker_color)).performClick()
+            rule.onNodeWithText(text(R.string.picker_color)).performClick()
+            return rule.onNodeWithContentDescription(shown).performScrollTo()
+        }
         rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
             .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 10_000f) }
         rule.waitForIdle()
-        return rule.onNodeWithContentDescription(text(R.string.picker_color_item, number)).performScrollTo()
+        return rule.onNodeWithContentDescription(shown).performScrollTo()
     }
 
     @Test
@@ -96,7 +104,6 @@ class CategoryFormLooksTest {
         assertEquals(List(StyleId.entries.size) { ColorPalette.colors[2] }, colors)
     }
 
-    /** Far down the strip: it is scrolled there, and the grid shows it as before. */
     @Test
     fun theChosenColourIsInView() {
         state = state.copy(color = ColorPalette.colors[25])
@@ -106,6 +113,17 @@ class CategoryFormLooksTest {
             chosen.assertIsDisplayed()
             chosen.assertIsSelected()
         }
+    }
+
+    @Test
+    fun theIconIsChosenInTheSheetOfTheLargeOne() {
+        style = StyleId.NOTHING
+        show()
+        rule.onNodeWithContentDescription(text(R.string.picker_icon) + ", " + text(R.string.picker_color)).performClick()
+        val label = text(R.string.picker_icon_item, text(IconCatalog.label("bus")))
+        rule.onNode(hasSetTextAction() and hasText(text(R.string.picker_icon_search))).performTextInput(text(IconCatalog.label("bus")))
+        rule.onNodeWithContentDescription(label).performClick()
+        assertEquals(listOf("bus"), icons)
     }
 
     @Test

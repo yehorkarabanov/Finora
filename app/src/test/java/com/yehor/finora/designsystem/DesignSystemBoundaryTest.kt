@@ -234,7 +234,7 @@ class DesignSystemBoundaryTest {
         assertNone(kt("$DS/nothing").filter { finora in it.readText() }.map { it.name })
         assertNone(uiFiles().filter { finora in it.readText() }.map { it.name })
         // The screens that have a layout of their own in Nothing.
-        val ownLayout = setOf("AccountSquares.kt", "HomeWidgets.kt", "DataWidgets.kt", "CategoryFace.kt")
+        val ownLayout = setOf("AccountSquares.kt", "HomeWidgets.kt", "DataWidgets.kt")
         assertNone(uiFiles().filter { it.name !in ownLayout && nothing in it.readText() }.map { it.name })
     }
 

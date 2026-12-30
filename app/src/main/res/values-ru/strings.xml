@@ -480,6 +480,8 @@
     <string name="tag_form_new_title">Новый тег</string>
     <string name="tag_form_edit_title">Редактирование тега</string>
     <string name="tag_form_name">Название</string>
+    <string name="tag_face_name">Имя тега</string>
+    <string name="tag_face_create">Создать</string>
     <string name="tag_form_no_color">Без цвета</string>
     <string name="tag_form_error_empty">Введите название</string>
     <string name="tag_form_error_too_long">Название слишком длинное (не более 30 символов)</string>

@@ -1,15 +1,8 @@
 package com.yehor.finora.ui.categories
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -22,20 +15,15 @@ import com.yehor.finora.designsystem.component.input.HeadlineField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.icon.IconKeys
-import com.yehor.finora.designsystem.nothing.dots.DotCloud
-import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.ui.common.ColorPalette
-import com.yehor.finora.ui.common.ColorStrip
 import com.yehor.finora.ui.common.FieldNote
-import com.yehor.finora.ui.common.IconStrip
+import com.yehor.finora.ui.common.IconColorEmblem
 
 /**
- * The form as the category itself: its icon in its colour, the name in large letters, what it belongs to, and strips of icons
- * and colours. [parentError] says what is wrong with the parent.
+ * The form as the category itself: its icon in its colour, the name in large letters, and what it belongs to. The icon
+ * opens the sheet for both. [parentError] says what is wrong with the parent.
  */
 @Composable
 internal fun CategoryFace(
@@ -46,15 +34,8 @@ internal fun CategoryFace(
     onColor: (Long) -> Unit,
     onPickParent: () -> Unit,
 ) {
-    val fallback = ColorPalette.defaultFor(state.type)
-    val finance = MaterialTheme.finance
-    val color = finance.accent(ColorPalette.resolve(state.color, fallback))
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterHorizontally) {
-        DotCloud(color) {
-            Box(Modifier.size(Dimens.Categories.FaceSize).background(color, CircleShape), Alignment.Center) {
-                Icon(IconCatalog.get(state.icon), contentDescription = null, Modifier.size(Dimens.Categories.FaceIcon), tint = finance.inkOn(color))
-            }
-        }
+        IconColorEmblem(IconKeys.categoryGroups, state.icon, state.color, ColorPalette.defaultFor(state.type), onIcon, onColor)
         HeadlineField(state.name, onName, stringResource(R.string.category_form_name))
         NameNotes(state)
         PillFlow {
@@ -66,6 +47,4 @@ internal fun CategoryFace(
         }
         if (parentError != null) FieldNote(parentError, isError = true)
     }
-    IconStrip(IconKeys.categoryGroups, state.icon, state.color, fallback, onIcon, Modifier.padding(top = FinoraSpacing.sm))
-    ColorStrip(state.color, onColor, Modifier.padding(top = FinoraSpacing.sm))
 }

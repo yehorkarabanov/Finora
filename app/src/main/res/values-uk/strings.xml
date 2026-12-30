@@ -477,6 +477,8 @@
     <string name="tag_form_new_title">Новий тег</string>
     <string name="tag_form_edit_title">Редагування тегу</string>
     <string name="tag_form_name">Назва</string>
+    <string name="tag_face_name">Ім’я тегу</string>
+    <string name="tag_face_create">Створити</string>
     <string name="tag_form_no_color">Без кольору</string>
     <string name="tag_form_error_empty">Введіть назву</string>
     <string name="tag_form_error_too_long">Назва задовга (не більше 30 символів)</string>
