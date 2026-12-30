@@ -1,5 +1,8 @@
 package com.yehor.finora.ui.navigation
 
+import java.time.LocalDate
+import java.time.Instant
+import com.yehor.finora.data.repo.AnalyticsClock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.cloudbackup.CloudBackup
@@ -34,6 +37,7 @@ class ShellViewModel @Inject constructor(
     accounts: AccountRepository,
     transactions: TransactionRepository,
     links: PaymentLinks,
+    clock: AnalyticsClock,
     private val cloudBackup: CloudBackup,
 ) : ViewModel() {
     /** Payments to open, from taps on their notifications. */
@@ -54,6 +58,10 @@ class ShellViewModel @Inject constructor(
     val lastOperation: StateFlow<TransactionItem?> = transactions.observeLastRepeatable()
         .flatMapLatest { source -> source?.let { transactions.observeTransaction(it.operationId) } ?: flowOf(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The day it is, for the months that "This month" and "Last month" name. */
+    val today: StateFlow<LocalDate> = clock.days()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Instant.ofEpochMilli(clock.now()).atZone(clock.zone()).toLocalDate())
 
     private val _cloudFailure = MutableStateFlow(cloudBackup.restoreFailure())
 

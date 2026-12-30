@@ -71,11 +71,11 @@ class CapsuleNavBarTest {
     private val en = items("Home", "History", "Accounts", "Stats")
     private val ru = items("Обзор", "Операции", "Счета", "Отчёты")
 
-    private fun show(items: List<NavBarItem> = en, rows: Int = 40, fontScale: Float = 1f, density: Float? = null, fab: Boolean = false) = rule.setContent {
+    private fun show(items: List<NavBarItem> = en, rows: Int = 40, fontScale: Float = 1f, density: Float? = null, fab: Boolean = false, width: Int = 360, height: Int = 640) = rule.setContent {
         CompositionLocalProvider(LocalDensity provides Density(density ?: LocalDensity.current.density, fontScale)) {
             PreviewTheme(dark = false, StyleId.NOTHING) {
                 bar = rememberBarState()
-                Box(Modifier.requiredSize(360.dp, 640.dp).testTag("screen")) {
+                Box(Modifier.requiredSize(width.dp, height.dp).testTag("screen")) {
                     val clear = MaterialTheme.barRoom.content + if (fab) ShellFabClearance else 0.dp
                     LazyColumn(Modifier.fillMaxSize().navigationBarsPadding().underBar(bar).testTag("list"), contentPadding = PaddingValues(bottom = clear)) {
                         items(rows) { Box(Modifier.fillMaxWidth().height(60.dp).testTag("row $it")) }
@@ -164,8 +164,8 @@ class CapsuleNavBarTest {
 
     private var picked: String? = null
 
-    private fun withActions() = en.mapIndexed { index, item ->
-        if (index != 1) item else NavBarItem(item.label, item.description, item.icon, item.selectedIcon, actions = listOf("One", "Two", "Three").map { name -> BarAction(name, item.icon, hint = "A second line") { picked = name } })
+    private fun withActions(vararg names: String = arrayOf("One", "Two", "Three")) = en.mapIndexed { index, item ->
+        if (index != 1) item else NavBarItem(item.label, item.description, item.icon, item.selectedIcon, actions = names.map { name -> BarAction(name, item.icon, hint = "A second line") { picked = name } })
     }
 
     private fun holdHistory() = tab("History").performTouchInput {
@@ -188,12 +188,31 @@ class CapsuleNavBarTest {
 
     @Test
     fun atTwoTimesEveryRowCanStillBeReached() {
-        show(withActions(), fontScale = 2f)
+        show(withActions("Repeat the very last one", "Choose another period", "Three"), fontScale = 2f, width = 320)
         holdHistory()
         rule.waitForIdle()
         val rows = rule.onNodeWithTag(BAR_ROW_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
         val held = tab("History").getUnclippedBoundsInRoot()
         assertTrue("all of them on the screen", rows.top >= rule.onNodeWithTag("screen").getUnclippedBoundsInRoot().top)
+        tab("History").performTouchInput {
+            moveTo(Offset(center.x, (rows.top - held.top + 8.dp).toPx()))
+            up()
+        }
+        rule.runOnIdle { assertEquals("Three", picked) }
+    }
+
+    /** A phone on its side with a large text: the rows give up their second lines and stay on the screen. */
+    @Test
+    fun aLowWindowStillShowsEveryRow() {
+        show(withActions(), fontScale = 2f, width = 320, height = 360)
+        val screen = rule.onNodeWithTag("screen").getUnclippedBoundsInRoot()
+        val before = tab("History").getUnclippedBoundsInRoot()
+        holdHistory()
+        rule.waitForIdle()
+        val rows = rule.onNodeWithTag(BAR_ROW_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        assertTrue("$rows in $screen", rows.top >= screen.top)
+        assertEquals("the tabs stay where they are", before.top.value, tab("History").getUnclippedBoundsInRoot().top.value, 0.5f)
+        val held = tab("History").getUnclippedBoundsInRoot()
         tab("History").performTouchInput {
             moveTo(Offset(center.x, (rows.top - held.top + 8.dp).toPx()))
             up()

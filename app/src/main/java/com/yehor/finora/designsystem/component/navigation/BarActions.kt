@@ -20,8 +20,13 @@ class BarAction(
     val enabled: Boolean = true,
     /** A second line, where the name does not say enough. */
     val hint: String? = null,
+    /** The end of the second line, which stays whole while [hint] is cut. */
+    val hintEnd: String? = null,
     val onPick: () -> Unit,
 )
+
+/** The second line in one piece, for where nothing of it is cut. */
+internal val BarAction.hintLine: String? get() = listOfNotNull(hint, hintEnd).joinToString(" · ").ifEmpty { null }
 
 /** Whether a held tab raises its [NavBarItem.actions]; the bar without them does one thing for each tab. */
 @Suppress("UnusedReceiverParameter")

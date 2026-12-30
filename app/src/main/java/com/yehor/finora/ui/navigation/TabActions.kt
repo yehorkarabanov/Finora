@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.navigation
 
+import com.yehor.finora.ui.common.TransactionLine
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -13,14 +14,13 @@ import com.yehor.finora.ui.operations.EditorMode
 import java.time.LocalDate
 
 /** The last operation that can be written again, and the line that says which it is. */
-internal data class RepeatOffer(val source: RepeatSource, val hint: String)
+internal data class RepeatOffer(val source: RepeatSource, val line: TransactionLine)
 
 /** What a held tab offers, the nearest first. */
 @Composable
-internal fun tabActions(navigator: FinoraNavigator, canTransfer: Boolean, repeat: RepeatOffer?): Map<Tab, List<BarAction>> {
+internal fun tabActions(navigator: FinoraNavigator, canTransfer: Boolean, repeat: RepeatOffer?, today: LocalDate): Map<Tab, List<BarAction>> {
     val transfer = BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer, enabled = canTransfer) { navigator.navigate(TransactionNew(EditorMode.TRANSFER)) }
     val locale = LocalConfiguration.current.locales[0]
-    val today = LocalDate.now()
     return mapOf(
         Tab.DASHBOARD to listOf(
             BarAction(stringResource(R.string.transaction_kind_expense), AppIcons.Expense) { navigator.navigate(TransactionNew(EditorMode.EXPENSE)) },
@@ -29,7 +29,7 @@ internal fun tabActions(navigator: FinoraNavigator, canTransfer: Boolean, repeat
         ),
         Tab.TRANSACTIONS to listOf(
             BarAction(stringResource(R.string.action_search), AppIcons.Search) { navigator.quickAction(Tab.TRANSACTIONS) },
-            BarAction(stringResource(R.string.bar_repeat_last), AppIcons.Recurring, enabled = repeat != null, hint = repeat?.hint) {
+            BarAction(stringResource(R.string.bar_repeat_last), AppIcons.Recurring, enabled = repeat != null, hint = repeat?.line?.title, hintEnd = repeat?.line?.rest) {
                 repeat?.let { navigator.navigate(repeatLastRoute(it.source)) }
             },
         ),

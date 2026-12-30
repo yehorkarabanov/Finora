@@ -1,5 +1,7 @@
 package com.yehor.finora.designsystem.nothing.bar
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -27,7 +29,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.testTag
@@ -103,15 +104,26 @@ internal fun Modifier.holdForActions(index: Int, actions: List<BarAction>, state
 /** Finds the drawn rows of the menu in tests; a screen reader has the actions on the tab. */
 internal const val BAR_ROW_TAG = "barRow"
 
-/** The menu of a held tab: a row for each of [actions], the first one nearest. It takes no touches: the finger that holds picks. */
+/**
+ * The menu of a held tab: a row for each of [actions], the first one nearest. It takes no touches: the finger that holds
+ * picks. In a window too low for them the rows give up their second lines, and then share what height there is.
+ */
 @Composable
 internal fun HeldRows(actions: List<BarAction>, state: BarState) {
-    Layout(
-        content = { actions.forEachIndexed { index, action -> HeldRow(action, picked = state.hold.picked == index) } },
-        Modifier.clearAndSetSemantics { testTag = BAR_ROW_TAG },
-    ) { measurables, constraints ->
-        val rows = measurables.map { it.measure(constraints.copy(minHeight = 0)) }
+    SubcomposeLayout(Modifier.clearAndSetSemantics { testTag = BAR_ROW_TAG }) { constraints ->
         val gap = FinoraSpacing.xs.roundToPx()
+        val gaps = gap * (actions.size - 1).coerceAtLeast(0)
+        val width = constraints.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+        fun measured(hints: Boolean, each: Constraints = width) = subcompose(hints to each.maxHeight) {
+            actions.forEachIndexed { index, action -> HeldRow(action, hints, picked = state.hold.picked == index) }
+        }.map { it.measure(each) }
+
+        var rows = measured(hints = true)
+        if (rows.sumOf { it.height } + gaps > constraints.maxHeight) rows = measured(hints = false)
+        if (rows.sumOf { it.height } + gaps > constraints.maxHeight) {
+            val share = ((constraints.maxHeight - gaps) / actions.size.coerceAtLeast(1)).coerceAtLeast(0)
+            rows = measured(hints = false, width.copy(minHeight = share, maxHeight = share))
+        }
         state.hold.rowHeights = IntArray(rows.size) { rows[it].height }
         layout(constraints.maxWidth, rows.sumOf { it.height } + gap * (rows.size - 1).coerceAtLeast(0)) {
             var y = 0
@@ -124,7 +136,7 @@ internal fun HeldRows(actions: List<BarAction>, state: BarState) {
 }
 
 @Composable
-private fun HeldRow(action: BarAction, picked: Boolean) {
+private fun HeldRow(action: BarAction, hints: Boolean, picked: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val spec = if (rememberReduceMotion()) snap() else FinoraMotion.reducedFade<Color>()
     val fill = animateColorAsState(if (picked) scheme.onBackground else scheme.onBackground.copy(alpha = 0f), spec, label = "rowFill")
@@ -144,7 +156,13 @@ private fun HeldRow(action: BarAction, picked: Boolean) {
         Icon(action.icon, contentDescription = null, Modifier.size(CapsuleBar.Icon), tint = ink)
         Column {
             Text(action.label, style = MaterialTheme.typography.titleMedium, color = ink)
-            action.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = under, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            if (hints && (action.hint != null || action.hintEnd != null)) {
+                val small = MaterialTheme.typography.bodySmall
+                Row {
+                    action.hint?.let { Text(it, Modifier.weight(1f, fill = false), style = small, color = under, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                    action.hintEnd?.let { Text(if (action.hint == null) it else " · $it", style = small, color = under, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                }
+            }
         }
     }
 }

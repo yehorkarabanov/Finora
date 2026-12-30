@@ -164,6 +164,9 @@ private fun GuideScene.GesturesPicture() {
     val accounts = sampleAccounts()
     // A held tab of this bar opens its menu; the other one opens the form at once.
     val menus = MaterialTheme.barRaisesActions
+    // The menu comes while the finger is down on the tab, and stays for the rest of the step.
+    val pressed by remember { derivedStateOf { marker.pressed.value > 0.5f } }
+    val menuOpen = menus && step == STEP_HOLD_TAB && (beat > 0 || pressed)
     val swipedAway = during(STEP_SWIPE, 1) && !reached(STEP_SWIPE, 3)
     val tab = when (step) {
         STEP_HOLD_TAB -> if (reached(STEP_HOLD_TAB, 1) && !menus) Tab.DASHBOARD else Tab.ACCOUNTS
@@ -172,7 +175,7 @@ private fun GuideScene.GesturesPicture() {
         else -> Tab.TRANSACTIONS
     }
     Box(Modifier.fillMaxSize().anchor(CONTENT)) {
-        SceneTabs(tab, swiped = swipedAway, menu = Tab.DASHBOARD.takeIf { menus && during(STEP_HOLD_TAB, 1) }) { shown ->
+        SceneTabs(tab, swiped = swipedAway, menu = Tab.DASHBOARD.takeIf { menuOpen }) { shown ->
             when (shown) {
                 Tab.ACCOUNTS -> OrderTab(accounts)
                 Tab.TRANSACTIONS -> LongHistory(accounts)

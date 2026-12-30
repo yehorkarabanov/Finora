@@ -65,13 +65,17 @@ private fun rowTitle(item: TransactionItem, sides: Pair<TransactionEntryView, Tr
         ?: stringResource(if (item.type == OperationType.TRANSFER) R.string.transaction_kind_transfer else R.string.picker_uncategorized)
 }
 
-/** What a row of [item] says, in one line: its title, amount and account, which the title of a transfer already names. */
+/** What a row of [item] says, in one line: [title], which may be cut where room is short, and [rest], which may not. */
+data class TransactionLine(val title: String, val rest: String)
+
+/** The amount and the paying accounts of [item]; the title of a transfer already names its accounts. */
 @Composable
-fun transactionLine(item: TransactionItem): String {
+fun transactionLine(item: TransactionItem): TransactionLine {
     val sides = transferSides(item)
     val paid = sides?.second?.money ?: if (item.payment != null) -item.total else item.payer.money
     val amount = if (sides != null) paid.format() else shownAmount(paid.amountMinor, paid.currency, AmountSigns.Both)
-    return listOfNotNull(rowTitle(item, sides), amount, item.payer.account.name.takeIf { sides == null }).joinToString(" · ")
+    val accounts = item.payment?.parts?.joinToString { it.account.name } ?: item.payer.account.name
+    return TransactionLine(rowTitle(item, sides), listOfNotNull(amount, accounts.takeIf { sides == null }).joinToString(" · "))
 }
 
 /**

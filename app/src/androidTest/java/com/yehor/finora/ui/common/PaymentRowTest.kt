@@ -187,6 +187,19 @@ class PaymentRowTest {
         listOf("-15.00 zł", "Rent · My card").forEach { node(it).assertExists() }
     }
 
+    /** The line of "Repeat last": the title may be cut there, so the amount and every paying account are apart from it. */
+    @Test
+    fun aPaymentIsSaidInALineWithAllItsAccounts() {
+        val item = rent()
+        lateinit var line: TransactionLine
+        rule.setContent { PreviewTheme(dark = false) { line = transactionLine(item) } }
+        rule.runOnIdle {
+            assertEquals("Apartment", line.title)
+            assertTrue(line.rest, line.rest.contains("4\u00A0000.00"))
+            item.payment!!.parts.forEach { assertTrue(line.rest, it.account.name in line.rest) }
+        }
+    }
+
     @Test
     fun noAmountIsCutWithLargeText() {
         show(rent(), fontScale = 2f)

@@ -89,6 +89,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
     LaunchedEffect(navigator.currentTab, navigator.currentRoute) { bar.startOver() }
     val canTransfer by shellViewModel.canTransfer.collectAsStateWithLifecycle()
     val lastOperation by shellViewModel.lastOperation.collectAsStateWithLifecycle()
+    val today by shellViewModel.today.collectAsStateWithLifecycle()
 
     val outcome = shellViewModel.restoreOutcome
     val accounts = outcome?.summary?.accounts ?: 0
@@ -170,7 +171,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                     if (showBottomBar) {
                         BottomFade(Modifier.align(Alignment.BottomCenter))
                         FinoraNavBar(
-                            items = navBarItems(tabActions(navigator, canTransfer, lastOperation?.let { RepeatOffer(RepeatSource(it.id, it.type), transactionLine(it)) })),
+                            items = navBarItems(tabActions(navigator, canTransfer, lastOperation?.let { RepeatOffer(RepeatSource(it.id, it.type), transactionLine(it)) }, today)),
                             selectedIndex = navigator.currentTab.ordinal,
                             // Another tab shows its history as it was left; the current tab resets to its root.
                             onSelect = { index -> navigator.selectTab(Tab.entries[index]) },

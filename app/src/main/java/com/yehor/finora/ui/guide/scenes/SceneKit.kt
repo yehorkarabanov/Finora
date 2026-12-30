@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.guide.scenes
 
+import com.yehor.finora.designsystem.component.navigation.BarState
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.component.navigation.BarAction
 import androidx.compose.animation.AnimatedContent
@@ -108,6 +109,8 @@ internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, menu: Tab? 
     val kind = if (swiped) NavTransitions.Kind.SLIDE_FROM_END else NavTransitions.Kind.CROSSFADE
     BlurScope {
         Box(Modifier.fillMaxSize()) {
+            // One state for the page and the bar, so the page steps back under the menu as in the app.
+            val bar = rememberBarState()
             AnimatedContent(
                 tab,
                 transitionSpec = {
@@ -115,12 +118,15 @@ internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, menu: Tab? 
                 },
                 label = "sceneTab",
             ) { shown ->
-                CompositionLocalProvider(LocalOwnTabBar provides false) { content(shown) }
+                CompositionLocalProvider(LocalOwnTabBar provides false, LocalSceneBar provides bar) { content(shown) }
             }
-            TabBar(tab, menu)
+            TabBar(tab, menu, bar)
         }
     }
 }
+
+/** The bar state of [SceneTabs], or null on a screen with its own bar. */
+private val LocalSceneBar = compositionLocalOf<BarState?> { null }
 
 /** The bar of a screen that has its own blurs it; inside [SceneTabs] the one bar of all of them does. */
 @Composable
@@ -139,10 +145,11 @@ internal fun GuideScene.TabScreen(
     dialOpen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val bar = LocalSceneBar.current ?: rememberBarState()
     OwnBlurScope {
         Box(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxSize().blurSource().underBar(rememberBarState()).padding(horizontal = FinoraSpacing.xl),
+                Modifier.fillMaxSize().blurSource().underBar(bar).padding(horizontal = FinoraSpacing.xl),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
             ) {
                 Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
@@ -163,9 +170,9 @@ internal fun GuideScene.TabScreen(
                 }
                 content()
             }
-            if (LocalOwnTabBar.current) TabBar(tab)
+            if (LocalOwnTabBar.current) TabBar(tab, state = bar)
             if (fab != null) {
-                AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
+                AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar(), bar = bar)
                 StandIn(
                     FAB_ANCHOR,
                     Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
@@ -194,8 +201,7 @@ internal fun Modifier.underStatusBar() = layout { measurable, constraints ->
 }
 
 @Composable
-internal fun GuideScene.TabBar(selected: Tab, menu: Tab? = null) {
-    val state = rememberBarState()
+internal fun GuideScene.TabBar(selected: Tab, menu: Tab? = null, state: BarState = rememberBarState()) {
     // As if [menu]'s tab were held: a bar that raises actions grows into them.
     LaunchedEffect(menu) { if (menu != null) state.hold.begin(menu.ordinal) else state.hold.end() }
     // The words on the drawn rows; nothing on the drawn phone is picked.
@@ -204,7 +210,8 @@ internal fun GuideScene.TabBar(selected: Tab, menu: Tab? = null) {
         BarAction(stringResource(R.string.transaction_kind_income), AppIcons.Income) {},
         BarAction(stringResource(R.string.transaction_kind_transfer), AppIcons.Transfer) {},
     )
-    val items = navBarItems(if (menu != null) mapOf(menu to entries) else emptyMap())
+    // Home's rows are there also when closed, so the glass has them while it closes.
+    val items = navBarItems(mapOf(Tab.DASHBOARD to entries))
     Box(Modifier.fillMaxSize(), Alignment.BottomCenter) {
         FinoraNavBar(items, selected.ordinal, {}, state = state, tabModifier = { Modifier.anchor(tabAnchor(Tab.entries[it])) })
     }

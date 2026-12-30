@@ -1,5 +1,10 @@
 package com.yehor.finora.designsystem.nothing.bar
 
+import com.yehor.finora.designsystem.component.navigation.hintLine
+import com.yehor.finora.designsystem.component.navigation.LocalOnDrawnPhone
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -81,6 +86,7 @@ internal fun CapsuleNavBar(
     tabModifier: (Int) -> Modifier = { Modifier },
 ) {
     val labelLine = barLabelLine()
+    val statusBar = if (LocalOnDrawnPhone.current) 0 else WindowInsets.statusBars.getTop(LocalDensity.current)
     val reduce = rememberReduceMotion()
     // Read in composition only to know that there are rows; how far the menu has grown is read while it is laid out.
     val grow = animateFloatAsState(if (state.hold.tab != null) 1f else 0f, if (reduce) snap() else FinoraMotion.barPill(), label = "barMenu")
@@ -121,8 +127,10 @@ internal fun CapsuleNavBar(
             val inside = (width - inset * 2).coerceAtLeast(0)
             val tabHeight = lerp(CapsuleBar.TabHeight, CapsuleBar.FoldedTabHeight, folded).roundToPx()
             val row = tabs.measure(Constraints.fixed(inside, tabHeight))
-            val above = rows.measure(Constraints.fixedWidth(inside))
             val base = tabHeight + inset * 2
+            // What is left of the window over the tabs, under the system's bar at the top.
+            val room = if (constraints.hasBoundedHeight) (constraints.maxHeight - statusBar - base - inset).coerceAtLeast(0) else Constraints.Infinity
+            val above = rows.measure(Constraints(minWidth = inside, maxWidth = inside, maxHeight = room))
             val whole = if (above.height > 0) base + above.height + inset else base
             val height = (base + (whole - base) * grow.value).roundToInt().coerceAtLeast(base)
             layout(width, height) {
@@ -177,7 +185,7 @@ private fun CapsuleTab(
                 contentDescription = item.description
                 if (actions.isNotEmpty()) {
                     customActions = actions.filter { it.enabled }.map { action ->
-                        CustomAccessibilityAction(action.label) {
+                        CustomAccessibilityAction(listOfNotNull(action.label, action.hintLine).joinToString(", ")) {
                             action.onPick()
                             true
                         }

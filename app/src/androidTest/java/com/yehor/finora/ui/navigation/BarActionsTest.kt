@@ -1,5 +1,7 @@
 package com.yehor.finora.ui.navigation
 
+import java.time.LocalDate
+import com.yehor.finora.ui.common.TransactionLine
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Alignment
@@ -42,12 +44,12 @@ class BarActionsTest {
     private val navigator = FinoraNavigator(Tab.entries.associateWith { NavBackStack<NavKey>(it.root) })
     private lateinit var bar: BarState
 
-    private fun show(style: StyleId = StyleId.NOTHING, canTransfer: Boolean = true, repeat: RepeatOffer? = null) = rule.setContent {
+    private fun show(style: StyleId = StyleId.NOTHING, canTransfer: Boolean = true, repeat: RepeatOffer? = null, today: LocalDate = LocalDate.of(2027, 1, 1)) = rule.setContent {
         PreviewTheme(dark = false, style) {
             bar = rememberBarState()
             Box(Modifier.requiredSize(360.dp, 640.dp).watchesFingers(bar).testTag("page")) {
                 FinoraNavBar(
-                    navBarItems(tabActions(navigator, canTransfer, repeat)), navigator.currentTab.ordinal,
+                    navBarItems(tabActions(navigator, canTransfer, repeat, today)), navigator.currentTab.ordinal,
                     onSelect = { navigator.selectTab(Tab.entries[it]) },
                     onLongSelect = { navigator.quickAction(Tab.entries[it]) },
                     modifier = Modifier.align(Alignment.BottomCenter), state = bar,
@@ -170,7 +172,7 @@ class BarActionsTest {
             // Nothing to repeat: a screen reader is not offered what cannot be done.
             Tab.TRANSACTIONS to listOf("Search"),
             Tab.ACCOUNTS to listOf("New account", "Transfer", "New event"),
-            Tab.STATISTICS to listOf("This month", "Last month", "Choose period"),
+            Tab.STATISTICS to listOf("This month, January\u00A02027", "Last month, December\u00A02026", "Choose period"),
         )
         expected.forEach { (of, names) -> assertEquals(of.name, names, tab(of).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }) }
     }
@@ -178,9 +180,17 @@ class BarActionsTest {
     @Test
     fun theLastOperationIsRepeated() {
         val source = RepeatSource(7, OperationType.EXPENSE)
-        show(repeat = RepeatOffer(source, "Groceries"))
+        show(repeat = RepeatOffer(source, TransactionLine("Groceries", "-12.00 · Cash")))
         tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
         rule.runOnIdle { assertEquals(repeatLastRoute(source), navigator.currentRoute) }
+    }
+
+    /** A screen reader does not see the second line of a row. */
+    @Test
+    fun talkBackSaysWhatWouldBeRepeated() {
+        show(repeat = RepeatOffer(RepeatSource(7, OperationType.EXPENSE), TransactionLine("Groceries", "-12.00 · Cash")))
+        val labels = tab(Tab.TRANSACTIONS).fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertEquals(listOf("Search", "Repeat last, Groceries · -12.00 · Cash"), labels)
     }
 
     @Test

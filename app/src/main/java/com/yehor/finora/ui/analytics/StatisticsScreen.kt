@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.analytics
 
+import com.yehor.finora.ui.navigation.MonthRequestEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -55,7 +56,7 @@ fun StatisticsScreen(
     val trend by viewModel.trend.collectAsStateWithLifecycle()
     var periodPicker by rememberSaveable { mutableStateOf(false) }
     QuickActionEffect(periodPickerEvents) { periodPicker = true }
-    QuickActionEffect(monthRequests, viewModel::showMonth)
+    MonthRequestEffect(monthRequests, listState, viewModel::showMonth)
     StatisticsBody(state, trend, viewModel, actions, onBack, listState, periodPicker) { periodPicker = it }
 }
 
