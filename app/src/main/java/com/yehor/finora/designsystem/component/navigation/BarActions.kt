@@ -28,7 +28,7 @@ class BarAction(
 val MaterialTheme.barRaisesActions: Boolean
     @Composable
     @ReadOnlyComposable
-    get() = LocalFinoraStyle.current.bar is BarLook.Circles
+    get() = LocalFinoraStyle.current.bar is BarLook.Capsule
 
 /** Which tab is held, and which of its actions the finger is on. */
 @Stable
@@ -36,6 +36,8 @@ internal class BarHold {
     var tab by mutableStateOf<Int?>(null)
         private set
     var picked by mutableStateOf<Int?>(null)
+    /** The rows of the menu, the nearest first, as they were laid out last. Read when the finger moves. */
+    var rowHeights = IntArray(0)
     private val motion = Animatable(0f)
 
     /** From nothing held (0) to a page that has gone behind the actions (1). Read it only while drawing. */
@@ -43,6 +45,7 @@ internal class BarHold {
 
     fun begin(index: Int) {
         picked = null
+        rowHeights = IntArray(0)
         tab = index
     }
 

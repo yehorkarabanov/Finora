@@ -207,14 +207,11 @@ object FinoraMotion {
     /** A nav bar icon filling in after its pill turned green: slower than the pill's [settle], so it reads as second. */
     fun <T> navFill(): SpringSpec<T> = SpringSpec(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)
 
-    /** The pill of a bar of circles going to another tab, and an action rising out of one: soft, 16% too far and back in 0.55s. */
+    /** A capsule growing into its menu, and closing: soft, 16% too far and back in 0.55s. */
     fun <T> barPill(): SpringSpec<T> = SpringSpec(0.5f, 600f)
 
     /** That bar folding while a list is scrolled, and opening again. */
     fun <T> barFold(): FiniteAnimationSpec<T> = tween(450, easing = EaseOut)
-
-    /** The actions of a held tab rise one after another, this far apart. */
-    const val BAR_ACTION_STEP_MS = 40L
 
     /** The clock of the wave through the dots of the page. */
     fun barWave(): FiniteAnimationSpec<Float> = tween(550, easing = LinearEasing)

@@ -53,7 +53,7 @@ class BarActionsTest {
 
     private fun tab(tab: Tab) = rule.onNode(hasContentDescription(InstrumentationRegistry.getInstrumentation().targetContext.getString(tab.label)) and isSelectable())
 
-    /** Holds the tab under it; the actions stand 32, 88 and 144dp over its circle. */
+    /** Holds the tab under it; the rows of the menu are 32, 92 and 152dp over it. */
     private fun TouchInjectionScope.hold() {
         down(Offset(centerX, 24.dp.toPx()))
         advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
@@ -83,9 +83,9 @@ class BarActionsTest {
     @Test
     fun theFurtherOnesAreIncomeAndTransfer() {
         show()
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(88f); up() }
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(92f); up() }
         rule.runOnIdle { assertEquals(TransactionNew(EditorMode.INCOME), navigator.currentRoute) }
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(144f); up() }
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(152f); up() }
         rule.runOnIdle { assertEquals(TransactionNew(EditorMode.TRANSFER), navigator.currentRoute) }
     }
 
@@ -94,7 +94,7 @@ class BarActionsTest {
         show()
         val endings = listOf<TouchInjectionScope.() -> Unit>(
             { up() },
-            { slideUp(32f); slideUp(300f); up() },
+            { slideUp(32f); slideUp(400f); up() },
             { slideUp(32f); cancel() },
             { slideUp(32f); down(1, Offset(centerX + 5, 10f)); up(1); up(0) },
         )
@@ -106,6 +106,22 @@ class BarActionsTest {
                 assertNull("$index", bar.hold.tab)
             }
         }
+    }
+
+    @Test
+    fun whereTheFingerIsSidewaysDoesNotMatter() {
+        show()
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); moveTo(Offset(centerX + 200.dp.toPx(), -32.dp.toPx())); up() }
+        rule.runOnIdle { assertEquals(TransactionNew(EditorMode.EXPENSE), navigator.currentRoute) }
+    }
+
+    @Test
+    fun backOnTheTabsOrOverTheTopNothingRuns() {
+        show()
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(32f); slideUp(-28f); up() }
+        rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(400f); up() }
+        rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
     }
 
     @Test
@@ -149,7 +165,7 @@ class BarActionsTest {
     @Test
     fun transferNeedsAnAccount() {
         show(canTransfer = false)
-        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(144f); up() }
+        tab(Tab.TRANSACTIONS).performTouchInput { hold(); slideUp(152f); up() }
         rule.runOnIdle { assertEquals(nowhere, navigator.currentRoute) }
     }
 }

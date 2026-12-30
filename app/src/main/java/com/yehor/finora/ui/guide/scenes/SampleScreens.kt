@@ -26,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.layout.BlurScope
+import com.yehor.finora.designsystem.component.layout.blurSource
 import com.yehor.finora.designsystem.component.dialog.DialogSurface
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MenuCard
@@ -59,10 +61,12 @@ internal fun GuideScene.MoreScreen(
     fab: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().underBar(rememberBarState(), shown = true)) { SubScreen(title, actions, content) }
-        TabBar(tab)
-        if (fab != null) AddFab(FabMode.EXTENDED, expanded = false, {}, fab, speedDial = null)
+    BlurScope {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().blurSource().underBar(rememberBarState())) { SubScreen(title, actions, content) }
+            TabBar(tab)
+            if (fab != null) AddFab(FabMode.EXTENDED, expanded = false, {}, fab, speedDial = null)
+        }
     }
 }
 

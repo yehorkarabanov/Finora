@@ -1,6 +1,10 @@
 package com.yehor.finora.ui.navigation
 
 import androidx.compose.foundation.layout.Box
+import org.junit.Assert.assertNull
+import com.yehor.finora.designsystem.nothing.bar.BAR_ROW_TAG
+import com.yehor.finora.designsystem.component.navigation.BarAction
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -55,8 +59,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** The bar of circles over a list, with what the shell puts on it. */
-class CircleNavBarTest {
+/** The capsule over a list, with what the shell puts on it. */
+class CapsuleNavBarTest {
     @get:Rule
     val rule = createComposeRule()
 
@@ -73,7 +77,7 @@ class CircleNavBarTest {
                 bar = rememberBarState()
                 Box(Modifier.requiredSize(360.dp, 640.dp).testTag("screen")) {
                     val clear = MaterialTheme.barRoom.content + if (fab) ShellFabClearance else 0.dp
-                    LazyColumn(Modifier.fillMaxSize().navigationBarsPadding().underBar(bar, shown = true).testTag("list"), contentPadding = PaddingValues(bottom = clear)) {
+                    LazyColumn(Modifier.fillMaxSize().navigationBarsPadding().underBar(bar).testTag("list"), contentPadding = PaddingValues(bottom = clear)) {
                         items(rows) { Box(Modifier.fillMaxWidth().height(60.dp).testTag("row $it")) }
                     }
                     FinoraNavBar(items, selected, { selected = it }, Modifier.align(Alignment.BottomCenter).testTag("bar"), state = bar)
@@ -158,7 +162,46 @@ class CircleNavBarTest {
         assertTrue("and the button over the bar", button.bottom <= tab("Home").getUnclippedBoundsInRoot().top)
     }
 
-    /** Whatever the system draws at the bottom, the names end above it, and 20dp over the edge at least. */
+    private var picked: String? = null
+
+    private fun withActions() = en.mapIndexed { index, item ->
+        if (index != 1) item else NavBarItem(item.label, item.description, item.icon, item.selectedIcon, actions = listOf("One", "Two", "Three").map { name -> BarAction(name, item.icon, hint = "A second line") { picked = name } })
+    }
+
+    private fun holdHistory() = tab("History").performTouchInput {
+        down(center)
+        advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+        move()
+    }
+
+    @Test
+    fun aFoldedBarThatIsHeldUnfoldsAndRunsNothing() {
+        show(withActions())
+        fold()
+        holdHistory()
+        tab("History").performTouchInput { up() }
+        rule.runOnIdle {
+            assertFalse(bar.folded)
+            assertNull(picked)
+        }
+    }
+
+    @Test
+    fun atTwoTimesEveryRowCanStillBeReached() {
+        show(withActions(), fontScale = 2f)
+        holdHistory()
+        rule.waitForIdle()
+        val rows = rule.onNodeWithTag(BAR_ROW_TAG, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val held = tab("History").getUnclippedBoundsInRoot()
+        assertTrue("all of them on the screen", rows.top >= rule.onNodeWithTag("screen").getUnclippedBoundsInRoot().top)
+        tab("History").performTouchInput {
+            moveTo(Offset(center.x, (rows.top - held.top + 8.dp).toPx()))
+            up()
+        }
+        rule.runOnIdle { assertEquals("Three", picked) }
+    }
+
+    /** Whatever the system draws at the bottom, the names end above it, and the capsule 20dp over the edge at least. */
     @Test
     fun threeButtonNavigationHasRoom() {
         var inset = 0.dp
@@ -169,6 +212,6 @@ class CircleNavBarTest {
             }
         }
         val edge = rule.onNodeWithTag("screen").getUnclippedBoundsInRoot().bottom
-        assertEquals(maxOf(inset, 20.dp).value, (edge - tab("Home").getUnclippedBoundsInRoot().bottom).value, 0.5f)
+        assertEquals((maxOf(inset, 20.dp) + 4.dp).value, (edge - tab("Home").getUnclippedBoundsInRoot().bottom).value, 0.5f)
     }
 }

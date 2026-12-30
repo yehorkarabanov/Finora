@@ -27,10 +27,10 @@ internal fun catalogTabs() = listOf(
     NavBarItem("Stats", "Statistics", AppIcons.NavStatistics, AppIcons.NavStatisticsSelected),
 )
 
-/** What only a bar of circles does: folded while a list is scrolled, and a held tab with its actions. */
+/** What only a capsule does: folded while a list is scrolled, and grown into the menu of a held tab. */
 @Composable
-internal fun CatalogCircles() {
-    if (LocalFinoraStyle.current.bar !is BarLook.Circles) return
+internal fun CatalogCapsule() {
+    if (LocalFinoraStyle.current.bar !is BarLook.Capsule) return
     val folded = rememberBarState()
     LaunchedEffect(folded) { folded.fold.connection.onPostScroll(Offset(0f, -1_000f), Offset.Zero, NestedScrollSource.UserInput) }
     FinoraNavBar(catalogTabs(), 1, {}, state = folded)
@@ -38,14 +38,14 @@ internal fun CatalogCircles() {
     val held = rememberBarState()
     val actions = listOf(
         BarAction("Expense", AppIcons.Expense) {},
-        BarAction("Income", AppIcons.Income) {},
+        BarAction("Income", AppIcons.Income, hint = "A second line") {},
         BarAction("Transfer", AppIcons.Transfer, enabled = false) {},
     )
     LaunchedEffect(Unit) {
         held.hold.begin(1)
         held.hold.picked = 0
     }
-    Box(Modifier.fillMaxWidth().height(260.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxWidth().height(280.dp), contentAlignment = Alignment.BottomCenter) {
         FinoraNavBar(catalogTabs().mapIndexed { index, item -> if (index == 1) item.copy(actions = actions) else item }, 0, {}, state = held)
     }
 }

@@ -196,7 +196,7 @@ class DesignSystemBoundaryTest {
     /** A gap is a step of [FinoraSpacing] or the size of what stands there. The guide puts things where its drawing has them. */
     @Test
     fun `gaps come from FinoraSpacing`() {
-        val gap = Regex("""\b(padding|spacedBy|PaddingValues)\([^()]*\b(Dimens|Dots|CircleBar|Squares|Receipt)\.(?!Input\.WheelItemHeight|Circle\b)""")
+        val gap = Regex("""\b(padding|spacedBy|PaddingValues)\([^()]*\b(Dimens|Dots|CapsuleBar|Squares|Receipt)\.(?!Input\.WheelItemHeight|Circle\b)""")
         val files = scaledFiles(UI, DS).filterNot { "/guide/" in it.invariantSeparatorsPath }
         assertNone(files.flatMap { f -> f.readLines().filter { gap.containsMatchIn(it) }.map { "${f.name}: ${it.trim()}" } })
     }

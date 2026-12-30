@@ -31,19 +31,19 @@ class FoldsTest {
         )
     }
 
-    /** Names lie on the page itself, icons on their circles. */
+    /** Names and icons lie on the glass of the capsule, the open and the held one on a pill. */
     @Test
-    fun `the bar of circles reaches 4_5 wherever it is`() = assertReadable(Seen.PAGE) { style, backdrop ->
-        val text = style.palette.scheme.onBackground
-        mapOf("open name" to (text to backdrop), "closed name" to (style.palette.scheme.onSurfaceVariant to backdrop))
-    }
-
-    @Test
-    fun `its icons reach 4_5 on the glass`() = assertReadable(Seen.THROUGH_GLASS) { style, backdrop ->
-        val look = style.bar as BarLook.Circles
-        val light = backdrop.lifted(look.lift)
-        val text = style.palette.scheme.onBackground
-        mapOf("closed icon" to (text to look.glass.compositeOver(light)), "open icon" to (text to look.open.compositeOver(light)))
+    fun `the capsule reaches 4_5 wherever it is`() = assertReadable(Seen.THROUGH_GLASS) { style, backdrop ->
+        val look = style.bar as BarLook.Capsule
+        val glass = style.glass.over(backdrop)
+        val scheme = style.palette.scheme
+        mapOf(
+            "closed tab" to (scheme.onSurfaceVariant to glass),
+            "open tab" to (scheme.onBackground to look.open.compositeOver(glass)),
+            "held tab" to (scheme.onBackground to look.held.compositeOver(glass)),
+            "row" to (scheme.onBackground to glass),
+            "hint" to (scheme.onSurfaceVariant to glass),
+        )
     }
 
     /** Never expense: red on what is chosen is under 4.5 in dark, so no screen puts it there. */

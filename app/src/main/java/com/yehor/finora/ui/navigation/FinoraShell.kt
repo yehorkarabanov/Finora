@@ -162,7 +162,7 @@ fun FinoraShell(shellViewModel: ShellViewModel = hiltViewModel()) {
                             hasNext = navigator.currentTab.neighbour(SwipeDirection.NEXT) != null,
                         )
                     CompositionLocalProvider(LocalShellBottomPadding provides shellBottom) {
-                        FinoraNavDisplay(navigator, entries, Modifier.underBar(bar, shown = showBottomBar).then(contentModifier).blurSource())
+                        FinoraNavDisplay(navigator, entries, Modifier.blurSource().underBar(bar).then(contentModifier))
                     }
 
                     if (showBottomBar) {

@@ -163,9 +163,8 @@ private val PearlGlass = CardLook.Glass(
     barBlur = BarBlur,
 )
 
-/** The bar lies on the backdrop alone, so its circles are not made of the glass of the cards. */
-private val SilkCircles = BarLook.Circles(glass = Stone.s950.copy(alpha = 0.46f), open = Stone.s750.copy(alpha = 0.64f), lift = 2.7f)
-private val PearlCircles = BarLook.Circles(glass = Stone.s800.copy(alpha = 0.17f), open = Color.White.copy(alpha = 0.84f), lift = 1f)
+private val SilkCapsule = BarLook.Capsule(open = Color.White.copy(alpha = 0.12f), held = Color.White.copy(alpha = 0.06f))
+private val PearlCapsule = BarLook.Capsule(open = Color.White.copy(alpha = 0.84f), held = Color.White.copy(alpha = 0.40f))
 
 // ---- Colours of categories and accounts ----
 
@@ -314,7 +313,7 @@ private fun nothingStyle(greys: Greys, dark: Boolean) = FinoraStyle(
     icons = TablerSet,
     layouts = LayoutLook.Widgets,
     traits = StyleTraits(capsTitles = false, joinedRows = true, pairedControls = true, figureOnCard = true),
-    bar = if (dark) SilkCircles else PearlCircles,
+    bar = if (dark) SilkCapsule else PearlCapsule,
 )
 
 internal val NothingDark = nothingStyle(Silk, dark = true)
@@ -509,44 +508,33 @@ internal object Dots {
     }
 }
 
-/** The tab bar of four circles, and the actions over a held tab. */
-internal object CircleBar {
-    val Circle = FinoraSize.touch
+/** The tab bar as one capsule, and the menu it grows into over a held tab. */
+internal object CapsuleBar {
     val Icon = 22.dp
 
-    /** The pill of the open tab; folded, it comes closer to a circle. */
-    val OpenWidth = 80.dp
-    val FoldedOpenWidth = 62.dp
+    /** At rest and folded, with a gap of 4dp all around the tabs. */
+    val Height = 64.dp
+    val TabHeight = 56.dp
+    val FoldedWidth = 232.dp
+    val FoldedHeight = 52.dp
+    val FoldedTabHeight = 44.dp
 
-    /** Folded, the circles go down: their names are gone. The button goes a little further. */
-    val FoldedDrop = 16.dp
-    val FoldedButtonDrop = 20.dp
+    /** A row of the menu is at least so high; a large text makes it higher. */
+    val RowHeight = 56.dp
 
-    /** The line of a name at the usual text size. A taller one than [TallestNameLine] does not fit above the system's bar. */
+    /** A pill at rest, and these corners once it has grown. */
+    val Shape = RoundedCornerShape(32.dp)
+
+    /** Folded, the capsule is so much lower, and the button follows it down. */
+    val FoldedButtonDrop = 12.dp
+
+    /** The line of a name at the usual text size. A taller one than [TallestNameLine] does not fit in its tab. */
     val NameLine = 16.dp
     val TallestNameLine = 22.dp
-
-    /** So far up the names go on their way out. */
-    val NameRise = 6.dp
-
-    /** A list begins to melt so far over the circles, and is gone so far under their upper edge. */
-    val MeltAbove = 12.dp
-    val MeltBelow = 10.dp
 
     /** What is left of a page while a tab is held, and how blurred that is. */
     const val HELD_PAGE = 0.13f
     val HeldBlur = 7.dp
-
-    /** A finger still picks an action from so far left of its circle, and so far right of its word. */
-    val PickLeft = 40.dp
-    val PickRight = 60.dp
-
-    /** From a circle to the end of a word as wide as most are. */
-    val WordRoom = 66.dp
-
-    /** Where an action begins to rise, and how small it is there. */
-    val ActionRise = 24.dp
-    const val ACTION_FROM_SCALE = 0.8f
 }
 
 /** The paper that the details of a form are printed on. */

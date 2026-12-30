@@ -56,7 +56,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.emphasis
-import com.yehor.finora.designsystem.theme.nothing.CircleBar
+import com.yehor.finora.designsystem.theme.nothing.CapsuleBar
 import com.yehor.finora.designsystem.theme.onAccent
 import kotlinx.coroutines.delay
 
@@ -290,6 +290,6 @@ private fun DialRow(item: SpeedDialItem, visible: Boolean, delayMs: Long, reduce
 }
 
 private fun Modifier.followsBar(bar: BarState?): Modifier = if (bar == null) this else graphicsLayer {
-    translationY = CircleBar.FoldedButtonDrop.toPx() * bar.fold.part
+    translationY = CapsuleBar.FoldedButtonDrop.toPx() * bar.fold.part
     alpha = 1f - bar.hold.part
 }

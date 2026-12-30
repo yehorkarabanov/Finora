@@ -40,6 +40,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import com.yehor.finora.designsystem.component.layout.blurSource
+import com.yehor.finora.designsystem.component.layout.BlurScope
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
@@ -102,19 +104,25 @@ private val LocalOwnTabBar = compositionLocalOf { true }
 @Composable
 internal fun GuideScene.SceneTabs(tab: Tab, swiped: Boolean = false, content: @Composable (Tab) -> Unit) {
     val kind = if (swiped) NavTransitions.Kind.SLIDE_FROM_END else NavTransitions.Kind.CROSSFADE
-    Box(Modifier.fillMaxSize()) {
-        AnimatedContent(
-            tab,
-            transitionSpec = {
-                unlessStill(NavTransitions.transform(kind, reduceMotion = false))
-            },
-            label = "sceneTab",
-        ) { shown ->
-            CompositionLocalProvider(LocalOwnTabBar provides false) { content(shown) }
+    BlurScope {
+        Box(Modifier.fillMaxSize()) {
+            AnimatedContent(
+                tab,
+                transitionSpec = {
+                    unlessStill(NavTransitions.transform(kind, reduceMotion = false))
+                },
+                label = "sceneTab",
+            ) { shown ->
+                CompositionLocalProvider(LocalOwnTabBar provides false) { content(shown) }
+            }
+            TabBar(tab)
         }
-        TabBar(tab)
     }
 }
+
+/** The bar of a screen that has its own blurs it; inside [SceneTabs] the one bar of all of them does. */
+@Composable
+private fun OwnBlurScope(content: @Composable () -> Unit) = if (LocalOwnTabBar.current) BlurScope(content) else content()
 
 /**
  * One of the four tabs: its title (the wordmark on Home), round [actions], the [content] below and the tab bar.
@@ -129,36 +137,38 @@ internal fun GuideScene.TabScreen(
     dialOpen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().underBar(rememberBarState(), shown = true).padding(horizontal = FinoraSpacing.xl),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
-        ) {
-            Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    if (tab == Tab.DASHBOARD) {
-                        Wordmark()
-                    } else {
-                        Text(
-                            stringResource(tab.label),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+    OwnBlurScope {
+        Box(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.fillMaxSize().blurSource().underBar(rememberBarState()).padding(horizontal = FinoraSpacing.xl),
+                verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        if (tab == Tab.DASHBOARD) {
+                            Wordmark()
+                        } else {
+                            Text(
+                                stringResource(tab.label),
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
+                    actions()
                 }
-                actions()
+                content()
             }
-            content()
-        }
-        if (LocalOwnTabBar.current) TabBar(tab)
-        if (fab != null) {
-            AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
-            StandIn(
-                FAB_ANCHOR,
-                Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
-            )
+            if (LocalOwnTabBar.current) TabBar(tab)
+            if (fab != null) {
+                AddFab(FabMode.EXTENDED, dialOpen, {}, fab, dial, Modifier.underStatusBar())
+                StandIn(
+                    FAB_ANCHOR,
+                    Modifier.align(Alignment.BottomEnd).padding(end = FinoraSpacing.xl, bottom = MaterialTheme.barRoom.buttonBottom).size(MaterialTheme.barRoom.buttonHeight),
+                )
+            }
         }
     }
 }

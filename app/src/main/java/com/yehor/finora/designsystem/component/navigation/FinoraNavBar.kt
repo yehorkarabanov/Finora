@@ -9,7 +9,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.finora.bar.PillNavBar
-import com.yehor.finora.designsystem.nothing.bar.CircleNavBar
+import com.yehor.finora.designsystem.nothing.bar.CapsuleNavBar
 import com.yehor.finora.designsystem.theme.BarLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 
@@ -21,7 +21,7 @@ data class NavBarItem(
     val icon: ImageVector,
     val selectedIcon: ImageVector,
     val longClickLabel: String? = null,
-    /** Rise when the tab is held, in a bar of circles; the pill has no place for them and does what a long press did. */
+    /** Shown when the tab is held, in a capsule; the pill has no place for them and does what a long press did. */
     val actions: List<BarAction> = emptyList(),
 )
 
@@ -29,7 +29,7 @@ data class NavBarItem(
 internal const val NAV_LABEL_TAG = "navLabel"
 
 /**
- * The tab bar: a floating pill (`PillNavBar`), or circles (`CircleNavBar`) in a look with [BarLook.Circles]. Screen readers
+ * The tab bar: a floating pill (`PillNavBar`), or a capsule (`CapsuleNavBar`) in a look with [BarLook.Capsule]. Screen readers
  * always get [NavBarItem.description].
  */
 @Composable
@@ -40,12 +40,12 @@ fun FinoraNavBar(
     modifier: Modifier = Modifier,
     onLongSelect: ((Int) -> Unit)? = null,
     state: BarState = rememberBarState(),
-    /** For what is seen of a tab, its pill or its circle. */
+    /** For what is seen of a tab, its pill. */
     tabModifier: (Int) -> Modifier = { Modifier },
 ) {
     when (val look = LocalFinoraStyle.current.bar) {
         BarLook.Pill -> PillNavBar(items, selectedIndex, onSelect, onLongSelect, modifier, tabModifier)
-        is BarLook.Circles -> CircleNavBar(items, selectedIndex, onSelect, onLongSelect, look, state, modifier, tabModifier)
+        is BarLook.Capsule -> CapsuleNavBar(items, selectedIndex, onSelect, onLongSelect, look, state, modifier, tabModifier)
     }
 }
 

@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 internal fun OnlyNothingSection(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(20.dp)) {
         Text("Only in Nothing", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-        CatalogCircles()
+        CatalogCapsule()
         DotsSection()
         WidgetsSection()
     }

@@ -102,10 +102,10 @@ sealed interface BarLook {
     data object Pill : BarLook
 
     /**
-     * Four circles with their names under them, which fold away while a list is scrolled. Lists melt before they reach them,
-     * so a circle lies on the backdrop alone: [glass], or [open] for the open tab, over its light made [lift] times brighter.
+     * One capsule of the glass of the cards, which folds while a list is scrolled and grows into the menu of a held tab.
+     * [open] is the pill under the open tab, [held] under the one a finger holds.
      */
-    data class Circles(val glass: Color, val open: Color, val lift: Float) : BarLook
+    data class Capsule(val open: Color, val held: Color) : BarLook
 }
 
 /** Differences in how the pieces of the design system are arranged. Screens never read them. */

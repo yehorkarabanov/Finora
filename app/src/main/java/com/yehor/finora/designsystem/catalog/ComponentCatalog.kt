@@ -630,7 +630,7 @@ internal fun CatalogForms() = EveryLook {
 
 @Preview(name = "Only in Nothing: the menu")
 @Composable
-internal fun CatalogNothingMenu() = EveryLook(OnlyNothing) { CatalogCircles() }
+internal fun CatalogNothingMenu() = EveryLook(OnlyNothing) { CatalogCapsule() }
 
 @Preview(name = "Only in Nothing: dots")
 @Composable
