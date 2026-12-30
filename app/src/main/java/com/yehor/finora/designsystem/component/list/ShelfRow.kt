@@ -74,7 +74,8 @@ class RowOutcome(
  * row. A control in a 48dp target at the end does not make the row taller.
  *
  * On a receipt the row is print: no [icon], values that wrap instead of being cut, an arrow whenever it can be pressed, and
- * [outcome] as a line of its own that [supporting] does not take the place of.
+ * [outcome] as a line of its own that [supporting] does not take the place of. [headed] is for a value that the head of the
+ * receipt says already: there the row is only its label over [below], where [OnReceipt] can add what a press on it would do.
  */
 @Composable
 fun ShelfRow(
@@ -86,9 +87,14 @@ fun ShelfRow(
     outcome: RowOutcome? = null,
     /** The colour of what the row names; a receipt has a dot of it in place of [icon]. */
     tint: Color? = null,
+    headed: Boolean = false,
     trailing: @Composable RowScope.() -> Unit = {},
     below: (@Composable () -> Unit)? = null,
 ) {
+    if (headed && LocalOnReceipt.current) {
+        HeadedRow(label, supporting, supportingIsError, below)
+        return
+    }
     val interaction = remember { MutableInteractionSource() }
     val clickModifier = if (onClick != null) {
         Modifier
@@ -177,6 +183,12 @@ val ShelfContentInset: Dp
     @Composable @ReadOnlyComposable
     get() = if (LocalOnReceipt.current) 0.dp else FinoraSize.badge + FinoraSpacing.md
 
+/** What only a receipt has. */
+@Composable
+fun OnReceipt(content: @Composable () -> Unit) {
+    if (LocalOnReceipt.current) content()
+}
+
 /** Neutral round icon for the field rows. */
 @Composable
 fun ShelfIcon(icon: ImageVector) {
@@ -230,6 +242,15 @@ private fun PrintedRow(
                 BalanceStrip(it, incoming = outcome.change > 0, Modifier.padding(top = FinoraSpacing.xs, bottom = FinoraSpacing.sm))
             }
         }
+        if (supporting != null) RowNote(supporting, supportingIsError, Modifier)
+        below?.invoke()
+    }
+}
+
+@Composable
+private fun HeadedRow(label: String, supporting: String?, supportingIsError: Boolean, below: (@Composable () -> Unit)?) {
+    Column(Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.sm)) {
+        RowLabel(label)
         if (supporting != null) RowNote(supporting, supportingIsError, Modifier)
         below?.invoke()
     }

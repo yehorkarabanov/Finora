@@ -31,6 +31,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
+import com.yehor.finora.designsystem.component.input.FieldHead
 import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.Shortcut
 import com.yehor.finora.designsystem.component.input.ShortcutRow
@@ -158,22 +159,24 @@ class ShelfRowTest {
     }
 
     @Test
-    fun aNoteIsAPillWithTheSameField() {
+    fun aNoteHeadsAReceiptWithTheSameField() {
         var typed by mutableStateOf("")
         show {
             FormTextRow(
                 icon = {}, label = "Shop or description", value = typed, onValueChange = { typed = it }, hint = "For example, Starbucks",
-                singleLine = false, maxLines = 3, notes = { Text("Too long") },
+                singleLine = false, maxLines = 3, head = FieldHead("Today, 9:41") {}, notes = { Text("Too long") },
             )
         }
         node("Too long").assertExists()
         listOf(false, true).forEach { paper ->
             rule.runOnIdle { onPaper = paper; typed = "" }
             node("Shop or description").assertIsDisplayed()
+            // In a sheet the date has a row of its own.
+            if (paper) node("Today, 9:41").assertIsDisplayed() else node("Today, 9:41").assertDoesNotExist()
             rule.onNode(hasSetTextAction()).performTextInput("Novus")
             rule.runOnIdle { assertEquals("Novus", typed) }
         }
-        assertTrue("under the pill", bounds("Too long").top >= rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot().bottom)
+        assertTrue("under the text", bounds("Too long").top >= rule.onNode(hasSetTextAction()).getUnclippedBoundsInRoot().bottom)
     }
 
     @Test

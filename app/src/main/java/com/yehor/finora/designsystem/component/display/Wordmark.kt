@@ -23,9 +23,6 @@ import com.yehor.finora.designsystem.theme.hasDots
 /** The distance between the dots of the wordmark, in sp. */
 private const val WORDMARK_PITCH = 2.5f
 
-/** The same on a receipt, where it is print and smaller. */
-private const val PRINTED_PITCH = 2.1f
-
 /** "FINORA" in capitals, or in dots where the figures are. A heading. */
 @Composable
 fun Wordmark(modifier: Modifier = Modifier) {
@@ -38,14 +35,6 @@ fun Wordmark(modifier: Modifier = Modifier) {
     } else {
         Text(word, style = WordmarkStyle, color = color, modifier = modifier.semantics { heading() })
     }
-}
-
-/** The name at the top of a receipt, weaker than on a page. */
-@Composable
-internal fun PrintedWordmark(modifier: Modifier = Modifier) {
-    val name = stringResource(R.string.app_name)
-    val color = MaterialTheme.colorScheme.onSurfaceVariant
-    figureParts(name.uppercase(), symbol = null)?.let { DotFigure(it, read = name, PRINTED_PITCH, PRINTED_PITCH, color, WordmarkStyle, modifier) }
 }
 
 /** The name with a red dot after it, over the first words the app says. Silent, and only in a look with dots. */

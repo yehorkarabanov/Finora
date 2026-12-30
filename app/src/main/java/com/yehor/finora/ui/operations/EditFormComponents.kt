@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.input.FieldHead
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.Shortcut
@@ -38,13 +39,14 @@ import com.yehor.finora.designsystem.component.input.ShortcutRow
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
+import com.yehor.finora.designsystem.component.list.OnReceipt
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.RowOutcome
-import com.yehor.finora.designsystem.component.list.ShelfSign
 import com.yehor.finora.designsystem.component.list.ShelfAside
 import com.yehor.finora.designsystem.component.list.ShelfContentInset
 import com.yehor.finora.designsystem.component.list.ShelfIcon
 import com.yehor.finora.designsystem.component.list.ShelfRow
+import com.yehor.finora.designsystem.component.list.ShelfSign
 import com.yehor.finora.designsystem.component.list.ShelfValue
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.controlSurface
@@ -65,6 +67,7 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.account.isUnsaved
+import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.model.CategoryType
@@ -403,6 +406,22 @@ internal fun RecentCategoriesRow(
     )
 }
 
+/** The picture of what an entry is for, at the head of its receipt. */
+@Composable
+internal fun CategoryBadge(category: Category?, type: CategoryType) {
+    if (category == null) ShelfIcon(AppIcons.Category) else IconBadge(category.icon, category.color, ColorPalette.defaultFor(type))
+}
+
+/** What the note of an entry is the head of: its category and when it happened. */
+@Composable
+internal fun entryHead(category: Category?, type: CategoryType, date: LocalDate, time: LocalTime) =
+    FieldHead(dateTimeLabel(date, time)) { CategoryBadge(category, type) }
+
+/** "Today, 9:41 AM". */
+@Composable
+private fun dateTimeLabel(date: LocalDate, time: LocalTime): String = shortDateLabel(date, LocalDate.now()) + ", " + time.format(rememberTimeFormatter())
+
+/** When it happened. A receipt says it in its head ([entryHead]) and has a pill for another day here. */
 @Composable
 internal fun DateShelfRow(
     date: LocalDate,
@@ -413,13 +432,14 @@ internal fun DateShelfRow(
     onTimeChange: (LocalTime) -> Unit,
 ) {
     val today = LocalDate.now()
-    val value = shortDateLabel(date, today) + ", " + time.format(rememberTimeFormatter())
+    val value = dateTimeLabel(date, time)
     ShelfRow(
         icon = { ShelfIcon(AppIcons.Calendar) },
         label = stringResource(R.string.transaction_form_date),
         onClick = onOpenPicker,
         supporting = if (isFuture) stringResource(R.string.transaction_form_error_future_date) else null,
         supportingIsError = isFuture,
+        headed = true,
         trailing = { ShelfValue(value, color = if (isFuture) MaterialTheme.colorScheme.error else null) },
         below = {
             PillFlow(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm)) {
@@ -439,12 +459,13 @@ internal fun DateShelfRow(
                         },
                     )
                 }
+                OnReceipt { FilterPill(stringResource(R.string.transactions_day_other), active = date < today.minusDays(1) || date > today, onClick = onOpenPicker) }
             }
         },
     )
 }
 
-/** The note/description row: an inline text field with its validation lines. */
+/** The note/description row: an inline text field with its validation lines, and the [head] of a receipt. */
 @Composable
 internal fun NoteShelfRow(
     label: String,
@@ -452,8 +473,10 @@ internal fun NoteShelfRow(
     description: String,
     isTooLong: Boolean,
     onChange: (String) -> Unit,
+    head: FieldHead? = null,
 ) {
     FormTextRow(
+        head = head,
         icon = { ShelfIcon(AppIcons.Edit) },
         label = label,
         value = description,

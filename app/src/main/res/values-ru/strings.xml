@@ -502,6 +502,7 @@
     <string name="transactions_summary_expense">−%1$s</string>
     <string name="transactions_day_today">Сегодня</string>
     <string name="transactions_day_yesterday">Вчера</string>
+    <string name="transactions_day_other">Другая</string>
     <string name="transaction_kind_expense">Расход</string>
     <string name="transaction_kind_income">Доход</string>
     <string name="transaction_kind_transfer">Перевод</string>
@@ -692,6 +693,9 @@
     <string name="recurring_freq_monthly">Ежемесячно</string>
     <string name="recurring_freq_yearly">Ежегодно</string>
     <string name="recurring_freq_custom">Свой интервал</string>
+    <!-- Where day, week, month, year and custom share a row; the full words are read out. -->
+    <string name="recurring_freq_day_short">День</string>
+    <string name="recurring_freq_custom_short">Свой</string>
     <string name="recurring_every_day">Каждый день</string>
     <string name="recurring_every_week">Каждую неделю</string>
     <string name="recurring_every_month">Каждый месяц</string>
@@ -814,6 +818,12 @@
     <string name="recurring_form_cta_choose_category">Выберите категорию</string>
     <string name="recurring_form_cta_fix_errors">Исправьте выделенные поля</string>
     <string name="recurring_form_cta_loading">Загрузка…</string>
+    <plurals name="recurring_form_due_now">
+        <item quantity="one">%1$d создастся сразу</item>
+        <item quantity="few">%1$d создадутся сразу</item>
+        <item quantity="many">%1$d создадутся сразу</item>
+        <item quantity="other">%1$d создадутся сразу</item>
+    </plurals>
     <plurals name="recurring_form_preview_due">
         <item quantity="one">Сейчас будет создана %1$d операция с датой %2$s.</item>
         <item quantity="few">Сейчас будут созданы %1$d операции с датой %2$s.</item>

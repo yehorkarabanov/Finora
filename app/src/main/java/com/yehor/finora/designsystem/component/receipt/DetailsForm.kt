@@ -26,9 +26,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
-import com.yehor.finora.designsystem.component.display.PrintedWordmark
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -49,9 +47,9 @@ import com.yehor.finora.designsystem.theme.PillShape
 
 /**
  * What a field of the details is about, which decides where a receipt has it. [ROUTE] is From and To of a transfer,
- * [SHORTCUTS] what can be chosen with one tap, [PAYMENT] several accounts that pay, [EXTRA] whatever is optional.
+ * [SHORTCUTS] what can be chosen with one tap, [PAYMENT] several accounts that pay, [SCHEDULE] how often it repeats, [EXTRA] whatever is optional.
  */
-enum class DetailsKind { NOTE, ROUTE, CATEGORY, SHORTCUTS, ACCOUNT, DATE, PAYMENT, SPLIT, EXTRA }
+enum class DetailsKind { NOTE, ROUTE, CATEGORY, SHORTCUTS, ACCOUNT, DATE, SCHEDULE, PAYMENT, SPLIT, EXTRA }
 
 /** One field of a form. With [button] a receipt shows a button in place of an empty field. */
 class DetailsField(val kind: DetailsKind, val button: FieldButton? = null, val content: @Composable () -> Unit)
@@ -62,11 +60,12 @@ class FieldButton(val label: String, val icon: ImageVector, val onClick: () -> U
 @Immutable
 class DetailsAmount(val sign: String, val number: String, val symbol: String, val isError: Boolean, val editLabel: String, val onEdit: () -> Unit)
 
-/** What a receipt has under the amount, part by part. Kinds of one part keep the order they have in the part. */
+/** What a receipt has, part by part; the note heads it, over the amount. Kinds of one part keep the order they have in the part. */
 private val ReceiptOrder = listOf(
     listOf(DetailsKind.NOTE),
     listOf(DetailsKind.ROUTE),
     listOf(DetailsKind.CATEGORY, DetailsKind.SHORTCUTS, DetailsKind.ACCOUNT, DetailsKind.DATE),
+    listOf(DetailsKind.SCHEDULE),
     listOf(DetailsKind.PAYMENT),
     listOf(DetailsKind.SPLIT),
     listOf(DetailsKind.EXTRA),
@@ -78,7 +77,7 @@ internal fun receiptParts(kinds: List<DetailsKind>): List<List<DetailsKind>> =
 
 /**
  * The details of an operation: [fields] in their order on one card with the shortcuts under it, or a receipt that begins
- * with [amount] and has them in an order of its own ([receiptParts]). [lead] stands above both.
+ * with the note and [amount] and has them in an order of its own ([receiptParts]). [lead] stands above both.
  */
 @Composable
 fun ColumnScope.DetailsForm(amount: DetailsAmount, fields: List<DetailsField>, lead: @Composable ColumnScope.() -> Unit = {}) {
@@ -122,8 +121,8 @@ fun DetailsDivider() {
 
 @Composable
 private fun ReceiptHead(amount: DetailsAmount, notes: List<DetailsField>) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
-        PrintedWordmark(Modifier.clearAndSetSemantics {})
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+        notes.forEach { it.content() }
         val interaction = remember { MutableInteractionSource() }
         Box(
             Modifier
@@ -141,7 +140,6 @@ private fun ReceiptHead(amount: DetailsAmount, notes: List<DetailsField>) {
                 light = LocalReceiptClock.current::light,
             )
         }
-        notes.forEach { it.content() }
     }
 }
 

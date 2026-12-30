@@ -495,6 +495,7 @@
     <string name="transactions_summary_expense">−%1$s</string>
     <string name="transactions_day_today">Today</string>
     <string name="transactions_day_yesterday">Yesterday</string>
+    <string name="transactions_day_other">Other</string>
 
     <!-- Transaction Form -->
     <string name="transaction_kind_expense">Expense</string>
@@ -696,6 +697,9 @@
     <string name="recurring_freq_monthly">Monthly</string>
     <string name="recurring_freq_yearly">Yearly</string>
     <string name="recurring_freq_custom">Custom</string>
+    <!-- Where day, week, month, year and custom share a row; the full words are read out. -->
+    <string name="recurring_freq_day_short">Day</string>
+    <string name="recurring_freq_custom_short">Custom</string>
     <string name="recurring_every_day">Every day</string>
     <string name="recurring_every_week">Every week</string>
     <string name="recurring_every_month">Every month</string>
@@ -808,6 +812,10 @@
     <string name="recurring_form_cta_choose_category">Choose a category</string>
     <string name="recurring_form_cta_fix_errors">Fix the highlighted fields</string>
     <string name="recurring_form_cta_loading">Loading…</string>
+    <plurals name="recurring_form_due_now">
+        <item quantity="one">%1$d will be created now</item>
+        <item quantity="other">%1$d will be created now</item>
+    </plurals>
     <plurals name="recurring_form_preview_due">
         <item quantity="one">%1$d transaction dated %2$s will be created now.</item>
         <item quantity="other">%1$d transactions dated %2$s will be created now.</item>

@@ -68,6 +68,8 @@ internal fun editorLayoutFor(available: Dp): EditorLayout = when {
  * nothing typed is lost because every value lives in the view models.
  * A left/right swipe on the keypad screen runs [kindSwipe] (stage AMOUNT only; null turns it off): the screen leans
  * with the finger and springs back, carrying the release velocity into the kind change.
+ * With [detailsFirst] an existing entry began on its details: Back and dragging them down do not lead to the keypad, they ask
+ * [confirmDetailsClose], and Back on either stage is the caller's.
  */
 @Composable
 internal fun EditorScaffold(
@@ -87,6 +89,8 @@ internal fun EditorScaffold(
     onBeforeNext: () -> Unit = {},
     kindSwipe: KindSwipe? = null,
     details: DetailsState = rememberDetailsState(),
+    detailsFirst: Boolean = false,
+    confirmDetailsClose: () -> Boolean = { true },
 ) {
     val open = stage == EditorStage.DETAILS
     val focusManager = LocalFocusManager.current
@@ -94,7 +98,7 @@ internal fun EditorScaffold(
     LaunchedEffect(open) { if (!open) focusManager.clearFocus() }
     val detailsProgress = rememberDetailsProgress(details, open)
     val backTarget = stageOnBack(stage, false)
-    BackHandler(enabled = backTarget != null) { backTarget?.let(onStageChange) }
+    BackHandler(enabled = !detailsFirst && backTarget != null) { backTarget?.let(onStageChange) }
 
     Page(modifier.fillMaxSize()) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -134,7 +138,8 @@ internal fun EditorScaffold(
             AnimatedVisibility(open, enter = EnterTransition.None, exit = ExitTransition.None) {
                 DetailsLayer(
                     state = details,
-                    onClose = { onStageChange(EditorStage.AMOUNT) },
+                    onClose = { if (!detailsFirst) onStageChange(EditorStage.AMOUNT) },
+                    confirmClose = confirmDetailsClose,
                     closeLabel = stringResource(R.string.editor_details),
                     // They start under the top bar so ✕, the kind pill and the ⋯ menu stay usable with the shelf up.
                     topClearance = statusTop + Dimens.Editor.TopBarClearance,

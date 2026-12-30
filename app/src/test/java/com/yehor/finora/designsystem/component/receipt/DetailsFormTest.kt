@@ -7,6 +7,7 @@ import com.yehor.finora.designsystem.component.receipt.DetailsKind.EXTRA
 import com.yehor.finora.designsystem.component.receipt.DetailsKind.NOTE
 import com.yehor.finora.designsystem.component.receipt.DetailsKind.PAYMENT
 import com.yehor.finora.designsystem.component.receipt.DetailsKind.ROUTE
+import com.yehor.finora.designsystem.component.receipt.DetailsKind.SCHEDULE
 import com.yehor.finora.designsystem.component.receipt.DetailsKind.SHORTCUTS
 import com.yehor.finora.designsystem.component.receipt.DetailsKind.SPLIT
 import org.junit.Assert.assertEquals
@@ -30,6 +31,12 @@ class DetailsFormTest {
     fun `several accounts and a split have parts of their own`() = assertEquals(
         listOf(listOf(NOTE), listOf(CATEGORY, SHORTCUTS, DATE), listOf(PAYMENT), listOf(SPLIT), listOf(EXTRA)),
         receiptParts(listOf(PAYMENT, CATEGORY, DATE, NOTE, EXTRA, SPLIT, SHORTCUTS)),
+    )
+
+    @Test
+    fun `a schedule stands between what it is for and the tags`() = assertEquals(
+        listOf(listOf(NOTE), listOf(CATEGORY, SHORTCUTS, ACCOUNT), listOf(SCHEDULE), listOf(EXTRA)),
+        receiptParts(listOf(NOTE, CATEGORY, SHORTCUTS, ACCOUNT, SCHEDULE, EXTRA)),
     )
 
     @Test

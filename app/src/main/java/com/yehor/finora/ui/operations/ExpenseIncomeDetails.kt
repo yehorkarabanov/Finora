@@ -154,6 +154,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
                     description = state.description,
                     isTooLong = TransactionDraftError.DESCRIPTION_TOO_LONG in state.errors,
                     onChange = actions.onDescriptionChange,
+                    head = entryHead(state.selectedCategoryId?.let(tree::category), categoryType, state.date, state.time),
                 )
             },
         )

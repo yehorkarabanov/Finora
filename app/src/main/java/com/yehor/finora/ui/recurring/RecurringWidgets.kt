@@ -72,7 +72,7 @@ import java.util.Locale
 
 /** "1 Jan", with its year only when that is not plain: further from [today] than [NEAR_MONTHS]. */
 @Composable
-private fun shortDay(date: LocalDate, today: LocalDate): String {
+internal fun shortDay(date: LocalDate, today: LocalDate): String {
     val near = date > today.minusMonths(NEAR_MONTHS) && date < today.plusMonths(NEAR_MONTHS)
     return stepDateLabel(date, if (near) date else today, LocalConfiguration.current.locales[0])
 }

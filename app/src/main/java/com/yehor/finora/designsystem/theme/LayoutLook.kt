@@ -24,3 +24,8 @@ val MaterialTheme.widgets: Boolean
 @Composable
 @ReadOnlyComposable
 internal fun hasDots(): Boolean = LocalFinoraStyle.current.charts == ChartLook.Dots
+
+/** Whether the details of an operation are a receipt over its keypad here. A form that is one page elsewhere has two steps then. */
+@Composable
+@ReadOnlyComposable
+internal fun hasReceipt(): Boolean = LocalFinoraStyle.current.details == DetailsLook.Receipt

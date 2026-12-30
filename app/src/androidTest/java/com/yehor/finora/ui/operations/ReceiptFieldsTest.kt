@@ -16,9 +16,13 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isNotSelected
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -44,6 +48,8 @@ import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.domain.tag.Tag
+import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -152,6 +158,18 @@ class ReceiptFieldsTest {
     fun anExpenseHasEverythingOnce() {
         showTransaction(expense.copy(events = listOf(trip)))
         assertOnce("Merchant & Description", "Category", "Food", "Account", "Main card", "312.00 zł", "Left", "132.00 zł", "Tags", "Split", "Event")
+    }
+
+    @Test
+    fun theHeadSaysTheDateAndAnotherDayIsAPill() {
+        val today = LocalDate.now()
+        showTransaction(expense.copy(date = today, time = LocalTime.of(9, 41)))
+        fun head() = rule.onAllNodes(hasText("9:41", substring = true), useUnmergedTree = true)
+        head().assertCountEquals(1)
+        node("Other").assert(hasAnyAncestor(isNotSelected()))
+        rule.runOnIdle { state = state.copy(date = today.minusDays(5)) }
+        head().assertCountEquals(1)
+        node("Other").assert(hasAnyAncestor(isSelected()))
     }
 
     @Test

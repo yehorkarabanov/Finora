@@ -210,6 +210,7 @@ internal fun ColumnScope.TransferDetailsBody(
                 description = state.description,
                 isTooLong = TransferDraftError.DESCRIPTION_TOO_LONG in state.errors,
                 onChange = actions.onDescriptionChange,
+                head = entryHead(state.selectedCategoryId?.let(tree::category), CategoryType.TRANSFER, state.date, state.time),
             )
         },
         tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), choosingTags, { choosingTags = it }) {

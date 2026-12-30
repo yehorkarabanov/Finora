@@ -25,6 +25,7 @@ import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.hasReceipt
 import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.account.Account
 import com.yehor.finora.domain.account.PickableAccount
@@ -75,6 +76,7 @@ import com.yehor.finora.ui.recurring.RecurringEditUiState
 import com.yehor.finora.ui.recurring.RecurringFormState
 import com.yehor.finora.ui.recurring.RecurringGroup
 import com.yehor.finora.ui.recurring.RecurringHero
+import com.yehor.finora.ui.recurring.RecurringReceipt
 import com.yehor.finora.ui.recurring.RecurringRow
 import com.yehor.finora.ui.recurring.ScheduleActions
 import com.yehor.finora.ui.recurring.ScheduleCard
@@ -183,7 +185,10 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
                 menu = null,
             )
         }
-        ScenePage(FIELDS.takeIf { filled }, Modifier.weight(1f).padding(horizontal = FinoraSpacing.xl), spacing = FinoraSpacing.sm) {
+        val receipt = hasReceipt()
+        if (receipt) {
+            ReceiptStages(state, callbacks, filled, accounts, Modifier.weight(1f))
+        } else ScenePage(FIELDS.takeIf { filled }, Modifier.weight(1f).padding(horizontal = FinoraSpacing.xl), spacing = FinoraSpacing.sm) {
             FormAmount(amount, accounts)
             GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm).anchor(FIELDS)) {
                 NameRow(state, {})
@@ -199,10 +204,23 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
         }
         Box(Modifier.anchor(ADD)) {
             FormCtaBar(
-                recurringCtaLabel(cta, amount.takeIf { it.isNotEmpty() }?.let { "$it ${Eur.symbol}" }),
-                enabled = cta is RecurringCta.Ready,
+                // The keypad of two steps leads to the second one.
+                if (receipt && !filled) stringResource(R.string.editor_next) else recurringCtaLabel(cta, amount.takeIf { it.isNotEmpty() && !receipt }?.let { "$it ${Eur.symbol}" }),
+                enabled = cta is RecurringCta.Ready || (receipt && !filled),
                 onClick = {},
             )
+        }
+    }
+}
+
+/** The form in two steps: the keypad, and the receipt once the amount is typed. */
+@Composable
+private fun GuideScene.ReceiptStages(state: RecurringEditUiState, callbacks: RecurringEditCallbacks, filled: Boolean, accounts: SampleAccounts, modifier: Modifier) {
+    ScenePage(null, modifier.padding(horizontal = FinoraSpacing.xl)) {
+        if (filled) {
+            Column { RecurringReceipt(state, callbacks, LocalDate.now(), {}, {}, {}) }
+        } else {
+            FormAmount(state.form.amountText, accounts)
         }
     }
 }

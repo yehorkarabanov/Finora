@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.input.FieldHead
 import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.Shortcut
 import com.yehor.finora.designsystem.component.input.ShortcutRow
@@ -115,7 +116,7 @@ private fun sampleFields() = listOf(
 private fun FormRows() {
     val scheme = MaterialTheme.colorScheme
     Column {
-        FormTextRow({ ShelfIcon(AppIcons.Edit) }, "Shop or description", "Novus, food for the week", {}, "", singleLine = false, maxLines = 3)
+        FormTextRow({ ShelfIcon(AppIcons.Edit) }, "Shop or description", "Novus, food for the week", {}, "", singleLine = false, maxLines = 3, head = FieldHead("Today, 9:41") { ShelfIcon(AppIcons.Tag) })
         ShelfRow({ ShelfIcon(AppIcons.Tag) }, "Category", onClick = {}, tint = scheme.error, supporting = "in Food", trailing = { ShelfValue("Groceries") })
         ShortcutRow(
             "Recent",
