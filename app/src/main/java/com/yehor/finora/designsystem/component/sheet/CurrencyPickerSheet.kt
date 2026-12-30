@@ -12,6 +12,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,17 +25,17 @@ import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.input.SearchField
+import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SectionHeader
+import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.list.sliceShape
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.component.list.RowControl
-import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 
 /**
- * Currency chooser in a [FinoraSheet]: [SheetHeader] with [title], a [SearchField] and radio rows in
+ * Currency chooser in a [FinoraSheet]: [SheetHeader] with [title], a [note] on what it is for, a [SearchField] and radio rows in
  * connected slices, with names in the app's language. Without a query, the [selected] currency comes
  * first in its own group. [onSelect] is called for the tapped currency; closing the sheet is the caller's job.
  */
@@ -47,9 +48,10 @@ fun CurrencyPickerSheet(
     currencies: List<Currency> = CurrencyRegistry.all,
     recent: List<Currency> = emptyList(),
     title: String = stringResource(R.string.account_form_currency_choose),
+    note: String? = null,
 ) {
     FinoraSheet(onDismiss = onDismiss, modifier = modifier) {
-        CurrencyPickerContent(selected, onSelect, title, currencies, Modifier.fillMaxHeight(0.9f), recent)
+        CurrencyPickerContent(selected, onSelect, title, currencies, Modifier.fillMaxHeight(0.9f), recent, note)
     }
 }
 
@@ -67,6 +69,7 @@ internal fun CurrencyPickerContent(
     currencies: List<Currency>,
     modifier: Modifier = Modifier,
     recent: List<Currency> = emptyList(),
+    note: String? = null,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val nameOf = rememberCurrencyName()
@@ -76,6 +79,14 @@ internal fun CurrencyPickerContent(
     val rest = sections.rest
     Column(modifier) {
         SheetHeader(title)
+        if (note != null) {
+            Text(
+                note,
+                Modifier.padding(bottom = FinoraSpacing.md),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         SearchField(
             query = query,
             onQueryChange = { query = it },

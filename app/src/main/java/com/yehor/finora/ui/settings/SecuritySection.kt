@@ -17,6 +17,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.SwitchRow
 import com.yehor.finora.designsystem.component.list.TitledSection
+import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.ui.common.openSecuritySettings
 import com.yehor.finora.ui.security.AppLockViewModel
@@ -24,7 +25,7 @@ import com.yehor.finora.ui.security.rememberPhoneAuthentication
 
 /** The app lock switch. Both ways ask for the phone's lock first: an open app must not be enough to switch it off. */
 @Composable
-fun SecuritySection(viewModel: AppLockViewModel = hiltViewModel()) {
+fun SecuritySection(asRow: Boolean = false, viewModel: AppLockViewModel = hiltViewModel()) {
     val context = LocalContext.current
     val authentication = rememberPhoneAuthentication()
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
@@ -41,11 +42,22 @@ fun SecuritySection(viewModel: AppLockViewModel = hiltViewModel()) {
         onChange = { value ->
             if (canLock) authentication.ask(title) { viewModel.setEnabled(value) } else context.openSecuritySettings()
         },
+        asRow = asRow,
     )
 }
 
 @Composable
-internal fun SecuritySectionContent(enabled: Boolean, canLock: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SecuritySectionContent(enabled: Boolean, canLock: Boolean, asRow: Boolean = false, onChange: (Boolean) -> Unit) {
+    if (asRow) {
+        SwitchRow(
+            title = stringResource(R.string.app_lock_short),
+            subtitle = stringResource(if (canLock) R.string.app_lock_note else R.string.app_lock_no_lock_note),
+            checked = enabled,
+            onCheckedChange = onChange,
+            icon = AppIcons.Lock,
+        )
+        return
+    }
     TitledSection(stringResource(R.string.settings_section_security)) {
         GroupedCard(Modifier.fillMaxWidth()) {
             SwitchRow(

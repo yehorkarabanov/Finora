@@ -28,6 +28,7 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
 import com.yehor.finora.ui.accounts.AccountsPicture
+import com.yehor.finora.ui.data.CopyWidgetPicture
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -35,6 +36,7 @@ import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
 import com.yehor.finora.ui.navigation.Tab
+import com.yehor.finora.ui.settings.settingsInWidgets
 
 private const val TOTAL = "total"
 private const val DOLLARS = "dollars"
@@ -60,6 +62,7 @@ internal val CurrenciesChapter = GuideChapter(
             R.string.guide_currencies_3_title,
             R.string.guide_currencies_3_text,
             labels = listOf(R.string.settings_display_currency),
+            labelsOnWidgets = listOf(R.string.settings_currency_short),
             beats = listOf(tap(SETTINGS_CURRENCY_ANCHOR), wait(600), tap(CHOOSE_DOLLARS), wait(1_300)),
         ),
     ),
@@ -73,6 +76,10 @@ private fun GuideScene.CurrenciesPicture() {
     TwoCurrencies(chosen)
     Over(during(STEP_TOTAL_CURRENCY) && !reached(STEP_TOTAL_CURRENCY, 4)) {
         SettingsWith(chosen) {
+            if (settingsInWidgets) {
+                CopyWidgetPicture()
+                return@SettingsWith
+            }
             TitledSection(stringResource(R.string.settings_section_data)) {
                 GroupedCard(Modifier.fillMaxWidth()) {
                     NavigationRow(

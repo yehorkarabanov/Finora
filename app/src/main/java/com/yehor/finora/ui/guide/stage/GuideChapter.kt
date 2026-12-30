@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.navigation.barRaisesActions
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.guide.GuideTopic
 
 /** One thing Nora says, and what happens on the phone meanwhile. */
@@ -16,6 +17,8 @@ internal class GuideStep(
     @StringRes val text: Int,
     /** Names of the app's own buttons and screens for [text]'s placeholders, so the guide always calls them what they are. */
     val labels: List<Int> = emptyList(),
+    /** The names where the page is made of widgets, if they are shorter there. */
+    val labelsOnWidgets: List<Int> = labels,
     /** What the marker does. The picture answers through [GuideScene.reached]. */
     val beats: List<Beat> = emptyList(),
     /** An element to put a ring around while the step is on. */
@@ -33,7 +36,10 @@ internal class GuideStep(
 
     /** What Nora says, with the [labels] in place. */
     @Composable
-    fun words(): String = stringResource(textWithActions?.takeIf { MaterialTheme.barRaisesActions } ?: text, *labels.map { stringResource(it) }.toTypedArray())
+    fun words(): String {
+        val names = if (MaterialTheme.widgets) labelsOnWidgets else labels
+        return stringResource(textWithActions?.takeIf { MaterialTheme.barRaisesActions } ?: text, *names.map { stringResource(it) }.toTypedArray())
+    }
 }
 
 /** Where the last step of a chapter can take the reader to try it. */

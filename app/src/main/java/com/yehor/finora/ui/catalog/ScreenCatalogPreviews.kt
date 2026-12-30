@@ -74,6 +74,7 @@ import com.yehor.finora.ui.common.PickerSheetPreviewLight
 import com.yehor.finora.ui.common.TagPickerLightPreview
 import com.yehor.finora.ui.data.CloudBackupLightPreview
 import com.yehor.finora.ui.data.CloudRestoreFailedLightPreview
+import com.yehor.finora.ui.data.CopyWidgetLightPreview
 import com.yehor.finora.ui.data.CsvExportLightPreview
 import com.yehor.finora.ui.data.CsvExportPreviewStates
 import com.yehor.finora.ui.data.DataContentLightPreview
@@ -279,6 +280,7 @@ internal fun ScreensSettings() = Screens(
     Screen("Lock screen") { LockScreenLightPreview() },
     Screen("Data content") { DataContentLightPreview() },
     Screen("Cloud backup") { CloudBackupLightPreview() },
+    Screen("Copy widget") { CopyWidgetLightPreview() },
     Screen("Cloud restore failed") { CloudRestoreFailedLightPreview() },
     Screen("Csv export") { CsvExportLightPreview(CsvExportPreviewStates().values.first()) },
     Screen("Export details") { ExportDetailsLightPreview() },

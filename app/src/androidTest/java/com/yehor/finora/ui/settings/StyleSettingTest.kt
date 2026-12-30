@@ -147,17 +147,29 @@ class StyleSettingTest {
         assertEquals(first.height(), second.height())
     }
 
+    /** The two looks have different pages: what was touched is still there to be seen, and works both ways. */
     @Test
-    fun thePlaceInTheListIsKept() {
+    fun theChoiceStaysInSight() {
         val model = show()
-        rule.onNodeWithText(text(R.string.settings_language)).performScrollTo()
         light.performScrollTo()
-        val before = light.top()
+        second.performScrollTo().performClick()
+        rule.waitUntil(5_000) { model.look.value?.style == StyleId.NOTHING }
+        second.assertIsDisplayed().assertIsSelected()
+        first.assertIsDisplayed().performClick()
+        rule.waitUntil(5_000) { model.look.value?.style == StyleId.FINORA }
+        first.assertIsDisplayed().assertIsSelected()
+    }
+
+    @Test
+    fun thePicturesSayTheSameAsTheSwitcher() {
+        val model = show()
         rule.runOnUiThread { model.onStyleSelected(StyleId.NOTHING) }
         rule.waitUntil(5_000) { model.look.value?.style == StyleId.NOTHING }
         rule.waitForIdle()
-        // The two looks are not equally high above it.
-        assertEquals(before.value, light.top().value, 4f)
+        second.assertIsSelected()
+        rule.onNodeWithText("LilConsul", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("128").assertDoesNotExist()
+        light.assertIsDisplayed()
     }
 
     /** One value for both: the app must not be seen in a look that was not chosen. */

@@ -276,7 +276,8 @@ class DesignSystemBoundaryTest {
     @Test
     fun `only screens with two layouts ask for one`() {
         val asking = setOf("DashboardScreen.kt", "AccountsScreen.kt", "AccountDetailScreen.kt", "CategoryFormScreen.kt", "DataContent.kt", "GuideScreens.kt", "MoreSheet.kt",
-            "StatisticsTiles.kt", "TransactionsScreen.kt", "TransactionsList.kt", "SampleTabs.kt", "RecurringScene.kt", "EventsUi.kt", "RecurringUi.kt")
+            "StatisticsTiles.kt", "TransactionsScreen.kt", "TransactionsList.kt", "SampleTabs.kt", "RecurringScene.kt", "EventsUi.kt", "RecurringUi.kt",
+            "SettingsScreen.kt", "GuideChapter.kt")
         assertNone(uiFiles().filter { it.name !in asking && Regex("""MaterialTheme\.widgets\b""").containsMatchIn(it.readText()) }.map { it.name })
     }
 

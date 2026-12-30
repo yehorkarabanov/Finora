@@ -10,6 +10,7 @@ import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -18,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -37,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -59,6 +63,7 @@ import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.hairline
@@ -76,6 +81,7 @@ class SegmentNote(val credit: String? = null, val badge: (@Composable () -> Unit
  * On a narrow track the words are a size smaller. When there is too little room even so (a large font scale) all segments grow to the widest one and the track
  * scrolls sideways, bringing the selected segment into view, so no label is ever shortened.
  * [descriptions] are what a screen reader says in place of shortened labels.
+ * [icons] stand before the words and say nothing to a screen reader.
  * [notes] stand beside the words of some options; with a second line the track grows when large text needs it.
  * With [changesLook] the choice draws the whole app anew: the new look then spreads from the finger ([LocalLookChange]).
  * When not [enabled] the choice is fixed: the selected segment stays readable and the others are dimmed.
@@ -90,6 +96,7 @@ fun SegmentedPill(
     descriptions: List<String>? = null,
     notes: List<SegmentNote?>? = null,
     changesLook: Boolean = false,
+    icons: List<ImageVector>? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
     val isDark = MaterialTheme.finance.isDark
@@ -114,11 +121,12 @@ fun SegmentedPill(
     val creditStyle = MaterialTheme.typography.labelSmall
     var badgeWidth by remember { mutableIntStateOf(0) }
     val smallStyle = MaterialTheme.typography.labelMedium
-    val (labelWidths, smallWidths) = remember(measurer, options, style, smallStyle, notes, badgeWidth) {
+    val iconWidth = if (icons == null) 0 else with(LocalDensity.current) { (IconSize.Small + FinoraSpacing.xs).roundToPx() }
+    val (labelWidths, smallWidths) = remember(measurer, options, style, smallStyle, notes, badgeWidth, iconWidth) {
         fun width(text: String, style: TextStyle) = measurer.measure(text, style, maxLines = 1, softWrap = false).size.width
         fun widths(style: TextStyle) = options.mapIndexed { index, word ->
             val note = notes?.getOrNull(index)
-            maxOf(width(word, style) + if (note?.badge == null) 0 else badgeWidth, note?.credit?.let { width(it, creditStyle) } ?: 0)
+            iconWidth + maxOf(width(word, style) + if (note?.badge == null) 0 else badgeWidth, note?.credit?.let { width(it, creditStyle) } ?: 0)
         }
         widths(style) to widths(smallStyle)
     }
@@ -229,7 +237,13 @@ fun SegmentedPill(
                                 )
                             }
                             val note = notes?.getOrNull(index)
-                            if (note == null) word() else Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val icon = icons?.getOrNull(index)
+                            if (note == null && icon != null) {
+                                Row(Modifier, Arrangement.spacedBy(FinoraSpacing.xs), Alignment.CenterVertically) {
+                                    Icon(icon, contentDescription = null, Modifier.size(IconSize.Small), tint = textColor)
+                                    word()
+                                }
+                            } else if (note == null) word() else Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     word()
                                     note.badge?.let { badge ->
@@ -278,7 +292,7 @@ private fun between(places: List<Float>, position: Float): Float {
 }
 
 /** Where a segment is, and where a finger last came down on it. */
-private class SegmentPlace {
+internal class SegmentPlace {
     var bounds = Rect.Zero
     private var press: Offset? = null
 

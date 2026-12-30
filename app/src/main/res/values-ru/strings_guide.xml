@@ -160,7 +160,7 @@
     <string name="guide_payments_2_title">Останется сохранить</string>
     <string name="guide_payments_2_text">Сумма, магазин и время уже вписаны, а счёт и категорию она запомнит с прошлого раза. Без тебя ничего не запишется.</string>
     <string name="guide_payments_3_title">Включить</string>
-    <string name="guide_payments_3_text">В настройках, раздел «%1$s». Уведомления читаются на телефоне и никуда не уходят.</string>
+    <string name="guide_payments_3_text">В настройках, строка «%1$s». Уведомления читаются на телефоне и никуда не уходят.</string>
 
     <!-- Долги -->
     <string name="guide_debts_title">Чем долг отличается от счёта</string>
@@ -291,7 +291,7 @@
     <string name="guide_lock_title">Вход по отпечатку</string>
     <string name="guide_lock_summary">Чтобы в записи никто не заглянул</string>
     <string name="guide_lock_1_title">Включить</string>
-    <string name="guide_lock_1_text">В настройках, раздел «%1$s». Finora будет спрашивать отпечаток, лицо или PIN телефона.</string>
+    <string name="guide_lock_1_text">В настройках, строка «%1$s». Finora будет спрашивать отпечаток, лицо или PIN телефона.</string>
     <string name="guide_lock_2_title">Когда спросит</string>
     <string name="guide_lock_2_text">При запуске и если тебя не было больше минуты. Открытая форма никуда не денется.</string>
 

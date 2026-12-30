@@ -70,6 +70,20 @@
     <string name="settings_update_action">Open release page</string>
     <string name="settings_update_auto_check">Automatically check for updates</string>
     <string name="settings_update_auto_check_help">Once a day, with a reminder</string>
+    <string name="settings_theme_auto">Auto</string>
+    <string name="settings_language_own">only in Finora</string>
+    <string name="settings_language_as_phone">as on the phone</string>
+    <string name="settings_currency_short">Totals in</string>
+    <string name="settings_currency_automatic">automatic</string>
+    <string name="settings_feedback_short">Feedback</string>
+    <string name="settings_update_checking">Checking for updates…</string>
+    <string name="settings_update_latest">Latest version</string>
+    <string name="settings_update_failed">Couldn’t check for updates</string>
+    <string name="settings_update_unchecked">Not checked for updates</string>
+    <string name="settings_update_dev">Latest release: %1$s</string>
+    <string name="settings_update_available">%1$s is available</string>
+    <string name="settings_update_open">Open</string>
+    <string name="settings_update_daily">Check once a day</string>
     <string name="update_prompt_title">Finora %1$s is out</string>
     <string name="update_prompt_body">You have %1$s. Get the new version on GitHub.</string>
     <string name="update_prompt_later">Later</string>
@@ -81,6 +95,9 @@
     <string name="settings_section_security">Security</string>
     <string name="app_lock_title">App lock</string>
     <string name="app_lock_help">Fingerprint, face or phone PIN</string>
+    <string name="app_lock_short">App lock</string>
+    <string name="app_lock_note">Fingerprint, face or PIN</string>
+    <string name="app_lock_no_lock_note">The phone has no screen lock</string>
     <string name="app_lock_no_screen_lock">Set a screen lock on the phone first</string>
     <string name="app_lock_turn_on_title">Turn on app lock</string>
     <string name="app_lock_turn_off_title">Turn off app lock</string>
@@ -92,6 +109,7 @@
     <string name="payments_section">Google Pay</string>
     <string name="payments_switch">Suggest payments</string>
     <string name="payments_switch_help">Offers to add a payment right after it</string>
+    <string name="payments_switch_note">Google Pay, right after</string>
     <string name="payments_setup_title">Suggest payments</string>
     <string name="payments_setup_text">After you pay by phone, Finora reads the Google Wallet notification and offers to add the payment. It reads only Google Wallet, only on this phone, and saves nothing without you.</string>
     <string name="payments_setup_access">Notification access</string>
@@ -1068,6 +1086,8 @@
     <string name="data_backup_failed">Backup failed: %1$s</string>
     <string name="data_restore_title">Restore from backup</string>
     <string name="data_restore_button">Choose file</string>
+    <string name="data_to_file">To a file</string>
+    <string name="data_bring_back">Restore</string>
     <string name="data_restore_validating">Checking backup…</string>
     <string name="data_restore_step_copying">Copying file</string>
     <string name="data_restore_step_checking_structure">Checking structure</string>
@@ -1093,6 +1113,9 @@
     <string name="cloud_backup_switch">Back up to Google account</string>
     <string name="cloud_backup_off">Off</string>
     <string name="cloud_backup_none_yet">No copy from this phone yet</string>
+    <string name="cloud_backup_not_made">Not made yet</string>
+    <string name="cloud_backup_no_lock_short">No screen lock</string>
+    <string name="cloud_backup_no_lock_set">Turn on</string>
     <string name="cloud_backup_last">Last copy: %1$s · %2$s</string>
     <string name="cloud_backup_help">Your data comes back when you install Finora on a new phone. Android makes the copy about once a day, while the phone charges on Wi-Fi, and encrypts it with your screen lock. Backup must also be on in the phone’s Google settings.</string>
     <string name="cloud_backup_too_large_help">There is too much data for Google backup, so an older copy is kept. Save a backup file below.</string>

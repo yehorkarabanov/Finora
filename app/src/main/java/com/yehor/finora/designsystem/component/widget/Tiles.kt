@@ -28,7 +28,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 
 /**
  * One thing to do, as a square of a [WidgetRow]: its icon in [tint], and at the bottom a [title] with a [note]. It says by
- * itself what it does, so it needs no title over it. [mark] stands in the corner across from the icon.
+ * itself what it does, so it needs no title over it; a square whose [title] is what is chosen has a [label] that says of what. [mark] stands in the corner across from the icon.
  */
 @Composable
 fun ActionSquare(
@@ -40,8 +40,9 @@ fun ActionSquare(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClickLabel: String? = null,
+    label: String? = null,
     mark: @Composable () -> Unit = {},
-) = ActionSquare({ RoundIcon(icon, tint) }, title, note, onClick, modifier, enabled, onClickLabel, mark)
+) = ActionSquare({ RoundIcon(icon, tint) }, title, note, onClick, modifier, enabled, onClickLabel, label, mark)
 
 /** The same with any [picture] in place of an icon. */
 @Composable
@@ -53,6 +54,7 @@ fun ActionSquare(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onClickLabel: String? = null,
+    label: String? = null,
     mark: @Composable () -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -69,7 +71,7 @@ fun ActionSquare(
             picture()
             mark()
         }
-        TileText(title, note, Modifier.padding(top = FinoraSpacing.xl))
+        TileText(title, note, Modifier.padding(top = FinoraSpacing.xl), label)
     }
 }
 
@@ -92,7 +94,8 @@ fun SwitchTile(
 }
 
 @Composable
-private fun TileText(title: String, note: String, modifier: Modifier) = Column(modifier) {
-    Text(title, style = MaterialTheme.typography.titleSmall)
+private fun TileText(title: String, note: String, modifier: Modifier, label: String? = null) = Column(modifier) {
+    if (label != null) Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Text(title, style = if (label != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall)
     Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

@@ -241,6 +241,18 @@ object Dimens {
         /** The dot under a day. */
         val CalendarDayMark: Dp = 3.dp
 
+        /** A look of the app in small, to choose it by. */
+        val LookSketch: Dp = 112.dp
+
+        /** A card on it. */
+        val LookSketchCard: Dp = 18.dp
+
+        /** The button on it. */
+        val LookSketchButton: Dp = 10.dp
+
+        /** Outline of the look that is chosen. */
+        val LookRing: Dp = 1.5.dp
+
         /** A person in a pill. */
         val PillPerson: Dp = 24.dp
 

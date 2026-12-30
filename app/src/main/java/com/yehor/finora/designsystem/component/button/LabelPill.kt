@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +46,8 @@ internal fun LabelPill(
     enabled: Boolean = true,
     icon: ImageVector? = null,
     onClickLabel: String? = null,
+    /** The pill fills the width it is given, for buttons side by side. */
+    wide: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val content = if (enabled) color else color.copy(alpha = FinoraAlpha.DISABLED)
@@ -65,13 +68,14 @@ internal fun LabelPill(
         Row(
             Modifier
                 .drawnPart()
+                .then(if (wide) Modifier.fillMaxWidth() else Modifier)
                 .heightIn(min = FinoraSize.buttonSm)
                 .pressScale(interaction)
                 .clip(PillShape)
                 .background(container)
                 .indication(interaction, ripple())
                 .padding(horizontal = FinoraSpacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(IconSize.Small))

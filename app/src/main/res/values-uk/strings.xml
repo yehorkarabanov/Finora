@@ -63,6 +63,20 @@
     <string name="settings_update_action">Відкрити сторінку релізу</string>
     <string name="settings_update_auto_check">Автоматично перевіряти оновлення</string>
     <string name="settings_update_auto_check_help">Раз на день, з нагадуванням про нову версію</string>
+    <string name="settings_theme_auto">Авто</string>
+    <string name="settings_language_own">лише у Finora</string>
+    <string name="settings_language_as_phone">як у системі</string>
+    <string name="settings_currency_short">Валюта підсумків</string>
+    <string name="settings_currency_automatic">автоматично</string>
+    <string name="settings_feedback_short">Відгук</string>
+    <string name="settings_update_checking">Перевіряємо оновлення…</string>
+    <string name="settings_update_latest">Остання версія</string>
+    <string name="settings_update_failed">Не вдалося перевірити</string>
+    <string name="settings_update_unchecked">Оновлення не перевірялися</string>
+    <string name="settings_update_dev">Останній реліз: %1$s</string>
+    <string name="settings_update_available">Доступна %1$s</string>
+    <string name="settings_update_open">Відкрити</string>
+    <string name="settings_update_daily">Перевіряти раз на день</string>
     <string name="update_prompt_title">Вийшла Finora %1$s</string>
     <string name="update_prompt_body">Зараз установлено %1$s. Нову версію можна завантажити на GitHub.</string>
     <string name="update_prompt_later">Пізніше</string>
@@ -74,6 +88,9 @@
     <string name="settings_section_security">Безпека</string>
     <string name="app_lock_title">Блокування застосунку</string>
     <string name="app_lock_help">Відбиток, обличчя або PIN-код телефона</string>
+    <string name="app_lock_short">Блокування</string>
+    <string name="app_lock_note">Відбиток, обличчя або PIN</string>
+    <string name="app_lock_no_lock_note">На телефоні немає блокування</string>
     <string name="app_lock_no_screen_lock">Спершу ввімкніть блокування екрана телефона</string>
     <string name="app_lock_turn_on_title">Увімкнути блокування</string>
     <string name="app_lock_turn_off_title">Вимкнути блокування</string>
@@ -85,6 +102,7 @@
     <string name="payments_section">Google Pay</string>
     <string name="payments_switch">Пропонувати оплати</string>
     <string name="payments_switch_help">Одразу після оплати запропонує її додати</string>
+    <string name="payments_switch_note">Google Pay, одразу після</string>
     <string name="payments_setup_title">Пропонувати оплати</string>
     <string name="payments_setup_text">Коли ви платите телефоном, Finora читає сповіщення Google Гаманця і пропонує додати оплату. Читає лише Google Гаманець, лише на цьому телефоні й нічого не зберігає без вас.</string>
     <string name="payments_setup_access">Доступ до сповіщень</string>
@@ -1095,6 +1113,8 @@
     <string name="data_backup_failed">Не вдалося створити копію: %1$s</string>
     <string name="data_restore_title">Відновити з копії</string>
     <string name="data_restore_button">Вибрати файл</string>
+    <string name="data_to_file">У файл</string>
+    <string name="data_bring_back">Повернути</string>
     <string name="data_restore_validating">Перевірка копії…</string>
     <string name="data_restore_step_copying">Копіювання файлу</string>
     <string name="data_restore_step_checking_structure">Перевірка структури</string>
@@ -1120,6 +1140,9 @@
     <string name="cloud_backup_switch">Зберігати в обліковий запис Google</string>
     <string name="cloud_backup_off">Вимкнено</string>
     <string name="cloud_backup_none_yet">Із цього телефона копії поки немає</string>
+    <string name="cloud_backup_not_made">Ще не зроблена</string>
+    <string name="cloud_backup_no_lock_short">Немає блокування екрана</string>
+    <string name="cloud_backup_no_lock_set">Увімкнути</string>
     <string name="cloud_backup_last">Остання копія: %1$s · %2$s</string>
     <string name="cloud_backup_help">Дані повернуться, коли ви встановите Finora на новий телефон. Android сам робить копію приблизно раз на день, коли телефон заряджається та підключений до Wi-Fi, і шифрує її блокуванням екрана. У налаштуваннях Google на телефоні резервне копіювання теж має бути ввімкнене.</string>
     <string name="cloud_backup_too_large_help">Даних забагато для копії в Google, там залишилася старіша. Збережіть копію у файл нижче.</string>

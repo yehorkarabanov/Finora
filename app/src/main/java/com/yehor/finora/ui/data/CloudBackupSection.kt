@@ -81,7 +81,16 @@ internal fun Context.phoneHasLock(): Boolean = getSystemService(KeyguardManager:
 
 /** The Google backup on the Data screen: the switch, what was copied last, and what is in the way. */
 @Composable
-fun CloudBackupSection(asTile: Boolean, viewModel: CloudBackupViewModel = hiltViewModel()) {
+fun CloudBackupSection(asTile: Boolean) = WithCloudBackup { state, onEnabledChange, onSetScreenLock ->
+    CloudBackupContent(state, asTile, onEnabledChange, onSetScreenLock)
+}
+
+/** Draws [content] with how the Google backup is, once that is read. */
+@Composable
+internal fun WithCloudBackup(
+    viewModel: CloudBackupViewModel = hiltViewModel(),
+    content: @Composable (state: CloudBackupUiState, onEnabledChange: (Boolean) -> Unit, onSetScreenLock: () -> Unit) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // On every return: a copy may have been made, or a screen lock set.
@@ -89,7 +98,7 @@ fun CloudBackupSection(asTile: Boolean, viewModel: CloudBackupViewModel = hiltVi
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    state?.let { CloudBackupContent(it, asTile, viewModel::setEnabled, onSetScreenLock = context::openSecuritySettings) }
+    state?.let { content(it, viewModel::setEnabled, context::openSecuritySettings) }
 }
 
 @Composable
@@ -145,7 +154,7 @@ private fun LockWarning(state: CloudBackupUiState, onSetScreenLock: () -> Unit) 
 private fun CloudBackupHelp(status: CloudBackupStatus) {
     val under = Modifier.padding(horizontal = FinoraSpacing.xs)
     if (status.tooLarge) {
-        ErrorNote(stringResource(R.string.cloud_backup_too_large_help), MaterialTheme.typography.bodySmall, under, centred = false)
+        TooLargeNote(under)
     } else {
         Text(
             stringResource(R.string.cloud_backup_help),
@@ -155,6 +164,10 @@ private fun CloudBackupHelp(status: CloudBackupStatus) {
         )
     }
 }
+
+@Composable
+internal fun TooLargeNote(modifier: Modifier) =
+    ErrorNote(stringResource(R.string.cloud_backup_too_large_help), MaterialTheme.typography.bodySmall, modifier, centred = false)
 
 @Composable
 private fun statusLine(status: CloudBackupStatus): String {

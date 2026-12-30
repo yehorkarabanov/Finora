@@ -12,6 +12,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,16 +48,26 @@ import com.yehor.finora.designsystem.component.sheet.CurrencyPickerSheet
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.component.sheet.rememberCurrencyLabel
+import com.yehor.finora.designsystem.component.widget.HalfPill
+import com.yehor.finora.designsystem.component.widget.WidgetGap
+import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.LocalPreviewStyle
 import com.yehor.finora.designsystem.theme.PreviewTheme
+import com.yehor.finora.designsystem.theme.widgets
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.model.ThemeMode
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.settings.AppLanguage
 import com.yehor.finora.ui.common.rememberUrlOpener
+import com.yehor.finora.ui.data.CopyWidget
+import com.yehor.finora.ui.data.CopyWidgetPicture
 import com.yehor.finora.ui.navigation.shellBottomPadding
+
+/** Whether Settings are widgets without titles over them, or titled sections. */
+internal val settingsInWidgets: Boolean
+    @Composable @ReadOnlyComposable get() = MaterialTheme.widgets
 
 @Composable
 fun SettingsScreen(
@@ -76,9 +87,17 @@ fun SettingsScreen(
         onLanguageSelected = viewModel::onLanguageSelected,
         onCheckForUpdates = viewModel::onCheckForUpdates,
         onAutomaticUpdateChecksChanged = viewModel::onAutomaticUpdateChecksChanged,
-        ownSections = {
-            PaymentCaptureSection()
-            SecuritySection()
+        ownSections = { inWidgets ->
+            if (inWidgets) {
+                CopyWidget()
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    PaymentCaptureSection(asRow = true)
+                    SecuritySection(asRow = true)
+                }
+            } else {
+                PaymentCaptureSection()
+                SecuritySection()
+            }
         },
     )
 }
@@ -95,8 +114,8 @@ internal fun SettingsContent(
     onLanguageSelected: (AppLanguage) -> Unit,
     onCheckForUpdates: () -> Unit,
     onAutomaticUpdateChecksChanged: (Boolean) -> Unit,
-    /** A slot for the sections with view models of their own. */
-    ownSections: @Composable () -> Unit = {},
+    /** A slot for the parts with view models of their own: titled sections, or widgets. */
+    ownSections: @Composable (inWidgets: Boolean) -> Unit = {},
 ) {
     var showLanguageSheet by rememberSaveable { mutableStateOf(false) }
     var showCurrencySheet by rememberSaveable { mutableStateOf(false) }
@@ -116,68 +135,85 @@ internal fun SettingsContent(
                     top = FinoraSpacing.sm,
                     bottom = shellBottomPadding + FinoraSpacing.lg
                 ),
-            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(if (settingsInWidgets) WidgetGap else FinoraSpacing.lg),
         ) {
-            AppearanceSection(
-                state.themeMode,
-                onThemeSelected,
-                state.language,
-                onLanguage = { showLanguageSheet = true },
-                spreads = state.style != StyleId.FINORA,
-            ) { StyleRow(state.style, onStyleSelected) }
+            if (settingsInWidgets) {
+                LookCard(state.themeMode, onThemeSelected) { StylePictures(state.style, onStyleSelected) }
+                LanguageAndCurrency(
+                    state.language,
+                    onLanguage = { showLanguageSheet = true },
+                    state.displayCurrency,
+                    state.displayCurrencyIsAutomatic,
+                    onCurrency = { showCurrencySheet = true },
+                )
+                ownSections(true)
+                WidgetRow(
+                    { HalfPill(AppIcons.Data, stringResource(R.string.settings_data), onOpenData) },
+                    { HalfPill(AppIcons.Feedback, stringResource(R.string.settings_feedback_short), onClick = { showFeedbackSheet = true }) },
+                )
+                VersionCard(appVersion, state.update, onCheckForUpdates, openUrl, onAutomaticUpdateChecksChanged)
+            } else {
+                AppearanceSection(
+                    state.themeMode,
+                    onThemeSelected,
+                    state.language,
+                    onLanguage = { showLanguageSheet = true },
+                    spreads = state.style != StyleId.FINORA,
+                ) { StyleRow(state.style, onStyleSelected) }
 
-            CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
+                CurrencySection(state.displayCurrency, state.displayCurrencyIsAutomatic, onClick = { showCurrencySheet = true })
 
-            ownSections()
+                ownSections(false)
 
-            TitledSection(stringResource(R.string.settings_section_data)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    NavigationRow(
-                        icon = AppIcons.Data,
-                        title = stringResource(R.string.settings_data_title),
-                        subtitle = stringResource(R.string.settings_data_subtitle),
-                        onClick = onOpenData,
-                    )
-                }
-            }
-
-            TitledSection(stringResource(R.string.settings_section_about)) {
-                GroupedCard(Modifier.fillMaxWidth()) {
-                    val latest = state.update.latest
-                    if (state.update.showUpdate && latest != null) {
+                TitledSection(stringResource(R.string.settings_section_data)) {
+                    GroupedCard(Modifier.fillMaxWidth()) {
                         NavigationRow(
-                            icon = AppIcons.Update,
-                            title = stringResource(R.string.settings_update_title),
-                            subtitle = stringResource(R.string.settings_update_subtitle, latest.toString()),
-                            onClick = { openUrl(ProjectLinks.releasePage(latest.toString())) },
-                            onClickLabel = stringResource(R.string.settings_update_action),
-                            trailingIcon = AppIcons.OpenExternal,
+                            icon = AppIcons.Data,
+                            title = stringResource(R.string.settings_data_title),
+                            subtitle = stringResource(R.string.settings_data_subtitle),
+                            onClick = onOpenData,
                         )
-                        FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                     }
-                    NavigationRow(
-                        icon = AppIcons.Info,
-                        title = stringResource(R.string.settings_app_version),
-                        subtitle = versionLine(appVersion, state.update),
-                        onClick = onCheckForUpdates,
-                        onClickLabel = stringResource(R.string.settings_version_check_action),
-                        trailingIcon = AppIcons.Refresh,
-                    )
-                    FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    SwitchRow(
-                        title = stringResource(R.string.settings_update_auto_check),
-                        subtitle = stringResource(R.string.settings_update_auto_check_help),
-                        checked = state.update.automaticChecksEnabled,
-                        onCheckedChange = onAutomaticUpdateChecksChanged,
-                    )
-                    FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    NavigationRow(
-                        icon = AppIcons.Feedback,
-                        title = stringResource(R.string.settings_feedback_title),
-                        subtitle = stringResource(R.string.settings_feedback_subtitle),
-                        onClick = { showFeedbackSheet = true },
-                        onClickLabel = stringResource(R.string.settings_feedback_action),
-                    )
+                }
+
+                TitledSection(stringResource(R.string.settings_section_about)) {
+                    GroupedCard(Modifier.fillMaxWidth()) {
+                        val latest = state.update.latest
+                        if (state.update.showUpdate && latest != null) {
+                            NavigationRow(
+                                icon = AppIcons.Update,
+                                title = stringResource(R.string.settings_update_title),
+                                subtitle = stringResource(R.string.settings_update_subtitle, latest.toString()),
+                                onClick = { openUrl(ProjectLinks.releasePage(latest.toString())) },
+                                onClickLabel = stringResource(R.string.settings_update_action),
+                                trailingIcon = AppIcons.OpenExternal,
+                            )
+                            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                        }
+                        NavigationRow(
+                            icon = AppIcons.Info,
+                            title = stringResource(R.string.settings_app_version),
+                            subtitle = versionLine(appVersion, state.update),
+                            onClick = onCheckForUpdates,
+                            onClickLabel = stringResource(R.string.settings_version_check_action),
+                            trailingIcon = AppIcons.Refresh,
+                        )
+                        FinoraDivider(start = ListRowInset, end = ListRowInset)
+                        SwitchRow(
+                            title = stringResource(R.string.settings_update_auto_check),
+                            subtitle = stringResource(R.string.settings_update_auto_check_help),
+                            checked = state.update.automaticChecksEnabled,
+                            onCheckedChange = onAutomaticUpdateChecksChanged,
+                        )
+                        FinoraDivider(start = ListRowInset, end = ListRowInset)
+                        NavigationRow(
+                            icon = AppIcons.Feedback,
+                            title = stringResource(R.string.settings_feedback_title),
+                            subtitle = stringResource(R.string.settings_feedback_subtitle),
+                            onClick = { showFeedbackSheet = true },
+                            onClickLabel = stringResource(R.string.settings_feedback_action),
+                        )
+                    }
                 }
             }
         }
@@ -211,6 +247,8 @@ internal fun SettingsContent(
             selected = state.displayCurrency,
             recent = state.recentCurrencies,
             title = stringResource(R.string.settings_display_currency_choose),
+            // On the page itself in a section; a widget has no room for it.
+            note = if (settingsInWidgets) stringResource(R.string.settings_display_currency_help) else null,
             onSelect = {
                 onCurrencySelected(it)
                 showCurrencySheet = false
@@ -350,21 +388,24 @@ internal fun CurrencySection(
 }
 
 @Composable
-private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, spreads: Boolean) {
+private fun ThemeRow(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, spreads: Boolean) =
+    SwitcherRow(AppIcons.Theme, stringResource(R.string.settings_theme)) { ThemeSwitcher(selected, onSelected, spreads) }
+
+/** With [icons] the words are shorter. */
+@Composable
+internal fun ThemeSwitcher(selected: ThemeMode, onSelected: (ThemeMode) -> Unit, spreads: Boolean, icons: Boolean = false) {
     val modes = listOf(ThemeMode.SYSTEM, ThemeMode.LIGHT, ThemeMode.DARK)
-    val labels = listOf(
-        stringResource(R.string.settings_theme_system),
-        stringResource(R.string.settings_theme_light),
-        stringResource(R.string.settings_theme_dark),
+    SegmentedPill(
+        options = listOf(
+            stringResource(if (icons) R.string.settings_theme_auto else R.string.settings_theme_system),
+            stringResource(R.string.settings_theme_light),
+            stringResource(R.string.settings_theme_dark),
+        ),
+        selected = modes.indexOf(selected),
+        onSelect = { onSelected(modes[it]) },
+        changesLook = spreads,
+        icons = if (icons) listOf(AppIcons.ThemeSystem, AppIcons.ThemeLight, AppIcons.ThemeDark) else null,
     )
-    SwitcherRow(AppIcons.Theme, stringResource(R.string.settings_theme)) {
-        SegmentedPill(
-            options = labels,
-            selected = modes.indexOf(selected),
-            onSelect = { onSelected(modes[it]) },
-            changesLook = spreads,
-        )
-    }
 }
 
 /** A setting whose few choices are all in sight, on a [switcher] below its name. */
@@ -379,7 +420,7 @@ internal fun SwitcherRow(icon: ImageVector, title: String, switcher: @Composable
     }
 }
 
-private fun AppLanguage.labelRes(): Int = when (this) {
+internal fun AppLanguage.labelRes(): Int = when (this) {
     AppLanguage.SYSTEM -> R.string.settings_language_system
     AppLanguage.ENGLISH -> R.string.settings_language_english
     AppLanguage.RUSSIAN -> R.string.settings_language_russian
@@ -426,6 +467,12 @@ private fun SettingsPreviewBody(dark: Boolean, mode: ThemeMode) {
                 onLanguageSelected = {},
                 onCheckForUpdates = {},
                 onAutomaticUpdateChecksChanged = {},
+                ownSections = { inWidgets ->
+                    if (inWidgets) {
+                        CopyWidgetPicture()
+                        SwitchesPicture()
+                    }
+                },
             )
         }
     }
