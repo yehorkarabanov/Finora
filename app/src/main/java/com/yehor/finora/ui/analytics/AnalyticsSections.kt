@@ -385,11 +385,12 @@ internal const val BRIEF_LINES = 3
 
 /** "Where it went" and the link beside it, on the card itself. */
 @Composable
-private fun BriefTitle(title: String, link: String, onLink: () -> Unit) = TitleRow(
+internal fun BriefTitle(title: String, link: String?, modifier: Modifier = Modifier, onLink: () -> Unit) = TitleRow(
+    modifier = modifier,
     title = {
         Text(title, it.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
     },
-) { HeaderAction(link, onLink) }
+) { if (link != null) HeaderAction(link, onLink) }
 
 /**
  * False when the level total reads "Unavailable" (overflowed, or nothing converted while some currencies

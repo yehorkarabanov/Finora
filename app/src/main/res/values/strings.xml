@@ -978,6 +978,20 @@
     <string name="stats_tags_combine">Combine %1$d</string>
     <string name="stats_tags_pick">Pick to combine</string>
     <string name="stats_tags_match">Match</string>
+    <string name="stats_moved_in">Moved in %1$s</string>
+    <string name="stats_moved_range">Moved · %1$s</string>
+    <string name="stats_tags_top">Top tag: %1$s</string>
+    <string name="stats_tags_others">Other tags</string>
+    <string name="stats_tags_choose">Choose</string>
+    <string name="stats_accounts_total">All accounts · %1$s</string>
+    <string name="stats_accounts_flows">Income %1$s · expenses %2$s</string>
+    <string name="stats_account_still">No activity</string>
+    <string name="stats_account_only_moved">Only transfers</string>
+    <string name="stats_account_in_archive">Archived</string>
+    <plurals name="stats_with_tags">
+        <item quantity="one">With this tag</item>
+        <item quantity="other">With these tags</item>
+    </plurals>
     <string name="stats_tags_filter_hint">Types, accounts, categories, dates</string>
     <string name="stats_measure_spent">Spent</string>
     <string name="stats_measure_earned">Earned</string>

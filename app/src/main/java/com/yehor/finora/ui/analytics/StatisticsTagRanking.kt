@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -41,9 +42,13 @@ import com.yehor.finora.designsystem.chart.ShareBar
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
+import com.yehor.finora.designsystem.component.display.LabelDot
+import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.input.SegmentedPill
+import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
@@ -53,6 +58,7 @@ import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
+import com.yehor.finora.designsystem.theme.mark
 import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.tag.Tag
 import com.yehor.finora.ui.common.TagBadge
@@ -106,7 +112,12 @@ internal fun TagRankingSection(
     var picked by rememberSaveable { mutableStateOf(longArrayOf()) }
     // Picks of tags that left the ranking (another period, a deleted tag) do not count.
     val pickedIds = picked.filter { id -> rows.any { it.tag.id == id } }.toSet()
-    BackHandler(enabled = pickedIds.isNotEmpty()) { picked = longArrayOf() }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    fun stop() {
+        picked = longArrayOf()
+        choosing = false
+    }
+    BackHandler(enabled = choosing || pickedIds.isNotEmpty(), onBack = ::stop)
     TagRankingContent(
         rows,
         pickedIds,
@@ -119,9 +130,11 @@ internal fun TagRankingSection(
         onPicked = { picked = it.toLongArray() },
         onCombine = {
             onCombine(pickedIds)
-            picked = longArrayOf()
+            stop()
         },
         modifier,
+        choosing = choosing,
+        onChoosing = { choosing = it },
     )
 }
 
@@ -141,10 +154,51 @@ internal fun TagRankingContent(
     modifier: Modifier = Modifier,
     rowModifier: (Tag) -> Modifier = { Modifier },
     combineModifier: Modifier = Modifier,
+    /** Picking was begun with "Choose", so it goes on with nothing picked yet. */
+    choosing: Boolean = false,
+    onChoosing: (Boolean) -> Unit = {},
 ) {
-    val picking = picked.isNotEmpty()
+    val picking = choosing || picked.isNotEmpty()
     fun toggle(id: Long) = onPicked(if (id in picked) picked - id else picked + id)
 
+    val pickingActions: @Composable () -> Unit = {
+        PickingActions(
+            picked.size,
+            onCancel = {
+                onPicked(emptySet())
+                onChoosing(false)
+            },
+            onCombine,
+            combineModifier,
+        )
+    }
+    if (statsInWidgets) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(WidgetGap)) {
+            MeasurePill(listOf(Measure.EXPENSE, Measure.INCOME), measure, onMeasure, measureEnabled, Modifier.fillMaxWidth())
+            if (rows.isEmpty()) {
+                EmptyCard(stringResource(R.string.stats_tags_ranking_empty), icon = AppIcons.Tag)
+                return@Column
+            }
+            // While tags are picked all of them are in one list.
+            if (!picking) rows.first().let { TopTagCard(it, { onOpen(it.tag.id) }, { toggle(it.tag.id) }, rowModifier(it.tag)) }
+            val listed = if (picking) rows else rows.drop(1)
+            if (listed.isNotEmpty()) {
+                GroupedCard(Modifier.fillMaxWidth()) {
+                    BriefTitle(
+                        if (picking) title else stringResource(R.string.stats_tags_others),
+                        link = if (picking) null else stringResource(R.string.stats_tags_choose),
+                        Modifier.padding(start = FinoraSpacing.lg, top = FinoraSpacing.lg, end = FinoraSpacing.lg, bottom = FinoraSpacing.xs),
+                    ) { onChoosing(true) }
+                    listed.forEach { row ->
+                        val id = row.tag.id
+                        TagRankItem(row, id in picked, { if (picking) toggle(id) else onOpen(id) }, { toggle(id) }, rowModifier(row.tag), withIcon = picking)
+                    }
+                }
+            }
+            if (picking) pickingActions()
+        }
+        return
+    }
     Column(modifier.fillMaxWidth()) {
         Row(Modifier
             .fillMaxWidth()
@@ -172,14 +226,7 @@ internal fun TagRankingContent(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            val flows = listOf(Measure.EXPENSE, Measure.INCOME)
-            SegmentedPill(
-                options = listOf(stringResource(R.string.stats_measure_spent), stringResource(R.string.stats_measure_earned)),
-                selected = flows.indexOf(measure),
-                onSelect = { onMeasure(flows[it]) },
-                enabled = measureEnabled,
-                modifier = Modifier.width(Dimens.Analytics.TwoMeasuresWidth),
-            )
+            MeasurePill(listOf(Measure.EXPENSE, Measure.INCOME), measure, onMeasure, measureEnabled, Modifier.width(Dimens.Analytics.TwoMeasuresWidth))
         }
         if (rows.isEmpty()) {
             EmptyCard(stringResource(R.string.stats_tags_ranking_empty), icon = AppIcons.Tag)
@@ -198,20 +245,7 @@ internal fun TagRankingContent(
             }
         }
         if (picking) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = FinoraSpacing.md),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
-            ) {
-                TextAction(stringResource(R.string.action_cancel), { onPicked(emptySet()) })
-                PrimaryButton(
-                    text = stringResource(R.string.stats_tags_combine, picked.size),
-                    onClick = onCombine,
-                    modifier = Modifier.weight(1f).then(combineModifier),
-                )
-            }
+            Box(Modifier.padding(top = FinoraSpacing.md)) { pickingActions() }
         } else {
             Text(
                 stringResource(R.string.stats_tags_ranking_hint),
@@ -226,6 +260,57 @@ internal fun TagRankingContent(
     }
 }
 
+/** What the figures of tags are of: spent, earned or, with a tag open, moved. */
+@Composable
+internal fun MeasurePill(measures: List<Measure>, measure: Measure, onMeasure: (Measure) -> Unit, enabled: Boolean, modifier: Modifier) = SegmentedPill(
+    options = measures.map {
+        stringResource(
+            when (it) {
+                Measure.EXPENSE -> R.string.stats_measure_spent
+                Measure.INCOME -> R.string.stats_measure_earned
+                Measure.TRANSFER -> R.string.stats_measure_moved
+            },
+        )
+    },
+    selected = measures.indexOf(measure),
+    onSelect = { onMeasure(measures[it]) },
+    enabled = enabled,
+    modifier = modifier,
+)
+
+@Composable
+private fun PickingActions(count: Int, onCancel: () -> Unit, onCombine: () -> Unit, combineModifier: Modifier) = Row(
+    Modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+) {
+    TextAction(stringResource(R.string.action_cancel), onCancel)
+    PrimaryButton(stringResource(R.string.stats_tags_combine, count), onCombine, Modifier.weight(1f).then(combineModifier), enabled = count > 0)
+}
+
+/** The largest tag as a widget of its own; touched like a row of the list under it. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun TopTagCard(row: TagRankRow, onClick: () -> Unit, onLongClick: () -> Unit, modifier: Modifier) = GroupedCard(Modifier.fillMaxWidth()) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick, onLongClickLabel = stringResource(R.string.stats_tags_pick))
+            .padding(FinoraSpacing.lg),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
+            LabelDot(MaterialTheme.mark)
+            Overline(stringResource(R.string.stats_tags_top, row.tag.name), Modifier.shrinkToFit())
+        }
+        StatsFigure(row.cell)
+        Text(
+            pluralStringResource(R.plurals.analytics_operations, row.cell.operationCount, row.cell.operationCount),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
 /** Tag icon (a check while picked), name and amount, a bar relative to the largest tag, and the count. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -235,6 +320,8 @@ internal fun TagRankItem(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Off in a list where it would be the same in every row. */
+    withIcon: Boolean = true,
 ) {
     val scheme = MaterialTheme.colorScheme
     val tint = tagTint(row.tag)
@@ -259,11 +346,11 @@ internal fun TagRankItem(
                 onLongClickLabel = stringResource(R.string.stats_tags_pick),
             )
             .semantics { this.selected = selected }
-            .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
+            .padding(horizontal = if (withIcon) FinoraSpacing.md else FinoraSpacing.lg, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
     ) {
-        if (selected) RoundIcon(AppIcons.Check, scheme.primary) else TagBadge(color = tint)
+        if (!withIcon) Unit else if (selected) RoundIcon(AppIcons.Check, scheme.primary) else TagBadge(color = tint)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

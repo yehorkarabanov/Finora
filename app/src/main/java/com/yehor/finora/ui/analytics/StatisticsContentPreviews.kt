@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -231,6 +232,14 @@ internal fun TagRankingLightPreview() = TagRankingPreview(dark = false)
 @Composable
 private fun TagRankingDarkPreview() = TagRankingPreview(dark = true)
 
+@Preview(showBackground = true, heightDp = 640, backgroundColor = 0xFF121314)
+@Composable
+private fun TagPickingDarkPreview() = ContentPreview(dark = true) {
+    TagRankingContent(
+        Sample.ranking, setOf(1L, 3L), Measure.EXPENSE, true, "Tags in November", {}, "Tags in\nNovember", {}, {}, {},
+    )
+}
+
 @Composable
 private fun TagDetailPreview(dark: Boolean) {
     val zone = ZoneOffset.UTC
@@ -247,10 +256,13 @@ private fun TagDetailPreview(dark: Boolean) {
     )
     ContentPreview(dark) {
         TagChips(Sample.tags, setOf(1L, 2L), TagMatchMode.ANY, onToggle = {}, onMode = {})
+        if (statsInWidgets) MeasurePill(Measure.entries, Measure.EXPENSE, {}, true, Modifier.fillMaxWidth())
         TagFigures(
             figures = figures,
             measure = Measure.EXPENSE,
             delta = delta(Sample.cell(231_000).estimate, Sample.cell(206_000).estimate),
+            state = PeriodState.preset(PeriodKind.YEAR),
+            period = period,
             previous = previous,
             today = today,
             onOpen = {},
@@ -264,6 +276,7 @@ private fun TagDetailPreview(dark: Boolean) {
             onMeasure = {},
             onOpenBucket = {},
         )
+        if (statsInWidgets) TagTiles(figures, Measure.EXPENSE, 2) {}
     }
 }
 
@@ -271,19 +284,33 @@ private fun TagDetailPreview(dark: Boolean) {
 @Composable
 internal fun TagDetailLightPreview() = TagDetailPreview(dark = false)
 
-@Preview(showBackground = true, heightDp = 640, backgroundColor = 0xFF121314)
+@Preview(showBackground = true, heightDp = 760, backgroundColor = 0xFF121314)
 @Composable
 private fun TagDetailDarkPreview() = TagDetailPreview(dark = true)
 
 @Composable
 private fun AccountsPreview(dark: Boolean) = ContentPreview(dark) {
-    AccountPeriodCard(Sample.accounts, onOpen = {})
-    AccountPeriodCard(Sample.archived, onOpen = {}, Modifier.alpha(0.6f))
+    if (statsInWidgets) {
+        AccountsTotalCard(AccountsTotal(Sample.cell(189_000), Sample.cell(420_000), Sample.cell(231_000)), "November")
+        AccountPeriodCard(Sample.accounts, onOpen = {}, archived = Sample.archived, title = "By account")
+    } else {
+        AccountPeriodCard(Sample.accounts, onOpen = {})
+        AccountPeriodCard(Sample.archived, onOpen = {}, Modifier.alpha(0.6f))
+    }
 }
 
 @Preview(showBackground = true, heightDp = 400)
 @Composable
 internal fun AccountsLightPreview() = AccountsPreview(dark = false)
+
+@Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
+@Composable
+private fun AccountsLargeSumsDarkPreview() = ContentPreview(dark = true) {
+    val rich = Sample.accounts.first().let {
+        it.copy(row = AccountPeriodRow(1, Money(12_345_600, Sample.pln), Money(9_876_500, Sample.pln), Money(2_469_100, Sample.pln)))
+    }
+    AccountPeriodCard(listOf(rich) + Sample.accounts.drop(1), onOpen = {}, archived = Sample.archived)
+}
 
 @Preview(showBackground = true, heightDp = 400, backgroundColor = 0xFF121314)
 @Composable

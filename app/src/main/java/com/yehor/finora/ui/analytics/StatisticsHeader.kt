@@ -106,6 +106,7 @@ import com.yehor.finora.domain.analytics.Measure
 import com.yehor.finora.domain.analytics.PeriodKind
 import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.ResolvedPeriod
+import com.yehor.finora.domain.money.AmountSigns
 import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.ui.common.AccountChecklist
 import java.time.LocalDate
@@ -485,29 +486,7 @@ internal fun StatsHero(
     val finance = MaterialTheme.finance
     FigureCard(modifier) {
         Overline(heroLabel(measure, state, period, today), Modifier.shrinkToFit(), heading = true)
-        Row(Modifier.padding(top = FinoraSpacing.xs).figureAir(), verticalAlignment = Alignment.CenterVertically) {
-            val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
-            val shown = total.estimate?.takeIf { !total.overflowed }
-            MainFigure(
-                shown?.let { shownAmount(it.amountMinor, it.currency, converted = converted, symbol = false) } ?: cellText(total),
-                FigureSize.Hero,
-                AmountHeroStyle,
-                scheme.onSurface,
-                modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
-                symbol = shown?.currency?.symbol,
-                motion = FigureMotion.Value,
-            )
-            if (total.partial) {
-                Icon(
-                    AppIcons.Warning,
-                    contentDescription = stringResource(R.string.analytics_partial_warning),
-                    tint = scheme.error,
-                    modifier = Modifier
-                        .padding(start = FinoraSpacing.xs)
-                        .size(IconSize.Medium),
-                )
-            }
-        }
+        StatsFigure(total)
         if (previous != null) {
             // Keeps its line when there is nothing to compare, so stepping through periods never moves the chart.
             val noteHeight = if (statsInWidgets) lineHeight(MaterialTheme.typography.bodyMedium) else lineHeight(MaterialTheme.typography.labelMedium) + FinoraSpacing.xs * 2
@@ -527,6 +506,34 @@ internal fun StatsHero(
                     )
                 }
             }
+        }
+    }
+}
+
+/** The one figure of a tab as large as it fits, with a mark when some currencies are not in it. */
+@Composable
+internal fun StatsFigure(total: Cell, signs: AmountSigns = AmountSigns.Minus) {
+    Row(Modifier.padding(top = FinoraSpacing.xs).figureAir(), verticalAlignment = Alignment.CenterVertically) {
+        val converted = total.estimate?.basis?.usesConversion == true && !total.overflowed
+        val shown = total.estimate?.takeIf { !total.overflowed }
+        MainFigure(
+            shown?.let { shownAmount(it.amountMinor, it.currency, signs, converted = converted, symbol = false) } ?: cellText(total),
+            FigureSize.Hero,
+            AmountHeroStyle,
+            MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f, fill = false).shrinkToFit(),
+            symbol = shown?.currency?.symbol,
+            motion = FigureMotion.Value,
+        )
+        if (total.partial) {
+            Icon(
+                AppIcons.Warning,
+                contentDescription = stringResource(R.string.analytics_partial_warning),
+                tint = MaterialTheme.colorScheme.error,
+                modifier = Modifier
+                    .padding(start = FinoraSpacing.xs)
+                    .size(IconSize.Medium),
+            )
         }
     }
 }
@@ -561,11 +568,15 @@ internal fun wholePercent(percentTimesTen: Int): String = "${(Math.abs(percentTi
 /** "Spent in November", "Earned in 2026", "Spent · Oct 3 – Nov 18". */
 @Composable
 private fun heroLabel(measure: Measure, state: PeriodState, period: ResolvedPeriod, today: LocalDate): String {
-    val income = measure == Measure.INCOME
+    val (named, ranged) = when (measure) {
+        Measure.EXPENSE -> R.string.stats_spent_in to R.string.stats_spent_range
+        Measure.INCOME -> R.string.stats_earned_in to R.string.stats_earned_range
+        Measure.TRANSFER -> R.string.stats_moved_in to R.string.stats_moved_range
+    }
     return when (state.kind) {
         PeriodKind.MONTH, PeriodKind.YEAR ->
-            stringResource(if (income) R.string.stats_earned_in else R.string.stats_spent_in, periodShortName(period, today))
+            stringResource(named, periodShortName(period, today))
         else ->
-            stringResource(if (income) R.string.stats_earned_range else R.string.stats_spent_range, stepperName(state, period, today))
+            stringResource(ranged, stepperName(state, period, today))
     }
 }

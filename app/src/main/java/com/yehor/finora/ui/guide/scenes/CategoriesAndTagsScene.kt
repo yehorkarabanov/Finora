@@ -30,8 +30,10 @@ import com.yehor.finora.ui.analytics.StatsTab
 import com.yehor.finora.ui.analytics.TagChips
 import com.yehor.finora.ui.analytics.TagFigures
 import com.yehor.finora.ui.analytics.TagRankingContent
+import com.yehor.finora.ui.analytics.TagTiles
 import com.yehor.finora.ui.analytics.periodShortName
 import com.yehor.finora.ui.analytics.rankTags
+import com.yehor.finora.ui.analytics.statsInWidgets
 import com.yehor.finora.ui.categories.CategoryListRow
 import com.yehor.finora.ui.categories.labelRes
 import com.yehor.finora.ui.common.PickerRow
@@ -290,13 +292,19 @@ private fun GuideScene.TagReport(picked: Set<Long>, lines: List<Spent>) {
     val today = remember { LocalDate.now() }
     val total = lines.total()
     TagChips(listOf(holidayTag(), newYearTag()), picked, TagMatchMode.ANY, {}, {})
+    val state = PeriodState.preset(PeriodKind.MONTH)
+    val month = remember(today) { state.resolve(today, ZoneId.systemDefault(), DayOfWeek.MONDAY) }
+    val figures = Figures(income = sampleCell(0, 0), expense = total, net = sampleCell(-total.minor), transferred = null)
     TagFigures(
-        Figures(income = sampleCell(0, 0), expense = total, net = sampleCell(-total.minor), transferred = null),
+        figures,
         Measure.EXPENSE,
         delta = null,
+        state = state,
+        period = month,
         previous = null,
         today = today,
         onOpen = {},
     )
+    if (statsInWidgets) TagTiles(figures, Measure.EXPENSE, picked.size) {}
     SpentCard(lines)
 }

@@ -81,8 +81,9 @@ fun FigureTile(
  * is empty, so two figures side by side stand level. [symbol] is the currency, when the figure does not have it.
  */
 @Composable
-fun DatedFigureTile(label: String, figure: String, date: String, spoken: String, dot: Color? = null, symbol: String? = null) = FigureTile(
+fun DatedFigureTile(label: String, figure: String, date: String, spoken: String, dot: Color? = null, symbol: String? = null, onClick: (() -> Unit)? = null) = FigureTile(
     label,
+    onClick = onClick,
     dot = dot,
     spoken = spoken,
     below = {

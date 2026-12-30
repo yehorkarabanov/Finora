@@ -1002,6 +1002,22 @@
     <string name="stats_tags_combine">Об’єднати (%1$d)</string>
     <string name="stats_tags_pick">Вибрати для об’єднання</string>
     <string name="stats_tags_match">Збіг</string>
+    <string name="stats_moved_in">Переказано за %1$s</string>
+    <string name="stats_moved_range">Переказано · %1$s</string>
+    <string name="stats_tags_top">Найбільше: %1$s</string>
+    <string name="stats_tags_others">Інші теги</string>
+    <string name="stats_tags_choose">Вибрати</string>
+    <string name="stats_accounts_total">Усі рахунки · %1$s</string>
+    <string name="stats_accounts_flows">Доходи %1$s · витрати %2$s</string>
+    <string name="stats_account_still">Без руху</string>
+    <string name="stats_account_only_moved">Лише перекази</string>
+    <string name="stats_account_in_archive">В архіві</string>
+    <plurals name="stats_with_tags">
+        <item quantity="one">З цим тегом</item>
+        <item quantity="few">З цими тегами</item>
+        <item quantity="many">З цими тегами</item>
+        <item quantity="other">З цими тегами</item>
+    </plurals>
     <string name="stats_tags_filter_hint">Типи, рахунки, категорії, дати</string>
     <string name="stats_measure_spent">Витрати</string>
     <string name="stats_measure_earned">Доходи</string>

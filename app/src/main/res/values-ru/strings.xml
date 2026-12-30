@@ -995,6 +995,22 @@
     <string name="stats_tags_combine">Объединить (%1$d)</string>
     <string name="stats_tags_pick">Выбрать для объединения</string>
     <string name="stats_tags_match">Совпадение</string>
+    <string name="stats_moved_in">Переведено за %1$s</string>
+    <string name="stats_moved_range">Переведено · %1$s</string>
+    <string name="stats_tags_top">Больше всего: %1$s</string>
+    <string name="stats_tags_others">Остальные теги</string>
+    <string name="stats_tags_choose">Выбрать</string>
+    <string name="stats_accounts_total">Все счета · %1$s</string>
+    <string name="stats_accounts_flows">Доходы %1$s · расходы %2$s</string>
+    <string name="stats_account_still">Без движений</string>
+    <string name="stats_account_only_moved">Только переводы</string>
+    <string name="stats_account_in_archive">В архиве</string>
+    <plurals name="stats_with_tags">
+        <item quantity="one">С этим тегом</item>
+        <item quantity="few">С этими тегами</item>
+        <item quantity="many">С этими тегами</item>
+        <item quantity="other">С этими тегами</item>
+    </plurals>
     <string name="stats_tags_filter_hint">Типы, счета, категории, даты</string>
     <string name="stats_measure_spent">Расходы</string>
     <string name="stats_measure_earned">Доходы</string>

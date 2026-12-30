@@ -111,9 +111,14 @@ private fun StatisticsBody(
             }
             when (val content = state.content) {
                 is StatsContent.Flows -> flowItems(content.tab, trend, state, vm, actions, inWidgets)
-                is StatsContent.Tags -> tagDetailItems(content.tab, state, vm, actions)
+                is StatsContent.Tags -> tagDetailItems(content.tab, state, vm, actions, inWidgets)
                 is StatsContent.TagRanking -> tagRankingItems(content, state, vm)
-                is StatsContent.Accounts -> accountItems(content.rows, env.layout, actions.onOpenAccountAnalytics)
+                is StatsContent.Accounts -> {
+                    if (inWidgets && content.rows.size > 1) {
+                        item(key = "accounts_total") { AccountsTotalCard(content.total, stepperName(env.periodState, env.period, env.today)) }
+                    }
+                    accountItems(content.rows, env.layout, inWidgets, actions.onOpenAccountAnalytics)
+                }
                 null -> Unit
             }
         }
