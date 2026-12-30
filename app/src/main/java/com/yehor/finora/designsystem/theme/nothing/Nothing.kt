@@ -411,6 +411,19 @@ internal object Dots {
         const val PAST = 0.4f
     }
 
+    /** What repeats: a circle for each time. [Dash] and the same gap outline one that is not going to happen. */
+    object Steps {
+        val Circle = 16.dp
+        val Line = 1.5.dp
+        val Dash = 2.5.dp
+
+        /** Of the inside of the next one. */
+        const val NEXT = 0.2f
+
+        /** Of the outline of the later ones. */
+        const val LATER = 0.7f
+    }
+
     /** A share as a row; the rest of the row shows through faintly. */
     object Share {
         val Dot = DotRadius.md

@@ -747,9 +747,11 @@
     <string name="recurring_history_deleted">Transaction deleted</string>
     <string name="recurring_history_skipped">Skipped</string>
     <string name="recurring_action_pause">Pause</string>
+    <string name="recurring_action_pause_short">Pause</string>
     <string name="recurring_action_resume">Resume</string>
     <string name="recurring_action_skip_next">Skip next</string>
     <string name="recurring_action_skip">Skip</string>
+    <string name="recurring_action_skip_short">Skip</string>
     <string name="recurring_skip_title">Skip this occurrence?</string>
     <string name="recurring_skip_body">%1$s will be skipped. No transaction is created and the schedule continues.</string>
     <string name="recurring_resume_title">Resume schedule</string>

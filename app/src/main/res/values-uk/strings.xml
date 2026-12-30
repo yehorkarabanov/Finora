@@ -771,9 +771,11 @@
     <string name="recurring_history_deleted">Операцію видалено</string>
     <string name="recurring_history_skipped">Пропущено</string>
     <string name="recurring_action_pause">Призупинити</string>
+    <string name="recurring_action_pause_short">Пауза</string>
     <string name="recurring_action_resume">Відновити</string>
     <string name="recurring_action_skip_next">Пропустити наступну</string>
     <string name="recurring_action_skip">Пропустити</string>
+    <string name="recurring_action_skip_short">Пропуск</string>
     <string name="recurring_skip_title">Пропустити це повторення?</string>
     <string name="recurring_skip_body">Повторення %1$s буде пропущено. Операцію не буде створено, розклад діятиме далі.</string>
     <string name="recurring_resume_title">Відновити розклад</string>

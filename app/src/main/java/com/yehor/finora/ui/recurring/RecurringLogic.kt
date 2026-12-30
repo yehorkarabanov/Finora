@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.recurring
 
+import com.yehor.finora.designsystem.chart.StepMark
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.TransactionKind
 import com.yehor.finora.domain.recurring.GenerationIssue
@@ -100,6 +101,7 @@ data class HistoryView(val rows: List<HistoryRow>, val hasMore: Boolean)
 
 object RecurringDetailLogic {
     const val UPCOMING_COUNT = 5
+    const val PAST_COUNT = 4
     const val HISTORY_LIMIT = 100
     private const val RESUME_COUNT_LIMIT = 100_000
 
@@ -108,6 +110,19 @@ object RecurringDetailLogic {
         val next = schedule.nextDate ?: return emptyList()
         val to = schedule.endDate ?: ScheduleDraftValidator.MAX_DATE
         return RecurrenceCalculator.between(schedule.startDate, schedule.rule, next, to, UPCOMING_COUNT)
+    }
+
+    /** The last [PAST_COUNT] times, oldest first, then [upcoming]: what a line of circles shows. A paused schedule does not do its next ones. */
+    fun steps(schedule: RecurringSchedule, history: List<HistoryRow>, upcoming: List<LocalDate>): List<Pair<LocalDate, StepMark>> {
+        val past = history.take(PAST_COUNT).reversed().map { it.date to if (it is HistoryRow.Generated) StepMark.Done else StepMark.Missed }
+        val paused = schedule.displayState() == ScheduleDisplayState.PAUSED
+        return past + upcoming.mapIndexed { index, date ->
+            date to when {
+                paused -> StepMark.Off
+                index == 0 -> StepMark.Next
+                else -> StepMark.Later
+            }
+        }
     }
 
     /** What came due while the schedule was paused, or null when nothing did (no choice is needed). */

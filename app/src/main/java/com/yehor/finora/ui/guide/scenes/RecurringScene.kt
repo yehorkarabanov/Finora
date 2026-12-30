@@ -16,9 +16,7 @@ import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.guide.NoraMood
 import com.yehor.finora.designsystem.component.input.SearchField
-import com.yehor.finora.designsystem.component.layout.EqualColumns
 import com.yehor.finora.designsystem.component.layout.pageBackground
-import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
@@ -75,13 +73,14 @@ import com.yehor.finora.ui.recurring.RecurringDetailLogic
 import com.yehor.finora.ui.recurring.RecurringEditCallbacks
 import com.yehor.finora.ui.recurring.RecurringEditUiState
 import com.yehor.finora.ui.recurring.RecurringFormState
+import com.yehor.finora.ui.recurring.RecurringGroup
 import com.yehor.finora.ui.recurring.RecurringHero
-import com.yehor.finora.ui.recurring.RecurringListRow
 import com.yehor.finora.ui.recurring.RecurringRow
+import com.yehor.finora.ui.recurring.ScheduleActions
 import com.yehor.finora.ui.recurring.ScheduleCard
 import com.yehor.finora.ui.recurring.UpcomingCard
-import com.yehor.finora.ui.recurring.nextThirtyDaysByCurrency
 import com.yehor.finora.ui.recurring.recurringCtaLabel
+import com.yehor.finora.ui.recurring.recurringInWidgets
 import java.time.LocalDate
 
 private const val FIELDS = "form:fields"
@@ -281,17 +280,14 @@ private fun schedule(
 @Composable
 private fun GuideScene.ScheduleList(schedules: List<RecurringSchedule>, today: LocalDate) {
     MoreScreen(stringResource(R.string.more_recurring), fab = stringResource(R.string.recurring_add)) {
-        NextThirtyDaysCard(nextThirtyDaysByCurrency(UpcomingOccurrences.build(schedules, emptySet(), today), today))
-        TitledSection(stringResource(R.string.recurring_list_upcoming)) {
-            GroupedCard(Modifier.fillMaxWidth()) {
-                schedules.forEachIndexed { index, schedule ->
-                    if (index > 0) FinoraDivider(start = ListRowInset, end = ListRowInset)
-                    Box(if (index == schedules.lastIndex) Modifier.anchor(RENT) else Modifier) {
-                        RecurringListRow(RecurringRow(schedule, schedule.displayState(), issue = null), today, {})
-                    }
-                }
-            }
-        }
+        NextThirtyDaysCard(UpcomingOccurrences.build(schedules, emptySet(), today), today)
+        RecurringGroup(
+            R.string.recurring_list_upcoming,
+            schedules.map { RecurringRow(it, it.displayState(), issue = null) },
+            today,
+            onOpen = {},
+            rowModifier = { if (it.schedule.id == schedules.last().id) Modifier.anchor(RENT) else Modifier },
+        )
     }
 }
 
@@ -301,23 +297,19 @@ private fun GuideScene.SchedulePage(active: RecurringSchedule, recorded: LocalDa
     val paused = reached(STEP_PAUSE, 2)
     val schedule = if (paused) active.copy(status = ScheduleStatus.PAUSED) else active
     MoreScreen(
-        stringResource(R.string.recurring_detail_title),
+        if (recurringInWidgets) schedule.name else stringResource(R.string.recurring_detail_title),
         actions = { RoundActions(AppIcons.Edit, AppIcons.More) },
     ) {
         ScenePage(UPCOMING.takeIf { reached(STEP_PAUSE, 3) }, below = FinoraSpacing.lg) {
-            RecurringHero(schedule)
-            EqualColumns(FinoraSpacing.sm) {
-                ActionTile(
-                    if (paused) AppIcons.Resume else AppIcons.Pause,
-                    stringResource(if (paused) R.string.recurring_action_resume else R.string.recurring_action_pause),
-                    {},
-                    Modifier.anchor(PAUSE),
-                )
-                ActionTile(AppIcons.SkipNext, stringResource(R.string.recurring_action_skip_next), {})
-            }
+            val upcoming = RecurringDetailLogic.upcoming(schedule)
+            val history = listOf(HistoryRow.Generated(recorded, operationId = 1, money = -schedule.money))
+            // On widgets the dates to come are circles under the amount.
+            val hero = if (recurringInWidgets) Modifier.anchor(UPCOMING) else Modifier
+            RecurringHero(schedule, hero, history, upcoming, today = recorded)
+            ScheduleActions(paused, {}, {}, {}, Modifier.anchor(PAUSE))
             DetailsGroup(schedule)
-            Box(Modifier.anchor(UPCOMING)) { UpcomingCard(schedule, RecurringDetailLogic.upcoming(schedule), schedule.displayState()) }
-            HistoryCardPicture(HistoryView(listOf(HistoryRow.Generated(recorded, operationId = 1, money = -schedule.money)), hasMore = false))
+            if (!recurringInWidgets) Box(Modifier.anchor(UPCOMING)) { UpcomingCard(schedule, upcoming, schedule.displayState()) }
+            HistoryCardPicture(HistoryView(history, hasMore = false))
         }
     }
 }
