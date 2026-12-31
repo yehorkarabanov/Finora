@@ -57,8 +57,11 @@ private object Sample {
     val groceries = category(11, "Groceries", "shopping", null, 1)
     val delivery = category(20, "Delivery", "bus", null, 10)
     val dineIn = category(21, "Dine-in", "restaurant", null, 10)
+    val coffee = category(22, "Coffee", "coffee", null, 10)
+    val bars = category(23, "Bars", "entertainment", null, 10)
+    val desserts = category(24, "Desserts", "gift", null, 10)
     val taxi = category(30, "Taxi", "car", null, 2)
-    val categories = listOf(food, transport, subscriptions, restaurants, groceries, delivery, dineIn, taxi)
+    val categories = listOf(food, transport, subscriptions, restaurants, groceries, delivery, dineIn, coffee, bars, desserts, taxi)
 
     private fun line(category: Category?, minor: Long, total: Long, children: Boolean = false, direct: Boolean = false) =
         CategoryLine(
@@ -105,6 +108,19 @@ private object Sample {
             line(delivery, 29_000, 47_000),
             line(dineIn, 16_000, 47_000),
             line(restaurants, 2_000, 47_000, direct = true),
+        ),
+    )
+
+    /** Restaurants with six parts: shades that begin beyond the colour itself. */
+    val many = report(
+        listOf(food, restaurants),
+        listOf(
+            line(delivery, 34_000, 94_000),
+            line(dineIn, 24_000, 94_000),
+            line(coffee, 16_000, 94_000),
+            line(bars, 10_000, 94_000),
+            line(desserts, 6_000, 94_000),
+            line(restaurants, 4_000, 94_000, direct = true),
         ),
     )
 
@@ -194,6 +210,14 @@ internal fun CategoriesLevel3Preview() = CategoriesPreview(dark = false, Sample.
 @Preview(showBackground = true, heightDp = 520, backgroundColor = 0xFF121314)
 @Composable
 private fun CategoriesLevel3DarkPreview() = CategoriesPreview(dark = true, Sample.level3)
+
+@Preview(showBackground = true, heightDp = 620)
+@Composable
+private fun CategoriesManyPreview() = CategoriesPreview(dark = false, Sample.many)
+
+@Preview(showBackground = true, heightDp = 620, backgroundColor = 0xFF121314)
+@Composable
+private fun CategoriesManyDarkPreview() = CategoriesPreview(dark = true, Sample.many)
 
 @Preview(showBackground = true, heightDp = 520)
 @Composable

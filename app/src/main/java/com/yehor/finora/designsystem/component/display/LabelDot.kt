@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.layout
@@ -44,15 +45,19 @@ private fun capHeight(style: TextStyle): Float {
 /**
  * A dot before a text in [style], exactly at the middle of its capitals and digits: the middle of the line is not theirs, a font has
  * more room above them than below. It gives the text the [color] of what it names. Silent: the words say it. For the text itself, or
- * for what draws nothing but the text.
+ * for what draws nothing but the text. A [ring] is for what is none of the others.
  */
 @Composable
-fun Modifier.labelDot(color: Color, style: TextStyle, gap: Dp = FinoraSpacing.sm, size: Dp = FinoraSize.dot): Modifier {
+fun Modifier.labelDot(color: Color, style: TextStyle, gap: Dp = FinoraSpacing.sm, size: Dp = FinoraSize.dot, ring: Boolean = false): Modifier {
     val cap = capHeight(style)
     var baseline by remember { mutableFloatStateOf(Float.NaN) }
     return this
         .drawBehind {
-            if (!baseline.isNaN()) drawCircle(color, size.toPx() / 2, Offset(size.toPx() / 2, baseline - style.fontSize.toPx() * cap / 2))
+            if (baseline.isNaN()) return@drawBehind
+            val radius = size.toPx() / 2
+            val center = Offset(radius, baseline - style.fontSize.toPx() * cap / 2)
+            val line = FinoraSize.dotRing.toPx()
+            if (ring) drawCircle(color, radius - line / 2, center, style = Stroke(line)) else drawCircle(color, radius, center)
         }
         .layout { measurable, constraints ->
             val indent = (size + gap).roundToPx()

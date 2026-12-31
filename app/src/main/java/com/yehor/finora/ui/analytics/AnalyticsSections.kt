@@ -48,9 +48,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.AnimatedSplitBar
 import com.yehor.finora.designsystem.chart.LinePart
+import com.yehor.finora.designsystem.chart.PartPick
 import com.yehor.finora.designsystem.chart.PartsLine
+import com.yehor.finora.designsystem.chart.PickPartsLine
+import com.yehor.finora.designsystem.chart.ShadedPart
 import com.yehor.finora.designsystem.chart.SplitPart
+import com.yehor.finora.designsystem.chart.letsGo
+import com.yehor.finora.designsystem.chart.partDot
+import com.yehor.finora.designsystem.chart.rememberPartPick
 import com.yehor.finora.designsystem.chart.rememberSplitMemory
+import com.yehor.finora.designsystem.chart.shades
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.ShareLabel
@@ -60,6 +67,7 @@ import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.HeaderAction
 import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.ListRowInset
+import com.yehor.finora.designsystem.component.list.PartIcon
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.TitleRow
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -129,6 +137,20 @@ internal fun rowTint(row: DrillRow, index: Int, type: CategoryType, byId: Map<Lo
 
 // ---- Split bar ----
 
+/** The lines of an opened category as parts of one line. What is booked on the category itself is a ring. */
+@Composable
+private fun shadedParts(level: CategoryReport, type: CategoryType, byId: Map<Long, Category>): List<ShadedPart> {
+    val shown = level.lines.withIndex().filterNot { it.value.row.cell.isEmpty }
+    val tints = shown.map { (index, line) -> rowTint(line.row, index, type, byId) }
+    val ink = MaterialTheme.colorScheme.onSurface
+    return remember(level, tints, ink) {
+        shades(tints, ink).mapIndexed { at, shade ->
+            val row = shown[at].value.row
+            ShadedPart(row.key(), splitWeight(row.cell).toDouble(), tints[at], shade, ring = row.isDirect)
+        }
+    }
+}
+
 /** The weight of an amount in a split bar: nothing for a missing, negative or overflowed amount. */
 internal fun splitWeight(cell: Cell): Float =
     if (cell.overflowed) 0f else (cell.estimate?.amountMinor ?: 0L).coerceAtLeast(0L).toFloat()
@@ -184,6 +206,7 @@ internal fun StatRow(
     modifier: Modifier = Modifier,
     dimTitle: Boolean = false,
     muted: Boolean = false,
+    subtitleModifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -201,6 +224,7 @@ internal fun StatRow(
         onClick = onClick,
         titleWeight = FontWeight.SemiBold,
         titleColor = if (dimTitle || muted) scheme.onSurfaceVariant else Color.Unspecified,
+        subtitleModifier = subtitleModifier,
     )
 }
 
@@ -298,9 +322,15 @@ internal fun CategoryCard(
                         onClick = openLevel,
                     )
                 }
+                // Inside a category the parts are told apart by shades, and one can be picked.
+                val pick = if (owner != null) rememberPartPick() else null
+                val parts = if (pick != null) shadedParts(level, type, byId) else emptyList()
                 val folded = brief && owner == null && !allShown && level.lines.size > BRIEF_LINES
                 val split: (@Composable () -> Unit)? = when {
                     level.showsAllDirect() -> null
+                    pick != null -> {
+                        { PickPartsLine(parts, pick) }
+                    }
                     brief -> {
                         {
                             Column(verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
@@ -332,7 +362,7 @@ internal fun CategoryCard(
                         if (split != null) Box(belowHeader) { split() }
                         EmptyCard(stringResource(R.string.stats_no_data), belowHeader)
                     }
-                    else -> SplitCard(if (split != null) belowHeader else Modifier, split) {
+                    else -> SplitCard((if (split != null) belowHeader else Modifier).letsGo(pick), split) {
                         val openRow = { row: DrillRow ->
                             if (row.categoryId != null && row.hasChildren && !row.isDirect) {
                                 onEnter(row.categoryId)
@@ -347,6 +377,8 @@ internal fun CategoryCard(
                                 tint = rowTint(line.row, index, type, byId),
                                 children = line.row.categoryId?.let { childCount[it] } ?: 0,
                                 compare = compare,
+                                part = parts.find { it.key == line.row.key() },
+                                pick = pick,
                                 onOpen = if (previousOnly) null else ({ openRow(line.row) }),
                             )
                         }
@@ -455,7 +487,16 @@ private fun DrillHeader(category: Category, tint: Color, report: CategoryReport,
 }
 
 @Composable
-private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare: Boolean, onOpen: (() -> Unit)?) {
+private fun CategoryRow(
+    line: CategoryLine,
+    tint: Color,
+    children: Int,
+    compare: Boolean,
+    /** Its place on the line over the rows, when a part of it can be picked with [pick]. */
+    part: ShadedPart? = null,
+    pick: PartPick? = null,
+    onOpen: (() -> Unit)?,
+) {
     val row = line.row
     val previousOnly = compare && line.previous != null && row.cell.isEmpty
     val category = row.category
@@ -471,7 +512,10 @@ private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare:
     }.joinToString(" · ")
     StatRow(
         // A direct row shows the opened category's own icon, muted: rowTint gives it the outline color.
-        icon = { RoundIcon(if (category == null) AppIcons.Help else IconCatalog.get(category.icon), tint) },
+        icon = {
+            val icon = if (category == null) AppIcons.Help else IconCatalog.get(category.icon)
+            if (part != null && pick != null) PartIcon(icon, part, pick, stringResource(R.string.stats_show_part, rowLabel(row))) else RoundIcon(icon, tint)
+        },
         title = rowLabel(row),
         subtitle = subtitle,
         cell = if (previousOnly) null else row.cell,
@@ -479,6 +523,7 @@ private fun CategoryRow(line: CategoryLine, tint: Color, children: Int, compare:
         tint = tint,
         dimTitle = row.isDirect,
         muted = previousOnly,
+        subtitleModifier = if (part != null && pick != null) Modifier.partDot(part, pick, MaterialTheme.typography.bodySmall) else Modifier,
         onClick = onOpen,
     )
 }

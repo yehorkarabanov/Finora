@@ -77,6 +77,9 @@ object FinoraSize {
     /** The dot beside a label, and the one that marks something new. */
     val dot: Dp = 7.dp
 
+    /** The line of a dot that is a ring. */
+    val dotRing: Dp = 1.5.dp
+
     /** Thickness of a bar that shows a share, and room for a line in a legend. */
     val track: Dp = 4.dp
 

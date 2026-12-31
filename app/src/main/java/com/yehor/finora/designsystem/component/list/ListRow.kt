@@ -67,6 +67,8 @@ fun ListRow(
     titleColor: Color = Color.Unspecified,
     /** Unspecified is `onSurfaceVariant`; `primary` for a second line that says what the user set. */
     subtitleColor: Color = Color.Unspecified,
+    /** Of the second line itself, for a `labelDot` before it; its style is `bodySmall`. */
+    subtitleModifier: Modifier = Modifier,
     /** More lines right under the second one, inside the row's tap area, as wide as the row is after a 36dp icon. */
     below: (@Composable ColumnScope.() -> Unit)? = null,
     /** Drawn instead of [title], in its style and color. It says the same to a screen reader. */
@@ -126,6 +128,7 @@ fun ListRow(
                     if (subtitle != null) {
                         Text(
                             subtitle,
+                            subtitleModifier,
                             style = MaterialTheme.typography.bodySmall,
                             color = subtitleColor.takeOrElse { MaterialTheme.colorScheme.onSurfaceVariant },
                             maxLines = 1,

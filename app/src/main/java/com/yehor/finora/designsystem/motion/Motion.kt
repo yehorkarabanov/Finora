@@ -125,6 +125,9 @@ object FinoraMotion {
         const val PEAK_FROM_MS = 520
         val Peak = SweepPace(wholeMs = 230, rowMs = 18, lightMs = 160)
 
+        /** A part of a line that is picked: its dots one after another, and the circle of its row from the middle. */
+        val Pick = SweepPace(wholeMs = 320, rowMs = 0, lightMs = 200)
+
         /** The field of a hundred dots, column after column. */
         val Field = SweepPace(wholeMs = 600, rowMs = 14, lightMs = 220)
 

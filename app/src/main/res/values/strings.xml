@@ -1004,6 +1004,7 @@
     <string name="stats_drill_share_income">%1$s of income · %2$s</string>
     <string name="stats_no_subcategory">No subcategory</string>
     <string name="stats_direct_subtitle">%1$s · directly in %2$s</string>
+    <string name="stats_show_part">Show on the line: %1$s</string>
     <plurals name="stats_more_empty">
         <item quantity="one">%1$d more with no spending</item>
         <item quantity="other">%1$d more with no spending</item>

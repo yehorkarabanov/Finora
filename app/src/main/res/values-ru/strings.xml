@@ -1017,6 +1017,7 @@
     <string name="stats_drill_share_income">%1$s доходов · %2$s</string>
     <string name="stats_no_subcategory">Без подкатегории</string>
     <string name="stats_direct_subtitle">%1$s · прямо в %2$s</string>
+    <string name="stats_show_part">Показать на полоске: %1$s</string>
     <plurals name="stats_more_empty">
         <item quantity="one">Ещё %1$d без расходов</item>
         <item quantity="few">Ещё %1$d без расходов</item>
