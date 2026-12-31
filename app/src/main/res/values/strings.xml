@@ -127,6 +127,14 @@
     <string name="payments_hidden">New payment to add</string>
     <string name="payments_add">Add</string>
     <string name="payments_skip">Don’t add</string>
+    <string name="payments_pass">Skip</string>
+    <string name="payments_pass_named">Skip: %1$s</string>
+    <string name="payments_add_named">Add: %1$s</string>
+    <string name="payments_count">%1$d of %2$d</string>
+    <string name="payments_card">Card</string>
+    <string name="payments_looks_recorded">Looks already added</string>
+    <string name="payments_all_sorted">All sorted</string>
+    <string name="payments_bring_forward">Show this payment</string>
     <string name="payments_title">Payments to add</string>
     <string name="payments_skipped">Payment removed</string>
     <string name="payments_empty_title">Nothing to add</string>

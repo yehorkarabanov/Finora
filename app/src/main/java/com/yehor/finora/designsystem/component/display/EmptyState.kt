@@ -1,13 +1,17 @@
 package com.yehor.finora.designsystem.component.display
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +28,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.widget.ActionPill
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.nothing.dots.DotTick
 import com.yehor.finora.designsystem.nothing.dots.Salute
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -38,6 +43,9 @@ enum class EmptyArt {
 
     /** A [Salute] where the look has dots, else the icon. */
     Salute,
+
+    /** A [DotTick] where the look has dots, else the icon: nothing is left to do here. */
+    Tick,
 }
 
 /**
@@ -72,6 +80,10 @@ fun EmptyState(
 
 @Composable
 private fun EmptyWords(icon: ImageVector, title: String, body: String, art: EmptyArt, modifier: Modifier, below: @Composable () -> Unit = {}) {
+    if (art == EmptyArt.Tick && hasDots()) {
+        TickedWords(title, body, modifier, below)
+        return
+    }
     Column(
         modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -80,21 +92,43 @@ private fun EmptyWords(icon: ImageVector, title: String, body: String, art: Empt
         // The drawing takes what the words leave of a low screen.
         if (art == EmptyArt.Salute && hasDots()) Salute(Modifier.weight(1f, fill = false))
         else RoundIcon(icon, MaterialTheme.colorScheme.primary, size = FinoraSize.badgeXl)
-        Text(
-            title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Text(
-            body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
+        TitleAndBody(title, body)
         below()
     }
+}
+
+/** The dots of the tick have one size, as those of the page, so what does not fit is scrolled. */
+@Composable
+private fun TickedWords(title: String, body: String, modifier: Modifier, below: @Composable () -> Unit) {
+    val scroll = rememberScrollState()
+    BoxWithConstraints(modifier) {
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md, Alignment.CenterVertically),
+        ) {
+            DotTick(scrolled = { scroll.value })
+            TitleAndBody(title, body)
+            below()
+        }
+    }
+}
+
+@Composable
+private fun TitleAndBody(title: String, body: String) {
+    Text(
+        title,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.semantics { heading() },
+    )
+    Text(
+        body,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+    )
 }
 
 /**

@@ -234,7 +234,7 @@ class DesignSystemBoundaryTest {
         assertNone(kt("$DS/nothing").filter { finora in it.readText() }.map { it.name })
         assertNone(uiFiles().filter { finora in it.readText() }.map { it.name })
         // The screens that have a layout of their own in Nothing.
-        val ownLayout = setOf("AccountSquares.kt", "HomeWidgets.kt", "DataWidgets.kt", "DataDetails.kt")
+        val ownLayout = setOf("AccountSquares.kt", "HomeWidgets.kt", "DataWidgets.kt", "DataDetails.kt", "PaymentStack.kt")
         assertNone(uiFiles().filter { it.name !in ownLayout && nothing in it.readText() }.map { it.name })
     }
 
@@ -277,7 +277,7 @@ class DesignSystemBoundaryTest {
     fun `only screens with two layouts ask for one`() {
         val asking = setOf("DashboardScreen.kt", "AccountsScreen.kt", "AccountDetailScreen.kt", "CategoryFormScreen.kt", "DataContent.kt", "GuideScreens.kt", "MoreSheet.kt",
             "StatisticsTiles.kt", "TransactionsScreen.kt", "TransactionsList.kt", "SampleTabs.kt", "RecurringScene.kt", "EventsUi.kt", "RecurringUi.kt",
-            "SettingsScreen.kt", "GuideChapter.kt", "CategoriesScreens.kt")
+            "SettingsScreen.kt", "GuideChapter.kt", "CategoriesScreens.kt", "PaymentSuggestionsScreen.kt")
         assertNone(uiFiles().filter { it.name !in asking && Regex("""MaterialTheme\.widgets\b""").containsMatchIn(it.readText()) }.map { it.name })
     }
 

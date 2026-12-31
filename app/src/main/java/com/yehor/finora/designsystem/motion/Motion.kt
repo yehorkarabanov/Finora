@@ -137,6 +137,13 @@ object FinoraMotion {
         /** The same on a small square: days grow in their order, a ring fills clockwise. */
         val Widget = SweepPace(wholeMs = 500, rowMs = 0, lightMs = 200)
 
+        /** The tick of a page where all is done, dot after dot, and the one wave that goes out from it: 1.7s in all. */
+        val Tick = SweepPace(wholeMs = 1_675, rowMs = 0, lightMs = 200)
+        internal const val TICK_STEP_MS = 35
+        internal const val HALO_FROM_MS = 150
+        internal const val HALO_MS_PER_DP = 5
+        internal const val HALO_MS = 850
+
         /** The display of a receipt, column after column from [DISPLAY_FROM_MS] on: the paper has begun to come out by then. */
         val Display = DotPace(columnMs = 11, rowMs = 0, lightMs = 200)
         internal const val DISPLAY_FROM_MS = 120

@@ -120,6 +120,14 @@
     <string name="payments_hidden">Нова оплата</string>
     <string name="payments_add">Додати</string>
     <string name="payments_skip">Не додавати</string>
+    <string name="payments_pass">Пропустити</string>
+    <string name="payments_pass_named">Пропустити: %1$s</string>
+    <string name="payments_add_named">Додати: %1$s</string>
+    <string name="payments_count">%1$d з %2$d</string>
+    <string name="payments_card">Картка</string>
+    <string name="payments_looks_recorded">Схоже, уже є</string>
+    <string name="payments_all_sorted">Усе розібрано</string>
+    <string name="payments_bring_forward">Показати цю оплату</string>
     <string name="payments_title">Додати оплати</string>
     <string name="payments_skipped">Оплату прибрано</string>
     <string name="payments_empty_title">Немає чого додавати</string>

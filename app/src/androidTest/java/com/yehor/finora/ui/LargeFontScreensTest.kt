@@ -6,15 +6,18 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
@@ -35,6 +38,7 @@ import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
@@ -56,6 +60,8 @@ import com.yehor.finora.ui.common.AccountPickerContent
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.NewDebtOption
 import com.yehor.finora.ui.operations.AccountSelectorPill
+import com.yehor.finora.ui.payments.PaymentSuggestionsContent
+import com.yehor.finora.ui.payments.sampleStack
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.util.Locale
@@ -84,8 +90,8 @@ class LargeFontScreensTest {
         Balance.Value(Money(11_469_625, uah)),
     )
 
-    private fun show(content: @Composable () -> Unit) = rule.setContent {
-        PreviewTheme(dark = false) {
+    private fun show(style: StyleId = StyleId.FINORA, content: @Composable () -> Unit) = rule.setContent {
+        PreviewTheme(dark = false, style = style) {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
                 Column(Modifier.requiredWidth(SCREEN).testTag(SCREEN_TAG)) { content() }
             }
@@ -223,5 +229,14 @@ class LargeFontScreensTest {
             assertTrue("broken inside a word at $end", end == text.length || text[end - 1] == ' ')
         }
         rule.onNodeWithText("UAH").assertIsDisplayed()
+    }
+
+    /** Each word of a button is whole, and both can be pressed. */
+    @Test
+    fun theButtonsOfAPaymentAreWhole() {
+        show(StyleId.NOTHING) { PaymentSuggestionsContent(sampleStack(), emptyMap(), remember { SnackbarHostState() }, {}, {}, {}) }
+        rule.onNodeWithContentDescription("Skip: Biedronka").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Add: Biedronka").assertIsDisplayed()
+        assertOneLine("Skip")
     }
 }

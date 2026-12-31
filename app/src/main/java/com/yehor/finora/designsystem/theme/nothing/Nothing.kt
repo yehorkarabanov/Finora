@@ -538,6 +538,12 @@ internal object Dots {
         const val ALPHA = 0.4f
     }
 
+    /** The tick of a page where all is done: its height with the quiet place around it, and on a low screen without one. */
+    object Tick {
+        val Room = 224.dp
+        val LowRoom = 64.dp
+    }
+
     /** The outline of a pill with somebody who is left out. */
     object Outline {
         val Dot = DotRadius.sm
@@ -595,6 +601,10 @@ internal object Receipt {
     const val TEAR_TILT = 1.6f
     const val TEAR_RISE = 1.15f
     const val TEAR_LAST_TILT = -5f
+
+    /** How much darker each paper behind another one is than the one before it. */
+    const val BEHIND_DARKER_DARK = 0.13f
+    const val BEHIND_DARKER_LIGHT = 0.03f
 }
 
 /** The squares and pills of Home and of the accounts. */

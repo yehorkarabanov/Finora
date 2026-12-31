@@ -7,9 +7,14 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ProvidableCompositionLocal
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onPlaced
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
@@ -51,6 +56,14 @@ fun Modifier.fadeIntoPage(): Modifier = when (LocalFinoraStyle.current.backdrop)
     is Backdrop.Folds -> this
 }
 
+/** Where the page around is. It fills the window once it is at rest, so a place in it is the place in the window then. */
+internal class PagePlace {
+    var coordinates: LayoutCoordinates? = null
+}
+
+/** Null outside a [PageScaffold], and where the page has no dots to stand on. */
+internal val LocalPagePlace: ProvidableCompositionLocal<PagePlace?> = staticCompositionLocalOf { null }
+
 /** A screen with a top bar: Material's `Scaffold` on the page backdrop. */
 @Composable
 fun PageScaffold(
@@ -70,14 +83,19 @@ fun PageScaffold(
             content = content,
         )
 
-        is Backdrop.Folds -> Scaffold(
-            modifier = modifier.pageBackground(),
-            topBar = topBar,
-            bottomBar = bottomBar,
-            snackbarHost = snackbarHost,
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.onBackground,
-            content = content,
-        )
+        is Backdrop.Folds -> {
+            val place = remember { PagePlace() }
+            CompositionLocalProvider(LocalPagePlace provides place) {
+                Scaffold(
+                    modifier = modifier.onPlaced { place.coordinates = it }.pageBackground(),
+                    topBar = topBar,
+                    bottomBar = bottomBar,
+                    snackbarHost = snackbarHost,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onBackground,
+                    content = content,
+                )
+            }
+        }
     }
 }

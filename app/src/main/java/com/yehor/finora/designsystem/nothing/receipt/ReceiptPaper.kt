@@ -1,6 +1,7 @@
 package com.yehor.finora.designsystem.nothing.receipt
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -15,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.PathOperation
@@ -45,22 +47,29 @@ internal fun holeCenters(width: Float, step: Float, radius: Float): List<Float> 
 /**
  * [parts] under each other on one paper with torn ends and a row of real holes between them: the page shows through.
  * [shown] is how much of the height has come out, from 0 to 1; an unfinished paper has a torn end too. It is read only while
- * drawing. Nothing under the paper can be pressed.
+ * drawing. Nothing under the paper can be pressed. [inset] is around each part, in place of the gaps of a form.
  */
 @Composable
-internal fun ReceiptPaper(parts: List<@Composable () -> Unit>, modifier: Modifier = Modifier, shown: () -> Float = { 1f }) {
+internal fun ReceiptPaper(
+    parts: List<@Composable () -> Unit>,
+    modifier: Modifier = Modifier,
+    fill: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    inset: PaddingValues? = null,
+    shown: () -> Float = { 1f },
+) {
     var seams by remember { mutableStateOf(emptyList<Int>()) }
-    val fill = MaterialTheme.colorScheme.surfaceContainerHigh
     CompositionLocalProvider(LocalOnReceipt provides true, LocalOnSheet provides true) {
         Layout(
             content = {
                 parts.forEachIndexed { index, part ->
                     Box(
                         Modifier.padding(
-                            start = FinoraSpacing.xl,
-                            end = FinoraSpacing.xl,
-                            top = if (index == 0) FinoraSpacing.xxl else FinoraSpacing.lg,
-                            bottom = FinoraSpacing.md,
+                            inset ?: PaddingValues(
+                                start = FinoraSpacing.xl,
+                                end = FinoraSpacing.xl,
+                                top = if (index == 0) FinoraSpacing.xxl else FinoraSpacing.lg,
+                                bottom = FinoraSpacing.md,
+                            ),
                         ),
                         propagateMinConstraints = true,
                     ) { part() }
