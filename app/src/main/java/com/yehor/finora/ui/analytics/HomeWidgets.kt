@@ -1,7 +1,6 @@
 package com.yehor.finora.ui.analytics
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,11 +11,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -26,14 +23,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.ActionsCard
 import com.yehor.finora.designsystem.component.button.QuickAction
@@ -43,6 +37,7 @@ import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.component.input.CalendarLogic
+import com.yehor.finora.designsystem.component.input.DropdownText
 import com.yehor.finora.designsystem.component.input.PickerPill
 import com.yehor.finora.designsystem.component.input.PickerPillRoom
 import com.yehor.finora.designsystem.component.input.SegmentedPill
@@ -59,16 +54,12 @@ import com.yehor.finora.designsystem.component.widget.rememberSquareState
 import com.yehor.finora.designsystem.component.widget.widgetFigure
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.listItemMotion
-import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.nothing.widget.CategoryRing
 import com.yehor.finora.designsystem.nothing.widget.SpendingDay
 import com.yehor.finora.designsystem.nothing.widget.SpendingDots
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
 import com.yehor.finora.designsystem.theme.AmountStyle
-import com.yehor.finora.designsystem.theme.FinoraShape
-import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.OverlineStyle
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.designsystem.theme.lineHeight
@@ -109,6 +100,7 @@ internal fun rememberHomeWidgets(): HomeWidgetsState {
  */
 internal fun LazyListScope.homeWidgets(
     state: DashboardUiState,
+    figures: HomeFigures?,
     period: HomePeriod,
     today: LocalDate,
     widgets: HomeWidgetsState,
@@ -132,8 +124,8 @@ internal fun LazyListScope.homeWidgets(
     }
     item(key = "spending") {
         val chart = widgets.seen.value("total" to period, state.chart)
-        val figures = widgets.seen.value("figures" to period, state.figures)
-        WidgetRow(start = { SpendingSquare(period, figures, widgets.spending) }, end = { MoneyTiles(chart) })
+        val shown = widgets.seen.value("figures" to period, figures)
+        WidgetRow(start = { SpendingSquare(period, shown, widgets.spending) }, end = { MoneyTiles(chart) })
     }
     item(key = "chart") { HomeChartPager(period, today, state.display, chartFor, onShow, readout = true, seen = widgets.seen) }
     item(key = "quick") {
@@ -146,8 +138,8 @@ internal fun LazyListScope.homeWidgets(
     }
     if (payments != null) item(key = "payments") { Box(listItemMotion(reduceMotion)) { payments() } }
     item(key = "figures") {
-        val figures = widgets.seen.value("figures" to period, state.figures)
-        WidgetRow(start = { SpendingTiles(period, figures) }, end = { CategorySquare(figures, widgets.categories) })
+        val shown = widgets.seen.value("figures" to period, figures)
+        WidgetRow(start = { SpendingTiles(period, shown) }, end = { CategorySquare(shown, widgets.categories) })
     }
 }
 
@@ -228,7 +220,9 @@ private fun TotalCard(
                 val finance = MaterialTheme.finance
                 val dot = if (net == null) scheme.onSurfaceVariant else if (net.amountMinor < 0) finance.negative else finance.income
                 Overline(stringResource(R.string.home_total), Modifier.labelDot(dot, OverlineStyle), heading = true)
-                PeriodPicker(homeChipLabel(period), onClick = { choosing = true }, Modifier.weight(1f))
+                Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                    DropdownText(homeChipLabel(period), { choosing = true }, stringResource(R.string.range_title))
+                }
             }
             // As high without the figure, so that nothing under it moves when it comes.
             Box(Modifier.padding(horizontal = FinoraSpacing.lg).heightIn(min = lineHeight(AmountHeroStyle)), contentAlignment = Alignment.CenterStart) {
@@ -245,35 +239,6 @@ private fun TotalCard(
         }
     }
     if (choosing) HomeRangeSheet(period, today, earliest, onRange, onDismiss = { choosing = false })
-}
-
-/** The chosen period with an arrow, at the end of its row. */
-@Composable
-private fun PeriodPicker(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val touch = remember { MutableInteractionSource() }
-    Row(modifier, Arrangement.End) {
-        Row(
-            Modifier
-                .pressScale(touch)
-                .clip(FinoraShape.xl)
-                .clickable(touch, ripple(), onClickLabel = stringResource(R.string.range_title), role = Role.Button, onClick = onClick)
-                .heightIn(min = FinoraSize.touch)
-                .padding(horizontal = FinoraSpacing.sm),
-            Arrangement.spacedBy(FinoraSpacing.xs),
-            Alignment.CenterVertically,
-        ) {
-            Text(
-                label,
-                Modifier.weight(1f, fill = false),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.End,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Icon(AppIcons.Dropdown, contentDescription = null, Modifier.size(IconSize.Medium), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
 }
 
 // ---- Spending, income and expense ----

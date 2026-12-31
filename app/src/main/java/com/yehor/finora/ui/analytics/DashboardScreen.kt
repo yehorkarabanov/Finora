@@ -59,7 +59,9 @@ import com.yehor.finora.ui.recurring.formatScheduleDate
 import com.yehor.finora.ui.recurring.recurringSignedAmountColor
 import java.time.LocalDate
 import java.time.YearMonth
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /** Where Home can send the user. */
 data class DashboardActions(
@@ -96,9 +98,12 @@ fun DashboardScreen(
         onRange = viewModel::setHomeRange,
         onAccountsChange = viewModel::setExcludedAccounts,
         listState = listState,
+        figures = viewModel.figures,
         notices = rememberHomeNotices(onOpenPayments = actions.onOpenPayments),
     )
 }
+
+private val NoFigures = MutableStateFlow<HomeFigures?>(null)
 
 @Composable
 internal fun DashboardContent(
@@ -112,12 +117,15 @@ internal fun DashboardContent(
     onRange: (YearMonth, YearMonth) -> Unit,
     onAccountsChange: (Set<Long>) -> Unit,
     listState: LazyListState = rememberLazyListState(),
+    /** Collected by the widgets only: nothing else shows them. */
+    figures: StateFlow<HomeFigures?> = NoFigures,
     notices: HomeNotices = HomeNotices.None,
 ) {
     // Upcoming comes and goes with its schedules: it fades, and Recent below slides instead of jumping.
     val reduceMotion = rememberReduceMotion()
     val inWidgets = MaterialTheme.widgets
     val widgetsState = rememberHomeWidgets()
+    val shownFigures = if (inWidgets) figures.collectAsStateWithLifecycle().value else null
     // Widgets stand closer to each other than to the groups after them.
     val beforeGroup = Modifier.padding(top = if (inWidgets) FinoraSpacing.xs else 0.dp)
     // No FAB on Home (quick actions instead); the list keeps its last row clear of the floating bar.
@@ -154,7 +162,7 @@ internal fun DashboardContent(
                 val onOpenPeriod = { periodFilter(state)?.let { actions.onOpenTransactions(it) } ?: Unit }
                 if (inWidgets) {
                     homeWidgets(
-                        state, period, today, widgetsState, guide, notices.payments, reduceMotion,
+                        state, shownFigures, period, today, widgetsState, guide, notices.payments, reduceMotion,
                         actions, chartFor, onMode, onShow, onRange, onAccountsChange, onOpenPeriod,
                     )
                 } else {

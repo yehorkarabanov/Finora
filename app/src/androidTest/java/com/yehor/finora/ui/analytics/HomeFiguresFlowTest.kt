@@ -85,10 +85,14 @@ class HomeFiguresFlowTest {
     private suspend fun expense(account: Long, minor: Long, category: Long, daysAgo: Long) =
         ops.insertOperation(OperationType.EXPENSE, NOW - TimeUnit.DAYS.toMillis(daysAgo), listOf(EntryDraft(account, -minor)), category, now = NOW)
 
-    private suspend fun state(ready: (DashboardUiState) -> Boolean) = withTimeout(10_000) { viewModel.state.first(ready) }
+    /** The figures, once the expense of the chart and their days are both [minor]. */
+    private suspend fun figuresWith(minor: Long): HomeFigures = withTimeout(10_000) {
+        viewModel.state.first { it.pill == minor }
+        checkNotNull(viewModel.figures.first { it?.dots == minor })
+    }
 
     private val DashboardUiState.pill get() = chart?.expense?.estimate?.amountMinor
-    private val DashboardUiState.dots get() = figures?.spent?.filterNotNull()?.sum()
+    private val HomeFigures.dots get() = spent.filterNotNull().sum()
 
     @Test
     fun theDaysAddUpToTheExpensePill() = runBlocking {
@@ -98,10 +102,8 @@ class HomeFiguresFlowTest {
         expense(card, 1_250, food, daysAgo = 3)
         expense(card, 3_125, food, daysAgo = 30)
 
-        val state = state { it.figures != null && it.pill == 6_250L }
-        val figures = checkNotNull(state.figures)
+        val figures = figuresWith(6_250)
         assertEquals(BucketUnit.DAY, figures.unit)
-        assertEquals(6_250L, state.dots)
         assertEquals(26, figures.peak)
         assertEquals(25, figures.quiet)
         assertEquals("27 November is as far into its month", 100, figures.change)
@@ -116,11 +118,11 @@ class HomeFiguresFlowTest {
         val cash = account("CASH")
         expense(card, 5_000, food, daysAgo = 1)
         expense(cash, 700, food, daysAgo = 1)
-        state { it.pill == 5_700L && it.dots == 5_700L }
+        figuresWith(5_700)
 
         viewModel.setExcludedAccounts(setOf(card))
-        val figures = state { it.pill == 700L && it.dots == 700L }.figures
-        assertEquals(listOf(700L), figures?.top?.map { it.amount.amountMinor })
+        val figures = figuresWith(700)
+        assertEquals(listOf(700L), figures.top.map { it.amount.amountMinor })
     }
 
     private companion object {

@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -115,10 +116,12 @@ class DashboardExcludedAccountsTest {
         )
     }
 
-    private suspend fun TestScope.started(): DashboardViewModel {
+    private suspend fun TestScope.started(inWidgets: Boolean = false): DashboardViewModel {
         val vm = newViewModel()
         vm.state.onEach { }.launchIn(backgroundScope)
+        if (inWidgets) vm.figures.onEach { }.launchIn(backgroundScope)
         vm.state.first { !it.loading }
+        runCurrent()
         return vm
     }
 
@@ -131,25 +134,36 @@ class DashboardExcludedAccountsTest {
         assertEquals(setOf(1L), vm.state.value.excludedAccountIds)
     }
 
-    @Test fun theFiguresAreAboutTheSameAccounts() = runTest {
+    @Test fun theFiguresAreReadOnlyForThoseWhoShowThem() = runTest {
         val vm = started()
+        vm.shiftHome(-1)
+        assertEquals(emptyList<TransactionFilter>(), figureFilters)
+        vm.figures.onEach { }.launchIn(backgroundScope)
+        runCurrent()
+        assertNotNull(vm.figures.value)
+        assertEquals("this period and the one before", 2, figureFilters.size)
+    }
+
+    @Test fun theFiguresAreAboutTheSameAccounts() = runTest {
+        val vm = started(inWidgets = true)
         vm.setExcludedAccounts(setOf(1))
         assertEquals("this period and the one before", listOf(setOf(2L, 3L), setOf(2L, 3L)), figureFilters.takeLast(2).map { it.accountIds })
     }
 
     @Test fun homeDoesNotWaitForItsFigures() = runTest {
         figureRows = emptyFlow()
-        assertNull(started().state.value.figures)
+        assertNull(started(inWidgets = true).figures.value)
     }
 
     @Test fun theLastFiguresStayWhileTheNextOnesLoad() = runTest {
-        val vm = started()
-        val before = vm.state.value
-        assertNotNull(before.figures)
+        val vm = started(inWidgets = true)
+        val period = vm.state.value.homePeriod
+        val figures = vm.figures.value
+        assertNotNull(figures)
         figureRows = emptyFlow()
         vm.shiftHome(-1)
-        assertEquals("the page has turned", before.homePeriod?.shifted(-1), vm.state.value.homePeriod)
-        assertEquals(before.figures, vm.state.value.figures)
+        assertEquals("the page has turned", period?.shifted(-1), vm.state.value.homePeriod)
+        assertEquals(figures, vm.figures.value)
     }
 
     @Test fun oneAccountIsEnoughForATransfer() {

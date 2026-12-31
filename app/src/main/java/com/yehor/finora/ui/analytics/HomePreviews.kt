@@ -18,9 +18,9 @@ import com.yehor.finora.domain.recurring.RecurrenceRule
 import com.yehor.finora.domain.recurring.RecurrenceUnit
 import com.yehor.finora.domain.recurring.RecurringSchedule
 import com.yehor.finora.domain.recurring.ScheduleStatus
-import kotlinx.coroutines.flow.MutableStateFlow
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Kinds of Home for pictures and tests. FULL has everything, YEAR shows months, MANY a hundred thousand, NO_RATE an amount without a rate. */
 internal enum class HomeSample { POSITIVE, NEGATIVE, EMPTY, NO_ACCOUNTS, FULL, YEAR, MANY, NO_RATE }
@@ -79,7 +79,7 @@ internal fun HomeNoRatePreview() = HomePreview(dark = false, HomeSample.NO_RATE)
 
 @Composable
 private fun HomePreview(dark: Boolean, sample: HomeSample) = PreviewTheme(dark) {
-    val state = sampleHome(sample)
+    val (state, figures) = sampleHome(sample)
     DashboardContent(
         state = state,
         actions = DashboardActions({}, {}, {}, {}, {}, {}, {}, {}),
@@ -88,10 +88,12 @@ private fun HomePreview(dark: Boolean, sample: HomeSample) = PreviewTheme(dark) 
         onShow = {},
         onRange = { _, _ -> },
         onAccountsChange = {},
+        figures = MutableStateFlow(figures),
     )
 }
 
-internal fun sampleHome(sample: HomeSample): DashboardUiState {
+/** Home and, apart from it as in the app, what stands around its chart. */
+internal fun sampleHome(sample: HomeSample): Pair<DashboardUiState, HomeFigures> {
     val pln = CurrencyRegistry.get(if (sample == HomeSample.MANY) "UAH" else "PLN")
     val rateless = setOf(CurrencyRegistry.get("USD")).takeIf { sample == HomeSample.NO_RATE }.orEmpty()
     fun cell(minor: Long) = Cell(Estimate(minor, pln, EstimateBasis.NATIVE).takeIf { rateless.isEmpty() }, 3, rateless, false, null)
@@ -141,17 +143,17 @@ internal fun sampleHome(sample: HomeSample): DashboardUiState {
         val names = listOf("Groceries for the week", "Cleaning", "Internet")
         UpcomingState(names.mapIndexed { index, name -> UpcomingItem(schedule(index + 1L, name, accounts[0], today), today.plusDays(2L + index)) }, hasActiveSchedules = true)
     }
-    return DashboardUiState(
+    val state = DashboardUiState(
         loading = false,
         hasAccounts = sample != HomeSample.NO_ACCOUNTS,
         today = today,
         display = pln,
         homePeriod = period,
         chart = chart,
-        figures = figures,
         accounts = accounts,
         upcoming = upcoming,
     )
+    return state to figures
 }
 
 private fun schedule(id: Long, name: String, account: Account, today: LocalDate) = RecurringSchedule(

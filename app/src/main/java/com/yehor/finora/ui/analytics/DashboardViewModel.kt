@@ -1,14 +1,10 @@
 package com.yehor.finora.ui.analytics
 
-import com.yehor.finora.data.repo.EventRepository
-import com.yehor.finora.domain.analytics.PeriodCalculator
-import com.yehor.finora.domain.analytics.PeriodState
-import com.yehor.finora.domain.event.Event
-import kotlinx.coroutines.flow.flowOf
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.yehor.finora.data.repo.AnalyticsRepository
+import com.yehor.finora.data.repo.EventRepository
 import com.yehor.finora.data.repo.RecurringRepository
 import com.yehor.finora.data.repo.TransactionRepository
 import com.yehor.finora.domain.account.Account
@@ -16,6 +12,8 @@ import com.yehor.finora.domain.account.AccountLayout
 import com.yehor.finora.domain.analytics.Bucket
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Measure
+import com.yehor.finora.domain.analytics.PeriodCalculator
+import com.yehor.finora.domain.analytics.PeriodState
 import com.yehor.finora.domain.analytics.Reports
 import com.yehor.finora.domain.analytics.ScopeConverter
 import com.yehor.finora.domain.analytics.UpcomingItem
@@ -23,6 +21,7 @@ import com.yehor.finora.domain.analytics.UpcomingOccurrences
 import com.yehor.finora.domain.analytics.netCashFlow
 import com.yehor.finora.domain.analytics.orZero
 import com.yehor.finora.domain.analytics.sumCells
+import com.yehor.finora.domain.event.Event
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.operation.TransactionFilter
@@ -33,6 +32,10 @@ import com.yehor.finora.ui.navigation.ResettableTab
 import com.yehor.finora.ui.navigation.TabSharing
 import com.yehor.finora.ui.navigation.TabSnapshot
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
+import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -45,13 +48,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
-import java.time.LocalDate
-import java.time.YearMonth
-import java.time.ZoneId
-import javax.inject.Inject
 
 private const val RECENT_LIMIT = 5
 private const val KEY_HOME_PERIOD = "home_period"
@@ -77,8 +77,6 @@ data class DashboardUiState(
     /** The period [chart] belongs to. */
     val homePeriod: HomePeriod? = null,
     val chart: HomeChart? = null,
-    /** What stands around the chart; null until it is there, and the last ones while those of another period load. */
-    val figures: HomeFigures? = null,
     /** Active accounts, for the account filter and the transfer action. */
     val accounts: List<Account> = emptyList(),
     /** How the account filter draws [accounts]. */
@@ -158,8 +156,11 @@ class DashboardViewModel @Inject constructor(
     private val currentChart: Flow<Pair<HomePeriod, HomeChart>> =
         _homePeriod.flatMapLatest { period -> chart(period).map { period to it } }
 
-    /** Only for the period on screen, and nothing waits for it. */
-    private val figures: StateFlow<HomeFigures?> = combine(
+    /**
+     * What stands around the chart; null until it is there, and the last ones while those of another period load. Apart
+     * from [state], because only the widgets show them: without a collector their reports are not read.
+     */
+    val figures: StateFlow<HomeFigures?> = combine(
         _homePeriod,
         env.map { it.today to it.zone }.distinctUntilChanged(),
         accountFilterIds,
@@ -170,12 +171,11 @@ class DashboardViewModel @Inject constructor(
     val state: StateFlow<DashboardUiState> = combine(
         combine(env, transactions.observeFirstDate(), ::Pair),
         _excludedAccountIds,
-        combine(currentChart, figures, ::Pair),
+        currentChart,
         recent,
         combine(upcoming, events.observeAll().map { list -> list.filter { it.isOpen } }.distinctUntilChanged(), ::Pair),
-    ) { (env, firstDate), excluded, (page, figures), recent, (upcoming, openEvents) ->
+    ) { (env, firstDate), excluded, (period, chart), recent, (upcoming, openEvents) ->
         val all = accountIds(env)
-        val (period, chart) = page
         DashboardUiState(
             loading = false,
             hasAccounts = env.accounts.isNotEmpty(),
@@ -184,7 +184,6 @@ class DashboardViewModel @Inject constructor(
             display = env.display,
             homePeriod = period,
             chart = chart,
-            figures = figures,
             accounts = env.allAccounts,
             accountLayout = env.layout,
             excludedAccountIds = AccountSelection.normalize(excluded, all),

@@ -42,7 +42,7 @@ class HomeWidgetsTest {
         CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             PreviewTheme(dark = false, StyleId.NOTHING) {
                 Box(Modifier.requiredSize(width, height).testTag("home")) {
-                    val state = sampleHome(sample)
+                    val (state, figures) = sampleHome(sample)
                     DashboardContent(
                         state = state,
                         actions = DashboardActions(
@@ -53,6 +53,7 @@ class HomeWidgetsTest {
                         chartFor = { MutableStateFlow(requireNotNull(state.chart)) },
                         onMode = {}, onShow = {}, onRange = { _, _ -> }, onAccountsChange = {},
                         listState = list,
+                        figures = MutableStateFlow(figures),
                     )
                 }
             }

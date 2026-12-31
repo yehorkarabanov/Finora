@@ -31,6 +31,7 @@ fun DataScreen(
         onRestore = files.bringBack,
         onOpenCsvExport = onOpenCsvExport,
         onDeleteAll = viewModel::requestWipe,
+        onShowMonths = viewModel::loadMonths,
         cloudBackupSection = { CloudBackupSection(asTile = it) },
     )
 

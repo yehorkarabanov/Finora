@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,10 +62,13 @@ internal fun DataContent(
     onRestore: () -> Unit,
     onOpenCsvExport: () -> Unit,
     onDeleteAll: () -> Unit,
+    /** The page is about to show the months. */
+    onShowMonths: () -> Unit = {},
     /** A slot, because it has its own view model; as a tile among tiles, or with a title over it. */
     cloudBackupSection: @Composable (asTile: Boolean) -> Unit = {},
 ) {
     var showDetails by rememberSaveable { mutableStateOf(false) }
+    if (MaterialTheme.widgets) LaunchedEffect(Unit) { onShowMonths() }
     PageScaffold(
         snackbarHost = { FinoraSnackbarHost(snackbarHostState, Modifier.padding(bottom = shellBottomPadding)) },
         topBar = {
