@@ -27,6 +27,8 @@ import com.yehor.finora.data.cloudbackup.CloudBackupStatus
 import com.yehor.finora.designsystem.theme.PreviewTheme
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.model.StyleId
+import com.yehor.finora.ui.common.compactRangeLabel
+import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -146,5 +148,54 @@ class DataLooksTest {
         show()
         rule.onAllNodes(hasContentDescription("0") or hasText("0")).onFirst().assertExists()
         rule.onNode(hasContentDescription(rule.activity.resources.getQuantityString(R.plurals.data_months_a11y, 0, 0, 0, 0))).assertDoesNotExist()
+    }
+
+    private fun openDetails() = action(text(R.string.data_details)).performScrollTo().performClick()
+
+    private fun days(count: Int) = text(R.string.data_details_recorded) + ": " + rule.activity.resources.getQuantityString(R.plurals.date_range_days, count, count)
+
+    @Test
+    fun theDetailsAreReadWithTheirWholeNamesAlsoWhileBusy() {
+        style = StyleId.NOTHING
+        state = state.copy(summary = sampleDetails(LocalDate.of(2025, 9, 4), LocalDate.of(2026, 6, 9)), appVersion = "1.0", isBusy = true)
+        show()
+        openDetails()
+        val range = compactRangeLabel(LocalDate.of(2025, 9, 4), LocalDate.of(2026, 6, 9))
+        listOf(days(279), range, text(R.string.data_schedules) + ": 3", text(R.string.data_schema_version) + ": 7", text(R.string.data_app_version) + ": 1.0")
+            .forEach { rule.onNode(hasContentDescription(it)).performScrollTo().assertIsDisplayed() }
+        rule.onNode(hasContentDescription(text(R.string.data_database_size), substring = true)).assertExists()
+    }
+
+    @Test
+    fun oneDayHasOneDateAndNoOperationsHaveNone() {
+        style = StyleId.NOTHING
+        val day = LocalDate.of(2025, 9, 4)
+        state = state.copy(summary = sampleDetails(day, day))
+        show()
+        openDetails()
+        rule.onNode(hasContentDescription(days(1))).assertExists()
+        rule.onNode(hasContentDescription(compactRangeLabel(day, day))).assertExists()
+        rule.runOnIdle { state = state.copy(summary = sampleDetails(null, null)) }
+        rule.onNode(hasText(text(R.string.data_period_empty))).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasContentDescription(text(R.string.data_details_recorded), substring = true)).assertDoesNotExist()
+        rule.onNode(hasContentDescription(text(R.string.data_schema_version) + ": 7")).assertExists()
+    }
+
+    @Test
+    fun theDetailsAreReachedWithLargeText() {
+        style = StyleId.NOTHING
+        fontScale = 2f
+        state = state.copy(summary = sampleDetails(LocalDate.of(1996, 12, 24), LocalDate.of(2026, 6, 9)), appVersion = "1.0")
+        show()
+        openDetails()
+        rule.onNode(hasContentDescription(text(R.string.data_app_version) + ": 1.0")).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theSizeIsNotNamedBeforeItIsKnown() {
+        style = StyleId.NOTHING
+        state = DataUiState()
+        show()
+        rule.onNode(says(text(R.string.data_details_hint)) and hasClickAction()).performScrollTo().assertIsDisplayed()
     }
 }

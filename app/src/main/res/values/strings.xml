@@ -1092,6 +1092,19 @@
     <string name="data_database_size">Database size</string>
     <string name="data_schema_version">Schema version</string>
     <string name="data_app_version">App version</string>
+    <string name="data_details">Details</string>
+    <string name="data_details_hint_size">%1$s, versions, period</string>
+    <string name="data_details_hint">Versions, period</string>
+    <string name="data_details_recorded">Records kept for</string>
+    <string name="data_details_database">Database</string>
+    <string name="data_details_schedules">Schedules</string>
+    <string name="data_details_schema">Schema</string>
+    <string name="data_details_version">Version</string>
+    <!-- Beside the number of days, which is drawn apart. -->
+    <plurals name="data_details_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
     <string name="data_backup_title">Create backup</string>
     <string name="data_backup_plain">Unencrypted file</string>
     <string name="data_backup_button">Back up now</string>

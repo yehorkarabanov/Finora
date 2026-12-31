@@ -1111,6 +1111,21 @@
     <string name="data_database_size">Размер базы данных</string>
     <string name="data_schema_version">Версия схемы</string>
     <string name="data_app_version">Версия приложения</string>
+    <string name="data_details">Подробнее</string>
+    <string name="data_details_hint_size">%1$s, версии, период</string>
+    <string name="data_details_hint">Версии, период</string>
+    <string name="data_details_recorded">Записи ведутся</string>
+    <string name="data_details_database">База</string>
+    <string name="data_details_schedules">Расписания</string>
+    <string name="data_details_schema">Схема</string>
+    <string name="data_details_version">Версия</string>
+    <!-- Beside the number of days, which is drawn apart. -->
+    <plurals name="data_details_days">
+        <item quantity="one">день</item>
+        <item quantity="few">дня</item>
+        <item quantity="many">дней</item>
+        <item quantity="other">дня</item>
+    </plurals>
     <string name="data_backup_title">Создать резервную копию</string>
     <string name="data_backup_plain">Файл без шифрования</string>
     <string name="data_backup_button">Создать копию</string>

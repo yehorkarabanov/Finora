@@ -1120,6 +1120,21 @@
     <string name="data_database_size">Розмір бази даних</string>
     <string name="data_schema_version">Версія схеми</string>
     <string name="data_app_version">Версія застосунку</string>
+    <string name="data_details">Докладніше</string>
+    <string name="data_details_hint_size">%1$s, версії, період</string>
+    <string name="data_details_hint">Версії, період</string>
+    <string name="data_details_recorded">Записи ведуться</string>
+    <string name="data_details_database">База</string>
+    <string name="data_details_schedules">Розклади</string>
+    <string name="data_details_schema">Схема</string>
+    <string name="data_details_version">Версія</string>
+    <!-- Beside the number of days, which is drawn apart. -->
+    <plurals name="data_details_days">
+        <item quantity="one">день</item>
+        <item quantity="few">дні</item>
+        <item quantity="many">днів</item>
+        <item quantity="other">дня</item>
+    </plurals>
     <string name="data_backup_title">Створити резервну копію</string>
     <string name="data_backup_button">Створити копію</string>
     <string name="data_backup_exporting">Створення копії…</string>

@@ -411,7 +411,7 @@ Path prefix: `designsystem/component/` unless noted.
 
 ### Only in Nothing (`designsystem/nothing/`)
 
-A shared component picks these by the style. The three screens with a layout of their own in Nothing (`HomeWidgets`, `AccountSquares`, `DataWidgets`) read them directly; no other screen may.
+A shared component picks these by the style. The three screens with a layout of their own in Nothing (`HomeWidgets`, `AccountSquares`, `DataWidgets` with the sheet in `DataDetails`) read them directly; no other screen may.
 
 | Component | File | Key parameters / behavior |
 |---|---|---|

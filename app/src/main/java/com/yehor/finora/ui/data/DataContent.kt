@@ -19,7 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,7 +49,6 @@ import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.ui.common.mediumRangeLabel
 import com.yehor.finora.ui.guide.PageGuide
 import com.yehor.finora.ui.navigation.shellBottomPadding
-import java.time.Instant
 import java.time.YearMonth
 import java.time.ZoneId
 
@@ -61,6 +64,7 @@ internal fun DataContent(
     /** A slot, because it has its own view model; as a tile among tiles, or with a title over it. */
     cloudBackupSection: @Composable (asTile: Boolean) -> Unit = {},
 ) {
+    var showDetails by rememberSaveable { mutableStateOf(false) }
     PageScaffold(
         snackbarHost = { FinoraSnackbarHost(snackbarHostState, Modifier.padding(bottom = shellBottomPadding)) },
         topBar = {
@@ -78,9 +82,10 @@ internal fun DataContent(
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = shellBottomPadding + FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(pageGap),
         ) {
-            DataSections(state, onBackup, onRestore, onOpenCsvExport, onDeleteAll, cloudBackupSection)
+            DataSections(state, onBackup, onRestore, onOpenCsvExport, onDeleteAll, cloudBackupSection, onOpenDetails = { showDetails = true })
         }
     }
+    if (showDetails) DataDetailsSheet(state.summary, state.appVersion) { showDetails = false }
 }
 
 /** Where the hand of the guide goes on a picture of this page. */
@@ -102,11 +107,13 @@ internal fun DataSections(
     onDeleteAll: () -> Unit,
     cloudBackupSection: @Composable (asTile: Boolean) -> Unit,
     places: DataPlaces = DataPlaces(),
+    /** Only from the tiles: a page without them says it all in its summary. */
+    onOpenDetails: () -> Unit = {},
     exportNote: @Composable (divided: Boolean) -> Unit = { ExportNote(state.exportState, it) },
 ) {
     DataTop(state, cloudBackupSection, places.numbers)
     if (MaterialTheme.widgets) {
-        DataTiles(state, onBackup, onRestore, onOpenCsvExport, onDeleteAll, places, exportNote)
+        DataTiles(state, onBackup, onRestore, onOpenCsvExport, onOpenDetails, onDeleteAll, places, exportNote)
         return
     }
 
@@ -245,11 +252,9 @@ private fun DataSummaryCard(summary: DataSummary?, appVersion: String) {
 
 /** From the first operation to the last. */
 @Composable
-internal fun dataPeriod(summary: DataSummary): String {
-    val first = summary.firstOperationAt ?: return stringResource(R.string.data_period_empty)
-    val last = summary.lastOperationAt ?: return stringResource(R.string.data_period_empty)
-    fun day(at: Long) = Instant.ofEpochMilli(at).atZone(ZoneId.systemDefault()).toLocalDate()
-    return mediumRangeLabel(day(first), day(last))
+private fun dataPeriod(summary: DataSummary): String {
+    val period = summary.recordedPeriod(ZoneId.systemDefault()) ?: return stringResource(R.string.data_period_empty)
+    return mediumRangeLabel(period.from, period.to)
 }
 
 @Composable
