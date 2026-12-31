@@ -559,16 +559,7 @@ internal fun StatsFigure(total: Cell, signs: AmountSigns = AmountSigns.Minus) {
             symbol = shown?.currency?.symbol,
             motion = FigureMotion.Value,
         )
-        if (total.partial) {
-            Icon(
-                AppIcons.Warning,
-                contentDescription = stringResource(R.string.analytics_partial_warning),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier
-                    .padding(start = FinoraSpacing.xs)
-                    .size(IconSize.Medium),
-            )
-        }
+        if (total.partial) PartialMark(IconSize.Medium)
     }
 }
 

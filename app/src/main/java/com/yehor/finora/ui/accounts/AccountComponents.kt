@@ -16,6 +16,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.display.MainFigure
@@ -70,7 +71,7 @@ internal fun AccountsEmptyState(
                 textAlign = TextAlign.Center,
                 color = MaterialTheme.onAccent,
             )
-            PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, inverted = true)
+            PrimaryButton(actionLabel, onClick = onAction, fillWidth = false, tone = ButtonTone.OnAccent)
         }
     }
 }

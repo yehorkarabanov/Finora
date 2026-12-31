@@ -1,7 +1,5 @@
 package com.yehor.finora.designsystem.component.widget
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,9 +9,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -21,8 +17,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.cardSurface
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.component.list.pressableCard
+import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 
@@ -57,13 +53,10 @@ fun ActionSquare(
     label: String? = null,
     mark: @Composable () -> Unit = {},
 ) {
-    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier
             .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
-            .pressScale(interaction)
-            .cardSurface()
-            .clickable(interaction, ripple(), enabled, onClickLabel, Role.Button, onClick)
+            .pressableCard(onClick, scale = PressScale.BUTTON, enabled = enabled, onClickLabel = onClickLabel)
             .padding(FinoraSpacing.lg),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {

@@ -85,6 +85,7 @@ import com.yehor.finora.ui.operations.EditorHeaderRow
 import com.yehor.finora.ui.operations.EditorMoreMenu
 import com.yehor.finora.ui.operations.FORM_MINUS
 import com.yehor.finora.ui.operations.FormAmountSection
+import com.yehor.finora.ui.operations.FormTags
 import com.yehor.finora.ui.operations.RecentCategoriesRow
 import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.rememberAmountCalculator
@@ -278,16 +279,7 @@ private fun RecurringPageForm(state: RecurringEditUiState, callbacks: RecurringE
                 onClick = onPickCategory,
             )
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-            TagsShelfRow(
-                allTags = state.allTags,
-                selectedTagIds = form.selectedTagIds,
-                pendingTagNames = form.pendingTagNames,
-                onToggleTag = callbacks.onToggleTag,
-                onAddPendingTag = callbacks.onAddPendingTag,
-                onRemovePendingTag = callbacks.onRemovePendingTag,
-                editing = editingTags,
-                onEditingChange = { editingTags = it },
-            )
+            TagsShelfRow(FormTags(state.allTags, form.selectedTagIds, form.pendingTagNames, callbacks.onToggleTag, callbacks.onAddPendingTag, callbacks.onRemovePendingTag), editingTags, { editingTags = it })
         }
         RecentCategoriesRow(
             tree = tree,

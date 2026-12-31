@@ -213,18 +213,7 @@ internal fun ColumnScope.TransferDetailsBody(
                 head = entryHead(state.selectedCategoryId?.let(tree::category), CategoryType.TRANSFER, state.date, state.time),
             )
         },
-        tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), choosingTags, { choosingTags = it }) {
-            TagsShelfRow(
-                allTags = state.allTags,
-                selectedTagIds = state.selectedTagIds,
-                pendingTagNames = state.pendingTagNames,
-                onToggleTag = actions.onToggleTag,
-                onAddPendingTag = actions.onAddPendingTag,
-                onRemovePendingTag = actions.onRemovePendingTag,
-                editing = choosingTags,
-                onEditingChange = { choosingTags = it },
-            )
-        },
+        tagsField(FormTags(state.allTags, state.selectedTagIds, state.pendingTagNames, actions.onToggleTag, actions.onAddPendingTag, actions.onRemovePendingTag), choosingTags, { choosingTags = it }),
         DetailsField(DetailsKind.SHORTCUTS) {
             RecentCategoriesRow(
                 tree = tree,

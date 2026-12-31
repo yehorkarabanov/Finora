@@ -65,6 +65,7 @@ import com.yehor.finora.designsystem.icon.IconGroup
 import com.yehor.finora.designsystem.icon.IconKeys
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -174,18 +175,10 @@ internal fun IconPickerRow(
     modifier: Modifier = Modifier,
 ) {
     val clickLabel = stringResource(R.string.picker_icon_choose)
-    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
             .fillMaxWidth()
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClickLabel = clickLabel,
-                onClick = onClick
-            )
+            .pressable(onClick, scale = PressScale.ROW, onClickLabel = clickLabel)
             .heightIn(min = FinoraSize.touch)
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
         verticalAlignment = Alignment.CenterVertically,

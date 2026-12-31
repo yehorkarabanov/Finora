@@ -14,6 +14,7 @@ import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.SoftButton
 import com.yehor.finora.designsystem.component.button.TextAction
+import com.yehor.finora.designsystem.component.input.DropdownText
 import com.yehor.finora.designsystem.component.input.PickerPill
 import com.yehor.finora.designsystem.icon.AppIcons
 
@@ -39,5 +40,6 @@ internal fun ButtonsSection(modifier: Modifier = Modifier) {
         SecondaryButton("Back up first", onClick = {}, modifier = Modifier.fillMaxWidth(), icon = AppIcons.Export)
         PickerPill("All accounts", onClick = {})
         PickerPill("A main card", onClick = {}, active = true)
+        DropdownText("This month", onClick = {}, onClickLabel = "Period")
     }
 }

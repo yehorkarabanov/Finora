@@ -1,8 +1,6 @@
 package com.yehor.finora.designsystem.component.display
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,16 +8,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -30,7 +24,7 @@ import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.LocalBareRows
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -97,14 +91,11 @@ private fun Face(
     onClickLabel: String? = null,
     circle: @Composable () -> Unit,
 ) {
-    val touch = remember { MutableInteractionSource() }
     val scheme = MaterialTheme.colorScheme
     val small = MaterialTheme.typography.bodySmall
     Column(
         modifier
-            .pressScale(touch)
-            .clip(FinoraShape.md)
-            .clickable(touch, ripple(), onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
+            .pressable(onClick, FinoraShape.md, onClickLabel = onClickLabel)
             .padding(vertical = FinoraSpacing.xs)
             .alpha(if (out) FinoraAlpha.DISABLED else 1f),
         Arrangement.spacedBy(FinoraSpacing.xs),

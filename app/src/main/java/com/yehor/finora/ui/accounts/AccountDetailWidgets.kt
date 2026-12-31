@@ -12,26 +12,22 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.FinoraBadge
-import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
-import com.yehor.finora.designsystem.component.list.RoundIcon
-import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.layout.shrinkToFit
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.RoundIcon
+import com.yehor.finora.designsystem.component.list.TileIconShape
 import com.yehor.finora.designsystem.component.widget.DatedFigureTile
 import com.yehor.finora.designsystem.component.widget.WidgetRow
-import com.yehor.finora.designsystem.component.widget.widgetFigure
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.finance
@@ -54,7 +50,7 @@ internal fun AccountBalanceCard(detail: AccountDetail, archived: Boolean, trend:
         Row(horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md), verticalAlignment = Alignment.CenterVertically) {
             RoundIcon(IconCatalog.get(account.icon), tint, shape = TileIconShape)
             Overline(stringResource(R.string.account_detail_kind, stringResource(account.type.labelRes()), account.currency.code), Modifier.weight(1f))
-            if (archived) FinoraBadge(stringResource(R.string.account_status_archived))
+            if (archived) Badge(stringResource(R.string.account_status_archived))
         }
         val spoken = (detail.balance as? Balance.Value)?.let { "${stringResource(R.string.account_detail_balance)}, ${it.money.format()}" }
         Box(if (spoken == null) Modifier else Modifier.clearAndSetSemantics { contentDescription = spoken }) {

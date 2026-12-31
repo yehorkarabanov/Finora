@@ -21,6 +21,7 @@ import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.operations.AccountShelfRow
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.DateShelfRow
+import com.yehor.finora.ui.operations.FormTags
 import com.yehor.finora.ui.operations.NoteShelfRow
 import com.yehor.finora.ui.operations.RecentCategoriesRow
 import com.yehor.finora.ui.operations.SplitRowState
@@ -121,7 +122,7 @@ internal fun GuideScene.ExpenseDetailsCard(
             onChange = {},
         )
         FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-        TagsShelfRow(listOfNotNull(tag).map { sampleTag(TAG_ID, it) }, setOf(TAG_ID), emptyList(), {}, {}, {}, editing = false, onEditingChange = {})
+        TagsShelfRow(FormTags(listOfNotNull(tag).map { sampleTag(TAG_ID, it) }, setOf(TAG_ID)), editing = false, onEditingChange = {})
         if (split != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             Box(Modifier.anchor(EXPENSE_SPLIT_ANCHOR)) {

@@ -427,7 +427,7 @@ class TransactionEditViewModel @AssistedInject constructor(
                 amountText = current.amountText,
                 accountId = current.selectedAccountId,
                 categoryId = current.selectedCategoryId,
-                occurredAt = instantOf(current.date, current.time),
+                occurredAt = TransactionDateTime.instantOf(current.date, current.time),
                 description = current.description,
                 currency = withAccounts.currency,
                 isEdit = current.isEdit,
@@ -662,7 +662,7 @@ class TransactionEditViewModel @AssistedInject constructor(
             accountId = parts.firstOrNull()?.accountId ?: account.id,
             amountMinor = parsed.minor,
             categoryId = current.selectedCategoryId,
-            occurredAt = instantOf(current.date, current.time),
+            occurredAt = TransactionDateTime.instantOf(current.date, current.time),
             description = current.description,
             tagIds = current.selectedTagIds,
             newTagNames = current.pendingTagNames,
@@ -787,12 +787,4 @@ class TransactionEditViewModel @AssistedInject constructor(
             _state.value = _state.value.copy(saved = true, showDeleteConfirm = false)
         }
     }
-
-    private fun instantOf(date: LocalDate, time: LocalTime): Long =
-        TransactionDateTime.combine(
-            TransactionDateTime.pickerUtcMidnight(date),
-            time.hour,
-            time.minute,
-            ZoneId.systemDefault(),
-        )
 }

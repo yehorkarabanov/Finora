@@ -34,14 +34,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.FigureMotion
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
-import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.display.figureAir
 import com.yehor.finora.designsystem.component.layout.ChartApart
 import com.yehor.finora.designsystem.component.layout.FigureAndChart
@@ -296,10 +295,10 @@ private fun AccountHero(loaded: AccountAnalyticsUiState.Loaded, onShowAll: (Tran
                 // Said in words under it where the page is of widgets.
                 if (!inWidgets) figures.netChange?.let { net ->
                     when {
-                        net.amountMinor == 0L -> FinoraBadge("±0")
+                        net.amountMinor == 0L -> Badge("±0")
                         // Lending money is not income, and being repaid is not a loss.
-                        loaded.detail.account.type == AccountType.DEBT -> FinoraBadge(signedMoney(net))
-                        else -> TintedBadge(signedMoney(net), if (net.amountMinor > 0) finance.income else finance.negative)
+                        loaded.detail.account.type == AccountType.DEBT -> Badge(signedMoney(net))
+                        else -> Badge(signedMoney(net), tint = if (net.amountMinor > 0) finance.income else finance.negative)
                     }
                 }
             }

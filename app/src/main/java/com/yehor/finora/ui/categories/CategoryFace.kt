@@ -10,7 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.input.HeadlineField
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.PillFlow
@@ -39,7 +39,7 @@ internal fun CategoryFace(
         HeadlineField(state.name, onName, stringResource(R.string.category_form_name))
         NameNotes(state)
         PillFlow {
-            TintedBadge(stringResource(state.type.labelRes()), state.type.kindColor(), Modifier.align(Alignment.CenterVertically))
+            Badge(stringResource(state.type.labelRes()), tint = state.type.kindColor(), modifier = Modifier.align(Alignment.CenterVertically))
             val title = stringResource(R.string.category_form_parent_title)
             val parent = state.parentId?.let { state.tree.category(it)?.name }
             val label = parent?.let { stringResource(R.string.category_form_in_parent, it) } ?: stringResource(R.string.picker_no_parent)

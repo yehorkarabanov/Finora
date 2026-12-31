@@ -1,9 +1,6 @@
 package com.yehor.finora.ui.common
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -25,15 +22,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.InlineMark
-import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -153,16 +149,10 @@ fun TransactionRow(
     // What is mine must not be cut to "My…" beside a large amount.
     val subtitleBelow = isLargeText() && (split is SplitView.Shares || ((split != null || payers.isNotEmpty()) && !showShares))
 
-    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                onClick = onClick
-            )
+            .pressable(onClick, scale = PressScale.ROW, role = null)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.md),
     ) {
@@ -212,10 +202,10 @@ fun TransactionRow(
                         modifier = Modifier.padding(top = FinoraSpacing.xs),
                     ) {
                         if (unsplitIn != null) {
-                            TintedBadge(stringResource(R.string.event_mark, unsplitIn.name), MaterialTheme.colorScheme.primary, icon = AppIcons.Event)
+                            Badge(stringResource(R.string.event_mark, unsplitIn.name), tint = MaterialTheme.colorScheme.primary, icon = AppIcons.Event)
                         }
-                        badges.take(2).forEach { tag -> FinoraBadge("#${tag.name}") }
-                        if (badges.size > 2) FinoraBadge("+${badges.size - 2}")
+                        badges.take(2).forEach { tag -> Badge("#${tag.name}") }
+                        if (badges.size > 2) Badge("+${badges.size - 2}")
                     }
                 }
             }

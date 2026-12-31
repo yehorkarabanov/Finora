@@ -1,8 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
@@ -21,10 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -57,7 +52,7 @@ import com.yehor.finora.designsystem.component.receipt.DetailsKind
 import com.yehor.finora.designsystem.component.receipt.FieldButton
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -164,22 +159,12 @@ internal fun AccountSelectorPill(
     onClickLabel: String = stringResource(R.string.transaction_form_change_account),
 ) {
     val name = several ?: account?.name ?: placeholder
-    val interaction = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
         modifier = modifier
             .heightIn(min = FinoraSize.touch)
-            .pressScale(interaction)
-            .clip(PillShape)
-            .controlSurface(color = MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClickLabel = onClickLabel,
-                onClick = onClick,
-            )
+            .pressable(onClick, PillShape, surface = Modifier.controlSurface(color = MaterialTheme.colorScheme.surfaceContainerLow), onClickLabel = onClickLabel)
             .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md, top = FinoraSpacing.sm, bottom = FinoraSpacing.sm),
     ) {
         if (several != null) {
@@ -504,28 +489,34 @@ internal fun NoteShelfRow(
     )
 }
 
+/** The tags of an entry in a form: [all] there are, the [selected] ones, and the names in [pending] that become tags on saving. */
+internal class FormTags(
+    val all: List<Tag>,
+    val selected: Set<Long>,
+    val pending: List<String> = emptyList(),
+    val onToggle: (Long) -> Unit = {},
+    val onAddPending: (String) -> Unit = {},
+    val onRemovePending: (String) -> Unit = {},
+) {
+    val isEmpty: Boolean get() = selected.isEmpty() && pending.isEmpty()
+}
+
 /** The tags of an entry as a field of the form: a receipt has a button until there is a tag or one is being chosen. */
 @Composable
-internal fun tagsField(hasTags: Boolean, editing: Boolean, onEditingChange: (Boolean) -> Unit, row: @Composable () -> Unit) = DetailsField(
+internal fun tagsField(tags: FormTags, editing: Boolean, onEditingChange: (Boolean) -> Unit) = DetailsField(
     DetailsKind.EXTRA,
-    button = FieldButton(stringResource(R.string.transaction_form_tags), AppIcons.Tag) { onEditingChange(true) }.takeIf { !hasTags && !editing },
-    content = row,
-)
+    button = FieldButton(stringResource(R.string.transaction_form_tags), AppIcons.Tag) { onEditingChange(true) }.takeIf { tags.isEmpty && !editing },
+) { TagsShelfRow(tags, editing, onEditingChange) }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun TagsShelfRow(
-    allTags: List<Tag>,
-    selectedTagIds: Set<Long>,
-    pendingTagNames: List<String>,
-    onToggleTag: (Long) -> Unit,
-    onAddPendingTag: (String) -> Unit,
-    onRemovePendingTag: (String) -> Unit,
+    tags: FormTags,
     /** Whether the tags are being chosen, right in the row. */
     editing: Boolean,
     onEditingChange: (Boolean) -> Unit,
 ) {
-    val selected = allTags.filter { it.id in selectedTagIds }
+    val selected = tags.all.filter { it.id in tags.selected }
     ShelfRow(
         icon = { ShelfIcon(AppIcons.Tag) },
         label = stringResource(R.string.transaction_form_tags),
@@ -533,7 +524,7 @@ internal fun TagsShelfRow(
         trailing = {
             if (editing) {
                 TextAction(stringResource(R.string.transaction_form_tags_done), onClick = { onEditingChange(false) })
-            } else if (selected.isEmpty() && pendingTagNames.isEmpty()) {
+            } else if (selected.isEmpty() && tags.pending.isEmpty()) {
                 ShelfValue(stringResource(R.string.transaction_form_add_tag), color = MaterialTheme.colorScheme.primary)
             } else {
                 ShelfSign(AppIcons.Add, MaterialTheme.colorScheme.primary, IconSize.Small)
@@ -542,21 +533,21 @@ internal fun TagsShelfRow(
         below = {
             if (editing) {
                 TagPicker(
-                    allTags = allTags,
-                    selectedTagIds = selectedTagIds,
-                    pendingTagNames = pendingTagNames,
-                    onToggleTag = onToggleTag,
-                    onAddPendingTag = onAddPendingTag,
-                    onRemovePendingTag = onRemovePendingTag,
+                    allTags = tags.all,
+                    selectedTagIds = tags.selected,
+                    pendingTagNames = tags.pending,
+                    onToggleTag = tags.onToggle,
+                    onAddPendingTag = tags.onAddPending,
+                    onRemovePendingTag = tags.onRemovePending,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = FinoraSpacing.sm),
                 )
-            } else if (selected.isNotEmpty() || pendingTagNames.isNotEmpty()) {
+            } else if (selected.isNotEmpty() || tags.pending.isNotEmpty()) {
                 PillFlow(Modifier.padding(start = ShelfContentInset, top = FinoraSpacing.sm)) {
-                    selected.forEach { tag -> TagChip(tag = tag, onRemove = { onToggleTag(tag.id) }) }
-                    pendingTagNames.forEach { name ->
-                        PendingTagChip(name) { onRemovePendingTag(name) }
+                    selected.forEach { tag -> TagChip(tag = tag, onRemove = { tags.onToggle(tag.id) }) }
+                    tags.pending.forEach { name ->
+                        PendingTagChip(name) { tags.onRemovePending(name) }
                     }
                 }
             }

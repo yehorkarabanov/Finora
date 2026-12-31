@@ -32,6 +32,7 @@ import com.yehor.finora.designsystem.chart.DonutSlice
 import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.TrendBars
 import com.yehor.finora.designsystem.chart.WaveChart
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
@@ -305,15 +306,15 @@ private fun ControlsSection(modifier: Modifier = Modifier) {
         InlineTextField(query, { query = it }, "Hint")
         PrimaryButton("Save", onClick = {})
         PrimaryButton("Disabled", onClick = {}, enabled = false)
-        PrimaryButton("Replace data", onClick = {}, destructive = true)
-        PrimaryButton("Replace data", onClick = {}, destructive = true, enabled = false)
+        PrimaryButton("Replace data", onClick = {}, tone = ButtonTone.Destructive)
+        PrimaryButton("Replace data", onClick = {}, tone = ButtonTone.Destructive, enabled = false)
         Box(
             Modifier
                 .fillMaxWidth()
                 .background(scheme.primaryContainer, RoundedCornerShape(16.dp))
                 .padding(16.dp),
         ) {
-            PrimaryButton("Add account", onClick = {}, fillWidth = false, inverted = true)
+            PrimaryButton("Add account", onClick = {}, fillWidth = false, tone = ButtonTone.OnAccent)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RoundIconButton(AppIcons.Search, "Search", {})

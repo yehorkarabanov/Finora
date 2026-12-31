@@ -1,17 +1,13 @@
 package com.yehor.finora.designsystem.component.input
 
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,31 +16,27 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.yehor.finora.designsystem.component.button.PillFrame
 import com.yehor.finora.designsystem.component.layout.bleed
-import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.layout.trimTarget
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.controlSurface
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.nothing.receipt.LocalOnReceipt
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
-import com.yehor.finora.designsystem.theme.PillShape
 
 /** One tap in place of a picker: [glyph] in [tint] and the name of what it chooses. */
 class Shortcut(val label: String, val glyph: ImageVector, val tint: Color, val selected: Boolean, val onClick: () -> Unit)
@@ -95,14 +87,11 @@ fun ShortcutRow(title: String, shortcuts: List<Shortcut>, modifier: Modifier = M
 
 @Composable
 private fun ShortcutTile(shortcut: Shortcut) {
-    val interaction = remember { MutableInteractionSource() }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .width(Dimens.Input.ShortcutWidth)
-            .pressScale(interaction)
-            .clip(FinoraShape.lg)
-            .clickable(interactionSource = interaction, indication = LocalIndication.current, role = Role.Button, onClick = shortcut.onClick)
+            .pressable(shortcut.onClick, FinoraShape.lg)
             .padding(vertical = FinoraSpacing.sm)
             .semantics(mergeDescendants = true) { selected = shortcut.selected },
     ) {
@@ -120,28 +109,13 @@ private fun ShortcutTile(shortcut: Shortcut) {
 }
 
 @Composable
-private fun ShortcutChip(shortcut: Shortcut) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        Modifier
-            .heightIn(min = FinoraSize.touch)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = shortcut.onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Row(
-            Modifier
-                .drawnPart()
-                .heightIn(min = FinoraSize.pill)
-                .pressScale(interaction)
-                .clip(PillShape)
-                .controlSurface()
-                .indication(interaction, ripple())
-                .padding(start = FinoraSpacing.sm, end = FinoraSpacing.md),
-            horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(shortcut.glyph, contentDescription = null, tint = shortcut.tint, modifier = Modifier.size(IconSize.Small))
-            Text(shortcut.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-        }
-    }
+private fun ShortcutChip(shortcut: Shortcut) = PillFrame(
+    shortcut.onClick,
+    Modifier.controlSurface(),
+    padding = PaddingValues(start = FinoraSpacing.sm, end = FinoraSpacing.md),
+    gap = FinoraSpacing.sm,
+    minWidth = 0.dp,
+) {
+    Icon(shortcut.glyph, contentDescription = null, tint = shortcut.tint, modifier = Modifier.size(IconSize.Small))
+    Text(shortcut.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
 }

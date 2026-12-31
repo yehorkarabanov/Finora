@@ -1,8 +1,5 @@
 package com.yehor.finora.ui.operations
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,15 +9,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.FigureSize
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -51,18 +46,9 @@ internal fun DetailsAmountHeader(
             verticalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
             modifier = Modifier.padding(vertical = FinoraSpacing.sm),
         ) {
-            val interaction = remember { MutableInteractionSource() }
             Column(
                 Modifier
-                    .pressScale(interaction)
-                    .clip(FinoraShape.xl)
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = LocalIndication.current,
-                        role = Role.Button,
-                        onClickLabel = editAmount,
-                        onClick = onEditAmount,
-                    )
+                    .pressable(onEditAmount, FinoraShape.xl, onClickLabel = editAmount)
                     .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
             ) {
                 EditorAmount(

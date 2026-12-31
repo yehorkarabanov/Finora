@@ -16,13 +16,13 @@ import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
 import com.yehor.finora.designsystem.component.display.AvatarStack
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.CountBadge
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.EmptyState
 import com.yehor.finora.designsystem.component.display.FaceGrid
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.InlineMark
 import com.yehor.finora.designsystem.component.display.LabeledFigure
@@ -30,7 +30,6 @@ import com.yehor.finora.designsystem.component.display.PersonFace
 import com.yehor.finora.designsystem.component.display.ProgressSize
 import com.yehor.finora.designsystem.component.display.ScrollableText
 import com.yehor.finora.designsystem.component.display.StatusBanner
-import com.yehor.finora.designsystem.component.display.TintedBadge
 import com.yehor.finora.designsystem.component.display.WarningLine
 import com.yehor.finora.designsystem.component.menu.MenuAction
 import com.yehor.finora.designsystem.component.menu.MoreMenuButton
@@ -44,13 +43,13 @@ internal fun DisplaySection(modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("Badges", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            FinoraBadge("Archived")
-            FinoraBadge("Monthly", icon = AppIcons.Recurring)
+            Badge("Archived")
+            Badge("Monthly", icon = AppIcons.Recurring)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            TintedBadge("57%", finance.income)
-            TintedBadge("Expense", finance.expense)
-            TintedBadge("Savings", MaterialTheme.colorScheme.primary, icon = AppIcons.Calendar)
+            Badge("57%", tint = finance.income)
+            Badge("Expense", tint = finance.expense)
+            Badge("Savings", tint = MaterialTheme.colorScheme.primary, icon = AppIcons.Calendar)
         }
         Text("People and counts", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         val people = listOf("Vadym" to finance.income, "Anna" to finance.expense, "Denys" to MaterialTheme.colorScheme.primary, "Max" to finance.negative)

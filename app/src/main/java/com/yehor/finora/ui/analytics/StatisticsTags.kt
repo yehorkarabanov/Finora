@@ -1,9 +1,6 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,12 +19,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
@@ -46,7 +41,7 @@ import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraShape
 import com.yehor.finora.designsystem.theme.FinoraSize
@@ -267,15 +262,10 @@ internal fun TagFigures(
             }
             val transferred = figures.transferred
             if (transferred != null) {
-                val interaction = remember { MutableInteractionSource() }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .pressScale(interaction, PressScale.ROW)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current
-                        ) { onOpen(setOf(OperationType.TRANSFER)) }
+                        .pressable({ onOpen(setOf(OperationType.TRANSFER)) }, scale = PressScale.ROW, role = null)
                         .heightIn(min = FinoraSize.touch)
                         .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.sm),
                     verticalAlignment = Alignment.CenterVertically,
@@ -343,20 +333,12 @@ private fun wholeCell(cell: Cell?, signs: AmountSigns = AmountSigns.Minus): Stri
 
 @Composable
 private fun RowScope.Figure(label: Int, cell: Cell?, color: Color, signed: Boolean, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
     LabeledFigure(
         stringResource(label),
         value = { CellAmount(cell, color = color, signed = signed) },
         modifier = Modifier
             .weight(1f)
-            .pressScale(interaction)
-            .clip(FinoraShape.lg)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                enabled = cell != null,
-                onClick = onClick
-            )
+            .pressable(onClick, FinoraShape.lg, enabled = cell != null, role = null)
             .heightIn(min = FinoraSize.touch)
             .padding(horizontal = FinoraSpacing.xs, vertical = FinoraSpacing.sm),
     )

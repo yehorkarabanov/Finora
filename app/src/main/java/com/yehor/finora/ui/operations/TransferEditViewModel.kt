@@ -191,7 +191,7 @@ class TransferEditViewModel @AssistedInject constructor(
                 sourceCurrency = sourceCurrency,
                 destCurrency = destCurrency,
                 categoryId = current.selectedCategoryId,
-                occurredAt = instantOf(current.date, current.time),
+                occurredAt = TransactionDateTime.instantOf(current.date, current.time),
                 description = current.description,
                 isEdit = current.isEdit,
                 hadCategoryBefore = current.hadCategoryBefore,
@@ -419,7 +419,7 @@ class TransferEditViewModel @AssistedInject constructor(
             sentAmountMinor = sent,
             receivedAmountMinor = received,
             categoryId = current.selectedCategoryId,
-            occurredAt = instantOf(current.date, current.time),
+            occurredAt = TransactionDateTime.instantOf(current.date, current.time),
             description = current.description,
             tagIds = current.selectedTagIds,
             newTagNames = current.pendingTagNames,
@@ -503,12 +503,4 @@ class TransferEditViewModel @AssistedInject constructor(
             _state.value = _state.value.copy(saved = true, showDeleteConfirm = false)
         }
     }
-
-    private fun instantOf(date: LocalDate, time: LocalTime): Long =
-        TransactionDateTime.combine(
-            TransactionDateTime.pickerUtcMidnight(date),
-            time.hour,
-            time.minute,
-            ZoneId.systemDefault(),
-        )
 }

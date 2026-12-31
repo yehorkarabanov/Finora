@@ -1,16 +1,12 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,15 +24,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.ErrorNote
+import com.yehor.finora.designsystem.component.input.DropdownText
 import com.yehor.finora.designsystem.component.list.RowControl
 import com.yehor.finora.designsystem.component.list.SelectableRow
 import com.yehor.finora.designsystem.component.sheet.DateRangeResult
@@ -45,11 +40,9 @@ import com.yehor.finora.designsystem.component.sheet.RangeWheelsLogic
 import com.yehor.finora.designsystem.component.sheet.RangeWheelsSheet
 import com.yehor.finora.designsystem.component.sheet.SheetHeader
 import com.yehor.finora.designsystem.icon.AppIcons
-import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
-import com.yehor.finora.designsystem.theme.IconSize
 import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.finance
 import com.yehor.finora.domain.analytics.Cell
@@ -146,16 +139,7 @@ fun CellAmount(
         } else {
             Text(text, style = style, color = color)
         }
-        if (cell != null && cell.partial) {
-            Icon(
-                AppIcons.Warning,
-                contentDescription = stringResource(R.string.analytics_partial_warning),
-                tint = MaterialTheme.colorScheme.error,
-                modifier = Modifier
-                    .padding(start = FinoraSpacing.xs)
-                    .size(IconSize.Small),
-            )
-        }
+        if (cell != null && cell.partial) PartialMark()
     }
 }
 
@@ -194,7 +178,6 @@ fun PeriodSelector(
     var showSheet by rememberSaveable { mutableStateOf(false) }
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
-    val interaction = remember { MutableInteractionSource() }
     // The same pill as in Statistics.
     if (arrows && statsInWidgets) StatsPeriodBlock(state, period, today, canShiftForward, onSelect, onShift, { showSheet = true }, modifier) else Surface(
         modifier = modifier.heightIn(min = FinoraSize.touch),
@@ -205,31 +188,16 @@ fun PeriodSelector(
             if (arrows) {
                 RoundIconButton(AppIcons.Previous, stringResource(R.string.analytics_period_previous), { onShift(-1) })
             }
-            Row(
-                Modifier
-                    .weight(1f, fill = arrows)
-                    .heightIn(min = FinoraSize.touch)
-                    .pressScale(interaction)
-                    .clickable(
-                        interactionSource = interaction,
-                        indication = LocalIndication.current,
-                        role = Role.Button,
-                        onClickLabel = stringResource(R.string.period_sheet_title)
-                    ) { showSheet = true }
-                    .padding(start = if (arrows) 0.dp else FinoraSpacing.lg, end = if (arrows) 0.dp else FinoraSpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
-            ) {
-                Text(
-                    periodTitle(state, period),
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 2,
-                    textAlign = TextAlign.Center,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Icon(AppIcons.Dropdown, contentDescription = null, modifier = Modifier.size(IconSize.Medium))
-            }
+            DropdownText(
+                periodTitle(state, period),
+                { showSheet = true },
+                stringResource(R.string.period_sheet_title),
+                Modifier.weight(1f, fill = arrows),
+                textAlign = TextAlign.Center,
+                arrow = LocalContentColor.current,
+                gap = 0.dp,
+                padding = if (arrows) PaddingValues() else PaddingValues(start = FinoraSpacing.lg, end = FinoraSpacing.sm),
+            )
             if (arrows) {
                 RoundIconButton(
                     AppIcons.Next,

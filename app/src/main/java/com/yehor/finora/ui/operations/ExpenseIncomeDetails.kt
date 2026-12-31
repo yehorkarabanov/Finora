@@ -159,18 +159,7 @@ internal fun ColumnScope.ExpenseIncomeDetailsBody(
             },
         )
         add(
-            tagsField(state.selectedTagIds.isNotEmpty() || state.pendingTagNames.isNotEmpty(), choosingTags, { choosingTags = it }) {
-                TagsShelfRow(
-                    allTags = state.allTags,
-                    selectedTagIds = state.selectedTagIds,
-                    pendingTagNames = state.pendingTagNames,
-                    onToggleTag = actions.onToggleTag,
-                    onAddPendingTag = actions.onAddPendingTag,
-                    onRemovePendingTag = actions.onRemovePendingTag,
-                    editing = choosingTags,
-                    onEditingChange = { choosingTags = it },
-                )
-            },
+            tagsField(FormTags(state.allTags, state.selectedTagIds, state.pendingTagNames, actions.onToggleTag, actions.onAddPendingTag, actions.onRemovePendingTag), choosingTags, { choosingTags = it }),
         )
         if (state.splitRow != SplitRowState.Hidden) add(splitField(state.splitRow, state.splitPeople, { pickers.split = true }, actions.onRemoveSplit))
         if (state.eventRow != EventRowState.Hidden) add(eventField(state.eventRow, { pickers.event = true }, { actions.onEventChange(null) }))

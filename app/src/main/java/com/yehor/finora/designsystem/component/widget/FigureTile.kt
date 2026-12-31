@@ -1,7 +1,5 @@
 package com.yehor.finora.designsystem.component.widget
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,13 +7,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -24,8 +19,7 @@ import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.component.list.cardSurface
-import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.component.list.pressableCard
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.OverlineStyle
@@ -48,15 +42,9 @@ fun FigureTile(
     below: @Composable () -> Unit = {},
     figure: @Composable () -> Unit,
 ) {
-    val touch = remember { MutableInteractionSource() }
-    val pressed = if (onClick == null) Modifier else Modifier.pressScale(touch, PressScale.ROW)
-    val action = if (onClick == null) {
-        Modifier.semantics(mergeDescendants = true) {}
-    } else {
-        Modifier.clickable(touch, ripple(), role = Role.Button, onClick = onClick)
-    }
+    val card = if (onClick == null) Modifier.cardSurface().semantics(mergeDescendants = true) {} else Modifier.pressableCard(onClick)
     Box(
-        modifier.then(pressed).cardSurface().then(action)
+        modifier.then(card)
             .heightIn(min = Squares.FigureTile)
             .padding(FinoraSpacing.lg),
         propagateMinConstraints = true,

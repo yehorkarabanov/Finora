@@ -17,7 +17,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.yehor.finora.R
-import com.yehor.finora.designsystem.component.display.TintedBadge
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.list.ExpandRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -37,7 +37,7 @@ fun AccountGroup.titleRes(): Int = when (this) {
 /** Marks a person typed in the form who does not exist yet; it stands where a balance would. */
 @Composable
 fun NewAccountBadge(modifier: Modifier = Modifier) {
-    TintedBadge(stringResource(R.string.account_new_badge), MaterialTheme.colorScheme.primary, modifier)
+    Badge(stringResource(R.string.account_new_badge), tint = MaterialTheme.colorScheme.primary, modifier = modifier)
 }
 
 /** Neutral check mark of the row that stands for all settled debts. */

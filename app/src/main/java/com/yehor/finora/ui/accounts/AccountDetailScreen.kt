@@ -37,10 +37,10 @@ import com.yehor.finora.designsystem.component.button.QuickAction
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.button.TextAction
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.BannerLinks
 import com.yehor.finora.designsystem.component.display.EmptyCard
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.FinoraProgress
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
@@ -314,7 +314,7 @@ internal fun AccountHeaderCard(detail: AccountDetail, archived: Boolean, trend: 
                 Modifier.weight(1f, fill = false),
                 quiet = true,
             )
-            if (archived) FinoraBadge(stringResource(R.string.account_status_archived))
+            if (archived) Badge(stringResource(R.string.account_status_archived))
         }
         Text(
             stringResource(R.string.account_detail_balance),

@@ -3,9 +3,6 @@ package com.yehor.finora.ui.accounts
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,11 +34,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +69,7 @@ import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.Dimens
@@ -397,18 +392,9 @@ internal fun shareColors(state: AccountsUiState): List<Triple<Long, Float, Color
 internal fun TotalAmount(valuation: ValuationCardState, onClick: () -> Unit, figure: FigureSize? = null) {
     val scheme = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.headlineLarge
-    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
-            .pressScale(interaction)
-            .clip(FinoraShape.md)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.total_sheet_title),
-                onClick = onClick,
-            )
+            .pressable(onClick, FinoraShape.md, onClickLabel = stringResource(R.string.total_sheet_title))
             .heightIn(min = FinoraSize.touch),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs),
@@ -455,16 +441,10 @@ internal fun AccountRow(
     val tint = if (archived) MaterialTheme.colorScheme.onSurfaceVariant else accountTint(a)
     // The sparkline goes and the name wraps, or only "Mai…" would be left of it.
     val largeText = isLargeText()
-    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button
-            ) { onOpen(a.id) }
+            .pressable({ onOpen(a.id) }, scale = PressScale.ROW)
             .heightIn(min = FinoraSize.row)
             .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,

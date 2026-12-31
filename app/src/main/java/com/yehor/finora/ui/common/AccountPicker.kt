@@ -28,8 +28,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AddFace
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.FaceGrid
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.PersonFace
 import com.yehor.finora.designsystem.component.input.FilterPill
 import com.yehor.finora.designsystem.component.input.SearchField
@@ -362,7 +362,7 @@ fun AccountPickerContent(
         val archived = stringResource(R.string.picker_archived_badge).takeIf { pickable.isArchivedOriginal }
         val bare = LocalBareRows.current
         AccountChoiceRow(account, if (bare && archived != null) archived else subtitle, account.id == selectedAccountId, { onSelect(account.id) }, balance = data.balances[account.id], keepsSubtitle = archived != null) {
-            if (archived != null && !bare) FinoraBadge(archived)
+            if (archived != null && !bare) Badge(archived)
         }
     }
 }

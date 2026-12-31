@@ -10,7 +10,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,6 +67,7 @@ import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -524,19 +524,13 @@ private fun EmptyChildrenFold(
             }
         }
     }
-    val interaction = remember { MutableInteractionSource() }
     val scheme = MaterialTheme.colorScheme
     val label = pluralStringResource(if (income) R.plurals.stats_more_empty_income else R.plurals.stats_more_empty, rows.size, rows.size)
     val state = stringResource(if (expanded) R.string.account_list_archived_expanded else R.string.account_list_archived_collapsed)
     Row(
         Modifier
             .fillMaxWidth()
-            .pressScale(interaction, PressScale.ROW)
-            .clickable(
-                interactionSource = interaction,
-                indication = LocalIndication.current,
-                role = Role.Button
-            ) { expanded = !expanded }
+            .pressable({ expanded = !expanded }, scale = PressScale.ROW)
             .semantics { stateDescription = state }
             .heightIn(min = FinoraSize.touch)
             .padding(horizontal = ListRowInset, vertical = FinoraSpacing.md),

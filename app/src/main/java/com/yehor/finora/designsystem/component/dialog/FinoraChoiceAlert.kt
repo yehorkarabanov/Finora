@@ -12,6 +12,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -76,7 +77,7 @@ internal fun FinoraChoiceAlertContent(
         }
         Spacer(Modifier.height(FinoraSpacing.xxl))
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm)) {
-            PrimaryButton(primaryLabel, onPrimary, destructive = destructive)
+            PrimaryButton(primaryLabel, onPrimary, tone = if (destructive) ButtonTone.Destructive else ButtonTone.Accent)
             SecondaryButton(secondaryLabel, onSecondary, Modifier.fillMaxWidth())
             if (tertiaryLabel != null) TextAction(tertiaryLabel, onTertiary, Modifier.fillMaxWidth())
         }

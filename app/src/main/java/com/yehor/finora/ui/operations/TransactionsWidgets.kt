@@ -51,6 +51,7 @@ import com.yehor.finora.domain.money.shownAmount
 import com.yehor.finora.domain.operation.CurrencySummary
 import com.yehor.finora.ui.accounts.NotIncludedLine
 import com.yehor.finora.ui.accounts.formatDate
+import com.yehor.finora.ui.analytics.capitalized
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -81,7 +82,6 @@ internal fun headerSums(summary: List<CurrencySummary>, converted: ConvertedSumm
     return HeaderSums(currency, income, expense, income - expense, converted = false)
 }
 
-private fun String.capitalized(locale: Locale) = replaceFirstChar { it.titlecase(locale) }
 
 /**
  * The totals over the list: of what the filter matches, or without one of the current [month]. The net large, then a line of

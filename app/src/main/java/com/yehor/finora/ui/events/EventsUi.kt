@@ -1,8 +1,6 @@
 package com.yehor.finora.ui.events
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -23,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -51,13 +47,11 @@ import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.ListRowIconInset
 import com.yehor.finora.designsystem.component.list.ListRowInset
-import com.yehor.finora.designsystem.component.list.cardSurface
+import com.yehor.finora.designsystem.component.list.pressableCard
 import com.yehor.finora.designsystem.component.widget.WidgetGap
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconCatalog
 import com.yehor.finora.designsystem.motion.FinoraMotion
-import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -216,11 +210,9 @@ internal fun Event.monthText(): String? {
 @Composable
 internal fun EventCard(event: Event, onOpen: (Long) -> Unit, modifier: Modifier = Modifier, debtOf: (accountId: Long) -> Money? = { null }) {
     val scheme = MaterialTheme.colorScheme
-    val touch = remember { MutableInteractionSource() }
     val small = MaterialTheme.typography.bodySmall
     Column(
-        modifier.fillMaxWidth().pressScale(touch, PressScale.ROW).cardSurface()
-            .clickable(touch, ripple(), role = Role.Button) { onOpen(event.id) }
+        modifier.fillMaxWidth().pressableCard({ onOpen(event.id) })
             .padding(FinoraSpacing.lg),
         Arrangement.spacedBy(FinoraSpacing.md),
     ) {

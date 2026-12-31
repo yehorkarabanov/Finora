@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.graphics.takeOrElse
+import com.yehor.finora.designsystem.motion.PressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.FinoraAlpha
@@ -44,6 +46,22 @@ fun Modifier.cardSurface(
         if (ring != null) filled.border(ring, shape) else if (whole) filled.glassEdge(card, shape) else filled
     }
 }
+
+/** A whole card that is a button, and gives way under the finger as rows do. */
+@Composable
+fun Modifier.pressableCard(
+    onClick: () -> Unit,
+    shape: Shape = GroupedCardShape,
+    color: Color = Color.Unspecified,
+    scale: Float = PressScale.ROW,
+    enabled: Boolean = true,
+    onClickLabel: String? = null,
+    onLongClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
+): Modifier = pressable(
+    onClick, scale = scale, surface = Modifier.cardSurface(shape, color), enabled = enabled,
+    onClickLabel = onClickLabel, onLongClickLabel = onLongClickLabel, onLongClick = onLongClick,
+)
 
 /** The fill of [card] where this is: the page seen through smoked glass, or on a sheet a plain light fill. Not cut to any shape. */
 @Composable

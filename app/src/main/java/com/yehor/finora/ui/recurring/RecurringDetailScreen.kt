@@ -1,8 +1,5 @@
 package com.yehor.finora.ui.recurring
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,9 +39,9 @@ import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.dialog.FinoraAlert
 import com.yehor.finora.designsystem.component.dialog.FinoraChoiceAlert
 import com.yehor.finora.designsystem.component.display.AmountText
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.BannerTone
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
 import com.yehor.finora.designsystem.component.display.StatusBanner
@@ -67,7 +63,7 @@ import com.yehor.finora.designsystem.component.navigation.TopBar
 import com.yehor.finora.designsystem.component.widget.WidgetRow
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -188,8 +184,8 @@ internal fun RecurringHero(
                 horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
             ) {
-                FinoraBadge(ruleText(schedule.rule), icon = AppIcons.Recurring)
-                FinoraBadge(
+                Badge(ruleText(schedule.rule), icon = AppIcons.Recurring)
+                Badge(
                     when (displayState) {
                         ScheduleDisplayState.ACTIVE -> statusText(schedule)
                         ScheduleDisplayState.PAUSED -> stringResource(R.string.recurring_section_paused)
@@ -427,24 +423,11 @@ private fun HistoryItem(row: HistoryRow, onOpenTransaction: (Long) -> Unit) {
 
 @Composable
 private fun HistoryLine(onClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
             .semantics(mergeDescendants = true) {}
-            .let {
-                if (onClick != null) {
-                    it
-                        .pressScale(interaction, PressScale.ROW)
-                        .clickable(
-                            interactionSource = interaction,
-                            indication = LocalIndication.current,
-                            onClick = onClick
-                        )
-                } else {
-                    it
-                }
-            }
+            .then(if (onClick != null) Modifier.pressable(onClick, scale = PressScale.ROW, role = null) else Modifier)
             .heightIn(min = FinoraSize.touch)
             .padding(vertical = FinoraSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,

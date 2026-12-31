@@ -1,27 +1,17 @@
 package com.yehor.finora.designsystem.component.input
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.indication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import com.yehor.finora.designsystem.component.button.PillFrame
 import com.yehor.finora.designsystem.component.display.AmountText
-import com.yehor.finora.designsystem.component.layout.drawnPart
-import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.AmountSmallStyle
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -42,31 +32,16 @@ fun AmountPill(
     onClickLabel: String? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier
-            .heightIn(min = FinoraSize.touch)
-            .widthIn(min = FinoraSize.touch)
-            .semantics { this.selected = selected }
-            .clickable(interactionSource = interaction, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+    PillFrame(
+        onClick,
+        Modifier
+            .background(if (selected) MaterialTheme.selection.soft else scheme.surfaceContainerHighest)
+            .border(if (selected) BorderStroke(FinoraSize.ring, scheme.primary) else hairline(), PillShape),
+        modifier.semantics { this.selected = selected },
+        height = FinoraSize.buttonSm,
+        padding = PaddingValues(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
+        onClickLabel = onClickLabel,
     ) {
-        Box(
-            Modifier
-                .drawnPart()
-                .heightIn(min = FinoraSize.buttonSm)
-                .pressScale(interaction)
-                .clip(PillShape)
-                .background(if (selected) MaterialTheme.selection.soft else scheme.surfaceContainerHighest)
-                .then(
-                    if (selected) Modifier.border(FinoraSize.ring, scheme.primary, PillShape)
-                    else Modifier.border(hairline(), PillShape),
-                )
-                .indication(interaction, ripple())
-                .padding(horizontal = FinoraSpacing.md, vertical = FinoraSpacing.xs),
-            contentAlignment = Alignment.Center,
-        ) {
-            AmountText(amount, AmountSmallStyle, scheme.onSurface, animate = false)
-        }
+        AmountText(amount, AmountSmallStyle, scheme.onSurface, animate = false)
     }
 }

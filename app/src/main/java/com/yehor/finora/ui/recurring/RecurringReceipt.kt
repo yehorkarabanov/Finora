@@ -51,8 +51,8 @@ import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorScaffold
 import com.yehor.finora.ui.operations.EditorStage
 import com.yehor.finora.ui.operations.FORM_MINUS
+import com.yehor.finora.ui.operations.FormTags
 import com.yehor.finora.ui.operations.RecentCategoriesRow
-import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.calculatorErrorText
 import com.yehor.finora.ui.operations.initialStage
 import com.yehor.finora.ui.operations.rememberAmountCalculator
@@ -209,18 +209,7 @@ internal fun ColumnScope.RecurringReceipt(
             AccountShelfRow(stringResource(R.string.recurring_label_account), state.selectedAccount, balance = null, symbols = symbols, balanceAfter = null, onClick = onPickAccount)
         },
         DetailsField(DetailsKind.SCHEDULE) { PrintedSchedule(state, callbacks, today) },
-        tagsField(form.selectedTagIds.isNotEmpty() || form.pendingTagNames.isNotEmpty(), choosingTags, { choosingTags = it }) {
-            TagsShelfRow(
-                allTags = state.allTags,
-                selectedTagIds = form.selectedTagIds,
-                pendingTagNames = form.pendingTagNames,
-                onToggleTag = callbacks.onToggleTag,
-                onAddPendingTag = callbacks.onAddPendingTag,
-                onRemovePendingTag = callbacks.onRemovePendingTag,
-                editing = choosingTags,
-                onEditingChange = { choosingTags = it },
-            )
-        },
+        tagsField(FormTags(state.allTags, form.selectedTagIds, form.pendingTagNames, callbacks.onToggleTag, callbacks.onAddPendingTag, callbacks.onRemovePendingTag), choosingTags, { choosingTags = it }),
     )
     DetailsForm(amount, fields)
 }

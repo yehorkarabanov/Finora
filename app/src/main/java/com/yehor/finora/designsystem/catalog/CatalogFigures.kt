@@ -19,9 +19,9 @@ import com.yehor.finora.designsystem.chart.SplitBar
 import com.yehor.finora.designsystem.chart.WaveChart
 import com.yehor.finora.designsystem.chart.chartHeight
 import com.yehor.finora.designsystem.component.button.RoundIconButton
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.ErrorNote
 import com.yehor.finora.designsystem.component.display.FigureSize
-import com.yehor.finora.designsystem.component.display.FinoraBadge
 import com.yehor.finora.designsystem.component.display.LockNotice
 import com.yehor.finora.designsystem.component.display.MainFigure
 import com.yehor.finora.designsystem.component.display.Overline
@@ -38,7 +38,6 @@ import com.yehor.finora.designsystem.component.list.ListRow
 import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.theme.AmountHeroStyle
-import com.yehor.finora.designsystem.theme.KeypadNumStyle
 import com.yehor.finora.designsystem.theme.finance
 
 /** The main figure of a screen and what stands around it. */
@@ -51,7 +50,7 @@ internal fun FiguresSection(modifier: Modifier = Modifier) {
         FigureCard {
             Overline("Spent in November", heading = true)
             MainFigure("1420.50", FigureSize.Hero, AmountHeroStyle, scheme.onSurface, Modifier.figureAir(), symbol = "$")
-            FinoraBadge("8% less than October")
+            Badge("8% less than October")
         }
         PairedControls(
             secondLabel = "November",

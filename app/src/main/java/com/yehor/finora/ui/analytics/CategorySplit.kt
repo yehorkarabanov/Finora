@@ -15,7 +15,7 @@ import com.yehor.finora.designsystem.chart.AnimatedSplitBar
 import com.yehor.finora.designsystem.chart.SplitMemory
 import com.yehor.finora.designsystem.chart.SplitPart
 import com.yehor.finora.designsystem.chart.rememberSplitMemory
-import com.yehor.finora.designsystem.component.display.FinoraBadge
+import com.yehor.finora.designsystem.component.display.Badge
 import com.yehor.finora.designsystem.component.display.labelDot
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -74,7 +74,7 @@ internal fun CategorySplit(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                if (entries.more > 0) FinoraBadge("+${entries.more}")
+                if (entries.more > 0) Badge("+${entries.more}")
             }
         }
     }

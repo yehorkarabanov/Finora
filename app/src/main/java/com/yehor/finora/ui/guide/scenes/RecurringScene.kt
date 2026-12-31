@@ -57,6 +57,7 @@ import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.operations.CategoryShelfRow
 import com.yehor.finora.ui.operations.EditorAmount
 import com.yehor.finora.ui.operations.EditorHeaderRow
+import com.yehor.finora.ui.operations.FormTags
 import com.yehor.finora.ui.operations.QuickAmountRow
 import com.yehor.finora.ui.operations.TagsShelfRow
 import com.yehor.finora.ui.operations.dayNet
@@ -195,7 +196,7 @@ private fun GuideScene.ScheduleForm(due: LocalDate) {
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                 CategoryShelfRow(CategoryTree(categories), CategoryType.EXPENSE, state.form.categoryId, false, false, {})
                 FinoraDivider(start = ListRowIconInset, end = ListRowInset)
-                TagsShelfRow(emptyList(), emptySet(), emptyList(), {}, {}, {}, editing = false, onEditingChange = {})
+                TagsShelfRow(FormTags(emptyList(), emptySet()), editing = false, onEditingChange = {})
             }
             TitledSection(stringResource(R.string.recurring_form_schedule_section), Modifier.padding(top = FinoraSpacing.sm)) {
                 ScheduleCard(state, callbacks)

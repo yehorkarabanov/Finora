@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -43,9 +42,10 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.pillBody
+import com.yehor.finora.designsystem.component.button.pillTarget
 import com.yehor.finora.designsystem.component.display.Avatar
 import com.yehor.finora.designsystem.component.display.AvatarPerson
-import com.yehor.finora.designsystem.component.layout.drawnPart
 import com.yehor.finora.designsystem.component.list.controlSurface
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.pressScale
@@ -54,7 +54,6 @@ import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.IconSize
-import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.nothing.Dots
 import com.yehor.finora.designsystem.theme.onAccent
@@ -94,29 +93,27 @@ fun FilterPill(
     val content = if (filled) MaterialTheme.onAccent else if (isActive) scheme.primary else scheme.onSurfaceVariant
     val leftOut = absent && hasDots()
     val interaction = remember { MutableInteractionSource() }
-    val pill = Modifier
-        .drawnPart()
-        .heightIn(min = FinoraSize.pill)
-        .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
-        .pressScale(interaction)
-        .clip(PillShape)
-        .then(if (filled) Modifier.background(scheme.primaryContainer) else if (leftOut) Modifier.dottedOutline(scheme.onSurfaceVariant) else Modifier.controlSurface(chosen = isActive, oneOf = true))
+    val surface = when {
+        filled -> Modifier.background(scheme.primaryContainer)
+        leftOut -> Modifier.dottedOutline(scheme.onSurfaceVariant)
+        else -> Modifier.controlSurface(chosen = isActive, oneOf = true)
+    }
     Box(
         modifier
-            .heightIn(min = FinoraSize.touch)
             .semantics {
                 selected = isActive
                 if (!enabled && disabledReason != null) stateDescription = disabledReason
             }
-            .clickable(interactionSource = interaction, indication = null, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick),
+            .pillTarget(interaction, onClick, onClickLabel = onClickLabel),
         contentAlignment = Alignment.CenterStart,
     ) {
         Row(
-            modifier = pill
+            modifier = Modifier
+                .alpha(if (enabled) 1f else FinoraAlpha.DISABLED)
                 // As wide as all it holds. In a row that scrolls sideways the width has no limit, and the label's weight
                 // would be a share of nothing.
                 .width(IntrinsicSize.Max)
-                .indication(interaction, ripple())
+                .pillBody(interaction, FinoraSize.pill, surface)
                 // A circle at the end of a pill leaves the same room on all its sides.
                 .padding(start = if (person != null) (FinoraSize.pill - Dimens.Input.PillPerson) / 2 else FinoraSpacing.md, end = if (showClear) 0.dp else FinoraSpacing.md),
             verticalAlignment = Alignment.CenterVertically,

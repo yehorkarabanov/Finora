@@ -1,14 +1,10 @@
 package com.yehor.finora.ui.analytics
 
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -28,7 +24,7 @@ import com.yehor.finora.designsystem.component.list.RoundIcon
 import com.yehor.finora.designsystem.component.list.badgeContainer
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.motion.PressScale
-import com.yehor.finora.designsystem.motion.pressScale
+import com.yehor.finora.designsystem.motion.pressable
 import com.yehor.finora.designsystem.theme.AmountStyle
 import com.yehor.finora.designsystem.theme.FinoraAlpha
 import com.yehor.finora.designsystem.theme.FinoraSpacing
@@ -140,18 +136,10 @@ private fun AccountFlowItem(
     val trailing: @Composable () -> Unit = { AmountText(amount, AmountStyle, amountColor, animate = false) }
 
     if (measure != null && report != null) {
-        val press = remember { MutableInteractionSource() }
         Column(
             Modifier
                 .fillMaxWidth()
-                .pressScale(press, PressScale.ROW)
-                .clickable(
-                    interactionSource = press,
-                    indication = LocalIndication.current,
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.stats_account_show_categories),
-                    onClick = { onOpenCategories(measure) },
-                )
+                .pressable({ onOpenCategories(measure) }, scale = PressScale.ROW, onClickLabel = stringResource(R.string.stats_account_show_categories))
                 .semantics(mergeDescendants = true) {},
         ) {
             ListRow(icon = icon, title = title, subtitle = subtitle, trailing = trailing)

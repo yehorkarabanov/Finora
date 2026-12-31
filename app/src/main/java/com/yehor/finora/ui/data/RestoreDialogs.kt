@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.window.DialogProperties
 import com.yehor.finora.R
+import com.yehor.finora.designsystem.component.button.ButtonTone
 import com.yehor.finora.designsystem.component.button.PrimaryButton
 import com.yehor.finora.designsystem.component.button.SecondaryButton
 import com.yehor.finora.designsystem.component.button.TextAction
@@ -226,7 +227,7 @@ internal fun ColumnScope.RestorePreviewBody(
         )
     }
     Spacer(Modifier.height(FinoraSpacing.sm))
-    PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, destructive = true)
+    PrimaryButton(stringResource(R.string.data_restore_action_replace), onReplace, tone = ButtonTone.Destructive)
     Spacer(Modifier.height(FinoraSpacing.sm))
     DialogTextButton(stringResource(R.string.action_cancel), onCancel)
 }

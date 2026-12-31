@@ -19,11 +19,20 @@ import com.yehor.finora.designsystem.theme.PillShape
 import com.yehor.finora.designsystem.theme.emphasis
 import com.yehor.finora.designsystem.theme.onAccent
 
+/** What a [PrimaryButton] is for, and so its colours. */
+enum class ButtonTone {
+    /** The mint one, or that of the look. */
+    Accent,
+
+    /** The error colours, for what cannot be undone. */
+    Destructive,
+
+    /** Dark and without the glow, for a mint `primaryContainer` surface, where the usual one would vanish. */
+    OnAccent,
+}
+
 /**
  * Mint pill CTA with the accent glow shadow; full-width unless [fillWidth] is false (e.g. inside a dialog slot).
- * [destructive] switches to the error colors for irreversible actions.
- * [inverted] is the dark pill (`onAccent` fill, `primaryContainer` text, no glow) for a mint
- * `primaryContainer` surface where the normal mint fill would vanish; it ignores [destructive].
  */
 @Composable
 fun PrimaryButton(
@@ -31,9 +40,8 @@ fun PrimaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    destructive: Boolean = false,
     fillWidth: Boolean = true,
-    inverted: Boolean = false,
+    tone: ButtonTone = ButtonTone.Accent,
 ) {
     val scheme = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
@@ -43,15 +51,15 @@ fun PrimaryButton(
         interactionSource = interaction,
         shape = PillShape,
         colors = ButtonDefaults.buttonColors(
-            containerColor = when {
-                inverted -> MaterialTheme.onAccent
-                destructive -> scheme.error
-                else -> scheme.primaryContainer
+            containerColor = when (tone) {
+                ButtonTone.Accent -> scheme.primaryContainer
+                ButtonTone.Destructive -> scheme.error
+                ButtonTone.OnAccent -> MaterialTheme.onAccent
             },
-            contentColor = when {
-                inverted -> scheme.primaryContainer
-                destructive -> scheme.onError
-                else -> MaterialTheme.onAccent
+            contentColor = when (tone) {
+                ButtonTone.Accent -> MaterialTheme.onAccent
+                ButtonTone.Destructive -> scheme.onError
+                ButtonTone.OnAccent -> scheme.primaryContainer
             },
         ),
         modifier = modifier
@@ -59,9 +67,9 @@ fun PrimaryButton(
             .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = FinoraSize.button)
             .emphasis(
-                if (enabled && !inverted) Dimens.Button.Glow else 0.dp,
+                if (enabled && tone != ButtonTone.OnAccent) Dimens.Button.Glow else 0.dp,
                 PillShape,
-                color = if (destructive && !inverted) scheme.error else Color.Unspecified,
+                color = if (tone == ButtonTone.Destructive) scheme.error else Color.Unspecified,
             ),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)
