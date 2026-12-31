@@ -1257,6 +1257,16 @@
     <string name="csv_export_details_currencies">Валюты</string>
     <string name="csv_export_details_initial">Начальные балансы</string>
     <string name="csv_export_details_initial_value">Начальные балансы счетов не попадают в файл</string>
+    <string name="csv_export_action">Экспортировать</string>
+    <string name="csv_export_any_tags">Любые</string>
+    <string name="csv_export_tags_at_once">все сразу</string>
+    <!-- After a large number that is drawn apart -->
+    <plurals name="csv_export_unit">
+        <item quantity="one">операция</item>
+        <item quantity="few">операции</item>
+        <item quantity="many">операций</item>
+        <item quantity="other">операций</item>
+    </plurals>
     <plurals name="csv_export_rows">
         <item quantity="one">%d операция</item>
         <item quantity="few">%d операции</item>

@@ -210,7 +210,7 @@ private fun PeriodStep(filter: TransactionFilter, today: LocalDate, earliest: Lo
 
 /** What is chosen, from the top of the list down; of a parent that is chosen whole only its own name. */
 @Composable
-private fun categoryNames(filter: TransactionFilter, tree: CategoryTree): List<String> {
+internal fun categoryNames(filter: TransactionFilter, tree: CategoryTree): List<String> {
     val none = stringResource(R.string.picker_uncategorized)
     return remember(filter, tree, none) {
         // In the order of the tree, which is the order of the record.
@@ -221,7 +221,7 @@ private fun categoryNames(filter: TransactionFilter, tree: CategoryTree): List<S
 
 /** "Food", "Food, Cafes" or "Food and 5 more". */
 @Composable
-private fun namesInShort(names: List<String>): String =
+internal fun namesInShort(names: List<String>): String =
     if (names.size <= 2) names.joinToString() else stringResource(R.string.filter_and_more, names.first(), names.size - 1)
 
 /** The type alone. */

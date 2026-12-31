@@ -12,9 +12,14 @@ import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.component.input.FieldHead
 import com.yehor.finora.designsystem.component.input.FormTextRow
+import com.yehor.finora.designsystem.component.input.SegmentedToggles
 import com.yehor.finora.designsystem.component.input.Shortcut
 import com.yehor.finora.designsystem.component.input.ShortcutRow
+import com.yehor.finora.designsystem.component.list.ConditionRow
+import com.yehor.finora.designsystem.component.list.ConditionRowInset
+import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
+import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.RowOutcome
 import com.yehor.finora.designsystem.component.list.ShelfAside
 import com.yehor.finora.designsystem.component.list.ShelfIcon
@@ -27,6 +32,8 @@ import com.yehor.finora.designsystem.component.receipt.DetailsForm
 import com.yehor.finora.designsystem.component.receipt.DetailsGroup
 import com.yehor.finora.designsystem.component.receipt.DetailsKind
 import com.yehor.finora.designsystem.component.receipt.FieldButton
+import com.yehor.finora.designsystem.component.receipt.FileLine
+import com.yehor.finora.designsystem.component.receipt.FilePaper
 import com.yehor.finora.designsystem.component.receipt.GroupPart
 import com.yehor.finora.designsystem.component.receipt.RoutePair
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -46,6 +53,17 @@ internal fun ReceiptSection(modifier: Modifier = Modifier) {
                 @Composable { Text(part, Modifier.fillMaxWidth(), color = scheme.onSurface, textAlign = TextAlign.Center) }
             },
         )
+        FilePaper(
+            "Finora-transactions-2026-12-31.csv", 412, "transactions",
+            listOf(FileLine("Jan 3", "Groceries", "−318.40 ₴"), FileLine("Jan 4", "Salary", "+42 000.00 ₴"), FileLine("Jan 5", "Transfers", "−1 250.00 $")),
+            empty = "", spoken = "", openLabel = "", onOpen = {},
+        )
+        SegmentedToggles(listOf("Expenses", "Income", "Transfers"), listOf(true, true, false), {})
+        GroupedCard(Modifier.fillMaxWidth()) {
+            ConditionRow(AppIcons.Calendar, "Period", "All time", chosen = false, onClick = {})
+            FinoraDivider(start = ConditionRowInset, end = ListRowInset)
+            ConditionRow(AppIcons.Tag, "Tags", "work, a trip to the sea with everybody", chosen = true, onClick = {}, note = "all at once")
+        }
         ReceiptPaper(
             listOf("Coming out", "Not there yet").map { part ->
                 @Composable { Text("$part\n\n\n", Modifier.fillMaxWidth(), color = scheme.onSurfaceVariant, textAlign = TextAlign.Center) }

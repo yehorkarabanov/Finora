@@ -586,6 +586,9 @@ internal object Receipt {
     val Hole = 3.4.dp
     val HoleStep = 12.dp
 
+    /** How solid the first lines of a file are: it goes on below them. */
+    val FileLines = listOf(1f, 0.7f, 0.35f)
+
     /** What of the paper is there from the start while it comes out. */
     val Shortest = 140.dp
 

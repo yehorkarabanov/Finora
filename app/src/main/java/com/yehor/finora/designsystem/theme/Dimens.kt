@@ -301,6 +301,9 @@ object Dimens {
         /** An outcome belongs to the row above it and stands closer. */
         val OutcomeHeight: Dp = 34.dp
 
+        /** The least height of a condition: a few of them stand closer than the rows of a list. */
+        val ConditionHeight: Dp = 52.dp
+
         /** The dot of what a row names. */
         val TintDot: Dp = 9.dp
     }

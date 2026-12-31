@@ -38,11 +38,14 @@ import com.yehor.finora.domain.dataio.BackupFileNames
 import com.yehor.finora.domain.dataio.CsvFormat
 import com.yehor.finora.domain.dataio.DataSummary
 import com.yehor.finora.domain.guide.GuideTopic
+import com.yehor.finora.domain.model.OperationType
+import com.yehor.finora.domain.operation.ExportLine
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.TransactionFilter
 import com.yehor.finora.ui.data.BackupDoneNote
 import com.yehor.finora.ui.data.CloudBackupContent
 import com.yehor.finora.ui.data.CsvExportContent
+import com.yehor.finora.ui.data.CsvExportPlaces
 import com.yehor.finora.ui.data.CsvExportUiState
 import com.yehor.finora.ui.data.DataPlaces
 import com.yehor.finora.ui.data.DataSections
@@ -50,7 +53,6 @@ import com.yehor.finora.ui.data.DataUiState
 import com.yehor.finora.ui.data.ExportState
 import com.yehor.finora.ui.data.MonthCount
 import com.yehor.finora.ui.data.RestorePreviewBody
-import com.yehor.finora.ui.guide.stage.Beat
 import com.yehor.finora.ui.guide.stage.GuideAction
 import com.yehor.finora.ui.guide.stage.GuideChapter
 import com.yehor.finora.ui.guide.stage.GuideScene
@@ -70,17 +72,14 @@ private const val RESTORE = "data:restore"
 private const val CSV = "data:csv"
 private const val CLOUD = "place:cloud"
 private const val REPLACE = "restore:replace"
-private const val CSV_SCREEN = "csv"
+private const val CSV_ACCOUNTS = "csv:accounts"
+private const val CSV_PERIOD = "csv:period"
 private const val CSV_EXPORT = "csv:export"
 
 /** Steps of the chapter, by what they are about. */
 private const val STEP_BACK_UP = 1
 private const val STEP_RESTORE = 2
 private const val STEP_CSV = 3
-
-/** The Accounts and the Period row of the CSV export, as a part of the screen's height: the screen is drawn whole. */
-private const val CSV_ACCOUNTS_Y = 0.35f
-private const val CSV_PERIOD_Y = 0.25f
 
 /** A copy that isn't on this phone, the way back from it, and the spreadsheet. */
 internal val BackupChapter = GuideChapter(
@@ -112,8 +111,8 @@ internal val BackupChapter = GuideChapter(
             R.string.guide_backup_4_text,
             beats = listOf(
                 tap(CSV),
-                Beat.Tap(CSV_SCREEN, y = CSV_ACCOUNTS_Y),
-                Beat.Tap(CSV_SCREEN, y = CSV_PERIOD_Y),
+                tap(CSV_ACCOUNTS),
+                tap(CSV_PERIOD),
                 wait(700),
                 tap(CSV_EXPORT),
             ),
@@ -234,12 +233,18 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
     val month = today.minusMonths(1).withDayOfMonth(1)
     val oneAccount = reached(STEP_CSV, 2)
     val oneMonth = reached(STEP_CSV, 3)
-    val summary = when {
-        oneMonth -> ExportSummary(38, month.millis(), month.plusDays(27).millis(), listOf("EUR"))
-        oneAccount -> ExportSummary(904, today.minusYears(2).millis(), now, listOf("EUR"))
-        else -> ExportSummary(1_380, today.minusYears(2).millis(), now, listOf("EUR", "USD"))
+    val start = if (oneMonth) month else today.minusYears(2)
+    val lines = listOf("groceries" to "-23.40", "taxi" to "-14.00", "salary" to "1920.00").mapIndexed { day, (category, amount) ->
+        val type = if (amount.startsWith("-")) OperationType.EXPENSE else OperationType.INCOME
+        ExportLine(type, start.plusDays(day.toLong()).millis(), sampleCategory(category).name, money(amount))
     }
-    Box(Modifier.fillMaxSize().anchor(CSV_SCREEN)) {
+    val summary = when {
+        oneMonth -> ExportSummary(38, start.millis(), month.plusDays(27).millis(), listOf("EUR"), lines)
+        oneAccount -> ExportSummary(904, start.millis(), now, listOf("EUR"), lines)
+        else -> ExportSummary(1_380, start.millis(), now, listOf("EUR", "USD"), lines)
+    }
+    val fileName = BackupFileNames.csv(now, zone)
+    Box(Modifier.fillMaxSize()) {
         // The tab bar stays under this screen, and the export button above it.
         CompositionLocalProvider(LocalShellBottomPadding provides MaterialTheme.barRoom.content) {
             CsvExportContent(
@@ -250,14 +255,17 @@ private fun GuideScene.CsvExport(today: LocalDate, zone: ZoneId, now: Long) {
                         toExclusive = month.plusMonths(1).millis().takeIf { oneMonth },
                     ),
                     summary = summary,
-                    exportResult = CsvExportResult(BackupFileNames.csv(now, zone), summary.count).takeIf { reached(STEP_CSV, 5) },
+                    isCounted = true,
+                    exportResult = CsvExportResult(fileName, summary.count).takeIf { reached(STEP_CSV, 5) },
                     accounts = listOf(accounts.card, accounts.cash, accounts.savings, accounts.dollars),
                     listsLoaded = true,
                 ),
                 zone,
+                fileName,
                 onBack = {},
                 onFilterChange = {},
                 onExport = {},
+                places = CsvExportPlaces(accounts = Modifier.anchor(CSV_ACCOUNTS), period = Modifier.anchor(CSV_PERIOD)),
             )
         }
         TabBar(Tab.DASHBOARD)

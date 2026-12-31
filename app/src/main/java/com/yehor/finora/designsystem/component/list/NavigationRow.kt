@@ -1,10 +1,23 @@
 package com.yehor.finora.designsystem.component.list
 
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
@@ -15,10 +28,15 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import com.yehor.finora.designsystem.component.layout.isTight
 import com.yehor.finora.designsystem.icon.AppIcons
+import com.yehor.finora.designsystem.motion.PressScale
+import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.theme.Dimens
 import com.yehor.finora.designsystem.theme.FinoraAlpha
+import com.yehor.finora.designsystem.theme.FinoraSpacing
+import com.yehor.finora.designsystem.theme.IconSize
 
 /**
  * A [ListRow] that opens something: an icon, [title] with an optional [subtitle], and [trailingIcon]: a chevron
@@ -80,4 +98,61 @@ fun ValueRow(title: String, value: String, chosen: Boolean, modifier: Modifier =
         onClick = onClick,
         role = Role.Button,
     )
+}
+
+/** Where the title of a [ConditionRow] starts, and the line between two of them. */
+val ConditionRowInset: Dp = FinoraSpacing.lg + IconSize.Medium + FinoraSpacing.md
+
+/**
+ * One of a few conditions under each other on a card: a plain [icon], the [title] and at the end what is set, dimmer until
+ * something is [chosen]. A long [value] is a size smaller, and only then cut before the [note] after it; where there is little room
+ * both stand under the title in full. When not [enabled] it cannot be pressed and looks the same: that is only for a moment.
+ */
+@Composable
+fun ConditionRow(
+    icon: ImageVector,
+    title: String,
+    value: String,
+    chosen: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    note: String? = null,
+    enabled: Boolean = true,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val style = MaterialTheme.typography.bodyMedium
+    val ink = if (chosen) scheme.onSurface else scheme.onSurfaceVariant
+    val after = note?.let { " · $it" }.orEmpty()
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier
+            .fillMaxWidth()
+            .pressScale(interaction, PressScale.ROW)
+            .clickable(interaction, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick)
+            .heightIn(min = Dimens.Lists.ConditionHeight)
+            .padding(horizontal = FinoraSpacing.lg, vertical = FinoraSpacing.sm),
+        horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.md),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, Modifier.size(IconSize.Medium), tint = scheme.onSurfaceVariant)
+        val name = @Composable { Text(title, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurface) }
+        if (isTight()) {
+            Column(Modifier.weight(1f)) {
+                name()
+                Text(value + after, color = ink, style = style)
+            }
+            RowArrow(Modifier.size(IconSize.Small))
+        } else {
+            name()
+            Row(Modifier.weight(1f), Arrangement.End, Alignment.CenterVertically) {
+                Text(
+                    value, Modifier.weight(1f, fill = false), ink,
+                    autoSize = TextAutoSize.StepBased(MaterialTheme.typography.bodySmall.fontSize, style.fontSize),
+                    style = style, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                if (note != null) Text(after, color = ink, style = style, maxLines = 1)
+                RowArrow(Modifier.padding(start = FinoraSpacing.xs).size(IconSize.Small))
+            }
+        }
+    }
 }

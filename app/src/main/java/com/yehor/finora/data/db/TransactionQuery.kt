@@ -167,6 +167,24 @@ object TransactionQuery {
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
+    /** The next [limit] operations of an export of [filter], in the order of the file; [after] is the time and the id of the last one before them. */
+    fun buildExportPage(
+        filter: TransactionFilter,
+        categoryClosure: Set<Long>,
+        after: Pair<Long, Long>?,
+        limit: Int,
+    ): SimpleSQLiteQuery {
+        val args = mutableListOf<Any>()
+        val clauses = buildWhereClauses(filter, categoryClosure, filter.amount?.currency?.code, args).toMutableList()
+        if (after != null) {
+            val (occurredAt, id) = after
+            clauses += "(o.occurred_at > ? OR (o.occurred_at = ? AND o.id > ?))"
+            args.addAll(listOf(occurredAt, occurredAt, id))
+        }
+        args.add(limit)
+        return SimpleSQLiteQuery("SELECT o.* FROM operation o ${where(clauses)} ORDER BY o.occurred_at ASC, o.id ASC LIMIT ?", args.toTypedArray())
+    }
+
     /** Currencies of every ledger entry of the operations an export of [filter] would contain. */
     fun buildExportCurrencies(
         filter: TransactionFilter,

@@ -25,6 +25,8 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.display.AmountText
 import com.yehor.finora.designsystem.component.display.LabeledFigure
 import com.yehor.finora.designsystem.theme.AmountStyle
@@ -38,11 +40,14 @@ import com.yehor.finora.domain.account.OpeningBalance
 import com.yehor.finora.domain.analytics.BucketUnit
 import com.yehor.finora.domain.analytics.Cell
 import com.yehor.finora.domain.model.AccountStatus
+import com.yehor.finora.domain.model.OperationType
 import com.yehor.finora.domain.model.StyleId
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Estimate
 import com.yehor.finora.domain.money.EstimateBasis
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.ExportLine
+import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.ui.accounts.AccountHeaderCard
 import com.yehor.finora.ui.accounts.AccountRow
 import com.yehor.finora.ui.accounts.AccountTrend
@@ -59,11 +64,14 @@ import com.yehor.finora.ui.analytics.StatsSectionTitle
 import com.yehor.finora.ui.common.AccountPickerContent
 import com.yehor.finora.ui.common.AccountPickerData
 import com.yehor.finora.ui.common.NewDebtOption
+import com.yehor.finora.ui.data.CsvExportContent
+import com.yehor.finora.ui.data.CsvExportUiState
 import com.yehor.finora.ui.operations.AccountSelectorPill
 import com.yehor.finora.ui.payments.PaymentSuggestionsContent
 import com.yehor.finora.ui.payments.sampleStack
 import java.text.DecimalFormatSymbols
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,9 +106,9 @@ class LargeFontScreensTest {
         }
     }
 
-    private fun layoutOf(text: String): TextLayoutResult {
+    private fun layoutOf(text: String, whole: Boolean = false): TextLayoutResult {
         val results = mutableListOf<TextLayoutResult>()
-        val node = rule.onNodeWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNode()
+        val node = rule.onNodeWithText(text, substring = !whole, useUnmergedTree = true).fetchSemanticsNode()
         node.config[SemanticsActions.GetTextLayoutResult].action!!(results)
         return results.single()
     }
@@ -238,5 +246,33 @@ class LargeFontScreensTest {
         rule.onNodeWithContentDescription("Skip: Biedronka").assertIsDisplayed()
         rule.onNodeWithContentDescription("Add: Biedronka").assertIsDisplayed()
         assertOneLine("Skip")
+    }
+
+    @Test
+    fun theExportShowsItsWordsWhole() {
+        val file = "Finora-transactions-2026-12-31.csv"
+        val line = ExportLine(OperationType.EXPENSE, 0, "Groceries", Money(-31_840, uah))
+        val state = CsvExportUiState(summary = ExportSummary(1, 0, 0, listOf("UAH"), listOf(line)), isCounted = true, listsLoaded = true)
+        rule.setContent {
+            PreviewTheme(dark = false, style = StyleId.NOTHING) {
+                CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                    CsvExportContent(state, ZoneOffset.UTC, file, onBack = {}, onFilterChange = {}, onExport = {})
+                }
+            }
+        }
+        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        val words = listOf(
+            R.string.filter_type_expenses, R.string.filter_type_income, R.string.filter_type_transfers,
+            R.string.filter_period, R.string.csv_export_all_time, R.string.filter_categories, R.string.csv_export_any_tags, R.string.csv_export_action,
+        ).map(resources::getString) + listOf(file, "Groceries", "318.40")
+        words.forEach { word ->
+            val shown = layoutOf(word, whole = word == resources.getString(R.string.csv_export_action))
+            // Not hasVisualOverflow: a word that does not wrap is laid out in all the room there is, which is wider than the word.
+            val lines = 0 until shown.lineCount
+            assertFalse("$word is shortened", lines.any(shown::isLineEllipsized))
+            assertTrue("$word is wider than its place", lines.all { shown.getLineRight(it) - shown.getLineLeft(it) <= shown.size.width + 1 })
+            assertTrue("$word is higher than its place", shown.multiParagraph.height <= shown.size.height + 1)
+        }
+        rule.onNodeWithText(resources.getString(R.string.csv_export_action)).assertIsDisplayed()
     }
 }

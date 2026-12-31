@@ -14,6 +14,7 @@ import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.operation.FilterScope
 import com.yehor.finora.domain.operation.TransactionFilter
+import com.yehor.finora.domain.operation.exportedEntry
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -176,33 +177,20 @@ class CsvExporter(
         lastId: Long?,
         limit: Int,
     ): List<OperationRow> {
-        val args = mutableListOf<Any>()
-        val baseClauses = TransactionQuery.buildWhereClauses(filter, categoryClosure, null, args)
-        val clauses = baseClauses.toMutableList()
-
-        if (lastOccurredAt != null && lastId != null) {
-            clauses += "(o.occurred_at > ? OR (o.occurred_at = ? AND o.id > ?))"
-            args.add(lastOccurredAt)
-            args.add(lastOccurredAt)
-            args.add(lastId)
-        }
-
-        val whereSql = if (clauses.isNotEmpty()) "WHERE " + clauses.joinToString(" AND ") else ""
-        args.add(limit)
-        val sql = "SELECT o.id, o.type, o.occurred_at, o.category_id, o.description, o.created_at, o.updated_at FROM operation o $whereSql ORDER BY o.occurred_at ASC, o.id ASC LIMIT ?"
-
+        val after = if (lastOccurredAt != null && lastId != null) lastOccurredAt to lastId else null
         val ops = mutableListOf<OperationRow>()
-        db.openHelper.readableDatabase.query(SimpleSQLiteQuery(sql, args.toTypedArray())).use { c ->
+        db.openHelper.readableDatabase.query(TransactionQuery.buildExportPage(filter, categoryClosure, after, limit)).use { c ->
+            val columns = listOf("id", "type", "occurred_at", "category_id", "description", "created_at", "updated_at").map(c::getColumnIndexOrThrow)
             while (c.moveToNext()) {
                 ops.add(
                     OperationRow(
-                        id = c.getLong(0),
-                        type = OperationType.valueOf(c.getString(1)),
-                        occurredAt = c.getLong(2),
-                        categoryId = if (c.isNull(3)) null else c.getLong(3),
-                        description = if (c.isNull(4)) null else c.getString(4),
-                        createdAt = c.getLong(5),
-                        updatedAt = c.getLong(6),
+                        id = c.getLong(columns[0]),
+                        type = OperationType.valueOf(c.getString(columns[1])),
+                        occurredAt = c.getLong(columns[2]),
+                        categoryId = if (c.isNull(columns[3])) null else c.getLong(columns[3]),
+                        description = if (c.isNull(columns[4])) null else c.getString(columns[4]),
+                        createdAt = c.getLong(columns[5]),
+                        updatedAt = c.getLong(columns[6]),
                     ),
                 )
             }
@@ -300,7 +288,7 @@ class CsvExporter(
         var myShareStr = ""
 
         if (op.type == OperationType.TRANSFER) {
-            val sourceEntry = entries.firstOrNull { it.amountMinor < 0 } ?: entries.firstOrNull()
+            val sourceEntry = entries.exportedEntry(op.type) { it.amountMinor }
             val destEntry = entries.firstOrNull { it.amountMinor > 0 } ?: entries.lastOrNull()
 
             val srcCurrency = sourceEntry?.let { CurrencyRegistry.get(it.currencyCode) }
@@ -322,7 +310,7 @@ class CsvExporter(
             }
             toCurrencyStr = destEntry?.currencyCode.orEmpty()
         } else {
-            val entry = entries.firstOrNull { op.type == OperationType.EXPENSE && it.amountMinor < 0 } ?: entries.firstOrNull()
+            val entry = entries.exportedEntry(op.type) { it.amountMinor }
             val currency = entry?.let { CurrencyRegistry.get(it.currencyCode) }
 
             accountName = entry?.let { accountNames[it.accountId] }.orEmpty()

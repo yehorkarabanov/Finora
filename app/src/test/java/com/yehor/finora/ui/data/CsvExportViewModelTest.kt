@@ -16,6 +16,7 @@ import com.yehor.finora.domain.account.Balance
 import com.yehor.finora.domain.model.AccountStatus
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.domain.money.Money
+import com.yehor.finora.domain.operation.ExportLine
 import com.yehor.finora.domain.operation.ExportSummary
 import com.yehor.finora.domain.operation.FilterCodec
 import com.yehor.finora.domain.model.OperationType
@@ -27,6 +28,7 @@ import io.mockk.every
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.first
@@ -35,6 +37,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -142,10 +145,51 @@ class CsvExportViewModelTest {
         assertEquals(2, vm.state.value.summary.count)
     }
 
+    private fun counted(count: Int, category: String) = ExportSummary(
+        count, 1L, 2L, listOf("UAH"), listOf(ExportLine(OperationType.EXPENSE, 1L, category, Money(-100L, CurrencyRegistry.get("UAH")))),
+    )
+
+    @Test fun theOldFileStaysUntilTheNewOneIsCounted() {
+        val a = TransactionFilter(types = setOf(OperationType.EXPENSE))
+        val gate = CompletableDeferred<ExportSummary>()
+        coEvery { transactions.exportSummary(any()) } returns counted(7, "Food")
+        coEvery { transactions.exportSummary(a) } coAnswers { gate.await() }
+        val vm = newViewModel()
+        vm.onFilterChange(a)
+        assertEquals(counted(7, "Food"), vm.state.value.summary)
+        gate.complete(counted(2, "Fuel"))
+        assertEquals(counted(2, "Fuel"), vm.state.value.summary)
+    }
+
+    @Test fun linesOfEarlierConditionsNeverComeBack() {
+        val a = TransactionFilter(types = setOf(OperationType.EXPENSE))
+        val b = TransactionFilter(types = setOf(OperationType.INCOME))
+        val gates = listOf(a, b).associateWith { CompletableDeferred<ExportSummary>() }
+        coEvery { transactions.exportSummary(any()) } returns counted(7, "Food")
+        // A query that does not notice that it was cancelled.
+        gates.forEach { (filter, gate) -> coEvery { transactions.exportSummary(filter) } coAnswers { withContext(NonCancellable) { gate.await() } } }
+        val vm = newViewModel()
+        vm.onFilterChange(a)
+        vm.onFilterChange(b)
+        gates.getValue(b).complete(counted(2, "Salary"))
+        gates.getValue(a).complete(counted(5, "Fuel"))
+        assertEquals(counted(2, "Salary"), vm.state.value.summary)
+    }
+
+    @Test fun nothingIsCountedBeforeTheFirstSummary() {
+        val gate = CompletableDeferred<ExportSummary>()
+        coEvery { transactions.exportSummary(any()) } coAnswers { gate.await() }
+        val vm = newViewModel()
+        assertFalse(vm.state.value.isCounted)
+        gate.complete(ExportSummary.EMPTY)
+        assertTrue(vm.state.value.isCounted)
+    }
+
     @Test fun summaryFailureIsEmpty() {
         coEvery { transactions.exportSummary(any()) } throws IllegalStateException("boom")
         val vm = newViewModel()
         assertEquals(ExportSummary.EMPTY, vm.state.value.summary)
+        assertTrue(vm.state.value.isCounted)
     }
 
     @Test fun filterChangeIgnoredWhileBusy() {

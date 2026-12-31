@@ -1233,6 +1233,14 @@
     <string name="csv_export_details_currencies">Currencies</string>
     <string name="csv_export_details_initial">Starting balances</string>
     <string name="csv_export_details_initial_value">Starting balances of accounts aren\'t in the file</string>
+    <string name="csv_export_action">Export</string>
+    <string name="csv_export_any_tags">Any</string>
+    <string name="csv_export_tags_at_once">all at once</string>
+    <!-- After a large number that is drawn apart -->
+    <plurals name="csv_export_unit">
+        <item quantity="one">transaction</item>
+        <item quantity="other">transactions</item>
+    </plurals>
     <plurals name="csv_export_rows">
         <item quantity="one">%d transaction</item>
         <item quantity="other">%d transactions</item>

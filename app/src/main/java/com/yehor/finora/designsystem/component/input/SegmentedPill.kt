@@ -99,8 +99,6 @@ fun SegmentedPill(
     icons: List<ImageVector>? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val isDark = MaterialTheme.finance.isDark
-    val selectedFill = MaterialTheme.selection.segment
     val reduce = rememberReduceMotion()
     val hasSelection = selected in options.indices
     // Where the indicator rests while nothing is selected, so it fades in place instead of sliding from 0.
@@ -149,14 +147,10 @@ fun SegmentedPill(
         val density = LocalDensity.current
         val track = maxWidth.value
         fun dp(widths: List<Int>) = with(density) { widths.map { it.toDp().value } }
-        fun fitted(widths: List<Int>) =
-            segmentWidths(dp(widths), track, roomy = FinoraSpacing.md.value, tight = FinoraSpacing.sm.value, least = FinoraSize.touch.value)
-        val inFull = fitted(labelWidths)
-        val fitting = inFull ?: fitted(smallWidths)
-        val wordStyle = if (inFull == null && fitting != null) smallStyle else style
-        val words = dp(labelWidths)
-        val scrolls = fitting == null
-        val widths = fitting ?: words.map { words.max() + FinoraSpacing.md.value * 2 }
+        val fit = segmentFit(dp(labelWidths), dp(smallWidths), track, roomy = FinoraSpacing.md.value)
+        val wordStyle = if (fit.small) smallStyle else style
+        val scrolls = fit.scrolls
+        val widths = fit.widths
         val starts = widths.runningFold(0f, Float::plus)
         if (scrolls) {
             val overflow = with(density) { (starts.last().dp - maxWidth).toPx() }
@@ -178,8 +172,7 @@ fun SegmentedPill(
                         .height(height)
                         .padding(vertical = FinoraSpacing.xs)
                         .graphicsLayer { alpha = indicatorAlpha }
-                        .background(selectedFill, PillShape)
-                        .then(if (isDark) Modifier else Modifier.border(hairline(), PillShape)),
+                        .segmentFill(),
                 )
             }
             Row(Modifier.width(starts.last().dp)) {
@@ -265,6 +258,22 @@ fun SegmentedPill(
             }
         }
     }
+}
+
+/** What a chosen segment lies on. */
+@Composable
+internal fun Modifier.segmentFill(): Modifier =
+    background(MaterialTheme.selection.segment, PillShape).then(if (MaterialTheme.finance.isDark) Modifier else Modifier.border(hairline(), PillShape))
+
+/** Segments in a track: how wide each is, whether their words are in the [small] size, and whether the track has to scroll. */
+internal class SegmentFit(val widths: List<Float>, val small: Boolean, val scrolls: Boolean)
+
+/** [words] as they are, or a size smaller ([smallWords]), or all as wide as the widest on a track that scrolls. Everything in dp. */
+internal fun segmentFit(words: List<Float>, smallWords: List<Float>, track: Float, roomy: Float): SegmentFit {
+    fun fitted(widths: List<Float>) = segmentWidths(widths, track, roomy, tight = FinoraSpacing.sm.value, least = FinoraSize.touch.value)
+    fitted(words)?.let { return SegmentFit(it, small = false, scrolls = false) }
+    fitted(smallWords)?.let { return SegmentFit(it, small = true, scrolls = false) }
+    return SegmentFit(words.map { words.max() + FinoraSpacing.md.value * 2 }, small = false, scrolls = true)
 }
 
 /**
