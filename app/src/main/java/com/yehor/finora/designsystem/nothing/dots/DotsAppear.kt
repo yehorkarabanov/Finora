@@ -8,6 +8,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.platform.LocalInspectionMode
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.LocalInSight
 import com.yehor.finora.designsystem.motion.LocalTouches
 import com.yehor.finora.designsystem.motion.playUntilTouch
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -41,7 +42,7 @@ private class SeenDots(var hash: Int?) {
 
 /**
  * Lights up [shown] when it is seen for the first time and when it changes; not on scrolling or coming back, nor when it
- * does not [play]. A touch ends it.
+ * does not [play]. What is not in sight yet ([LocalInSight]) waits. A touch ends it.
  */
 @Composable
 internal fun <T : Any> rememberDotsAppear(shown: T, play: Boolean = true, pace: SweepPace = FinoraMotion.Dots.Appear): DotsAppear<T> {
@@ -55,8 +56,9 @@ internal fun <T : Any> rememberDotsAppear(shown: T, play: Boolean = true, pace: 
             seen.hash = shown.hashCode()
         }
     }
-    LaunchedEffect(appear) {
-        if (!appear.still) appear.clock.playUntilTouch(pace.wholeMs.toFloat(), FinoraMotion.dotClock(pace.wholeMs), touches)
+    val inSight = LocalInSight.current
+    LaunchedEffect(appear, inSight) {
+        if (inSight && !appear.isOver) appear.clock.playUntilTouch(pace.wholeMs.toFloat(), FinoraMotion.dotClock(pace.wholeMs), touches)
     }
     return appear
 }

@@ -24,6 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.layout.isLargeText
 import com.yehor.finora.designsystem.component.list.cardSurface
 import com.yehor.finora.designsystem.motion.FinoraMotion
+import com.yehor.finora.designsystem.motion.LocalInSight
 import com.yehor.finora.designsystem.motion.PressScale
 import com.yehor.finora.designsystem.motion.pressScale
 import com.yehor.finora.designsystem.motion.rememberReduceMotion
@@ -68,6 +70,7 @@ import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import com.yehor.finora.designsystem.theme.nothing.Squares
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 
@@ -99,6 +102,7 @@ fun rememberSquareState(): SquareState = rememberSaveable(saver = SquareState.Sa
  * A square card with [pages]; a swipe or a tap turns them, dots show which. After the last page a tap returns to the first; a
  * swipe past an end is left to what lies around the square. It is as high as its highest page and at least as high as it is
  * wide, except with large text, when it has the whole width. A [page] is best a [WidgetPage] and must support intrinsic sizes.
+ * Every page is composed once, and [LocalInSight] tells it whether it can be seen.
  */
 @Composable
 fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, page: @Composable (Int) -> Unit) {
@@ -125,37 +129,44 @@ fun SwipeSquare(pages: Int, state: SquareState, modifier: Modifier = Modifier, p
     CompositionLocalProvider(LocalOnSheet provides true, LocalPageDotsRoom provides if (pages > 1) pageDotsWidth(pages) + FinoraSpacing.sm else 0.dp) {
         Layout(
             contents = listOf(
-                {
-                    HorizontalPager(pager, verticalAlignment = Alignment.Top, userScrollEnabled = pages > 1) { index ->
-                        // A page prepared ahead of a swipe would be read together with the one that is shown.
-                        val silent = if (index == shown) Modifier else Modifier.clearAndSetSemantics {}
-                        Box(silent.padding(horizontal = FinoraSpacing.lg)) { page(index) }
-                    }
-                },
+                // Only the finger's: a pager cannot say how high its pages are, so they lie under it and go where it is.
+                { HorizontalPager(pager, userScrollEnabled = pages > 1) { Spacer(Modifier.fillMaxSize()) } },
                 { if (pages > 1) PageDots(pager, pages) },
                 {
-                    // Never drawn or read: a pager cannot say how high its pages are, these can.
                     repeat(pages) { index ->
-                        Box(Modifier.clearAndSetSemantics {}.padding(horizontal = FinoraSpacing.lg)) { page(index) }
+                        val inSight by remember(pager, index) { derivedStateOf { abs(pager.away(index)) < 1f } }
+                        // The next page would be read together with the one that is shown.
+                        val silent = if (index == shown) Modifier else Modifier.clearAndSetSemantics {}
+                        CompositionLocalProvider(LocalInSight provides inSight) {
+                            Box(silent.padding(horizontal = FinoraSpacing.lg)) { page(index) }
+                        }
                     }
                 },
             ),
             modifier = surface.then(turning).padding(vertical = FinoraSpacing.lg),
-            measurePolicy = remember(square) { SquarePolicy(square) },
+            measurePolicy = remember(square, pager) { SquarePolicy(square, pager) },
         )
     }
 }
 
-/** The pager with the page dots at the end of its last line, where a page has its note. As high as the highest of the pages, which are only asked for their size. */
-private class SquarePolicy(private val square: Boolean) : MultiContentMeasurePolicy {
+/** How many pages [index] is away from where the pager stands: 0 in the middle of the square, below 0 before it. */
+private fun PagerState.away(index: Int): Float = index - currentPage - currentPageOffsetFraction
+
+/** The pages where the [pager] has brought them, and the page dots at the end of the last line, where a page has its note. As high as the highest of the pages. */
+private class SquarePolicy(private val square: Boolean, private val pager: PagerState) : MultiContentMeasurePolicy {
     override fun MeasureScope.measure(measurables: List<List<Measurable>>, constraints: Constraints): MeasureResult {
-        val (pager, dots) = measurables
+        val (touch, dots, pages) = measurables
         val width = constraints.maxWidth
         val height = if (constraints.hasFixedHeight) constraints.maxHeight else constraints.constrainHeightTo(naturalHeight(measurables, width))
         val row = dots.map { it.measure(Constraints(maxWidth = width)) }
-        val shown = pager.map { it.measure(Constraints.fixed(width, height)) }
+        val swiped = touch.map { it.measure(Constraints.fixed(width, height)) }
+        val drawn = pages.map { it.measure(Constraints(maxWidth = width, maxHeight = height)) }
         return layout(width, height) {
-            shown.forEach { it.place(0, 0) }
+            drawn.forEachIndexed { index, page ->
+                val away = pager.away(index)
+                if (abs(away) < 1f) page.placeRelative((away * width).roundToInt(), 0)
+            }
+            swiped.forEach { it.place(0, 0) }
             row.forEach { it.placeRelative(width - FinoraSpacing.lg.roundToPx() - it.width, height - (Squares.NoteLine.roundToPx() + it.height) / 2) }
         }
     }

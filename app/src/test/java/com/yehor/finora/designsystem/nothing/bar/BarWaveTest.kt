@@ -9,16 +9,17 @@ class BarWaveTest {
     private val density = Density(2f)
     @Test
     fun `the wave is brightest on its ring`() {
-        val ring = (1..999).maxBy { waveLight(it.toFloat(), reach = 1000f, progress = 0.3f, density) }
+        val wave = WaveRing(reach = 1000f, progress = 0.3f, density)
+        val ring = (1..999).maxBy { wave.light(it.toFloat()) }
         assertTrue("$ring", ring in 500..580)
-        assertEquals(0f, waveLight(ring + 400f, reach = 1000f, progress = 0.3f, density), 0.03f)
+        assertEquals(0f, wave.light(ring + 400f), 0.03f)
     }
 
     @Test
     fun `it is gone at the end and never too bright`() {
         for (far in 0..1000 step 10) {
-            assertEquals(0f, waveLight(far.toFloat(), 1000f, 1f, density), 0f)
-            for (at in 0..10) assertTrue(waveLight(far.toFloat(), 1000f, at / 10f, density) in 0f..1f)
+            assertEquals(0f, WaveRing(1000f, 1f, density).light(far.toFloat()), 0f)
+            for (at in 0..10) assertTrue(WaveRing(1000f, at / 10f, density).light(far.toFloat()) in 0f..1f)
         }
     }
 }

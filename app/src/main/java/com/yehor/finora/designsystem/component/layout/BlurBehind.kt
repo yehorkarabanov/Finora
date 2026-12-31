@@ -42,8 +42,8 @@ import com.yehor.finora.designsystem.theme.Backdrop
 import com.yehor.finora.designsystem.theme.CardLook
 import com.yehor.finora.designsystem.theme.LocalFinoraStyle
 import com.yehor.finora.designsystem.theme.PillShape
-import com.yehor.finora.designsystem.theme.nothing.foldedGlass
 import com.yehor.finora.designsystem.theme.hairline
+import com.yehor.finora.designsystem.theme.nothing.foldedGlass
 import kotlin.math.ceil
 
 /**
@@ -160,9 +160,16 @@ private data class BlurredElement(val sources: BlurSources, val radius: Float) :
  * Draws the [sources] that are behind it, blurred by [radius] px, under its content. A source that this bar itself stands on, as
  * the bar of the phone drawn in the guide, is not behind it: its picture has the bar in it, and drawing it would never end.
  */
-private class BlurredNode(var sources: BlurSources, var radius: Float) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
+private class BlurredNode(var sources: BlurSources, radius: Float) : Modifier.Node(), DrawModifierNode, GlobalPositionAwareModifierNode {
     private var layer: GraphicsLayer? = null
     private var at = Offset.Zero
+    private var blur = BlurEffect(radius, radius, TileMode.Decal)
+
+    var radius = radius
+        set(value) {
+            if (value != field) blur = BlurEffect(value, value, TileMode.Decal)
+            field = value
+        }
 
     override fun onAttach() {
         layer = requireGraphicsContext().createGraphicsLayer()
@@ -189,7 +196,7 @@ private class BlurredNode(var sources: BlurSources, var radius: Float) : Modifie
         traverseAncestors(BlurSourceNode::class) { around.add(it) }
         val behind = sources.pieces.filter { it !in around && it.bounds.overlaps(seen) }
         if (blurred != null && behind.isNotEmpty()) {
-            blurred.renderEffect = BlurEffect(radius, radius, TileMode.Decal)
+            blurred.renderEffect = blur
             blurred.record(size = IntSize(ceil(seen.width).toInt(), ceil(seen.height).toInt())) {
                 behind.forEach { piece ->
                     val from = piece.bounds.topLeft - seen.topLeft
