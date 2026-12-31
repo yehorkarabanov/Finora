@@ -35,6 +35,7 @@ import com.yehor.finora.designsystem.component.list.ListRowInset
 import com.yehor.finora.designsystem.component.list.ListSlice
 import com.yehor.finora.designsystem.component.list.NavigationRow
 import com.yehor.finora.designsystem.component.list.NumberedStep
+import com.yehor.finora.designsystem.component.list.PartingCard
 import com.yehor.finora.designsystem.component.list.ReorderDragArea
 import com.yehor.finora.designsystem.component.list.ReorderHandle
 import com.yehor.finora.designsystem.component.list.ReorderableColumn
@@ -266,6 +267,10 @@ internal fun ReorderSection(modifier: Modifier = Modifier) {
                     )
                 }
             }
+        }
+        Text("Parting card", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
+        PartingCard(listOf("Food", "Rent", "Transport", "Home"), key = { it }, open = { it == "Rent" }) { name ->
+            ListRow({ RoundIcon(AppIcons.Category, scheme.primary) }, name, if (name == "Rent") "Open" else null, {})
         }
         Text("Slices", style = MaterialTheme.typography.titleMedium, color = scheme.onSurface)
         Column {

@@ -33,8 +33,8 @@ fun threadsOf(levels: List<Int>): List<List<Boolean>> = levels.mapIndexed { row,
 /**
  * A row of a tree. Its place in the tree is an indent, or, in a look with dots, a thread that comes from the middle of its
  * parent's icon and bends to its own. [threads] are its own from [threadsOf]; there are as many as it has ancestors.
- * [open] begins the thread of its children. [badge] is how large the icon of a level is. A row that is being moved is not
- * [tied].
+ * [open] begins the thread of its children. [badge] is how large the icon of a level is. A row that is
+ * not [tied] has no thread, only its place.
  */
 @Composable
 fun ThreadedRow(

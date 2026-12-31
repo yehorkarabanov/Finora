@@ -435,6 +435,8 @@
     <string name="categories_reorder">Змінити порядок категорій</string>
     <string name="categories_empty">Категорій цього типу поки немає.</string>
     <string name="category_add_subcategory">Додати підкатегорію</string>
+    <string name="category_add_subcategory_to">Додати підкатегорію: %1$s</string>
+    <string name="category_subcategory">Підкатегорія</string>
     <string name="category_form_new_title">Нова категорія</string>
     <string name="category_form_edit_title">Редагування категорії</string>
     <string name="category_form_name">Назва</string>

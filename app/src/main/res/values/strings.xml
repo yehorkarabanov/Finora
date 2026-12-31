@@ -438,6 +438,8 @@
     <string name="categories_reorder">Reorder categories</string>
     <string name="categories_empty">No categories of this type yet.</string>
     <string name="category_add_subcategory">Add subcategory</string>
+    <string name="category_add_subcategory_to">Add subcategory to %1$s</string>
+    <string name="category_subcategory">Subcategory</string>
     <string name="category_form_new_title">New category</string>
     <string name="category_form_edit_title">Edit category</string>
     <string name="category_form_name">Name</string>

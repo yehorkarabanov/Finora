@@ -66,6 +66,16 @@ object CategoryListLogic {
     }
 
     /**
+     * [expanded] after a tap on the chevron of [id]. With [alone] one branch is open at a time: opening it shuts every other
+     * one, and its own parents stay open.
+     */
+    fun toggled(tree: CategoryTree, expanded: Set<Long>, id: Long, alone: Boolean): Set<Long> = when {
+        id in expanded -> expanded - id
+        !alone -> expanded + id
+        else -> generateSequence(id) { tree.category(it)?.parentId }.toSet()
+    }
+
+    /**
      * The ids of [fullRows] that show under [expanded]: a top-level row always, any other only when its parent shows
      * and is expanded. [fullRows] lists parents before their children.
      */
