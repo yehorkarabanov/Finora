@@ -1,9 +1,9 @@
-package com.yehor.finora.designsystem.chart
+package com.yehor.finora.designsystem.nothing.chart
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-class ShareBarTest {
+class ShareDotsTest {
 
     @Test
     fun `the largest fills the row and the others their part of it`() = assertEquals(listOf(30, 15, 3), listOf(1f, 0.5f, 0.1f).map { shareDots(it, 30) })

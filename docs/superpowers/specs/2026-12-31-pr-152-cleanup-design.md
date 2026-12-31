@@ -19,7 +19,7 @@ changes). No speedup in numbers is promised: there is no device to measure on.
 
 1. **Queries.** Home's `figures` (3 report queries) and Data's `months` are loaded only while a screen shows them.
 2. **Drawing.** A swipe square does not build its pages twice; the wave works out its ring once a frame and not per dot;
-   only rows that pass under a pinned header are recorded for the blur.
+   a blur of one radius is made once.
 3. **Copies.** One base for pills, one for pressable things, one `Badge`, `PrimaryButton(tone)`, one text with an arrow,
    one tags field, one `PartialMark`; small helpers that exist twice.
 4. **Folders.** Dot drawings that lie among the shared charts move to `designsystem/nothing/`; the shared component keeps

@@ -4,28 +4,21 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
 import com.yehor.finora.designsystem.component.list.GroupedCard
-import com.yehor.finora.designsystem.nothing.dots.rememberDotsAppear
+import com.yehor.finora.designsystem.nothing.chart.MonthDots
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hasDots
-import com.yehor.finora.designsystem.theme.mark
-import com.yehor.finora.designsystem.theme.nothing.Dots
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -34,27 +27,9 @@ import java.time.format.DateTimeFormatter
 @Composable
 fun MonthLine(day: LocalDate, description: String, modifier: Modifier = Modifier, today: LocalDate = LocalDate.now()) {
     val scheme = MaterialTheme.colorScheme
-    val mark = MaterialTheme.mark
     val month = YearMonth.from(day)
-    val days = month.lengthOfMonth()
-    val appear = rememberDotsAppear(day)
     Column(modifier.fillMaxWidth().clearAndSetSemantics { if (description.isNotEmpty()) contentDescription = description }) {
-        Spacer(
-            Modifier.fillMaxWidth().height(Dots.Days.Height).drawBehind {
-                val edge = Dots.Days.TheDay.toPx()
-                for (number in 1..days) {
-                    val date = month.atDay(number)
-                    val x = edge + (size.width - edge * 2) * (number - 1) / (days - 1)
-                    val at = Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - x else x, size.height / 2)
-                    val light = appear.light((number - 1f) / days)
-                    if (date == day) {
-                        drawCircle(mark, Dots.Days.Dot.toPx() + (Dots.Days.TheDay - Dots.Days.Dot).toPx() * light, at, light)
-                    } else {
-                        drawCircle(scheme.onSurfaceVariant, Dots.Days.Dot.toPx(), at, if (date.isBefore(today)) Dots.Days.PAST * light else light)
-                    }
-                }
-            },
-        )
+        MonthDots(day, today)
         val locale = LocalConfiguration.current.locales[0]
         val format = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "MMMd"), locale) }
         Row(Modifier.fillMaxWidth().padding(top = FinoraSpacing.xs), Arrangement.SpaceBetween) {
