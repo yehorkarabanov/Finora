@@ -182,7 +182,9 @@ Examples:
 - Tags.
   Expenses decrease the balance of the associated account.
 
-An expense may be shared with other people. It is still one transaction: the paying account decreases by the full amount, the debt of each person increases by their share, and only the owner's own share counts as spending. An expense paid from a debt cannot be shared. Deleting a debt keeps the shared expenses; its shares become the owner's.
+An expense may be shared with other people. It is still one transaction: the paying account decreases by the full amount, the debt of each person increases by their share, and only the owner's own share counts as spending. Deleting a debt keeps the shared expenses; its shares become the owner's.
+
+An expense paid from a debt may carry a debt transfer: somebody paid for the owner and for others, and the owner settles all of it. The owner's own debt is entered first and the others' debts are added to it; nothing is divided. The payer's debt decreases by the sum, the debt of each added person increases by their part, and only the owner's own part counts as spending. That part may be 0 when somebody is added.
 
 An expense may be paid from several accounts. Each account keeps an expense of its own part; the application enters, shows, edits and counts them as one. Other people's shares are taken from the whole amount. Deleting one of the accounts removes only its part.
   5.3 Common Transaction Properties
@@ -240,6 +242,7 @@ Users should be able to:
 - Every line of who owes whom can be explained, before the split is confirmed as well as after it: by the purchases with how each share was worked out and the rate it was converted at, the debts moved and the money paid back.
 - Money that is paid back is an ordinary transfer that belongs to the event and makes the line smaller. An event is settled when everything is split and nothing is left between the owner and anybody.
 - On request the application folds the debts of an event so that as few payments as possible are left. Everybody pays and gets the same in total; in the accounts a debt moves from one person to another by a transfer between their debts. It can be undone, and each later split works it out anew.
+- For every person, the owner included, it can be chosen through whom they settle. Everything that person owes and is owed then goes through the other one, who may settle through somebody else in turn, but never in a circle. Everybody's sum stays the same. The choice is kept in the event, applies to later splits and can be taken back. In the accounts it is written as the fewest transfers are, and only for debts of the owner in the same currency.
 - An AI chat may fill in the split: the application makes a text, the user takes it to a chat and brings the answer back. The answer only says who shared what; the application checks it, calculates every amount itself and writes nothing before the user confirms.
 
 6. Category Management
@@ -961,7 +964,7 @@ Part VII. Business Rules and Important Constraints
 9. Отрицательный баланс должен допускаться, поскольку фактический баланс счёта может стать отрицательным.
 27. Transaction Rules
 1. Каждая Income увеличивает баланс соответствующего счёта.
-2. Каждая Expense уменьшает баланс соответствующего счёта. Разделённый расход уменьшает платящий счёт на полную сумму и увеличивает долги других людей на их доли; тратой считается только собственная доля.
+2. Каждая Expense уменьшает баланс соответствующего счёта. Разделённый расход уменьшает платящий счёт на полную сумму и увеличивает долги других людей на их доли; тратой считается только собственная доля. То же верно для расхода с долга, на который перенесены чужие долги.
 3. Каждая операция относится к одной категории соответствующего типа.
 4. Категория может быть родительской или вложенной.
 5. Транзакция может содержать любое количество тегов.

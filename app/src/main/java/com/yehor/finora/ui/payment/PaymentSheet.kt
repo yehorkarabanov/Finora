@@ -6,6 +6,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.sheet.FinoraSheet
@@ -23,6 +24,8 @@ import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
 import com.yehor.finora.domain.split.SplitPerson
 import com.yehor.finora.ui.common.AccountPickerData
+import com.yehor.finora.ui.split.BillFooter
+import com.yehor.finora.ui.split.BillMode
 import com.yehor.finora.ui.split.BillPartsContent
 import com.yehor.finora.ui.split.BillPartsText
 import com.yehor.finora.ui.split.SplitSheetState
@@ -39,7 +42,6 @@ internal val PaymentText = BillPartsText(
     willBeAtRate = R.string.payment_will_take_at_rate,
     missing = R.string.payment_missing,
     tooMuch = R.string.payment_too_much,
-    footer = R.string.payment_footer,
     rest = R.string.payment_rest,
 )
 
@@ -63,7 +65,7 @@ fun PaymentSheet(
     onDismiss: () -> Unit,
 ) {
     // Outside of the sheet's window, so it is kept with the screen that opened it.
-    val state = rememberSplitSheetState(total, initial, others, data, firstHandsOver = true)
+    val state = rememberSplitSheetState(total, initial, others, data, mode = BillMode.PAID)
     FinoraSheet(onDismiss = onDismiss) {
         PaymentSheetContent(state, main, data, rates, balances, onDone)
     }
@@ -82,7 +84,7 @@ private fun PaymentSheetContent(
 ) = BillPartsContent(
     state = state,
     text = PaymentText,
-    footerAmount = { split -> split.excess?.let { split.total + it } ?: split.total },
+    footer = { split -> BillFooter(stringResource(R.string.payment_footer), split.excess?.let { split.total + it } ?: split.total) },
     data = data,
     rates = rates,
     onDone = {
@@ -105,7 +107,7 @@ private fun PaymentPreview(dark: Boolean, editing: Long? = null) = PreviewTheme(
         Account(i + 1L, name, pln, AccountType.BANK, "bank", color, null, AccountStatus.ACTIVE, 0)
     }
     val state = remember {
-        SplitSheetState(Money(400_000, pln), SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4)))), accounts.drop(1), firstHandsOver = true)
+        SplitSheetState(Money(400_000, pln), SplitDraft(ShareRule.Equal, listOf(SplitPerson(2, ShareRule.Fraction(4)))), accounts.drop(1), BillMode.PAID)
             .apply { if (editing != null) open(editing) }
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainer) {

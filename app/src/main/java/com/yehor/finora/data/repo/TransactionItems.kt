@@ -51,6 +51,7 @@ internal class TransactionItems(accounts: List<Account>, categories: List<Catego
             createdAt = op.createdAt,
             updatedAt = op.updatedAt,
             recurringScheduleId = (payment?.parts?.flatMap { it.occurrences } ?: details.occurrences).firstOrNull()?.scheduleId,
+            movedIn = details.transfer?.takeIf { it.transfer.isMove }?.event?.name,
         )
         val whole = when {
             payment != null -> item.joinedPayment(payment.part.paymentId, parts(payment))

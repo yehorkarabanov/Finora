@@ -20,7 +20,7 @@ internal fun poseFor(topic: GuideTopic?, step: Int, mood: NoraMood): NoraPose = 
 /** How a chapter starts. Null is the welcome's story. */
 private fun openingPose(topic: GuideTopic?): NoraPose = when (topic) {
     null, GuideTopic.TOUR, GuideTopic.EVENTS -> NoraPose.SHOW
-    GuideTopic.EXPENSE, GuideTopic.GESTURES, GuideTopic.PAYMENTS, GuideTopic.GOOGLE_BACKUP -> NoraPose.PHONE
+    GuideTopic.EXPENSE, GuideTopic.GESTURES, GuideTopic.PAYMENTS, GuideTopic.GOOGLE_BACKUP, GuideTopic.DEBT_TRANSFER -> NoraPose.PHONE
     GuideTopic.SPLIT, GuideTopic.SEVERAL_ACCOUNTS -> NoraPose.RECEIPT
     GuideTopic.DEBTS, GuideTopic.CATEGORIES_AND_TAGS, GuideTopic.CURRENCIES, GuideTopic.HISTORY -> NoraPose.THINK
     GuideTopic.BACKUP, GuideTopic.APP_LOCK -> NoraPose.SECRET

@@ -200,6 +200,18 @@
     <string name="guide_events_5_text">«Поделиться итогом» отправит друзьям готовый список.</string>
     <string name="guide_events_6_title">Пока все не рассчитаются</string>
     <string name="guide_events_6_text">«%1$s» объединяет долги. Когда кто-то вернёт деньги, коснись строки и нажми «%2$s».</string>
+    <string name="guide_debt_transfer_title">Перенос долга</string>
+    <string name="guide_debt_transfer_summary">Заплатили за тебя и ещё за кого-то</string>
+    <string name="guide_debt_transfer_1_title">Сначала свой долг</string>
+    <string name="guide_debt_transfer_1_text">Вадим заплатил за ужин, твой и Анин. Выбери его долг, введи только свою часть, а в самом низу нажми «%1$s».</string>
+    <string name="guide_debt_transfer_2_title">Потом чужой</string>
+    <string name="guide_debt_transfer_2_text">Коснись Ани, и её долг ляжет поверх твоего. Сначала там столько же, сколько у тебя, но сумму можно поменять.</string>
+    <string name="guide_debt_transfer_3_title">Кто кому вернёт</string>
+    <string name="guide_debt_transfer_3_text">Вадиму нужно вернуть 80, а Аня вернёт тебе 40. Тратой считаются только твои 40.</string>
+    <string name="guide_debt_transfer_4_title">Только чужой долг</string>
+    <string name="guide_debt_transfer_4_text">Платили за Аню, а не за тебя? Свою сумму не вводи: нажми «%1$s», добавь Аню и набери, сколько она должна.</string>
+    <string name="guide_debt_transfer_5_title">И в событии</string>
+    <string name="guide_debt_transfer_5_text">Выбери, кто через кого рассчитывается. Здесь Денис делает это через тебя, и переводов остаётся меньше.</string>
 
     <!-- Категории и теги -->
     <string name="guide_tags_title">Категория или тег?</string>

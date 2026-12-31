@@ -199,6 +199,18 @@
     <string name="guide_events_5_text">«Поділитися підсумком» надішле друзям готовий список.</string>
     <string name="guide_events_6_title">Поки всі не розрахуються</string>
     <string name="guide_events_6_text">«%1$s» об’єднує борги. Коли хтось поверне гроші, торкнися рядка й натисни «%2$s».</string>
+    <string name="guide_debt_transfer_title">Перенесення боргу</string>
+    <string name="guide_debt_transfer_summary">Заплатили за тебе і ще за когось</string>
+    <string name="guide_debt_transfer_1_title">Спершу свій борг</string>
+    <string name="guide_debt_transfer_1_text">Вадим заплатив за вечерю, твою й Анину. Вибери його борг, введи лише свою частину, а в самому низу натисни «%1$s».</string>
+    <string name="guide_debt_transfer_2_title">Потім чужий</string>
+    <string name="guide_debt_transfer_2_text">Торкнися Ані, і її борг ляже поверх твого. Спочатку там стільки ж, скільки в тебе, але суму можна змінити.</string>
+    <string name="guide_debt_transfer_3_title">Хто кому поверне</string>
+    <string name="guide_debt_transfer_3_text">Вадимові треба віддати 80, а Аня поверне тобі 40. Витратою вважаються лише твої 40.</string>
+    <string name="guide_debt_transfer_4_title">Лише чужий борг</string>
+    <string name="guide_debt_transfer_4_text">Платили за Аню, а не за тебе? Свою суму не вводь: натисни «%1$s», додай Аню й набери, скільки вона винна.</string>
+    <string name="guide_debt_transfer_5_title">І в події</string>
+    <string name="guide_debt_transfer_5_text">Вибери, хто через кого розраховується. Тут Денис робить це через тебе, і переказів лишається менше.</string>
 
     <!-- Categories and tags -->
     <string name="guide_tags_title">Категорія чи тег?</string>

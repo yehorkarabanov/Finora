@@ -36,10 +36,17 @@ import com.yehor.finora.domain.split.ExpenseShare
 /**
  * How one bill was divided, under its row in a list. Two groups with a gap between them, each behind a thin bar under the
  * row's icon: the accounts that paid ([payers], when there are several), then my share and the debts. Every line starts
- * with the icon its account has everywhere else, so a bank card is never taken for a person.
+ * with the icon its account has everywhere else, so a bank card is never taken for a person. The debts of a
+ * [isDebtTransfer] say that they are no shares of a bill of mine.
  */
 @Composable
-internal fun BillLines(payers: List<PaymentPart>, mine: Money?, shares: List<ExpenseShare>, modifier: Modifier = Modifier) {
+internal fun BillLines(
+    payers: List<PaymentPart>,
+    mine: Money?,
+    shares: List<ExpenseShare>,
+    modifier: Modifier = Modifier,
+    isDebtTransfer: Boolean = false,
+) {
     if (payers.isEmpty() && mine == null && shares.isEmpty()) return
     Column(modifier.padding(top = FinoraSpacing.sm), verticalArrangement = Arrangement.spacedBy(FinoraSpacing.md)) {
         if (payers.isNotEmpty()) {
@@ -48,7 +55,10 @@ internal fun BillLines(payers: List<PaymentPart>, mine: Money?, shares: List<Exp
         if (mine != null || shares.isNotEmpty()) {
             LineGroup {
                 if (mine != null) BillLine({ MyGlyph() }, stringResource(R.string.split_my_share), mine.format())
-                shares.forEach { BillLine({ AccountGlyph(it.account) }, it.account.name, bothAmounts(it.share, it.recorded, sign = "+")) }
+                shares.forEach {
+                    val name = if (isDebtTransfer) stringResource(R.string.debt_transfer_line, it.account.name) else it.account.name
+                    BillLine({ AccountGlyph(it.account) }, name, bothAmounts(it.share, it.recorded, sign = "+"))
+                }
             }
         }
     }

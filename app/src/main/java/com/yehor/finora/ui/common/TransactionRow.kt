@@ -49,10 +49,12 @@ import java.time.format.FormatStyle
 
 /**
  * One transaction: category-colored round icon, title, "Category · Account" with tag chips, amount and time.
- * Transfers read "A → B" with the sent / received pair. Place it inside a `GroupedCard`; it has no background.
+ * Transfers read "A → B" with the sent / received pair; a debt that an event moved says by how much each of the two debts
+ * changed instead, since an arrow would read as "owes". Place it inside a `GroupedCard`; it has no background.
  *
  * A shared expense shows the full amount, with who shared it: every share as a line when [showShares], else in one line
  * instead of the category and account. When only debts of it are among the chosen [accountIds], the row shows their shares.
+ * One that a debt paid is a debt transfer: it says so beside whoever owes me now.
  * A purchase of an event that is not split yet has a mark with the event's name.
  *
  * A payment from several accounts is one row with a link mark: what each account paid comes first among the lines, or their
@@ -97,8 +99,13 @@ fun TransactionRow(
         )
 
     val description = item.description?.takeIf { it.isNotBlank() }
+    val debtTransfer = stringResource(R.string.debt_transfer)
+    // Nothing of it is my spending here, so its category would say the wrong thing.
+    val isOnlyTransfer = item.isDebtTransfer && (split is SplitView.Shares || item.split?.mine?.amountMinor == 0L)
     val title = when {
+        item.movedIn != null && transferSides != null -> debtTransfer
         transferSides != null -> "${transferSides.first.account.name} → ${transferSides.second.account.name}"
+        isOnlyTransfer -> description ?: debtTransfer
         else -> description ?: item.category?.name ?: if (isTransfer) transferLabel else uncategorized
     }
     val accountName = when {
@@ -109,10 +116,16 @@ fun TransactionRow(
         else -> shown.payer.account.name
     }
     val subtitle = when {
+        item.movedIn != null && transferSides != null -> {
+            val (less, more) = transferSides
+            "${more.account.name} +${shortNumber(more.money)}, ${less.account.name} −${shortNumber(-less.money)} · ${item.movedIn}"
+        }
         transferSides != null -> listOfNotNull(
             description ?: transferLabel,
             if (pairDiffers) "${transferSides.first.money.format().removePrefix("-")} → ${transferSides.second.money.format()}" else null,
         ).joinToString(" · ")
+        split is SplitView.Shares && item.isDebtTransfer ->
+            listOfNotNull(debtTransfer.takeIf { description != null }, item.payer.account.name).joinToString(" · ")
         split is SplitView.Shares -> stringResource(R.string.split_of_total, shortWithSymbol(split.paid), split.payers.joinToString { it.name })
         split is SplitView.Whole && !showShares -> stringResource(
             R.string.split_line,
@@ -233,7 +246,7 @@ fun TransactionRow(
         }
         if (showShares) {
             when (split) {
-                is SplitView.Whole -> BillLines(payers, split.mine, split.shares)
+                is SplitView.Whole -> BillLines(payers, split.mine, split.shares, isDebtTransfer = item.isDebtTransfer)
                 is SplitView.Apart -> BillLines(payers, null, split.shares)
                 is SplitView.Shares -> if (split.shares.size > 1) BillLines(emptyList(), null, split.shares)
                 null -> BillLines(payers, null, emptyList())

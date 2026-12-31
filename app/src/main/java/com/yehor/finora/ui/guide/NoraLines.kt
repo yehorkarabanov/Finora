@@ -131,6 +131,7 @@ internal fun NoraPersonality.remarksFor(topic: GuideTopic?): Int? = when (this) 
         GuideTopic.DEBTS -> R.array.nora_tsundere_debts
         GuideTopic.SPLIT -> R.array.nora_tsundere_split
         GuideTopic.EVENTS -> R.array.nora_tsundere_events
+        GuideTopic.DEBT_TRANSFER -> R.array.nora_tsundere_debt_transfer
         GuideTopic.CATEGORIES_AND_TAGS -> R.array.nora_tsundere_categories_and_tags
         GuideTopic.STATISTICS -> R.array.nora_tsundere_statistics
         GuideTopic.RECURRING -> R.array.nora_tsundere_recurring
@@ -152,6 +153,7 @@ internal fun NoraPersonality.remarksFor(topic: GuideTopic?): Int? = when (this) 
         GuideTopic.DEBTS -> R.array.nora_shy_debts
         GuideTopic.SPLIT -> R.array.nora_shy_split
         GuideTopic.EVENTS -> R.array.nora_shy_events
+        GuideTopic.DEBT_TRANSFER -> R.array.nora_shy_debt_transfer
         GuideTopic.CATEGORIES_AND_TAGS -> R.array.nora_shy_categories_and_tags
         GuideTopic.STATISTICS -> R.array.nora_shy_statistics
         GuideTopic.RECURRING -> R.array.nora_shy_recurring
@@ -173,6 +175,7 @@ internal fun NoraPersonality.remarksFor(topic: GuideTopic?): Int? = when (this) 
         GuideTopic.DEBTS -> R.array.nora_deredere_debts
         GuideTopic.SPLIT -> R.array.nora_deredere_split
         GuideTopic.EVENTS -> R.array.nora_deredere_events
+        GuideTopic.DEBT_TRANSFER -> R.array.nora_deredere_debt_transfer
         GuideTopic.CATEGORIES_AND_TAGS -> R.array.nora_deredere_categories_and_tags
         GuideTopic.STATISTICS -> R.array.nora_deredere_statistics
         GuideTopic.RECURRING -> R.array.nora_deredere_recurring
@@ -194,6 +197,7 @@ internal fun NoraPersonality.remarksFor(topic: GuideTopic?): Int? = when (this) 
         GuideTopic.DEBTS -> R.array.nora_playful_debts
         GuideTopic.SPLIT -> R.array.nora_playful_split
         GuideTopic.EVENTS -> R.array.nora_playful_events
+        GuideTopic.DEBT_TRANSFER -> R.array.nora_playful_debt_transfer
         GuideTopic.CATEGORIES_AND_TAGS -> R.array.nora_playful_categories_and_tags
         GuideTopic.STATISTICS -> R.array.nora_playful_statistics
         GuideTopic.RECURRING -> R.array.nora_playful_recurring

@@ -97,15 +97,18 @@ internal class BillPartsText(
     @param:StringRes val missing: Int,
     /** With the excess. */
     @param:StringRes val tooMuch: Int,
-    /** Beside the amount under the list. */
-    @param:StringRes val footer: Int,
     /** For the only part left on "Equal"; null calls it "equally" like several of them. */
     @param:StringRes val rest: Int? = null,
+    /** Under the title, when it needs a word of explanation. */
+    @param:StringRes val note: Int? = null,
+    /** In place of the rows, while there is nobody to choose. */
+    @param:StringRes val nobody: Int? = null,
 )
 
 /**
- * The body of a sheet that divides a bill: a search, the parts with their amounts, and the keypad for one of them. The
- * first row is [first], or "Me"; when somebody else has it, I may be another row, [myId]. "Done" closes the keypad, then
+ * The body of a sheet that divides a bill: a search, the parts with their amounts, and the keypad for one of them, with
+ * [footer] under them. The first row is [first], or "Me"; when somebody else has it, I may be another row, [myId]. Parts
+ * that are added up have no such row, and their amounts a plus. "Done" closes the keypad, then
  * calls [onDone]; the result is in the [state]. With [onAdd] a name nobody has can be added, without a currency when they
  * are [onlyNames] so far. A part taken from one of [balances] says what is left there.
  */
@@ -113,7 +116,7 @@ internal class BillPartsText(
 internal fun BillPartsContent(
     state: SplitSheetState,
     text: BillPartsText,
-    footerAmount: (ResolvedSplit) -> Money,
+    footer: @Composable (ResolvedSplit) -> Unit,
     data: AccountPickerData,
     rates: RateTable,
     onDone: () -> Unit,
@@ -137,7 +140,10 @@ internal fun BillPartsContent(
         val keyHeight = keyHeightFor(maxHeight)
         val showHeader = edit == null || (maxHeight >= RoomForHeader && !isLargeText())
         Column(Modifier.fillMaxWidth().padding(bottom = FinoraSpacing.lg)) {
-            if (showHeader) SheetHeader(stringResource(text.title, shortWithSymbol(total)))
+            if (showHeader) {
+                SheetHeader(stringResource(text.title, shortWithSymbol(total)))
+                if (text.note != null && edit == null && !isLargeText()) BillNote(text.note)
+            }
             if (edit == null) {
                 SearchField(
                     query = query,
@@ -158,6 +164,7 @@ internal fun BillPartsContent(
                         rule = if (account == null) split.myRule else state.ruleOf(account.id),
                         share = split.people.find { it.accountId == account?.id },
                         amount = split.people.find { it.accountId == account?.id }?.share ?: split.mine,
+                        added = state.addsUp,
                         stale = account == null && split.mineStale,
                         left = split.leaves(account?.id, balances[(account ?: first)?.id]),
                         edited = edit != null && edit.accountId == account?.id,
@@ -168,11 +175,14 @@ internal fun BillPartsContent(
                         },
                     )
                 }
-                GroupedCard(Modifier.fillMaxWidth()) {
+                val isEmpty = state.addsUp && state.rows.isEmpty() && query.isBlank()
+                if (isEmpty && text.nobody != null) {
+                    Text(stringResource(text.nobody), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else GroupedCard(Modifier.fillMaxWidth()) {
                     if (query.isBlank() || edit != null) {
-                        row(null) { state.toggle(null) }
-                        state.rows.forEach { account ->
-                            FinoraDivider(start = ListRowIconInset, end = ListRowInset)
+                        if (!state.addsUp) row(null) { state.toggle(null) }
+                        state.rows.forEachIndexed { i, account ->
+                            if (i > 0 || !state.addsUp) FinoraDivider(start = ListRowIconInset, end = ListRowInset)
                             row(account) { state.toggle(account.id) }
                         }
                     } else {
@@ -223,7 +233,7 @@ internal fun BillPartsContent(
                     ShareKeypad(state, edit, account, caption, stringResource(text.recorded), rates, calculator, keyHeight)
                 }
             } else {
-                BillFooter(stringResource(text.footer), footerAmount(split))
+                footer(split)
             }
             PrimaryButton(
                 stringResource(R.string.transaction_form_tags_done),
@@ -235,11 +245,21 @@ internal fun BillPartsContent(
     }
 }
 
-/** Under the parts: a [label] and an [amount]. */
+/** Under the title: what the sheet is for. */
 @Composable
-internal fun BillFooter(label: String, amount: Money) {
+internal fun BillNote(@StringRes text: Int) = Text(
+    stringResource(text),
+    Modifier.padding(bottom = FinoraSpacing.md),
+    style = MaterialTheme.typography.bodyMedium,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
+
+/** Under the parts: a [label] and an [amount]. One that isn't the last leaves the gap to the button to the next. */
+@Composable
+internal fun BillFooter(label: String, amount: Money, isLast: Boolean = true) {
     Row(
-        Modifier.fillMaxWidth().padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = FinoraSpacing.lg),
+        Modifier.fillMaxWidth()
+            .padding(start = FinoraSpacing.xs, end = FinoraSpacing.xs, top = FinoraSpacing.md, bottom = if (isLast) FinoraSpacing.lg else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.sm),
     ) {
@@ -273,6 +293,8 @@ internal fun ShareRow(
     rule: ShareRule?,
     share: ResolvedShare?,
     amount: Money,
+    /** It comes on top of the bill instead of being a part of it. */
+    added: Boolean,
     stale: Boolean,
     /** What the part leaves on [account]; null when that is not of interest. */
     left: Money?,
@@ -290,7 +312,7 @@ internal fun ShareRow(
     }
     val largeText = isLargeText()
     val pill: @Composable () -> Unit = {
-        AmountPill(amount.format(), selected = edited, onClick = onEdit, onClickLabel = stringResource(text.change))
+        AmountPill(if (added) "+${amount.format()}" else amount.format(), selected = edited, onClick = onEdit, onClickLabel = stringResource(text.change))
     }
     val warnings = if (ticked) shareWarnings(share, stale, text) else emptyList()
     SelectableRow(
@@ -302,7 +324,7 @@ internal fun ShareRow(
             if (account == null) RoundIcon(IconCatalog.get(DEBT_ICON), scheme.primary)
             else IconBadge(account.icon, account.color, ColorPalette.ACCOUNT_DEFAULT)
         },
-        subtitle = if (ticked && rule != null) ruleLabel(rule, text.rest.takeIf { isRest }) else null,
+        subtitle = if (ticked && rule != null && !added) ruleLabel(rule, text.rest.takeIf { isRest }) else null,
         subtitleColor = if (rule == null || rule == ShareRule.Equal) Color.Unspecified else scheme.primary,
         value = if (ticked && !largeText) pill else null,
         below = if ((ticked && largeText) || warnings.isNotEmpty() || left != null) {

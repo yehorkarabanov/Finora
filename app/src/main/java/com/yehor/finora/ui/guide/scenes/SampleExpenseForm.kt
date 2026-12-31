@@ -17,6 +17,7 @@ import com.yehor.finora.domain.account.PickableAccount
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.category.CategoryTree
 import com.yehor.finora.domain.model.CategoryType
+import com.yehor.finora.domain.money.Money
 import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.operations.AccountShelfRow
 import com.yehor.finora.ui.operations.CategoryShelfRow
@@ -81,8 +82,9 @@ private fun GuideScene.RecentCategories(chosen: Category?) {
 }
 
 /**
- * All details of an expense from [account], my card, in one group, for a scene that opens or finishes one. With [after] the account
- * row says what the balance will be, as the form does for a new expense; [split] adds the last row, "Split".
+ * All details of an expense from [account], my card or somebody's debt, in one group, for a scene that opens or finishes one.
+ * With [after] the account row says what its [balance] will be, as the form does for a new expense; [split] adds the last
+ * row, "Split" or "Debt transfer".
  */
 @Composable
 internal fun GuideScene.ExpenseDetailsCard(
@@ -95,9 +97,9 @@ internal fun GuideScene.ExpenseDetailsCard(
     tag: String? = null,
     split: SplitRowState = SplitRowState.Hidden,
     people: List<Account> = emptyList(),
+    balance: Money = money(CARD_BALANCE),
 ) {
     val symbols = sampleSymbols()
-    val balance = money(CARD_BALANCE)
     val (supporting, isError) = accountSupporting(archived = false, balance, after?.let { money(it) }, symbols)
     GroupedCard(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         AccountShelfRow(stringResource(R.string.transaction_form_account), account, balance, symbols, supporting, isError, {})
@@ -127,7 +129,7 @@ internal fun GuideScene.ExpenseDetailsCard(
         if (split != SplitRowState.Hidden) {
             FinoraDivider(start = ListRowIconInset, end = ListRowInset)
             Box(Modifier.anchor(EXPENSE_SPLIT_ANCHOR)) {
-                SplitShelfRow(split, people.map { PickableAccount(it, isArchivedOriginal = false) }, onOpen = {}, onRemove = {})
+                SplitShelfRow(split, people.map { PickableAccount(it, isArchivedOriginal = false) }, onOpen = {})
             }
         }
     }

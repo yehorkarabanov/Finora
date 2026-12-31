@@ -1,6 +1,7 @@
 package com.yehor.finora.domain.operation
 
 import com.yehor.finora.domain.account.Account
+import com.yehor.finora.domain.account.AccountType
 import com.yehor.finora.domain.category.Category
 import com.yehor.finora.domain.event.EventMark
 import com.yehor.finora.domain.model.OperationType
@@ -33,6 +34,8 @@ data class TransactionItem(
     val payment: Payment? = null,
     /** Set when the expense is a purchase of an event. */
     val event: EventMark? = null,
+    /** The event for which the app moved a debt from one person to another; the transfer is that move. */
+    val movedIn: String? = null,
 ) {
     /**
      * The account an expense was paid from, or an income came to; a shared expense has the debts' entries besides. Of a
@@ -43,6 +46,10 @@ data class TransactionItem(
 
     /** The full amount of an expense or income, positive. */
     val total: Money get() = payment?.total ?: payer.money.let { if (it.amountMinor < 0) -it else it }
+
+    /** Someone I owe paid, for other people too: their debts went through me. See [com.yehor.finora.domain.split.DebtTransfer]. */
+    val isDebtTransfer: Boolean
+        get() = split != null && payment == null && payer.account.type == AccountType.DEBT
 }
 
 data class CurrencySummary(

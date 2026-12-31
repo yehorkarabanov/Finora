@@ -11,6 +11,7 @@ import com.yehor.finora.domain.money.Money
 import com.yehor.finora.domain.rate.CurrencyPair
 import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.DebtTransfer
 import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.SplitDraft
@@ -254,6 +255,73 @@ class SplitSheetStateTest {
         state.undoCalculation()
         assertFalse(state.isTicked(null))
         assertEquals(listOf(0L, 9_000L, 9_000L), state.amounts())
+    }
+
+    // ---- Debts that are added to mine ----
+
+    private fun added(mine: Long = 10_000, currency: Currency = pln, initial: SplitDraft? = null) =
+        SplitSheetState(Money(mine, currency), initial, people, BillMode.ADDED)
+
+    @Test
+    fun anAddedDebtIsAsMuchAsMineAtFirst() {
+        val state = added()
+        assertNull(state.result(rates))
+        assertEquals(10_000L, state.total.amountMinor)
+        state.toggle(1)
+        assertNull("the amount is there already", state.edit)
+        assertEquals(listOf(10_000L, 10_000L), state.amounts())
+        assertEquals(20_000L, state.total.amountMinor)
+        state.toggle(2)
+        assertEquals("nobody's debt changes another", listOf(10_000L, 10_000L, 10_000L), state.amounts())
+        state.open(1)
+        state.type("45.5")
+        assertEquals(listOf(10_000L, 4_550L, 10_000L), state.amounts())
+        assertEquals(24_550L, state.total.amountMinor)
+        state.toggle(2)
+        assertEquals(listOf(10_000L, 4_550L), state.amounts())
+    }
+
+    @Test
+    fun withNothingOfMineTheKeypadOpens() {
+        val state = added(mine = 0)
+        state.toggle(1)
+        assertEquals(1L, state.edit?.accountId)
+        assertNull("nothing is added yet", state.result(rates))
+        state.type("70")
+        assertEquals(listOf(0L, 7_000L), state.amounts())
+        assertEquals(DebtTransfer.part(Money(7_000, pln)), state.result(rates)?.people?.single()?.rule)
+    }
+
+    @Test
+    fun anEmptiedAddedDebtIsNothing() {
+        val state = added().apply { toggle(1); toggle(2); open(1) }
+        state.type("")
+        assertTrue("still being typed", state.isTicked(1))
+        assertEquals(listOf(10_000L, 0L, 10_000L), state.amounts())
+        assertEquals(listOf(2L), state.result(rates)?.people?.map { it.accountId })
+    }
+
+    @Test
+    fun anAddedDebtInAnotherCurrency() {
+        val state = added(2_000, eur).apply { toggle(1) }
+        assertEquals(Money(8_540, pln), state.resolve(rates).people.single().recorded)
+        state.open(1)
+        state.setTarget(ShareTarget.RECORDED)
+        state.type("86")
+        assertEquals(Money(8_600, pln), state.resolve(rates).people.single().recorded)
+        assertNotNull(added(2_000, eur).apply { toggle(1) }.resolve(RateTable.EMPTY).missingAmount)
+    }
+
+    @Test
+    fun addedDebtsSurviveSaving() {
+        val state = added().apply { toggle(1); open(1); type("45.") }
+        val saver = SplitSheetState.saver(Money(10_000, pln), people, BillMode.ADDED)
+        val restored = saver.restore(with(saver) { SaverScope { true }.save(state) }!!)!!
+        assertEquals(state.result(rates), restored.result(rates))
+        assertEquals("45.", restored.editText(rates))
+        assertEquals(14_500L, restored.total.amountMinor)
+        val again = added(initial = restored.result(rates))
+        assertEquals(restored.result(rates), again.result(rates))
     }
 
     @Test

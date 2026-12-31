@@ -13,6 +13,7 @@ import com.yehor.finora.domain.money.MoneyOverflowException
 import com.yehor.finora.domain.operation.TransactionDraft
 import com.yehor.finora.domain.operation.TransactionItem
 import com.yehor.finora.domain.rate.RateTable
+import com.yehor.finora.domain.split.DebtTransfer
 import com.yehor.finora.domain.split.Recorded
 import com.yehor.finora.domain.split.ShareRule
 import com.yehor.finora.domain.split.ShareWrite
@@ -190,6 +191,25 @@ class SplitExpenseRepositoryTest {
         assertNotNull(item(id).split)
     }
 
+    /** Anna paid 100 for me and 100 for Denys: I owe her both, and he owes me his. */
+    @Test
+    fun aDebtTransfer() = test {
+        val split = SplitWrite(10_000, ShareRule.Equal, listOf(ShareWrite(denys, 10_000, 10_000, DebtTransfer.part(pln(10_000)), null)))
+        val id = transactions.create(draft(20_000, payer = anna).copy(split = split))
+        assertEquals(listOf(280_500L, 13_500L, -14_000L), balances())
+        val saved = item(id)
+        assertEquals(pln(-20_000), saved.payer.money)
+        assertEquals("Anna", saved.payer.account.name)
+        assertEquals(pln(10_000), saved.split?.mine)
+
+        // Only his: nothing of it is my spending.
+        update(id, draft(10_000, payer = anna).copy(split = split.copy(myShareMinor = 0, myRule = null)))
+        assertEquals(listOf(280_500L, 13_500L, -4_000L), balances())
+        assertEquals(pln(0), item(id).split?.mine)
+        transactions.delete(id)
+        assertEquals(listOf(280_500L, 3_500L, 6_000L), balances())
+    }
+
     @Test
     fun rejected() = test {
         fun share(account: Long, minor: Long = 1_000, recorded: Long = minor) = ShareWrite(account, minor, recorded, ShareRule.Equal, null)
@@ -205,7 +225,6 @@ class SplitExpenseRepositoryTest {
             "negative" to good.copy(split = SplitWrite(-1_000, null, listOf(share(denys, 4_000)))),
             "empty" to good.copy(split = SplitWrite(3_000, null, emptyList())),
             "not a debt" to good.copy(split = SplitWrite(2_000, null, listOf(share(cash)))),
-            "from a debt" to good.copy(accountId = anna, split = SplitWrite(2_000, null, listOf(share(denys)))),
             "archived" to good.copy(split = SplitWrite(2_000, null, listOf(share(archived)))),
             "other amount" to good.copy(split = SplitWrite(2_000, null, listOf(share(denys, 1_000, 1_001)))),
         ).forEach { (name, draft) ->

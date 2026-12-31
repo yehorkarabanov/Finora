@@ -275,7 +275,7 @@ class PaymentFormTest {
         asksForCurrency = true
         // The sheet converted 4000 zł at 0.25: everyone gets back what the parts took, and the euro account pays it all.
         val info = form(backgroundScope, edit = true).changedTo {
-            onRemoveSplit()
+            onSplitChange(null)
             onPaymentChange(PaymentDraft(4, SplitDraft(ShareRule.Equal, emptyList()), Money(100_000, eur)))
         }
         assertFalse(info.sameNumber)
@@ -290,7 +290,7 @@ class PaymentFormTest {
         saved = rent()
         asksForCurrency = true
         val info = form(backgroundScope, edit = true).changedTo {
-            onRemoveSplit()
+            onSplitChange(null)
             onAccountChange(4)
         }
         assertTrue(info.sameNumber)
@@ -305,7 +305,7 @@ class PaymentFormTest {
         assertEquals(split, vm.now.split)
         assertEquals(300_000L, vm.now.resolvedSplit!!.mine.amountMinor)
         val payment = vm.now.payment
-        vm.onRemoveSplit()
+        vm.onSplitChange(null)
         assertEquals(payment, vm.now.payment)
         assertEquals(listOf(200_000L, 200_000L), vm.parts())
     }
@@ -318,7 +318,7 @@ class PaymentFormTest {
         val vm = form(backgroundScope, edit = true)
         assertEquals(listOf(5L), vm.now.splitPeople.map { it.account.id })
         assertEquals(listOf(2L, 3L), vm.now.paymentAccounts.map { it.account.id })
-        vm.onRemoveSplit()
+        vm.onSplitChange(null)
         assertEquals(listOf(2L, 3L, 5L), vm.now.paymentAccounts.map { it.account.id })
         vm.pay(SplitPerson(5))
         assertEquals(emptyList<Long>(), vm.now.splitPeople.map { it.account.id })

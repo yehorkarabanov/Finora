@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -100,6 +101,55 @@ class SplitRowTest {
         node("-180.00 zł").assertDoesNotExist()
         node("Anna").assertDoesNotExist()
         assertNotEquals(income, layoutOf("+60.00 zł").layoutInput.style.color)
+    }
+
+    /** Vadym paid for me and for Igor. */
+    private fun transfer(mine: Long = 10_000, note: String? = null): TransactionItem {
+        val vadym = account(9, "Vadym")
+        return bill("Igor", share = 10_000, mine = mine).let { item ->
+            item.copy(description = note, entries = item.entries.map { if (it.account.id == card.id) it.copy(account = vadym) else it })
+        }
+    }
+
+    @Test
+    fun aDebtTransferSaysWhoseDebtWentThroughMe() {
+        show(transfer())
+        listOf("-200.00 zł", "Vadym", "My share", "Igor · debt transfer").forEach { node(it).assertExists() }
+        rule.onAllNodes(androidx.compose.ui.test.hasText("100.00 zł"), useUnmergedTree = true).assertCountEquals(1)
+        node("+100.00 zł").assertExists()
+    }
+
+    @Test
+    fun whoOwesMeForATransferSeesWhoPaid() {
+        show(transfer(), accounts = setOf(2))
+        listOf("Debt transfer", "Vadym", "+100.00 zł").forEach { node(it).assertExists() }
+        node("My share").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTransferWithANoteIsStillOne() {
+        show(transfer(note = "Dinner"), accounts = setOf(2))
+        listOf("Dinner", "Debt transfer · Vadym").forEach { node(it).assertExists() }
+    }
+
+    @Test
+    fun aDebtMovedByAnEventSaysWhoseDebtChanged() {
+        val (vadym, igor) = listOf(account(9, "Vadym"), account(2, "Igor"))
+        show(
+            TransactionItem(
+                1, OperationType.TRANSFER, 0, "New Year", null, emptyList(), emptyList(),
+                listOf(TransactionEntryView(vadym, Money(-4_000, pln)), TransactionEntryView(igor, Money(4_000, pln))), 0, 0, movedIn = "New Year",
+            ),
+        )
+        listOf("Debt transfer", "Igor +40, Vadym −40 · New Year", "40.00 zł").forEach { node(it).assertExists() }
+        node("Vadym → Igor").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTransferWithNothingOfMineIsNoSpending() {
+        show(transfer(mine = 0))
+        listOf("Debt transfer", "Vadym", "Igor · debt transfer").forEach { node(it).assertExists() }
+        node("Uncategorized").assertDoesNotExist()
     }
 
     @Test

@@ -194,6 +194,13 @@ object InvariantChecker {
             JOIN event_share h ON h.purchase_id = p.id
             JOIN event_person e ON e.id = h.person_id WHERE e.event_id <> p.event_id
         """,
+        "event route of another event" to """
+            SELECT 'route ' || r.id FROM event_route r
+            JOIN event_person e ON e.id IN (r.person_id, r.through_id) WHERE e.event_id <> r.event_id
+        """,
+        "event route to oneself" to """
+            SELECT 'route ' || id FROM event_route WHERE person_id IS through_id
+        """,
         "event shares differ from total" to """
             SELECT 'purchase ' || p.id FROM event_purchase p
             WHERE p.my_share_minor IS NOT NULL AND (p.my_share_minor < 0

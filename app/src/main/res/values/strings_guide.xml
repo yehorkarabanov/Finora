@@ -199,6 +199,18 @@
     <string name="guide_events_5_text">“Share the result” sends your friends a ready list.</string>
     <string name="guide_events_6_title">Until everyone is even</string>
     <string name="guide_events_6_text">“%1$s” combines the debts. When someone pays, tap their line, then “%2$s”.</string>
+    <string name="guide_debt_transfer_title">Debt transfer</string>
+    <string name="guide_debt_transfer_summary">When they paid for you and somebody else</string>
+    <string name="guide_debt_transfer_1_title">Your own debt first</string>
+    <string name="guide_debt_transfer_1_text">Vadym paid for dinner, yours and Anna\'s. Pick his debt, enter only your part, and tap “%1$s” at the very bottom.</string>
+    <string name="guide_debt_transfer_2_title">Then somebody else\'s</string>
+    <string name="guide_debt_transfer_2_text">Tap Anna, and her debt goes on top of yours. It starts as large as yours, and you can change the amount.</string>
+    <string name="guide_debt_transfer_3_title">What comes out</string>
+    <string name="guide_debt_transfer_3_text">You give Vadym back 80, and Anna gives you 40. Only your own 40 counts as spending.</string>
+    <string name="guide_debt_transfer_4_title">Only somebody else\'s</string>
+    <string name="guide_debt_transfer_4_text">He paid for Anna but not for you? Leave your amount empty, tap “%1$s”, add Anna and type what she owes.</string>
+    <string name="guide_debt_transfer_5_title">In an event too</string>
+    <string name="guide_debt_transfer_5_text">Choose who settles up through whom. Here Denys does it through you, and fewer payments are left.</string>
 
     <!-- Categories and tags -->
     <string name="guide_tags_title">Category or tag?</string>

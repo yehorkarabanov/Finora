@@ -68,7 +68,7 @@ class AmountBlockTest {
 
     private data class Frame(val width: Int, val fontScale: Float, val maxFontSize: TextUnit)
 
-    private data class Shown(val amount: String = "12.50", val error: String? = null, val calculator: AmountCalculatorState = closed(), val caption: String? = null)
+    private data class Shown(val amount: String = "12.50", val error: String? = null, val calculator: AmountCalculatorState = closed(), val caption: String? = null, val note: String? = null)
 
     private val frames = listOf(360, 412).flatMap { w -> listOf(1f, 2f).flatMap { s -> listOf(56.sp, 48.sp, 44.sp).map { Frame(w, s, it) } } }
 
@@ -100,6 +100,7 @@ class AmountBlockTest {
             caret = key(frame) { rememberAmountCaret(shown.amount) },
             calculator = shown.calculator,
             caption = shown.caption,
+            note = shown.note,
         ) { Box(Modifier.testTag("pill").requiredSize(100.dp, 48.dp)) }
     }
 
@@ -131,6 +132,23 @@ class AmountBlockTest {
 
     @Test
     fun pillStaysOnTheReceivedSide() = assertPillStays(Shown(), Shown(caption = "They receive"))
+
+    @Test
+    fun pillStaysWithANote() = assertPillStays(Shown(), Shown(note = "My debt"), Shown(note = "My debt", error = "Enter an amount"))
+
+    /** Above it, the note would be behind the top bar once the details are open; an error takes its place. */
+    @Test
+    fun theNoteStandsUnderTheAmount() {
+        shown = Shown(note = "My debt")
+        rule.setContent { Block() }
+        val amount = rule.onNodeWithText("₴", substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val note = rule.onNodeWithText("My debt").getUnclippedBoundsInRoot()
+        // The number's own box is higher than its digits, so its middle counts.
+        assertTrue("$note under $amount", note.top > (amount.top + amount.bottom) / 2 && note.bottom.value <= pillTop() + 0.5f)
+        shown = Shown(note = "My debt", error = "Enter an amount")
+        rule.onNodeWithText("My debt").assertDoesNotExist()
+        rule.onNodeWithText("Enter an amount").assertExists()
+    }
 
     @Test
     fun longestAmountStaysOnOneLine() {

@@ -264,6 +264,7 @@ private fun AnimatedVisibilityScope.ExpenseIncomeOverlay(
                 amountText = state.amountText,
                 currencySymbol = state.currency.symbol,
                 isError = expenseIncomeAmountError(state) != null,
+                note = expenseIncomeAmountNote(state),
                 onEditAmount = overlay.enterAmount,
                 onDuplicate = overlay.duplicate,
                 onDelete = controller::requestDelete,

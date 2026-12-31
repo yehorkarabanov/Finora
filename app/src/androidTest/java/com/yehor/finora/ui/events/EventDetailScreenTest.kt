@@ -11,9 +11,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.isSelectable
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -151,6 +153,53 @@ class EventDetailScreenTest {
         rule.waitUntil(5_000) { listOf(vadym, fixture.anna).map(::balance) == before }
     }
 
+    /** Opens "Debt transfer" and lets Anna settle up through [choice], a pill of hers. */
+    private fun annaThrough(choice: String) {
+        val title = text(R.string.debt_transfer)
+        scrollTo(title)
+        rule.onNodeWithText(title).performClick()
+        waitForText(text(R.string.event_routes_note))
+        rule.onNode(hasText("Anna") and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        rule.onNode(hasText(choice) and isSelectable() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+    }
+
+    private fun done() = rule.onNode(hasText(text(R.string.transaction_form_tags_done)) and hasAnyAncestor(isDialog())).performClick()
+
+    @Test
+    fun somebodySettlesThroughMeAndDirectlyAgain() {
+        splitAll()
+        val before = listOf(vadym, fixture.anna).map(::balance)
+        show()
+        annaThrough(text(R.string.split_me))
+        // Before anything is moved the sheet says what will come of it.
+        rule.onNodeWithText(text(R.string.event_routes_payments, 2, 3)).assertExists()
+        assertEquals(before, listOf(vadym, fixture.anna).map(::balance))
+        done()
+        // What Anna owes Vadym goes through me: she owes me more, and he owes me less.
+        rule.waitUntil(5_000) { listOf(vadym, fixture.anna).map(::balance) == listOf(before[0] - 4_000, before[1] + 4_000) }
+        waitForText(text(R.string.event_owes, "Anna", text(R.string.event_owes_me)))
+        annaThrough(text(R.string.event_route_direct))
+        done()
+        rule.waitUntil(5_000) { listOf(vadym, fixture.anna).map(::balance) == before }
+    }
+
+    @Test
+    fun aDebtBetweenOthersOffersTheTransfer() {
+        splitAll()
+        show()
+        scrollTo("Anna → Vadym")
+        rule.onNodeWithText("Anna → Vadym").performClick()
+        waitForText(text(R.string.event_transfer_this))
+        rule.onNodeWithText(text(R.string.event_transfer_this)).performClick()
+        waitForText(text(R.string.event_routes_note))
+        // Nobody can settle through whoever settles through them.
+        rule.onNode(hasText("Anna") and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        rule.onNode(hasText("Vadym") and isSelectable() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        rule.onNode(hasText("Vadym") and !isSelectable() and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNode(hasText("Anna") and isSelectable() and hasAnyAncestor(isDialog())).assertDoesNotExist()
+    }
+
     @Test
     fun theEventIsSettledOnceEverybodyHasPaid() {
         splitAll()
@@ -183,5 +232,10 @@ class EventDetailScreenTest {
         rule.onNodeWithText("Vadym → me").performClick()
         waitForText(text(R.string.event_line_left))
         listOf(R.string.event_paid_back, R.string.event_remind, R.string.event_open_debt).forEach { rule.onNodeWithText(text(it)).assertExists() }
+        rule.runOnIdle { viewModel.open(EventDialog.Routes) }
+        waitForText(text(R.string.event_routes_note))
+        rule.onNode(hasText("Anna") and hasClickAction() and hasAnyAncestor(isDialog())).performScrollTo().performClick()
+        rule.onNode(hasText("Vadym") and isSelectable() and hasAnyAncestor(isDialog())).performScrollTo().assertIsDisplayed()
+        rule.onNode(hasText(text(R.string.transaction_form_tags_done)) and hasAnyAncestor(isDialog())).assertIsDisplayed()
     }
 }

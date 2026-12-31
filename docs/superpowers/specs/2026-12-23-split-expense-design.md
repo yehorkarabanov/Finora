@@ -17,7 +17,7 @@ show 180 spent and 120 earned. Nothing shows that the entries belong together.
 - Only the owner's share counts as spending.
 - A debt account's history explains the debt: what each amount was for, and out of what total.
 
-**Non-goals:** splitting income or transfers; splitting an expense paid from a debt; splits in recurring schedules;
+**Non-goals:** splitting income or transfers; splitting an expense paid from a debt (possible since [debt transfer](2026-12-29-debt-transfer-design.md)); splits in recurring schedules;
 tying a repayment to a particular expense; debt reminders; automatic splitting rules; converting old hand-entered pairs;
 debts between other people.
 

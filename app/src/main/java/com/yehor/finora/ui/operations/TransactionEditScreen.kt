@@ -181,7 +181,6 @@ internal class ExpenseIncomeActions(
     val onAddPendingTag: (String) -> Unit = {},
     val onRemovePendingTag: (String) -> Unit = {},
     val onSplitChange: (SplitDraft?, List<NewDebt>) -> Unit = { _, _ -> },
-    val onRemoveSplit: () -> Unit = {},
     val onPaymentChange: (PaymentDraft) -> Unit = {},
     val onSkipSuggestion: () -> Unit = {},
     val onEventChange: (eventId: Long?) -> Unit = {},
@@ -199,7 +198,6 @@ internal fun TransactionEditViewModel.formActions() = ExpenseIncomeActions(
     onAddPendingTag = ::onAddPendingTag,
     onRemovePendingTag = ::onRemovePendingTag,
     onSplitChange = ::onSplitChange,
-    onRemoveSplit = ::onRemoveSplit,
     onPaymentChange = ::onPaymentChange,
     onSkipSuggestion = ::onSkipSuggestion,
     onEventChange = ::onEventChange,
@@ -254,6 +252,11 @@ internal fun ExpenseIncomeEditor(
 @Composable
 internal fun expenseIncomeAmountError(state: TransactionEditUiState): String? = amountErrorText(state.errors, state.isOverflow)
 
+/** Whose the amount is, once somebody else's debt is on top of it; null while it is simply the amount. */
+@Composable
+internal fun expenseIncomeAmountNote(state: TransactionEditUiState): String? =
+    if ((state.splitRow as? SplitRowState.Transfer)?.split != null) stringResource(R.string.debt_transfer_mine) else null
+
 /** What is wrong with a typed amount, for every form that checks it with `TransactionDraftValidator`. */
 @Composable
 internal fun amountErrorText(errors: Set<TransactionDraftError>, isOverflow: Boolean = false): String? = when {
@@ -286,6 +289,7 @@ internal fun ExpenseIncomeAmount(
         maxFontSize = layout.amountMaxFontSize,
         caret = caret,
         calculator = calculator,
+        note = expenseIncomeAmountNote(state),
         spacing = layout.amountSpacing,
     ) {
         AccountPillRow(!layout.showQuickAmounts, calculator, state.amountText, onAmountChange) { modifier ->

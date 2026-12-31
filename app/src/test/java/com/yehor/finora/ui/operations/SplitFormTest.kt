@@ -26,6 +26,7 @@ import com.yehor.finora.domain.rate.CurrencyPair
 import com.yehor.finora.domain.rate.RateQuote
 import com.yehor.finora.domain.rate.RateTable
 import com.yehor.finora.domain.settings.ResolvedDisplayCurrency
+import com.yehor.finora.domain.split.DebtTransfer
 import com.yehor.finora.domain.split.ExpenseShare
 import com.yehor.finora.domain.split.ExpenseSplit
 import com.yehor.finora.domain.split.Recorded
@@ -156,21 +157,178 @@ class SplitFormTest {
         assertEquals(SplitRowState.Hidden, vm.now.splitRow)
     }
 
-    @Test fun aDebtCantPayForASharedExpense() = runTest {
+    // ---- Debt transfer: somebody paid for me and for others ----
+
+    private fun part(minor: Long, currency: Currency = pln) = DebtTransfer.part(Money(minor, currency))
+
+    /** Denys (3) paid: [mine] for me, and [added] for others. */
+    private fun TransactionEditViewModel.denysPaid(mine: String = "100", vararg added: SplitPerson) {
+        onAccountChange(3)
+        fill(mine, *added)
+    }
+
+    @Test fun theAmountIsMyPart() = runTest {
         val vm = form(backgroundScope)
-        vm.fill()
-        vm.onAccountChange(3)
-        assertEquals(SplitRowState.Hidden, vm.now.splitRow)
+        vm.denysPaid("100")
+        assertEquals(SplitRowState.Transfer(null), vm.now.splitRow)
+        assertEquals(Money(10_000, pln), vm.now.total)
+        vm.onSplitChange(SplitDraft(ShareRule.Equal, listOf(SplitPerson(4, part(10_000)))))
+        assertEquals(Money(20_000, pln), vm.now.total)
+        assertEquals("100", vm.now.amountText)
+        assertEquals(listOf(10_000L, 10_000L), vm.shares())
+        vm.save()
+        val written = writes.single()
+        assertEquals(3L to 20_000L, written.accountId to written.amountMinor)
+        assertEquals(10_000L, written.split!!.myShareMinor)
+        assertEquals(listOf(4L to 10_000L), written.split!!.shares.map { it.accountId to it.recordedMinor })
+    }
+
+    @Test fun partsDontDependOnEachOther() = runTest {
+        val vm = form(backgroundScope)
+        vm.denysPaid("100", SplitPerson(4, part(10_000)))
+        vm.onAmountChange("120")
+        assertEquals(listOf(12_000L, 10_000L), vm.shares())
+        assertEquals(Money(22_000, pln), vm.now.total)
+        assertFalse("nothing is out of date", vm.now.splitNeedsLook)
         assertTrue(vm.now.canSave)
+    }
+
+    @Test fun myPartMayBeZeroOnceSomebodyIsAdded() = runTest {
+        val vm = form(backgroundScope)
+        listOf("" to TransactionDraftError.AMOUNT_EMPTY, "0" to TransactionDraftError.AMOUNT_NOT_POSITIVE).forEach { (text, error) ->
+            vm.denysPaid(text)
+            vm.onSplitChange(null)
+            assertEquals(setOf(error), vm.now.errors)
+            // Adding a person with nothing changes nothing.
+            vm.onSplitChange(SplitDraft(ShareRule.Equal, listOf(SplitPerson(4, part(0)))))
+            assertEquals(setOf(error), vm.now.errors)
+            assertEquals(SplitRowState.Transfer(null), vm.now.splitRow)
+            vm.onSplitChange(SplitDraft(ShareRule.Equal, listOf(SplitPerson(4, part(10_000)))))
+            assertEquals(listOf(0L, 10_000L), vm.shares())
+            assertTrue(vm.now.canSave)
+        }
+        vm.save()
+        assertEquals(10_000L to 0L, writes.single().let { it.amountMinor to it.split!!.myShareMinor })
+        vm.onAmountChange("1.2.3")
+        assertEquals(setOf(TransactionDraftError.AMOUNT_INVALID), vm.now.errors)
         vm.onAccountChange(1)
-        vm.fill("180", SplitPerson(4))
+        vm.onAmountChange("0")
+        assertFalse("an account has to pay something", vm.now.canSave)
+    }
+
+    @Test fun theSameRecordWhoeverPays() = runTest {
+        val vm = form(backgroundScope)
+        vm.fill("200", SplitPerson(4, exact("100", 20_000)))
         vm.onAccountChange(3)
-        assertEquals(SplitRowState.FromDebt, vm.now.splitRow)
-        assertTrue(TransactionDraftError.SPLIT_FROM_DEBT in vm.now.errors)
-        assertFalse(vm.now.canSave)
-        vm.onRemoveSplit()
-        assertEquals(SplitRowState.Hidden, vm.now.splitRow)
+        assertEquals("100.00", vm.now.amountText)
+        assertEquals(listOf(10_000L, 10_000L), vm.shares())
+        assertEquals(Money(20_000, pln), vm.now.total)
+        vm.onAccountChange(1)
+        assertEquals("200.00", vm.now.amountText)
+        assertEquals(SplitDraft(ShareRule.Equal, listOf(SplitPerson(4, exact("100", 20_000)))), vm.now.split)
+        assertFalse(vm.now.splitNeedsLook)
+        // Divided equally between three, it is 60 each on a debt as well.
+        vm.fill("180", SplitPerson(4), SplitPerson(5))
+        vm.onAccountChange(3)
+        assertEquals("60.00", vm.now.amountText)
+        assertEquals(listOf(6_000L, 6_000L, 6_000L), vm.shares())
+    }
+
+    @Test fun nothingOfMineStaysNothing() = runTest {
+        val vm = form(backgroundScope)
+        vm.onCategoryChange(7)
+        vm.onAmountChange("100")
+        vm.onSplitChange(SplitDraft(null, listOf(SplitPerson(4))))
+        vm.onAccountChange(3)
+        assertEquals("", vm.now.amountText)
+        assertEquals(listOf(0L, 10_000L), vm.shares())
+        vm.onAccountChange(1)
+        assertEquals("100.00", vm.now.amountText)
+        assertEquals(listOf(0L, 10_000L), vm.shares())
         assertTrue(vm.now.canSave)
+    }
+
+    @Test fun whoeverPaysIsNotAdded() = runTest {
+        val vm = form(backgroundScope)
+        vm.denysPaid("100", SplitPerson(4, part(10_000)))
+        assertFalse(vm.now.splitPeople.any { it.account.id == 3L })
+        vm.onAccountChange(4)
+        assertEquals("100", vm.now.amountText)
+        assertEquals(SplitRowState.Transfer(null), vm.now.splitRow)
+        assertEquals(Money(10_000, pln), vm.now.total)
+        vm.onAccountChange(3)
+        assertEquals(Money(20_000, pln), vm.now.total)
+        // And from the card, where both of us had a part of the bill Anna paid now.
+        vm.onAccountChange(1)
+        vm.onAccountChange(4)
+        assertEquals(Money(10_000, pln), vm.now.total)
+        vm.onAccountChange(1)
+        assertEquals("200.00", vm.now.amountText)
+    }
+
+    @Test fun aSavedTransferOpensWithMyPart() = runTest {
+        saved = restaurant(denys, anna)
+        val vm = form(backgroundScope, edit = true)
+        assertEquals("60.00", vm.now.amountText)
+        assertEquals(Money(12_000, pln), vm.now.total)
+        assertEquals(listOf(6_000L, 6_000L), vm.shares())
+        assertFalse(vm.now.hasUnsavedChanges)
+        vm.onSplitChange(vm.now.split)
+        assertFalse(vm.now.hasUnsavedChanges)
+        vm.onCategoryChange(7)
+        vm.save()
+        assertEquals(12_000L to 6_000L, writes.single().let { it.amountMinor to it.split!!.myShareMinor })
+    }
+
+    @Test fun aCopyKeepsMyPart() = runTest {
+        stored.value = listOf(card, denys, anna.copy(status = AccountStatus.ARCHIVED), max)
+        saved = restaurant(denys, stored.value[2])
+        val vm = form(backgroundScope, duplicate = true)
+        assertEquals("60.00", vm.now.amountText)
+        assertEquals(SplitRowState.Transfer(null), vm.now.splitRow)
+        assertEquals(Money(6_000, pln), vm.now.total)
+    }
+
+    @Test fun aNewPersonOnTop() = runTest {
+        val vm = form(backgroundScope)
+        val igor = NewDebt(-9, "Igor", pln, 0)
+        vm.onNewDebt("Vadym", pln)
+        val vadym = vm.now.selectedAccountId!!
+        vm.fill("100")
+        vm.onSplitChange(SplitDraft(ShareRule.Equal, listOf(SplitPerson(-9, part(10_000)))), listOf(igor))
+        assertEquals(Money(20_000, pln), vm.now.total)
+        vm.save()
+        assertEquals(setOf(vadym, -9L), created.map { it.id }.toSet())
+        assertEquals(20_000L, writes.single().amountMinor)
+    }
+
+    @Test fun anAddedDebtInAnotherCurrency() = runTest {
+        rates.value = RateTable.EMPTY
+        val vm = form(backgroundScope)
+        vm.denysPaid("100", SplitPerson(5, part(10_000)))
+        assertEquals(setOf(TransactionDraftError.SPLIT_AMOUNT_MISSING), vm.now.errors)
+        vm.onSplitChange(SplitDraft(ShareRule.Equal, listOf(SplitPerson(5, part(10_000), Recorded.Typed(Money(2_300, eur), Money(10_000, pln))))))
+        assertTrue(vm.now.canSave)
+        assertEquals(Money(2_300, eur), vm.now.resolvedSplit!!.people.single().recorded)
+    }
+
+    @Test fun tooMuchTogether() = runTest {
+        val vm = form(backgroundScope)
+        vm.denysPaid("100", SplitPerson(4, part(Long.MAX_VALUE)))
+        assertTrue(TransactionDraftError.AMOUNT_OUT_OF_RANGE in vm.now.errors)
+        assertFalse(vm.now.canSave)
+    }
+
+    @Test fun anIncomeOnADebtIsNoTransfer() = runTest {
+        val vm = form(backgroundScope)
+        vm.fill("180", SplitPerson(4))
+        vm.onKindChange(TransactionKind.INCOME)
+        vm.onAccountChange(3)
+        assertEquals("180", vm.now.amountText)
+        assertEquals(SplitRowState.Hidden, vm.now.splitRow)
+        vm.onKindChange(TransactionKind.EXPENSE)
+        assertEquals(SplitRowState.Transfer(null), vm.now.splitRow)
+        assertEquals(Money(18_000, pln), vm.now.total)
     }
 
     @Test fun aSavedSplitStaysWhenItsPayerBecameADebt() = runTest {
@@ -183,8 +341,10 @@ class SplitFormTest {
         // The archived and the changed one are offered as before, but only in the split.
         assertEquals(setOf(3L, 4L, 5L), vm.now.splitPeople.map { it.account.id }.toSet())
         assertFalse(vm.now.accounts.any { it.account.id == 4L })
-        vm.onAccountChange(5)
-        assertEquals(SplitRowState.FromDebt, vm.now.splitRow)
+        // As with any debt: the amount is mine, the others are on top.
+        assertEquals("60.00", vm.now.amountText)
+        assertEquals(Money(18_000, pln), vm.now.total)
+        assertTrue(vm.now.splitRow is SplitRowState.Transfer)
     }
 
     @Test fun aNewTotal() = runTest {

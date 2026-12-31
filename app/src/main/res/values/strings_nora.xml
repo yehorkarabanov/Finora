@@ -94,6 +94,13 @@
         <item>Send them the result. And no arguing, I checked it. Twice.</item>
         <item>Everybody has paid? Good. I wasn\'t worried. Not one bit.</item>
     </string-array>
+    <string-array name="nora_tsundere_debt_transfer">
+        <item>He paid for you? Write it down. I won\'t remind you twice. …Fine, maybe twice.</item>
+        <item>Anna\'s debt as well? You\'re too soft. …That\'s not a bad thing. Forget I said it!</item>
+        <item>80 to him, 40 back to you. I checked. I just like order, okay?</item>
+        <item>None of it is yours, and you still carry it? Dummy. A kind dummy.</item>
+        <item>Denys goes through you. Everybody leans on you. I d-don\'t. Not at all.</item>
+    </string-array>
     <string-array name="nora_tsundere_categories_and_tags">
         <item>What was it for? The truth, please. And pick just one.</item>
         <item>There are more inside. Yes, I like things tidy. What\'s so funny?</item>
@@ -217,6 +224,13 @@
         <item>You could write to an AI… It doesn\'t laugh at mistakes.</item>
         <item>A ready list… Send it and hide. That\'s what I would do.</item>
         <item>All debts are gone… Now nobody has to look away.</item>
+    </string-array>
+    <string-array name="nora_shy_debt_transfer">
+        <item>Let\'s start with yours… Your own debt isn\'t so scary to look at.</item>
+        <item>And now Anna\'s, very quietly on top… I don\'t think anybody noticed.</item>
+        <item>So you only spent 40… I can breathe again.</item>
+        <item>You\'re only passing it on… Like a note in class. I never sent mine.</item>
+        <item>Denys was too shy to ask Vadym himself? I understand him so well…</item>
     </string-array>
     <string-array name="nora_shy_categories_and_tags">
         <item>One expense, one shelf. That way nothing gets lost.</item>
@@ -342,6 +356,13 @@
         <item>Send it! And add a heart! Two hearts!</item>
         <item>Everyone is even! Time to plan the next party, senpai!</item>
     </string-array>
+    <string-array name="nora_deredere_debt_transfer">
+        <item>Vadym treated you! What a friend! Let\'s write down your part, senpai!</item>
+        <item>Hop on, Anna! There\'s room for everybody!</item>
+        <item>80 there, 40 back, and it all adds up! High five!</item>
+        <item>It isn\'t even your bill, and you\'re helping! Senpai, you need a cape!</item>
+        <item>Everybody holds hands, and the debts walk along! So cute!</item>
+    </string-array>
     <string-array name="nora_deredere_categories_and_tags">
         <item>Every purchase has its place! Like me next to you!</item>
         <item>A category with categories inside! Like a present in a present!</item>
@@ -465,6 +486,13 @@
         <item>Three isn\'t a crowd if the third can read receipts.</item>
         <item>Send your friends the bare facts. Who owes whom.</item>
         <item>Everyone has paid up, darling. Now you owe me a dance.</item>
+    </string-array>
+    <string-array name="nora_playful_debt_transfer">
+        <item>Yours first, darling. I like people who know what they owe.</item>
+        <item>Now slip Anna\'s on top. Gently. Paper feels everything.</item>
+        <item>You in the middle, money on both sides. It suits you.</item>
+        <item>Somebody else\'s debt, but it goes through your hands. Lucky debt.</item>
+        <item>Denys through you, you through me… Oh, that\'s not in the app.</item>
     </string-array>
     <string-array name="nora_playful_categories_and_tags">
         <item>One category, no flings. Tags are less strict about that.</item>

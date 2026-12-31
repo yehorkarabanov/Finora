@@ -56,6 +56,7 @@ internal fun BillRow(state: SplitSheetState, text: BillPartsText, part: Account?
         rule = if (part == null) split.myRule else state.ruleOf(part.id),
         share = share,
         amount = amount,
+        added = state.addsUp,
         stale = false,
         left = if (ticked && balance != null) balance - amount else null,
         edited = state.edit != null && state.edit?.accountId == part?.id,
@@ -71,7 +72,8 @@ internal fun GuideScene.BillKeys(state: SplitSheetState, edit: ShareEdit, captio
     Column(Modifier.fillMaxWidth().padding(vertical = FinoraSpacing.sm), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(caption, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ShareAmount(text, Eur.symbol, sampleSymbols(), caret = null) { CalculatorButton() }
-        Box {
+        // Parts that are added up have no fractions.
+        if (!state.addsUp) Box {
             FractionRow(state, edit, Eur, onRule = {}, extra = null)
             // Its pills cannot be marked: the same two, unseen, say where the half is in any language.
             Row(Modifier.alpha(0f), horizontalArrangement = Arrangement.spacedBy(FinoraSpacing.xs)) {

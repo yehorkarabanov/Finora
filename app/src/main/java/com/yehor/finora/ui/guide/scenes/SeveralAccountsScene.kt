@@ -48,6 +48,7 @@ import com.yehor.finora.ui.navigation.Tab
 import com.yehor.finora.ui.operations.EditorMode
 import com.yehor.finora.ui.payment.PaymentText
 import com.yehor.finora.ui.split.BillFooter
+import com.yehor.finora.ui.split.BillMode
 import com.yehor.finora.ui.split.SplitSheetState
 
 private const val SEVERAL = "several"
@@ -157,7 +158,7 @@ private fun GuideScene.PaymentParts(accounts: SampleAccounts) {
     val state = remember(accounts.cash.id, ticked, typing, typed) {
         val rule = if (typed.isEmpty()) ShareRule.Equal else ShareRule.exact(typed, money(BILL))
         val paying = if (ticked) listOf(SplitPerson(accounts.cash.id, rule)) else emptyList()
-        SplitSheetState(money(BILL), SplitDraft(ShareRule.Equal, paying), listOf(accounts.cash), firstHandsOver = true)
+        SplitSheetState(money(BILL), SplitDraft(ShareRule.Equal, paying), listOf(accounts.cash), BillMode.PAID)
             .apply { if (typing) open(accounts.cash.id) }
     }
     // The keypad takes the room of the search, as in the app.
@@ -171,7 +172,7 @@ private fun GuideScene.PaymentParts(accounts: SampleAccounts) {
     if (edit != null) {
         BillKeys(state, edit, stringResource(PaymentText.partOf, accounts.cash.name))
     } else {
-        BillFooter(stringResource(PaymentText.footer), state.resolve(RateTable.EMPTY).total)
+        BillFooter(stringResource(R.string.payment_footer), state.resolve(RateTable.EMPTY).total)
     }
     PrimaryButton(stringResource(R.string.transaction_form_tags_done), {})
 }

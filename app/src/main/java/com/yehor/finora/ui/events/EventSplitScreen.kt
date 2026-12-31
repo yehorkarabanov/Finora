@@ -232,6 +232,7 @@ internal fun EventSplitSections(
         }
         if (plan.owed.isNotEmpty()) {
             TitledSection(stringResource(R.string.event_split_result)) { OwedLists(plan.owed, reasons = plan.reasons, onOpen = actions.onExplain) }
+            state.event?.let { routesText(it) }?.let { routes -> OwedNote(stringResource(R.string.event_split_routes, routes)) }
         }
         val newDebts = state.event?.people.orEmpty().filter { it.id in plan.newDebts }
         if (newDebts.isNotEmpty()) {
