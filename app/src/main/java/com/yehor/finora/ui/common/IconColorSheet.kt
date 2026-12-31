@@ -116,7 +116,7 @@ internal fun IconColorSheet(
             IconGrid(groups, icon, storedTint(color, fallbackColor), query, { query = it }, onIcon)
         } else {
             ColorGrid(
-                color,
+                ColorPalette.resolve(color, fallbackColor),
                 onColor,
                 Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(top = FinoraSpacing.lg, bottom = FinoraSpacing.xl),
             )

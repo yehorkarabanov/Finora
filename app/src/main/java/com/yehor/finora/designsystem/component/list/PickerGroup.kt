@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.button.RoundIconButton
 import com.yehor.finora.designsystem.icon.AppIcons
@@ -112,6 +114,30 @@ fun Modifier.fadesBelow(more: () -> Boolean): Modifier = if (!hasDots()) this el
         val from = size.height - FinoraSize.touch.toPx()
         drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent), startY = from), blendMode = BlendMode.DstIn)
     }
+
+/** How much of the end of a list fades out, for whoever keeps something clear of it. */
+internal val FadeReach: Dp = FinoraSize.touch
+
+/** The same for a line that scrolls sideways, at both ends. It comes with the first [FadeReach] that the line goes on for. */
+@Composable
+internal fun Modifier.fadesAside(state: LazyListState): Modifier = if (!hasDots()) this else graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val reach = FadeReach.toPx()
+        val start = Color.Black.copy(alpha = 1f - (state.hiddenBefore() / reach).coerceIn(0f, 1f))
+        val end = Color.Black.copy(alpha = 1f - (state.hiddenAfter() / reach).coerceIn(0f, 1f))
+        val (left, right) = if (layoutDirection == LayoutDirection.Ltr) start to end else end to start
+        if (left.alpha < 1f) drawRect(Brush.horizontalGradient(listOf(left, Color.Black), endX = reach), blendMode = BlendMode.DstIn)
+        if (right.alpha < 1f) drawRect(Brush.horizontalGradient(listOf(Color.Black, right), startX = size.width - reach), blendMode = BlendMode.DstIn)
+    }
+
+/** How far the list can still go back and forward, in px; past the items next to the edge, only that it is far. */
+private fun LazyListState.hiddenBefore(): Float = if (firstVisibleItemIndex > 0) Float.MAX_VALUE else firstVisibleItemScrollOffset.toFloat()
+
+private fun LazyListState.hiddenAfter(): Float = with(layoutInfo) {
+    val last = visibleItemsInfo.lastOrNull() ?: return@with 0f
+    if (last.index < totalItemsCount - 1) Float.MAX_VALUE else (last.offset + last.size + afterContentPadding - viewportEndOffset).toFloat()
+}
 
 /** The title of a row that lies on the sheet: medium for a name of the first level or a [strong] one. A row on a card has its own. */
 @Composable

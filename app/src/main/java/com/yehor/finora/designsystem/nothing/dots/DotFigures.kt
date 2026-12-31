@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -16,9 +19,13 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.unit.dp
 import com.yehor.finora.designsystem.theme.hasDots
 import com.yehor.finora.designsystem.theme.mark
+import com.yehor.finora.designsystem.theme.nothing.DOT_STEP
+import com.yehor.finora.designsystem.theme.nothing.LocalOnSheet
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
@@ -59,14 +66,42 @@ private fun burst(x: Float, y: Float, reach: Float, rays: Int, alpha: Float, tur
 internal fun saluteDots(): List<PlacedDot> =
     burst(160f, 92f, 84f, 20, 1f) + burst(40f, 150f, 36f, 12, 0.5f, turn = 0.5f) + burst(232f, 196f, 30f, 10, 0.95f, turn = 0.3f, red = true)
 
-/** A cloud of [size] around a circle with the radius [inner]: larger and stronger towards it. */
-internal fun cloudDots(size: Float, step: Float = 8f, inner: Float = 37f): List<PlacedDot> {
-    val middle = size / 2
-    return grid(size, size, step).mapNotNull { (x, y) ->
-        val away = hypot(x - middle, y - middle)
-        if (away !in inner..middle) return@mapNotNull null
-        val near = 1f - (away - inner) / (middle - inner)
-        PlacedDot(x, y, radius = 0.6f + 2.3f * near, alpha = 0.15f + 0.75f * near, late = 1f - near)
+/** The circle in a cloud, and how far from its middle the light of the cloud begins, is full, starts to fade, and is gone. */
+private const val CLOUD_INNER = 37f
+private const val LIGHT_FROM = 38f
+private const val LIGHT_FULL = 53f
+private const val LIGHT_FADES = 47f
+private const val LIGHT_GONE = 100f
+
+/** A dot of a cloud with less light than this is not drawn. */
+private const val LEAST_LIGHT = 0.03f
+
+/** How lit a cloud is [away] from its middle: little at its circle, so that no dot touches it, most a bit further off, then less and less. */
+internal fun cloudLight(away: Float): Float =
+    smooth((away - LIGHT_FROM) / (LIGHT_FULL - LIGHT_FROM)) * (1f - smooth((away - LIGHT_FADES) / (LIGHT_GONE - LIGHT_FADES)))
+
+private fun smooth(part: Float): Float = part.coerceIn(0f, 1f).let { it * it * (3f - 2f * it) }
+
+/**
+ * A cloud of [size] around a circle: the dots of the page itself, lit up, and smaller, fainter ones in the middle of every four.
+ * A dot of the page is at [firstX], [firstY], which can be outside. It is worked out while a page scrolls, so nothing is made for it.
+ */
+internal inline fun forEachCloudDot(size: Float, firstX: Float, firstY: Float, draw: (x: Float, y: Float, radius: Float, alpha: Float, late: Float) -> Unit) {
+    // Half a step at a time: even ones are dots of the page, odd ones are between them.
+    val half = DOT_STEP / 2
+    val startX = firstX.mod(DOT_STEP) - DOT_STEP
+    val startY = firstY.mod(DOT_STEP) - DOT_STEP
+    val count = (size / half).toInt() + 3
+    for (row in 0 until count) for (column in row % 2 until count step 2) {
+        val x = startX + column * half
+        val y = startY + row * half
+        if (x < 0f || y < 0f || x > size || y > size) continue
+        val away = hypot(x - size / 2, y - size / 2)
+        val light = cloudLight(away)
+        if (light < LEAST_LIGHT) continue
+        val late = ((away - CLOUD_INNER) / (size / 2 - CLOUD_INNER)).coerceIn(0f, 1f)
+        if (row % 2 == 0) draw(x, y, 1.2f + 2.2f * light, minOf(0.95f, 0.12f + 0.86f * light), late)
+        else draw(x, y, 1.55f * light, 0.64f * light, late)
     }
 }
 
@@ -116,17 +151,33 @@ fun Salute(modifier: Modifier = Modifier) {
 
 private const val CLOUD_SIZE = 188f
 
-/** [content], a circle of 74dp, in a cloud of dots in its [color]. Another colour is there at once. */
+/**
+ * [content], a circle of 74dp, in a cloud of dots in its [color]. On a page they are the dots of the page around it, also while
+ * it scrolls. Another colour spreads through them from the circle ([DotRecolour]).
+ */
 @Composable
 fun DotCloud(color: Color, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     if (!hasDots()) {
         Box(modifier, contentAlignment = Alignment.Center) { content() }
         return
     }
-    val dots = remember { cloudDots(CLOUD_SIZE) }
+    val onPage = !LocalOnSheet.current
+    // Read only while drawing: scrolling composes nothing.
+    var at by remember { mutableStateOf(Offset.Zero) }
     val appear = rememberDotsAppear(ALWAYS)
+    val recolour = rememberDotRecolour(color, appear)
     Box(
-        modifier.size(CLOUD_SIZE.dp).drawBehind { placed(dots, size.width / CLOUD_SIZE, appear, color, color) },
+        modifier
+            .size(CLOUD_SIZE.dp)
+            .then(if (onPage) Modifier.onGloballyPositioned { at = it.positionInWindow() } else Modifier)
+            .drawBehind {
+                // A sheet has no dots to follow: there the circle is in the middle of four.
+                val first = if (onPage) Offset(DOT_STEP / 2, DOT_STEP / 2) - at / density else Offset(CLOUD_SIZE + DOT_STEP, CLOUD_SIZE + DOT_STEP) / 2f
+                forEachCloudDot(CLOUD_SIZE, first.x, first.y) { x, y, radius, alpha, late ->
+                    val light = appear.light(late)
+                    if (light > 0f) drawCircle(recolour.color(late), radius * grown(light) * recolour.swell(late) * density, Offset(x, y) * density, alpha * light)
+                }
+            },
         contentAlignment = Alignment.Center,
     ) { content() }
 }

@@ -5,8 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -15,6 +18,7 @@ import com.yehor.finora.designsystem.component.list.GroupedCard
 import com.yehor.finora.designsystem.component.list.TitledSection
 import com.yehor.finora.designsystem.icon.AppIcons
 import com.yehor.finora.designsystem.icon.IconKeys
+import com.yehor.finora.designsystem.motion.FinoraMotion
 import com.yehor.finora.designsystem.theme.FinoraSize
 import com.yehor.finora.designsystem.theme.FinoraSpacing
 import com.yehor.finora.designsystem.theme.hasDots
@@ -39,6 +43,7 @@ import com.yehor.finora.ui.guide.stage.GuideScene
 import com.yehor.finora.ui.guide.stage.GuideStep
 import com.yehor.finora.ui.guide.stage.tap
 import com.yehor.finora.ui.guide.stage.wait
+import kotlinx.coroutines.flow.first
 
 private const val TYPES = "types"
 private const val BALANCE = "balance"
@@ -135,7 +140,15 @@ private fun GuideScene.NewAccountForm(accounts: SampleAccounts) {
         color = icon?.color,
         amountText = typed(SAVINGS_BALANCE, started = reached(STEP_BALANCE, 1)),
     )
+    val scroll = rememberScrollState()
+    // With the colours under the name the balance is below the edge of a small screen.
+    val toBalance = hasDots() && reached(STEP_BALANCE)
+    LaunchedEffect(toBalance, still) {
+        val end = if (toBalance) snapshotFlow { scroll.maxValue }.first { it != Int.MAX_VALUE } else 0
+        if (still) scroll.scrollTo(end) else scroll.animateScrollTo(end, FinoraMotion.guideCamera())
+    }
     FormScreen(
+        scroll = scroll,
         title = stringResource(R.string.account_form_new_title),
         onBack = {},
         bottomBar = {

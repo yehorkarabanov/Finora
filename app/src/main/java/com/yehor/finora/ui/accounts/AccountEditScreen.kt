@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -27,12 +28,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.yehor.finora.R
 import com.yehor.finora.designsystem.component.input.FormTextRow
 import com.yehor.finora.designsystem.component.input.HeadlineField
+import com.yehor.finora.designsystem.component.input.PickerStrip
 import com.yehor.finora.designsystem.component.input.SmallPill
 import com.yehor.finora.designsystem.component.layout.EqualColumns
+import com.yehor.finora.designsystem.component.layout.bleed
 import com.yehor.finora.designsystem.component.list.ActionTile
 import com.yehor.finora.designsystem.component.list.FinoraDivider
 import com.yehor.finora.designsystem.component.list.GroupedCard
@@ -59,6 +63,7 @@ import com.yehor.finora.domain.money.Currency
 import com.yehor.finora.domain.money.CurrencyRegistry
 import com.yehor.finora.ui.common.ColorPalette
 import com.yehor.finora.ui.common.ColorPicker
+import com.yehor.finora.ui.common.ColorSwatch
 import com.yehor.finora.ui.common.FieldNote
 import com.yehor.finora.ui.common.FormCtaBar
 import com.yehor.finora.ui.common.FormScreen
@@ -225,7 +230,8 @@ private fun ctaLabel(isEdit: Boolean, blocker: AccountFormBlocker?): String = st
 
 /**
  * Name with the live icon badge, then the currency row (locked once the account exists). In a look with dots the account shows
- * itself, as a category does: its large icon, which opens the sheet for it and its colour, and the name under it.
+ * itself, as a category does: its large icon, which opens the sheet for it and its colour, the name under it, and the
+ * colours in a line, for the colour is what tells accounts apart.
  */
 @Composable
 internal fun NameGroup(
@@ -258,8 +264,19 @@ internal fun NameGroup(
             IconColorEmblem(IconKeys.accountGroups, state.icon, state.color, ColorPalette.ACCOUNT_DEFAULT, onIcon, onColor)
             HeadlineField(state.name, onName, stringResource(R.string.account_form_name_placeholder))
             if (nameError != null) FieldNote(stringResource(nameError), isError = true)
+            // A stored colour that has just been read is there at once, without scrolling to it.
+            key(state.loaded) {
+                PickerStrip(
+                    ColorPalette.colors,
+                    ColorPalette.resolve(state.color, ColorPalette.ACCOUNT_DEFAULT),
+                    { it },
+                    Modifier.bleed(FinoraSpacing.xl),
+                    inset = FinoraSpacing.xl,
+                    gap = 0.dp,
+                ) { argb, chosen -> ColorSwatch(argb, chosen, onColor, small = true) }
+            }
         }
-        GroupedCard(Modifier.fillMaxWidth().padding(top = FinoraSpacing.sm)) { currencyRow() }
+        GroupedCard(Modifier.fillMaxWidth()) { currencyRow() }
         return
     }
     GroupedCard(Modifier.fillMaxWidth().errorOutline(nameError != null)) {
@@ -453,13 +470,17 @@ internal fun AccountEditEditLightPreview() = AccountEditPreview(dark = false, ed
 @Composable
 private fun AccountEditEditDarkPreview() = AccountEditPreview(dark = true, edit = true)
 
+@Preview(widthDp = 640, heightDp = 360, name = "Edit account, a phone on its side")
 @Composable
-private fun AccountEditPreview(dark: Boolean, edit: Boolean) {
+private fun AccountEditSidewaysPreview() = AccountEditPreview(dark = false, edit = true, color = ColorPalette.colors[26])
+
+@Composable
+private fun AccountEditPreview(dark: Boolean, edit: Boolean, color: Long = ColorPalette.ACCOUNT_DEFAULT) {
     val usd = remember { CurrencyRegistry.get("USD") }
     val state = if (edit) {
         AccountFormState(
             isEdit = true, loaded = true, name = "Main card", type = AccountType.BANK, currency = usd,
-            icon = "account_balance", color = ColorPalette.ACCOUNT_DEFAULT, description = "Salary goes here",
+            icon = "account_balance", color = color, description = "Salary goes here",
             amountText = "-1200.50", dateMillis = 100 * PREVIEW_DAY, originalOpeningMinor = 100_000,
             earliestOtherEntryAt = 120 * PREVIEW_DAY, saveFailed = true,
         )

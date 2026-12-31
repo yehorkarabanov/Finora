@@ -1,5 +1,6 @@
 package com.yehor.finora.ui.common
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,10 +46,11 @@ internal fun FormScreen(
     bottomBar: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // TopBar applies the status-bar inset and its own margins.
-    FormScaffold(topBar = { TopBar(title, onBack, actions = actions) }, bottomBar = bottomBar, modifier = modifier, content = content)
+    FormScaffold(topBar = { TopBar(title, onBack, actions = actions) }, bottomBar = bottomBar, modifier = modifier, scroll = scroll, content = content)
 }
 
 /**
@@ -82,6 +84,7 @@ private fun FormScaffold(
     topBar: @Composable () -> Unit,
     bottomBar: @Composable () -> Unit,
     modifier: Modifier,
+    scroll: ScrollState = rememberScrollState(),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     PageScaffold(
@@ -93,7 +96,7 @@ private fun FormScaffold(
             Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
                 .padding(start = FinoraSpacing.xl, end = FinoraSpacing.xl, top = FinoraSpacing.sm, bottom = FinoraSpacing.lg),
             verticalArrangement = Arrangement.spacedBy(formGap),
             content = content,

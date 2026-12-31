@@ -27,8 +27,11 @@ internal fun turning(was: Boolean, now: Boolean, light: Float): Float = when {
 internal class DotsAppear<T : Any>(val before: T?, val shown: T, val pace: SweepPace, val still: Boolean) {
     val clock = Animatable(0f)
 
+    /** All of it is lit. */
+    val isOver: Boolean get() = still || clock.value >= pace.wholeMs
+
     /** How lit a dot is that comes [late] (0..1) in the drawing. Read it only while drawing. */
-    fun light(late: Float): Float = if (still || clock.value >= pace.wholeMs) 1f else pace.light(late, clock.value)
+    fun light(late: Float): Float = if (isOver) 1f else pace.light(late, clock.value)
 }
 
 /** What was drawn last: its hash outlives the drawing, so that it does not play again when it comes back. */
